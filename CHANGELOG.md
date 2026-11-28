@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Foundry cooldown achievements are earned during ordinary pool fills and disk funding. The dedicated achievement tests are removed. The slider lives in the Data Stream card and shows Save only when its value changes.
+- The Foundry speed slider shows a compact cooldown countdown. The Manual explains the fill-speed trade-off.
 - Each ping before Compile produces one bit. Foundry fill speed is fixed at 1× through KB, and Provision Disk appears when the KB pool unlocks.
 
 ### Deprecated
