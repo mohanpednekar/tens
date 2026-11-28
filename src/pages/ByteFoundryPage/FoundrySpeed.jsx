@@ -29,7 +29,6 @@ const SettingRow = styled.div`
 `
 
 const pair = speed => `${speed}× / ${Number((1 / speed).toFixed(3))}×`
-const fillTradeoff = 'Higher settings fill faster at the start and slower near full. Lower settings fill up sooner.'
 
 export default function FoundrySpeed({ actions, state, speed, maximum }) {
   const [selection, setSelection] = useState(speed)
@@ -51,17 +50,16 @@ export default function FoundrySpeed({ actions, state, speed, maximum }) {
         <span>Active {pair(speed)}</span>
       </SettingRow>
       <input id="foundry-speed" type="range" min={1} max={maximum} step={FOUNDRY_SPEED_STEP} value={selection}
-        aria-valuetext={pair(selection)} aria-describedby="foundry-speed-help"
+        aria-valuetext={pair(selection)} aria-describedby={locked ? 'foundry-speed-cooldown' : undefined}
         disabled={locked}
         onChange={event => setSelection(Number(event.target.value))} />
-      <span id="foundry-speed-help">{fillTradeoff}</span>
       {pending && (
         <SettingRow>
           <span>Pending {pair(selection)}</span>
           <Button variant="primary" onClick={() => actions.saveFoundrySpeed(selection)}>Save</Button>
         </SettingRow>
       )}
-      {locked && <span>Changes unlock in {formatOfflineDuration(Math.ceil(remaining))}.</span>}
+      {locked && <span id="foundry-speed-cooldown">Cooldown {formatOfflineDuration(Math.ceil(remaining))}</span>}
     </Settings>
   )
 }
