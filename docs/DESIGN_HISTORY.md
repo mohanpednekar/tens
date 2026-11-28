@@ -9789,3 +9789,12 @@ way to choose between early delivery and a fast full fill. The same log-linear c
 reciprocal player-selected endpoints and grows its range with Capacity-live pools. The first byte
 is assembled from eight one-bit pings. Timed comparison trials use isolated, repeatable buffers
 so live cache or lake demand cannot decide a result.
+
+## Foundry cooldown achievements moved into ordinary play (#1264)
+
+The initial trial controls were removed so players earn cooldown reductions by choosing when to
+fill real Staging, fund a disk, or change the Foundry slider. Ordinary play can earn the first
+reward, while Perfect Handoff requires an intentional mid-fill switch that no fixed setting can
+match. The measurements observe existing transfers and keep their progress through Purge because
+Purge preserves Staging. The slider moved into the Data Stream card, where Save appears only after
+an edit. Previously earned rewards remain on existing saves.

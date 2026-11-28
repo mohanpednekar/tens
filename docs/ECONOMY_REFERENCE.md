@@ -339,7 +339,8 @@ Tap/Combine/Speed/Convert all stay live indefinitely, every cycle.
    ceiling through KB. The multiplier applies to primary Data Stream and pool-buffer delivery.
    Disk and upgrade draws, Data Lake overflow, and Compute pacing continue to use the base rates.
    `getFillCurveDelta` and `getFillCurveSeconds` integrate the same curve used by delivery and ETA.
-   For the slider, save rules, and achievement trials, see `docs/FOUNDRY_MECHANICS_REFERENCE.md`.
+   Cooldown achievements measure live Staging fills and regular player actions. Purge preserves
+   measurements along with Staging. See `docs/FOUNDRY_MECHANICS_REFERENCE.md` for the precise thresholds.
    - A manual tap on the Data Stream (once Storage pools are revealed at 1 KiB — point 1 above) or
      on a specific pool's own Memory buffer tile (`tapPoolBuffer(poolIndex)`) adds
      `FILL_MULTIPLIER_TAP_BONUS_PERCENT` (5) to that ONE Data Stream/pool's own bonus

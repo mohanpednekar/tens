@@ -130,7 +130,9 @@ each cycle. Nothing here ever fully freezes — every action stays live indefini
 
 **Foundry speed** (#1261). Before Compile each ping produces exactly one bit, capacity permitting.
 Provision Disk is visible from KB. Primary fill stays at 1× through KB. From MB onward, the slider
-selects `s` in 0.1 steps from 1 to the number of live pools. The Data Stream and every live pool
+in the Data Stream card selects `s` in 0.1 steps from 1 to the number of live pools. The active
+pair is always shown. The pending pair and Save appear only when the slider differs from the
+active setting. The Data Stream and every live pool
 fill at `s^(1 − 2·fill)` times the base rate. The speed display and isolated fill estimate use the
 same curve. At 1×, fills are linear. A higher setting gets partial data quickly but takes longer
 to finish an uninterrupted fill. Pings after KB still speed consumers, independent of fill speed.
@@ -142,16 +144,18 @@ keep the preference and cooldown, and temporarily
 clamp the effective setting to the live maximum. Full Reset clears both. Only a manual changed
 selection restarts the cooldown. Achievement rewards shorten it immediately from the last save.
 
-- **Sprint and Spend** shortens 10 hours to 1 hour. Fill the test buffer to 10% at maximum ahead of
-  the 1× time, then spend 10% on the test disk before the buffer reaches half full. The trial is
-  repeatable and keeps real pool staging and disk funding separate.
-- **Slow Wins** shortens the cooldown to 10 minutes. Record a maximum-speed full fill, then beat it
-  at 1× in the same selected pool and staging capacity. The test buffer is isolated and its base
-  fill lasts 30 seconds. A completed benchmark survives reloads but resets with Reformat/Reboot.
-- **Perfect Handoff** shortens the cooldown to 1 minute. From TB, start with maximum selected and
-  Save available. Reach 25% within 3.6 seconds, save 1× after that split, and finish by 24.9 seconds.
-  With `a = ln(s)`, every fixed speed takes `30·sinh(a)/a ≥ 30s`. At 4×, the halfway switch
-  can finish in about 23.1 seconds. Reloads and offline catch-up cancel attempts.
+The cooldown achievements observe normal Staging fills. Purge preserves in-progress measurements
+alongside Staging. Reloads clear those measurements.
+No achievement changes Staging, modifies its consumers, or starts a separate run.
+
+- **Sprint and Spend** (1 hour). At maximum speed, beat the 1× time from 10% to 25% Staging and
+  fund a manually queued real disk before Staging reaches half full.
+- **Slow Wins** (10 minutes). After Sprint and Spend, beat a full fill starting from 10% at maximum at 1×
+  with the same pool, capacity, and rate. Completed comparison times survive Reformat and Purge.
+- **Perfect Handoff** (1 minute). After Slow Wins, cross 10% in an ordinary TB-or-larger pool fill at the current
+  maximum. Reach 25% within 10% of the pool’s nominal Capacity ÷ Bandwidth time, switch to 1× at
+  40–60%, and reach full in at most 87% of that nominal time from the 10% mark. Even a lossless
+  fixed fill spends at least 90% of the nominal time from 10% to full.
 
 A collapsed pool card also shows its Data Lake title/action row (`DataLakePanel section="header"`; an
 expanded pool renders the full lake). Tap-bonus headroom clamping: `docs/ECONOMY_REFERENCE.md`, `docs/MAINPAGE_REFERENCE.md`.
