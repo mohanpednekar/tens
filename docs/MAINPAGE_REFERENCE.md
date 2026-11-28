@@ -21,7 +21,8 @@ true and the player hasn't voluntarily navigated to `ByteFoundryPage` via AppNav
 see "Byte Foundry page" below and docs/ECONOMY_REFERENCE.md's "Byte Foundry" section.
 
 **Foundry speed control.** From MB onward the Data Stream card contains the Foundry speed slider.
-It shows the active reciprocal pair. Moving the slider away from the active value shows the pending
+It shows the active reciprocal pair and explains the trade-off between fast partial fills and faster
+completion. Moving the slider away from the active value shows the pending
 pair and Save. Reverting or saving hides them. During cooldown, the slider is disabled and shows the
 remaining wait. Achievement requirements are available on the Achievements page.
 

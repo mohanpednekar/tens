@@ -786,6 +786,8 @@ describe('Byte Foundry Storage', () => {
     const card = screen.getByRole('region', { name: 'Foundry speed' })
     const slider = within(card).getByRole('slider', { name: /foundry speed/i })
     expect(slider).toHaveAttribute('aria-valuetext', '2× / 0.5×')
+    expect(within(card).getByText(/higher settings fill faster/i)).toBeVisible()
+    expect(slider).toHaveAccessibleDescription(/lower settings fill up sooner/i)
     expect(within(card).queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument()
     fireEvent.change(slider, { target: { value: '1.5' } })
     expect(slider).toHaveAttribute('aria-valuetext', '1.5× / 0.667×')

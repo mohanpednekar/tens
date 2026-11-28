@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
-import Button, { VisuallyHidden } from 'components/Button'
+import Button from 'components/Button'
 import { FOUNDRY_SPEED_STEP, formatOfflineDuration, getFoundrySpeedRemainingSeconds } from 'game/engine'
 
 const Settings = styled.section`
@@ -50,11 +50,11 @@ export default function FoundrySpeed({ actions, state, speed, maximum }) {
         <label htmlFor="foundry-speed">Foundry speed</label>
         <span>Active {pair(speed)}</span>
       </SettingRow>
-      <VisuallyHidden id="foundry-speed-help">{fillTradeoff}</VisuallyHidden>
       <input id="foundry-speed" type="range" min={1} max={maximum} step={FOUNDRY_SPEED_STEP} value={selection}
         aria-valuetext={pair(selection)} aria-describedby="foundry-speed-help"
-        title={fillTradeoff} disabled={locked}
+        disabled={locked}
         onChange={event => setSelection(Number(event.target.value))} />
+      <span id="foundry-speed-help">{fillTradeoff}</span>
       {pending && (
         <SettingRow>
           <span>Pending {pair(selection)}</span>
