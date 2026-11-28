@@ -20,6 +20,11 @@ ever rendered while the Byte Foundry gate isn't active — i.e. `state.intro.mai
 true and the player hasn't voluntarily navigated to `ByteFoundryPage` via AppNav's Foundry item —
 see "Byte Foundry page" below and docs/ECONOMY_REFERENCE.md's "Byte Foundry" section.
 
+**Foundry speed control.** From MB onward the Data Stream card contains the Foundry speed slider.
+It shows the active reciprocal pair. Moving the slider away from the active value shows the pending
+pair and Save. Reverting or saving hides them. During cooldown, the slider is disabled and shows the
+remaining wait. Achievement requirements are available on the Achievements page.
+
 **Byte Foundry page** (`src/pages/ByteFoundryPage/index.jsx`). The tap screen — a separate, much
 simpler page from `MainPage`, sharing the same `game` prop shape (`{ state, actions, ... }` from
 `useIncrementalGame`, lifted into `App.jsx` — see CLAUDE.md's Architecture section) but with no
