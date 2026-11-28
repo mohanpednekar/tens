@@ -1518,6 +1518,12 @@ const bumpAchievementCounter = (state, key, amount = 1, mode = 'add') => {
   if (value === current && achievements.counters?.[key] !== undefined) return state
   return detectAchievements({ ...state, achievements: { ...achievements, counters: { ...achievements.counters, [key]: value } } })
 }
+// One bit per Factory tier keeps distinct purchases in the existing lifetime counters.
+const getQueueJumpTierMask = state => state.achievements?.counters?.queueJumpTierMask ?? 0
+const getQueueJumpTierCount = state => {
+  const mask = getQueueJumpTierMask(state)
+  return TIER_DEFINITIONS.filter((_, index) => mask & (1 << index)).length
+}
 const areAllTierAutobuyersUnlocked = state => TIER_DEFINITIONS.every(tier => (state.autobuyers?.[tier.id] ?? null) !== null)
 // Distinct Storage pools compacted at least once (permanent `poolExponentBonuses` award map).
 export const getCompactedPoolCount = state => getCompactedPoolCountFromIntro(state.intro)
@@ -1552,6 +1558,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'overclocked': return state.overclockLastClaimCompletedLevels != null
     case 'tierLevel': return (state.purchaseLevels?.[condition.tierId] ?? 1) >= condition.min
     case 'poolsCompacted': return getCompactedPoolCount(state) >= condition.min
+    case 'queueJumpTiers': return getQueueJumpTierCount(state) >= condition.min
     case 'lifetimePurges': return getLifetimePurges(state) >= condition.min
     case 'kernelsEarned': return Math.max(state.achievements?.counters?.kernelsEarned ?? 0, state.eons?.balance ?? 0) >= condition.min
     case 'eraCount': return (state.era?.count ?? 0) >= condition.min
@@ -1603,6 +1610,7 @@ export const getAchievementProgress = (state, condition) => {
     case 'clockSpeedLevel': return { current: state.globalTickspeedMultiplier ?? 0, target: condition.min }
     case 'tierLevel': return { current: Math.max(0, (state.purchaseLevels?.[condition.tierId] ?? 1) - 1), target: condition.min - 1 }
     case 'poolsCompacted': return { current: getCompactedPoolCount(state), target: condition.min }
+    case 'queueJumpTiers': return { current: getQueueJumpTierCount(state), target: condition.min }
     case 'storageUnlocked': {
       const doublings = capacity => Math.log2(Math.max(capacity, INTRO_STARTING_CAPACITY) / INTRO_STARTING_CAPACITY)
       return { current: Math.floor(doublings(state.intro?.capacity ?? 0)), target: doublings(INTRO_DISK_UNLOCK_CAPACITY) }
@@ -2126,12 +2134,12 @@ const applyChallengeStepEffects = (elapsedSeconds, state) => {
 
 // One tick inside an active challenge: split at challenge-time boundaries (so one long tick matches many short
 // ones), and at 1 s for Bit Rot, advancing the clock and applying the rule effects around each ordinary tick.
-const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state) => {
+const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority) => {
   let current = state
   let remaining = elapsedSeconds
   for (let guard = 0; remaining > 1e-12 && guard < 20000; guard++) {
     const challenge = getActiveChallenge(current)
-    if (!challenge) return tickGameCore(remaining, autobuyerBatchSize, 0)(current)
+    if (!challenge) return tickGameCore(remaining, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority)(current)
     const boundary = CHALLENGE_BOUNDARIES[challenge.effect]
     const t = clampNonNegative(current.challenges.activeSeconds)
     let step = challenge.effect === 'bitRot' ? Math.min(remaining, 1) : remaining
@@ -2147,7 +2155,7 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state) => {
     // are not applied early); the clock advances afterwards. The Write Lock halt counts down first.
     const halt = clampNonNegative(current.challenges.run?.haltSeconds)
     const counted = halt > 0 ? withChallengeRun(current, { haltSeconds: Math.max(0, halt - step) }) : current
-    const afterCore = (next => (getActiveChallenge(next) ? tickChallengeClock(step)(next) : next))(tickGameCore(step, autobuyerBatchSize, halt)(counted))
+    const afterCore = (next => (getActiveChallenge(next) ? tickChallengeClock(step)(next) : next))(tickGameCore(step, autobuyerBatchSize, halt, zeroOwnedAutobuyerPriority)(counted))
     // A completion inside the tick (Auto Purge) recorded the segment's START time; the segment itself counts too.
     const completedInStep = !getActiveChallenge(afterCore) && afterCore.challenges.completed?.[challenge.id]
       ? { ...afterCore, challenges: { ...afterCore.challenges, bestSeconds: { ...afterCore.challenges.bestSeconds, [challenge.id]: Math.min(current.challenges.bestSeconds?.[challenge.id] ?? Infinity, t + step) } } }
@@ -2377,7 +2385,7 @@ const runGlobalIntervalAutomation = (state, elapsedSeconds, key, attempt) => {
 // Buy mode "Single" (see useIncrementalGame's buyUnitMode): passed as autobuyerBatchSize, each autobuyer attempt buys ONE unit
 // instead of finishing a whole level — same interval, so a block of PURCHASE_BLOCK units takes that many times longer.
 export const AUTOBUYER_UNIT_BATCH = 'unit'
-const tickGameCore = (elapsedSeconds, autobuyerBatchSize = 1, haltSeconds = 0) => state => {
+const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority) => state => {
   // The Byte Foundry intro runs first, every tick: passive production, then any in-progress disk
   // array build counts down (tickProvisionDisk — unconditional, bypasses nothing), then Storage's own
   // auto-fill (Memory -> each array's cache -> empty disks) gets first claim on the resulting
@@ -2527,10 +2535,14 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize = 1, haltSeconds = 0) =
   // doesn't cost any attempts, only delays them until funds catch up. buyTierQuantity re-validates
   // internally and returns the state unchanged when a purchase fails. Every tier is costed in the
   // same resource (Money), so autobuyers compete for the same pool — processed lowest tier first
-  // (KB → QB), except tiers with zero owned units go first (stable sort keeps ladder order).
-  const autobuyerOrder = [...TIER_DEFINITIONS].sort(
-    (a, b) => Number((stateAfterFlops.owned?.[a.id] ?? 0) > 0) - Number((stateAfterFlops.owned?.[b.id] ?? 0) > 0),
-  )
+  // (KB → QB). Jump the Queue moves zero-owned tiers first, keeping ladder order in each group.
+  const prioritizeEmptyTiers = zeroOwnedAutobuyerPriority
+    || (ACHIEVEMENTS_FEATURE.enabled && isAchievementEarned(stateAfterFlops, 'jumpTheQueue'))
+  const autobuyerOrder = prioritizeEmptyTiers
+    ? [...TIER_DEFINITIONS].sort(
+      (a, b) => Number((stateAfterFlops.owned?.[a.id] ?? 0) > 0) - Number((stateAfterFlops.owned?.[b.id] ?? 0) > 0),
+    )
+    : TIER_DEFINITIONS
   const stateAfterAutobuyers = autobuyerOrder.reduce((s, tier) => {
     const level = s.autobuyers[tier.id] ?? null
     // Paused (see setAutobuyerEnabled) is treated exactly like "never unlocked" here — the
@@ -2786,10 +2798,10 @@ const trackPurgeWait = (elapsedSeconds, state) => {
   return bumpAchievementCounter(state, 'purgeWaitSeconds', Math.min(REMIND_ME_LATER_SECONDS, waited + elapsedSeconds), 'set')
 }
 
-export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1) => state => {
+export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false } = {}) => state => {
   const next = detectAchievements(trackPurgeWait(elapsedSeconds, getActiveChallenge(state) && elapsedSeconds > 0
-    ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state)
-    : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0)(state)))
+    ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority)
+    : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority)(state)))
   // Cycle clock for Auto Purge's minimum-time condition; a same-reference no-op tick (frozen, no Auto Purge) stays a no-op,
   // and a Purge that just happened restarts the clock at 0.
   if (next === state || elapsedSeconds <= 0 || next.purge?.count !== state.purge?.count) return next
@@ -8917,9 +8929,27 @@ export const resetRapidClicks = () => ({ key: null, times: [] })
 // Records the longest same-button run inside the window (the achievement's "best"); reaching BUY_MAX_RUSH_CLICKS earns it.
 export const withRapidClickBest = count => state => bumpAchievementCounter(state, 'maxRapidClicks', count, 'max')
 
-// Marks a successful MANUAL tier purchase for the cycle (the hook wraps its Buy actions with this; autobuyers
-// call buyTierQuantity directly and do not).
-export const withManualPurchaseMark = action => state => {
+// Manual tier Buys mark the cycle and may credit Jump the Queue. Automation uses the raw purchases.
+export const withManualPurchaseMark = (action, tierId, autobuyerBatchSize) => state => {
   const next = action(state)
-  return next === state || next.manualPurchaseThisCycle ? next : { ...next, manualPurchaseThisCycle: true }
+  if (next === state) return state
+  const marked = next.manualPurchaseThisCycle ? next : { ...next, manualPurchaseThisCycle: true }
+  if (!ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, 'jumpTheQueue')) return marked
+
+  const tierIndex = TIER_INDEX_BY_ID[tierId]
+  if (!(tierIndex > 0) || (state.autobuyers?.[tierId] ?? null) === null
+    || (state.owned[tierId] ?? 0) !== 0 || (next.owned[tierId] ?? 0) <= 0) return marked
+  const mask = getQueueJumpTierMask(state)
+  const tierBit = 1 << tierIndex
+  if (mask & tierBit) return marked
+
+  // Check affordability before the manual purchase takes Bits from the shared balance.
+  const hasCompetition = TIER_DEFINITIONS.slice(0, tierIndex).some(tier => {
+    if ((state.owned[tier.id] ?? 0) <= 0 || (state.autobuyers?.[tier.id] ?? null) === null
+      || !(state.autobuyersEnabled?.[tier.id] ?? true) || !isTierUnlocked(state)(tier)) return false
+    if (autobuyerBatchSize !== AUTOBUYER_UNIT_BATCH) return canAffordRestOfTierLevel(state, tier)
+    const pricedTier = getChallengeTier(state, tier.id)
+    return getTierSpendableAmount(state, pricedTier) >= getTierCost(pricedTier, state.purchaseLevels?.[tier.id] ?? 1)
+  })
+  return hasCompetition ? bumpAchievementCounter(marked, 'queueJumpTierMask', mask | tierBit, 'set') : marked
 }

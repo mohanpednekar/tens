@@ -733,6 +733,10 @@ const InfoPage = ({ game }) => {
             (Firmware → Prestige) an attempt buys one unit instead, at the same interval, and those extra levels pause. A tier autobuyer’s speed
             upgrades start at {AUTOBUYER_INTERVAL_UPGRADE_BASE_COST} PP × the tier’s number (10, 20, 30 …); its tickspeed autobuyer’s at {TIER_TICKSPEED_INTERVAL_CONFIG.baseCost} PP × the same.
           </li>
+          <li>
+            Tier autobuyers spend Bits in KB → QB order. <strong>Jump the Queue</strong> moves tiers
+            with zero owned units to the front, keeping KB → QB order within each group.
+          </li>
         </ul>
       </ManualSection>
 

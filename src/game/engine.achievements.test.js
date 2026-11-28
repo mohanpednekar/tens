@@ -7,7 +7,7 @@ import {
   getAchievementShortReward,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
   getLevelMultiplierBase, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
-  activateComputeBoost, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
+  activateComputeBoost, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
 import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from './layers'
@@ -25,7 +25,7 @@ const lateGame = () => {
       counters: {
         pings: 10000, emptyRestages: 1, maxFirstOverclock: 6, acceleratelessOverclocks: 1, overflowDeepOverclock: 1,
         reformats: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1, purgeWaitSeconds: 60,
-        handsFreePurges: 1, automatedPings: 1, purges: 64, maxRapidClicks: 10,
+        handsFreePurges: 1, automatedPings: 1, purges: 64, maxRapidClicks: 10, queueJumpTierMask: 0b1110,
       },
     },
     resources: { ...initial.resources, [MONEY_ID]: PURGE_THRESHOLD },
@@ -372,6 +372,55 @@ describe('getAchievementProgress / getAchievementReward', () => {
   it('rewards are the bonus text, or none (stars are score, not a reward)', () => {
     expect(getAchievementReward({ bonus: null })).toBeNull()
     expect(getAchievementReward({ bonus: 'does X' })).toBe('does X')
+  })
+})
+
+describe('Jump the Queue', () => {
+  const condition = ACHIEVEMENT_DEFINITIONS.find(def => def.id === 'jumpTheQueue').condition
+  const [kb, mb, gb, tb] = TIER_DEFINITIONS.map(tier => tier.id)
+  const readyToBuy = (state, bits = 1e15) => ({
+    ...state,
+    resources: { ...state.resources, [MONEY_ID]: bits },
+    owned: { ...state.owned, [kb]: 1, [mb]: 0, [gb]: 0, [tb]: 0 },
+    purchaseLevels: { ...state.purchaseLevels, [kb]: 3, [mb]: 3, [gb]: 3, [tb]: 1 },
+    everUnlockedTierIds: { ...state.everUnlockedTierIds, [mb]: true, [gb]: true, [tb]: true },
+    autobuyers: { ...state.autobuyers, [kb]: 1, [mb]: 1, [gb]: 1, [tb]: 1 },
+  })
+  const manuallyBuy = (tierId, mode) => withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, mode)
+  const progress = state => getAchievementProgress(state, condition).current
+
+  it('credits distinct manual starts across Purges and unlocks on the third tier', () => {
+    const first = manuallyBuy(mb)(readyToBuy(createInitialGameState()))
+    expect(progress(first)).toBe(1)
+    expect(isAchievementEarned(first, 'jumpTheQueue')).toBe(false)
+
+    const purged = purgeGame({ ...first, resources: { ...first.resources, [MONEY_ID]: PURGE_THRESHOLD } })
+    expect(progress(purged)).toBe(1)
+    const repeated = manuallyBuy(mb)(readyToBuy(purged))
+    expect(progress(repeated)).toBe(1)
+    const second = manuallyBuy(gb)(repeated)
+    expect(progress(second)).toBe(2)
+    const third = manuallyBuy(tb)(second)
+    expect(progress(third)).toBe(3)
+    expect(isAchievementEarned(third, 'jumpTheQueue')).toBe(true)
+  })
+
+  it('requires a successful manual start, an unlocked target autobuyer and an enabled lower-tier autobuyer with units', () => {
+    const ready = readyToBuy(createInitialGameState())
+    expect(progress(buyTierQuantity(mb, 1)(ready))).toBe(0)
+    expect(progress(manuallyBuy(mb)({ ...ready, owned: { ...ready.owned, [mb]: 1 } }))).toBe(0)
+    expect(progress(manuallyBuy(mb)({ ...ready, autobuyers: { ...ready.autobuyers, [mb]: null } }))).toBe(0)
+    expect(progress(manuallyBuy(mb)({ ...ready, autobuyersEnabled: { ...ready.autobuyersEnabled, [kb]: false } }))).toBe(0)
+    expect(progress(manuallyBuy(mb)({ ...ready, owned: { ...ready.owned, [kb]: 0 } }))).toBe(0)
+    expect(manuallyBuy(mb)(readyToBuy(createInitialGameState(), 0))).toMatchObject({ manualPurchaseThisCycle: false })
+  })
+
+  it('checks the lower autobuyer’s actual Buy mode against the Bits available before spending', () => {
+    const ready = readyToBuy(createInitialGameState(), 1e6)
+    ready.purchaseLevels = { ...ready.purchaseLevels, [kb]: 4, [mb]: 1 }
+    expect(manuallyBuy(mb)(ready).owned[mb]).toBe(1)
+    expect(progress(manuallyBuy(mb)(ready))).toBe(0)
+    expect(progress(manuallyBuy(mb, AUTOBUYER_UNIT_BATCH)(ready))).toBe(1)
   })
 })
 
