@@ -23,6 +23,10 @@ authored, but a workflow-authored one (e.g. `autonomous-maintenance.yml` editing
 workflows updating themselves through the routine, so it still needs the maintainer's approval. Current behavior: `docs/AUTOMATION.md` "PR babysitter" /
 "Auto-merge".
 
+### Remind me later requires an hour of Purge restraint (#1270)
+
+The original one-minute wait became an hour-long hold. After DeGoogoled, keeping the Purge pending also requires keeping its projected payout growth below 10% for the entire window. This keeps both versions tied to the same reset when production can continue past Googol.
+
 ### PP over actual powers, not excess (2026-11-23)
 
 `getPrestigePointsAwarded` used `1 + floor(excessPowers / powersPerPp)` (excess over Googol's 100), so Compression did nothing at a frozen Googol Purge (always 1 PP). The maintainer's rule: PP follow the ACTUAL powers — `floor(powers / powersPerPp)` — so one Compression takes the first Purge from 100/64 = 1 to 100/32 = 3 PP. The numerator is held at 100 until Overflow mode (`unbounded`), then grows without bound. The Reboot sim's earlier "PP stuck at 1 per Purge" finding was an artifact of the old formula.

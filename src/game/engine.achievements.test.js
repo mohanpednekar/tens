@@ -7,10 +7,10 @@ import {
   getAchievementShortReward,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
   getLevelMultiplierBase, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
-  activateComputeBoost, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
+  activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -24,12 +24,12 @@ const lateGame = () => {
       earned: {},
       counters: {
         pings: 10000, emptyRestages: 1, maxFirstOverclock: 6, acceleratelessOverclocks: 1, overflowDeepOverclock: 1,
-        reformats: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1, purgeWaitSeconds: 60,
+        reformats: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1,
         handsFreePurges: 1, automatedPings: 1, purges: 64, maxRapidClicks: 10, queueJumpTierMask: 0b1110,
       },
     },
     resources: { ...initial.resources, [MONEY_ID]: PURGE_THRESHOLD },
-    purge: { ...initial.purge, count: 64, unboundedUnlocked: true },
+    purge: { ...initial.purge, count: 64, unboundedUnlocked: true, remindMeLaterWait: { seconds: REMIND_ME_LATER_SECONDS + 1, startingPp: 1600 } },
     era: { count: 1 },
     prestigeDoublePpLevel: 10,
     autoPurge: 5,
@@ -472,14 +472,57 @@ describe('Power, Purge and Reboot achievements (#1051)', () => {
     expect(isAchievementEarned(detectAchievements(withCounters(base(), { kernelsEarned: 100 })), 'popcorn')).toBe(true)
   })
 
-  it('Remind me later counts continuous unclaimed-Purge seconds and resets when claimed', () => {
-    const frozen = { ...base(), resources: { ...base().resources, [MONEY_ID]: PURGE_THRESHOLD } }
-    const half = tickGame(30)(frozen)
-    expect(half.achievements.counters.purgeWaitSeconds).toBe(30)
-    expect(isAchievementEarned(half, 'remindMeLater')).toBe(false)
-    expect(isAchievementEarned(tickGame(30)(half), 'remindMeLater')).toBe(true)
-    const claimed = tickGame(1)({ ...half, resources: { ...half.resources, [MONEY_ID]: 0 } })
-    expect(claimed.achievements.counters.purgeWaitSeconds).toBe(0)
+  const pendingPurge = (state = base(), money = PURGE_THRESHOLD) => ({
+    ...state, resources: { ...state.resources, [MONEY_ID]: money },
+  })
+  const overflowPurge = state => ({
+    ...state, prestigeDoublePpLevel: 6, purge: { ...state.purge, unboundedUnlocked: true },
+  })
+
+  it('Remind me later requires strictly over an hour and clears the wait on a claim', () => {
+    const frozen = pendingPurge()
+    const first = tickGame(REMIND_ME_LATER_SECONDS - 1)(frozen)
+    const quarterSecond = tickGame(0.25)
+    const hour = quarterSecond(quarterSecond(quarterSecond(quarterSecond(first))))
+    expect(isAchievementEarned(hour, 'remindMeLater')).toBe(false)
+    expect(isAchievementEarned(quarterSecond(hour), 'remindMeLater')).toBe(true)
+    expect(purgeGame(first).purge.remindMeLaterWait).toBeNull()
+  })
+
+  it('allows 9% projected PP growth and restarts the wait at exactly 10%', () => {
+    const halfway = tickGame(1800)(overflowPurge(pendingPurge()))
+    const ninePercent = pendingPurge(halfway, 8e109)
+    expect(isAchievementEarned(tickGame(1801)(ninePercent), 'remindMeLater')).toBe(true)
+
+    const tenPercent = pendingPurge(halfway, 8e110)
+    const restarted = tickGame(1801)(tenPercent)
+    expect(restarted.purge.remindMeLaterWait).toEqual({ seconds: 1801, startingPp: 110 })
+    expect(isAchievementEarned(restarted, 'remindMeLater')).toBe(false)
+    expect(isAchievementEarned(tickGame(1800)(restarted), 'remindMeLater')).toBe(true)
+  })
+
+  it('starts a fresh window after DeGoogoled and ignores background and offline time', () => {
+    const almost = tickGame(3599)(pendingPurge())
+    const overflow = tickGame(2)(overflowPurge(almost))
+    expect(overflow.purge.remindMeLaterWait).toEqual({ seconds: 2, startingPp: 100 })
+    expect(isAchievementEarned(overflow, 'remindMeLater')).toBe(false)
+
+    expect(tickGame(2, 1, { isActivePlay: false })(almost).purge.remindMeLaterWait).toBeNull()
+    const offline = applyOfflineProgress(5)(almost)
+    expect(offline.purge.remindMeLaterWait).toBeNull()
+    expect(isAchievementEarned(offline, 'remindMeLater')).toBe(false)
+  })
+
+  it('discards legacy wait progress and preserves an already-earned achievement on load', () => {
+    const previous = pendingPurge()
+    const slot = 'tens_game_state'
+    const oldSave = { ...previous, achievements: { earned: {}, counters: { purgeWaitSeconds: 60 } } }
+    localStorage.setItem(slot, JSON.stringify(oldSave))
+    expect(isAchievementEarned(tickGame(3599)(loadGameState()), 'remindMeLater')).toBe(false)
+    localStorage.setItem(slot, JSON.stringify({
+      ...oldSave, achievements: { ...oldSave.achievements, earned: { remindMeLater: true } },
+    }))
+    expect(isAchievementEarned(loadGameState(), 'remindMeLater')).toBe(true)
   })
 
   it('Compression, Zip bomb, Auto-Purge and Overflow achievements read current state', () => {

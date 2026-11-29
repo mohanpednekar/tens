@@ -180,7 +180,8 @@ export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 // Each Achievement star adds this much to the production multiplier, additively (1 + stars × 0.01, not compounding).
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
 // 'Remind me later': Purge available and left unclaimed for this many continuous seconds of play.
-export const REMIND_ME_LATER_SECONDS = 60
+export const REMIND_ME_LATER_SECONDS = 3600
+export const REMIND_ME_LATER_PP_GROWTH = 0.1
 // 'Kernel panic': two Reboots within this many seconds of ACTIVE play (activePlaySeconds survives Reboot).
 // Feasibility is settled by the balance sub-issue (#1055); the window is a named constant until then.
 export const KERNEL_PANIC_WINDOW_SECONDS = 3600
@@ -312,7 +313,13 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'coldFusion', name: 'Cold fusion', group: 'power', trigger: 'Build your first Fusion', short: 'First Fusion', condition: { kind: 'computeEntityBuilt', fromIndex: 9 } },
   // First Purge and after (#1051). Lifetime Purge counts survive Reboot (`purge.count` does not).
   { id: 'justGoogolIt', selfExplanatory: true, name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
-  { id: 'remindMeLater', details: 'The timer only runs while a Purge is available and unclaimed, so Auto-Purge (which claims it for you) must be paused.', name: 'Remind me later', group: 'firstPurge', trigger: `Leave a Purge available but unclaimed for ${REMIND_ME_LATER_SECONDS} seconds (pause Auto-Purge if you own it)`, short: 'Purge pending 1 min', condition: { kind: 'counter', key: 'purgeWaitSeconds', min: REMIND_ME_LATER_SECONDS } },
+  {
+    id: 'remindMeLater', name: 'Remind me later', group: 'firstPurge',
+    trigger: 'Leave a Purge pending for over 1 hour. After DeGoogoled, its payout must grow by less than 10%.',
+    short: 'Purge pending >1 h',
+    details: 'Only time with the game open and visible counts. After DeGoogoled, the timer restarts when the projected payout grows by 10% or more from the start of the wait. Pause Auto-Purge if it claims the Purge too soon.',
+    condition: { kind: 'purgeWait' },
+  },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
   { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', condition: { kind: 'autobuyers', mode: 'any' } },

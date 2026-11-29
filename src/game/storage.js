@@ -650,6 +650,8 @@ const mergeState = rawSaved => {
       ...fresh.purge,
       ...(saved.purge ?? {}),
       unboundedUnlocked: Boolean(saved.purge?.unboundedUnlocked),
+      // A new session starts a new continuous active-play wait. The earned achievement is kept.
+      remindMeLaterWait: null,
     },
     challenges: {
       ...fresh.challenges,
