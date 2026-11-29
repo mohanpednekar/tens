@@ -315,7 +315,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'justGoogolIt', selfExplanatory: true, name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
   {
     id: 'remindMeLater', name: 'Remind me later', group: 'firstPurge',
-    trigger: 'Leave a Purge pending for over 1 hour. After DeGoogoled, its payout must grow by less than 10%.',
+    trigger: 'Leave a Purge pending for over 1 hour. After DeGoogoled, its payout must grow by less than 10%',
     short: 'Purge pending >1 h',
     details: 'Only time with the game open and visible counts. After DeGoogoled, the timer restarts when the projected payout grows by 10% or more from the start of the wait. Pause Auto-Purge if it claims the Purge too soon.',
     condition: { kind: 'purgeWait' },

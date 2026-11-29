@@ -2839,9 +2839,9 @@ export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAuto
     ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority)
     : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority)(state)
   const next = detectAchievements(isActivePlay ? trackPurgeWait(elapsedSeconds, state, stepped) : clearPurgeWait(stepped))
-  // Cycle clock for Auto Purge's minimum-time condition; a same-reference no-op tick (frozen, no Auto Purge) stays a no-op,
-  // and a Purge that just happened restarts the clock at 0.
-  if (next === state || elapsedSeconds <= 0 || next.purge?.count !== state.purge?.count) return next
+  // Auto-Purge's cycle clock only advances when the game step runs production or automation.
+  // Achievement tracking can advance independently while the Factory is frozen.
+  if (stepped === state || elapsedSeconds <= 0 || next.purge?.count !== state.purge?.count) return next
   return { ...next, purge: { ...next.purge, cycleSeconds: clampNonNegative(next.purge.cycleSeconds ?? 0) + elapsedSeconds } }
 }
 

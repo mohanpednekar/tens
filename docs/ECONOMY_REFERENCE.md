@@ -1693,8 +1693,9 @@ affordable hyperscaler. `buyEonUpgrade(id)`/`canBuyEonUpgrade`/`getEonUpgradeCos
 **Auto Purge conditions:** `autoPurgeSettings` `{ targetPpExponent (0–`AUTO_PURGE_MAX_PP_EXPONENT`), minSeconds
 (`AUTO_PURGE_MIN_SECONDS_OPTIONS`), bestMultiplier (`AUTO_PURGE_BEST_MULTIPLIER_OPTIONS`) }`, 0 = off, permanent. `isAutoPurgeReady`
 gates both Auto Purge firing sites in `tickGame` (after Money ≥ Purge goal and the attempt budget): `minSeconds` ≤
-`purge.cycleSeconds` (advanced by the exported `tickGame` wrapper; reset by every Purge/Reboot; a frozen no-Auto-Purge tick stays a
-same-reference no-op), and — Overflow mode only — pending award ≥ 10^`targetPpExponent` and ≥ `bestMultiplier` ×
+`purge.cycleSeconds` (advanced by the exported `tickGame` wrapper during production or automation; reset by every Purge/Reboot).
+When production is frozen and Auto-Purge is inactive, the achievement can still track the pending Purge without advancing this clock.
+The other conditions are Overflow-only: pending award ≥ 10^`targetPpExponent` and ≥ `bestMultiplier` ×
 `purge.highestAward` (largest award since the last Reboot, kept by `resetFactoryCycle`). `setAutoPurgeSetting(key, value)`;
 invalid/unchanged = same state. UI: Firmware → Automation, under the Global Automation rows (steppers).
 
@@ -2428,7 +2429,9 @@ Danger-zone actions stay disabled while production is frozen at the Prestige thr
                                                           // successor. Recorded successors re-reveal at predecessor
                                                           // raw level 2; first-time recording requires the claim.
                                                           // Prestige and Overclock reset this to tier01 only.
-  purge:   { xp: 0, points: 0, count: 0, highestMilestone: 1, cycleSeconds: 0, highestAward: 0 }, // cycleSeconds: seconds since last Purge (resets on Purge/Reboot); highestAward: max PP award since last Reboot (Purge keeps the max, Reboot resets) // xp is earned via money milestones (see
+  purge:   { xp: 0, points: 0, count: 0, highestMilestone: 1, cycleSeconds: 0, highestAward: 0, remindMeLaterWait: null }, // cycleSeconds: seconds since last Purge (resets on Purge/Reboot); highestAward: max PP award since last Reboot (Purge keeps the max, Reboot resets)
+                                                          // remindMeLaterWait: current visible-play wait, cleared on load.
+                                                          // xp is earned via money milestones (see
                                                           // checkMilestones); its one use is funding
                                                           // consumeXpForLastTierTickspeed (see "The last
                                                           // tier's XP-funded tickspeed" above) — otherwise

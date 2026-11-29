@@ -485,6 +485,7 @@ describe('Power, Purge and Reboot achievements (#1051)', () => {
     const quarterSecond = tickGame(0.25)
     const hour = quarterSecond(quarterSecond(quarterSecond(quarterSecond(first))))
     expect(isAchievementEarned(hour, 'remindMeLater')).toBe(false)
+    expect(hour.purge.cycleSeconds).toBe(frozen.purge.cycleSeconds)
     expect(isAchievementEarned(quarterSecond(hour), 'remindMeLater')).toBe(true)
     expect(purgeGame(first).purge.remindMeLaterWait).toBeNull()
   })
