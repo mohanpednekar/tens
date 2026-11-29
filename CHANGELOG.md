@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Jump the Queue** unlocks zero-owned tier autobuyer priority after three qualifying manual tier starts. Tier autobuyers use KB → QB order until it’s earned.
 - Foundry speed settings unlock at MB, with three achievements that shorten the wait between changes.
 
 ### Changed

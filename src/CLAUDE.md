@@ -253,6 +253,14 @@ new file per run** onto the stable orphan branch `ideal-run-strategy` via
 into `main`, and do not rename it with an agent/session suffix.
 
 **Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/challenge exit/Reboot (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
+**Jump the Queue** gates zero-owned tier autobuyer priority. Autobuyers start in KB → QB order.
+Three distinct manual tier starts qualify when the chosen tier owns zero units and has an unlocked
+autobuyer, and a lower tier owns units and has an enabled autobuyer that can afford its next
+purchase in the current Buy mode. Qualifying tiers persist as the lifetime `queueJumpTierMask`
+counter. After earning it, KB → QB order applies separately to empty and already-owned tiers.
+Isolated Daily runs keep their fixed zero-owned-first rule to preserve generated targets
+(`docs/ECONOMY_REFERENCE.md`, Tier autobuyer order).
+
 **Sleep mode cap:** offline progress simulates at most `getMaxOfflineSeconds(state)` = 4 h + 4 h per `sleepModeCapLevel` (0–5, PP costs `SLEEP_MODE_CAP_UPGRADE_COSTS` 4/40/400/4,000/40,000; `buySleepModeCapUpgrade`) up to 24 h. Detail: `docs/ECONOMY_REFERENCE.md` "Offline progress".
 
 **Firmware reveal:** `isPerksPageRevealed` = `isChallengesPageRevealed` (first Purge / Reboot / a Power Auto-charge boundary) OR `isBuyMaxUnlocked`; Challenges keeps the narrower `isChallengesPageRevealed`. Inside `PerksPage` each tab/category shows only once usable (`hasPurged`, `isAnyAutoChargeUnlocked`, `buyMaxOwned`); the active tab falls back to the first visible one.

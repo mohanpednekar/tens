@@ -7526,10 +7526,13 @@ describe('tickGame', () => {
     expect(after.purchased[thousandsTier.id]).toBe(0)
   })
 
-  it('when multiple autobuyers compete for the same money, a tier with zero owned units is bought first', () => {
+  it.each([
+    { earned: false, dailyPriority: false, emptyTierWins: false },
+    { earned: true, dailyPriority: false, emptyTierWins: true },
+    { earned: false, dailyPriority: true, emptyTierWins: true },
+  ])('uses zero-owned priority with achievement $earned or fixed Daily rules $dailyPriority', ({ earned, dailyPriority, emptyTierWins }) => {
     // Same $8,000,000 / 1 Megabyte-level budget as the both-owned case, but Megabytes has
-    // never been owned — zero-owned tiers jump the KB → QB queue, so Megabytes spends the
-    // whole pool and Kilobytes gets nothing.
+    // never been owned. Zero-owned priority lets Megabytes spend the pool ahead of Kilobytes.
     const state = withAutobuyer(
       withAutobuyer(
         withMoney(
@@ -7545,9 +7548,12 @@ describe('tickGame', () => {
       ),
       thousandsTier.id
     )
-    const after = tickGame(2)(state)
-    expect(after.purchased[thousandsTier.id]).toBe(8)
-    expect(after.purchased[tensTier.id]).toBe(0)
+    const after = tickGame(2, undefined, { zeroOwnedAutobuyerPriority: dailyPriority })({
+      ...state,
+      achievements: { ...state.achievements, earned: earned ? { jumpTheQueue: true } : {} },
+    })
+    expect(after.purchased[thousandsTier.id]).toBe(emptyTierWins ? 8 : 0)
+    expect(after.purchased[tensTier.id]).toBe(emptyTierWins ? 0 : 8)
   })
 
   it('automatically upgrades a tier\'s tickspeed multiplier once per tick once its tier tickspeed autobuyer is bought, with no autobuyer unlock required', () => {

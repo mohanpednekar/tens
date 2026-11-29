@@ -1587,6 +1587,14 @@ formula, workflow, or UI mechanic that a past iteration already tried and reject
 reason, check here first so you don't re-discover the same dead end. Sections mirror `CLAUDE.md`'s
 structure so you can jump to the matching topic.
 
+## Zero-owned tier autobuyer priority becomes an achievement (#1268)
+
+Tier autobuyers originally moved zero-owned tiers to the front automatically. Jump the Queue makes
+KB → QB the starting order and awards the ability to restart empty tiers first after the player
+manually starts three different autobuyer-unlocked tiers ahead of an affordable lower-tier autobuyer.
+The rule rewards choosing where to spend shared Bits during ordinary play. See
+`docs/ECONOMY_REFERENCE.md` for current eligibility and ordering.
+
 ## Automation workflows
 
 ### Workflow-file pushes rejected as a GitHub App, after Workflows: write was granted — 2026-10-20

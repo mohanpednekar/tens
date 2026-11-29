@@ -263,8 +263,11 @@ const computeInitialGame = () => {
       return {
       recordButtonClick,
       buyTierQuantity: tierId => (buyUnitModeRef.current
-        ? setState(prev => withManualPurchaseMark(buyTierQuantity(tierId, 1))(prev))
-        : buyOneOrMax(withManualPurchaseMark(buyTierQuantity(tierId, BUY_QUANTITY)), withManualPurchaseMark(buyTierMaxLevels(tierId)))),
+        ? setState(withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH))
+        : buyOneOrMax(
+          withManualPurchaseMark(buyTierQuantity(tierId, BUY_QUANTITY), tierId),
+          withManualPurchaseMark(buyTierMaxLevels(tierId), tierId),
+        )),
       buyTickspeedMultiplier: tierId => buyOneOrMax(buyTickspeedMultiplier(tierId), repeatPurchaseMax(buyTickspeedMultiplier(tierId))),
       buyAutobuyerIntervalUpgrade: tierId => setState(buyAutobuyerIntervalUpgrade(tierId)),
       buyAutomationIntervalUpgrade: key => setState(buyAutomationIntervalUpgrade(key)),

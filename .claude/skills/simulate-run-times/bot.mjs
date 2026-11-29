@@ -240,7 +240,7 @@ export function actMainBuys(state, policy = NO_POLICY) {
     if (!hasAutobuyer || wouldAutobuyerStall(s, tier)) {
       // A real click goes through the hook's withManualPurchaseMark; mirror it so the bot's own cycles are
       // not credited as hands-free when they were not.
-      s = withManualPurchaseMark(buyTierQuantity(tier.id, BUY_QUANTITY))(s)
+      s = withManualPurchaseMark(buyTierQuantity(tier.id, BUY_QUANTITY), tier.id)(s)
     }
   }
   return s
