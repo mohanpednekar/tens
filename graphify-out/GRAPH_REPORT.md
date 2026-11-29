@@ -1,7 +1,7 @@
 # Graph Report - tens  (2026-11-29)
 
 ## Corpus Check
-- 269 files · ~658,041 words
+- 269 files · ~658,061 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 34 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f97ff2c0`
+- Built from commit: `dc1e7570`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -267,23 +267,23 @@
 3. `useIncrementalGame()` - 125 edges
 4. `ByteFoundryPage()` - 124 edges
 5. `MainPage reference` - 109 edges
-6. `createInitialGameState()` - 100 edges
-7. `PerksPage()` - 100 edges
+6. `PerksPage()` - 100 edges
+7. `createInitialGameState()` - 100 edges
 8. `clampNonNegative()` - 96 edges
 9. `tickGame()` - 92 edges
 10. `Changelog` - 92 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Fixed` --references--> `formatCurrency()`  [INFERRED]
+- `Prestige info is hidden until first prestige` --references--> `isPerksPageRevealed()`  [INFERRED]
+  docs/ECONOMY_REFERENCE.md → src/game/engine.js
+- `Fixed` --references--> `buyBooster()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
-- `Fixed` --references--> `formatCurrency()`  [INFERRED]
+- `Data Lake Boosters: spending real deposits, not a separate "used" ledger` --references--> `getDataLakeDepositedUnits()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Hierarchical Data Lake disks + direct pool disk fills (2026-11, #1087)` --references--> `getDataLakeReachableUnits()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Changed` --references--> `isDataLakePoolReady()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
-- `Why `getTierCost` uses a multiplier form, not a literal power` --references--> `getTierCost()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Production speed bonus: automatic log10 → 1 PP purchase, 1 + log10(n) with ×1.1 first Purge — 2026-11-15 (#1098, #1097, #1100)` --references--> `buyPrestigeSpeedBonus()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -1098,8 +1098,8 @@ _Questions this graph is uniquely positioned to answer:_
   _16 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `DataLakePanel` be split into smaller, more focused modules?**
   _Cohesion score 0.06743986254295532 - nodes in this community are weakly interconnected._
-- **Why does `[0.17.0] - 2026-09-01` connect `getStoragePoolBandwidth` to `Changelog`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `vitest` connect `App.test.jsx` to `layers.test.js`, `engine.test.js`, `SettingsPage/index.jsx`, `bot.mjs`, `storage.js`, `FactoryTab.jsx`, `engine.achievements.test.js`, `adaptSaveForCurrentSchema`, `createInitialGameState`, `capacitorConfig.test.js`, `config.js`, `ref_node_fs`, `challengeUi.js`, `tokens.js`, `Achievements (epic #1046, basic slice)`, `package.json`, `OfflineProgressNotice/index.jsx`, `admobAdapter.js`, `dailyChallenges.test.js`, `saveGameState`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Are the 10 inferred relationships involving `MainPage()` (e.g. with `Byte Foundry` and `Security notes`) actually correct?**
   _`MainPage()` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage` be split into smaller, more focused modules?**
