@@ -180,7 +180,8 @@ export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 // Each Achievement star adds this much to the production multiplier, additively (1 + stars × 0.01, not compounding).
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
 // 'Remind me later': Purge available and left unclaimed for this many continuous seconds of play.
-export const REMIND_ME_LATER_SECONDS = 60
+export const REMIND_ME_LATER_SECONDS = 3600
+export const REMIND_ME_LATER_PP_GROWTH = 0.1
 // 'Kernel panic': two Reboots within this many seconds of ACTIVE play (activePlaySeconds survives Reboot).
 // Feasibility is settled by the balance sub-issue (#1055); the window is a named constant until then.
 export const KERNEL_PANIC_WINDOW_SECONDS = 3600
@@ -204,6 +205,7 @@ export const LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 
 export const ACHIEVEMENT_GROUPS = [
   { id: 'firstSession', name: 'First session', boostArea: 'foundry', reveal: null },
   { id: 'foundry', name: 'Foundry', boostArea: 'foundry', reveal: { kind: 'storageUnlocked' } },
+  { id: 'foundrySpeed', name: 'Foundry speed', boostArea: 'foundry', reveal: { kind: 'foundrySpeedUnlocked', min: 2 } },
   { id: 'power', name: 'Power', boostArea: 'power', reveal: { kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] } },
   { id: 'tierLadder', name: 'Tier ladder', boostArea: 'factory', reveal: { kind: 'storageUnlocked' } },
   { id: 'earlyFactory', name: 'Early Factory', boostArea: 'factory', reveal: { kind: 'storageUnlocked' } },
@@ -253,6 +255,18 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', condition: { kind: 'byteCreated' } },
   { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', condition: { kind: 'counter', key: 'pings', min: 256 } },
   { id: 'kibiNotKilo', name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Capacity', short: '1 KiB Capacity', condition: { kind: 'storageUnlocked' } },
+  ...[
+    ['foundrySprint', 'Sprint and Spend', 'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.', '1 hour'],
+    ['foundrySlowWins', 'Slow Wins', 'After Sprint and Spend, beat a maximum-speed fill from 10% to full at 1× in the same pool, with matching capacity and fill rate.', '10 minutes'],
+    ['foundryHandoff', 'Perfect Handoff', 'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then save 1× near halfway and beat any fixed speed to full.', '1 minute'],
+  ].map(([id, name, trigger, duration]) => ({
+    id, name, trigger, group: 'foundrySpeed', bonus: `Foundry speed cooldown: ${duration}`,
+    condition: { kind: 'counter', key: id, min: 1 },
+    ...(id === 'foundryHandoff' ? {
+      reveal: { kind: 'foundrySpeedUnlocked', min: 4 },
+      details: 'Save 1× at 40–60% staging. From the 10% mark, reach 25% within 10% of the pool’s base fill time and finish within 87%. Base fill time is capacity divided by the unscaled fill rate.',
+    } : {}),
+  })),
   // Reclamation: a short series by how many different Storage pools have been compacted at least once.
   // Levels 1-2 raise the within-pool disk-size step, levels 3-4 speed every Data Lake; level 5 (the grand reward) syncs Bitrate to Capacity (one Upgrade does both). The per-pool Bitrate exponent upgrades are separate: they come
   // directly from Compact Pool (`intro.poolExponentBonuses`), not from these achievements.
@@ -299,10 +313,26 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'coldFusion', name: 'Cold fusion', group: 'power', trigger: 'Build your first Fusion', short: 'First Fusion', condition: { kind: 'computeEntityBuilt', fromIndex: 9 } },
   // First Purge and after (#1051). Lifetime Purge counts survive Reboot (`purge.count` does not).
   { id: 'justGoogolIt', selfExplanatory: true, name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
-  { id: 'remindMeLater', details: 'The timer only runs while a Purge is available and unclaimed, so Auto-Purge (which claims it for you) must be paused.', name: 'Remind me later', group: 'firstPurge', trigger: `Leave a Purge available but unclaimed for ${REMIND_ME_LATER_SECONDS} seconds (pause Auto-Purge if you own it)`, short: 'Purge pending 1 min', condition: { kind: 'counter', key: 'purgeWaitSeconds', min: REMIND_ME_LATER_SECONDS } },
+  {
+    id: 'remindMeLater', name: 'Remind me later', group: 'firstPurge',
+    trigger: 'Leave a Purge pending for over 1 hour. After DeGoogoled, its payout must grow by less than 10%',
+    short: 'Purge pending >1 h',
+    details: 'Only time with the game open and visible counts. After DeGoogoled, the timer restarts when the projected payout grows by 10% or more from the start of the wait. Pause Auto-Purge if it claims the Purge too soon.',
+    condition: { kind: 'purgeWait' },
+  },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
   { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', condition: { kind: 'autobuyers', mode: 'any' } },
+  {
+    id: 'jumpTheQueue', name: 'Jump the Queue', group: 'firstPurge',
+    reveal: { kind: 'autobuyers', mode: 'any' },
+    short: 'Start 3 tiers ahead of autobuyers',
+    trigger: 'Manually start 3 different tiers ahead of an affordable lower-tier autobuyer',
+    details: 'Your chosen tier must have zero owned units and an unlocked autobuyer. A lower tier must own units and have an enabled autobuyer that can afford its next purchase from the same Bits balance before you buy. The current Buy mode decides whether it needs one unit or the rest of a level. Each tier counts once, across resets.',
+    shortBonus: 'Autobuyers start empty tiers first',
+    bonus: 'Tier autobuyers prioritize tiers with zero owned units, in KB → QB order within each group',
+    condition: { kind: 'queueJumpTiers', min: 3 },
+  },
   { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16', condition: { kind: 'lifetimePurges', min: 16 } },
   { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', condition: { kind: 'autobuyers', mode: 'all' } },
   { id: 'noHands', details: 'Autobuyer purchases are fine; any manual tier Buy during the cycle spoils it. Scale Up and Overclock keep the cycle going.', name: 'Look ma, no hands', group: 'firstPurge', trigger: 'Purge in a cycle with no manual tier purchase', short: 'Hands-free Purge', condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
@@ -453,21 +483,10 @@ export const INTRO_CONVERSION_UNLOCK_CAPACITY = INTRO_BITS_PER_KILOBYTE_CONVERSI
 // (tickPoolBufferFill) — every other consumer of these two rate functions, e.g. disk build time,
 // cache fill/flush, Data Lake transfer pacing, and Compute merge/boost pacing, keeps reading the
 // raw, un-multiplied rate exactly as before this mechanic existed). The
-// multiplier itself is fill-dependent: starts at FILL_MULTIPLIER_MAX_PERCENT when the Data Stream
-// Buffer / a pool's own local buffer (getPoolBufferBits/getPoolBufferCapacity) is empty, and falls
-// geometrically (10x -> 1x over the first half, 1x -> 0.1x over the second), reaching exactly 100%
-// at 50% full and FILL_MULTIPLIER_MIN_PERCENT once completely full (getFillMultiplierPercent). A manual tap on the
-// Data Stream (once Storage pools are revealed at 1 KiB — see getVisibleStoragePoolCount/
-// tapIntroBit) or a pool's own Memory tile (tapPoolBuffer) adds FILL_MULTIPLIER_TAP_BONUS_PERCENT to a
-// decaying tap bonus that NEVER scales the fill itself (the fill curve already reaches
-// FILL_MULTIPLIER_MAX_PERCENT): it speeds that buffer's CONSUMERS ×(1 + bonus%) — the Data Stream's
-// Upgrade Capacity / Speed drains (getDataStreamTapMultiplier); a pool's provisioning draw, read-cache
-// flush, write-cache merges, lower-size rebuild and lake drain (getPoolTapMultiplier). Decays at
-// FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND per second (tickFillMultiplierDecay). Before
-// Storage pools are revealed, tapping the Data Stream keeps its original flat "one second's worth
-// of bits" effect instead (tapIntroBit) — this multiplier has no bearing pre-reveal.
-export const FILL_MULTIPLIER_MAX_PERCENT = 1000
-export const FILL_MULTIPLIER_MIN_PERCENT = 10
+// multiplier is fill-dependent (see foundryFillCurve.js); the player selects its reciprocal
+// endpoints once the second pool is live. Pings grant a separate bonus, added by tapIntroBit
+// after the KB pool is live or by tapPoolBuffer. The bonus speeds that buffer's consumers:
+// Data Stream upgrades or pool provisioning, disk/cache work, merges and the lake.
 export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
 export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
 // Hard ceiling on the manual tap bonus ITSELF (stored separately from the fill-based value — see
@@ -790,7 +809,7 @@ export const DATA_LAKE_CAPACITY_BY_LEVEL = [1, 10, 100, 1000]
 // rate — see docs/DESIGN_HISTORY.md. These two constants remain only as the fixed values
 // getDataLakeOverflowRatePercent (engine.js) now reports as a plain binary "receiving/not
 // receiving" indicator for ByteFoundryPage's own (removed) `mode="lake"` bar. They no longer
-// need to match FILL_MULTIPLIER_MIN_PERCENT (the UI bar that showed the handoff was removed).
+// need to match the Foundry fill curve’s final rate.
 export const DATA_LAKE_OVERFLOW_MAX_PERCENT = 50
 export const DATA_LAKE_OVERFLOW_MIN_PERCENT = 0
 
