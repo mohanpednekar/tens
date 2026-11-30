@@ -1,5 +1,5 @@
 import { BITS_PER_BYTE, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD } from './layers'
-import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges } from './engine'
+import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges } from './engine.js'
 
 // Player-facing helpers for challenge mode (epic #1037); pure, shared by Firmware and the Factory banner.
 export const formatChallengeTime = totalSeconds => {
