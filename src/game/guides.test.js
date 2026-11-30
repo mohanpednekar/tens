@@ -64,20 +64,17 @@ describe('guide selectors and mutations', () => {
 })
 
 describe('guide persistence across resets', () => {
-  test('a stored \'next\' mark does not outlive the real version', () => {
-    const state = { ...createInitialGameState(), guides: { seen: { byteFoundry: 'next' }, skipAll: false } }
-    expect(isGuideSeen(state, 'byteFoundry')).toBe(true)
-  })
-
+  const init = createInitialGameState()
+  const allTiers = n => Object.fromEntries(Object.keys(init.purchaseLevels).map(id => [id, n]))
   test.each([
-    ['purge', s => purgeGame(s)],
-    ['reboot', s => eraGame(s)],
-    ['scale up', s => scaleUpGame(s)],
-    ['overclock', s => overclockGame(s)],
-  ])('guides survive %s', (_name, reset) => {
-    const base = { ...createInitialGameState(), resources: { ...createInitialGameState().resources, base: 1e120 }, purge: { ...createInitialGameState().purge, points: 1e9 }, era: { ...createInitialGameState().era } }
-    const state = setSkipAllGuides(true)(markGuideSeen('byteFoundry')(base))
+    ['purge', { resources: { ...init.resources, base: 1e120 }, purge: { ...init.purge, points: 1e9 } }, purgeGame],
+    ['reboot', { purge: { ...init.purge, points: 1e101 }, intro: { ...init.intro, mainGameUnlocked: true } }, eraGame],
+    ['scale up', { purchaseLevels: allTiers(20) }, scaleUpGame],
+    ['overclock', { purchaseLevels: allTiers(20) }, overclockGame],
+  ])('guides survive %s', (_name, patch, reset) => {
+    const state = setSkipAllGuides(true)(markGuideSeen('byteFoundry')({ ...init, ...patch }))
     const after = reset(state)
+    expect(after).not.toBe(state)
     expect(after.guides).toEqual(state.guides)
   })
 })

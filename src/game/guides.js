@@ -68,8 +68,8 @@ export const isGuideSeen = (state, id) => {
   const def = GUIDE_BY_ID[id]
   if (!def) return false
   const seen = getSeenVersion(state, def)
-  // A stored 'next' (unreleased) mark is not trusted once the guide gets a real version — it re-shows once.
-  if (seen === 'next' && def.updatedIn !== 'next') return false
+  // Note: marks stored as 'next' (incl. the back-fill) compare as newer than any release; #1235's release bump must
+  // rewrite stored 'next' marks (or the guide's real version) deliberately — see DESIGN decision in #1235.
   return seen != null && compareVersions(seen, def.updatedIn) >= 0
 }
 
