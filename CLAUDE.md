@@ -90,7 +90,7 @@ not a workflow file.
 Always create a PR after pushing a branch — don't ask first. Applies to every change in this repo.
 
 Open PRs as drafts, but keep one draft only while real known work is pending (queued commit, fix in
-progress, unrun tests); mark ready the moment it is genuinely finished (local checks pass, nothing further
+progress, unrun tests); **always** mark ready the moment it is genuinely finished (local checks pass, nothing further
 planned — maintainer standing rule), since a draft is never reviewed or merged. Autonomous and interactive alike.
 
 **Verification effort scales with how public the PR is**: one `yarn test` per coherent batch (not per
@@ -147,7 +147,7 @@ unresolved thread blocks the merge indefinitely regardless of CI or approvals. "
 mandatory pair; sweep the PR's full thread list (not just freshly notified ones) before calling it finished.
 
 Keep PRs green through genuine fixes only — never `--no-verify`, never disable or delete a failing test,
-never weaken a check to get past it. If a check itself is wrong or flaky, fix its definition instead.
+never weaken a check to get past it. If a check itself is wrong, flaky, or needs updating, fix its definition instead.
 
 GitHub won't merge a PR out of sync with its base, however green. Check `mergeable_state` whenever there's
 reason to (a conflict notice, a push to base, a routine check-in); if conflicted, resolve immediately: merge
@@ -158,7 +158,7 @@ regenerate) and substantive ones alike; overlapping logic needs a real read of b
 take one side wholesale (`git checkout --theirs`) on a file with actual logic.
 
 Before merging any PR touching `TIER_DEFINITIONS` or other economy constants/formulas in
-`src/game/layers.js` (autonomous or interactive), run the `economy-change-review` skill: a mechanical
+`src/game/layers.js` (autonomous or interactive), run the `economy-change-review` skill (`.claude/skills/economy-change-review/SKILL.md`): a mechanical
 cross-check of the diff against the originating issue's approved spec table and Explicit Authorizations,
 catching drift general review misses (a wrong `baseCost` exponent, a mis-chained `producesResourceId`, a
 migration missing an old tier id, an unauthorized economy change). It supplements, not replaces, review.
@@ -174,10 +174,10 @@ tests don't cover this.
 The `code-reviewer` subagent does an adversarial, evidence-based, read-only review (findings verified
 against checked-out code, file:line-cited, CONFIRMED/PLAUSIBLE, explicit verdict, checked-clean list, stated
 coverage gaps). Spawn it via the Agent tool before merging any non-trivial change or when asked to review a
-branch/PR; on economy diffs it folds in `economy-change-review` as a required step.
+branch/PR; on economy diffs it folds in `economy-change-review` as a required step rather than replacing it.
 
 To file a `claude-task` backlog issue, split a large feature into a sequence of them, or tighten a spec, use
-the `file-task-issue` skill: template, size/priority labels, the `Blocked by #N` conflict-avoidance
+the `file-task-issue` skill (`.claude/skills/file-task-issue/SKILL.md`): template, size/priority labels, the `Blocked by #N` conflict-avoidance
 heuristic, the `blocked` label's two meanings, epics/sub-issues, the narrow no-PR cases, and the "specs go
 stale" lesson (#45/#138).
 
@@ -247,7 +247,7 @@ remaining rolling 5-hour usage window and stay at or under roughly **50%** of a 
 each time (soft target). If a task looks too large, land the largest coherent test-covered slice first
 (`Part of #N`, plus a comment on what remains) rather than risk a runaway session — `docs/AUTOMATION.md`
 "Budget discipline" (~15-20% held back for test/commit/push/PR-open). Scheduled runs share the account's
-**weekly** limit too: a run that dies on it is downgraded to a green "Run skipped" warning, so check
+**weekly** limit too: a run that dies on it before doing any work is downgraded to a green "Run skipped" warning, so check
 warnings, not just conclusions, when auditing runs (#1279).
 
 ## Documentation
@@ -263,7 +263,7 @@ every session (interactive and autonomous), so its size is a recurring cost, and
 It needed a dedicated trim in 2026-09 (`docs/DESIGN_HISTORY.md` "CLAUDE.md Economy model duplication
 trim", #537) because feature PRs kept adding formula-/UI-level prose here instead of the area's reference
 doc (`ECONOMY_REFERENCE.md` economy/engine; `MAINPAGE_REFERENCE.md` MainPage/ByteFoundryPage/ComputePage
-fields; `COMPONENTS_REFERENCE.md` component props; `TESTING_`/`THEMING_`/`PWA_`/`NATIVE_APPS_REFERENCE.md`
+fields; `COMPONENTS_REFERENCE.md` component props; `TESTING_REFERENCE.md`/`THEMING_REFERENCE.md`/`PWA_REFERENCE.md`/`NATIVE_APPS_REFERENCE.md`
 and `AUTOMATION.md` for their areas). Default to one or two orientation sentences (what changed, the
 name to grep for) plus a pointer; put something in full here only if no reference doc exists for that
 area (then consider creating one).
@@ -318,7 +318,7 @@ debugging). `.claude/agents/*.md` carry a matching `model:` frontmatter field.
 
 `CLAUDE.md`/`.claude/CLAUDE.md` load into every session; `AGENTS.md`/`.claude/agents/*.md`/
 `.claude/skills/*/SKILL.md` whenever a non-Claude tool or that agent/skill runs — a recurring cost. The
-`optimize-ai-files` skill (which also re-checks "Model delegation") is a content-independent,
+`optimize-ai-files` skill (`.claude/skills/optimize-ai-files/SKILL.md`; it also re-checks "Model delegation") is a content-independent,
 meaning-preserving trimming process that re-derives what's redundant each run. Interactive sessions get a
 non-blocking staleness note from `.claude/hooks/session-start.sh`; a monthly Claude Code Remote routine
 runs it end-to-end, PR included. Detail: `docs/AUTOMATION.md` "AI-instruction file cost hygiene" / "PR
@@ -351,7 +351,7 @@ src/                      ← per-file roles: src/CLAUDE.md "Source layout"
                             (pure state functions; leaf modules in engine/*.js), useIncrementalGame.js (the hook),
                             storage.js (localStorage, save slots, Dev Mode slot), save-migration/, pure selectors/helpers
   components/             ← shared UI (props/styling: docs/COMPONENTS_REFERENCE.md); AppNav, AppMenu, Button, ...
-  pages/                  ← one file per screen (roles: src/CLAUDE.md; layout: MAINPAGE_REFERENCE). Page ids:
+  pages/                  ← one directory per screen, `<Page>/index.jsx` (roles: src/CLAUDE.md; layout: MAINPAGE_REFERENCE). Page ids:
                             'foundry' (also holds Storage), 'boosters' (Power), 'compute' (Flops), 'game' (Factory),
                             'perks' (Firmware), 'challenges', 'milestones', 'stats', 'achievements', 'info', 'settings', 'dev'
   theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/native shell
