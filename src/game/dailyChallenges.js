@@ -41,7 +41,7 @@ import {
   setAutobuyerEnabled,
   setTierTickspeedAutobuyerEnabled,
   tickGame,
-} from './engine'
+} from './engine.js'
 import { BITS_PER_BYTE, DAILY_CHALLENGES_FEATURE, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order

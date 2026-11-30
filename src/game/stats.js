@@ -24,7 +24,7 @@ import {
   getVisibleStoragePoolCount,
   isAchievementEarned,
   isOverflowModeUnlocked,
-} from './engine'
+} from './engine.js'
 import { ACHIEVEMENT_DEFINITIONS, COMPUTE_FLOPS_TIER_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 const num = value => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0)
