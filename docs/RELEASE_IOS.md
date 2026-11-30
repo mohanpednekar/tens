@@ -16,6 +16,8 @@ unsigned Simulator app on `macos-latest`).
    Connect (**Paid Apps** agreement + banking/tax are required before any IAP can be sold).
 2. **Certificates, Identifiers & Profiles**: register the App ID `com.mohanpednekar.tens`
    (enable *In-App Purchase* if IAP will be used).
+   Register **at least one device** too (Devices → +, your iPhone's UDID) — automatic signing
+   needs a development profile to archive, even for App Store builds (docs/STORE_RELEASE.md).
 3. **App Store Connect → My Apps → +**: new iOS app, bundle id above, SKU `tens`, primary language.
 4. In Xcode (`yarn cap:ios` opens it): target **App → Signing & Capabilities** → select your Team,
    keep *Automatically manage signing*. Add the *In-App Purchase* capability when IAP is enabled.

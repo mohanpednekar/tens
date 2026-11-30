@@ -54,7 +54,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    (`MANUAL_SECTION_REVEALS`, the achievement condition grammar via `isAchievementConditionMet`; always-visible topics hold back bullets about later mechanics),
    every topic starts collapsed (heading = toggle) and long topics split into collapsed `ManualSub` sub-topics (what used to be MainPage's click-to-expand `InfoDetails` disclosures —
    Overview, Prestige ladder, Byte Foundry, Storage, Power, Compute, Accelerate, Scale Up, Overclock,
-   Tier Autobuyers, Milestones, Purge, Sleep mode, Reboot). Numbers come from the same `engine.js`/`layers.js`
+   Tier Autobuyers, Milestones, Purge, Sleep mode, Achievements, Reboot). Numbers come from the same `engine.js`/`layers.js`
    constants the game uses, so they can't drift. Reads state only for the reveal gates. Header shows the app version (`v{version}` from `package.json` via build-time
    import) — the **only** in-app version surface. Reached via AppNav → More → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
@@ -70,11 +70,11 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     (`ManualSaveSection.jsx`, always: copy/download/paste/file → `applyCloudSave`), Store
     (`StoreSection.jsx`, only when IAP is on), multi-slot saves, System log, Reboot
     (Reboots/Kernels display + confirm-guarded `actions.eraAscend()`), Appearance (theme preference), Task
-    Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe) and **Reformat Byte Foundry** (Capacity /
+    Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
     Storage / Compute + upgrades wipe to scratch; Compile / Upgrade Capacity / Upgrade Bitrate
     convenience-auto up to prior highs; smaller Disk sizes re-provision with no provisioning cost (one buffer fill per disk); Factory + Prestige kept). Takes `{ game, onReset,
-    onResetByteFoundry, themePreference = 'system', onThemePreferenceChange }` (`onReset`/
-    `onResetByteFoundry` are the confirm-guarded callbacks owned by `App.jsx`). Pure renderer
+    onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange }` (`onReset`/
+    `onResetByteFoundry`/`onRestartPurge` are the confirm-guarded callbacks owned by `App.jsx`). Pure renderer
     aside from local form state.
 7a. **`StatsPage/index.jsx`** — Stats screen (page id `'stats'`, AppNav → More, gate-exempt), `{ game }`. Pure renderer of
    `game/stats.js`: `getStatsOverview(state)` (4 hero tiles) and `getStatsSections(state)` (ordered cards `{ id, name, icon, tone,
@@ -236,7 +236,7 @@ tier's **completed levels** (`purchaseLevels − 1`): each of the first ten Scal
 levels on the last unlocked tier; repeated final-tier claims then require 6, 9, 12, …. This is separate
 from the re-reveal mechanic: after a reset, a tier already unlocked by a previous Scale Up within the
 same Overclock re-reveals when its predecessor reaches 2 completed levels (`purchaseLevels` 3).
-The last tier's (QB) tickspeed may always spend down to 0; a 0 balance alone is never a stall. The real stall is a Restage **clicked** at 0 owned QB: `restageManually` (MainPage button / Daily-run action) bypasses `consumeXpForLastTierTickspeed`'s 0-owned guard (Auto Restage keeps it), wipes every tier and Bits, and bumps lifetime `achievements.counters.emptyRestages`, which earns **Quetta broke** (`condition: counter emptyRestages ≥ 1`), and once earned the last tier is credited exactly 1 unit every `10/(1 + log10 completed levels)` s regardless of balance (`getLastTierLevelCreditIntervalSeconds`, `lastTierLevelCreditTimer`; `ECONOMY_REFERENCE`). Overclock keys off the **final** tier's completed levels: first available at 5, then dynamically at (the
+The last tier's (QB) tickspeed may always spend down to 0; a 0 balance alone is never a stall. Manual Restage (Factory / Daily run) requires a last-tier purchase since the last reset (`hasPurchasedRestageTier`), with the button disabled until then. A subsequent Restage **clicked** at 0 QB bypasses the 0-owned guard used by Auto Restage, wipes every tier and Bits, and bumps lifetime `achievements.counters.emptyRestages`, which earns **Quetta broke** (`condition: counter emptyRestages ≥ 1`), and once earned the last tier is credited exactly 1 unit every `10/(1 + log10 completed levels)` s regardless of balance (`getLastTierLevelCreditIntervalSeconds`, `lastTierLevelCreditTimer`; `ECONOMY_REFERENCE`). Overclock keys off the **final** tier's completed levels: first available at 5, then dynamically at (the
 completed-level count the previous Overclock was taken at) + `getOverclockRequirementStep` (4, minus 1 per Overclock step achievement, min 1) — `overclockLastClaimCompletedLevels`
 (the single Overclock level; each claim replaces it, nothing is banked; the Accelerate step is ×1.1 per level),
 not a fixed ladder (the Accelerate Overclock-scaled 1% step is under "Tiers, Prestige, Reboot" above).
@@ -252,7 +252,7 @@ new file per run** onto the stable orphan branch `ideal-run-strategy` via
 `publish-strategy.sh` (`runs/<UTC-stamp>-<sha>.md` + `README.md` index) — never merge that branch
 into `main`, and do not rename it with an agent/session suffix.
 
-**Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/challenge exit/Reboot (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
+**Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/challenge exit/Restart current Purge/Reboot (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
 **Jump the Queue** gates zero-owned tier autobuyer priority. Autobuyers start in KB → QB order.
 Three distinct manual tier starts qualify when the chosen tier owns zero units and has an unlocked
 autobuyer, and a lower tier owns units and has an enabled autobuyer that can afford its next

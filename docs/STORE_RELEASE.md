@@ -124,6 +124,11 @@ both placeholder flows. The real Store section is controlled by the IAP feature 
    with **Admin** role (needed for cloud-managed signing) → download the `.p8` (once only). Note the
    Key ID and Issuer ID. Team ID: developer.apple.com → Membership.
 6. Register the App ID `com.mohanpednekar.tens` and create the app in App Store Connect (SKU `tens`).
+   Also register **at least one device** (Certificates, Identifiers & Profiles → Devices, your iPhone's
+   UDID): `fastlane ios beta` archives with automatic signing, which always signs for development
+   first, and Xcode cannot create a development profile for a team with no devices ("Your team has
+   no devices from which to generate a provisioning profile"). Forcing `CODE_SIGN_IDENTITY='Apple
+   Distribution'` instead fails with "conflicting provisioning settings" (tried in #1277).
    App names are globally unique on the App Store; the listing uses **"Tens: Idle Powers of Ten"**
    (`fastlane/metadata/*/name.txt`/`title.txt`) — change it there if it is taken.
 7. Create the Play app (Game, Free) and accept Play App Signing.

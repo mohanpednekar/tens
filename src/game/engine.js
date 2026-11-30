@@ -1029,6 +1029,8 @@ export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0
 // lastTierXpConsumed baseline a Prestige/Overclock left behind.
 export const isLastTierTickspeedXpUnlocked = state => (state.scaleUpTierCounts?.[getEffectiveLastTier(state).id] ?? 0) >= 1
 
+export const hasPurchasedRestageTier = state => getTierPurchasedCount(state, getEffectiveLastTier(state).id) > 0
+
 // The last tier's own tickspeed multiplier once XP-funded (see isLastTierTickspeedXpUnlocked) —
 // compounds LAST_TIER_XP_TICKSPEED_STEP (1%) per cumulative XP ever consumed via
 // consumeXpForLastTierTickspeed, matching the same multiplicative form every other tier's own
@@ -1111,7 +1113,7 @@ export const getCacheWarmTier = state =>
 
 // Cache Warm: completes that tier's level 1 for free (no Bits spent) — the remaining units of the
 // level are credited as owned/purchased (which also reveals the tier) and it moves to level 2. Runs
-// after every reset that wipes owned tiers outside a challenge (purgeGame, exitChallenge, eraGame,
+// after every reset that wipes owned tiers outside a challenge (purgeGame, exitChallenge, restartPurge, eraGame,
 // scaleUpGame, overclockGame) and once on purchase; a no-op without the unlock, inside a challenge, or once the tier is already past level 1.
 export const applyCacheWarm = state => {
   if (!state.cacheWarmUnlocked || getActiveChallenge(state)) return state
@@ -8186,6 +8188,16 @@ export const exitChallenge = state => {
   })
 }
 
+// Settings → Danger zone: restart the current Purge from scratch — the Factory-cycle reset with no PP, no Purge
+// count and no System-log entry. An active challenge stays active with its run and timer restarted. Same state
+// reference before the main game is unlocked or while production is frozen (Purge instead).
+export const restartPurge = state => {
+  if (!state.intro?.mainGameUnlocked || isProductionFrozen(state)) return state
+  const reset = clearPurgeWait(applyCacheWarm(resetFactoryCycle(state, false)))
+  if (!getActiveChallenge(state)) return reset
+  return { ...reset, challenges: { ...state.challenges, activeSeconds: 0, run: createChallengeRun() } }
+}
+
 // The Factory-cycle reset shared by Purge and challenge enter/exit/repeat completion. `awardPurge`
 // false = no PP, no Purge count, no System-log entry.
 const resetFactoryCycle = (state, awardPurge) => {
@@ -8760,10 +8772,11 @@ export const setAutoGlobalTickspeedEnabled = enabled => state => {
 // frozen.
 export const consumeXpForLastTierTickspeed = amount => state => consumeXpForLastTierTickspeedCore(amount, false)(state)
 
-// A player-clicked Restage (MainPage button, Daily-run action). Unlike Auto Restage, it is allowed while the last tier
-// owns 0 — the real stall: every tier and Bits end at 0 with nothing left to rebuild them. Doing so counts the lifetime
+// A player-clicked Restage (Factory or Daily run) requires a last-tier purchase since the last reset.
+// Spending the balance down to 0 still allows manual Restage, wiping every tier and Bits. Doing so counts the lifetime
 // `emptyRestages` achievement counter, which earns Quetta broke (whose regardless-of-balance credit is the way out).
 export const restageManually = amount => state => {
+  if (!hasPurchasedRestageTier(state)) return state
   const emptyLastTier = clampNonNegative(state.owned?.[getEffectiveLastTier(state).id]) <= 0
   const next = consumeXpForLastTierTickspeedCore(amount, true)(state)
   if (!emptyLastTier || next === state || !ACHIEVEMENTS_FEATURE.enabled) return next

@@ -13,7 +13,7 @@ import PerksPage from 'pages/PerksPage'
 import { isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
+import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, LayoutProvider, ThemeProvider, resolveThemeMode } from 'theme'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import styled from 'styled-components'
@@ -128,6 +128,12 @@ function App() {
     setMenuOpen(false)
   }
 
+  const handleRestartPurge = () => {
+    if (isProductionFrozen(game.state)) return
+    if (!window.confirm(buildRestartPurgeConfirmMessage())) return
+    game.restartPurge()
+  }
+
   const handleResetByteFoundry = () => {
     if (isProductionFrozen(game.state)) return
     if (!window.confirm(buildResetByteFoundryConfirmMessage())) return
@@ -207,7 +213,7 @@ function App() {
   } else if (page === 'dev') {
     content = import.meta.env.DEV ? <DevModePage game={game} /> : <MainPage game={game} />
   } else if (page === 'settings') {
-    content = <SettingsPage game={game} onReset={handleReset} onResetByteFoundry={handleResetByteFoundry} onThemePreferenceChange={handleThemePreferenceChange} themePreference={themePreference} />
+    content = <SettingsPage game={game} onReset={handleReset} onResetByteFoundry={handleResetByteFoundry} onRestartPurge={handleRestartPurge} onThemePreferenceChange={handleThemePreferenceChange} themePreference={themePreference} />
   } else {
     content = <MainPage game={game} />
   }

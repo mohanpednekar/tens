@@ -289,7 +289,7 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, children }) 
   )
 }
 
-const SettingsPage = ({ game, onReset, onResetByteFoundry, themePreference = 'system', onThemePreferenceChange }) => {
+const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppMenu), so this condition is always
@@ -686,7 +686,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, themePreference = 'sy
       </SettingsGroup>
 
       <SettingsGroup danger label="Danger zone">
-        <SettingsItem danger icon="⚠" label="Reset, Reformat, Erase…">
+        <SettingsItem danger icon="⚠" label="Reset, Restart, Reformat, Erase…">
           <Section aria-label="danger zone">
             <h2>Danger zone</h2>
             <p>
@@ -711,6 +711,21 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, themePreference = 'sy
                 Erases the active save slot and starts over; other slots and Supporter unlock stay
               </VisuallyHidden>
             </Button>
+            {game.state.intro?.mainGameUnlocked && (
+              <>
+                <p>Restart the Factory from scratch with no Purge Points awarded. Byte Foundry and Purge progress stay.</p>
+                <Button
+                  aria-label="Restart current Purge"
+                  disabled={frozen}
+                  onClick={onRestartPurge}
+                  title={frozen ? 'Purge first — production is frozen at 1 Googol Bytes' : 'Restarts the Factory cycle with no reward (asks for confirmation)'}
+                  type="button"
+                  variant="danger"
+                >
+                  <ButtonContent>↺ Restart current Purge…</ButtonContent>
+                </Button>
+              </>
+            )}
             <p>
               Restart the Byte Foundry on the active save — Data Stream Capacity, Disks, Data Lakes and
               Compute entities. Compile, Upgrade Capacity, Upgrade Bitrate, Provision Disk and Data Lake

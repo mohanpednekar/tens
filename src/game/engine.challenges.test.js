@@ -3,7 +3,7 @@ import {
   applyOfflineProgress, applyOfflineRewardBonus, autoCompleteChallenges, buyAutomationIntervalUpgrade, buyAutobuyerIntervalUpgrade, buyGlobalTickspeedMultiplier,
   buyTierTickspeedIntervalUpgrade, consumeXpForLastTierTickspeed, createInitialGameState, enterChallenge, eraGame, exitChallenge,
   getActiveChallenge, getEffectiveTierTickSpeedSeconds, getChallengeUnlockPurges, getPurgePercent, getPurgeGoalBits, getTierScaleUpMultiplier, isChallengeUnlocked,
-  isProductionFrozen, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tickGame,
+  isProductionFrozen, overclockGame, purgeGame, resetByteFoundry, restartPurge, scaleUpGame, tickGame,
 } from './engine'
 import { CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, ERA_ELIGIBILITY_PP, LIVE_CHALLENGE_IDS, MONEY_ID, PURGE_THRESHOLD, SCOPE_CREEP_PURGE_GOAL, TIER_DEFINITIONS } from './layers'
 
@@ -351,5 +351,52 @@ describe('challenge clock', () => {
     // Upgrading after the catch-up must not enlarge the bonus: the summary's 4h cap is passed in.
     const upgraded = { ...running, sleepModeCapLevel: 5 }
     expect(applyOfflineRewardBonus(day, 1, 4 * 3600)(upgraded).challenges.activeSeconds).toBe(7200)
+  })
+})
+
+describe('restartPurge', () => {
+  const seeded = () => {
+    const base = createInitialGameState()
+    return {
+      ...base,
+      intro: { ...base.intro, mainGameUnlocked: true, bits: 700 },
+      resources: { ...base.resources, [MONEY_ID]: 5e6 },
+      purge: { ...base.purge, count: 3, points: 7 },
+    }
+  }
+
+  it('is a no-op before the main game is unlocked', () => {
+    const state = createInitialGameState()
+    expect(restartPurge(state)).toBe(state)
+  })
+
+  it('resets the Factory with no PP, no Purge count, keeping the Data Stream', () => {
+    const next = restartPurge(seeded())
+    expect(next.resources[MONEY_ID]).toBeLessThan(5e6)
+    expect(next.purge.count).toBe(3)
+    expect(next.purge.points).toBe(7)
+    expect(next.intro.bits).toBe(700)
+  })
+
+  it('is a no-op while production is frozen (a ready Purge is never thrown away)', () => {
+    const base = seeded()
+    const frozen = { ...base, resources: { ...base.resources, [MONEY_ID]: PURGE_THRESHOLD } }
+    expect(isProductionFrozen(frozen)).toBe(true)
+    expect(restartPurge(frozen)).toBe(frozen)
+  })
+
+  it('applies Cache Warm outside a challenge', () => {
+    const next = restartPurge({ ...seeded(), cacheWarmUnlocked: true })
+    expect(next.purchased.tier01).toBeGreaterThan(0)
+  })
+
+  it('keeps an active challenge but restarts its timer and run', () => {
+    makeLive('F21')
+    const entered = enterChallenge('F21')(withAutomations())
+    const state = { ...entered, intro: { ...entered.intro, mainGameUnlocked: true }, challenges: { ...entered.challenges, activeSeconds: 99 } }
+    const next = restartPurge(state)
+    expect(next.challenges.active).toBe('F21')
+    expect(next.challenges.activeSeconds).toBe(0)
+    expect(next.challenges.enteredCount).toBe(state.challenges.enteredCount)
   })
 })
