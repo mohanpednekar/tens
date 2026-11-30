@@ -822,19 +822,6 @@ const InfoPage = ({ game }) => {
         </ul>
       </ManualSection>
 
-      <ManualSection {...section('achievements section', 'Achievements')}>
-        <ul>
-          <li>More → Achievements lists goals grouped by theme; each one shows its requirement, and a progress count when the goal builds up over time.</li>
-          <li>
-            Every earned achievement is a star, and stars are your score. Each star adds{' '}
-            {Math.round(ACHIEVEMENT_STAR_PRODUCTION_BONUS * 1000) / 10}% production, and finishing a whole group earns bonus stars.
-          </li>
-          <li>Some achievements and completed groups give bonuses.</li>
-          <li>Secret achievements show as ??? until you earn them.</li>
-          <li>Achievements survive every reset except a full Reset.</li>
-        </ul>
-      </ManualSection>
-
       <ManualSection {...section('reboot section', 'Reboot')}>
         <ul>
           <li>
@@ -868,6 +855,14 @@ const InfoPage = ({ game }) => {
 
       <ManualSection {...section('achievements section', 'Achievements')}>
         <ul>
+          <li>More → Achievements lists goals grouped by theme; each one shows its requirement, and a progress count when the goal builds up over time.</li>
+          <li>
+            Every earned achievement is a star, and stars are your score. Each star adds{' '}
+            {Math.round(ACHIEVEMENT_STAR_PRODUCTION_BONUS * 1000) / 10}% production, and finishing a whole group earns bonus stars.
+          </li>
+          <li>Some achievements and completed groups give bonuses.</li>
+          <li>Secret achievements show as ??? until you earn them.</li>
+          <li>Achievements survive every reset except a full Reset.</li>
           <li>The Achievements screen (More → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>
           {ACHIEVEMENT_DEFINITIONS.filter(def => def.details && !def.secret && isAchievementRevealed(state, def)).map(def => (
             <li key={def.id}>
