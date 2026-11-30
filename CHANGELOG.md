@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Restage stays disabled until you buy your first Quettabyte after a reset.
+
 ### Security
 
 
