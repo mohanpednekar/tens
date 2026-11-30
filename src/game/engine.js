@@ -1744,6 +1744,7 @@ const eraGameCore = state => {
     // Reboot ends an active challenge without completing it; completions/best times/lifetime counts stay.
     challenges: { ...initial.challenges, ...state.challenges, active: null, activeSeconds: 0, run: createChallengeRun() },
     achievements: state.achievements ?? initial.achievements,
+    guides: state.guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     era: { count: nextEraCount },
     eons: { balance: clampNonNegative(state.eons?.balance ?? 0) + eonsAwarded },
@@ -8229,6 +8230,7 @@ const resetFactoryCycle = (state, awardPurge) => {
     ...initial,
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
+    guides: state.guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     prestigeMuseum: {
       history: nextHistory,
@@ -8596,6 +8598,7 @@ const scaleUpGameCore = state => {
     },
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
+    guides: state.guides ?? initial.guides,
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,
@@ -8714,6 +8717,7 @@ const overclockGameCore = state => {
     },
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
+    guides: state.guides ?? initial.guides,
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,

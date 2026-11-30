@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { createInitialGameState } from './engine.js'
+import { createInitialGameState, purgeGame, eraGame, scaleUpGame, overclockGame } from './engine.js'
 import {
   GUIDE_DEFINITIONS, compareVersions, getNextGuide, getPendingGuides, isGuideSeen, markDeviceGuideSeen,
   markGuideSeen, readDeviceSeenGuides, resetGuides, setSkipAllGuides, mergeGuides,
@@ -60,6 +60,25 @@ describe('guide selectors and mutations', () => {
       const state = markGuideSeen(id)(createInitialGameState())
       return !getPendingGuides(state).some(g => g.id === id)
     }), { numRuns: 200 })
+  })
+})
+
+describe('guide persistence across resets', () => {
+  test('a stored \'next\' mark does not outlive the real version', () => {
+    const state = { ...createInitialGameState(), guides: { seen: { byteFoundry: 'next' }, skipAll: false } }
+    expect(isGuideSeen(state, 'byteFoundry')).toBe(true)
+  })
+
+  test.each([
+    ['purge', s => purgeGame(s)],
+    ['reboot', s => eraGame(s)],
+    ['scale up', s => scaleUpGame(s)],
+    ['overclock', s => overclockGame(s)],
+  ])('guides survive %s', (_name, reset) => {
+    const base = { ...createInitialGameState(), resources: { ...createInitialGameState().resources, base: 1e120 }, purge: { ...createInitialGameState().purge, points: 1e9 }, era: { ...createInitialGameState().era } }
+    const state = setSkipAllGuides(true)(markGuideSeen('byteFoundry')(base))
+    const after = reset(state)
+    expect(after.guides).toEqual(state.guides)
   })
 })
 
