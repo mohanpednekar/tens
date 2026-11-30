@@ -1111,7 +1111,7 @@ export const getCacheWarmTier = state =>
 
 // Cache Warm: completes that tier's level 1 for free (no Bits spent) — the remaining units of the
 // level are credited as owned/purchased (which also reveals the tier) and it moves to level 2. Runs
-// after every reset that wipes owned tiers outside a challenge (purgeGame, exitChallenge, eraGame,
+// after every reset that wipes owned tiers outside a challenge (purgeGame, exitChallenge, restartPurge, eraGame,
 // scaleUpGame, overclockGame) and once on purchase; a no-op without the unlock, inside a challenge, or once the tier is already past level 1.
 export const applyCacheWarm = state => {
   if (!state.cacheWarmUnlocked || getActiveChallenge(state)) return state
@@ -8273,9 +8273,9 @@ export const exitChallenge = state => {
 
 // Settings → Danger zone: restart the current Purge from scratch — the Factory-cycle reset with no PP, no Purge
 // count and no System-log entry. An active challenge stays active with its run and timer restarted. Same state
-// reference before the main game is unlocked.
+// reference before the main game is unlocked or while production is frozen (Purge instead).
 export const restartPurge = state => {
-  if (!state.intro?.mainGameUnlocked) return state
+  if (!state.intro?.mainGameUnlocked || isProductionFrozen(state)) return state
   const reset = clearPurgeWait(applyCacheWarm(resetFactoryCycle(state, false)))
   if (!getActiveChallenge(state)) return reset
   return { ...reset, challenges: { ...state.challenges, activeSeconds: 0, run: createChallengeRun() } }

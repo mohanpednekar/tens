@@ -686,7 +686,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
       </SettingsGroup>
 
       <SettingsGroup danger label="Danger zone">
-        <SettingsItem danger icon="⚠" label="Reset, Reformat, Erase…">
+        <SettingsItem danger icon="⚠" label="Reset, Restart, Reformat, Erase…">
           <Section aria-label="danger zone">
             <h2>Danger zone</h2>
             <p>

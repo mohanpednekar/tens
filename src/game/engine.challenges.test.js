@@ -378,6 +378,18 @@ describe('restartPurge', () => {
     expect(next.intro.bits).toBe(700)
   })
 
+  it('is a no-op while production is frozen (a ready Purge is never thrown away)', () => {
+    const base = seeded()
+    const frozen = { ...base, resources: { ...base.resources, [MONEY_ID]: PURGE_THRESHOLD } }
+    expect(isProductionFrozen(frozen)).toBe(true)
+    expect(restartPurge(frozen)).toBe(frozen)
+  })
+
+  it('applies Cache Warm outside a challenge', () => {
+    const next = restartPurge({ ...seeded(), cacheWarmUnlocked: true })
+    expect(next.purchased.tier01).toBeGreaterThan(0)
+  })
+
   it('keeps an active challenge but restarts its timer and run', () => {
     makeLive('F21')
     const entered = enterChallenge('F21')(withAutomations())
