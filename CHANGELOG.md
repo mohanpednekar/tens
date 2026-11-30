@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.45.0] - 2026-12-01
+
+### Added
 - **Restart current Purge** in Settings → Danger zone restarts the Factory cycle from scratch with no Purge Points and no Purge counted (an active challenge restarts too). Byte Foundry, PP and achievements stay.
 - **Manual: Achievements section** covering stars, bonuses, secrets and what a Reset clears.
 - **Jump the Queue** unlocks zero-owned tier autobuyer priority after three qualifying manual tier starts. Tier autobuyers use KB → QB order until it’s earned.
@@ -20,16 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Foundry speed slider shows a compact cooldown countdown. The Manual explains the fill-speed trade-off.
 - Each ping before Compile produces one bit. Foundry fill speed is fixed at 1× through KB, and Provision Disk appears when the KB pool unlocks.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
-
 - Restage stays disabled until you buy your first Quettabyte after a reset.
-
-### Security
-
 
 ## [0.44.0] - 2026-11-27
 
