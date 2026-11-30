@@ -1,5 +1,6 @@
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES } from './layers'
+import { mergeGuides } from './guides.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
 import { IS_NATIVE_BUILD } from 'services/config'
 
@@ -605,7 +606,7 @@ const mergeState = rawSaved => {
     ...savedIntroClean
   } = saved.intro ?? {}
 
-  return autoCompleteChallenges(applyAutobuyerMilestones(normalizePoolMemoryCapacity(applyFlopsAutobuyerMilestones({
+  const merged = autoCompleteChallenges(applyAutobuyerMilestones(normalizePoolMemoryCapacity(applyFlopsAutobuyerMilestones({
     ...fresh,
     ...savedClean,
     // Saves from before accelerateBoughtThisCycle existed: an Accelerate buy made earlier this cycle can't be
@@ -714,6 +715,7 @@ const mergeState = rawSaved => {
       cumulativeBoost: { ...fresh.computeFlops.cumulativeBoost, ...(saved.computeFlops?.cumulativeBoost ?? {}) },
     },
   }))))
+  return mergeGuides(merged, saved.guides)
 }
 
 // Stamps a separate "last save" timestamp on every save (its own key, like the timestamp isn't

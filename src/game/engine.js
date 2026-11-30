@@ -263,6 +263,8 @@ export const createInitialGameState = () => ({
   // Achievements (epic #1046): `earned` id → true and lifetime `counters` (Pings). Survive every reset
   // (Purge, Scale Up, Overclock, Reboot, Reformat, Flush); only a full Reset clears them.
   achievements: { earned: {}, counters: { pings: 0 } },
+  // Guide screens (epic #1228): `seen` guide id → the `updatedIn` version last seen; `skipAll` silences presentation. See guides.js.
+  guides: { seen: {}, skipAll: false },
   // Daily challenges: isolated Factory-only runs per format + settled results per UTC date (see dailyChallenges.js).
   // Survives every reset but a full Reset.
   daily: { runs: {}, results: {} },
@@ -1554,6 +1556,7 @@ export const isAchievementConditionMet = (state, condition) => {
   switch (condition.kind) {
     case 'purgeWait': return (state.purge?.remindMeLaterWait?.seconds ?? 0) > REMIND_ME_LATER_SECONDS
     case 'counter': return (state.achievements?.counters?.[condition.key] ?? 0) >= condition.min
+    case 'always': return true
     case 'byteCreated': return Boolean(state.intro?.byteCreated)
     case 'foundrySpeedUnlocked': return getFoundrySpeedMaximum(state.intro) >= condition.min
     case 'storageUnlocked': return Boolean(state.intro?.mainGameUnlocked) || isStorageUnlocked(state)

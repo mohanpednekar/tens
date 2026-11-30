@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Guide screens groundwork (#1229): a guide registry (`src/game/guides.js`) with selectors, a per-save `guides` state (seen versions, skip-all), back-fill for existing saves and device-scoped tracking. No UI yet.
+
 ### Changed
 
 ### Deprecated
