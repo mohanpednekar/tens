@@ -195,7 +195,10 @@ platform :ios do
         output_directory: File.join(ROOT, 'build/ios'),
         output_name: 'Tens.ipa',
         clean: true,
+        # Sign the archive for distribution: the project's Release config says "iPhone Developer",
+        # which needs a development profile and so a registered device — a team with none fails.
         xcargs: "#{auth} DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Automatic " \
+                "CODE_SIGN_IDENTITY='Apple Distribution' " \
                 "MARKETING_VERSION=#{package_version} CURRENT_PROJECT_VERSION=#{build}",
         export_xcargs: auth,
         # gym 2.242 only accepts the legacy name 'app-store' (Xcode maps it to app-store-connect).
