@@ -357,6 +357,17 @@ export const buildResetByteFoundryConfirmMessage = () => {
   )
 }
 
+/** Confirm copy for restarting the current Purge (Factory cycle) on the active save. */
+export const buildRestartPurgeConfirmMessage = () => {
+  const name = getActiveSlotDisplayName()
+  return (
+    `Restart the current Purge on "${name}"?\n\n` +
+    `The Factory starts over from scratch: Bits, tiers and Accelerate reset, with no Purge Points awarded and no Purge counted.\n\n` +
+    `Kept: Byte Foundry, Purge Points, Purge count and upgrades, achievements, and Reboot progress. A running challenge restarts.\n\n` +
+    `This cannot be undone.`
+  )
+}
+
 export const buildClearSlotConfirmMessage = slot => {
   const label = slot?.name ?? 'this save'
   const activeNote = slot?.isActive ? ' (currently active — you will restart at the Byte Foundry)' : ''

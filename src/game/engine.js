@@ -8269,6 +8269,16 @@ export const exitChallenge = state => {
   })
 }
 
+// Settings → Danger zone: restart the current Purge from scratch — the Factory-cycle reset with no PP, no Purge
+// count and no System-log entry. An active challenge stays active with its run and timer restarted. Same state
+// reference before the main game is unlocked.
+export const restartPurge = state => {
+  if (!state.intro?.mainGameUnlocked) return state
+  const reset = clearPurgeWait(applyCacheWarm(resetFactoryCycle(state, false)))
+  if (!getActiveChallenge(state)) return reset
+  return { ...reset, challenges: { ...state.challenges, activeSeconds: 0, run: createChallengeRun() } }
+}
+
 // The Factory-cycle reset shared by Purge and challenge enter/exit/repeat completion. `awardPurge`
 // false = no PP, no Purge count, no System-log entry.
 const resetFactoryCycle = (state, awardPurge) => {

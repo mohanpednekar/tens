@@ -633,6 +633,25 @@ test('cancelling Reformat Byte Foundry leaves Foundry progress untouched', async
   expect(saved.intro.computeCores).toBe(3)
 })
 
+test('Restart current Purge resets the Factory after confirmation, and cancelling keeps it', async () => {
+  const user = userEvent.setup()
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  seedMainGameState({ resources: { base: 5_000_000 }, owned: { tier01: 16 }, purge: { count: 3, points: 7 } })
+  render(<App />)
+
+  await openSettings(user)
+  await user.click(screen.getByRole('button', { name: /restart current purge/i }))
+  expect(confirm).toHaveBeenCalledTimes(1)
+  expect(JSON.parse(localStorage.getItem('tens_game_state')).resources.base).toBeGreaterThan(1_000_000)
+
+  confirm.mockReturnValue(true)
+  await user.click(screen.getByRole('button', { name: /restart current purge/i }))
+  const saved = JSON.parse(localStorage.getItem('tens_game_state'))
+  expect(saved.resources.base).toBeLessThan(1_000_000)
+  expect(saved.purge.count).toBe(3)
+  expect(saved.purge.points).toBe(7)
+})
+
 test('a recorded Megabytes tier reappears and is purchasable once Kilobytes reaches level 2', () => {
   seedMainGameState({
     resources: { base: 8_000_000 },
