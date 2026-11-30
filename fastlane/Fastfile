@@ -197,7 +197,8 @@ platform :ios do
         clean: true,
         xcargs: "#{auth} DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Automatic " \
                 "MARKETING_VERSION=#{package_version} CURRENT_PROJECT_VERSION=#{build}",
-        export_xcargs: auth,
+        # No export_xcargs: gym 2.242 already appends xcargs (incl. the auth flags) to -exportArchive,
+        # and xcodebuild rejects a repeated -authenticationKeyPath.
         # gym 2.242 only accepts the legacy name 'app-store' (Xcode maps it to app-store-connect).
         export_options: { method: 'app-store', signingStyle: 'automatic', teamID: team }
       )
