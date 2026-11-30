@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Restart current Purge** in Settings → Danger zone restarts the Factory cycle from scratch with no Purge Points and no Purge counted (an active challenge restarts too). Byte Foundry, PP and achievements stay.
 - **Manual: Achievements section** covering stars, bonuses, secrets and what a Reset clears.
 - **Jump the Queue** unlocks zero-owned tier autobuyer priority after three qualifying manual tier starts. Tier autobuyers use KB → QB order until it’s earned.
 - Foundry speed settings unlock at MB, with three achievements that shorten the wait between changes.
