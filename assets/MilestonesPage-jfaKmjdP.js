@@ -1,4 +1,4 @@
-import{c as e,da as t,n,na as r,o as i,t as a}from"./StatCard-Ba8ca-_p.js";var o=n(),s=i.main`
+import{c as e,da as t,n,na as r,o as i,t as a}from"./StatCard-CRbhFJrK.js";var o=n(),s=i.main`
   width: min(880px, calc(100vw - 2rem));
   margin: 0 auto;
   display: flex;
