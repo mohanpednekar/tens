@@ -8,20 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Jump the Queue** unlocks zero-owned tier autobuyer priority after three qualifying manual tier starts. Tier autobuyers use KB → QB order until it’s earned.
+- Foundry speed settings unlock at MB, with three achievements that shorten the wait between changes.
 
 ### Changed
+- **Remind me later** requires leaving a Purge pending for over an hour of visible play, with under 10% projected payout growth after DeGoogoled.
+- Foundry cooldown achievements are earned during ordinary pool fills and disk funding. The dedicated achievement tests are removed. The slider lives in the Data Stream card and shows Save only when its value changes.
+- The Foundry speed slider shows a compact cooldown countdown. The Manual explains the fill-speed trade-off.
+- Each ping before Compile produces one bit. Foundry fill speed is fixed at 1× through KB, and Provision Disk appears when the KB pool unlocks.
 
 ### Deprecated
 
 ### Removed
-
-- **Breaking:** Remove the dummy Supporter checkout from normal play. Dev Mode retains an isolated test checkout, and the unlock code remains available in normal web play.
 
 ### Fixed
 
 - Restage stays disabled until you buy your first Quettabyte after a reset.
 
 ### Security
+
+
+## [0.44.0] - 2026-11-27
+
+### Removed
+- **Breaking:** Remove the dummy Supporter checkout from normal play. Dev Mode retains an isolated test checkout, and the unlock code remains available in normal web play.
 
 ## [0.43.0] - 2026-11-27
 

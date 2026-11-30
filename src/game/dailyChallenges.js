@@ -225,7 +225,8 @@ const trackStep = (tracked, def, stepSeconds, onReset) => {
   const before = tracked.game
   // Peaks are taken from the ticked game (and, inside the tick, from just before any automatic reset) — before
   // settleGame re-grants a balance, so a granted balance is never mistaken for one the run built up.
-  const ticked = withPeaks(tickGame(stepSeconds, BUY_ALL)(before))
+  // Fixed Daily rules preserve generated targets and active runs independently of Factory achievements.
+  const ticked = withPeaks(tickGame(stepSeconds, BUY_ALL, { zeroOwnedAutobuyerPriority: true })(before))
   const game = settleGame(before, ticked, def)
   if (onReset && getResetSignature(before) !== getResetSignature(game)) onReset(game)
   return { game, metrics: readMetrics(before, game, tracked.metrics) }

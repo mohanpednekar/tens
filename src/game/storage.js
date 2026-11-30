@@ -589,6 +589,8 @@ const mergeState = rawSaved => {
     computeBandwidthSacrificeIndex: _legacySacrificeIndex,
     // Removed with the merge-duration upgrade (#755).
     computeMergeDurationUpgrades: _legacyComputeMergeDurationUpgrades,
+    foundrySpeedTrial: _removedFoundryTrial,
+    foundrySpeedBenchmark: _removedFoundryTrialBenchmark,
     ...savedIntroClean
   } = saved.intro ?? {}
 
@@ -648,6 +650,8 @@ const mergeState = rawSaved => {
       ...fresh.purge,
       ...(saved.purge ?? {}),
       unboundedUnlocked: Boolean(saved.purge?.unboundedUnlocked),
+      // A new session starts a new continuous active-play wait. The earned achievement is kept.
+      remindMeLaterWait: null,
     },
     challenges: {
       ...fresh.challenges,
@@ -688,6 +692,8 @@ const mergeState = rawSaved => {
     intro: applyPendingComputeGrants({
       ...fresh.intro,
       ...savedIntroClean,
+      // Keep completed comparisons, but reloads start timing the next ordinary fill.
+      foundrySpeedFills: {},
       dataLakes,
     }, pendingComputeGrants),
     computeFlops: {
