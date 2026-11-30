@@ -7,7 +7,7 @@
 // The engine is pure, so the planner just measures: before each cycle it replays the cycle from the same state
 // with a candidate policy (bounded by a tick cap), keeps the policy only if the achievement really was earned and
 // its marginal cost is within budget, and otherwise defers the attempt to a later cycle where the same measurement
-// may come out cheaper (a fixed 60 s wait is a smaller share of a long cycle; a held Overclock costs less once
+// may come out cheaper (a fixed one-hour wait is a smaller share of a long cycle; a held Overclock costs less once
 // later claims are close together). Nothing here guesses a cost or an earn condition: both come from the engine.
 //
 // Not covered (no timing choice to make, or outside the Purge-cycle loop this bot runs): Reclamation (Flush pools),
@@ -55,7 +55,7 @@ export const ACHIEVEMENT_GOALS = [
     id: 'remindMeLater',
     reward: false,
     ready: () => true,
-    apply: policy => ({ ...policy, holdPurgeSeconds: REMIND_ME_LATER_SECONDS }),
+    apply: policy => ({ ...policy, holdPurgeSeconds: REMIND_ME_LATER_SECONDS + 1 }),
   },
   {
     id: 'noHands',

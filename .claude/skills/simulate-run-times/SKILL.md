@@ -106,7 +106,7 @@ only be earned by playing a cycle differently — the policy fields live in `bot
 | Patient Overclock | hold the first Overclock of a Purge to 6+ completed levels | usually small, sometimes negative |
 | Overclock fast | no Accelerate until the second Overclock of the cycle | the biggest one |
 | Beyond Googol | hold an Overclock to 12+ (needs Overflow mode) | — |
-| Remind me later | leave the finished Purge unclaimed 60 s | 60 s flat |
+| Remind me later | leave the finished Purge unclaimed for over one hour | 3,601 s before DeGoogoled |
 | Look ma, no hands | never click a tier Buy (needs every autobuyer) | stalls on cost-block edges |
 
 Timing is **measured, not guessed**: before each cycle `simulateCycleWithAchievements` replays it from the same

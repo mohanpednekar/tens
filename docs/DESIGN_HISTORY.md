@@ -23,6 +23,10 @@ authored, but a workflow-authored one (e.g. `autonomous-maintenance.yml` editing
 workflows updating themselves through the routine, so it still needs the maintainer's approval. Current behavior: `docs/AUTOMATION.md` "PR babysitter" /
 "Auto-merge".
 
+### Remind me later requires an hour of Purge restraint (#1270)
+
+The original one-minute wait became an hour-long hold. After DeGoogoled, keeping the Purge pending also requires keeping its projected payout growth below 10% for the entire window. This keeps both versions tied to the same reset when production can continue past Googol.
+
 ### PP over actual powers, not excess (2026-11-23)
 
 `getPrestigePointsAwarded` used `1 + floor(excessPowers / powersPerPp)` (excess over Googol's 100), so Compression did nothing at a frozen Googol Purge (always 1 PP). The maintainer's rule: PP follow the ACTUAL powers — `floor(powers / powersPerPp)` — so one Compression takes the first Purge from 100/64 = 1 to 100/32 = 3 PP. The numerator is held at 100 until Overflow mode (`unbounded`), then grows without bound. The Reboot sim's earlier "PP stuck at 1 per Purge" finding was an artifact of the old formula.
@@ -1586,6 +1590,14 @@ session automatically; this file is for when you need to know *why* it does that
 formula, workflow, or UI mechanic that a past iteration already tried and rejected for a specific
 reason, check here first so you don't re-discover the same dead end. Sections mirror `CLAUDE.md`'s
 structure so you can jump to the matching topic.
+
+## Zero-owned tier autobuyer priority becomes an achievement (#1268)
+
+Tier autobuyers originally moved zero-owned tiers to the front automatically. Jump the Queue makes
+KB → QB the starting order and awards the ability to restart empty tiers first after the player
+manually starts three different autobuyer-unlocked tiers ahead of an affordable lower-tier autobuyer.
+The rule rewards choosing where to spend shared Bits during ordinary play. See
+`docs/ECONOMY_REFERENCE.md` for current eligibility and ordering.
 
 ## Automation workflows
 
@@ -9793,3 +9805,20 @@ they reach engine internals (`getUnlockedDiskSteps`, autobuyer-milestone getters
 `resetFactoryCycle`, `tickGameCore`): `getBitRotCorruption`, `getChallengeUnlockPurges`,
 `isChallengeUnlocked`, `autoCompleteChallenges`, `tickChallengeRun` and the step/purchase effects. One
 domain per PR keeps each diff reviewable and rebases cheap.
+
+## Progressive Foundry fill speed and cooldown achievements (#1261)
+
+The fixed 10× empty / 0.1× full curve compressed early fills before Storage and gave players no
+way to choose between early delivery and a fast full fill. The same log-linear curve now has
+reciprocal player-selected endpoints and grows its range with Capacity-live pools. The first byte
+is assembled from eight one-bit pings. Timed comparison trials use isolated, repeatable buffers
+so live cache or lake demand cannot decide a result.
+
+## Foundry cooldown achievements moved into ordinary play (#1264)
+
+The initial trial controls were removed so players earn cooldown reductions by choosing when to
+fill real Staging, fund a disk, or change the Foundry slider. Ordinary play can earn the first
+reward, while Perfect Handoff requires an intentional mid-fill switch that no fixed setting can
+match. The measurements observe existing transfers and keep their progress through Purge because
+Purge preserves Staging. The slider moved into the Data Stream card, where Save appears only after
+an edit. Previously earned rewards remain on existing saves.
