@@ -1098,7 +1098,7 @@ boost cell = `"<Factory symbol> ×<multiplier, 2dp>"`, right-aligned and muted; 
 per-unit rate and the 4dp multiplier. Buy keeps its aria-label
 (`buy <Name> (<Output>) for <cost> Purge Points`) and uses `variant="success"`.
 
-### Challenges — `ChallengesPage` Factory / Daily tabs (#1139)
+### Challenges — `ChallengesPage` Trials / Factory tabs (#1139)
 
 **🏁 Factory** (`FactoryTab.jsx`): a legend (`● done N · ● ready N · ● locked N`, ready counts the
 active one too), then a 5-column grid (`factory challenge tiles`) of one `<button>` tile per live
@@ -1111,12 +1111,12 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-**📅 Daily** (`DailyTab.jsx`): a one-line header (date · `daily credits`: ★/☆ per credit, count, countdown, plus "🎉 All credits earned!" at 4/4; the tab button carries a NEW / `n/4` badge, spoken via `aria-describedby`), then one row per format
-(`daily <id>`, Factory tier-row look with a per-format accent): format id label (`role="button"`,
-`"<10 minutes|1 hour|10 hours> details"`, the only details toggle), objective in bold + status (time
-left while running, outcome / best once played), and one action in a fixed track — `open daily <id>`
-(▶ Resume) while running, else `start|replay daily <id>`. A running row adds a thin progress bar. The
-details hold `daily <id> conditions` and, while running, `restart daily <id>` / `forfeit daily <id>`
+**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one row per cadence
+(`trial <id>`, Factory tier-row look with a per-format accent): cadence label Daily / Weekly / Monthly (`role="button"`,
+`"<Daily|Weekly|Monthly> <10 minutes|1 hour|10 hours> details"`, the only details toggle), objective in bold + status (time
+left while running, outcome / best once played), and one action in a fixed track — `open trial <id>`
+(▶ Resume) while running, else `start|replay trial <id>`. A running row adds a thin progress bar. The
+details hold `trial <id> conditions`, the length / points / reset line and, while running, `restart trial <id>` / `forfeit trial <id>`
 (confirm-guarded as before). `RunView` is unchanged.
 
 ### Firmware → Automation (#1140)

@@ -171,8 +171,8 @@ export const getStatsSections = state => {
       stats: [
         { id: 'completed', label: 'Completed', value: `${completed}/${LIVE_CHALLENGE_IDS.size}`, progress: ratio(completed, LIVE_CHALLENGE_IDS.size) },
         { id: 'entered', label: 'Runs started', value: count(state.challenges?.enteredCount) },
-        { id: 'dailyWins', label: 'Daily wins', value: count(daily.wins) },
-        { id: 'dailyAttempts', label: 'Daily attempts', value: count(daily.attempts) },
+        { id: 'dailyWins', label: 'Trial wins', value: count(daily.wins) },
+        { id: 'dailyAttempts', label: 'Trial attempts', value: count(daily.attempts) },
       ],
     })
   }

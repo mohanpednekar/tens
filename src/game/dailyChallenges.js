@@ -2,7 +2,7 @@
 // (`{ runs: { [formatId]: run | null }, results: { [dateId]: { [formatId]: result } } }`).
 //
 // Each run is an isolated Factory-only game (`run.game`) with its own tier ladder, Accelerate, Scale Up and
-// Overclock — nothing leaks to or from the main save. A definition is derived on the device from (UTC date, format)
+// Overclock — nothing leaks to or from the main save. A definition is derived on the device from (period, format)
 // with a seeded PRNG and has these seeded parts:
 //   1. modified conditions — run-wide levers (`DAILY_MODIFIER_POOL`), carried on the run's game as `runLevers`;
 //   2. seeded progress — the reference bot plays a seeded warm-up and the run starts right after its last
@@ -19,7 +19,7 @@
 // check-ins `checkInSeconds` apart, where it holds or releases the Scale Up / Overclock automations.
 // It always wins in [limit / 2, botCeilingSeconds] — a candidate outside that band is discarded and regenerated —
 // and a run nobody touches reaches neither the target nor the lower attempt mark that counts a run as attempted.
-// Nothing here reads the player's main save: a definition and its starting state depend only on (date, format,
+// Nothing here reads the player's main save: a definition and its starting state depend only on (period, format,
 // version), so every player gets the same challenge.
 // Server time, fetched definitions, rewards, weekly/monthly milestones and streaks are later slices. Every
 // function takes `nowMs` as an argument.
@@ -47,7 +47,6 @@ import { BITS_PER_BYTE, DAILY_CHALLENGES_FEATURE, MONEY_ID, TIER_DEFINITIONS } f
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order
 // automations run in within a tick) changes; a run on another version is dropped.
 export const DAILY_GENERATOR_VERSION = 10
-export const DAILY_MAX_CREDITS = 4
 // Candidates per (date, format) before the fixed known-good fallback (no modifiers, no head start) is used.
 export const DAILY_MAX_GENERATION_ATTEMPTS = 8
 // Candidates whose bot's balance reaches past this are rejected: a run must stay well clear of the 1 Googol Bytes freeze.
@@ -56,7 +55,9 @@ const WARMUP_STEP_SECONDS = 30
 const BOT_MAX_PASSES = 20
 const BUY_ALL = Number.MAX_SAFE_INTEGER
 
-// `stepSeconds`: a run advances in whole steps of this size, live and in the reference simulation alike, so the
+// `cadence`: how often a fresh definition is issued (daily = per UTC date, weekly = per ISO week, monthly = per UTC
+// month; `dateId` on a definition/result holds that period id). `points`: Trial points for a win / a finished-but-lost
+// attempt in a period. `stepSeconds`: a run advances in whole steps of this size, live and in the reference simulation alike, so the
 // calibration is exact. `botCeilingSeconds` (internal, never shown to players): the reference bot must win by
 // then, and no sooner than half the limit. `warmupSeconds`: seeded head-start range. `startExponent`: range of the
 // power of ten in the seeded starting balance (DAILY_START_MANTISSAS value × 10^n Bytes, re-granted by every
@@ -65,9 +66,9 @@ const BUY_ALL = Number.MAX_SAFE_INTEGER
 // at the start and every that many seconds (otherwise it acts every step). `startPaused`: automations the run
 // has but that start switched off — releasing them is the player's decision.
 export const DAILY_FORMATS = [
-  { id: '10m', label: '10 minutes', seconds: 600, stepSeconds: 1, botCeilingSeconds: 540, style: 'Hands-on: every second counts', warmupSeconds: [14400, 21600], startExponent: [3, 9], modifierCount: [1, 2], automations: 'mix', checkInSeconds: null },
-  { id: '1h', label: '1 hour', seconds: 3600, stepSeconds: 5, botCeilingSeconds: 3000, style: 'Steady: check in now and then', warmupSeconds: [7200, 14400], startExponent: [3, 9], modifierCount: [1, 2], automations: 'buying', checkInSeconds: null },
-  { id: '10h', label: '10 hours', seconds: 36000, stepSeconds: 120, botCeilingSeconds: 28800, style: 'Passive: a few well-timed decisions', warmupSeconds: [0, 3600], startExponent: [3, 8], modifierCount: [1, 2], automations: 'all', startPaused: ['scaleUp', 'restage', 'overclock'], checkInSeconds: 12600 },
+  { id: '10m', cadence: 'daily', cadenceLabel: 'Daily', points: { win: 2, attempt: 1 }, label: '10 minutes', seconds: 600, stepSeconds: 1, botCeilingSeconds: 540, style: 'Hands-on: every second counts', warmupSeconds: [14400, 21600], startExponent: [3, 9], modifierCount: [1, 2], automations: 'mix', checkInSeconds: null },
+  { id: '1h', cadence: 'weekly', cadenceLabel: 'Weekly', points: { win: 5, attempt: 1 }, label: '1 hour', seconds: 3600, stepSeconds: 5, botCeilingSeconds: 3000, style: 'Steady: check in now and then', warmupSeconds: [7200, 14400], startExponent: [3, 9], modifierCount: [1, 2], automations: 'buying', checkInSeconds: null },
+  { id: '10h', cadence: 'monthly', cadenceLabel: 'Monthly', points: { win: 15, attempt: 1 }, label: '10 hours', seconds: 36000, stepSeconds: 120, botCeilingSeconds: 28800, style: 'Passive: a few well-timed decisions', warmupSeconds: [0, 3600], startExponent: [3, 8], modifierCount: [1, 2], automations: 'all', startPaused: ['scaleUp', 'restage', 'overclock'], checkInSeconds: 12600 },
 ]
 export const DAILY_START_MANTISSAS = [1, 2, 5]
 export const DAILY_FORMAT_BY_ID = Object.fromEntries(DAILY_FORMATS.map(format => [format.id, format]))
@@ -110,6 +111,33 @@ export const getUtcDateId = nowMs => new Date(nowMs).toISOString().slice(0, 10)
 export const getMsUntilNextUtcDay = nowMs => {
   const date = new Date(nowMs)
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1) - nowMs
+}
+
+// Period id of the cadence a format is issued on: 'YYYY-MM-DD' (daily), 'YYYY-Www' ISO week, Monday start
+// (weekly), 'YYYY-MM' (monthly) — all UTC; the three shapes never collide, so results keyed by them can share a map.
+export const getPeriodId = (formatId, nowMs) => {
+  const cadence = DAILY_FORMAT_BY_ID[formatId]?.cadence ?? 'daily'
+  if (cadence === 'monthly') return new Date(nowMs).toISOString().slice(0, 7)
+  if (cadence === 'weekly') {
+    const date = new Date(nowMs)
+    const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
+    day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7)) // the Thursday of this ISO week
+    const week = Math.ceil(((day - Date.UTC(day.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7)
+    return `${day.getUTCFullYear()}-W${String(week).padStart(2, '0')}`
+  }
+  return getUtcDateId(nowMs)
+}
+
+// Milliseconds until a format's next period begins (next UTC midnight, next Monday, or the 1st of next month).
+export const getMsUntilNextPeriod = (formatId, nowMs) => {
+  const cadence = DAILY_FORMAT_BY_ID[formatId]?.cadence ?? 'daily'
+  const date = new Date(nowMs)
+  const y = date.getUTCFullYear()
+  const m = date.getUTCMonth()
+  const d = date.getUTCDate()
+  if (cadence === 'monthly') return Date.UTC(y, m + 1, 1) - nowMs
+  if (cadence === 'weekly') return Date.UTC(y, m, d + (8 - (date.getUTCDay() || 7))) - nowMs
+  return Date.UTC(y, m, d + 1) - nowMs
 }
 
 const hashString = text => {
@@ -537,6 +565,8 @@ export const getRunProgress = run => {
   return high > 0 ? Math.min(1, Math.max(0, Math.log10(Math.max(1, value)) / high)) : 0
 }
 
+const DATE_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
 const setRun = (state, formatId, run) => ({
   ...state,
   daily: { ...state.daily, runs: { ...state.daily.runs, [formatId]: run } },
@@ -552,7 +582,11 @@ const settleRun = (state, formatId, finishedMs) => {
 
   // Attempted: the run reached its attempt mark (always beyond what an untouched run gets to).
   const completed = won || getRunValue(run) >= run.def.objective.attemptMark
-  const previous = state.daily.results[run.def.dateId]?.[formatId] ?? { won: false, completed: false, bestSeconds: null, attempts: 0 }
+  // A weekly/monthly run begun before the cadence change carries a plain date id: file it under the period it started in.
+  const periodId = DATE_ID_PATTERN.test(run.def.dateId) && DAILY_FORMAT_BY_ID[formatId].cadence !== 'daily'
+    ? getPeriodId(formatId, run.startedAt)
+    : run.def.dateId
+  const previous = state.daily.results[periodId]?.[formatId] ?? { won: false, completed: false, bestSeconds: null, attempts: 0 }
   const bestSeconds = won
     ? (previous.bestSeconds === null ? run.simSeconds : Math.min(previous.bestSeconds, run.simSeconds))
     : previous.bestSeconds
@@ -569,15 +603,15 @@ const settleRun = (state, formatId, finishedMs) => {
     ...next,
     daily: {
       ...next.daily,
-      results: { ...next.daily.results, [run.def.dateId]: { ...next.daily.results[run.def.dateId], [formatId]: result } },
+      results: { ...next.daily.results, [periodId]: { ...next.daily.results[periodId], [formatId]: result } },
     },
   }
 }
 
-// A run of this format may only start for the current UTC date and when none of that format is active.
+// A run of this format may only start for the current period and when none of that format is active.
 export const startDailyRun = (formatId, nowMs) => state => {
   if (!isDailyChallengesAvailable(state) || !DAILY_FORMAT_BY_ID[formatId] || state.daily.runs[formatId]) return state
-  const { def, startGame } = generate(getUtcDateId(nowMs), formatId)
+  const { def, startGame } = generate(getPeriodId(formatId, nowMs), formatId)
   return setRun(state, formatId, {
     def,
     game: startGame,
@@ -591,11 +625,11 @@ export const startDailyRun = (formatId, nowMs) => state => {
 export const forfeitDailyRun = formatId => state =>
   state.daily.runs[formatId] ? setRun(state, formatId, null) : state
 
-// Restart is allowed only while the run's originating UTC date is still current (checked at commit time);
+// Restart is allowed only while the run's originating period is still current (checked at commit time);
 // otherwise the same state reference comes back and the run is untouched.
 export const canRestartDailyRun = (state, formatId, nowMs) => {
   const run = state.daily.runs[formatId]
-  return Boolean(run) && run.def.dateId === getUtcDateId(nowMs)
+  return Boolean(run) && run.def.dateId === getPeriodId(formatId, nowMs)
 }
 
 export const restartDailyRun = (formatId, nowMs) => state => {
@@ -651,24 +685,32 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   return tracked === before ? caught : settleRun(setRun(caught, formatId, { ...run, ...tracked }), formatId, nowMs)
 }
 
-// Credits for one UTC date: 1 per distinct format won + 1 once for any won/completed run. Max 4.
-export const getDailyCredits = (state, dateId) => {
-  const day = Object.values(state.daily?.results?.[dateId] ?? {})
-  const wins = day.filter(result => result.won).length
-  const participation = day.some(result => result.won || result.completed) ? 1 : 0
-  return { wins, participation, total: wins + participation }
+// Trial points for the CURRENT period of every format: a win earns the format's `points.win`, a finished run that
+// reached its attempt mark without winning earns `points.attempt`. `max` = every format won.
+export const getTrialPoints = (state, nowMs) => {
+  const byFormat = {}
+  let earned = 0
+  let max = 0
+  for (const format of DAILY_FORMATS) {
+    const result = state.daily?.results?.[getPeriodId(format.id, nowMs)]?.[format.id]
+    const points = result?.won ? format.points.win : result?.completed ? format.points.attempt : 0
+    byFormat[format.id] = points
+    earned += points
+    max += format.points.win
+  }
+  return { earned, max, byFormat }
 }
 
-// Nav/tab cue: 'high' while today's challenges are untouched (no result, no active run), 'normal' while some format
-// of today is still unwon and idle, false once all are won, running, or the feature is unavailable.
+// Nav/tab cue over the current period of each format: 'high' while the Daily one is untouched (no run, no result),
+// 'normal' while any other format is idle and unwon, false when everything is won, running or unavailable.
 export const getDailyAttention = (state, nowMs) => {
   if (!isDailyChallengesAvailable(state)) return false
-  const dateId = getUtcDateId(nowMs)
   const runs = state.daily?.runs ?? {}
-  const results = state.daily?.results?.[dateId] ?? {}
-  const idle = DAILY_FORMATS.filter(format => !runs[format.id])
-  if (idle.length === 0) return false
-  const untouched = DAILY_FORMATS.every(format => !runs[format.id] && !results[format.id])
-  if (untouched) return 'high'
-  return idle.some(format => !results[format.id]?.won) ? 'normal' : false
+  const idleUnwon = DAILY_FORMATS.filter(format => {
+    if (runs[format.id]) return false
+    return !state.daily?.results?.[getPeriodId(format.id, nowMs)]?.[format.id]?.won
+  })
+  if (idleUnwon.length === 0) return false
+  const untouched = idleUnwon.some(format => format.cadence === 'daily' && !state.daily?.results?.[getPeriodId(format.id, nowMs)]?.[format.id])
+  return untouched ? 'high' : 'normal'
 }

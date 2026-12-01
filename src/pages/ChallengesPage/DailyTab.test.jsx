@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateDailyChallenge, getUtcDateId, startDailyRun } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
-import { describeDailyChallenge, describeManual } from './DailyTab'
+import { describeDailyChallenge, describeManual, formatReset } from './DailyTab'
 import ChallengesPage from './index'
 
 const base = () => ({
@@ -26,21 +26,21 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('Firmware Daily tab', () => {
+describe('Challenges Trials tab', () => {
   it('is hidden before the first Purge and when the switch is off', () => {
     wrap(<ChallengesPage game={makeGame({ ...base(), purge: { ...base().purge, count: 0 } })} />)
-    expect(screen.queryByRole('tab', { name: 'open daily challenges' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'open trials' })).toBeNull()
     DAILY_CHALLENGES_FEATURE.enabled = false
     wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.queryByRole('tab', { name: 'open daily challenges' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'open trials' })).toBeNull()
   })
 
   it('lists three cards and starts a run through the action', () => {
     const game = makeGame(base())
     wrap(<ChallengesPage game={game} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open daily challenges' }))
-    for (const id of ['10m', '1h', '10h']) expect(screen.getByLabelText(`daily ${id}`)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'start daily 1h' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
+    for (const id of ['10m', '1h', '10h']) expect(screen.getByLabelText(`trial ${id}`)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'start trial 1h' }))
     expect(game.actions.dailyStart).toHaveBeenCalledWith('1h')
   })
 
@@ -48,13 +48,13 @@ describe('Firmware Daily tab', () => {
     const def = generateDailyChallenge(getUtcDateId(Date.now()), '10m')
     expect(def.conditions.length).toBeGreaterThan(0)
     wrap(<ChallengesPage game={makeGame(startDailyRun('1h', Date.now())(base()))} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open daily challenges' }))
-    expect(screen.queryByLabelText('daily 10m conditions')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '10m 10 minutes details' }))
-    expect(screen.getByLabelText('daily 10m conditions').textContent).toBe(describeDailyChallenge(def))
-    expect(screen.getByLabelText('daily 10m conditions').textContent).toContain(def.conditions[0])
-    fireEvent.click(screen.getByRole('button', { name: 'open daily 1h' }))
-    expect(screen.getByLabelText('daily run conditions')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
+    expect(screen.queryByLabelText('trial 10m conditions')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Daily 10 minutes details' }))
+    expect(screen.getByLabelText('trial 10m conditions').textContent).toBe(describeDailyChallenge(def))
+    expect(screen.getByLabelText('trial 10m conditions').textContent).toContain(def.conditions[0])
+    fireEvent.click(screen.getByRole('button', { name: 'open trial 1h' }))
+    expect(screen.getByLabelText('trial run conditions')).toBeTruthy()
   })
 
   it('describes the head start in words', () => {
@@ -67,15 +67,15 @@ describe('Firmware Daily tab', () => {
     expect(describeManual({ automations: generateDailyChallenge('2026-11-12', '1h').automations })).toBe('Manual: tickspeed, Scale Up, Restage, Overclock')
     const game = makeGame(startDailyRun('10h', Date.now())(base()))
     wrap(<ChallengesPage game={game} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open daily challenges' }))
-    fireEvent.click(screen.getByRole('button', { name: 'open daily 10h' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
+    fireEvent.click(screen.getByRole('button', { name: 'open trial 10h' }))
     expect(screen.getByRole('group', { name: 'Auto-buy switches' })).toBeTruthy()
     // The reset automations start paused in the 10-hour run: releasing them is the player's call.
     fireEvent.click(screen.getByRole('button', { name: 'Auto Overclock: paused' }))
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'overclock', enabled: true })
     fireEvent.click(screen.getByRole('button', { name: 'Auto Accelerate: on' }))
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'speedUp', enabled: false })
-    expect(screen.getByLabelText('daily run attempt mark').textContent).toContain('Counts as attempted from:')
+    expect(screen.getByLabelText('trial run attempt mark').textContent).toContain('Counts as attempted from:')
   })
 
   it('shows a running row with Resume, Restart / Forfeit behind its label, and confirm-guards Forfeit', () => {
@@ -85,18 +85,18 @@ describe('Firmware Daily tab', () => {
     const state = { ...started, daily: { ...started.daily, runs: { ...started.daily.runs, '10m': { ...run, game: { ...run.game, resources: { ...run.game.resources, base: 1e80 } } } } } }
     const game = makeGame(state)
     wrap(<ChallengesPage game={game} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open daily challenges' }))
-    expect(screen.queryByRole('button', { name: 'forfeit daily 10m' })).toBeNull()
-    expect(screen.getByRole('progressbar', { name: 'daily 10m progress' })).toHaveAttribute('aria-valuenow')
-    expect(screen.getByLabelText('daily 10m').textContent).toMatch(/left · \d+%/)
-    fireEvent.click(screen.getByRole('button', { name: '10m 10 minutes details' }))
-    expect(screen.getByRole('button', { name: 'restart daily 10m' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'forfeit daily 10m' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
+    expect(screen.queryByRole('button', { name: 'forfeit trial 10m' })).toBeNull()
+    expect(screen.getByRole('progressbar', { name: 'trial 10m progress' })).toHaveAttribute('aria-valuenow')
+    expect(screen.getByLabelText('trial 10m').textContent).toMatch(/left · \d+%/)
+    fireEvent.click(screen.getByRole('button', { name: 'Daily 10 minutes details' }))
+    expect(screen.getByRole('button', { name: 'restart trial 10m' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'forfeit trial 10m' }))
     expect(game.actions.dailyForfeit).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Forfeit' }))
     expect(game.actions.dailyForfeit).toHaveBeenCalledWith('10m')
-    fireEvent.click(screen.getByRole('button', { name: 'open daily 10m' }))
-    expect(screen.getByLabelText('daily run 10m')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'open trial 10m' }))
+    expect(screen.getByLabelText('trial run 10m')).toBeTruthy()
     // The run is played on the Factory page itself, with its actions routed to the run and its pinned bar on the run's target.
     expect(screen.getByLabelText('goal progress').textContent).toContain(state.daily.runs['10m'].def.objective.label)
     expect(screen.queryByLabelText('purge progress')).toBeNull()
@@ -105,18 +105,31 @@ describe('Firmware Daily tab', () => {
   })
 })
 
-describe('Daily attention cues', () => {
-  it('shows a NEW tab badge and empty stars when untouched, then n/4 and filled stars', () => {
+describe('Trials attention cues', () => {
+  it('shows a NEW tab badge when untouched, then points earned across the three cadences', () => {
     const { unmount } = wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.getByRole('tab', { name: 'open daily challenges' })).toHaveAccessibleDescription('New daily challenges today')
+    expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAccessibleDescription('New daily trial available')
     unmount()
     const won = { won: true, completed: true, lastOutcome: 'won', bestSeconds: 300 }
-    const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won, '1h': won, '10h': won } } } }
+    // System time is Sat 2026-11-14: daily '2026-11-14', weekly ISO '2026-W46', monthly '2026-11'.
+    const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } } } }
     wrap(<ChallengesPage game={makeGame(state)} />)
-    expect(screen.getByRole('tab', { name: 'open daily challenges' })).toHaveAccessibleDescription('4 of 4 daily credits earned today')
-    fireEvent.click(screen.getByRole('tab', { name: 'open daily challenges' }))
-    expect(screen.getByLabelText('daily credits').textContent).toContain('★★★★')
-    expect(screen.getByText(/All credits earned/)).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAccessibleDescription('22 of 22 trial points earned')
+    expect(screen.getByLabelText('trial points').textContent).toContain('22/22')
+  })
+
+  it('opens on Trials first and lists Daily, Weekly and Monthly rows', () => {
+    wrap(<ChallengesPage game={makeGame(base())} />)
+    expect(screen.getAllByRole('tab').map(tab => tab.getAttribute('aria-label'))).toEqual(['open trials', 'open factory challenges'])
+    expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAttribute('aria-selected', 'true')
+    for (const label of ['Daily', 'Weekly', 'Monthly']) expect(screen.getByText(label)).toBeTruthy()
   })
 })
 
+describe('formatReset', () => {
+  it('switches to days and hours past a day', () => {
+    expect(formatReset(3600 * 5 + 120)).toBe('5h 2m')
+    expect(formatReset(3600 * 24)).toBe('1d 0h')
+    expect(formatReset(3600 * 736 + 300)).toBe('30d 16h')
+  })
+})

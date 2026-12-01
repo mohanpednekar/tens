@@ -390,7 +390,7 @@ src/
                             never import engine.js; engine.js re-exports their public names, so importers don't change
     navAttention.js       ← pure predicates for AppNav attention dots (high/normal; Factory cues muted while their automation is enabled and <1 s; Storage cues fold into Foundry;
                             Compute Flops affordability → `compute`)
-    dailyChallenges.js    ← Daily-challenge logic ("Daily challenges")
+    dailyChallenges.js    ← Trials (Daily/Weekly/Monthly) logic ("Daily challenges")
     stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
     challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
                             by Firmware and the Factory banner
@@ -421,7 +421,7 @@ src/
     COMPONENTS_REFERENCE
     IncompatibleSaveNotice ← blocking overlay when a load cleared a pre-schema save; single **Start fresh** action;
                             rendered by `App.jsx` when `incompatibleSaveReason` is set
-  pages/                  ← StatsPage (`'stats'`, More entry), ChallengesPage (page id `'challenges'`; top tabs 🏁 Factory / 📅 Daily; shown with Firmware), AchievementsPage (`'achievements'`, More entry), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
+  pages/                  ← StatsPage (`'stats'`, More entry), ChallengesPage (page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory; shown with Firmware), AchievementsPage (`'achievements'`, More entry), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
                             InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
                             Variables-tree helpers) — roles in `src/CLAUDE.md`; layout in MAINPAGE_REFERENCE.
                             Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),

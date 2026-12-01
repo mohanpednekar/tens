@@ -131,7 +131,7 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   expect(selected()).toHaveAccessibleName(/open automation/i)
 })
 
-test.each([true, false])('reselecting Challenges respects Daily availability (%s)', dailyEnabled => {
+test.each([true, false])('reselecting Challenges respects Trials availability (%s)', dailyEnabled => {
   const enabledBeforeTest = DAILY_CHALLENGES_FEATURE.enabled
   DAILY_CHALLENGES_FEATURE.enabled = dailyEnabled
   try {
@@ -141,11 +141,11 @@ test.each([true, false])('reselecting Challenges respects Daily availability (%s
     const challenges = screen.getByRole('button', { name: /^open challenges$/i })
     const selected = () => screen.getByRole('tab', { selected: true })
     fireEvent.click(challenges)
-    expect(selected()).toHaveAccessibleName(/open factory challenges/i)
-    fireEvent.click(challenges)
-    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open daily challenges/i : /open factory challenges/i)
+    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
     fireEvent.click(challenges)
     expect(selected()).toHaveAccessibleName(/open factory challenges/i)
+    fireEvent.click(challenges)
+    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
   } finally {
     DAILY_CHALLENGES_FEATURE.enabled = enabledBeforeTest
   }
