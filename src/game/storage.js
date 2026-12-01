@@ -328,7 +328,8 @@ export const getActiveSlotDisplayName = () => {
 /**
  * Confirm copy for wiping the active slot. Never implies other slots or Supporter unlock are lost.
  */
-export const buildResetActiveSlotConfirmMessage = () => {
+export const buildResetActiveSlotConfirmMessage = (sandbox = false) => {
+  if (sandbox) return 'Reset Sandbox progress and start from the Byte Foundry? This cannot be undone.'
   const meta = loadSavesMeta()
   const name = getActiveSlotDisplayName()
   const survivors = []
@@ -344,22 +345,22 @@ export const buildResetActiveSlotConfirmMessage = () => {
  * Confirm copy for wiping only Byte Foundry / Storage / Compute on the active save.
  * Byte Factory + Prestige progress stay; other slots and Supporter unlock are untouched.
  */
-export const buildResetByteFoundryConfirmMessage = () => {
-  const name = getActiveSlotDisplayName()
+export const buildResetByteFoundryConfirmMessage = (sandbox = false) => {
+  const name = sandbox ? 'Sandbox' : getActiveSlotDisplayName()
   return (
     `Reformat Byte Foundry on "${name}"?\n\n` +
     `Use this if Capacity (or Storage / Compute) went too far.\n\n` +
     `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, all Disks/Storage, and all Compute. Multipliers restart from scratch.\n\n` +
     `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity remains on its doubling ladder up to the active pool ceiling.\n\n` +
     `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and (if already unlocked) access to the main game this cycle.\n\n` +
-    `Other save slots and your Supporter unlock (if any) stay.\n\n` +
+    (sandbox ? '' : `Other save slots and your Supporter unlock (if any) stay.\n\n`) +
     `This cannot be undone.`
   )
 }
 
 /** Confirm copy for restarting the current Purge (Factory cycle) on the active save. */
-export const buildRestartPurgeConfirmMessage = () => {
-  const name = getActiveSlotDisplayName()
+export const buildRestartPurgeConfirmMessage = (sandbox = false) => {
+  const name = sandbox ? 'Sandbox' : getActiveSlotDisplayName()
   return (
     `Restart the current Purge on "${name}"?\n\n` +
     `The Factory starts over from scratch: Bits, tiers, Accelerate, Scale Up/Overclock progress and active Power Boosts reset, with no Purge Points awarded and no Purge counted.\n\n` +
@@ -720,8 +721,7 @@ const mergeState = rawSaved => {
 // part of the game-state shape itself) — read back by loadLastSaveTimestamp on the next load to
 // figure out how long the game was closed for, to drive offline progress. Always targets the
 // currently active save slot (slot 0 uses the legacy key names).
-export const saveGameState = state => {
-  const slotId = getActiveSlotId()
+export const saveGameState = (state, slotId = getActiveSlotId()) => {
   try {
     localStorage.setItem(slotStateKey(slotId), JSON.stringify({
       saveSchemaVersion: SAVE_SCHEMA_VERSION,
@@ -731,6 +731,13 @@ export const saveGameState = state => {
   } catch {
     // Silently ignore (storage quota exceeded, private-browsing restrictions, etc.)
   }
+}
+
+// Sandboxes use the same migration and normalization pipeline as numbered player saves.
+export const restoreStoredState = jsonText => {
+  const { sandboxId: _sandboxId, ...payload } = safeJsonParse(jsonText)
+  const result = adaptSaveForLoad(payload)
+  return result.ok ? mergeState(result.payload) : null
 }
 
 export const loadGameState = storage => {
@@ -883,7 +890,7 @@ export const importSaveJson = jsonText => {
   } catch {
     return { ok: false, reason: 'invalid_json' }
   }
-  if (!isPlainObject(parsed)) return { ok: false, reason: 'invalid_json' }
+  if (!isPlainObject(parsed) || Object.hasOwn(parsed, 'sandboxId')) return { ok: false, reason: 'invalid_json' }
   const adapted = adaptSaveForLoad(parsed)
   if (!adapted.ok) return { ok: false, reason: 'incompatible_save' }
   if (!isBackwardCompatExempt() && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }

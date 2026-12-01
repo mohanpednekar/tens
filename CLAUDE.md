@@ -5,21 +5,33 @@ signatures, constants, state shape, conventions. For the *why* (superseded formu
 write-ups, empirical simulation results, UI trade-offs), see `docs/DESIGN_HISTORY.md`; check it before
 changing a formula, workflow, or mechanic a past iteration may already have tried and rejected.
 
+## Task ownership
+
+Carry authorized work through to the requested outcome. Take the next in-scope step yourself,
+including verification, waiting for checks, and fixing recoverable failures. Use reasonable,
+reversible assumptions for routine choices and disclose them when they affect the result.
+
+Pause only when the user must choose between materially different directions, a required approval
+or missing input prevents progress, or a concrete blocker remains after reasonable recovery attempts.
+Finish independent work first. Ask for the specific decision or input, explain its consequences,
+and report exactly what remains blocked. Respect the requested scope and existing approval gates.
+
 ## Project
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-`App.jsx` switches top-level screens via a plain `useState` toggle plus a shared bottom `AppNav`
-(Foundry → Power → Compute → Factory → Firmware → Challenges → More) — not a router (see "Architecture"):
+Compact navigation scrolls horizontally when it overflows. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Challenges, or Progress cycles
+through visible subtabs with wraparound.
+`App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
+(Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige icon
 tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
-second-level tabs). More (Manual / Milestones / Stats / Achievements / Settings) is always available, including during the
-Byte Foundry gate; only Factory stays progress-gated. A further More entry, **Dev Mode**
-(`DevModePage`), renders only in a dev build (`import.meta.env.DEV`) — see "Dev Mode".
+second-level tabs). Progress (Milestones and Achievements), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
+The **Dev Mode** destination (`DevModePage`) appears in dev builds (`import.meta.env.DEV`) outside Sandbox — see "Dev Mode".
 
 ## Tech stack
 
@@ -279,8 +291,8 @@ earlier session or from this file's summary alone.
 non-Claude tools (Codex, Cursor, etc.; Claude Code reads only `CLAUDE.md`). Whenever a change here touches
 something it also states (page count/names, field names, mechanic summaries, architecture), update its
 condensed version in the same commit — it once drifted badly (stale page count, renamed field,
-long-superseded Byte Foundry mechanic). `.github/copilot-instructions.md` is a third, much shorter copy of
-the "Pull requests" rules — keep it consistent too.
+long-superseded Byte Foundry mechanic). Keep the "Task ownership" section consistent in `AGENTS.md`, this file, and
+`.github/copilot-instructions.md`. Keep Copilot's PR conventions aligned with "Pull requests".
 
 ### Changelog convention
 
@@ -355,7 +367,8 @@ src/                      ← per-file roles: src/CLAUDE.md "Source layout"
                             'foundry' (also holds Storage), 'boosters' (Power), 'compute' (Flops), 'game' (Factory),
                             'perks' (Firmware), 'challenges', 'milestones', 'stats', 'achievements', 'info', 'settings', 'dev'
   theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/native shell
-  App.jsx                 ← root: single `useIncrementalGame()` call, `page` useState switch (not a router), Foundry gate
+  App.jsx                 ← root: single `useIncrementalGame()` call, `page` useState switch (not a router), Foundry gate;
+                            `AppLayout` renders the optional companion page
 capacitor.config.js, android/, ios/ ← Capacitor wrap ("Native apps")
 fastlane/, Gemfile        ← store upload lanes + committed listing text (docs/STORE_RELEASE.md)
 vite.config.js            ← thin wrapper over `viteConfigFactory.js` (aliases, dev/test server, VitePWA — skipped when
@@ -393,8 +406,9 @@ Strict three-layer separation:
    resetByteFoundry, restartPurge, offlineProgress, dismissOfflineProgress, incompatibleSaveReason,
    dismissIncompatibleSaveNotice, achievementBaseline, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
-   exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState }`
-   (`scripts/doc-drift.test.js` checks this list). The last five back Dev Mode: always returned (not gated
+   exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
+   changeSandbox, restoringSandbox, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
+   Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
    shipped UI. Every purchase — manual Buy and autobuyer ticks alike — batches up to the current level's
    cost-block boundary (docs/ECONOMY_REFERENCE.md) via `BUY_QUANTITY` (`Number.MAX_SAFE_INTEGER`, a "buy as
@@ -413,9 +427,15 @@ Strict three-layer separation:
    `InfoPage`, `MilestonesPage`, `SettingsPage`, `DevModePage`) — pure renderers of the hook's state (mostly
    `{ game }`; engine re-validates, UI mirrors it). Roles, props and gates: **`src/CLAUDE.md`** "Architecture — page renderers".
 
+## Sandbox Mode
+
+Settings → Sandbox keeps one private, resumable fork per unlocked player slot. `useIncrementalGame`
+keeps the inactive mode running in the background and blocks transfer of Sandbox progress.
+Free on web, non-consumable IAP on native. Save locations and store setup: `docs/NATIVE_APPS_REFERENCE.md`.
+
 ## Dev Mode
 
-Dev-build-only testing sandbox (`DevModePage`, via AppNav → More; entry and route render only when
+Dev-build-only testing sandbox (`DevModePage`, reached directly via AppNav; entry and route render only when
 `import.meta.env.DEV`, so production bundles contain neither; `yarn build:dev` forces it on, deployed at
 `/tens/dev/`). Toggling it first saves the loaded state to the active slot, then redirects every save
 read/write to an isolated `'dev'` slot in `game/storage.js` (`getActiveSlotId`/`isDevModeActive`), so dev
@@ -454,9 +474,9 @@ mode activated in #140). Fonts (`font.display` = Space Grotesk, `font.body` = In
 
 **Layout classes (#1153, epic #1152):** `theme/layout.js` — pure `getLayoutClass({width,height})`
 (`compact`/`medium`/`expanded`/`wide`; height < 500 → compact) and `isSplitEligible`, thresholds in
-`tokens.js` `breakpoints` (also `theme.breakpoints`), `media.atLeast/below` helpers; `LayoutContext.jsx` —
-`LayoutProvider` (mounted in `App.jsx`) + `useLayoutClass()` (`compact` outside a provider). Size-only,
-never platform-based.
+`tokens.js` `breakpoints` (also `theme.breakpoints`), `media.atLeast/below` helpers; `App.jsx` reads
+`useViewportLayout()` and applies the saved layout preference via `AppLayout`. Size-only, never
+platform-based.
 
 ## PWA support
 

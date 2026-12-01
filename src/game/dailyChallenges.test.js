@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
+  getDailyAttention,
   DAILY_AUTOMATIONS,
   DAILY_BOT_ACTION_ORDER,
   DAILY_FORMATS,
@@ -12,8 +13,10 @@ import {
   forfeitDailyRun,
   generateDailyChallenge,
   getDailyChallengeValidation,
-  getDailyCredits,
+  getMsUntilNextPeriod,
   getMsUntilNextUtcDay,
+  getPeriodId,
+  getTrialPoints,
   getRunProgress,
   getUtcDateId,
   isDailyAutomationOn,
@@ -117,8 +120,8 @@ describe('calibration (reference bot)', () => {
   // Replays the bot through the public run actions: live play reproduces the simulated winning time exactly.
   test.each(DAILY_FORMATS.map(format => [format.id]))('%s: live play matches the simulation', formatId => {
     const format = DAILY_FORMAT_BY_ID[formatId]
-    const date = '2026-11-14'
-    const start = Date.parse(`${date}T00:00:00Z`) + 1000
+    const start = Date.parse('2026-11-14T00:00:00Z') + 1000
+    const date = getPeriodId(formatId, start)
     const { plan } = getDailyChallengeValidation(date, formatId)
     let state = startDailyRun(formatId, start)(purged())
     for (let step = 0; step <= format.seconds / format.stepSeconds && state.daily.runs[formatId]; step++) {
@@ -145,8 +148,8 @@ describe('calibration (reference bot)', () => {
     for (const date of dates.slice(0, 6)) {
       const start = Date.parse(`${date}T00:00:00Z`) + 1000
       const after = tickDailyRuns(start + DAILY_FORMAT_BY_ID[formatId].seconds * 1000)(startDailyRun(formatId, start)(purged()))
-      expect(after.daily.results[date][formatId].lastOutcome).toBe('expired')
-      expect(getDailyCredits(after, date).total).toBe(0)
+      expect(after.daily.results[getPeriodId(formatId, start)][formatId].lastOutcome).toBe('expired')
+      expect(getTrialPoints(after, start).earned).toBe(0)
     }
   })
 
@@ -374,11 +377,11 @@ describe('availability and lifecycle', () => {
     expect(mainWithoutDaily).toEqual(before)
   })
 
-  test('forfeit earns nothing; restart only while the originating UTC date is current', () => {
+  test('forfeit earns nothing; restart only while the originating period is current', () => {
     const started = startDailyRun('1h', T0)(purged())
     expect(forfeitDailyRun('1h')(started).daily.runs['1h']).toBeFalsy()
-    expect(getDailyCredits(forfeitDailyRun('1h')(started), '2026-11-12').total).toBe(0)
-    const tomorrow = Date.UTC(2026, 10, 13, 0, 0, 1)
+    expect(getTrialPoints(forfeitDailyRun('1h')(started), T0).earned).toBe(0)
+    const tomorrow = Date.UTC(2026, 10, 16, 0, 0, 1) // next ISO week (T0 is Thu 2026-11-12)
     expect(canRestartDailyRun(started, '1h', T0)).toBe(true)
     expect(canRestartDailyRun(started, '1h', tomorrow)).toBe(false)
     expect(restartDailyRun('1h', tomorrow)(started)).toBe(started)
@@ -391,13 +394,13 @@ describe('availability and lifecycle', () => {
     const near = withValue(started, '10m', def.objective.attemptMark)
     const after = tickDailyRuns(T0 + 601 * 1000)(near)
     expect(after.daily.results['2026-11-12']['10m'].lastOutcome).toBe('completed')
-    expect(getDailyCredits(after, '2026-11-12')).toEqual({ wins: 0, participation: 1, total: 1 })
+    expect(getTrialPoints(after, T0)).toEqual({ earned: 1, max: 22, byFormat: { '10m': 1, '1h': 0, '10h': 0 } })
     // Just short of the mark is not an attempt.
     const short = tickDailyRuns(T0 + 601 * 1000)(withValue(started, '10m', isAmount(def) ? def.objective.attemptMark * 0.99 : def.objective.attemptMark - 1))
     expect(short.daily.results['2026-11-12']['10m'].lastOutcome).toBe('expired')
   })
 
-  test('credits are capped at 4 under unlimited retries', () => {
+  test('points are per period and capped at 22 under unlimited retries', () => {
     let state = purged()
     for (let attempt = 0; attempt < 3; attempt++) {
       for (const { id, stepSeconds } of DAILY_FORMATS) {
@@ -406,7 +409,70 @@ describe('availability and lifecycle', () => {
         state = tickDailyRuns(T0 + stepSeconds * 1000)(state)
       }
     }
-    expect(getDailyCredits(state, '2026-11-12')).toEqual({ wins: 3, participation: 1, total: 4 })
+    expect(getTrialPoints(state, T0)).toEqual({ earned: 22, max: 22, byFormat: { '10m': 2, '1h': 5, '10h': 15 } })
     expect(state.daily.results['2026-11-12']['10m'].attempts).toBe(3)
+    expect(state.daily.results['2026-W46']['1h'].attempts).toBe(3)
+    expect(state.daily.results['2026-11']['10h'].attempts).toBe(3)
+    // A new day only resets the daily format's points.
+    expect(getTrialPoints(state, T0 + 86400000).earned).toBe(20)
+  })
+})
+
+describe('legacy weekly/monthly runs', () => {
+  test('a 1h run begun with a plain date id settles under its start week, not the date', () => {
+    const T = Date.UTC(2026, 10, 12, 8)
+    const started = startDailyRun("1h", T)(purged())
+    const legacy = { ...started, daily: { ...started.daily, runs: { '1h': { ...started.daily.runs['1h'], def: { ...started.daily.runs['1h'].def, dateId: '2026-11-12' } } } } }
+    const won = withValue(legacy, '1h', legacy.daily.runs['1h'].def.objective.target)
+    const after = tickDailyRuns(T + 5000)(won)
+    expect(after.daily.results['2026-W46']['1h'].won).toBe(true)
+    expect(after.daily.results['2026-11-12']).toBeUndefined()
+    expect(getTrialPoints(after, T).byFormat['1h']).toBe(5)
+  })
+})
+
+describe('trial periods', () => {
+  test('period ids per cadence (UTC, ISO weeks starting Monday)', () => {
+    expect(getPeriodId('10m', Date.UTC(2026, 10, 12, 5))).toBe('2026-11-12')
+    expect(getPeriodId('1h', Date.UTC(2026, 10, 12, 5))).toBe('2026-W46')
+    expect(getPeriodId('1h', Date.UTC(2026, 10, 15, 23, 59))).toBe('2026-W46') // Sunday
+    expect(getPeriodId('1h', Date.UTC(2026, 10, 16))).toBe('2026-W47') // Monday
+    expect(getPeriodId('1h', Date.UTC(2027, 0, 1))).toBe('2026-W53') // ISO year boundary
+    expect(getPeriodId('10h', Date.UTC(2026, 10, 30, 23))).toBe('2026-11')
+    expect(getPeriodId('10h', Date.UTC(2026, 11, 1))).toBe('2026-12')
+  })
+
+  test('time until the next period', () => {
+    expect(getMsUntilNextPeriod('10m', Date.UTC(2026, 10, 12, 23))).toBe(3600000)
+    expect(getMsUntilNextPeriod('1h', Date.UTC(2026, 10, 15, 23))).toBe(3600000) // Sunday → Monday
+    expect(getMsUntilNextPeriod('1h', Date.UTC(2026, 10, 16))).toBe(7 * 86400000)
+    expect(getMsUntilNextPeriod('10h', Date.UTC(2026, 10, 30, 23))).toBe(3600000)
+  })
+
+  test('weekly and monthly definitions are shared across the whole period', () => {
+    expect(generateDailyChallenge('2026-W46', '1h')).toEqual(generateDailyChallenge('2026-W46', '1h'))
+    expect(generateDailyChallenge('2026-W46', '1h')).not.toEqual(generateDailyChallenge('2026-W47', '1h'))
+  })
+})
+
+describe('getDailyAttention', () => {
+  const NOW = Date.UTC(2026, 0, 5, 12) // Monday: daily 2026-01-05, weekly 2026-W02, monthly 2026-01
+  const base = { purge: { count: 1 }, daily: { runs: {}, results: {} } }
+  const won = { won: true, completed: true }
+  const withResults = results => ({ ...base, daily: { runs: {}, results } })
+  test('high while the Daily is untouched, normal while only Weekly/Monthly remain, false when all won or unavailable', () => {
+    expect(getDailyAttention(base, NOW)).toBe('high')
+    expect(getDailyAttention(withResults({ '2026-01-05': { '10m': won } }), NOW)).toBe('normal')
+    expect(getDailyAttention(withResults({ '2026-01-05': { '10m': won }, '2026-W02': { '1h': won }, '2026-01': { '10h': won } }), NOW)).toBe(false)
+    expect(getDailyAttention({ purge: { count: 0 }, daily: base.daily }, NOW)).toBe(false)
+  })
+  test('a weekly or monthly win from an earlier period does not count', () => {
+    expect(getDailyAttention(withResults({ '2026-01-05': { '10m': won }, '2025-W52': { '1h': won }, '2025-12': { '10h': won } }), NOW)).toBe('normal')
+  })
+  test('a running format is not idle', () => {
+    const run = { def: { dateId: '2026-01-05' } }
+    expect(getDailyAttention({ ...base, daily: { runs: { '10m': run, '1h': run, '10h': run }, results: {} } }, NOW)).toBe(false)
+    expect(getDailyAttention({ ...base, daily: { runs: { '10h': run }, results: { '2026-01-05': { '10m': won }, '2026-W02': { '1h': won } } } }, NOW)).toBe(false)
+    expect(getDailyAttention({ ...base, daily: { runs: { '10h': run }, results: { '2026-01-05': { '10m': won } } } }, NOW)).toBe('normal')
   })
 })

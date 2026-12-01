@@ -7,12 +7,12 @@
  *   purchase(productKey): Promise<{ ok, cancelled?, reason?, entitlements? }>
  *                                               — productKey is a key of IAP_PRODUCTS
  *   restore(): Promise<{ ok, reason?, entitlements? }>
- *   getEntitlements(): Promise<{ removeAds: boolean }>
+ *   getEntitlements(): Promise<{ removeAds: boolean, sandbox: boolean }>
  *   adsAvailable / iapAvailable: boolean        — whether UI should offer those actions at all
  *
  * The no-op implementation backs web builds and native builds with both flags off.
  */
-export const NO_ENTITLEMENTS = Object.freeze({ removeAds: false })
+export const NO_ENTITLEMENTS = Object.freeze({ removeAds: false, sandbox: false })
 
 export const createNoopMonetizationService = () => ({
   adsAvailable: false,

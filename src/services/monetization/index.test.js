@@ -24,7 +24,7 @@ describe('MonetizationService', () => {
     expect(await service.showRewarded('any')).toEqual({ shown: false, rewarded: false, reason: 'ads_disabled' })
     expect(await service.purchase('removeAds')).toEqual({ ok: false, reason: 'iap_disabled' })
     expect(await service.restore()).toEqual({ ok: false, reason: 'iap_disabled' })
-    expect(await service.getEntitlements()).toEqual({ removeAds: false })
+    expect(await service.getEntitlements()).toEqual({ removeAds: false, sandbox: false })
   })
 
   it('falls back to the no-op service when no adapter loader is given', () => {

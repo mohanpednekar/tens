@@ -1,3 +1,4 @@
+import { LAYOUT_MODES } from 'components/AppLayout/panes'
 import { useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
@@ -8,17 +9,18 @@ import styled, { css } from 'styled-components'
 import CloudSaveSection from './CloudSaveSection'
 import ManualSaveSection from './ManualSaveSection'
 import LegalSection from './LegalSection'
+import SandboxSection from './SandboxSection'
 import StoreSection from './StoreSection'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
-import { CLOUD_SAVE_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 
-// Always-reachable Settings screen (via AppNav → More). Holds Supporter pack
+// Always-reachable Settings screen (via AppNav). Holds Supporter pack
 // (unlock code / dummy checkout), save slots, System log, Task Manager, and Reset —
 // utilities that must not depend on unlocking Byte Factory or any other progress gate.
 
 const RootDiv = styled.main`
-  width: min(520px, calc(100vw - 2rem));
+  width: min(520px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -289,17 +291,18 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, children }) 
   )
 }
 
-const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange }) => {
+const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
-  // gated behind import.meta.env.DEV — see DevModePage/AppMenu), so this condition is always
+  // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
   // false in production regardless of the extra `import.meta.env.DEV &&` check — but including it
   // here too lets Terser/Rollup fold this whole branch (and its "Dev Mode" copy/title strings) away
   // at build time instead of leaving inert-but-textually-present strings in the shipped bundle, the
   // same "absent from yarn build" guarantee the rest of Dev Mode gets. See CLAUDE.md's "Dev Mode".
   const devModeActive = import.meta.env.DEV && Boolean(game.devModeActive)
+  const sandboxActive = Boolean(game.sandboxActive)
   const supporter = game.supporterUnlocked
-  const canRedeemSupporterCode = !IS_NATIVE_BUILD && !devModeActive
+  const canRedeemSupporterCode = !IS_NATIVE_BUILD && !devModeActive && !sandboxActive
   const [code, setCode] = useState('')
   const [codeStatus, setCodeStatus] = useState(null)
   const [dummyPurchaseFailed, setDummyPurchaseFailed] = useState(false)
@@ -371,6 +374,16 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
       </Header>
 
       <SettingsGroup label="Game">
+        {!sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
+          <SettingsItem icon="🧪" label="Sandbox">
+            <SandboxSection
+              changeSandbox={game.changeSandbox}
+              key={game.savesMeta?.activeSlotId}
+              onOpened={onSandboxOpened}
+              slotId={game.savesMeta?.activeSlotId ?? '0'}
+            />
+          </SettingsItem>
+        )}
         {devModeActive && (
           <SettingsItem icon="💛" label="Test Supporter" value={supporter ? 'Unlocked' : null}>
             <Section aria-label="test supporter section">
@@ -423,7 +436,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
             </Section>
           </SettingsItem>
         )}
-        <SettingsItem icon="💾" label="Save slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
+        {!sandboxActive && <SettingsItem icon="💾" label="Save slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
           <Section aria-label="save slots section">
             <h2>Save slots</h2>
             <p>
@@ -491,7 +504,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
               </SlotRow>
             ))}
           </Section>
-        </SettingsItem>
+        </SettingsItem>}
         {rebootRevealed && (
           <SettingsItem icon="⏻" label="Reboot" value={`${eonsBalance} ${eonWord(eonsBalance)}`}>
             <Section aria-label="reboot section">
@@ -634,14 +647,16 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
       </SettingsGroup>
 
       <SettingsGroup label="Data">
-        {CLOUD_SAVE_ENABLED && (
+        {CLOUD_SAVE_ENABLED && !sandboxActive && (
           <SettingsItem icon="☁" label="Cloud save">
             <CloudSaveSection game={game} />
           </SettingsItem>
         )}
-        <SettingsItem icon="🗄" label="Backup / Restore">
-          <ManualSaveSection game={game} />
-        </SettingsItem>
+        {!sandboxActive && (
+          <SettingsItem icon="🗄" label="Backup / Restore">
+            <ManualSaveSection game={game} />
+          </SettingsItem>
+        )}
         {storeAvailable && (
           <SettingsItem icon="🛒" label="Store">
             <StoreSection />
@@ -683,15 +698,39 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
           )}
           label="Theme"
         />
+        {onLayoutModeChange && (
+          <SettingsItem
+            icon="◫"
+            label="Layout"
+            inline={(
+              <ThemeOptionRow role="group" aria-label="layout preference">
+                {LAYOUT_MODES.map(mode => (
+                  <Button
+                    key={mode}
+                    aria-label={`use ${mode} layout`}
+                    aria-pressed={layoutMode === mode}
+                    onClick={() => onLayoutModeChange(mode)}
+                    type="button"
+                    variant={layoutMode === mode ? 'primary' : 'neutral'}
+                  >
+                    <ButtonContent>{mode[0].toUpperCase() + mode.slice(1)}</ButtonContent>
+                  </Button>
+                ))}
+              </ThemeOptionRow>
+            )}
+          />
+        )}
       </SettingsGroup>
 
       <SettingsGroup danger label="Danger zone">
-        <SettingsItem danger icon="⚠" label="Reset, Restart, Reformat, Erase…">
+        <SettingsItem danger icon="⚠" label={sandboxActive ? "Reset, Restart, Reformat…" : "Reset, Restart, Reformat, Erase…"}>
           <Section aria-label="danger zone">
             <h2>Danger zone</h2>
             <p>
-              Erase the <strong>active</strong> save (“{game.saveSlots?.find(s => s.isActive)?.name ?? 'Save 1'}”)
-              and start from the Byte Foundry. Other slots and your Supporter unlock stay.
+              {sandboxActive
+                ? 'Reset Sandbox progress and start from the Byte Foundry.'
+                : <>Erase the <strong>active</strong> save (“{game.saveSlots?.find(s => s.isActive)?.name ?? 'Save 1'}”)
+                    and start from the Byte Foundry. Other slots and your Supporter unlock stay.</>}
             </p>
             <Button
               aria-describedby="settings-reset-description"
@@ -706,9 +745,9 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
               type="button"
               variant="danger"
             >
-              <ButtonContent>↺ Reset active save…</ButtonContent>
+              <ButtonContent>↺ {sandboxActive ? "Reset Sandbox…" : "Reset active save…"}</ButtonContent>
               <VisuallyHidden id="settings-reset-description">
-                Erases the active save slot and starts over; other slots and Supporter unlock stay
+                {sandboxActive ? 'Erases Sandbox progress and starts over' : 'Erases the active save slot and starts over; other slots and Supporter unlock stay'}
               </VisuallyHidden>
             </Button>
             {game.state.intro?.mainGameUnlocked && (
@@ -751,7 +790,8 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
                 Disks and Data Lakes automatically up to pre-reset highs; Byte Factory and Purge progress stay
               </VisuallyHidden>
             </Button>
-            <p>Wipe every slot’s progress on this device. Does not remove the Supporter unlock.</p>
+            {!sandboxActive && <>
+            <p>Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.</p>
             <Button
               aria-label="Erase all save progress"
               disabled={frozen || devModeActive}
@@ -768,6 +808,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, theme
             >
               <ButtonContent>Erase all save progress…</ButtonContent>
             </Button>
+            </>}
           </Section>
         </SettingsItem>
       </SettingsGroup>

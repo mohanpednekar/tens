@@ -149,7 +149,7 @@ const OfflineProgressNotice = ({
   }
 
   return (
-    <OfflineNoticeOverlay>
+    <OfflineNoticeOverlay data-nav-overlay>
       <OfflineNoticeCard aria-label="offline progress notice" $fading={offlineNoticeFading}>
         <NoticeText>
           Resumed from sleep! You were away for {formatOfflineDuration(offlineProgress.elapsedRealSeconds)}

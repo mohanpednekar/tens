@@ -9,14 +9,25 @@ Player labels (issue #988; code identifiers unchanged): Power page = id `'booste
 
 Terminology: player-facing "Prestige" is the umbrella term for all reset-for-rewards; the Factory reset is **Purge** (formerly named Reboot, now the Era-ascension layer; PP = Purge Points), the global tickspeed track is **Accelerate** (formerly Clock Speed/Speed Up/Latency). Code and state use the Purge names too (`purge`, `purgeGame`, `PURGE_THRESHOLD`, automation keys `speedUp`/`purge`; older `prestige`/`reboot` save keys migrate via `save-migration/migrateToV3`); only Prestige-Point/museum identifiers keep `prestige`. Player labels (#986): Firmware = `'perks'`, Compression = `prestigeDoublePpLevel`, Reboot = `era`/`eraGame`, Kernels = `eons`, Reformat = `resetByteFoundry`, Milestones = `'milestones'`, System log = `prestigeMuseum`, Manual = `'info'`; see `src/CLAUDE.md`.
 
+## Task ownership
+
+Carry authorized work through to the requested outcome. Take the next in-scope step yourself,
+including verification, waiting for checks, and fixing recoverable failures. Use reasonable,
+reversible assumptions for routine choices and disclose them when they affect the result.
+
+Pause only when the user must choose between materially different directions, a required approval
+or missing input prevents progress, or a concrete blocker remains after reasonable recovery attempts.
+Finish independent work first. Ask for the specific decision or input, explain its consequences,
+and report exactly what remains blocked. Respect the requested scope and existing approval gates.
+
 ## Project
 
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
-shared bottom `AppNav` in progression order: **Foundry → Power → Compute → Factory → Firmware → Challenges → More**. Storage
+shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings**. Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
 item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has icon tabs 🤖 Automation / ✦ Prestige (one row per automation:
-unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). More (Manual, Milestones, Stats, Achievements, Settings) is always available — even
-during the Byte Foundry gate. A further More entry, **Dev Mode** (`DevModePage`), renders only in a
+unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Milestones and Achievements), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
+**Dev Mode** (`DevModePage`) has its own destination outside Sandbox in a
 dev build (`import.meta.env.DEV`) — a sandbox for seeding/experimenting with an isolated save, never in the
 production bundle; `yarn build:dev` builds a Dev-Mode-enabled variant published at `/tens/dev/` (own `dev:`-prefixed saves, no backward-compat); see `CLAUDE.md`'s "Dev Mode" section and `docs/DEVMODE_REFERENCE.md`. Reset (full save wipe), Restart current Purge and
 Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
@@ -83,7 +94,7 @@ src/
     storage.js             ← localStorage persistence; calls save-migration on every load, then mergeState.
                               Also Dev Mode's own isolated `'dev'` slot (separate from numbered player slots)
   components/
-    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → More) + More sheet (Manual / Milestones / Stats / Achievements / Settings)
+    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) + Progress subtabs
     Button/, BuyMaxToggle/, Switch/, Money/, ConfirmDialog/, OfflineProgressNotice/, IncompatibleSaveNotice/, StatCard/, DiskArrayRow/, BoostBadge/, SpeedDetailsPopover/, LeadIcon/
                             ← shared styled components; see docs/COMPONENTS_REFERENCE.md
     DataLakePanel/          ← one Data Lake's own self-contained block (title + disk-square rows
@@ -99,19 +110,19 @@ src/
     MainPage/index.jsx     ← the game (Byte Factory); data-driven from TIER_DEFINITIONS
     InfoPage/index.jsx     ← Manual; evergreen mechanic explanations as collapsed topics, revealed by progress
     PerksPage/index.jsx    ← Firmware: Automation / Prestige icon tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
-    ChallengesPage/        ← page id `'challenges'`; top tabs 🏁 Factory / 📅 Daily
-    AchievementsPage/      ← page id `'achievements'`; via AppNav → More
-    MilestonesPage/index.jsx ← Milestones timeline / Reboot status; via AppNav → More
-    StatsPage/index.jsx    ← page id `'stats'`; pure renderer of `game/stats.js` selectors; via AppNav → More
+    ChallengesPage/        ← page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory
+    AchievementsPage/      ← page id `'achievements'`; via Progress
+    MilestonesPage/index.jsx ← Milestones timeline / Reboot status; via Progress
+    StatsPage/index.jsx    ← page id `'stats'`; pure renderer of `game/stats.js` selectors; via AppNav
     SettingsPage/index.jsx ← Supporter (web) / Test Supporter (active Dev Mode) / Cloud save / Store / saves / System log / Reboot / Task Manager /
-                              Legal / Reset; via AppNav → More
+                              Legal / Reset; via AppNav
     DevModePage/index.jsx  ← dev-build-only sandbox; isolated save toggle, quick-seed presets, a
                               Variables tree auto-generated by walking live game.state (AppNav-style tabs + search; no
                               hand-maintained field list — see stateFields.js), raw state-JSON editor;
-                              via AppNav → More, gated behind `import.meta.env.DEV` (absent from `yarn
+                              via AppNav, gated behind `import.meta.env.DEV` (absent from `yarn
                               build`'s output)
   theme/                   ← design tokens (dark+light) + ThemeProvider + GlobalStyle
-  App.jsx                  ← root component; page toggle + AppNav/AppMenu (not a router)
+  App.jsx                  ← root component; selects primary and companion pages for AppLayout
   index.jsx                ← ReactDOM.createRoot entry
   services/                ← config.js (feature flags ADS/IAP/CLOUD_SAVE, store ids, policy URLs),
                            monetization/ (MonetizationService: no-op / AdMob / RevenueCat), cloudSave/
@@ -133,12 +144,11 @@ persistence), called once in `App.jsx` and shared by every page via a `game` pro
 `InfoPage/index.jsx` is the Manual (evergreen explanations; reads only progress, to reveal topics — `MANUAL_SECTION_REVEALS`);
 `StoragePage`/`ComputePage`/`ComputeFlopsPage`/`MilestonesPage`/`SettingsPage`/`DevModePage` are pure
 renderers. `App.jsx` switches pages via a local `page` `useState` and a shared bottom `AppNav` (Foundry →
-Power → Compute → Factory → Firmware → Challenges → More), with `ByteFoundryPage` additionally forced onto screen —
+Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings), with `ByteFoundryPage` additionally forced onto screen —
 overriding whatever `page` says, except on gate-exempt utility pages
 (`'info'`/`'boosters'`/`'compute'`/`'milestones'`/`'settings'`/`'dev'`) — whenever
 `intro.mainGameUnlocked` is still false (see "Byte Foundry"). Storage is continuous Foundry sections
-(Data Stream + Disks), not gate-exempt on its own. Factory stays hidden during the gate; More (Manual /
-Milestones / Settings) stays reachable so utilities never require unlocking the main game. Once unlocked, Foundry is just
+(Data Stream + Disks), not gate-exempt on its own. Factory stays hidden during the gate; Progress, Stats, Manual, and Settings stay reachable so utilities never require unlocking the main game. Once unlocked, Foundry is just
 another AppNav destination. `intro.mainGameUnlocked` is PERMANENT (`latchMainGameUnlocked` in
 `engine.js`) — never reset by a real Prestige or Reboot — so the gate is effectively
 one-time-ever, on a save's very first cycle only.
@@ -165,7 +175,8 @@ OUTSIDE the forced priority order Disk Fill > Provision Disk > Compute Boost). D
 Foundry fill speed is 1× through KB and adjustable from MB onward. Its reciprocal endpoints
 scale primary delivery only. The Data Stream card shows Save only for a changed slider value.
 Cooldown achievements use ordinary Staging fills, disk funding and slider saves. Provision Disk appears at KB,
-and pings before Compile add one bit. Pings do not speed a fill — a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
+and Pings before Compile add one bit. During the first trip to 1 KiB, charged Pings advance the
+running upgrade directly. After Storage unlocks, a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
 consumers (disks, merges, provisioning, lake). Disks fill from their pool buffer and pull into Factory
 automatically (no redeem step; clicking an empty disk expedites it, drawing on smaller disks too), and
 each pool's overflow feeds its own Data Lake. Lake units buy Boosters/Cells for Power (`ComputePage`)
@@ -390,6 +401,6 @@ Data Lakes (#1087): permanent 1-unit buffer (`fillBits`) + ×1/×10/×100/×1000
 
 Challenge mode (epic #1037): state `challenges`, registry `CHALLENGE_DEFINITIONS` and rollout Set `LIVE_CHALLENGE_IDS` (F1–F25 live; UI: Challenges page 🏁 Factory tab + Factory `ChallengeBanner`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits` in `engine.js`; a challenge unlocks at 5× its automation's unlock Purge (tier autobuyer n at Purge n, tier tickspeed n + 10); the three speed-upgrade buyers refuse until a live challenge is completed; definitions may carry run-wide `levers` (production / Accelerate & Scale Up powers / cost multiplier), and F9's corruption falls with unlocked Foundry disk sizes. See `docs/ECONOMY_REFERENCE.md` "Challenge mode".
 
-Daily challenges (epic #1062, switch `DAILY_CHALLENGES_FEATURE` + first Purge): `src/game/dailyChallenges.js` (time-dependent functions take `nowMs`; none reads the clock itself), state `daily`; three seeded Factory-only runs per UTC date (10 min / 1 h / 10 h) with modified conditions (`DAILY_MODIFIER_POOL` levers via `runLevers`), a seeded head start and starting balance, and a seeded objective (reach a balance / own tier units / complete tier levels / Accelerate level / Overclock level) whose target is calculated from a reference-bot simulation (bot wins after half the limit, by 9 min / 50 min / 8 h). Runs carry engine automations by format (10 min a seeded mix, 1 h buying only, 10 h everything, with switches). UI: Challenges page 📅 Daily tab; a run is played on the `MainPage` component itself, fed the run's own state. Bump `DAILY_GENERATOR_VERSION` whenever the generator, reference bot or simulated engine behavior changes. See `src/CLAUDE.md` and `docs/ECONOMY_REFERENCE.md` "Daily challenges".
+Daily challenges (epic #1062, switch `DAILY_CHALLENGES_FEATURE` + first Purge): `src/game/dailyChallenges.js` (time-dependent functions take `nowMs`; none reads the clock itself), state `daily`; three seeded Factory-only Trials: Daily 10 min (per UTC date), Weekly 1 h (per ISO week), Monthly 10 h (per UTC month); points 2/5/15 per win, 1 per finished-but-lost attempt (`getTrialPoints`) with modified conditions (`DAILY_MODIFIER_POOL` levers via `runLevers`), a seeded head start and starting balance, and a seeded objective (reach a balance / own tier units / complete tier levels / Accelerate level / Overclock level) whose target is calculated from a reference-bot simulation (bot wins after half the limit, by 9 min / 50 min / 8 h). Runs carry engine automations by format (10 min a seeded mix, 1 h buying only, 10 h everything, with switches). UI: Challenges page 🏆 Trials tab; a run is played on the `MainPage` component itself, fed the run's own state. Bump `DAILY_GENERATOR_VERSION` whenever the generator, reference bot or simulated engine behavior changes. See `src/CLAUDE.md` and `docs/ECONOMY_REFERENCE.md` "Daily challenges".
 
-Achievements (epic #1046, switch `ACHIEVEMENTS_FEATURE`, on): `achievements` state, `ACHIEVEMENT_*` registry in `layers.js`, `detectAchievements`/`getCompletedAchievementGroups` in `engine.js`, `AchievementsPage` under More; rows show requirement progress and reward (before/after earning); `components/AchievementToasts` toasts each earned id (5 s, 0.25 s stagger, max 5 visible; queued toasts wait while the tab is hidden, visible ones keep their timers). A pool's first two Flush Pool actions permanently upgrade its two within-pool Bitrate steps (`intro.poolExponentBonuses`, kept across Reformat/Purge/Reboot); 5 Reclamation achievements (pools compacted 1/3/6/8/all): I/II raise the plain within-pool exponent step from 1% to 2%/3%, III/IV each add +5% to every Data Lake's speed, V (every pool, grand reward) syncs Bitrate to Capacity: no separate Upgrade Bitrate, one Upgrade does both (the split stays the default without it). Power / First Purge / Late Purge / Reboot groups (#1051) are effect-free apart from stars (+1% production each, additive) achievements fed by lifetime counters. Level power achievements (`levelPower1`–`10`) each add 0.05 to the per-level multiplier base (1.0 → 1.5 with all ten; `getLevelMultiplierBase`). See `docs/ECONOMY_REFERENCE.md` "Achievements".
+Achievements (epic #1046, switch `ACHIEVEMENTS_FEATURE`, on): `achievements` state, `ACHIEVEMENT_*` registry in `layers.js`, `detectAchievements`/`getCompletedAchievementGroups` in `engine.js`, `AchievementsPage` under Progress; rows show requirement progress and reward (before/after earning); `components/AchievementToasts` toasts each earned id (5 s, 0.25 s stagger, max 5 visible; queued toasts wait while the tab is hidden, visible ones keep their timers). A pool's first two Flush Pool actions permanently upgrade its two within-pool Bitrate steps (`intro.poolExponentBonuses`, kept across Reformat/Purge/Reboot); 5 Reclamation achievements (pools compacted 1/3/6/8/all): I/II raise the plain within-pool exponent step from 1% to 2%/3%, III/IV each add +5% to every Data Lake's speed, V (every pool, grand reward) syncs Bitrate to Capacity: no separate Upgrade Bitrate, one Upgrade does both (the split stays the default without it). Power / First Purge / Late Purge / Reboot groups (#1051) are effect-free apart from stars (+1% production each, additive) achievements fed by lifetime counters. Level power achievements (`levelPower1`–`10`) each add 0.05 to the per-level multiplier base (1.0 → 1.5 with all ten; `getLevelMultiplierBase`). See `docs/ECONOMY_REFERENCE.md` "Achievements".

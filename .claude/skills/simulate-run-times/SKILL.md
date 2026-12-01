@@ -38,7 +38,9 @@ Reports **Foundry** time (ticks until `intro.mainGameUnlocked`) and **Main → G
 
 **Bot strategy** (ideal attentive player, fixed across every row):
 
-- **Foundry every tick:** Tap Memory when not full, and tap every VISIBLE pool's own local buffer
+- **Foundry every tick:** Ping for the first eight bits and Compile. On the first trip to 1 KiB,
+  spend available Pings on running upgrades, expand to 4 B first, then invest in Bitrate before
+  the longer Capacity upgrades. After the first unlock, tap the Data Stream and every VISIBLE pool's own local buffer
   too (`getVisibleStoragePoolCount` — the same Capacity-only pool-liveness gate
   `ByteFoundryPage` uses to decide which pool cards actually render a Memory tile; a pool with no card
   on screen yet isn't tappable by a real player, so the bot must not tap it either) — the fill-based multiplier — `FILL_MULTIPLIER_*` in

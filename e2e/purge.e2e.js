@@ -26,7 +26,8 @@ test('prestiging from the first-time overlay resets resources, awards Purge Poin
   // latchMainGameUnlocked/purgeGame) — a real Prestige no longer re-gates the player behind the
   // Byte Foundry, so the app stays on MainPage (Factory) instead of navigating back there; money/
   // owned-tier assertions for the main game itself are already covered by golden-path.e2e.js.
-  await expect(page.getByRole('heading', { level: 1, name: /byte foundry/i })).not.toBeVisible()
+  const factory = page.getByRole('region', { name: 'Primary: Factory' })
+  await expect(factory.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
 
   const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('tens_game_state')))
   expect(saved.intro.mainGameUnlocked).toBe(true)

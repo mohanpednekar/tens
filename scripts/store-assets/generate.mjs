@@ -48,7 +48,7 @@ const captureScene = async (browser, baseUrl, seeds, device, scene, index) => {
   await page.waitForFunction(() => document.fonts.status === 'loaded')
   await page.waitForTimeout(700)
   for (const label of NAVIGATION[scene.page]) {
-    await page.getByRole('button', { name: label }).click()
+    await page.getByLabel(label, { exact: true }).click()
     await page.waitForTimeout(400)
   }
   if (scene.showToasts) {

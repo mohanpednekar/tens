@@ -2293,6 +2293,14 @@ also track/merge a `capacity` field, and `tickFoundryResetConvenience` presses S
 Memory naturally refills to the current capacity, same waiting behavior the other convenience steps
 already have.
 
+### Ping and pacing on the first trip to 1 KiB (#1296)
+
+The original Capacity cost could finish in one second after Compile. Extra bits from Ping had
+little effect while an upgrade already drew at its limit. The new first-run jobs take long enough
+to choose between the next Capacity milestone and an investment in Bitrate. A rechargeable Ping
+advances the job directly, so its effect is visible on the bar. Banking two charges lets a player
+spend them on a longer job without having to watch the game continuously.
+
 ### Why Bytes was pulled out of the tier ladder in favor of the Byte Foundry intro
 
 Bytes (`tier01`, cost 1 Bit, self-producing) was the game's entire bootstrap: a fresh save started
