@@ -67,11 +67,15 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
     run(() => backend.signIn(email.trim(), password).then(() => setPassword('')), 'Signed in.')
   }
 
-  const handleUpload = () => run(() => backend.uploadSave({
-    payload: game.exportSaveJson(),
-    schemaVersion: SAVE_SCHEMA_VERSION,
-    platform: Capacitor.getPlatform(),
-  }), 'This save was uploaded to the cloud.')
+  const handleUpload = () => {
+    const payload = game.exportSaveJson()
+    if (payload === null) return
+    run(() => backend.uploadSave({
+      payload,
+      schemaVersion: SAVE_SCHEMA_VERSION,
+      platform: Capacitor.getPlatform(),
+    }), 'This save was uploaded to the cloud.')
+  }
 
   // Confirm before the fetch: a blocking prompt after the await would stall the tick loop's clock
   // while the downloaded state is still uncommitted (see applyCloudSave in useIncrementalGame).

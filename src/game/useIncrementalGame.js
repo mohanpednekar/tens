@@ -2,6 +2,9 @@ import { saveFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { forfeitDailyRun, playDailyRun, restartDailyRun, startDailyRun, tickDailyRuns } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
+import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { getMonetizationService } from 'services/monetization'
+import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
 import { applyDevGameStateJson, importSaveJson, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
@@ -94,6 +97,19 @@ const computeInitialGame = () => {
     // import.meta.env.DEV, so this stays inert (and unreachable) in a production build.
     const [devModeActive, setDevModeActiveState] = useState(() => isDevModeActive())
     const [devSupporterUnlocked, setDevSupporterUnlocked] = useState(isDevSupporterUnlocked)
+    const [sandboxId, setSandboxId] = useState(null)
+    const [returnSession] = useState(() => {
+      const session = readSandboxSession()
+      return session && !isDevModeActive() && Date.now() - session.lastSeenAt <= SANDBOX_RETURN_WINDOW_MS ? session : null
+    })
+    const [restoringSandbox, setRestoringSandbox] = useState(Boolean(returnSession))
+    const [sandboxReturnExpired, setSandboxReturnExpired] = useState(false)
+    const lastSandboxSeenAt = useRef(0)
+    const sandboxIdRef = useRef(null)
+    const sandboxTransition = useRef(false)
+    const backgroundGame = useRef(null)
+    const lastSandboxWriteAt = useRef(0)
+    const sandboxActive = sandboxId !== null
     const supporterUnlocked = import.meta.env.DEV && devModeActive
       ? devSupporterUnlocked
       : savesMeta.supporterUnlocked
@@ -116,6 +132,51 @@ const computeInitialGame = () => {
       setSavesMeta(loadSavesMeta())
       setSaveSlots(listSaveSlots())
     }, [])
+
+    // Read Buy controls through refs so each mode uses its own settings without rebuilding actions.
+    const [buyMaxMode, setBuyMaxModeState] = useState(loadBuyMaxPreference)
+    const buyMaxModeRef = useRef(buyMaxMode)
+    const setBuyMaxMode = useCallback(enabled => {
+      buyMaxModeRef.current = Boolean(enabled)
+      if (!sandboxIdRef.current) saveBuyMaxPreference(Boolean(enabled))
+      setBuyMaxModeState(Boolean(enabled))
+    }, [])
+
+    // Unit mode makes a manual Factory tier Buy exactly one unit and takes precedence over Buy max.
+    const [buyUnitMode, setBuyUnitModeState] = useState(loadBuyUnitPreference)
+    const buyUnitModeRef = useRef(buyUnitMode)
+    const setBuyUnitMode = useCallback(enabled => {
+      buyUnitModeRef.current = Boolean(enabled)
+      if (!sandboxIdRef.current) saveBuyUnitPreference(Boolean(enabled))
+      setBuyUnitModeState(Boolean(enabled))
+    }, [])
+
+    const currentBuyPreferences = useCallback(() => ({
+      buyMaxMode: buyMaxModeRef.current,
+      buyUnitMode: buyUnitModeRef.current,
+    }), [])
+
+    const persistBackgroundGame = useCallback((background, flush = false) => {
+      if (!background.sandboxId) {
+        saveGameState(background.state, background.slotId)
+        return
+      }
+      if (!flush && (sandboxTransition.current ||
+        (IS_NATIVE_BUILD && Date.now() - background.lastWriteAt < 1000))) return
+      background.lastWriteAt = Date.now()
+      void saveSandbox(background.slotId, background.sandboxId, background.state, background).catch(() => {})
+    }, [])
+
+    const tickBackgroundGame = useCallback((advance, summary) => {
+      const background = backgroundGame.current
+      if (!background) return
+      const nextState = advance(background.state)
+      if (nextState !== background.state) {
+        background.state = nextState
+        persistBackgroundGame(background)
+      }
+      if (summary) background.offlineProgress = summary
+    }, [persistBackgroundGame])
 
     useEffect(() => {
       // Real wall-clock time of the most recently processed tick (live or catch-up), used to detect
@@ -143,16 +204,26 @@ const computeInitialGame = () => {
       const runTick = () => {
         const now = Date.now()
         const gapSeconds = (now - lastTickRealTime) / 1000
+        if (sandboxIdRef.current && document.visibilityState === 'visible' &&
+          now - lastTickRealTime > SANDBOX_RETURN_WINDOW_MS) {
+          setSandboxReturnExpired(true)
+        }
 
         if (gapSeconds > BACKGROUND_TICK_GAP_THRESHOLD_SECONDS) {
           // Functional update (not a value computed from stateRef.current): an update queued just
           // before this — e.g. claimOfflineAdReward as a rewarded video closes, right when the
           // resume fires visibilitychange — must not be overwritten by a catch-up of older state.
           // A short gap leaves any notice already showing in place.
+          const autobuyerBatch = autobuyerBatchFor(buyUnitModeRef.current)
+          const background = backgroundGame.current
+          if (background) {
+            const caughtUp = computeOfflineCatchUp(gapSeconds, background.state, autobuyerBatchFor(background.buyUnitMode))
+            if (caughtUp) tickBackgroundGame(() => caughtUp.state, caughtUp.offlineProgress)
+          }
           const capSeconds = getMaxOfflineSeconds(stateRef.current)
           const effectiveSeconds = getOfflineEffectiveSeconds(gapSeconds, capSeconds)
           if (effectiveSeconds > 0) {
-            setState(prev => applyOfflineProgress(gapSeconds, autobuyerBatchFor(buyUnitModeRef.current))(prev))
+            setState(applyOfflineProgress(gapSeconds, autobuyerBatch))
             if (gapSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS) {
               setOfflineProgress({ elapsedRealSeconds: gapSeconds, effectiveSeconds, capSeconds })
             }
@@ -164,7 +235,11 @@ const computeInitialGame = () => {
         // Hidden tabs still get ordinary ticks (browsers often keep firing at ~1 Hz, under the
         // 2s catch-up threshold) so production continues; only visible ticks count as active play.
         const elapsed = TICK_RATE_MS / 1000
-        const isActivePlay = document.visibilityState === 'visible'
+        const isActivePlay = document.visibilityState === 'visible' && !restoringSandbox
+        if (gapSeconds <= BACKGROUND_TICK_GAP_THRESHOLD_SECONDS && backgroundGame.current) {
+          const backgroundBatch = autobuyerBatchFor(backgroundGame.current.buyUnitMode)
+          tickBackgroundGame(tickGame(elapsed, backgroundBatch, { isActivePlay: false }))
+        }
         setState(prev => {
           const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay })(prev)
           return isActivePlay ? addActivePlaySeconds(elapsed)(next) : next
@@ -178,8 +253,14 @@ const computeInitialGame = () => {
       // from another app) rather than waiting for the interval's own next scheduled firing, which a
       // fully suspended timer may never reach on its own until some other event wakes the page.
       const handleVisibilityChange = () => {
-        if (document.visibilityState === 'visible') runTick()
-        else setState(clearPurgeWait)
+        if (document.visibilityState === 'visible') {
+          runTick()
+        } else {
+          setState(clearPurgeWait)
+          if (backgroundGame.current?.sandboxId && !sandboxTransition.current) {
+            persistBackgroundGame(backgroundGame.current, true)
+          }
+        }
       }
       document.addEventListener('visibilitychange', handleVisibilityChange)
 
@@ -187,19 +268,73 @@ const computeInitialGame = () => {
         window.clearInterval(intervalId)
         document.removeEventListener('visibilitychange', handleVisibilityChange)
       }
-    }, [])
+    }, [persistBackgroundGame, restoringSandbox, tickBackgroundGame])
 
     // Daily challenge runs advance by wall-clock time (their own lastTickAt), so one slow interval also
     // covers backgrounded gaps. A no-op (same state reference) while no run is active.
     useEffect(() => {
-      const id = window.setInterval(() => setState(prev => tickDailyRuns(Date.now())(prev)), 1000)
+      const id = window.setInterval(() => {
+        const advance = tickDailyRuns(Date.now())
+        tickBackgroundGame(advance)
+        setState(advance)
+      }, 1000)
       return () => window.clearInterval(id)
-    }, [])
+    }, [tickBackgroundGame])
 
     // Persist to localStorage whenever state changes
     useEffect(() => {
-      saveGameState(state)
-    }, [state])
+      if (sandboxId !== sandboxIdRef.current) return
+      if (!sandboxId) {
+        saveGameState(state, devModeActive ? undefined : savesMeta.activeSlotId)
+        return
+      }
+      if (sandboxTransition.current) return
+      if (IS_NATIVE_BUILD && Date.now() - lastSandboxWriteAt.current < 1000) return
+      lastSandboxWriteAt.current = Date.now()
+      void saveSandbox(backgroundGame.current.slotId, sandboxId, state, currentBuyPreferences()).catch(() => {})
+    }, [buyMaxMode, buyUnitMode, currentBuyPreferences, devModeActive, sandboxId, savesMeta.activeSlotId, state])
+
+    useEffect(() => {
+      if (!sandboxId) return undefined
+      const markSeen = () => {
+        if (sandboxIdRef.current !== sandboxId) return
+        const now = Date.now()
+        lastSandboxSeenAt.current = now
+        writeSandboxSession({ slotId: backgroundGame.current.slotId, sandboxId, lastSeenAt: now })
+      }
+      let hidden = document.visibilityState === 'hidden'
+      const onHide = () => {
+        if (hidden || sandboxIdRef.current !== sandboxId || sandboxTransition.current) return
+        hidden = true
+        markSeen()
+        if (IS_NATIVE_BUILD) void saveSandbox(backgroundGame.current.slotId, sandboxId, stateRef.current, currentBuyPreferences()).catch(() => {})
+      }
+      const onVisibility = () => {
+        if (document.visibilityState === 'hidden') {
+          onHide()
+        } else if (Date.now() - lastSandboxSeenAt.current > SANDBOX_RETURN_WINDOW_MS) {
+          setSandboxReturnExpired(true)
+        } else {
+          hidden = false
+          markSeen()
+        }
+      }
+      const heartbeat = window.setInterval(() => {
+        if (!hidden && document.visibilityState === 'visible' && !sandboxTransition.current) markSeen()
+      }, 1000)
+      const onPageShow = event => {
+        if (event.persisted && document.visibilityState === 'visible') onVisibility()
+      }
+      document.addEventListener('visibilitychange', onVisibility)
+      window.addEventListener('pagehide', onHide)
+      window.addEventListener('pageshow', onPageShow)
+      return () => {
+        window.clearInterval(heartbeat)
+        document.removeEventListener('visibilitychange', onVisibility)
+        window.removeEventListener('pagehide', onHide)
+        window.removeEventListener('pageshow', onPageShow)
+      }
+    }, [currentBuyPreferences, sandboxId])
 
     // Ops sparkline sampling — only while Supporter is unlocked (avoids useless work for free).
     useEffect(() => {
@@ -224,27 +359,7 @@ const computeInitialGame = () => {
       sample()
       const id = window.setInterval(sample, OPS_SAMPLE_INTERVAL_MS)
       return () => window.clearInterval(id)
-    }, [supporterUnlocked, savesMeta.activeSlotId, devModeActive])
-
-    // Buy max mode (see isBuyMaxUnlocked in engine.js): a per-device preference, read through a ref
-    // so the memoized actions below always see the current toggle without being rebuilt.
-    const [buyMaxMode, setBuyMaxModeState] = useState(loadBuyMaxPreference)
-    const buyMaxModeRef = useRef(buyMaxMode)
-    const setBuyMaxMode = useCallback(enabled => {
-      buyMaxModeRef.current = Boolean(enabled)
-      saveBuyMaxPreference(Boolean(enabled))
-      setBuyMaxModeState(Boolean(enabled))
-    }, [])
-
-    // Buy level / Buy unit (default level): same per-device ref pattern. Unit mode makes a manual Factory tier Buy
-    // buy exactly one unit and takes precedence over Buy max for that button only.
-    const [buyUnitMode, setBuyUnitModeState] = useState(loadBuyUnitPreference)
-    const buyUnitModeRef = useRef(buyUnitMode)
-    const setBuyUnitMode = useCallback(enabled => {
-      buyUnitModeRef.current = Boolean(enabled)
-      saveBuyUnitPreference(Boolean(enabled))
-      setBuyUnitModeState(Boolean(enabled))
-    }, [])
+    }, [supporterUnlocked, savesMeta.activeSlotId, devModeActive, sandboxId])
 
     // Click-fast achievement: App.jsx reports every real click on a button here (any screen); autobuyers never click, so
     // they cannot count. `key` identifies the button; a different key restarts the run.
@@ -363,7 +478,7 @@ const computeInitialGame = () => {
   }, [])
 
   const resetGame = useCallback(() => {
-    clearGameState()
+    if (!sandboxIdRef.current) clearGameState()
     rebaseAchievements(null)
     setState(createInitialGameState())
     setOfflineProgress(null)
@@ -383,6 +498,7 @@ const computeInitialGame = () => {
   }, [])
 
   const clearSlot = useCallback(slotId => {
+    if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     const result = clearSaveSlot(slotId)
     if (!result.ok) return result
     if (result.clearedActive) {
@@ -397,6 +513,7 @@ const computeInitialGame = () => {
   }, [refreshSavesUi])
 
   const eraseAllSaveProgress = useCallback(() => {
+    if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     // clearAllSaveProgress refuses to run (returns ok: false) while Dev Mode is active — it
     // iterates real numbered slot ids directly, bypassing getActiveSlotId's dev-mode redirect, so
     // this must bail out here too rather than resetting the (dev) state/UI as if it had succeeded.
@@ -418,19 +535,22 @@ const computeInitialGame = () => {
   // the video started, so it still pays out if the notice auto-dismissed during the video, and can
   // never be claimed twice for the same absence.
   const claimedOfflineRewardsRef = useRef(new WeakSet())
+  const [rewardSession, setRewardSession] = useState(0)
+  const offlineRewardSession = useRef(0)
   const claimOfflineAdReward = useCallback(summary => {
-    if (!summary || summary.rewardClaimed || claimedOfflineRewardsRef.current.has(summary)) return false
+    if (offlineRewardSession.current !== rewardSession || !summary || summary.rewardClaimed || claimedOfflineRewardsRef.current.has(summary)) return false
     claimedOfflineRewardsRef.current.add(summary)
     setState(prev => applyOfflineRewardBonus(summary.elapsedRealSeconds, autobuyerBatchFor(buyUnitModeRef.current), summary.capSeconds)(prev))
     setOfflineProgress(prev => (prev === summary
       ? { ...summary, effectiveSeconds: summary.effectiveSeconds + getOfflineRewardBonusSeconds(summary.elapsedRealSeconds, summary.capSeconds), rewardClaimed: true }
       : prev))
     return true
-  }, [])
+  }, [rewardSession])
 
   const dismissIncompatibleSaveNotice = useCallback(() => setIncompatibleSaveReason(null), [])
 
   const switchSaveSlot = useCallback(slotId => {
+    if (sandboxIdRef.current || sandboxTransition.current) return { ok: false, reason: 'sandbox_active' }
     saveGameState(stateRef.current)
     const result = setActiveSaveSlot(slotId)
     if (!result.ok) return result
@@ -438,6 +558,8 @@ const computeInitialGame = () => {
       refreshSavesUi()
       return result
     }
+    if (backgroundGame.current) persistBackgroundGame(backgroundGame.current, true)
+    backgroundGame.current = null
     const incompatibleReason = discardIncompatibleActiveSaveIfNeeded()
     const loaded = loadGameState()
     const nextState = loaded ?? createInitialGameState()
@@ -451,7 +573,7 @@ const computeInitialGame = () => {
     setOpsSamples([])
     refreshSavesUi()
     return result
-  }, [refreshSavesUi])
+  }, [persistBackgroundGame, refreshSavesUi])
 
   // Flips Dev Mode on/off. Same save-then-reload shape as switchSaveSlot above (getActiveSlotId
   // reroutes to the dev key the instant setDevModeActive flips it), so leaving Dev Mode resumes
@@ -459,6 +581,9 @@ const computeInitialGame = () => {
   // save last held (or a fresh state, the first time). No offline-progress catch-up either
   // direction — a dev save experiment shouldn't get free production for however long it sat idle.
   const toggleDevMode = useCallback(() => {
+    if (sandboxIdRef.current || sandboxTransition.current) return
+    if (backgroundGame.current) persistBackgroundGame(backgroundGame.current, true)
+    backgroundGame.current = null
     saveGameState(stateRef.current)
     const next = !isDevModeActive()
     setDevModeActive(next)
@@ -472,7 +597,7 @@ const computeInitialGame = () => {
     setIncompatibleSaveReason(incompatibleReason)
     setOpsSamples([])
     refreshSavesUi()
-  }, [refreshSavesUi])
+  }, [persistBackgroundGame, refreshSavesUi])
 
   // Wipes the dev save back to a fresh state. No-ops outside Dev Mode — never touches a real slot.
   const resetDevState = useCallback(() => {
@@ -514,9 +639,10 @@ const computeInitialGame = () => {
 
   // Cloud save (SettingsPage's Cloud save section): serialize the live state for upload, and
   // replace the active slot from a downloaded payload.
-  const exportSaveJson = useCallback(() => serializeSaveForExport(stateRef.current), [])
+  const exportSaveJson = useCallback(() => sandboxIdRef.current ? null : serializeSaveForExport(stateRef.current), [])
 
   const applyCloudSave = useCallback(jsonText => {
+    if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     const result = importSaveJson(jsonText)
     if (result.ok) {
       // Update the ref now, not on the next passive effect: a tick firing before React commits
@@ -531,12 +657,14 @@ const computeInitialGame = () => {
   }, [])
 
   const renameActiveSaveSlot = useCallback((slotId, name) => {
+    if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     const result = renameSaveSlot(slotId, name)
     if (result.ok) refreshSavesUi()
     return result
   }, [refreshSavesUi])
 
   const redeemUnlockCode = useCallback(code => {
+    if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     const result = redeemSupporterUnlockCode(code)
     if (result.ok) refreshSavesUi()
     return result
@@ -548,12 +676,162 @@ const computeInitialGame = () => {
     return result
   }, [])
 
+  const computeSandboxCatchUp = useCallback(record => {
+    const elapsed = Number.isFinite(record.timestamp) ? (Date.now() - record.timestamp) / 1000 : 0
+    const caughtUp = computeOfflineCatchUp(elapsed, record.state, autobuyerBatchFor(record.buyUnitMode))
+    return {
+      state: caughtUp?.state ?? record.state,
+      offlineProgress: caughtUp?.offlineProgress,
+      baselineEarned: record.state.achievements?.earned,
+      buyMaxMode: record.buyMaxMode,
+      buyUnitMode: record.buyUnitMode,
+    }
+  }, [])
+
+  const changeSandbox = useCallback(async (action, expectedSession = null) => {
+    if (sandboxTransition.current || isDevModeActive()) return { ok: false, reason: 'unavailable' }
+    const leaving = action === 'exit' || action === 'exit_without_saving'
+    const activeId = sandboxIdRef.current
+    if (leaving !== Boolean(activeId)) return { ok: false, reason: 'unavailable' }
+
+    sandboxTransition.current = true
+    try {
+      let next
+      let nextId = null
+      if (leaving) {
+        let keepBackgroundSandbox = false
+        if (action === 'exit') {
+          try {
+            await saveSandbox(backgroundGame.current.slotId, activeId, stateRef.current, currentBuyPreferences())
+            keepBackgroundSandbox = true
+          } catch (error) {
+            if (error.code !== 'sandbox_replaced') throw error
+          }
+        }
+        next = backgroundGame.current
+        const fork = clearPurgeWait(stateRef.current)
+        backgroundGame.current = keepBackgroundSandbox ? {
+          slotId: next.slotId,
+          sandboxId: activeId,
+          state: fork,
+          offlineProgress,
+          baselineEarned: fork.achievements?.earned,
+          lastWriteAt: Date.now(),
+          ...currentBuyPreferences(),
+        } : null
+        clearSandboxSession(activeId)
+      } else {
+        if (IS_NATIVE_BUILD && (!IAP_ENABLED || !(await getMonetizationService().getEntitlements()).sandbox)) {
+          return { ok: false, reason: 'purchase_required' }
+        }
+        if (action === 'resume') {
+          const background = backgroundGame.current
+          const record = background?.sandboxId && background.slotId === savesMeta.activeSlotId
+            ? background : await loadSandbox(savesMeta.activeSlotId)
+          if (!record?.state ||
+            (expectedSession && (expectedSession.slotId !== savesMeta.activeSlotId ||
+              expectedSession.sandboxId !== record.sandboxId))
+          ) return { ok: false, reason: 'missing_sandbox' }
+          nextId = record.sandboxId
+          next = record === background ? background : computeSandboxCatchUp(record)
+        } else if (action === 'fork' || action === 'replace') {
+          nextId = crypto.randomUUID()
+          next = { state: stateRef.current, ...currentBuyPreferences() }
+          await saveSandbox(savesMeta.activeSlotId, nextId, next.state, next, action)
+        } else {
+          return { ok: false, reason: 'unavailable' }
+        }
+        const originalState = clearPurgeWait(stateRef.current)
+        backgroundGame.current = {
+          slotId: savesMeta.activeSlotId,
+          state: originalState,
+          offlineProgress,
+          baselineEarned: originalState.achievements?.earned,
+          ...currentBuyPreferences(),
+        }
+        saveGameState(originalState, savesMeta.activeSlotId)
+        const now = Date.now()
+        lastSandboxSeenAt.current = now
+        writeSandboxSession({ slotId: savesMeta.activeSlotId, sandboxId: nextId, lastSeenAt: now })
+      }
+
+      offlineRewardSession.current += 1
+      setRewardSession(offlineRewardSession.current)
+      sandboxIdRef.current = nextId
+      stateRef.current = next.state
+      buyMaxModeRef.current = next.buyMaxMode
+      buyUnitModeRef.current = next.buyUnitMode
+      setBuyMaxModeState(next.buyMaxMode)
+      setBuyUnitModeState(next.buyUnitMode)
+      rapidClicksRef.current = resetRapidClicks()
+      setSandboxId(nextId)
+      rebaseAchievements({ achievements: { earned: next.baselineEarned ?? next.state.achievements?.earned } })
+      setState(next.state)
+      setOfflineProgress(next.offlineProgress ?? null)
+      setIncompatibleSaveReason(next.incompatibleSaveReason ?? null)
+      setOpsSamples([])
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, reason: error.code === 'sandbox_exists' ? error.code : 'storage_error' }
+    } finally {
+      sandboxTransition.current = false
+    }
+  }, [computeSandboxCatchUp, currentBuyPreferences, offlineProgress, rebaseAchievements, savesMeta.activeSlotId])
+
+  useEffect(() => {
+    if (sandboxActive || restoringSandbox || devModeActive || (IS_NATIVE_BUILD && !IAP_ENABLED)) return undefined
+    const slotId = savesMeta.activeSlotId
+    if (backgroundGame.current?.slotId === slotId) return undefined
+
+    let live = true
+    const loadBackground = async () => {
+      const record = await loadSandbox(slotId)
+      if (!record?.state || !live) return
+      if (IS_NATIVE_BUILD && !(await getMonetizationService().getEntitlements()).sandbox) return
+      if (!live || sandboxIdRef.current || sandboxTransition.current || backgroundGame.current) return
+      const background = {
+        ...computeSandboxCatchUp(record),
+        slotId,
+        sandboxId: record.sandboxId,
+        lastWriteAt: 0,
+      }
+      backgroundGame.current = background
+      persistBackgroundGame(background, true)
+    }
+    void loadBackground().catch(() => {})
+    return () => { live = false }
+  }, [computeSandboxCatchUp, devModeActive, persistBackgroundGame, restoringSandbox, sandboxActive, savesMeta.activeSlotId])
+
+  const restoreStarted = useRef(false)
+  useEffect(() => {
+    if (!returnSession) {
+      const stale = readSandboxSession()
+      if (stale && Date.now() - stale.lastSeenAt > SANDBOX_RETURN_WINDOW_MS) clearSandboxSession(stale.sandboxId)
+      return
+    }
+    if (restoreStarted.current) return
+    restoreStarted.current = true
+    void changeSandbox('resume', returnSession).then(result => {
+      if (!result.ok) clearSandboxSession(returnSession.sandboxId)
+      setRestoringSandbox(false)
+    })
+  }, [changeSandbox, returnSession])
+
+  useEffect(() => {
+    if (!sandboxReturnExpired) return
+    setSandboxReturnExpired(false)
+    void changeSandbox('exit').then(result => {
+      if (!result.ok) return changeSandbox('exit_without_saving')
+    })
+  }, [changeSandbox, sandboxReturnExpired])
+
   return {
     actions,
     applyCloudSave,
     applyDevStateJson,
     buyMaxMode,
     buyUnitMode,
+    changeSandbox,
     claimOfflineAdReward,
     clearSlot,
     devModeActive,
@@ -572,6 +850,8 @@ const computeInitialGame = () => {
     restartPurge: restartPurgeProgress,
     resetDevState,
     resetGame,
+    restoringSandbox,
+    sandboxActive,
     saveSlots,
     savesMeta,
     supporterUnlocked,

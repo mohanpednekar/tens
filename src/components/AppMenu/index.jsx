@@ -75,7 +75,7 @@ const Icon = styled.span`
   width: 1.4rem;
 `
 
-const AppMenu = ({ open, onClose, onNavigate }) => {
+const AppMenu = ({ open, onClose, onNavigate, sandboxActive = false }) => {
   if (!open) return null
 
   const go = pageId => {
@@ -121,7 +121,7 @@ const AppMenu = ({ open, onClose, onNavigate }) => {
           <Icon aria-hidden="true">⚙️</Icon>
           Settings
         </MenuButton>
-        {import.meta.env.DEV && (
+        {import.meta.env.DEV && !sandboxActive && (
           <MenuButton aria-label="open dev mode" onClick={() => go('dev')} type="button">
             <Icon aria-hidden="true">🛠️</Icon>
             Dev Mode
