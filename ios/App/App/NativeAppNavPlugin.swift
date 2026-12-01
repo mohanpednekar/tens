@@ -1,4 +1,5 @@
 import Capacitor
+import Combine
 import SwiftUI
 import UIKit
 
@@ -37,6 +38,7 @@ private final class NavigationModel: ObservableObject {
 }
 
 private struct GlassNavigation: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var model: NavigationModel
     let select: (String) -> Void
 
@@ -104,10 +106,9 @@ private struct GlassNavigation: View {
             .contentShape(Capsule())
             .overlay(alignment: .topTrailing) {
                 if !item.attention.isEmpty {
-                    Circle()
-                        .fill(.green)
-                        .frame(width: item.attention == "high" ? 9 : 6, height: item.attention == "high" ? 9 : 6)
+                    attentionDot(high: item.attention == "high")
                         .padding(4)
+                        .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
             }
@@ -115,8 +116,20 @@ private struct GlassNavigation: View {
         .buttonStyle(.plain)
         .accessibilityLabel(item.accessibilityLabel)
         .accessibilityAddTraits(item.active ? .isSelected : [])
-        .accessibilityHint(item.attention.isEmpty ? "" : "Action available")
+        .accessibilityHint(item.attention == "high" ? "Important action available" : item.attention.isEmpty ? "" : "Action available")
         .padding(.vertical, 3)
+    }
+    @ViewBuilder
+    private func attentionDot(high: Bool) -> some View {
+        let size: CGFloat = high ? 9 : 6
+        let dot = Circle().fill(.green).frame(width: size, height: size)
+        if high && !reduceMotion {
+            dot.phaseAnimator([false, true]) { content, expanded in
+                content.scaleEffect(expanded ? 1.15 : 1).opacity(expanded ? 0.85 : 1)
+            } animation: { _ in .easeInOut(duration: 0.7) }
+        } else {
+            dot
+        }
     }
 }
 
@@ -165,7 +178,9 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let model = NavigationModel(snapshot: snapshot)
         let hosting = UIHostingController(rootView: GlassNavigation(model: model) { [weak self] id in
-            self?.notifyListeners("select", data: ["id": id])
+            guard let data = try? JSONEncoder().encode(["id": id]),
+                  let json = String(data: data, encoding: .utf8) else { return }
+            self?.bridge?.triggerWindowJSEvent(eventName: "tensNativeNavSelect", data: json)
         })
         hosting.safeAreaRegions = []
         container.addChild(hosting)

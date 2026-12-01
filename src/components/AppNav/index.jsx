@@ -1,8 +1,7 @@
-import { Capacitor } from '@capacitor/core'
-import { useEffect, useRef } from 'react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ATTENTION_HIGH } from 'game/navAttention'
-import { useIosAppNav } from 'services/iosAppNav'
 
 // Bottom bar order follows play progression: Foundry → Power → Compute → Factory → Firmware → Challenges, then More (Manual / Milestones / Settings).
 // Storage is folded into Foundry as continuous Memory + Disk sections (same Memory pool +
@@ -150,6 +149,69 @@ const AttentionDot = styled.span`
     width: 0.4rem;
   `}
 `
+
+const NativeAppNav = registerPlugin('NativeAppNav')
+const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
+const OVERLAY = '[role="dialog"], [role="alertdialog"], dialog[open], [data-nav-overlay]'
+
+const useIosAppNav = (navigation, onSelect) => {
+  const [visible, setVisible] = useState(false)
+  const onNativeSelect = useEffectEvent(({ id }) => onSelect(id))
+  const available = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
+  const snapshot = available ? JSON.stringify(navigation) : null
+
+  useEffect(() => {
+    if (!available) return
+    const select = event => onNativeSelect(event)
+    window.addEventListener(NATIVE_SELECT_EVENT, select)
+    return () => {
+      window.removeEventListener(NATIVE_SELECT_EVENT, select)
+      NativeAppNav.hide().catch(() => {})
+    }
+  }, [available])
+
+  useEffect(() => {
+    if (snapshot === null) return
+    let disposed = false
+    let lastBlocked
+    const sync = () => {
+      const blocked = Boolean(document.querySelector(OVERLAY))
+      if (blocked === lastBlocked) return
+      lastBlocked = blocked
+      if (blocked) setVisible(false)
+      const rendering = blocked ? NativeAppNav.hide() : NativeAppNav.render({ snapshot })
+      rendering.then(() => {
+        if (!disposed && lastBlocked === blocked) setVisible(!blocked)
+      }).catch(() => {
+        if (!disposed) setVisible(false)
+      })
+    }
+
+    sync()
+    // Keep the native view below the web app's dialogs and other blocking overlays.
+    // Normal game updates that only replace text don't require a bridge call.
+    const observer = new MutationObserver(records => {
+      const overlayChanged = records.some(record => record.type === 'attributes' ||
+        [...record.addedNodes, ...record.removedNodes].some(node =>
+          node instanceof Element && (node.matches(OVERLAY) || node.querySelector(OVERLAY)),
+        ),
+      )
+      if (overlayChanged) sync()
+    })
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['role', 'open', 'data-nav-overlay'],
+    })
+    return () => {
+      disposed = true
+      observer.disconnect()
+    }
+  }, [snapshot]
+
+  return visible
+}
 
 const AppNav = ({
   currentPage,

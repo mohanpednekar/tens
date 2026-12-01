@@ -18,6 +18,7 @@ import {
   DATA_LAKE_CAPACITY_MAX_LEVEL,
   DATA_LAKE_OVERFLOW_MAX_PERCENT,
   DATA_LAKE_OVERFLOW_MIN_PERCENT,
+  DAILY_CHALLENGES_FEATURE,
   DEFAULT_PURCHASE_BLOCK_SIZE,
   DISK_ARRAY_LADDER_CAP,
   DISK_CACHE_BLOCK_COUNT,
@@ -128,6 +129,26 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   await user.click(screen.getByRole('button', { name: /open byte factory/i }))
   await user.click(firmware)
   expect(selected()).toHaveAccessibleName(/open automation/i)
+})
+
+test.each([true, false])('reselecting Challenges respects Daily availability (%s)', dailyEnabled => {
+  const enabledBeforeTest = DAILY_CHALLENGES_FEATURE.enabled
+  DAILY_CHALLENGES_FEATURE.enabled = dailyEnabled
+  try {
+    seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
+    render(<App />)
+
+    const challenges = screen.getByRole('button', { name: /^open challenges$/i })
+    const selected = () => screen.getByRole('tab', { selected: true })
+    fireEvent.click(challenges)
+    expect(selected()).toHaveAccessibleName(/open factory challenges/i)
+    fireEvent.click(challenges)
+    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open daily challenges/i : /open factory challenges/i)
+    fireEvent.click(challenges)
+    expect(selected()).toHaveAccessibleName(/open factory challenges/i)
+  } finally {
+    DAILY_CHALLENGES_FEATURE.enabled = enabledBeforeTest
+  }
 })
 
 // Reset lives only under Settings → Danger zone (More → Settings), never on MainPage or in the
