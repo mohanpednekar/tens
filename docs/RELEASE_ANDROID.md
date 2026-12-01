@@ -81,6 +81,9 @@ and IAP flags entirely.
 With ads/IAP off the AAB contains no ad SDK, no `AD_ID` and no `BILLING` permission — only
 `INTERNET`. Turning a flag on changes the Data safety answers (docs/STORE_LISTING.md).
 
+For Sandbox, create `tens_sandbox` as a one-time non-consumable product and attach it to the
+RevenueCat `sandbox` entitlement.
+
 Play Billing: `android/app/build.gradle` fails a release build whose resolved
 `com.android.billingclient:billing` is older than 8.x.
 

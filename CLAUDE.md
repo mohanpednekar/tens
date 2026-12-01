@@ -469,8 +469,8 @@ Strict three-layer separation:
    resetByteFoundry, restartPurge, offlineProgress, dismissOfflineProgress, incompatibleSaveReason,
    dismissIncompatibleSaveNotice, achievementBaseline, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
-   exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState }` — the last five back
-   Dev Mode; always present on the return value (not gated by `import.meta.env.DEV`) but consumed only
+   exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
+   changeSandbox, restoringSandbox, sandboxActive }` — see Sandbox Mode and Dev Mode below. The Dev Mode helpers are always present on the return value (not gated by `import.meta.env.DEV`) but consumed only
    by `DevModePage`, whose rendering *is* dev-build-gated, so unreachable from any shipped UI. Every
    purchase — manual Buy and autobuyer ticks alike — batches up to the current level's cost-block
    boundary (docs/ECONOMY_REFERENCE.md) via `BUY_QUANTITY` (`Number.MAX_SAFE_INTEGER` — a "buy as many
@@ -488,6 +488,12 @@ Strict three-layer separation:
 3–8. **Page renderers** (`MainPage`, `ByteFoundryPage`, `StoragePage`, `ComputePage`, `ComputeFlopsPage`,
    `InfoPage`, `MilestonesPage`, `SettingsPage`, `DevModePage`) — pure renderers of the hook's state (mostly
    `{ game }`; engine re-validates, UI mirrors it). Roles, props and gates: **`src/CLAUDE.md`** "Architecture — page renderers".
+
+## Sandbox Mode
+
+Settings → Sandbox keeps one private, resumable fork per unlocked player slot. `useIncrementalGame`
+keeps the inactive mode running in the background and blocks transfer of Sandbox progress.
+Free on web, non-consumable IAP on native. Save locations and store setup: `docs/NATIVE_APPS_REFERENCE.md`.
 
 ## Dev Mode
 

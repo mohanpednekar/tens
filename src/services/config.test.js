@@ -28,6 +28,7 @@ describe('services/config', () => {
 
   it('defines a non-consumable remove-ads product and a consumable placeholder', () => {
     expect(IAP_PRODUCTS.removeAds).toEqual({ id: 'tens_remove_ads', type: 'non_consumable' })
+    expect(IAP_PRODUCTS.sandbox).toEqual({ id: 'tens_sandbox', type: 'non_consumable' })
     expect(IAP_PRODUCTS.supportTip).toEqual({ id: 'tens_support_tip', type: 'consumable' })
   })
 

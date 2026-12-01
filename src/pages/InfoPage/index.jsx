@@ -1,3 +1,4 @@
+import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getFoundrySpeedMaximum } from 'game/engine'
 import { useState } from 'react'
 import StatCard from 'components/StatCard'
@@ -256,6 +257,14 @@ const InfoPage = ({ game }) => {
       <ManualSection {...section('overview section', 'Overview')}>
         <ul>
           <li>Everything scales by powers of ten — costs, production, and most upgrades.</li>
+          {(!IS_NATIVE_BUILD || IAP_ENABLED) && (
+            <li>
+              <strong>Sandbox</strong> (Settings) copies your current save for experiments. You can
+              resume or replace the fork for each save slot. Both saves keep running when you switch.
+              After more than 10 minutes away, the game opens your regular save. Sandbox progress
+              counts only within its fork. Access is free on web and a one-time purchase in the native app.
+            </li>
+          )}
           <li>Buy every tier with <strong>Bits</strong> (the base currency; 8 Bits = 1 Byte).</li>
           <li>
             Each owned tier produces the tier below it, so production cascades down the ladder;{' '}

@@ -69,9 +69,9 @@ iOS keys: `VITE_ADMOB_REWARDED_ID_IOS`, `TENS_ADMOB_APP_ID_IOS`, `VITE_REVENUECA
    (docs/STORE_LISTING.md), Privacy Policy URL `https://mohanpednekar.github.io/tens/privacy.html`.
 2. **App Privacy** → answer the nutrition-label questions (docs/STORE_LISTING.md).
 3. **Age rating** questionnaire (docs/STORE_LISTING.md).
-4. If IAP is on: create the products (`tens_remove_ads` Non-Consumable, `tens_support_tip`
-   Consumable) under **Monetization → In-App Purchases**, attach them to the version, and add a
-   review screenshot for each.
+4. If IAP is on: create the products (`tens_remove_ads` and `tens_sandbox` Non-Consumable,
+   `tens_support_tip` Consumable) under **Monetization → In-App Purchases**, attach them to the version, and add a
+   review screenshot for each. Attach `tens_sandbox` to the RevenueCat `sandbox` entitlement.
 5. Select the build, add review notes (no login required; cloud save is optional — provide a demo
    account if it is enabled), **Submit for Review**.
 

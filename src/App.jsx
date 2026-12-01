@@ -1,4 +1,5 @@
 import AchievementToasts from 'components/AchievementToasts'
+import Button, { ButtonContent } from 'components/Button'
 import AppMenu from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
 import AppNav, { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
@@ -15,7 +16,7 @@ import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, LayoutProvider, ThemeProvider, resolveThemeMode } from 'theme'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
@@ -66,6 +67,21 @@ const PageShell = styled.div`
   padding-bottom: ${APP_NAV_BOTTOM_PAD};
 `
 
+const SandboxBar = styled.aside`
+  align-items: center;
+  background: ${props => props.theme.color.surfaceRaised};
+  border-bottom: 1px solid ${props => props.theme.color.border};
+  color: ${props => props.theme.color.text};
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  padding: calc(0.3rem + env(safe-area-inset-top)) 0.75rem 0.3rem;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+`
+
 function App() {
   const game = useIncrementalGame()
   const [themePreference, setThemePreference] = useState(loadThemePreference)
@@ -79,6 +95,17 @@ function App() {
   // cycle goes straight to Factory with no replay of the gate.
   const [page, setPage] = useState('game')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [sandboxExitPending, setSandboxExitPending] = useState(false)
+  const [sandboxExitFailed, setSandboxExitFailed] = useState(false)
+  const wasInSandbox = useRef(false)
+  useEffect(() => {
+    if (wasInSandbox.current && !game.sandboxActive) {
+      setPage('game')
+      setMenuOpen(false)
+      setSandboxExitFailed(false)
+    }
+    wasInSandbox.current = game.sandboxActive
+  }, [game.sandboxActive])
   // Bumped when AppNav selects Firmware so it resets to its Automation tab.
   const [perksFocusNonce, setPerksFocusNonce] = useState(0)
   const [challengesFocusNonce, setChallengesFocusNonce] = useState(0)
@@ -120,9 +147,17 @@ function App() {
     setPage(nextPage)
   }
 
+  const exitSandbox = async (withoutSaving = false) => {
+    if (withoutSaving && !window.confirm('Exit Sandbox and lose any unsaved progress?')) return
+    setSandboxExitPending(true)
+    const result = await game.changeSandbox(withoutSaving ? 'exit_without_saving' : 'exit')
+    setSandboxExitPending(false)
+    setSandboxExitFailed(!result.ok)
+  }
+
   const handleReset = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildResetActiveSlotConfirmMessage())) return
+    if (!window.confirm(buildResetActiveSlotConfirmMessage(game.sandboxActive))) return
     game.resetGame()
     setPage('game')
     setMenuOpen(false)
@@ -130,13 +165,13 @@ function App() {
 
   const handleRestartPurge = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildRestartPurgeConfirmMessage())) return
+    if (!window.confirm(buildRestartPurgeConfirmMessage(game.sandboxActive))) return
     game.restartPurge()
   }
 
   const handleResetByteFoundry = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildResetByteFoundryConfirmMessage())) return
+    if (!window.confirm(buildResetByteFoundryConfirmMessage(game.sandboxActive))) return
     game.resetByteFoundry()
     // Flops Compute reveal is PP-based — Byte Foundry reset does not hide it.
     if (page === 'boosters') setPage('foundry')
@@ -213,7 +248,17 @@ function App() {
   } else if (page === 'dev') {
     content = import.meta.env.DEV ? <DevModePage game={game} /> : <MainPage game={game} />
   } else if (page === 'settings') {
-    content = <SettingsPage game={game} onReset={handleReset} onResetByteFoundry={handleResetByteFoundry} onRestartPurge={handleRestartPurge} onThemePreferenceChange={handleThemePreferenceChange} themePreference={themePreference} />
+    content = (
+      <SettingsPage
+        game={game}
+        onReset={handleReset}
+        onResetByteFoundry={handleResetByteFoundry}
+        onRestartPurge={handleRestartPurge}
+        onSandboxOpened={() => setPage('game')}
+        onThemePreferenceChange={handleThemePreferenceChange}
+        themePreference={themePreference}
+      />
+    )
   } else {
     content = <MainPage game={game} />
   }
@@ -223,8 +268,24 @@ function App() {
   return (
     <ThemeProvider mode={themeMode}>
       <GlobalStyle />
-      <LayoutProvider>
-        <PageShell>
+      {!game.restoringSandbox && <LayoutProvider>
+        {game.sandboxActive && (
+          <SandboxBar aria-label="Sandbox mode">
+            <strong>Sandbox</strong>
+            <Button disabled={sandboxExitPending} onClick={() => exitSandbox()} type="button" variant="primary">
+              <ButtonContent>Exit Sandbox</ButtonContent>
+            </Button>
+            {sandboxExitFailed && (
+              <>
+                <span role="status">Could not save Sandbox.</span>
+                <Button disabled={sandboxExitPending} onClick={() => exitSandbox(true)} type="button" variant="ghost">
+                  <ButtonContent>Exit without saving…</ButtonContent>
+                </Button>
+              </>
+            )}
+          </SandboxBar>
+        )}
+        <PageShell key={game.sandboxActive ? 'sandbox' : 'player'}>
           <Suspense fallback={null}>{content}</Suspense>
         </PageShell>
         <AppNav
@@ -243,12 +304,13 @@ function App() {
           onClose={() => setMenuOpen(false)}
           onNavigate={navigate}
           open={menuOpen}
+          sandboxActive={game.sandboxActive}
         />
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
-      </LayoutProvider>
+      </LayoutProvider>}
     </ThemeProvider>
   )
 }

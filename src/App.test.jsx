@@ -39,7 +39,8 @@ import {
   DATA_STREAM_SPEED_EXPONENT_BASE as DATA_STREAM_SPEED_EXPONENT,
 } from 'game/layers'
 import { COST_ICON } from 'components/icons'
-import { isDevModeActive } from 'game/storage'
+import { isDevModeActive, loadGameState } from 'game/storage'
+import { SANDBOX_RETURN_WINDOW_MS } from 'game/sandboxStorage'
 import App, { loadWithReload, RELOAD_FLAG } from './App'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
@@ -126,6 +127,38 @@ const openSettings = async user => {
   expandSettingsSections()
 }
 
+
+test('discards open Sandbox confirmations when a long absence returns to the regular game', async () => {
+  const user = userEvent.setup()
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  seedMainGameState({ purge: { points: ERA_ELIGIBILITY_PP } })
+  render(<App />)
+  await openSettings(user)
+  await user.click(await screen.findByRole('button', { name: 'Fork current save' }))
+  expect(await screen.findByRole('button', { name: 'Exit Sandbox' })).toBeInTheDocument()
+
+  await openSettings(user)
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await user.click(screen.getByRole('button', { name: 'Restart current Purge' }))
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Restart the current Purge on "Sandbox"?'))
+  await user.click(screen.getByRole('button', { name: 'Reboot — open confirmation' }))
+  expect(screen.getByRole('dialog', { name: 'Reboot?' })).toBeInTheDocument()
+
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
+  act(() => {
+    visibility.mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  now.mockReturnValue(Date.now() + SANDBOX_RETURN_WINDOW_MS + 1)
+  await act(async () => {
+    visibility.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+
+  expect(screen.queryByRole('dialog', { name: 'Reboot?' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Exit Sandbox' })).not.toBeInTheDocument()
+  expect(loadGameState().era.count).toBe(0)
+})
 
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
