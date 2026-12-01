@@ -1076,6 +1076,8 @@ Compact viewports use the scrollable bottom bar. Larger viewports use a side rai
 destinations and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
 allows two panes in eligible near-square windows below 900 CSS px. Each pane has its own scrolling region and stays at least 360 CSS px wide.
 The primary page stays mounted during rotation, including when the companion is temporarily hidden.
+The offline-progress notice belongs to the primary Factory or Foundry page so both panes cannot
+announce or dismiss the same absence independently.
 
 `AppLayout/panes.js` resolves default companions, manual pins, and closed sides per primary page.
 Factory uses Challenges during an active Factory challenge, otherwise Compute, Power, then Foundry.

@@ -270,7 +270,7 @@ function App() {
     let content
     switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} />
+        content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} showOfflineProgress={primary} />
         break
       case 'info':
         content = <InfoPage game={game} />
@@ -315,7 +315,7 @@ function App() {
         )
         break
       default:
-        content = <MainPage game={game} />
+        content = <MainPage game={game} showOfflineProgress={primary} />
     }
 
     const view = <Suspense fallback={null}>{content}</Suspense>

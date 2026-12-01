@@ -925,7 +925,7 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game }) => {
+const MainPage = ({ game, showOfflineProgress = true }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
@@ -1316,7 +1316,13 @@ const MainPage = ({ game }) => {
 
       <BoostTimerBar actions={actions} state={state} />
 
-      <OfflineProgressNotice claimOfflineAdReward={claimOfflineAdReward} dismissOfflineProgress={dismissOfflineProgress} offlineProgress={offlineProgress} />
+      {showOfflineProgress && (
+        <OfflineProgressNotice
+          claimOfflineAdReward={claimOfflineAdReward}
+          dismissOfflineProgress={dismissOfflineProgress}
+          offlineProgress={offlineProgress}
+        />
+      )}
 
       <BalancesSentinel ref={balancesSentinelRef} aria-hidden="true" />
       <StickyBalances

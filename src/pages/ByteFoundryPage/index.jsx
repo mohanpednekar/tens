@@ -739,7 +739,7 @@ const getSpeedColor = percent => {
 // here is read-only. Data Stream + per-pool Memory/Storage are continuous sections on this one
 // screen (no second-level tabs). Forced priority: Disk Fill > Speed > Provision Disk > Compute.
 // focusNonce is accepted for App.jsx parity with MainPage; Foundry no longer has a tab to reset.
-const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
+const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
 
@@ -1071,7 +1071,13 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
 
   return (
     <RootDiv>
-      <OfflineProgressNotice claimOfflineAdReward={claimOfflineAdReward} dismissOfflineProgress={dismissOfflineProgress} offlineProgress={offlineProgress} />
+      {showOfflineProgress && (
+        <OfflineProgressNotice
+          claimOfflineAdReward={claimOfflineAdReward}
+          dismissOfflineProgress={dismissOfflineProgress}
+          offlineProgress={offlineProgress}
+        />
+      )}
       <Header>
         <Title>🔥 Byte Foundry</Title>
       </Header>

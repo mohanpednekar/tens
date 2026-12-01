@@ -2,7 +2,7 @@ import Button from 'components/Button'
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
-import { clampDivider, DIVIDER_WIDTH, MIN_PANE_WIDTH, PAGE_LABELS } from './panes'
+import { clampDivider, DIVIDER_WIDTH, MIN_PANE_WIDTH, PAGE_LABELS } from 'components/AppLayout/panes'
 
 const Frame = styled.div`
   ${props => props.$rail && css`

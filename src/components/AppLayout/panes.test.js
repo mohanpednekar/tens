@@ -1,4 +1,4 @@
-import { clampDivider, getCompanionPage, loadLayoutPreference, saveLayoutPreference } from './panes'
+import { clampDivider, getCompanionPage, loadLayoutPreference, saveLayoutPreference } from 'components/AppLayout/panes'
 
 const getPair = (primary, available, options = {}) => getCompanionPage(primary, {
   available: new Set(available), gated: false, challengeActive: false, pins: {}, ...options,

@@ -95,3 +95,15 @@ test('a player can choose Split in a near-square viewport that defaults to Singl
   await page.getByRole('button', { name: 'open byte factory' }).click()
   await expect(side).toBeVisible()
 })
+
+test('Factory and Foundry share one offline progress notice', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
+  })
+  await loadStage(page, 's1', { width: 1133, height: 744 })
+  await expect(page.getByRole('region', { name: 'Side: Foundry' })).toBeVisible()
+  const notice = page.getByRole('status', { name: 'offline progress notice', exact: true })
+  await expect(notice).toHaveCount(1)
+  await notice.getByRole('button', { name: 'Dismiss offline progress notice' }).click()
+  await expect(notice).toHaveCount(0)
+})
