@@ -56,7 +56,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    Overview, Prestige ladder, Byte Foundry, Storage, Power, Compute, Accelerate, Scale Up, Overclock,
    Tier Autobuyers, Milestones, Purge, Sleep mode, Achievements, Reboot). Numbers come from the same `engine.js`/`layers.js`
    constants the game uses, so they can't drift. Reads state only for the reveal gates. Header shows the app version (`v{version}` from `package.json` via build-time
-   import) — the **only** in-app version surface. Reached via AppNav → More → Manual.
+   import) — the **only** in-app version surface. Reached via AppNav → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
    milestones live once, on Firmware → Automation — not repeated here). A timeline with no version numbers:
    The first Kilobyte, Go Googol, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → More (`page = 'milestones'`); always

@@ -1,6 +1,6 @@
 import AchievementToasts from 'components/AchievementToasts'
 import Button, { ButtonContent } from 'components/Button'
-import AppMenu from 'components/AppMenu'
+import ProgressTabs, { isProgressPage } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
 import AppNav, { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
@@ -59,8 +59,7 @@ const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 // Utilities stay reachable during the Byte Foundry gate. Storage is no longer a top-level page —
 // it lives under Foundry as continuous sections — so it is not gate-exempt on its own. 'dev' is
 // exempt for the same reason Settings/Milestones are — Dev Mode has to be reachable precisely
-// when you want to seed past the gate, and it's a dev-build-only destination regardless (see
-// AppMenu's `import.meta.env.DEV` guard).
+// when you want to seed past the gate. It is available only in dev builds outside Sandbox.
 const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'stats', 'settings', 'dev'])
 
 const PageShell = styled.div`
@@ -94,14 +93,12 @@ function App() {
   // ever fire before the very first time the main game is revealed on this save; every subsequent
   // cycle goes straight to Factory with no replay of the gate.
   const [page, setPage] = useState('game')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [sandboxExitPending, setSandboxExitPending] = useState(false)
   const [sandboxExitFailed, setSandboxExitFailed] = useState(false)
   const wasInSandbox = useRef(false)
   useEffect(() => {
     if (wasInSandbox.current && !game.sandboxActive) {
       setPage('game')
-      setMenuOpen(false)
       setSandboxExitFailed(false)
     }
     wasInSandbox.current = game.sandboxActive
@@ -115,12 +112,13 @@ function App() {
   const showingFoundry = !GATE_EXEMPT_PAGES.has(page) &&
     (!mainGameUnlocked || page === 'foundry')
 
-  const currentNavPage = showingFoundry ? 'foundry' : page
+  const showingProgress = isProgressPage(page)
+  const currentNavPage = showingProgress ? 'progress' : showingFoundry ? 'foundry' : page
+  const showDev = import.meta.env.DEV && !game.sandboxActive
 
   const showBoosters = isComputeCoreConversionUnlocked(game.state)
   const showComputeFlops = isComputeFlopsPageRevealed(game.state)
-  // Factory is the only progress-gated primary destination — utilities (Manual / More) stay available
-  // from the first launch, including during the mandatory gate.
+  // Utilities are available from the first launch, including during the mandatory gate.
   const showTiers = mainGameUnlocked
   const showPerks = mainGameUnlocked && isPerksPageRevealed(game.state)
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
@@ -131,21 +129,24 @@ function App() {
     if (nextPage === 'game' && !mainGameUnlocked) return
     if (nextPage === 'perks' && !showPerks) return
     if (nextPage === 'challenges' && !showChallenges) return
+    if (nextPage === 'dev' && !showDev) return
+    if (nextPage === 'achievements' && !ACHIEVEMENTS_FEATURE.enabled) return
     // Legacy 'storage' deep-links → Foundry (Disks are continuous Foundry sections now).
     if (nextPage === 'storage') {
-      setMenuOpen(false)
       setFoundryFocusNonce(n => n + 1)
       setPage('foundry')
       return
     }
-    setMenuOpen(false)
     if (nextPage === 'foundry') setFoundryFocusNonce(n => n + 1)
     setPage(nextPage)
   }
 
   const selectNavPage = nextPage => {
+    if (nextPage === 'progress') {
+      navigate(showingProgress && page === 'milestones' && ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
+      return
+    }
     if (nextPage === currentNavPage && pageTabs.current) {
-      setMenuOpen(false)
       pageTabs.current.cycleTab()
       return
     }
@@ -165,7 +166,6 @@ function App() {
     if (!window.confirm(buildResetActiveSlotConfirmMessage(game.sandboxActive))) return
     game.resetGame()
     setPage('game')
-    setMenuOpen(false)
   }
 
   const handleRestartPurge = () => {
@@ -206,15 +206,6 @@ function App() {
     }
   }, [recordButtonClick])
 
-  useEffect(() => {
-    if (!menuOpen) return undefined
-    const onKey = event => {
-      if (event.key === 'Escape') setMenuOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [menuOpen])
-
   // Follow OS theme changes while preference is System (default).
   useEffect(() => {
     if (themePreference !== 'system') return undefined
@@ -251,7 +242,7 @@ function App() {
   } else if (page === 'achievements' && ACHIEVEMENTS_FEATURE.enabled) {
     content = <AchievementsPage game={game} />
   } else if (page === 'dev') {
-    content = import.meta.env.DEV ? <DevModePage game={game} /> : <MainPage game={game} />
+    content = showDev ? <DevModePage game={game} /> : <MainPage game={game} />
   } else if (page === 'settings') {
     content = (
       <SettingsPage
@@ -291,26 +282,25 @@ function App() {
           </SandboxBar>
         )}
         <PageShell key={game.sandboxActive ? 'sandbox' : 'player'}>
-          <Suspense fallback={null}>{content}</Suspense>
+          {showingProgress && ACHIEVEMENTS_FEATURE.enabled ? (
+            <ProgressTabs currentPage={page} onNavigate={navigate}>
+              <Suspense fallback={null}>{content}</Suspense>
+            </ProgressTabs>
+          ) : (
+            <Suspense fallback={null}>{content}</Suspense>
+          )}
         </PageShell>
         <AppNav
           attention={navAttention}
           currentPage={currentNavPage}
-          moreOpen={menuOpen}
           onNavigate={selectNavPage}
-          onOpenMore={() => setMenuOpen(open => !open)}
           showBoosters={showBoosters}
           showComputeFlops={showComputeFlops}
+          showDev={showDev}
           showPerks={showPerks}
           showChallenges={showChallenges}
           showTiers={showTiers}
           themeMode={themeMode}
-        />
-        <AppMenu
-          onClose={() => setMenuOpen(false)}
-          onNavigate={navigate}
-          open={menuOpen}
-          sandboxActive={game.sandboxActive}
         />
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} />
         {game.incompatibleSaveReason ? (
