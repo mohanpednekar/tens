@@ -162,7 +162,9 @@ const useIosAppNav = (navigation, onSelect) => {
 
   useEffect(() => {
     if (!available) return
-    const select = event => onNativeSelect(event)
+    const select = event => {
+      if (!document.querySelector(OVERLAY)) onNativeSelect(event)
+    }
     window.addEventListener(NATIVE_SELECT_EVENT, select)
     return () => {
       window.removeEventListener(NATIVE_SELECT_EVENT, select)
@@ -208,7 +210,7 @@ const useIosAppNav = (navigation, onSelect) => {
       disposed = true
       observer.disconnect()
     }
-  }, [snapshot]
+  }, [snapshot])
 
   return visible
 }
