@@ -82,35 +82,20 @@ tile: a `DataStreamTile` div with a stretched `PoolTapButton` behind its readout
 `aria-label="ping to generate a bit"`), so the ⚡ speed can be its own button opening
 `SpeedDetailsPopover` without nesting interactive elements.
 
-A large, always-full-width tap button (`aria-label="ping to generate a bit"`, `disabled={isFull ||
-dataStreamMultiplierCapped}`) calling `actions.tapIntroBit` — renders LAST on the page, after
-`DataStreamCard` and every pool's `PoolCard`, since once `byteCreated`
-passive production is the primary loop and tapping is a secondary/backup action; it stays exactly
-as clickable either way, and never shrinks or changes size — but is removed entirely, not merely
-hidden, once `intro.mainGameUnlocked` (the Data Stream tile above takes over as the tap target
-instead, see above), rather than the two controls coexisting once tapping is no longer the primary
-loop at all. Deliberately carries no `$progress` fill
-or hidden progressbar of its own — Data Stream's own tile above already shows the identical bits/Buffer
-fill, so a second meter on the tap button would just duplicate it; its `background` is set explicitly
-(`theme.color.surfaceSunken`) since it doesn't get that from `progressFill`'s own gradient (which
-used to double as the button's base fill). A "Compile into a
-Byte" button (`aria-label="compile 8 bits into a Byte"`, calling `actions.combineIntroByte`,
-`$progress` toward `INTRO_BYTE_COMBINE_COST`) shown only while `!byteCreated && bits >=
-INTRO_BYTE_COMBINE_COST`. Once `byteCreated`, a single **"Upgrade Data Stream"** button
-(`aria-label="upgrade data stream"`, no icon; not rendered while an upgrade is armed) consolidates the former paired Speed ×2 (Invest) and
-Capacity ×2 actions into one purchase: **Capacity is the only bought progression variable** — the
-button costs exactly the current capacity (a full Buffer, drained on purchase) and doubles
-`intro.capacity` (`INTRO_CAPACITY_DOUBLING_STEP`). The displayed Speed is *derived* from the Speed basis (`intro.speedCapacity`, falling back to Capacity),
-never purchased directly — `getDataStreamSpeedBytesPerSecond(basisBits)` returns `basisBytes ** e` B/s (`e` = `getDataStreamSpeedExponent`, 0.5 + 0.01 per unlocked Disk size beyond the first), ×2^e per Speed upgrade; once the unlocked Disk array is full the Provision Disk button is replaced by a confirm-guarded `foundry reset to unlock disk size` button (`isDiskSizeUnlockAvailable` → `actions.unlockNextDiskSize`); the separate Upgrade Speed button doubles the basis (cost = the basis) while the doubled basis fits within Capacity — hidden once Reclamation V syncs Bitrate to Capacity, when the Capacity button reads `Upgrade` with an extra `⚡ ×<ratio>` and does both. The current Capacity and
-derived Speed stay visible above the button on the Data Stream tile's own footer row; there is no
-after-upgrade preview. `disabled={!capacityUpgradeClickable}` where `capacityUpgradeClickable =
-isMemoryCapacityUpgradeArmable(state)`: a click at any fill (byte combined, not at cap, not already
-running) starts the upgrade (`intro.capacityUpgradeQueued`); `tickCapacityUpgradeDrain` then pulls 100% of
-base Speed from the Buffer into `intro.capacityUpgradeProgress`. While running, an inert
-`UpgradeStatusTile` ("⏫ Upgrading…") sits under the Data Stream tile with a thin progress bar
-(same `ThinProgressBar` as a collapsed Data Lake header; fill = progress/Capacity) plus a hidden
-`progressbar` (`aria-label="data stream upgrade progress"`); there is no cancel. Upgrade Data Stream sits outside the forced priority order (see
-docs/ECONOMY_REFERENCE.md).
+A large, full-width Ping button (`aria-label="ping to generate a bit"`) supplies the eight
+one-bit Pings before Compile. Until the first 1 KiB unlock, Compile replaces it with the compact
+Ping button (`aria-label="ping to advance upgrade"`). It shows the available charges and time to
+the next one and enables only with a charge and a running upgrade. The standalone button
+disappears with the Factory unlock.
+
+Compile (`aria-label="compile 8 bits into a Byte"`, `actions.combineIntroByte`) consumes the
+first eight bits. After Compile, the two timed upgrade buttons preview their bit cost and the
+Capacity or Bitrate gain. They can be started at any Buffer fill. While either is running, the
+buttons give way to a progress tile with the draw rate and ETA. It uses
+`getTimedCapacityUpgradeCostBits` or `getTimedBitrateUpgradeCostBits` as the denominator.
+Reclamation V combines the actions into one Upgrade. The upgrades sit outside the forced
+priority order and have no cancel control. When all unlocked disk sizes are complete, Reformat
+takes the place of Provision Disk.
 
 Compute lives entirely on its own dedicated screen (`ComputePage` — see below), reached via AppNav
 once revealed (`isComputeCoreConversionUnlocked(state)` — `capacity >=

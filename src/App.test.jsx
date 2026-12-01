@@ -3169,28 +3169,25 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
   expect(upgradeButton).toHaveTextContent('97.65 KiB') // its cost = current capacity
 })
 
-// Upgrade Data Stream spends the full Buffer (cost = current capacity) and doubles Capacity —
-// Speed follows the new capacity automatically rather than being upgraded independently.
-test('Upgrade Data Stream fills its bar from the stream and doubles Capacity', () => {
-  // Fake timers so a real production tick can't race the exact post-upgrade balance assertion.
+test('the first Capacity upgrade takes 10 seconds and Ping immediately advances half the bar', () => {
   vi.useFakeTimers()
-
   seedIntroState({ bits: 8, byteCreated: true })
   const { unmount } = render(<App />)
 
-  const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
-  expect(upgradeButton).toBeEnabled()
-
-  fireEvent.click(upgradeButton)
-  // Upgrade bar draws at constant 1× base Speed; 2.5s is enough for the 1 B cost.
-  act(() => { vi.advanceTimersByTime(2_500) })
+  const ping = screen.getByRole('button', { name: /ping to advance upgrade/i })
+  expect(ping).toBeDisabled()
+  expect(ping).toHaveTextContent('1/2')
+  fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
+  expect(ping).toBeEnabled()
+  fireEvent.click(ping)
+  expect(ping).toBeDisabled()
+  expect(ping).toHaveTextContent('0/2')
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
+  act(() => { vi.advanceTimersByTime(4_900) })
+  expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
+  act(() => { vi.advanceTimersByTime(100) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
-  // The new capacity (2 B) derives the new speed — e=log2(2B) is odd, so the mean of the
-  // neighbouring even-exponent sqrts: (1 + 2)/2 = 1.5 B/s.
-  const dataStream = screen.getByRole('region', { name: 'Data Stream' })
-  expect(within(dataStream).getByText(/^⚡ .*\/s$/)).toBeInTheDocument()
 
   unmount()
   vi.useRealTimers()
@@ -3252,30 +3249,6 @@ test('auto-converts a full block once the threshold is reached — the sole rema
   vi.useRealTimers()
 })
 
-test('tapping still increments Data Stream (still tappable) after the Byte generator exists', () => {
-  // Fake timers so the live tick loop can't fire between mount and the click below — pool 1's
-  // cache-fill (tickDiskAutoFill) now starts draining bits into its own buffer/cache the instant
-  // it's unlocked (see ByteFoundryPage's Pool cache-fill change), not just once a disk has been
-  // built for it, so a real tick landing here could otherwise siphon a fractional bit out of
-  // intro.bits before this test's own assertion reads it.
-  vi.useFakeTimers()
-
-  seedIntroState({ bits: 0, capacity: 1000, byteCreated: true })
-  const { unmount } = render(<App />)
-
-  const tapButton = screen.getByRole('button', { name: /ping to generate a bit/i })
-  const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  expect(balanceBar).toHaveAttribute('aria-valuenow', '0')
-
-  fireEvent.click(tapButton)
-
-  // Same derived-rate credit as above (capacity 1000 bits = 125 B -> 125^0.5 = 11.18 B/s -> 89 bits per tap (floored)).
-  expect(balanceBar).toHaveAttribute('aria-valuenow', '89')
-
-  unmount()
-  vi.useRealTimers()
-})
-
 test('shows the offline-progress notice on the Byte Foundry screen too, not just MainPage', () => {
   // Regression test: applyOfflineProgress already replays tickIntroProduction/tickIntroAutoInvest
   // during offline catch-up (tickGame runs them unconditionally, every tick, regardless of
@@ -3324,15 +3297,16 @@ test('Upgrade Data Stream shows its cost on its own line below the label, with n
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
-  expect(upgradeButton).toHaveTextContent('1 B') // cost = current capacity (8 bits)
+  expect(upgradeButton).toHaveTextContent('10 B')
   expect(upgradeButton.textContent).not.toContain(',')
 })
 
 test('Upgrade Data Stream shows its cost in the nearest fitting binary unit', () => {
   // A 512-bit (64 B) capacity doubles that as its cost — below the 1024-Byte KiB threshold, so
   // it still renders in raw Bytes under Data Stream's binary-unit scale.
-  seedIntroState({ capacity: 512, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true })
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
@@ -3341,16 +3315,18 @@ test('Upgrade Data Stream shows its cost in the nearest fitting binary unit', ()
 
 test('Upgrade Data Stream previews the Capacity and Speed after upgrading', () => {
   // 512 bits (64 B) doubles to 128 B.
-  seedIntroState({ capacity: 512, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true })
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent(`${COST_ICON} 64 B · 📦 ×2`)
   expect(upgradeButton).toHaveAccessibleDescription('Costs 64 B; capacity 128 B after upgrading')
   // Speed trails Capacity (basis 32 B -> 5.66 B/s, cost 32 B): 5.66 B/s -> 64^0.5 = 8 B/s on its own button.
   cleanup()
-  seedIntroState({ capacity: 512, speedCapacity: 256, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 512, mainGameUnlocked: true, speedCapacity: 256, bits: 0, byteCreated: true })
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
   const speedButton = screen.getByRole('button', { name: /upgrade data stream bitrate/i })
   expect(speedButton).toHaveTextContent(`${COST_ICON} 32 B · ⚡ ×1.41`)
   expect(speedButton).toHaveAccessibleDescription('Costs 32 B; bitrate 8 B/s after upgrading')
@@ -3358,10 +3334,11 @@ test('Upgrade Data Stream previews the Capacity and Speed after upgrading', () =
 
 test('Reclamation V merges Upgrade Capacity and Upgrade Bitrate into one Upgrade button', () => {
   seedIntroState({
-    capacity: 512, bits: 0, byteCreated: true,
+    capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true,
     poolExponentBonuses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])),
   })
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   expect(screen.queryByRole('button', { name: /upgrade data stream bitrate/i })).not.toBeInTheDocument()
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
@@ -3382,26 +3359,17 @@ test('Upgrade Data Stream at maximum Capacity is disabled and reads "Max capacit
   expect(upgradeButton).not.toHaveTextContent(COST_ICON)
 })
 
-test('each Upgrade Data Stream press doubles Capacity, and the next cost always equals the new capacity', () => {
-  // Fake timers so a real production tick can't race the exact balance assertions below.
+test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
   vi.useFakeTimers()
-
-  // 16 bits of Buffer at 8-bit capacity: a full Buffer's first press pays 8, leaving 8 in the
-  // (now-16-bit) Buffer — the button's new cost line immediately reads the doubled capacity.
-  seedIntroState({ bits: 8, byteCreated: true })
+  seedIntroState({ bits: 8, byteCreated: true, mainGameUnlocked: true })
   const { unmount } = render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
-  let upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
-  expect(upgradeButton).toBeEnabled()
-  fireEvent.click(upgradeButton)
+  fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
   act(() => { vi.advanceTimersByTime(2_500) })
-
-  const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
-  upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
-  expect(upgradeButton).toHaveTextContent('2 B') // cost = the new capacity
-  expect(upgradeButton).toBeEnabled()
-  expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
+  expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '16')
+  expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('2 B')
+  expect(screen.queryByRole('button', { name: /ping to advance upgrade/i })).not.toBeInTheDocument()
 
   unmount()
   vi.useRealTimers()

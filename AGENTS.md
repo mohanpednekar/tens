@@ -175,7 +175,8 @@ OUTSIDE the forced priority order Disk Fill > Provision Disk > Compute Boost). D
 Foundry fill speed is 1× through KB and adjustable from MB onward. Its reciprocal endpoints
 scale primary delivery only. The Data Stream card shows Save only for a changed slider value.
 Cooldown achievements use ordinary Staging fills, disk funding and slider saves. Provision Disk appears at KB,
-and pings before Compile add one bit. Pings do not speed a fill — a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
+and Pings before Compile add one bit. During the first trip to 1 KiB, charged Pings advance the
+running upgrade directly. After Storage unlocks, a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
 consumers (disks, merges, provisioning, lake). Disks fill from their pool buffer and pull into Factory
 automatically (no redeem step; clicking an empty disk expedites it, drawing on smaller disks too), and
 each pool's overflow feeds its own Data Lake. Lake units buy Boosters/Cells for Power (`ComputePage`)

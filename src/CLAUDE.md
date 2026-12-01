@@ -183,7 +183,9 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   The selected speed and its reciprocal are the empty and full endpoints of the log-linear primary fill.
   The Data Stream card shows Save only when the slider differs from the active choice. Saving starts a
   10-hour cooldown, reducible by three achievements earned through ordinary Staging fills, disk
-  funding, and slider changes. Before Compile, each ping adds one bit.
+  funding, and slider changes. Before Compile, each Ping adds one bit. During first-run upgrades,
+  Ping spends a charge to advance the running job by up to five seconds. Capacity and Bitrate use
+  first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
   Provision Disk appears at KB. **Tap bonuses speed consumers** ×(1 + bonus%),
   decaying 1%/s: Data Stream ping → Upgrade Capacity/Bitrate drains (`getDataStreamTapMultiplier`); pool ping →
   Provision Disk draw, read-cache flush, write-cache merges, lower-size rebuild, Data Lake drain (`getPoolTapMultiplier`).

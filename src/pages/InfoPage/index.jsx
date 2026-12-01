@@ -325,8 +325,9 @@ const InfoPage = ({ game }) => {
         <ManualSub title="The loop">
         <ul>
           <li>
-            <strong>Ping</strong> the Data Stream to make one bit per ping until you Compile. After Compile,
-            pings add one second of base production. Once Storage
+            <strong>Ping</strong> the Data Stream to make one bit per ping until you Compile. On your
+            first trip to 1 KiB, Compile gives you one Ping charge. Spend a charge to advance a running upgrade by up to five
+            seconds. One charge refills every 15 seconds, and you can hold up to two. Once Storage
             appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), a ping
             instead adds a temporary ping bonus to what it feeds (below).
           </li>
@@ -347,9 +348,11 @@ const InfoPage = ({ game }) => {
             the Data Lake.
           </li>
           <li>
-            <strong>Upgrade Capacity</strong> costs your current Capacity and doubles it.{' '}
-            <strong>Upgrade Bitrate</strong> costs your current Bitrate level. Only one runs at a time: it
-            becomes a progress bar that draws the Data Stream’s base Bitrate from the Buffer, ahead of
+            <strong>Upgrade Capacity</strong> doubles Capacity. <strong>Upgrade Bitrate</strong> makes
+            future upgrades run faster. On the first trip to 1 KiB, Capacity upgrades cost more as you
+            climb, so buying Bitrate can save time on the longer ones. After the first unlock, the costs
+            are your current Capacity and Bitrate level respectively. Only one upgrade runs at a time.
+            Its progress bar draws at the Data Stream’s base Bitrate from the Buffer, ahead of
             everything else, and applies when full. Base Bitrate is (Bitrate level in Bytes)
             <sup>exponent</sup> per second and can never exceed Capacity<sup>exponent</sup>, so raise
             Capacity to unlock more Bitrate. The exponent starts at {DATA_STREAM_SPEED_EXPONENT_BASE} (a

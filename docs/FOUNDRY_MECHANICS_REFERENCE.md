@@ -105,7 +105,8 @@ Era, Factory access never goes away again once earned. Production and storage gr
 and from then on `tickCapacityUpgradeDrain` pulls from the Buffer at base Speed × the
 Data Stream tap bonus (`getDataStreamTapMultiplier` — no fill multiplier) into `intro.capacityUpgradeProgress`, ahead of
 every other consumer — nothing is paused or raced; when the bar
-reaches the current Capacity (the cost) `intro.capacity` doubles. The run survives load and Prestige. While
+reaches its cost, `intro.capacity` doubles. After the first unlock the cost is current Capacity.
+During the first trip to 1 KiB the costs follow the onboarding curve documented below. The run survives load and Prestige. While
 running, the same button becomes an inert progress bar (no cancel; the tile is unchanged). Displayed Speed is *derived* from the Speed basis
 (`getDataStreamSpeedBytesPerSecond`): it's `basisBytes ** e` B/s, capped at `Capacity^e`, where `e = getDataStreamSpeedExponent(intro)` = a sequence starting at 0.5: each new pool retains 90% of the remaining gap to 1.0; two within-pool disk-size unlocks each initially retain 99% of that gap (moving 10% toward the next pool exponent). That pool's first two successful Compact Pool resets each directly upgrade one of those within-pool steps to 90% gap retention (no achievement involved; 5 separate Reclamation achievements count pools compacted (1/3/6/8/all): I/II raise the plain within-pool step to 2%/3%, III/IV add +5% lake speed each, V (every pool, the grand reward) syncs Bitrate to Capacity: the Upgrade Bitrate button disappears and one Upgrade does both). The 20 upgrades are stored in `intro.poolExponentBonuses` and survive Reformat, Prestige, and Reboot; see `docs/ECONOMY_REFERENCE.md`. Provisioning a size beyond the unlocked ones needs a **Reformat** (`unlockNextDiskSizeByFoundryReset`/`isDiskSizeUnlockAvailable`; `resetByteFoundry` + one more step, convenience replay rebuilds prior highs); steps survive Prestige/Reformat Byte Foundry, reset on Reboot, and old saves are grandfathered in `normalizePoolMemoryCapacity`. Detail: `docs/ECONOMY_REFERENCE.md`. Later, Disks (`StoragePage`) and Compute Cells/Batteries/Compute Boost (`ComputePage`,
 nav **Power**) unlock; a separate **PP Compute (Flops)** screen (`ComputeFlopsPage`, nav **Compute**)
@@ -128,7 +129,14 @@ page/feature only, not any entity) — are all permanent across every real Prest
 main-game-unlock gate once latched; only tier01's purchase-block progress resets (Data Stream balance is kept)
 each cycle. Nothing here ever fully freezes — every action stays live indefinitely, every cycle.
 
-**Foundry speed** (#1261). Before Compile each ping produces exactly one bit, capacity permitting.
+**First trip to 1 KiB** (#1296). Before Compile each Ping produces exactly one bit, capacity
+permitting. After Compile, the first run starts with one charged Ping and can bank two. Each use
+funds up to five seconds of the running upgrade directly. One charge returns every 15 simulated
+seconds, including during offline progress. Capacity funding grows with the ladder. An optional
+Bitrate upgrade takes roughly six seconds of current production and makes later jobs faster. The
+one-time Factory latch ends this pacing, including on all later Foundry rebuilds.
+
+**Foundry speed** (#1261).
 Provision Disk is visible from KB. Primary fill stays at 1× through KB. From MB onward, the slider
 in the Data Stream card selects `s` in 0.1 steps from 1 to the number of live pools. The active
 pair is always shown. The pending pair and Save appear only when the slider differs from the

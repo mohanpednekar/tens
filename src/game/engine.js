@@ -1,3 +1,8 @@
+import {
+  INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
+  INTRO_BITRATE_UPGRADE_SECONDS, INTRO_PING_MAX_CHARGES, INTRO_PING_RECHARGE_SECONDS,
+  INTRO_PING_ADVANCE_SECONDS,
+} from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 import { KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, RESOURCE_SYMBOL, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS } from './layers.js'
@@ -448,6 +453,7 @@ export const createInitialGameState = () => ({
     foundrySpeedSavedAtMs: null,
     foundrySpeedFills: {},
     foundrySpeedFillTimes: {},
+    introPingRechargeRemaining: INTRO_PING_RECHARGE_SECONDS, // starts with one of two charges
     byteCreated: false,        // PERMANENT — one persistent Byte generator, a flag not a counter
     // Set by resetByteFoundry: high-water marks for Convenience auto-replay (Combine, Provision
     // Disk, Capacity) after a Foundry wipe. null when inactive. Survives Prestige like other
@@ -2334,10 +2340,11 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // tick of capacity changing however that happened (a manual Capacity ×2 claim between ticks, a
   // queued upgrade firing later this same tick, a save load, or a Dev Mode edit).
   const stateAfterMainGameLatch = latchMainGameUnlocked(state)
+  const stateAfterPingRecharge = tickIntroPingRecharge(stateAfterMainGameLatch, elapsedSeconds)
   // Decays any live Data Stream/pool tap bonus (see tickFillMultiplierDecay) ahead of production
   // itself, so tickIntroProduction/tickPoolBufferFill below both read this tick's already-decayed
   // multiplier rather than lagging a tick behind.
-  const stateAfterFillMultiplierDecay = tickFillMultiplierDecay(elapsedSeconds)(stateAfterMainGameLatch)
+  const stateAfterFillMultiplierDecay = tickFillMultiplierDecay(elapsedSeconds)(stateAfterPingRecharge)
   const stateAfterProvision = tickPoolResetReprovision(tickProvisionDisk(elapsedSeconds)(tickSpeedUpgradeDrain(elapsedSeconds)(tickCapacityUpgradeDrain(elapsedSeconds)(tickIntroProduction(elapsedSeconds)(stateAfterFillMultiplierDecay)))))
   // First pass advances in-flight read-cache flushes and refills the read cache, so write caches
   // (which draw the pool buffer after the read cache's claim) run second. The last pass uses 0
@@ -3175,6 +3182,48 @@ export const getDataStreamEffectMultiplier = intro => getDataStreamMultiplierPer
 export const getDataStreamDeliveredRate = intro =>
   getIntroProductionRate(intro) * getComputeBoostMultiplier(intro) * getDataStreamEffectMultiplier(intro)
 
+export const isIntroUpgradePacingActive = intro =>
+  intro?.byteCreated && !intro.mainGameUnlocked && intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
+
+export const getTimedCapacityUpgradeCostBits = intro => {
+  if (!isIntroUpgradePacingActive(intro)) return intro.capacity
+  // Price each rung against the previous rung's Bitrate. Buying Bitrate can beat this baseline.
+  const referenceBasis = Math.max(INTRO_STARTING_CAPACITY, intro.capacity / INTRO_CAPACITY_DOUBLING_STEP)
+  const steps = Math.log2(referenceBasis / INTRO_STARTING_CAPACITY)
+  const seconds = INTRO_CAPACITY_UPGRADE_BASE_SECONDS + steps * INTRO_CAPACITY_UPGRADE_STEP_SECONDS
+  return Math.ceil(seconds * getDataStreamSpeedBytesPerSecond(referenceBasis) * BITS_PER_BYTE)
+}
+
+export const getTimedBitrateUpgradeCostBits = intro => isIntroUpgradePacingActive(intro)
+  ? Math.ceil(getIntroProductionRate(intro) * INTRO_BITRATE_UPGRADE_SECONDS)
+  : getSpeedUpgradeCostBits(intro)
+
+const getIntroPingRechargeRemaining = intro => {
+  const remaining = intro?.introPingRechargeRemaining
+  return Number.isFinite(remaining)
+    ? Math.max(0, Math.min(INTRO_PING_MAX_CHARGES * INTRO_PING_RECHARGE_SECONDS, remaining))
+    : INTRO_PING_RECHARGE_SECONDS
+}
+
+export const getIntroPingCharges = intro => {
+  const remaining = getIntroPingRechargeRemaining(intro)
+  const missing = Math.ceil(remaining / INTRO_PING_RECHARGE_SECONDS)
+  return {
+    available: INTRO_PING_MAX_CHARGES - missing,
+    nextChargeSeconds: missing ? remaining - (missing - 1) * INTRO_PING_RECHARGE_SECONDS : 0,
+  }
+}
+
+const tickIntroPingRecharge = (state, elapsedSeconds) => {
+  if (!isIntroUpgradePacingActive(state.intro)) return state
+  const remaining = getIntroPingRechargeRemaining(state.intro)
+  if (remaining === 0) return state
+  const next = remaining - elapsedSeconds
+  const rounded = Math.round(next / INTRO_PING_RECHARGE_SECONDS) * INTRO_PING_RECHARGE_SECONDS
+  const rechargeRemaining = Math.abs(next - rounded) < TICK_ACCUMULATION_EPSILON ? rounded : next
+  return { ...state, intro: { ...state.intro, introPingRechargeRemaining: Math.max(0, rechargeRemaining) } }
+}
+
 // The running Upgrade Capacity / Upgrade Speed bar's draw (null when none runs), mirroring
 // tickCapacityUpgradeDrain/tickSpeedUpgradeDrain: base Speed × the Data Stream tap bonus (the fill
 // multiplier does not apply to upgrades). The drains run right after production, so the draw is never supply-limited.
@@ -3183,7 +3232,7 @@ const UPGRADE_DRAW_MULTIPLIER_PERCENT = 100
 export const getRunningUpgradeDraw = intro => {
   const speed = Boolean(intro?.speedUpgradeQueued)
   if (!speed && !intro?.capacityUpgradeQueued) return null
-  const cost = speed ? getSpeedUpgradeCostBits(intro) : intro.capacity
+  const cost = speed ? getTimedBitrateUpgradeCostBits(intro) : getTimedCapacityUpgradeCostBits(intro)
   const stored = speed ? intro.speedUpgradeProgress : intro.capacityUpgradeProgress
   const progress = Number.isFinite(stored) && stored > 0 ? stored : 0
   const tapMultiplier = getDataStreamTapMultiplier(intro)
@@ -3192,15 +3241,19 @@ export const getRunningUpgradeDraw = intro => {
   return { kind: speed ? 'speed' : 'capacity', cost, progress, multiplierPercent, rate }
 }
 
-// Manual tap. Before Storage pools are revealed at 1 KiB (getVisibleStoragePoolCount below), this
-// credits one bit per ping until Compile, then one second of base production, capped at capacity. Once Storage pools ARE
-// revealed, this direct-credit effect is REPLACED (see FILL_MULTIPLIER_* in layers.js): a tap
-// instead adds FILL_MULTIPLIER_TAP_BONUS_PERCENT to the Data Stream's own decaying consumer bonus
-// (dataStreamTapBonusPercent, see getDataStreamTapMultiplier) — tickFillMultiplierDecay drains it back
-// down over time; no bits are credited directly by the tap itself in this mode. Never freezes (no
-// completed-style flag — see createInitialGameState). No-op pre-reveal on a full Buffer (no room for
-// the credit); post-reveal only once the stored tap bonus sits at FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT
-// (100) — a full Buffer is fine, the bonus speeds consumers.
+// Compile starts the first-run rechargeable upgrade Ping. After the Storage reveal, Ping
+// uses the decaying consumer bonus. Rebuilds below Storage retain the direct bit credit.
+const pingIntroUpgrade = state => {
+  const draw = getRunningUpgradeDraw(state.intro)
+  if (!draw || draw.progress >= draw.cost || !getIntroPingCharges(state.intro).available) return state
+  const fundedBits = Math.min(draw.cost - draw.progress, draw.rate * INTRO_PING_ADVANCE_SECONDS)
+  const intro = {
+    ...state.intro,
+    introPingRechargeRemaining: getIntroPingRechargeRemaining(state.intro) + INTRO_PING_RECHARGE_SECONDS,
+  }
+  return advanceTimedIntroUpgrade({ ...state, intro }, draw, fundedBits, 0)
+}
+
 const tapIntroBitCore = state => {
   // Fill-multiplier-bonus mode once Storage itself has been revealed — isStorageUnlocked directly
   // (NOT getVisibleStoragePoolCount(state) >= 1, which pool 1's own special-case always satisfies
@@ -3219,6 +3272,7 @@ const tapIntroBitCore = state => {
       },
     }
   }
+  if (isIntroUpgradePacingActive(state.intro)) return pingIntroUpgrade(state)
   if (state.intro.bits >= state.intro.capacity) return state
   const tapAmount = state.intro.byteCreated ? Math.max(1, Math.floor(getIntroProductionRate(state.intro))) : 1
   return { ...state, intro: { ...state.intro, bits: Math.min(state.intro.capacity, state.intro.bits + tapAmount) } }
@@ -4412,18 +4466,35 @@ export const settleObsoleteSpeedUpgrade = state => {
   return { ...state, intro: { ...state.intro, bits: Math.min(state.intro.capacity, state.intro.bits + refund), speedUpgradeQueued: false, speedUpgradeProgress: 0 } }
 }
 
+const advanceTimedIntroUpgrade = (state, draw, fundedBits, bufferBitsSpent) => {
+  const progress = Math.min(draw.cost, draw.progress + fundedBits)
+  const intro = { ...state.intro, bits: state.intro.bits - bufferBitsSpent }
+  const complete = draw.cost - progress <= TICK_ACCUMULATION_EPSILON
+  if (draw.kind === 'speed') {
+    if (!complete) return { ...state, intro: { ...intro, speedUpgradeProgress: progress } }
+    return {
+      ...state,
+      intro: {
+        ...intro,
+        speedCapacity: getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP,
+        speedUpgradeQueued: false,
+        speedUpgradeProgress: 0,
+      },
+    }
+  }
+  const next = { ...state, intro: { ...intro, capacityUpgradeProgress: progress } }
+  return complete ? doubleIntroCapacity(next) : next
+}
+
+const pullBitsIntoTimedIntroUpgrade = (state, draw, elapsedSeconds) => {
+  const pull = Math.max(0, Math.min(state.intro.bits, draw.rate * elapsedSeconds, draw.cost - draw.progress))
+  return advanceTimedIntroUpgrade(state, draw, pull, pull)
+}
+
 export const tickSpeedUpgradeDrain = elapsedSeconds => state => {
   if (!state.intro?.speedUpgradeQueued) return state
   if (isBitrateSyncedToCapacity(state.intro)) return settleObsoleteSpeedUpgrade(state)
-  const stored = state.intro.speedUpgradeProgress
-  const progress = Number.isFinite(stored) && stored > 0 ? stored : 0
-  const cost = getSpeedUpgradeCostBits(state.intro)
-  const pull = Math.min(state.intro.bits, getIntroProductionRate(state.intro) * getDataStreamTapMultiplier(state.intro) * elapsedSeconds, cost - progress)
-  const intro = { ...state.intro, bits: state.intro.bits - pull, speedUpgradeProgress: progress + pull }
-  if (intro.speedUpgradeProgress >= cost) {
-    return { ...state, intro: { ...intro, speedCapacity: (state.intro.speedCapacity ?? state.intro.capacity) * INTRO_CAPACITY_DOUBLING_STEP, speedUpgradeQueued: false, speedUpgradeProgress: 0 } }
-  }
-  return { ...state, intro }
+  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro), elapsedSeconds)
 }
 
 // Upgrade Data Stream click: starts the upgrade. From then on tickCapacityUpgradeDrain pulls from the
@@ -4436,18 +4507,11 @@ export const queueIntroCapacityUpgrade = state => {
   return { ...state, intro: { ...state.intro, capacityUpgradeQueued: true, capacityUpgradeProgress: 0 } }
 }
 
-// Runs right after production, before any other Data Stream consumer. Pulls min(Buffer, base Speed × Data Stream tap bonus) into the bar; fires the upgrade once the bar reaches Capacity.
+// Runs right after production, before any other Data Stream consumer.
 export const tickCapacityUpgradeDrain = elapsedSeconds => state => {
   if (!state.intro?.capacityUpgradeQueued) return state
   if (isMemoryCapacityAtCap(state)) return clearIntroCapacityUpgradeQueue(state)
-  const stored = state.intro.capacityUpgradeProgress
-  const progress = Number.isFinite(stored) && stored > 0 ? stored : 0
-  const pull = Math.min(state.intro.bits, getIntroProductionRate(state.intro) * getDataStreamTapMultiplier(state.intro) * elapsedSeconds, state.intro.capacity - progress)
-  const next = {
-    ...state,
-    intro: { ...state.intro, bits: state.intro.bits - pull, capacityUpgradeProgress: progress + pull },
-  }
-  return next.intro.capacityUpgradeProgress >= next.intro.capacity ? doubleIntroCapacity(next) : next
+  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro), elapsedSeconds)
 }
 
 // Cancelling returns the bits already put into the bar to the Buffer (clamped to Capacity).
@@ -4736,7 +4800,7 @@ export const convertIntroBitsToKilobytes = state => {
 export const latchMainGameUnlocked = state => {
   if (state.intro?.mainGameUnlocked) return state
   if (!isStorageUnlocked(state)) return state
-  return { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
+  return { ...state, intro: { ...state.intro, mainGameUnlocked: true, introPingRechargeRemaining: 0 } }
 }
 
 // Tick-time passive production for the Byte generator — no-op immediately before byteCreated (a

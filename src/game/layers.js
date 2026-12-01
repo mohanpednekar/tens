@@ -386,6 +386,12 @@ export const TICK_RATE_MS = 100
 // Starting/current cap on the intro's bit balance — both tapping and passive production stop
 // crediting bits once the balance reaches this (see tapIntroBit/tickIntroProduction in engine.js).
 export const INTRO_STARTING_CAPACITY = 8
+export const INTRO_CAPACITY_UPGRADE_BASE_SECONDS = 10
+export const INTRO_CAPACITY_UPGRADE_STEP_SECONDS = 3.5
+export const INTRO_BITRATE_UPGRADE_SECONDS = 6
+export const INTRO_PING_MAX_CHARGES = 2
+export const INTRO_PING_RECHARGE_SECONDS = 15
+export const INTRO_PING_ADVANCE_SECONDS = 5
 // Step between adjacent levels on the shared binary Capacity ladder (1 Byte → 2 → 4 → …). Used to
 // describe the common level table pools draw start/end bounds from — not a player-facing Sacrifice
 // multiplier anymore (#506 / Revision 2 of #456). Kept so docs/tests can name the ladder spacing.
