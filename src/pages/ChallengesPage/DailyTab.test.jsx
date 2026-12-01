@@ -104,3 +104,19 @@ describe('Firmware Daily tab', () => {
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10m', 'buyTier', 'tier01')
   })
 })
+
+describe('Daily attention cues', () => {
+  it('shows a NEW tab badge and empty stars when untouched, then n/4 and filled stars', () => {
+    const { unmount } = wrap(<ChallengesPage game={makeGame(base())} />)
+    expect(screen.getByRole('tab', { name: 'open daily challenges' })).toHaveAccessibleDescription('New daily challenges today')
+    unmount()
+    const won = { won: true, completed: true, lastOutcome: 'won', bestSeconds: 300 }
+    const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won, '1h': won, '10h': won } } } }
+    wrap(<ChallengesPage game={makeGame(state)} />)
+    expect(screen.getByRole('tab', { name: 'open daily challenges' })).toHaveAccessibleDescription('4 of 4 daily credits earned today')
+    fireEvent.click(screen.getByRole('tab', { name: 'open daily challenges' }))
+    expect(screen.getByLabelText('daily credits').textContent).toContain('★★★★')
+    expect(screen.getByText(/All credits earned/)).toBeTruthy()
+  })
+})
+

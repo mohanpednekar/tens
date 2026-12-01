@@ -1,5 +1,5 @@
 import Button from 'components/Button'
-import { isDailyChallengesAvailable } from 'game/dailyChallenges'
+import { DAILY_MAX_CREDITS, getDailyAttention, getDailyCredits, getUtcDateId, isDailyChallengesAvailable } from 'game/dailyChallenges'
 import { CHALLENGE_DEFINITIONS } from 'game/layers'
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
@@ -37,6 +37,37 @@ const TabBar = styled.div`
   gap: 0.5rem;
 `
 
+const DailyBadge = styled.span`
+  background: ${props => props.theme.color[props.$high ? 'warn' : 'accent']};
+  border-radius: 999px;
+  color: ${props => props.theme.color.surface};
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.2em 0.5em;
+  ${props => props.$high && 'animation: dailyPulse 1.6s ease-in-out infinite;'}
+
+  @keyframes dailyPulse {
+    50% { transform: scale(1.18); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`
+
+const SrOnly = styled.span`
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+`
+
 const TabButton = styled(Button)`
   flex: 1;
   font-size: 0.95rem;
@@ -56,6 +87,8 @@ const ChallengesPage = ({ game, ref }) => {
 
   const dailyAvailable = isDailyChallengesAvailable(state)
   const tabs = CHALLENGE_TABS.filter(item => item.id !== 'daily' || dailyAvailable)
+  const dailyAttention = dailyAvailable ? getDailyAttention(state, Date.now()) : false
+  const dailyCredits = getDailyCredits(state, getUtcDateId(Date.now())).total
   const activeTab = tab === 'daily' && !dailyAvailable ? 'factory' : tab
 
   useImperativeHandle(ref, () => ({
@@ -77,6 +110,7 @@ const ChallengesPage = ({ game, ref }) => {
         {tabs.map(item => (
           <TabButton
             key={item.id}
+            aria-describedby={item.id === 'daily' && dailyAvailable ? 'daily-tab-status' : undefined}
             aria-label={item.ariaLabel}
             aria-selected={activeTab === item.id}
             color={activeTab === item.id ? theme.color.text : theme.color.textMuted}
@@ -86,6 +120,16 @@ const ChallengesPage = ({ game, ref }) => {
             type="button"
           >
             <span aria-hidden="true">{item.icon}</span> {item.label}
+            {item.id === 'daily' && (
+              <>
+                <DailyBadge $high={dailyAttention === 'high'} aria-hidden="true">
+                  {dailyAttention === 'high' ? 'NEW' : `${dailyCredits}/${DAILY_MAX_CREDITS}`}
+                </DailyBadge>
+                <SrOnly id="daily-tab-status">
+                  {dailyAttention === 'high' ? 'New daily challenges today' : `${dailyCredits} of ${DAILY_MAX_CREDITS} daily credits earned today`}
+                </SrOnly>
+              </>
+            )}
           </TabButton>
         ))}
       </TabBar>

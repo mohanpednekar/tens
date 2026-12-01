@@ -658,3 +658,17 @@ export const getDailyCredits = (state, dateId) => {
   const participation = day.some(result => result.won || result.completed) ? 1 : 0
   return { wins, participation, total: wins + participation }
 }
+
+// Nav/tab cue: 'high' while today's challenges are untouched (no result, no active run), 'normal' while some format
+// of today is still unwon and idle, false once all are won, running, or the feature is unavailable.
+export const getDailyAttention = (state, nowMs) => {
+  if (!isDailyChallengesAvailable(state)) return false
+  const dateId = getUtcDateId(nowMs)
+  const runs = state.daily?.runs ?? {}
+  const results = state.daily?.results?.[dateId] ?? {}
+  const idle = DAILY_FORMATS.filter(format => !runs[format.id])
+  if (idle.length === 0) return false
+  const untouched = DAILY_FORMATS.every(format => !runs[format.id] && !results[format.id])
+  if (untouched) return 'high'
+  return idle.some(format => !results[format.id]?.won) ? 'normal' : false
+}

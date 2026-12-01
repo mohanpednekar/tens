@@ -1111,7 +1111,7 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-**📅 Daily** (`DailyTab.jsx`): a one-line header (date · `daily credits`), then one row per format
+**📅 Daily** (`DailyTab.jsx`): a one-line header (date · `daily credits`: ★/☆ per credit, count, countdown, plus "🎉 All credits earned!" at 4/4; the tab button carries a NEW / `n/4` badge, spoken via `aria-describedby`), then one row per format
 (`daily <id>`, Factory tier-row look with a per-format accent): format id label (`role="button"`,
 `"<10 minutes|1 hour|10 hours> details"`, the only details toggle), objective in bold + status (time
 left while running, outcome / best once played), and one action in a fixed track — `open daily <id>`
