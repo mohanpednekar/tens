@@ -30,6 +30,7 @@ test('rebooting from Settings awards Kernels and resets Foundry Capacity, but ke
   expect(saved.intro.mainGameUnlocked).toBe(true)
   expect(saved.intro.capacity).toBe(8)
 
+  await page.getByRole('dialog', { name: 'Settings', exact: true }).getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: /open byte foundry/i }).click()
   await expect(page.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeVisible()
 })

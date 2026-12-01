@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Split view shows two live pages on eligible larger viewports, with a navigation rail and a resizable divider. Choose the layout in Settings → Display.
 
 ### Changed
 

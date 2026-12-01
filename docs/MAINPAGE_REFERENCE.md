@@ -1067,20 +1067,26 @@ the Googol freeze" below.
 
 ## App.jsx routing and the Foundry gate
 
-`App.jsx` switches screens via a local `page` `useState` (`'game'`/`'info'`/`'foundry'`/`'boosters'`/
-`'compute'`/`'perks'`/`'milestones'`/`'settings'`/`'dev'`, default `'game'`) — not a routing library —
-plus a shared fixed bottom `AppNav` (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) and
-`AppMenu` (Milestones and Achievements subtabs under Progress). Legacy `page === 'storage'`
-rewrites to `'foundry'`. Which screen renders is derived, not `page` directly:
-`showingFoundry = !GATE_EXEMPT_PAGES.has(page) && (!intro.mainGameUnlocked || page === 'foundry')`.
-`GATE_EXEMPT_PAGES` = `'info'`/`'boosters'`/`'compute'`/`'milestones'`/`'settings'`/`'dev'`, so those
-stay reachable during the gate — Power only once capacity reveals it, Compute only once 100 PP
-(Architecture 4b/4c). ByteFoundryPage is both a *mandatory gate* (while `intro.mainGameUnlocked` is
-false) and, once unlocked, a permanent revisitable screen (`page = 'foundry'`). `intro.mainGameUnlocked`
-is PERMANENT (`latchMainGameUnlocked` in `engine.js`; never reset by a real Prestige or Reboot),
-so `!intro.mainGameUnlocked` is true only on a save's very first cycle. `page` is independent of it, so
-no syncing effect is needed: the gate resolving just reveals whatever `page` already was (typically
-`'game'`).
+`App.jsx` resolves the selected page against the current save's reveal predicates and passes the one
+`useIncrementalGame()` result to both panes. Legacy Storage links route to Foundry. Factory stays
+hidden until the permanent `intro.mainGameUnlocked` latch is set. While the gate is active, Foundry
+can pair with Power if revealed. Utilities remain accessible from the navigation.
+
+Compact viewports use the scrollable bottom bar. Larger viewports use a side rail with the same
+destinations and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
+allows two panes in eligible near-square windows below 900 CSS px. Each pane has its own scrolling region and stays at least 360 CSS px wide.
+The primary page stays mounted during rotation, including when the companion is temporarily hidden.
+The offline-progress notice belongs to the primary Factory or Foundry page so both panes cannot
+announce or dismiss the same absence independently.
+
+`AppLayout/panes.js` resolves default companions, manual pins, and closed sides per primary page.
+Factory uses Challenges during an active Factory challenge, otherwise Compute, Power, then Foundry.
+Foundry uses Power, then Factory. Power uses Foundry, Compute uses Firmware, Firmware uses Compute
+then Factory, and Challenges uses Factory. The two Progress views can pair when Achievements is
+enabled. Manual, Settings, and Dev Mode open in a side sheet when a companion is visible.
+Pins, layout mode, and divider position live in `tens_layout_preference` alongside the theme
+preference, with the same Dev Mode storage prefix. Split has one divider with pointer and keyboard
+support. Its default position is the window centre, clamped to the minimum pane widths.
 
 ## Compact screen layouts (epic #1135)
 

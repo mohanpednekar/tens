@@ -500,6 +500,7 @@ test('a fully-automated tier keeps its pause toggles on Firmware → Automation'
 
 test('the Manual nav item opens the Info page and Factory returns, preserving game state', async () => {
   const user = userEvent.setup()
+  localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'single' }))
 
   // Kilobytes now costs 1,000/unit (baseCost) — seed enough Money for exactly 1 unit.
   seedMainGameState({ resources: { base: 1000 } })

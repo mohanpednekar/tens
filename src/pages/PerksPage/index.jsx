@@ -87,7 +87,7 @@ import styled, { useTheme } from 'styled-components'
 //   bonus (one-time PP), Overflow mode (milestone), and the Buy max purchasing toggle.
 
 const RootDiv = styled.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;

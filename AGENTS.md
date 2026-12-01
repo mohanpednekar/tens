@@ -23,7 +23,7 @@ and report exactly what remains blocked. Respect the requested scope and existin
 ## Project
 
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
-shared bottom `AppNav` in progression order: **Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings**. Storage
+shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings**. Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
 item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has icon tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Milestones and Achievements), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
@@ -122,7 +122,7 @@ src/
                               via AppNav, gated behind `import.meta.env.DEV` (absent from `yarn
                               build`'s output)
   theme/                   ← design tokens (dark+light) + ThemeProvider + GlobalStyle
-  App.jsx                  ← root component; page toggle + AppNav/AppMenu (not a router)
+  App.jsx                  ← root component; selects primary and companion pages for AppLayout
   index.jsx                ← ReactDOM.createRoot entry
   services/                ← config.js (feature flags ADS/IAP/CLOUD_SAVE, store ids, policy URLs),
                            monetization/ (MonetizationService: no-op / AdMob / RevenueCat), cloudSave/

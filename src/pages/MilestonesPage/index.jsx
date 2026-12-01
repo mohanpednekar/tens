@@ -12,7 +12,7 @@ import styled, { useTheme } from 'styled-components'
 // unlocked first (useful during the Foundry gate).
 
 const RootDiv = styled.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;

@@ -20,9 +20,9 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-The bottom navigation scrolls horizontally when it overflows. Reselecting Firmware, Challenges, or Progress cycles
+Compact navigation scrolls horizontally when it overflows. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Challenges, or Progress cycles
 through visible subtabs with wraparound.
-`App.jsx` switches top-level screens via a plain `useState` toggle plus a shared bottom `AppNav`
+`App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
 (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
@@ -437,7 +437,7 @@ src/
                             `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization)
   App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                             switches pages via local `page` useState (Manual/Settings/Milestones/Stats/Achievements are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
-                            `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`.
+                            `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.
                             `showingFoundry = !GATE_EXEMPT_PAGES.has(page) && (!intro.mainGameUnlocked ||
                             page === 'foundry')`; `intro.mainGameUnlocked` is a permanent latch, so the gate exists
                             only on a save's very first cycle. Detail: MAINPAGE_REFERENCE "App.jsx routing and the Foundry gate"
@@ -547,7 +547,7 @@ locally bundled via `theme/fonts.js` — no runtime CDN fetch. Settings → Appe
 follows `prefers-color-scheme`. Reset / `clearGameState` do not clear the theme preference. Full
 per-file breakdown: `docs/THEMING_REFERENCE.md` — read it before touching `src/theme/*`.
 
-**Layout classes (#1153, epic #1152):** `theme/layout.js` — pure `getLayoutClass({width,height})` (`compact`/`medium`/`expanded`/`wide`; height < 500 → compact) and `isSplitEligible`, thresholds in `tokens.js` `breakpoints` (also on `theme.breakpoints`), `media.atLeast/below` helpers; `LayoutContext.jsx` — `LayoutProvider` (mounted in `App.jsx`) + `useLayoutClass()` (defaults to `compact` outside a provider). Size-only, never platform-based.
+**Layout classes (#1153, epic #1152):** `theme/layout.js` — pure `getLayoutClass({width,height})` (`compact`/`medium`/`expanded`/`wide`; height < 500 → compact) and `isSplitEligible`, thresholds in `tokens.js` `breakpoints` (also on `theme.breakpoints`), `media.atLeast/below` helpers; `App.jsx` reads `useViewportLayout()` and applies the saved layout preference via `AppLayout`. Size-only, never platform-based.
 
 ## PWA support
 
