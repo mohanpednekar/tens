@@ -253,7 +253,7 @@ const RunningChange = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  @media (max-width: 360px) {
+  @container game-pane (max-width: 360px) {
     font-size: 0.62rem;
   }
 `
@@ -270,7 +270,7 @@ const RunningPercent = styled.span`
   line-height: 1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  @media (max-width: 360px) {
+  @container game-pane (max-width: 360px) {
     font-size: ${props => props.theme.type.scale.md.size};
   }
 `

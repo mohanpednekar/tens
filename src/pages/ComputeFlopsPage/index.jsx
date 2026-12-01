@@ -79,13 +79,13 @@ const TierRow = styled(StatCard)`
   padding: 3px ${props => props.theme.space.xs} 3px ${props => props.theme.space.md};
   row-gap: 0;
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     column-gap: 6px;
     grid-template-columns: minmax(0, 1fr) auto 7.9rem;
     padding: 3px 3px 3px ${props => props.theme.space.sm};
   }
 
-  @media (max-width: 24.5rem) {
+  @container game-pane (max-width: 24.5rem) {
     grid-template-columns: minmax(0, 1fr) auto 7.3rem;
   }
 `
@@ -145,7 +145,7 @@ const BuyButton = styled(Button)`
   width: 100%;
   ${cell}
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
     padding: 0 0.5em;
   }

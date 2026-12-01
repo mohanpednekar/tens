@@ -9,7 +9,7 @@ import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import StatCard from 'components/StatCard'
 import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getNextBytePowerProgressFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes, useTheme } from 'styled-components'
 
 // index.html sets viewport-fit=cover so the installed-on-homescreen iOS app (black-translucent
@@ -22,7 +22,7 @@ import styled, { css, keyframes, useTheme } from 'styled-components'
 const PURGE_PROGRESS_BAR_HEIGHT = '2.5rem'
 
 const RootDiv = styled.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -115,14 +115,14 @@ const TierLine = styled(StatCard)`
 
   /* Layout-class breakpoints (theme/layout.js, #1152) are 600/900/1360px; these 40rem/24.5rem/21rem
      phone-density literals don't map to them, so they stay as-is (no visual change). */
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     /* Same areas as desktop; narrower fixed button tracks for phone widths. */
     grid-template-columns: minmax(0, 1fr) 5.7rem 7.9rem;
     column-gap: 6px;
     padding: 3px 3px 3px ${props => props.theme.space.sm};
   }
 
-  @media (max-width: 24.5rem) {
+  @container game-pane (max-width: 24.5rem) {
     grid-template-columns: minmax(0, 1fr) 5.9rem 7.3rem;
 
     /* Symbol stacks over the owned count so the count gets the full name track (both lines
@@ -142,7 +142,7 @@ const TierLine = styled(StatCard)`
     }
   }
 
-  @media (max-width: 21rem) {
+  @container game-pane (max-width: 21rem) {
     grid-template-columns: minmax(0, 1fr) 5.9rem 6.9rem;
     column-gap: 4px;
 
@@ -195,17 +195,17 @@ const featureCard = accent => css`
     margin: 0;
   }
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     --feature-button-width: 7.9rem;
     column-gap: 6px;
     padding: 0.3rem 3px 0.3rem ${props => props.theme.space.sm};
   }
 
-  @media (max-width: 24.5rem) {
+  @container game-pane (max-width: 24.5rem) {
     --feature-button-width: 7.3rem;
   }
 
-  @media (max-width: 21rem) {
+  @container game-pane (max-width: 21rem) {
     --feature-button-width: 6.9rem;
     column-gap: 4px;
   }
@@ -406,6 +406,12 @@ const PurgeProgressBar = styled.div`
   position: fixed;
   right: 0;
   z-index: 39;
+
+  [data-pane] & {
+    bottom: env(safe-area-inset-bottom);
+    left: var(--pane-left);
+    right: var(--pane-right);
+  }
 `
 
 // The "N% to Prestige" label renders INSIDE this track (PurgeProgressLabel below), via the
@@ -690,6 +696,10 @@ const TopPurgeBar = styled.div`
   right: 0;
   top: 0;
   z-index: 900;
+
+  [data-pane] & {
+    position: sticky;
+  }
 `
 
 // Reserves space at the top of the page so TopPurgeBar (position: fixed) never overlaps the
@@ -699,6 +709,10 @@ const TopPurgeBar = styled.div`
 // hardcoded single-line height would silently let the taller bar overlap the content below it.
 const TopPurgeBarSpacer = styled.div`
   height: ${props => props.$height}px;
+
+  [data-pane] & {
+    display: none;
+  }
 `
 
 // Prestige-surface copy only — forked from the app-wide MutedText (still hardcoded elsewhere) so
@@ -732,7 +746,7 @@ const TierName = styled.h3`
   flex-shrink: 0;
   margin: 0;
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.md.size};
     line-height: ${props => props.theme.type.scale.md.lineHeight};
   }
@@ -809,7 +823,7 @@ const OwnedText = styled.span`
   margin: 0;
   ${gridCell}
 
-  @media (max-width: 24.5rem) {
+  @container game-pane (max-width: 24.5rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
     line-height: 1.15;
   }
@@ -826,7 +840,7 @@ const BuyButton = styled(Button)`
   padding: 0 0.6em;
   ${gridCell}
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
     padding: 0 0.5em;
   }
@@ -864,7 +878,7 @@ const UpgradeButton = styled(Button)`
   padding: 0 0.5em;
   ${gridCell}
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
     padding: 0 0.4em;
   }
@@ -912,6 +926,7 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
 const MainPage = ({ game }) => {
+  const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
   const { purge } = state
@@ -1312,7 +1327,7 @@ const MainPage = ({ game }) => {
         <CenteredCard $raised>
           <MoneyHeroGroup>
           <MoneyHeroToggle
-            aria-controls="global-multipliers-details"
+            aria-controls={`${detailsPrefix}-global-multipliers`}
             aria-expanded={showGlobalMultipliers}
             aria-label="money display"
             onClick={toggleGlobalMultipliers}
@@ -1360,7 +1375,7 @@ const MainPage = ({ game }) => {
             </>
           )}
           {showGlobalMultipliers && !balancesCompressed && (
-            <GlobalMultipliersList id="global-multipliers-details" aria-label="global production multipliers">
+            <GlobalMultipliersList id={`${detailsPrefix}-global-multipliers`} aria-label="global production multipliers">
               {!isFirstRun && (
                 <li>
                   Playtime bonus: {state.playtimeBonusUnlocked
@@ -1619,7 +1634,7 @@ const MainPage = ({ game }) => {
           const tickspeedProgressPercent = progressPercent(resources, tickspeedRequirement)
           const accent = theme.tierAccents[tierIndex % theme.tierAccents.length]
           const isDetailsOpen = openTierDetailIds.has(tier.id)
-          const detailsId = `${tier.id}-details`
+          const detailsId = `${detailsPrefix}-${tier.id}-details`
           const isBoosted = isFactoryTierBoosted(state.intro, tierIndex)
 
           return (

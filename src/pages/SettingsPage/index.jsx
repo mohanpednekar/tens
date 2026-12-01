@@ -1,3 +1,4 @@
+import { LAYOUT_MODES } from 'components/AppLayout/panes'
 import { useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
@@ -19,7 +20,7 @@ import { getMonetizationService } from 'services/monetization'
 // utilities that must not depend on unlocking Byte Factory or any other progress gate.
 
 const RootDiv = styled.main`
-  width: min(520px, calc(100vw - 2rem));
+  width: min(520px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -290,7 +291,7 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, children }) 
   )
 }
 
-const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, themePreference = 'system', onThemePreferenceChange }) => {
+const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -697,6 +698,28 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           )}
           label="Theme"
         />
+        {onLayoutModeChange && (
+          <SettingsItem
+            icon="◫"
+            label="Layout"
+            inline={(
+              <ThemeOptionRow role="group" aria-label="layout preference">
+                {LAYOUT_MODES.map(mode => (
+                  <Button
+                    key={mode}
+                    aria-label={`use ${mode} layout`}
+                    aria-pressed={layoutMode === mode}
+                    onClick={() => onLayoutModeChange(mode)}
+                    type="button"
+                    variant={layoutMode === mode ? 'primary' : 'neutral'}
+                  >
+                    <ButtonContent>{mode[0].toUpperCase() + mode.slice(1)}</ButtonContent>
+                  </Button>
+                ))}
+              </ThemeOptionRow>
+            )}
+          />
+        )}
       </SettingsGroup>
 
       <SettingsGroup danger label="Danger zone">

@@ -78,7 +78,7 @@ import styled from 'styled-components'
 // constants the game itself uses rather than hardcoded, so they can't drift out of sync with the
 // real rules if those constants ever change.
 const RootDiv = styled.main`
-  width: min(720px, calc(100vw - 2rem));
+  width: min(720px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;

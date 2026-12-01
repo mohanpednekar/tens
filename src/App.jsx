@@ -2,7 +2,9 @@ import AchievementToasts from 'components/AchievementToasts'
 import Button, { ButtonContent } from 'components/Button'
 import ProgressTabs, { isProgressPage } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
-import AppNav, { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
+import AppNav from 'components/AppNav'
+import AppLayout, { UtilitySheet } from 'components/AppLayout'
+import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
 import ChallengesPage from 'pages/ChallengesPage'
 import ByteFoundryPage from 'pages/ByteFoundryPage'
@@ -11,11 +13,11 @@ import ComputePage from 'pages/ComputePage'
 import DevModePage from 'pages/DevModePage'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
-import { isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
+import { getActiveChallenge, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
-import { GlobalStyle, LayoutProvider, ThemeProvider, resolveThemeMode } from 'theme'
+import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
@@ -62,10 +64,6 @@ const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 // when you want to seed past the gate. It is available only in dev builds outside Sandbox.
 const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'stats', 'settings', 'dev'])
 
-const PageShell = styled.div`
-  padding-bottom: ${APP_NAV_BOTTOM_PAD};
-`
-
 const SandboxBar = styled.aside`
   align-items: center;
   background: ${props => props.theme.color.surfaceRaised};
@@ -93,12 +91,22 @@ function App() {
   // ever fire before the very first time the main game is revealed on this save; every subsequent
   // cycle goes straight to Factory with no replay of the gate.
   const [page, setPage] = useState('game')
+  const [utilityPage, setUtilityPage] = useState(null)
+  const [layout, setLayout] = useState(loadLayoutPreference)
+  const [panesFit, setPanesFit] = useState(false)
+  const viewport = useViewportLayout()
+  const rail = viewport.layoutClass !== 'compact'
+  const splitAllowed = rail && isSplitEligible(viewport) &&
+    (layout.mode === 'split' || (layout.mode === 'auto' && viewport.width >= breakpoints.expanded))
+  const railLabels = viewport.width >= breakpoints.expanded
+  useEffect(() => saveLayoutPreference(layout), [layout])
   const [sandboxExitPending, setSandboxExitPending] = useState(false)
   const [sandboxExitFailed, setSandboxExitFailed] = useState(false)
   const wasInSandbox = useRef(false)
   useEffect(() => {
     if (wasInSandbox.current && !game.sandboxActive) {
       setPage('game')
+      setUtilityPage(null)
       setSandboxExitFailed(false)
     }
     wasInSandbox.current = game.sandboxActive
@@ -113,7 +121,6 @@ function App() {
     (!mainGameUnlocked || page === 'foundry')
 
   const showingProgress = isProgressPage(page)
-  const currentNavPage = showingProgress ? 'progress' : showingFoundry ? 'foundry' : page
   const showDev = import.meta.env.DEV && !game.sandboxActive
 
   const showBoosters = isComputeCoreConversionUnlocked(game.state)
@@ -123,22 +130,58 @@ function App() {
   const showPerks = mainGameUnlocked && isPerksPageRevealed(game.state)
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
 
-  const navigate = nextPage => {
-    if (nextPage === 'boosters' && !showBoosters) return
-    if (nextPage === 'compute' && !showComputeFlops) return
-    if (nextPage === 'game' && !mainGameUnlocked) return
-    if (nextPage === 'perks' && !showPerks) return
-    if (nextPage === 'challenges' && !showChallenges) return
-    if (nextPage === 'dev' && !showDev) return
-    if (nextPage === 'achievements' && !ACHIEVEMENTS_FEATURE.enabled) return
-    // Legacy 'storage' deep-links → Foundry (Disks are continuous Foundry sections now).
-    if (nextPage === 'storage') {
-      setFoundryFocusNonce(n => n + 1)
-      setPage('foundry')
+  const unavailable = new Set([
+    !showBoosters && 'boosters',
+    !showComputeFlops && 'compute',
+    !showTiers && 'game',
+    !showPerks && 'perks',
+    !showChallenges && 'challenges',
+    !showDev && 'dev',
+    !ACHIEVEMENTS_FEATURE.enabled && 'achievements',
+  ])
+  const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
+  const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
+  const currentNavPage = isProgressPage(currentPage) ? 'progress' : currentPage
+  const companion = options => getCompanionPage(currentPage, {
+    available,
+    gated: !mainGameUnlocked,
+    challengeActive: Boolean(getActiveChallenge(game.state)),
+    ...options,
+  })
+  const secondary = splitAllowed ? companion({ pins: layout.pins }) : null
+
+  const setPin = (primary, target) => {
+    setLayout(previous => ({ ...previous, pins: { ...previous.pins, [primary]: target } }))
+  }
+
+  const canPin = target => panesFit && splitAllowed && isPairable(currentPage) && isPairable(target) &&
+    target !== currentPage && available.has(target) &&
+    (mainGameUnlocked || (currentPage === 'foundry' && target === 'boosters'))
+
+  const pinPage = target => {
+    if (canPin(target)) setPin(currentPage, target)
+  }
+
+  const swapPanes = () => {
+    if (!mainGameUnlocked || !secondary) return
+    setPin(secondary, currentPage)
+    setPage(secondary)
+  }
+
+  const navigate = destination => {
+    const target = destination === 'storage' ? 'foundry' : destination
+    if (!available.has(target)) return
+    if (panesFit && target === secondary && mainGameUnlocked) {
+      swapPanes()
       return
     }
-    if (nextPage === 'foundry') setFoundryFocusNonce(n => n + 1)
-    setPage(nextPage)
+    if (panesFit && secondary && !isPairable(target) && target !== 'stats') {
+      setUtilityPage(target)
+      return
+    }
+    setUtilityPage(null)
+    if (target === 'foundry') setFoundryFocusNonce(n => n + 1)
+    setPage(target)
   }
 
   const selectNavPage = nextPage => {
@@ -165,6 +208,7 @@ function App() {
     if (isProductionFrozen(game.state)) return
     if (!window.confirm(buildResetActiveSlotConfirmMessage(game.sandboxActive))) return
     game.resetGame()
+    setUtilityPage(null)
     setPage('game')
   }
 
@@ -222,41 +266,62 @@ function App() {
     setThemeMode(resolveThemeMode(preference))
   }
 
-  let content
-  if (showingFoundry) {
-    content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} />
-  } else if (page === 'info') {
-    content = <InfoPage game={game} />
-  } else if (page === 'boosters') {
-    content = <ComputePage game={game} />
-  } else if (page === 'compute') {
-    content = <ComputeFlopsPage game={game} />
-  } else if (page === 'perks' && showPerks) {
-    content = <PerksPage game={game} ref={pageTabs} />
-  } else if (page === 'challenges' && showChallenges) {
-    content = <ChallengesPage game={game} ref={pageTabs} />
-  } else if (page === 'milestones') {
-    content = <MilestonesPage game={game} />
-  } else if (page === 'stats') {
-    content = <StatsPage game={game} />
-  } else if (page === 'achievements' && ACHIEVEMENTS_FEATURE.enabled) {
-    content = <AchievementsPage game={game} />
-  } else if (page === 'dev') {
-    content = showDev ? <DevModePage game={game} /> : <MainPage game={game} />
-  } else if (page === 'settings') {
-    content = (
-      <SettingsPage
-        game={game}
-        onReset={handleReset}
-        onResetByteFoundry={handleResetByteFoundry}
-        onRestartPurge={handleRestartPurge}
-        onSandboxOpened={() => setPage('game')}
-        onThemePreferenceChange={handleThemePreferenceChange}
-        themePreference={themePreference}
-      />
-    )
-  } else {
-    content = <MainPage game={game} />
+  const renderPage = (id, primary) => {
+    let content
+    switch (id) {
+      case 'foundry':
+        content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} />
+        break
+      case 'info':
+        content = <InfoPage game={game} />
+        break
+      case 'boosters':
+        content = <ComputePage game={game} />
+        break
+      case 'compute':
+        content = <ComputeFlopsPage game={game} />
+        break
+      case 'perks':
+        content = <PerksPage game={game} ref={primary ? pageTabs : undefined} />
+        break
+      case 'challenges':
+        content = <ChallengesPage game={game} ref={primary ? pageTabs : undefined} />
+        break
+      case 'milestones':
+        content = <MilestonesPage game={game} />
+        break
+      case 'stats':
+        content = <StatsPage game={game} />
+        break
+      case 'achievements':
+        content = <AchievementsPage game={game} />
+        break
+      case 'dev':
+        content = <DevModePage game={game} />
+        break
+      case 'settings':
+        content = (
+          <SettingsPage
+            game={game}
+            layoutMode={layout.mode}
+            onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
+            onReset={handleReset}
+            onResetByteFoundry={handleResetByteFoundry}
+            onRestartPurge={handleRestartPurge}
+            onSandboxOpened={() => { setUtilityPage(null); setPage('game') }}
+            onThemePreferenceChange={handleThemePreferenceChange}
+            themePreference={themePreference}
+          />
+        )
+        break
+      default:
+        content = <MainPage game={game} />
+    }
+
+    const view = <Suspense fallback={null}>{content}</Suspense>
+    return primary && isProgressPage(id) ? (
+      <ProgressTabs currentPage={id} onNavigate={navigate}>{view}</ProgressTabs>
+    ) : view
   }
 
   const navAttention = getNavAttention(game.state)
@@ -264,49 +329,69 @@ function App() {
   return (
     <ThemeProvider mode={themeMode}>
       <GlobalStyle />
-      {!game.restoringSandbox && <LayoutProvider>
-        {game.sandboxActive && (
-          <SandboxBar aria-label="Sandbox mode">
-            <strong>Sandbox</strong>
-            <Button disabled={sandboxExitPending} onClick={() => exitSandbox()} type="button" variant="primary">
-              <ButtonContent>Exit Sandbox</ButtonContent>
-            </Button>
-            {sandboxExitFailed && (
-              <>
-                <span role="status">Could not save Sandbox.</span>
-                <Button disabled={sandboxExitPending} onClick={() => exitSandbox(true)} type="button" variant="ghost">
-                  <ButtonContent>Exit without saving…</ButtonContent>
-                </Button>
-              </>
-            )}
-          </SandboxBar>
-        )}
-        <PageShell key={game.sandboxActive ? 'sandbox' : 'player'}>
-          {showingProgress ? (
-            <ProgressTabs currentPage={page} onNavigate={navigate}>
-              <Suspense fallback={null}>{content}</Suspense>
-            </ProgressTabs>
-          ) : (
-            <Suspense fallback={null}>{content}</Suspense>
+      {!game.restoringSandbox && <>
+        <AppLayout
+          key={game.sandboxActive ? 'sandbox' : 'player'}
+          rail={rail}
+          labels={railLabels}
+          viewportWidth={viewport.width}
+          onFitChange={setPanesFit}
+          primary={currentPage}
+          secondary={secondary}
+          ratio={layout.ratio}
+          onRatio={ratio => setLayout(previous => ({ ...previous, ratio }))}
+          pinTarget={splitAllowed ? companion({ pins: {} }) : null}
+          pinned={Boolean(secondary && layout.pins[currentPage] === secondary)}
+          onUnpin={() => setPin(currentPage, undefined)}
+          onPin={pinPage}
+          onSwap={mainGameUnlocked ? swapPanes : undefined}
+          onCloseSide={() => setPin(currentPage, null)}
+          renderPage={renderPage}
+          banner={game.sandboxActive && (
+            <SandboxBar aria-label="Sandbox mode">
+              <strong>Sandbox</strong>
+              <Button disabled={sandboxExitPending} onClick={() => exitSandbox()} type="button" variant="primary">
+                <ButtonContent>Exit Sandbox</ButtonContent>
+              </Button>
+              {sandboxExitFailed && (
+                <>
+                  <span role="status">Could not save Sandbox.</span>
+                  <Button disabled={sandboxExitPending} onClick={() => exitSandbox(true)} type="button" variant="ghost">
+                    <ButtonContent>Exit without saving…</ButtonContent>
+                  </Button>
+                </>
+              )}
+            </SandboxBar>
           )}
-        </PageShell>
-        <AppNav
-          attention={navAttention}
-          currentPage={currentNavPage}
-          onNavigate={selectNavPage}
-          showBoosters={showBoosters}
-          showComputeFlops={showComputeFlops}
-          showDev={showDev}
-          showPerks={showPerks}
-          showChallenges={showChallenges}
-          showTiers={showTiers}
-          themeMode={themeMode}
+          navigation={(
+            <AppNav
+              attention={navAttention}
+              currentPage={currentNavPage}
+              onNavigate={selectNavPage}
+              onPin={splitAllowed ? id => pinPage(id === 'progress' ? 'milestones' : id) : undefined}
+              canPin={id => canPin(id === 'progress' ? 'milestones' : id)}
+              rail={rail}
+              railLabels={railLabels}
+              showBoosters={showBoosters}
+              showComputeFlops={showComputeFlops}
+              showDev={showDev}
+              showPerks={showPerks}
+              showChallenges={showChallenges}
+              showTiers={showTiers}
+              themeMode={themeMode}
+            />
+          )}
         />
+        {utilityPage && available.has(utilityPage) && (
+          <UtilitySheet page={utilityPage} onClose={() => setUtilityPage(null)}>
+            {renderPage(utilityPage, false)}
+          </UtilitySheet>
+        )}
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
-      </LayoutProvider>}
+      </>}
     </ThemeProvider>
   )
 }

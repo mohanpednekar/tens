@@ -26,7 +26,16 @@ const Bar = styled.nav`
   z-index: 40;
   visibility: ${props => props.$nativeVisible ? 'hidden' : 'visible'};
 
-  &[data-platform='ios'] {
+  &[data-rail] {
+    border-inline-end: 1px solid ${props => props.theme.color.border};
+    border-top: 0;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+    right: auto;
+    top: 0;
+    width: calc(var(--rail-width) + env(safe-area-inset-left));
+  }
+
+  &[data-platform='ios']:not([data-rail]) {
     background: transparent;
     border: 0;
     bottom: calc(0.3rem + env(safe-area-inset-bottom));
@@ -45,7 +54,15 @@ const Row = styled.div`
   padding: 0.35rem 0.4rem;
   scrollbar-width: none;
 
-  [data-platform='ios'] & {
+  [data-rail] & {
+    flex-direction: column;
+    height: 100%;
+    justify-content: flex-start;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  [data-platform='ios']:not([data-rail]) & {
     background: color-mix(in srgb, ${props => props.theme.color.surfaceRaised} 86%, transparent);
     backdrop-filter: blur(24px) saturate(150%);
     border: 1px solid ${props => props.theme.color.border};
@@ -54,7 +71,7 @@ const Row = styled.div`
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    [data-platform='ios'] & {
+    [data-platform='ios']:not([data-rail]) & {
       background: ${props => props.theme.color.surfaceRaised};
       backdrop-filter: none;
     }
@@ -87,7 +104,13 @@ const NavItem = styled.button`
     background ${props => props.theme.motion.duration.base} ${props => props.theme.motion.easing.standard},
     border-color ${props => props.theme.motion.duration.base} ${props => props.theme.motion.easing.standard};
 
-  [data-platform='ios'] & {
+  [data-rail] & {
+    flex: 0 0 auto;
+    max-width: none;
+    min-width: 0;
+  }
+
+  [data-platform='ios']:not([data-rail]) & {
     border-color: transparent;
     border-radius: 999px;
   }
@@ -124,6 +147,10 @@ const Label = styled.span`
   text-overflow: ellipsis;
   white-space: nowrap;
   width: 100%;
+
+  [data-rail='icons'] & {
+    display: none;
+  }
 `
 
 const AttentionDot = styled.span`
@@ -153,10 +180,10 @@ const NativeAppNav = registerPlugin('NativeAppNav')
 const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
 const OVERLAY = '[role="dialog"], [role="alertdialog"], dialog[open], [data-nav-overlay]'
 
-const useIosAppNav = (navigation, onSelect) => {
+const useIosAppNav = (navigation, onSelect, enabled) => {
   const [visible, setVisible] = useState(false)
   const onNativeSelect = useEffectEvent(({ id }) => onSelect(id))
-  const available = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
+  const available = enabled && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
   const snapshot = available ? JSON.stringify(navigation) : null
 
   useEffect(() => {
@@ -217,6 +244,10 @@ const useIosAppNav = (navigation, onSelect) => {
 const AppNav = ({
   currentPage,
   onNavigate,
+  onPin,
+  canPin,
+  rail = false,
+  railLabels = true,
   showTiers = true,
   showBoosters = false,
   showComputeFlops = false,
@@ -241,6 +272,14 @@ const AppNav = ({
     showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
 
+  const press = useRef(null)
+  const suppressClick = useRef(null)
+  const cancelPress = () => {
+    clearTimeout(press.current?.timer)
+    press.current = null
+  }
+  useEffect(() => () => clearTimeout(press.current?.timer), [])
+
   const activeItem = useRef(null)
   const row = useRef(null)
   const nativeVisible = useIosAppNav({
@@ -256,7 +295,7 @@ const AppNav = ({
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
     button?.click()
-  })
+  }, !rail)
 
   useEffect(() => {
     const frame = row.current
@@ -266,7 +305,10 @@ const AppNav = ({
     const revealItem = () => {
       const frameBounds = frame.getBoundingClientRect()
       const itemBounds = item.getBoundingClientRect()
-      if (itemBounds.left < frameBounds.left) {
+      if (rail) {
+        if (itemBounds.top < frameBounds.top) frame.scrollTop += itemBounds.top - frameBounds.top
+        else if (itemBounds.bottom > frameBounds.bottom) frame.scrollTop += itemBounds.bottom - frameBounds.bottom
+      } else if (itemBounds.left < frameBounds.left) {
         frame.scrollLeft += itemBounds.left - frameBounds.left
       } else if (itemBounds.right > frameBounds.right) {
         frame.scrollLeft += itemBounds.right - frameBounds.right
@@ -278,10 +320,15 @@ const AppNav = ({
     const observer = new ResizeObserver(revealItem)
     observer.observe(frame)
     return () => observer.disconnect()
-  }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges, showDev])
+  }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges, showDev, rail])
 
   return (
-    <Bar $nativeVisible={nativeVisible} aria-label="main navigation" data-platform={Capacitor.getPlatform()}>
+    <Bar
+      $nativeVisible={!rail && nativeVisible}
+      aria-label="main navigation"
+      data-platform={Capacitor.getPlatform()}
+      data-rail={rail ? (railLabels ? 'labels' : 'icons') : undefined}
+    >
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
@@ -294,7 +341,37 @@ const AppNav = ({
               aria-current={active ? 'page' : undefined}
               aria-label={item.ariaLabel}
               $active={active}
-              onClick={() => onNavigate(item.id)}
+              onClick={event => {
+                const suppressed = suppressClick.current === item.id
+                suppressClick.current = null
+                if (!suppressed || event.detail === 0) onNavigate(item.id)
+              }}
+              onContextMenu={event => {
+                if (!onPin || !canPin(item.id)) return
+                event.preventDefault()
+                cancelPress()
+                onPin(item.id)
+              }}
+              onPointerDown={event => {
+                suppressClick.current = null
+                if (!onPin || !canPin(item.id) || event.pointerType !== 'touch') return
+                cancelPress()
+                press.current = {
+                  x: event.clientX,
+                  y: event.clientY,
+                  timer: setTimeout(() => {
+                    suppressClick.current = item.id
+                    onPin(item.id)
+                  }, 500),
+                }
+              }}
+              onPointerMove={event => {
+                const start = press.current
+                if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelPress()
+              }}
+              onPointerUp={cancelPress}
+              onPointerCancel={cancelPress}
+              onPointerLeave={cancelPress}
               title={item.title}
               type="button"
             >

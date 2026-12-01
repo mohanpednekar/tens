@@ -8,7 +8,7 @@ import styled from 'styled-components'
 // section's name toggles it (expand/collapse convention).
 
 const RootDiv = styled.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
