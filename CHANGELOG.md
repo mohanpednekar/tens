@@ -8,13 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Trials: the Daily challenge tab is now **Trials** and opens first in Challenges. The 10-minute challenge stays daily, the 1-hour one is now weekly (new each Monday, UTC) and the 10-hour one monthly (new each 1st, UTC). Points are 2 / 5 / 15 per win and 1 for a finished attempt.
-- Trials are easier to spot: the Challenges nav item shows an attention dot (larger while today's Daily is untouched, normal while a Weekly or Monthly is still unwon), and the Trials tab carries a NEW / points badge.
-- Sandbox Mode lets you experiment on a local fork of your current save. Free on web, with a one-time purchase in the native apps.
 
 ### Changed
-- The bottom bar opens Stats, Manual, and Settings directly. Progress groups Milestones and Achievements. Tap Progress again to switch between them.
-- Swipe the bottom navigation to reach tabs that do not fit. Tap the active Firmware or Challenges tab again to cycle its available views. The iOS app uses system Liquid Glass where available, and Android uses a Material-style selection indicator.
 
 ### Deprecated
 
@@ -24,6 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.46.0] - 2026-12-01
+
+### Added
+- Trials: the Daily challenge tab is now **Trials** and opens first in Challenges. The 10-minute challenge stays daily, the 1-hour one is now weekly (new each Monday, UTC) and the 10-hour one monthly (new each 1st, UTC). Points are 2 / 5 / 15 per win and 1 for a finished attempt.
+- Trials are easier to spot: the Challenges nav item shows an attention dot (larger while today's Daily is untouched, normal while a Weekly or Monthly is still unwon), and the Trials tab carries a NEW / points badge.
+- Sandbox Mode lets you experiment on a local fork of your current save. Free on web, with a one-time purchase in the native apps.
+
+### Changed
+- The bottom bar opens Stats, Manual, and Settings directly. Progress groups Milestones and Achievements. Tap Progress again to switch between them.
+- Swipe the bottom navigation to reach tabs that do not fit. Tap the active Firmware or Challenges tab again to cycle its available views. The iOS app uses system Liquid Glass where available, and Android uses a Material-style selection indicator.
 
 ## [0.45.0] - 2026-12-01
 
