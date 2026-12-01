@@ -1,5 +1,5 @@
 import{$o as e,Cs as t,Es as n,Fo as r,Go as i,Io as a,Mo as o,Os as s,Ss as c,Uo as l,Vo as u,Wo as d,Xo as f,Yn as p,Zr as m,as as h,bs as g,ci as _,cs as v,dt as y,es as ee,fs as te,hs as b,is as x,mr as S,n as C,o as w,oi as T,ss as E,t as D,ts as O,us as k,ut as A,vs as j,xs as M,xt as N,ys as P,zt as F}from"./StatCard-DYpn6Hyv.js";var I=s(n(),1),L=`0.46.0`,R=C(),z=w.main`
-  width: min(720px, calc(100vw - 2rem));
+  width: min(720px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;

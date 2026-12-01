@@ -1,5 +1,5 @@
 import{At as e,Dt as t,Es as n,Et as r,Mo as i,Mt as a,No as o,Os as s,Ot as c,Po as l,Zt as u,c as d,ci as f,jt as p,kt as m,n as h,o as g,oi as _,si as v,t as y}from"./StatCard-DYpn6Hyv.js";var b=s(n(),1),x=h(),S=g.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
