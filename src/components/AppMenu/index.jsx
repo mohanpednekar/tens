@@ -1,4 +1,5 @@
 import Button from 'components/Button'
+import { ACHIEVEMENTS_FEATURE } from 'game/layers'
 import { useId, useRef } from 'react'
 import styled from 'styled-components'
 
@@ -32,6 +33,7 @@ const ProgressTabs = ({ currentPage, onNavigate, children }) => {
   const tabRefs = useRef([])
   const tabId = page => `${id}-${page}`
   const panelId = `${id}-panel`
+  if (!ACHIEVEMENTS_FEATURE.enabled) return children
 
   const handleKey = (event, index) => {
     const last = PROGRESS_TABS.length - 1

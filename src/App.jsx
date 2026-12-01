@@ -282,7 +282,7 @@ function App() {
           </SandboxBar>
         )}
         <PageShell key={game.sandboxActive ? 'sandbox' : 'player'}>
-          {showingProgress && ACHIEVEMENTS_FEATURE.enabled ? (
+          {showingProgress ? (
             <ProgressTabs currentPage={page} onNavigate={navigate}>
               <Suspense fallback={null}>{content}</Suspense>
             </ProgressTabs>

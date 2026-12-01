@@ -5,7 +5,7 @@ import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMB
 import styled, { useTheme } from 'styled-components'
 
 // Achievements screen (page id 'achievements') — a pure renderer of the registry in `game/layers`
-// plus the earned set in state. Reachable from AppNav → More while ACHIEVEMENTS_FEATURE is on,
+// plus the earned set in state. Reachable from AppNav → Progress while ACHIEVEMENTS_FEATURE is on,
 // including during the Foundry gate. Secret achievements read "???" until earned; spoiler ones (not yet
 // `isAchievementRevealed`) show their name only — no requirement, reward or progress; platform-dependent
 // ones this platform cannot earn are hidden (none registered yet — no platform probe exists, so the

@@ -3,8 +3,8 @@ import StatCard from 'components/StatCard'
 import { getStatsOverview, getStatsSections } from 'game/stats'
 import styled from 'styled-components'
 
-// Stats screen (page id 'stats') — a pure renderer of `game/stats` selectors. Reached via AppNav →
-// More, gate-exempt like Milestones. Hero tiles on top, then one card per reached layer; only a
+// Stats screen (page id 'stats') — a pure renderer of `game/stats` selectors. Reached directly via AppNav,
+// gate-exempt like Milestones. Hero tiles on top, then one card per reached layer; only a
 // section's name toggles it (expand/collapse convention).
 
 const RootDiv = styled.main`

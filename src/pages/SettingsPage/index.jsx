@@ -14,7 +14,7 @@ import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 
-// Always-reachable Settings screen (via AppNav → More). Holds Supporter pack
+// Always-reachable Settings screen (via AppNav). Holds Supporter pack
 // (unlock code / dummy checkout), save slots, System log, Task Manager, and Reset —
 // utilities that must not depend on unlocking Byte Factory or any other progress gate.
 
@@ -293,7 +293,7 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, children }) 
 const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
-  // gated behind import.meta.env.DEV — see DevModePage/AppMenu), so this condition is always
+  // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
   // false in production regardless of the extra `import.meta.env.DEV &&` check — but including it
   // here too lets Terser/Rollup fold this whole branch (and its "Dev Mode" copy/title strings) away
   // at build time instead of leaving inert-but-textually-present strings in the shipped bundle, the
