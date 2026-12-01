@@ -9,6 +9,17 @@ Player labels (issue #988; code identifiers unchanged): Power page = id `'booste
 
 Terminology: player-facing "Prestige" is the umbrella term for all reset-for-rewards; the Factory reset is **Purge** (formerly named Reboot, now the Era-ascension layer; PP = Purge Points), the global tickspeed track is **Accelerate** (formerly Clock Speed/Speed Up/Latency). Code and state use the Purge names too (`purge`, `purgeGame`, `PURGE_THRESHOLD`, automation keys `speedUp`/`purge`; older `prestige`/`reboot` save keys migrate via `save-migration/migrateToV3`); only Prestige-Point/museum identifiers keep `prestige`. Player labels (#986): Firmware = `'perks'`, Compression = `prestigeDoublePpLevel`, Reboot = `era`/`eraGame`, Kernels = `eons`, Reformat = `resetByteFoundry`, Milestones = `'milestones'`, System log = `prestigeMuseum`, Manual = `'info'`; see `src/CLAUDE.md`.
 
+## Task ownership
+
+Carry authorized work through to the requested outcome. Take the next in-scope step yourself,
+including verification, waiting for checks, and fixing recoverable failures. Use reasonable,
+reversible assumptions for routine choices and disclose them when they affect the result.
+
+Pause only when the user must choose between materially different directions, a required approval
+or missing input prevents progress, or a concrete blocker remains after reasonable recovery attempts.
+Finish independent work first. Ask for the specific decision or input, explain its consequences,
+and report exactly what remains blocked. Respect the requested scope and existing approval gates.
+
 ## Project
 
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
