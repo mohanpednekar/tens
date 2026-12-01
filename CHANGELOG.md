@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Split view shows two live pages on eligible larger viewports, with a navigation rail and a resizable divider. Choose the layout in Settings → Display.
 
+- Guide screens groundwork (#1229): a guide registry (`src/game/guides.js`) with selectors, a per-save `guides` state (seen versions, skip-all), back-fill for existing saves and device-scoped tracking. No UI yet.
+
 ### Changed
 - The first trip to 1 KiB gives Capacity and Bitrate distinct pacing. After Compile, rechargeable Pings advance the running upgrade by up to five seconds.
 
