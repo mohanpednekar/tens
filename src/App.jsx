@@ -106,9 +106,7 @@ function App() {
     }
     wasInSandbox.current = game.sandboxActive
   }, [game.sandboxActive])
-  // Bumped when AppNav selects Firmware so it resets to its Automation tab.
-  const [perksFocusNonce, setPerksFocusNonce] = useState(0)
-  const [challengesFocusNonce, setChallengesFocusNonce] = useState(0)
+  const pageTabs = useRef(null)
   // Bumped on legacy `storage` navigations (and available for future Foundry focus resets).
   // ByteFoundryPage no longer has Memory | Storage tabs; focusNonce is accepted for API parity.
   const [foundryFocusNonce, setFoundryFocusNonce] = useState(0)
@@ -141,10 +139,17 @@ function App() {
       return
     }
     setMenuOpen(false)
-    if (nextPage === 'perks') setPerksFocusNonce(n => n + 1)
-    if (nextPage === 'challenges') setChallengesFocusNonce(n => n + 1)
     if (nextPage === 'foundry') setFoundryFocusNonce(n => n + 1)
     setPage(nextPage)
+  }
+
+  const selectNavPage = nextPage => {
+    if (nextPage === currentNavPage && pageTabs.current) {
+      setMenuOpen(false)
+      pageTabs.current.cycleTab()
+      return
+    }
+    navigate(nextPage)
   }
 
   const exitSandbox = async (withoutSaving = false) => {
@@ -236,9 +241,9 @@ function App() {
   } else if (page === 'compute') {
     content = <ComputeFlopsPage game={game} />
   } else if (page === 'perks' && showPerks) {
-    content = <PerksPage focusNonce={perksFocusNonce} game={game} />
+    content = <PerksPage game={game} ref={pageTabs} />
   } else if (page === 'challenges' && showChallenges) {
-    content = <ChallengesPage focusNonce={challengesFocusNonce} game={game} />
+    content = <ChallengesPage game={game} ref={pageTabs} />
   } else if (page === 'milestones') {
     content = <MilestonesPage game={game} />
   } else if (page === 'stats') {
@@ -292,13 +297,14 @@ function App() {
           attention={navAttention}
           currentPage={currentNavPage}
           moreOpen={menuOpen}
-          onNavigate={navigate}
+          onNavigate={selectNavPage}
           onOpenMore={() => setMenuOpen(open => !open)}
           showBoosters={showBoosters}
           showComputeFlops={showComputeFlops}
           showPerks={showPerks}
           showChallenges={showChallenges}
           showTiers={showTiers}
+          themeMode={themeMode}
         />
         <AppMenu
           onClose={() => setMenuOpen(false)}

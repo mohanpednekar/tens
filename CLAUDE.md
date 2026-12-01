@@ -9,6 +9,8 @@ changing a formula, workflow, or mechanic a past iteration may already have trie
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
+The bottom navigation scrolls horizontally when it overflows. Reselecting Firmware or Challenges cycles
+through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared bottom `AppNav`
 (Foundry → Power → Compute → Factory → Firmware → Challenges → More) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,

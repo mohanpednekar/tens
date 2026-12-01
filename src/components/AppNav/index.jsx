@@ -1,3 +1,5 @@
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ATTENTION_HIGH } from 'game/navAttention'
 
@@ -7,7 +9,7 @@ import { ATTENTION_HIGH } from 'game/navAttention'
 // Accessible names: open byte foundry / open power / open compute / open byte factory / open firmware / open more menu.
 // Attention: 'high' = larger pulsing dot; 'normal' = smaller cue (game/navAttention.js).
 
-const NAV_HEIGHT = '3.25rem'
+const NAV_HEIGHT = '4.25rem'
 
 const pulseHigh = keyframes`
   0%, 100% { transform: scale(1); opacity: 1; }
@@ -18,14 +20,46 @@ const Bar = styled.nav`
   background: ${props => props.theme.color.surfaceRaised};
   border-top: 1px solid ${props => props.theme.color.border};
   bottom: 0;
-  display: flex;
-  gap: 0.15rem;
-  justify-content: space-around;
   left: 0;
-  padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   position: fixed;
   right: 0;
   z-index: 40;
+  visibility: ${props => props.$nativeVisible ? 'hidden' : 'visible'};
+
+  &[data-platform='ios'] {
+    background: transparent;
+    border: 0;
+    bottom: calc(0.3rem + env(safe-area-inset-bottom));
+    left: calc(0.4rem + env(safe-area-inset-left));
+    right: calc(0.4rem + env(safe-area-inset-right));
+    padding: 0;
+  }
+`
+
+const Row = styled.div`
+  display: flex;
+  gap: 0.15rem;
+  justify-content: safe center;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0.35rem 0.4rem;
+  scrollbar-width: none;
+
+  [data-platform='ios'] & {
+    background: color-mix(in srgb, ${props => props.theme.color.surfaceRaised} 86%, transparent);
+    backdrop-filter: blur(24px) saturate(150%);
+    border: 1px solid ${props => props.theme.color.border};
+    border-radius: 2rem;
+    box-shadow: 0 3px 16px #0003;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    [data-platform='ios'] & {
+      background: ${props => props.theme.color.surfaceRaised};
+      backdrop-filter: none;
+    }
+  }
 `
 
 const NavItem = styled.button`
@@ -36,7 +70,7 @@ const NavItem = styled.button`
   color: ${props => (props.$active ? props.theme.color.accent : props.theme.color.textMuted)};
   cursor: pointer;
   display: flex;
-  flex: 1 1 0;
+  flex: 1 0 4.1rem;
   flex-direction: column;
   font-family: ${props => props.theme.font.body};
   font-size: 0.65rem;
@@ -45,7 +79,8 @@ const NavItem = styled.button`
   justify-content: center;
   letter-spacing: 0.01em;
   max-width: 5.5rem;
-  min-width: 0;
+  min-width: max-content;
+  min-height: 2.75rem;
   padding: 0.35rem 0.25rem;
   position: relative;
   transition:
@@ -53,9 +88,19 @@ const NavItem = styled.button`
     background ${props => props.theme.motion.duration.base} ${props => props.theme.motion.easing.standard},
     border-color ${props => props.theme.motion.duration.base} ${props => props.theme.motion.easing.standard};
 
+  [data-platform='ios'] & {
+    border-color: transparent;
+    border-radius: 999px;
+  }
+
+  [data-platform='android'] & {
+    background: transparent;
+    border-color: transparent;
+  }
+
   &:focus-visible {
     outline: 2px solid ${props => props.theme.color.accent};
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -66,6 +111,12 @@ const NavItem = styled.button`
 const Icon = styled.span`
   font-size: 1.05rem;
   line-height: 1;
+
+  [data-platform='android'] & {
+    background: ${props => props.$active ? `color-mix(in srgb, ${props.theme.color.accent} 22%, ${props.theme.color.surfaceRaised})` : 'transparent'};
+    border-radius: 999px;
+    padding: 0.15rem 0.65rem;
+  }
 `
 
 const Label = styled.span`
@@ -99,6 +150,71 @@ const AttentionDot = styled.span`
   `}
 `
 
+const NativeAppNav = registerPlugin('NativeAppNav')
+const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
+const OVERLAY = '[role="dialog"], [role="alertdialog"], dialog[open], [data-nav-overlay]'
+
+const useIosAppNav = (navigation, onSelect) => {
+  const [visible, setVisible] = useState(false)
+  const onNativeSelect = useEffectEvent(({ id }) => onSelect(id))
+  const available = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
+  const snapshot = available ? JSON.stringify(navigation) : null
+
+  useEffect(() => {
+    if (!available) return
+    const select = event => {
+      if (!document.querySelector(OVERLAY)) onNativeSelect(event)
+    }
+    window.addEventListener(NATIVE_SELECT_EVENT, select)
+    return () => {
+      window.removeEventListener(NATIVE_SELECT_EVENT, select)
+      NativeAppNav.hide().catch(() => {})
+    }
+  }, [available])
+
+  useEffect(() => {
+    if (snapshot === null) return
+    let disposed = false
+    let lastBlocked
+    const sync = () => {
+      const blocked = Boolean(document.querySelector(OVERLAY))
+      if (blocked === lastBlocked) return
+      lastBlocked = blocked
+      if (blocked) setVisible(false)
+      const rendering = blocked ? NativeAppNav.hide() : NativeAppNav.render({ snapshot })
+      rendering.then(() => {
+        if (!disposed && lastBlocked === blocked) setVisible(!blocked)
+      }).catch(() => {
+        if (!disposed) setVisible(false)
+      })
+    }
+
+    sync()
+    // Keep the native view below the web app's dialogs and other blocking overlays.
+    // Normal game updates that only replace text don't require a bridge call.
+    const observer = new MutationObserver(records => {
+      const overlayChanged = records.some(record => record.type === 'attributes' ||
+        [...record.addedNodes, ...record.removedNodes].some(node =>
+          node instanceof Element && (node.matches(OVERLAY) || node.querySelector(OVERLAY)),
+        ),
+      )
+      if (overlayChanged) sync()
+    })
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['role', 'open', 'data-nav-overlay'],
+    })
+    return () => {
+      disposed = true
+      observer.disconnect()
+    }
+  }, [snapshot])
+
+  return visible
+}
+
 const AppNav = ({
   currentPage,
   onNavigate,
@@ -110,6 +226,7 @@ const AppNav = ({
   showChallenges = false,
   moreOpen = false,
   attention = {},
+  themeMode,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
   const items = [
@@ -121,46 +238,93 @@ const AppNav = ({
     showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Factory and Daily challenges' },
   ].filter(Boolean)
 
-  const utilityActive = currentPage === 'info' || currentPage === 'milestones' || currentPage === 'settings' || currentPage === 'dev' || moreOpen
+  const utilityActive = ['info', 'milestones', 'achievements', 'stats', 'settings', 'dev'].includes(currentPage)
+  const activeItem = useRef(null)
+  const row = useRef(null)
+  const nativeVisible = useIosAppNav({
+    dark: themeMode === 'dark',
+    items: [
+      ...items.map(item => ({
+        id: item.id,
+        label: item.label,
+        accessibilityLabel: item.ariaLabel,
+        active: currentPage === item.id,
+        attention: attention[item.id] || '',
+      })),
+      { id: 'more', label: 'More', accessibilityLabel: 'open more menu', active: utilityActive || moreOpen, attention: '' },
+    ],
+  }, id => {
+    const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
+      .find(item => item.dataset.navId === id)
+    button?.click()
+  })
+
+  useEffect(() => {
+    const frame = row.current
+    const item = activeItem.current
+    if (!frame || !item) return
+
+    const revealItem = () => {
+      const frameBounds = frame.getBoundingClientRect()
+      const itemBounds = item.getBoundingClientRect()
+      if (itemBounds.left < frameBounds.left) {
+        frame.scrollLeft += itemBounds.left - frameBounds.left
+      } else if (itemBounds.right > frameBounds.right) {
+        frame.scrollLeft += itemBounds.right - frameBounds.right
+      }
+    }
+    revealItem()
+
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(revealItem)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges])
 
   return (
-    <Bar aria-label="main navigation">
-      {items.map(item => {
-        const active = currentPage === item.id
-        const level = attention[item.id] || false
-        return (
-          <NavItem
-            key={item.id}
-            aria-current={active ? 'page' : undefined}
-            aria-label={item.ariaLabel}
-            $active={active}
-            onClick={() => onNavigate(item.id)}
-            title={item.title}
-            type="button"
-          >
-            {level && (
-              <AttentionDot
-                $emphasis={level}
-                aria-label={level === ATTENTION_HIGH ? 'important action available' : 'action available'}
-              />
-            )}
-            <Icon aria-hidden="true">{item.icon}</Icon>
-            <Label>{item.label}</Label>
-          </NavItem>
-        )
-      })}
-      <NavItem
-        aria-expanded={moreOpen}
-        aria-haspopup="dialog"
-        aria-label="open more menu"
-        $active={utilityActive}
-        onClick={onOpenMore}
-        title="Manual, Milestones, Settings"
-        type="button"
-      >
-        <Icon aria-hidden="true">⋯</Icon>
-        <Label>More</Label>
-      </NavItem>
+    <Bar $nativeVisible={nativeVisible} aria-label="main navigation" data-platform={Capacitor.getPlatform()}>
+      <Row ref={row}>
+        {items.map(item => {
+          const active = currentPage === item.id
+          const level = attention[item.id] || false
+          return (
+            <NavItem
+              key={item.id}
+              data-nav-id={item.id}
+              ref={active ? activeItem : undefined}
+              aria-current={active ? 'page' : undefined}
+              aria-label={item.ariaLabel}
+              $active={active}
+              onClick={() => onNavigate(item.id)}
+              title={item.title}
+              type="button"
+            >
+              {level && (
+                <AttentionDot
+                  $emphasis={level}
+                  aria-label={level === ATTENTION_HIGH ? 'important action available' : 'action available'}
+                />
+              )}
+              <Icon $active={active} aria-hidden="true">{item.icon}</Icon>
+              <Label>{item.label}</Label>
+            </NavItem>
+          )
+        })}
+        <NavItem
+          data-nav-id="more"
+          ref={utilityActive ? activeItem : undefined}
+          aria-expanded={moreOpen}
+          aria-haspopup="dialog"
+          aria-label="open more menu"
+          $active={utilityActive || moreOpen}
+          onClick={onOpenMore}
+          title="Manual, Milestones, Settings"
+          type="button"
+        >
+          <Icon $active={utilityActive || moreOpen} aria-hidden="true">⋯</Icon>
+          <Label>More</Label>
+        </NavItem>
+      </Row>
     </Bar>
   )
 }

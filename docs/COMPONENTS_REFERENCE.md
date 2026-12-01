@@ -7,18 +7,21 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) in progression order: **Foundry** (`open byte foundry`) →
+Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware or Challenges cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+
+Destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open firmware`, once first Prestige/Reboot) → **More** (`open more menu`, always — opens `AppMenu`,
+(`open firmware`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
+**More** (`open more menu`, always — opens `AppMenu`,
 which holds Manual / Milestones / Settings). Storage is
 **not** a top-level item — it lives under Foundry as continuous Data Stream + Disk sections on the
 same screen.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate, onOpenMore,
-showTiers, showBoosters, showComputeFlops, moreOpen, attention }`. `attention` is a map of page
+showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, moreOpen, attention, themeMode }`. `attention` is a map of page
 id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (Storage cues fold
 into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; high =
 larger pulsing green dot).

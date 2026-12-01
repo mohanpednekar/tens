@@ -20,6 +20,11 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 - `yarn build:capacitor` sets `CAPACITOR=1` so Vite uses `base: './'` and omits `VitePWA` — a
   Workbox SW under Capacitor's origin is redundant/harmful; `yarn build` for Pages is unchanged.
   Then `cap sync` (or `yarn cap:android`/`yarn cap:ios`) copies `dist/` into both projects.
+- The iOS app hosts the bottom bar in SwiftUI with system Liquid Glass on iOS 26+ and
+  regular system material on iOS 18. Capacitor passes visible destinations and selection to
+  the native view and sends activations back to the existing React navigation. Web dialogs
+  take precedence over the native bar. Android uses the shared scrolling row with Material 3
+  styling for the selection indicator.
 - Native icons/splash come from `yarn gen-pwa-icons` (see `docs/PWA_REFERENCE.md`). Splash hides on
   React mount (`services/nativeShell.js`); edge-to-edge via `SystemBars.insetsHandling: 'native'` +
   `viewport-fit=cover` + per-page `env(safe-area-inset-*)` padding.

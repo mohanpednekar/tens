@@ -1,9 +1,15 @@
 import Capacitor
 import Foundation
+import UIKit
 
 final class TensBridgeViewController: CAPBridgeViewController {
+    weak var navigationContainer: UIViewController?
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SandboxFilePlugin())
+        let navigation = NativeAppNavPlugin()
+        navigation.container = navigationContainer
+        bridge?.registerPluginInstance(navigation)
     }
 }
 

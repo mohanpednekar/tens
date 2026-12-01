@@ -8,7 +8,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = TensBridgeViewController()
+        window?.rootViewController = TensRootViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
@@ -21,4 +21,28 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
+}
+
+private final class TensRootViewController: UIViewController {
+    private let bridgeController = TensBridgeViewController()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        bridgeController.navigationContainer = self
+        addChild(bridgeController)
+        guard let webContent = bridgeController.view else { return }
+        webContent.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(webContent)
+        NSLayoutConstraint.activate([
+            webContent.topAnchor.constraint(equalTo: view.topAnchor),
+            webContent.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webContent.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webContent.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        bridgeController.didMove(toParent: self)
+    }
+
+    override var childForStatusBarStyle: UIViewController? { bridgeController }
+    override var childForStatusBarHidden: UIViewController? { bridgeController }
+    override var childForHomeIndicatorAutoHidden: UIViewController? { bridgeController }
 }
