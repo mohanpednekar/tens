@@ -423,4 +423,12 @@ describe('getDailyAttention', () => {
     expect(getDailyAttention({ ...base, daily: { runs: {}, results: { [date]: { '10m': won, '1h': won, '10h': won } } } }, NOW)).toBe(false)
     expect(getDailyAttention({ purge: { count: 0 }, daily: base.daily }, NOW)).toBe(false)
   })
+  test('a running format is not idle: all running or won → false, running + unwon idle → normal', () => {
+    const date = '2026-01-05'
+    const won = { won: true, completed: true }
+    const run = { def: { dateId: date } }
+    expect(getDailyAttention({ ...base, daily: { runs: { '10m': run, '1h': run, '10h': run }, results: {} } }, NOW)).toBe(false)
+    expect(getDailyAttention({ ...base, daily: { runs: { '10h': run }, results: { [date]: { '10m': won, '1h': won } } } }, NOW)).toBe(false)
+    expect(getDailyAttention({ ...base, daily: { runs: { '10h': run }, results: { [date]: { '10m': won } } } }, NOW)).toBe('normal')
+  })
 })

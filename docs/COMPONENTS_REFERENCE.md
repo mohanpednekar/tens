@@ -23,7 +23,7 @@ Active item uses `aria-current="page"` plus accent/surface styling from theme to
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate, onOpenMore,
 showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, moreOpen, attention, themeMode }`. `attention` is a map of page
 id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (Storage cues fold
-into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; high =
+into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; Daily challenges use `challenges` (`getDailyAttention`: high = today untouched, normal = a format still unwon); high =
 larger pulsing green dot).
 
 ## `AppMenu/index.jsx`

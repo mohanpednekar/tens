@@ -59,7 +59,7 @@ import { getDailyAttention } from 'game/dailyChallenges'
 //              redeemable disk, combine ready) → larger emphasis dot
 //   'normal' — other actionable cues (Upgrade Data Stream/Provision Disk, PP upgrades, merges, Scale Up, …)
 //   false    — nothing pending
-// Pure predicates over game state; the UI only renders the dot. Engine re-validates on click.
+// Pure predicates over game state (`challenges` also reads the UTC date from `nowMs`, default Date.now()); the UI only renders the dot. Engine re-validates on click.
 
 export const ATTENTION_HIGH = 'high'
 export const ATTENTION_NORMAL = 'normal'

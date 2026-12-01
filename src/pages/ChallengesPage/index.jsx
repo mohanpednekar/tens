@@ -38,9 +38,9 @@ const TabBar = styled.div`
 `
 
 const DailyBadge = styled.span`
-  background: ${props => props.theme.color[props.$high ? 'prestige' : 'accent'] ?? props.theme.color.accent};
+  background: ${props => props.theme.color[props.$high ? 'warn' : 'accent']};
   border-radius: 999px;
-  color: ${props => props.theme.color.bg ?? '#000'};
+  color: ${props => props.theme.color.surface};
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1;
@@ -54,6 +54,18 @@ const DailyBadge = styled.span`
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+`
+
+const SrOnly = styled.span`
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 `
 
 const TabButton = styled(Button)`
@@ -98,6 +110,7 @@ const ChallengesPage = ({ game, ref }) => {
         {tabs.map(item => (
           <TabButton
             key={item.id}
+            aria-describedby={item.id === 'daily' && dailyAvailable ? 'daily-tab-status' : undefined}
             aria-label={item.ariaLabel}
             aria-selected={activeTab === item.id}
             color={activeTab === item.id ? theme.color.text : theme.color.textMuted}
@@ -108,9 +121,14 @@ const ChallengesPage = ({ game, ref }) => {
           >
             <span aria-hidden="true">{item.icon}</span> {item.label}
             {item.id === 'daily' && (
-              <DailyBadge $high={dailyAttention === 'high'} aria-label={`${dailyCredits} of ${DAILY_MAX_CREDITS} daily credits earned today`}>
-                {dailyAttention === 'high' ? 'NEW' : `${dailyCredits}/${DAILY_MAX_CREDITS}`}
-              </DailyBadge>
+              <>
+                <DailyBadge $high={dailyAttention === 'high'} aria-hidden="true">
+                  {dailyAttention === 'high' ? 'NEW' : `${dailyCredits}/${DAILY_MAX_CREDITS}`}
+                </DailyBadge>
+                <SrOnly id="daily-tab-status">
+                  {dailyAttention === 'high' ? 'New daily challenges today' : `${dailyCredits} of ${DAILY_MAX_CREDITS} daily credits earned today`}
+                </SrOnly>
+              </>
             )}
           </TabButton>
         ))}

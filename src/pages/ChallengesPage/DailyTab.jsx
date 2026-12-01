@@ -323,7 +323,7 @@ const DailyTab = ({ state, actions }) => {
   return (
     <div aria-label="daily firmware page">
       <DailyHeader>
-        {today} · <span aria-label="daily credits">{'★'.repeat(credits.total)}{'☆'.repeat(DAILY_MAX_CREDITS - credits.total)} Credits {credits.total}/{DAILY_MAX_CREDITS} · new in {formatDuration(getMsUntilNextUtcDay(now) / 1000)}</span>
+        {today} · <span aria-label="daily credits">{'★'.repeat(Math.min(credits.total, DAILY_MAX_CREDITS))}{'☆'.repeat(Math.max(0, DAILY_MAX_CREDITS - credits.total))} Credits {credits.total}/{DAILY_MAX_CREDITS} · new in {formatDuration(getMsUntilNextUtcDay(now) / 1000)}</span>
         {credits.total >= DAILY_MAX_CREDITS && <strong> · 🎉 All credits earned!</strong>}
       </DailyHeader>
       <RowList>
