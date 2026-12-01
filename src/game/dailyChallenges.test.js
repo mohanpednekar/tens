@@ -418,6 +418,19 @@ describe('availability and lifecycle', () => {
   })
 })
 
+describe('legacy weekly/monthly runs', () => {
+  test('a 1h run begun with a plain date id settles under its start week, not the date', () => {
+    const T = Date.UTC(2026, 10, 12, 8)
+    const started = startDailyRun("1h", T)(purged())
+    const legacy = { ...started, daily: { ...started.daily, runs: { '1h': { ...started.daily.runs['1h'], def: { ...started.daily.runs['1h'].def, dateId: '2026-11-12' } } } } }
+    const won = withValue(legacy, '1h', legacy.daily.runs['1h'].def.objective.target)
+    const after = tickDailyRuns(T + 5000)(won)
+    expect(after.daily.results['2026-W46']['1h'].won).toBe(true)
+    expect(after.daily.results['2026-11-12']).toBeUndefined()
+    expect(getTrialPoints(after, T).byFormat['1h']).toBe(5)
+  })
+})
+
 describe('trial periods', () => {
   test('period ids per cadence (UTC, ISO weeks starting Monday)', () => {
     expect(getPeriodId('10m', Date.UTC(2026, 10, 12, 5))).toBe('2026-11-12')

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateDailyChallenge, getUtcDateId, startDailyRun } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
-import { describeDailyChallenge, describeManual } from './DailyTab'
+import { describeDailyChallenge, describeManual, formatReset } from './DailyTab'
 import ChallengesPage from './index'
 
 const base = () => ({
@@ -123,5 +123,13 @@ describe('Trials attention cues', () => {
     expect(screen.getAllByRole('tab').map(tab => tab.getAttribute('aria-label'))).toEqual(['open trials', 'open factory challenges'])
     expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAttribute('aria-selected', 'true')
     for (const label of ['Daily', 'Weekly', 'Monthly']) expect(screen.getByText(label)).toBeTruthy()
+  })
+})
+
+describe('formatReset', () => {
+  it('switches to days and hours past a day', () => {
+    expect(formatReset(3600 * 5 + 120)).toBe('5h 2m')
+    expect(formatReset(3600 * 24)).toBe('1d 0h')
+    expect(formatReset(3600 * 736 + 300)).toBe('30d 16h')
   })
 })

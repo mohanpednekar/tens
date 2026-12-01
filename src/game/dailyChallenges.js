@@ -565,6 +565,8 @@ export const getRunProgress = run => {
   return high > 0 ? Math.min(1, Math.max(0, Math.log10(Math.max(1, value)) / high)) : 0
 }
 
+const DATE_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
 const setRun = (state, formatId, run) => ({
   ...state,
   daily: { ...state.daily, runs: { ...state.daily.runs, [formatId]: run } },
@@ -580,7 +582,11 @@ const settleRun = (state, formatId, finishedMs) => {
 
   // Attempted: the run reached its attempt mark (always beyond what an untouched run gets to).
   const completed = won || getRunValue(run) >= run.def.objective.attemptMark
-  const previous = state.daily.results[run.def.dateId]?.[formatId] ?? { won: false, completed: false, bestSeconds: null, attempts: 0 }
+  // A weekly/monthly run begun before the cadence change carries a plain date id: file it under the period it started in.
+  const periodId = DATE_ID_PATTERN.test(run.def.dateId) && DAILY_FORMAT_BY_ID[formatId].cadence !== 'daily'
+    ? getPeriodId(formatId, run.startedAt)
+    : run.def.dateId
+  const previous = state.daily.results[periodId]?.[formatId] ?? { won: false, completed: false, bestSeconds: null, attempts: 0 }
   const bestSeconds = won
     ? (previous.bestSeconds === null ? run.simSeconds : Math.min(previous.bestSeconds, run.simSeconds))
     : previous.bestSeconds
@@ -597,7 +603,7 @@ const settleRun = (state, formatId, finishedMs) => {
     ...next,
     daily: {
       ...next.daily,
-      results: { ...next.daily.results, [run.def.dateId]: { ...next.daily.results[run.def.dateId], [formatId]: result } },
+      results: { ...next.daily.results, [periodId]: { ...next.daily.results[periodId], [formatId]: result } },
     },
   }
 }

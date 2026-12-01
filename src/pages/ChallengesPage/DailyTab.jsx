@@ -160,6 +160,12 @@ export const formatDuration = seconds => {
   return `${s}s`
 }
 
+// Time until a period resets: days + hours once it is over a day away, else the usual short form.
+export const formatReset = seconds => {
+  const hours = Math.floor(Math.max(0, seconds) / 3600)
+  return hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : formatDuration(seconds)
+}
+
 const AUTOMATION_GROUPS = [
   { id: 'buy', title: 'Auto-buy', manual: labels => `${labels.join(' ')} buying` },
   { id: 'tickspeed', title: 'Auto-tickspeed', manual: () => 'tickspeed' },
@@ -321,7 +327,7 @@ const DailyTab = ({ state, actions }) => {
   return (
     <div aria-label="trials page">
       <DailyHeader>
-        <span aria-label="trial points">{points.earned >= points.max ? '🎉 ' : ''}★ {points.earned}/{points.max} pts</span> · daily resets in {formatDuration(getMsUntilNextPeriod('10m', now) / 1000)}
+        <span aria-label="trial points">{points.earned >= points.max ? '🎉 ' : ''}★ {points.earned}/{points.max} pts</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
       </DailyHeader>
       <RowList>
         {DAILY_FORMATS.map(format => {
@@ -389,7 +395,7 @@ const DailyTab = ({ state, actions }) => {
               )}
               {open && (
                 <RowDetails>
-                  <Meta>{format.label} · {format.points.win} pts for a win, {format.points.attempt} for an attempt · resets in {formatDuration(getMsUntilNextPeriod(format.id, now) / 1000)}</Meta>
+                  <Meta>{format.label} · {format.points.win} pts ({format.points.attempt} for an attempt) · resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Meta>
                   {conditions && <Meta aria-label={`trial ${format.id} conditions`}>{conditions}</Meta>}
                   {run && (
                     <DetailActions>
