@@ -7,7 +7,9 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) in progression order: **Foundry** (`open byte foundry`) →
+Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware or Challenges cycles the available subtabs. The native wrappers use platform-specific styling on the shared navigation row.
+
+Destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**

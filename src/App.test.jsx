@@ -110,6 +110,26 @@ const seedMainGameState = (overrides = {}) => {
   localStorage.setItem('tens_game_state', JSON.stringify(state))
 }
 
+test('reselecting Firmware cycles visible tabs and reentering opens the default tab', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
+  render(<App />)
+
+  const firmware = screen.getByRole('button', { name: /^open firmware$/i })
+  const selected = () => screen.getByRole('tab', { selected: true })
+  await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open automation/i)
+  await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open prestige/i)
+  await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open automation/i)
+
+  await user.click(screen.getByRole('tab', { name: /open prestige/i }))
+  await user.click(screen.getByRole('button', { name: /open byte factory/i }))
+  await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open automation/i)
+})
+
 // Reset lives only under Settings → Danger zone (More → Settings), never on MainPage or in the
 // More sheet itself. Tests that click Reset must open Settings first.
 // Settings is a grouped list of collapsed entries (#1143); tests expand every entry so each

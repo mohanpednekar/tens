@@ -1,7 +1,7 @@
 import Button from 'components/Button'
 import { isDailyChallengesAvailable } from 'game/dailyChallenges'
 import { CHALLENGE_DEFINITIONS } from 'game/layers'
-import { useEffect, useState } from 'react'
+import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import DailyTab from './DailyTab'
 import FactoryTab, { ChallengeStartDialog } from './FactoryTab'
@@ -48,17 +48,25 @@ export const CHALLENGE_TABS = [
   { id: 'daily', icon: '📅', label: 'Daily', ariaLabel: 'open daily challenges', title: 'Daily — three timed Factory challenges every UTC day' },
 ]
 
-const ChallengesPage = ({ game, focusNonce = 0 }) => {
+const ChallengesPage = ({ game, ref }) => {
   const { state, actions } = game
   const theme = useTheme()
   const [tab, setTab] = useState('factory')
   const [pendingChallengeId, setPendingChallengeId] = useState(null)
-  useEffect(() => {
-    setTab('factory')
-  }, [focusNonce])
 
   const dailyAvailable = isDailyChallengesAvailable(state)
+  const tabs = CHALLENGE_TABS.filter(item => item.id !== 'daily' || dailyAvailable)
   const activeTab = tab === 'daily' && !dailyAvailable ? 'factory' : tab
+
+  useImperativeHandle(ref, () => ({
+    cycleTab() {
+      if (tabs.length < 2) return
+      setTab(current => {
+        const index = tabs.findIndex(item => item.id === current)
+        return tabs[(Math.max(index, 0) + 1) % tabs.length].id
+      })
+    },
+  }))
 
   return (
     <RootDiv>
@@ -66,7 +74,7 @@ const ChallengesPage = ({ game, focusNonce = 0 }) => {
         <h1>Challenges</h1>
       </Header>
       <TabBar role="tablist" aria-label="challenge types">
-        {CHALLENGE_TABS.filter(item => item.id !== 'daily' || dailyAvailable).map(item => (
+        {tabs.map(item => (
           <TabButton
             key={item.id}
             aria-label={item.ariaLabel}
