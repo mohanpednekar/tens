@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ThemeProvider } from 'styled-components'
-import AppMenu from 'components/AppMenu'
+import AppNav from 'components/AppNav'
 import { createInitialGameState } from 'game/engine'
 import { buildTheme } from 'theme/tokens'
 import StatsPage from '.'
@@ -27,9 +27,9 @@ describe('StatsPage', () => {
     expect(screen.queryByLabelText('Active play 0s')).toBeNull()
   })
 
-  it('is reachable from the More menu', () => {
+  it('is reachable from the bottom bar', () => {
     const calls = []
-    renderWithTheme(<AppMenu onClose={() => {}} onNavigate={id => calls.push(id)} open />)
+    renderWithTheme(<AppNav currentPage="foundry" onNavigate={id => calls.push(id)} />)
     fireEvent.click(screen.getByRole('button', { name: /open stats/i }))
     expect(calls).toEqual(['stats'])
   })

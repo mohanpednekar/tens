@@ -8,11 +8,11 @@ import styled, { useTheme } from 'styled-components'
 
 // Standalone Milestones screen (page id 'milestones') — a timeline of story milestones (no version
 // numbers, #1143) plus one Reboot status line (autobuyer unlock milestones live once, on Firmware →
-// Automation); reachable from every screen via AppNav → More without requiring the main game to be
+// Automation); reachable from every screen via AppNav → Progress without requiring the main game to be
 // unlocked first (useful during the Foundry gate).
 
 const RootDiv = styled.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;

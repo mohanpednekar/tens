@@ -10,7 +10,7 @@
 - Offline progress — sleep-mode simulation, 50% after 10 minutes
 - PP Compute (Flops) — KFlops→QFlops, PP-funded Factory boosts
 - Prestige Points, autobuyer unlock, and the tickspeed multiplier — PP award, Overflow, automation unlock
-- Daily challenges (epic #1062) — three seeded Factory-only runs per UTC date
+- Daily challenges (epic #1062) — three seeded Factory-only Trials: Daily (UTC date), Weekly (ISO week), Monthly (UTC month)
 - Challenge mode (epic #1037, engine slice #1038) — F1–F25 Factory challenges, levers, gates
 - Achievements (epic #1046, basic slice) — registry, Reclamation bonuses, Quetta broke
 - Reboot and Kernels (#407) — Era ascension, Kernels, autobuyer milestones, Accelerate
@@ -210,6 +210,13 @@ already uses across Reboot.
 Nothing here ever fully "freezes" — there is no `completed`-style flag, and no cap either.
 Tap/Combine/Speed/Convert all stay live indefinitely, every cycle.
 
+**First-run upgrade costs (#1296).** For Capacity, use the previous rung's Bitrate, floored at
+the starting 1 B/s. With `basis = max(1 B, current Capacity / 2)`, the bit cost is
+`ceil(8 × sqrt(basis in Bytes) × (10 + 3.5 × log2(basis in Bytes)))`. Bitrate itself costs six
+seconds of current base Bitrate, rounded up to a whole bit. Funding is still streamed into one
+running upgrade at a time. The timed costs fall back to Capacity and Bitrate basis respectively
+after the permanent 1 KiB unlock.
+
 **The loop:**
 
 #### Tap, Compile and Data Stream
@@ -218,16 +225,13 @@ Tap/Combine/Speed/Convert all stay live indefinitely, every cycle.
    (`isStorageUnlocked(state)`, i.e. Buffer/pool Memory Capacity has reached 1 KiB — NOT
    `getVisibleStoragePoolCount(state) >= 1`, which pool 1's own always-live special case would
    satisfy regardless of actual Capacity; see "Pool liveness is Capacity-only" below).
-   **Before Compile**, a tap produces one bit. After Compile and before that reveal, it adds
-   `getIntroProductionRate(intro)` bits — "one second's worth" at
-   the Byte's *current* rate, not a flat 1 — to `state.intro.bits` (Data Stream balance), capped at
-   `state.intro.capacity` (Buffer — `INTRO_STARTING_CAPACITY`, 8 bits = 1 Byte, initially). Before the
-   Byte exists (or at the starting rate) this is still the same flat 1 bit it's always been, since the
-   starting rate is exactly 1 bit/sec. **Once Storage pools are revealed**, this direct-credit effect
-   is replaced: a tap instead adds `FILL_MULTIPLIER_TAP_BONUS_PERCENT` (5pp) to the Data Stream's own
-   decaying consumer bonus (Upgrade Capacity / Speed drains) — see point 4a below — crediting no bits directly. The pre-reveal
-   credit no-ops on a full Buffer; the post-reveal bonus does not (it speeds consumers) and only no-ops once the
-   stored tap bonus is already at `FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT` (100%, point 4a below). The
+   **Before Compile**, a Ping produces one bit, capped at the Buffer size. After Compile and until the
+   first unlock, Ping spends one charge to directly fund up to five seconds at the running upgrade's
+   draw rate. Unused funding ends with the job. With no running upgrade or no charge, Ping has no
+   effect. The save starts with one charge, holds up to two and recharges one per 15 simulated
+   seconds after Compile. A later rebuild below 1 KiB grants one second of base production per Ping.
+   **Once Storage is revealed**, a Ping adds 5 percentage points to the Data Stream's decaying
+   consumer bonus, up to 100%, even with a full Buffer. The
    tap TARGET changes once
    `intro.mainGameUnlocked`: the
    standalone Tap button (`ByteFoundryPage`'s `TapArea`) is removed entirely, and the Data Stream tile
@@ -247,7 +251,7 @@ Tap/Combine/Speed/Convert all stay live indefinitely, every cycle.
 3. Once `byteCreated`, the Byte passively produces bits (`tickIntroProduction`, called from `tickGame`
    before anything else): a CONTINUOUS `getIntroProductionRate(intro)` bits/sec × real elapsed
    seconds (derived from Capacity via `getDataStreamSpeedBytesPerSecond` — see point 5 below), so at
-   the starting values this is exactly 1 bit/sec. Bits are capped at `capacity`; any amount a
+   the starting values this is exactly 1 B/sec. Bits are capped at `capacity`; any amount a
    capacity cap actually clips is not banked forward, same rule tapping follows.
 #### Pool Memory Capacity and Bandwidth
 
@@ -1568,7 +1572,7 @@ never cleared by Reboot — full save Reset only). No Purge-count grandfathering
 
 ### Daily challenges (epic #1062)
 
-`src/game/dailyChallenges.js`. Three definitions per UTC date (10 min / 1 h / 10 h), derived on the device from `(dateId, formatId, DAILY_GENERATOR_VERSION)` with a seeded PRNG and memoised (generation simulates; ~130–180 ms per definition). A run is an isolated Factory-only game; it is won when its objective metric reaches `def.objective.target` — at a step for the amount objectives, or at the purchase / Overclock itself for the level ones (`playDailyRun` settles after the action).
+`src/game/dailyChallenges.js`. Three **Trials** (player label; code keeps "daily"): Daily 10 min per UTC date, Weekly 1 h per ISO week (UTC, Monday start), Monthly 10 h per UTC month. Results/definitions are keyed by period id (`getPeriodId`: `YYYY-MM-DD` / `YYYY-Www` / `YYYY-MM`, never colliding), so one `results` map holds all three. Points per period (`getTrialPoints`): win 2 / 5 / 15, finished past the attempt mark without a win 1, max 22; display only until rewards ship. Each definition is derived on the device from `(periodId, formatId, DAILY_GENERATOR_VERSION)` with a seeded PRNG and memoised (generation simulates; ~130–180 ms per definition). A run is an isolated Factory-only game; it is won when its objective metric reaches `def.objective.target` — at a step for the amount objectives, or at the purchase / Overclock itself for the level ones (`playDailyRun` settles after the action).
 
 Each definition has these seeded parts (plus its automations, below):
 
@@ -1612,9 +1616,9 @@ A soft reset fired by an automation re-grants the starting balance just like a m
 
 **Peaks survive automatic resets.** Metrics are read from `game.runPeaks` (highest balance, owned units, purchase levels and Accelerate level; `engine.js` `mergeRunPeaks`). Inside `tickGame` the peaks are sampled from the state just before Auto Restage / Scale Up / Overclock run, so a level or amount an autobuyer reached still counts when a reset wiped it in the same step; `dailyChallenges.js` raises them again after every step and action, before a reset's re-grant. A run starts with fresh peaks taken from its starting state, so nothing reached in the warm-up counts; the starting balance is the first balance peak, but it is never progress because an untouched run holds at least that much. The main save never has `runPeaks`.
 
-**Attempt mark.** Every objective also carries a slightly lower target, `objective.attemptMark` (`attemptLabel` for display, `calculateAttemptMark`): reaching it by the limit makes the run count as *attempted* (result `completed`, the participation credit) even without a win. It lies strictly between what an untouched run reaches by the limit and the target — for an amount objective the target ÷ 10 (else ÷ 4, ÷ 2, else the geometric mean with the untouched value), rounded up to a whole unit for owned units (which only come whole — an objective like "Own 1 Megabytes" has no room for a mark and is not viable), for a level objective about 20% below the target and at least one level above the untouched value. An objective with no room for a mark is not viable. A run that times out below its mark is *expired*.
+**Attempt mark.** Every objective also carries a slightly lower target, `objective.attemptMark` (`attemptLabel` for display, `calculateAttemptMark`): reaching it by the limit makes the run count as *attempted* (result `completed`, worth the attempt point) even without a win. It lies strictly between what an untouched run reaches by the limit and the target — for an amount objective the target ÷ 10 (else ÷ 4, ÷ 2, else the geometric mean with the untouched value), rounded up to a whole unit for owned units (which only come whole — an objective like "Own 1 Megabytes" has no room for a mark and is not viable), for a level objective about 20% below the target and at least one level above the untouched value. An objective with no room for a mark is not viable. A run that times out below its mark is *expired*.
 
-**Independent of the player.** A definition and its starting state depend only on (UTC date, format, generator version). Nothing is read from the main save — no Purge count, Purge Points, speed bonus, automation unlocks or intervals — so every player gets the same challenge on the same footing (asserted in `dailyChallenges.test.js`). The only tie to the main game is the unlock (first Purge).
+**Independent of the player.** A definition and its starting state depend only on (period id, format, generator version). Nothing is read from the main save — no Purge count, Purge Points, speed bonus, automation unlocks or intervals — so every player gets the same challenge on the same footing (asserted in `dailyChallenges.test.js`). The only tie to the main game is the unlock (first Purge).
 
 **Stepping:** a run advances only in whole `stepSeconds`, live (`tickDailyRuns`, remainder carried) and in the simulation alike, so live play of the same actions reproduces the simulated time exactly (asserted in `dailyChallenges.test.js`, by sweeping or by replaying the plan). **Run UI and actions:** a run is played on the Factory page component itself (`MainPage`, fed the run's game and actions that route to `playDailyRun`), so it offers every Factory action — `RUN_ACTIONS`: `buyTier`, `tierTickspeed`, `clockSpeed`, `scaleUp`, `overclock`, `restage`, `automation`. Purge does nothing in a run, and the page's pinned progress bar shows the run's objective instead of Purge (`game.goal`, an optional `{ percent, label, ariaLabel }` on MainPage's `game` prop).
 
@@ -2748,7 +2752,7 @@ purchases were manual or automatic.
 | `getPoolEffectMultiplier` | `(state, poolIndex) → number` | `getPoolMultiplierPercent(...) / 100 × getComputeBoostPoolMultiplier` — instantaneous scale; `tickPoolBufferFill` integrates the curve via `getFillCurveDelta` |
 | `tapPoolBuffer` | `poolIndex → state → state` | Adds `FILL_MULTIPLIER_TAP_BONUS_PERCENT` (5), clamped to `FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT` (100), to `intro.poolTapBonusPercents[poolIndex]` only. No-op for a locked/invalid pool, or once that pool's stored tap bonus is already at `FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT` (100) |
 | `tickFillMultiplierDecay` | `elapsedSeconds → state → state` | Decays `intro.dataStreamTapBonusPercent` and every entry of `intro.poolTapBonusPercents` by `FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND * elapsedSeconds`, floored at 0 (no full-buffer reset). Run once per tick (`tickGame`), ahead of every consumer |
-| `tapIntroBit` | `state → state` | One bit before Compile. After Compile, grants one second of base production through the pre-KB stage or a consumer bonus once KB is live. |
+| `tapIntroBit` | `state → state` | One bit before Compile. Charged instant upgrade funding on the first trip to 1 KiB, one second of base production on later rebuilds below 1 KiB, and a consumer bonus once Storage is live. |
 | `combineIntroByte` | `state → state` | Byte Foundry: one-time — consumes `INTRO_BYTE_COMBINE_COST` (8) bits, sets `intro.byteCreated = true`. No-op once already created or below cost |
 | `isDiskFillAvailable` | `state → bool` | Byte Foundry forced-priority base predicate (not a reducer), ranked HIGHEST: true whenever any built Disk, of any size, is currently pull-eligible right now (`isDiskPullEligible` — full, matching its tier's current level, AND that level at zero progress; deliberately does NOT fire for a disk that's merely `isDiskRedeemable` but blocked by partial level progress, since that disk isn't going anywhere this tick regardless). Never itself blocked by anything below it in the order |
 | `isDiskPullEligible` | `(state, capacityBits) → bool` | Byte Foundry Disks: the base "is there something to pull right now" check both `isDiskFillAvailable` and `pullDiskForCurrentLevel` share — true only when a disk of that size is currently FULL, that size's array isn't mid-build, its fixed corresponding tier is currently at exactly the required level (`isDiskRedeemable`), **and** that level's own `purchaseLevelProgress` is exactly `0` — a disk only ever funds a level from a clean, zero-progress start |

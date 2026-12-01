@@ -74,7 +74,7 @@ import {
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
 import { hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/navAttention'
-import { useEffect, useState } from 'react'
+import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 
 // Firmware (formerly Perks) — its own AppNav destination (page id 'perks', revealed by isPerksPageRevealed), grouped by
@@ -87,7 +87,7 @@ import styled, { useTheme } from 'styled-components'
 //   bonus (one-time PP), Overflow mode (milestone), and the Buy max purchasing toggle.
 
 const RootDiv = styled.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -716,7 +716,7 @@ const GLOBAL_AUTOMATIONS = [
   { key: 'purge', name: 'Auto Purge', icon: '✦', owned: s => (s.autoPurge ?? null) !== null, enabled: s => s.autoPurgeEnabled ?? true, setEnabled: 'setAutoPurgeEnabled' },
 ]
 
-const PerksPage = ({ game, focusNonce = 0 }) => {
+const PerksPage = ({ game, ref }) => {
   const { state, actions } = game
   const theme = useTheme()
   const { purge } = state
@@ -729,9 +729,6 @@ const PerksPage = ({ game, focusNonce = 0 }) => {
   const [tabChoice, setTab] = useState('automation')
   const [pendingChallengeId, setPendingChallengeId] = useState(null)
   const activeChallenge = getActiveChallenge(state)
-  useEffect(() => {
-    setTab('automation')
-  }, [focusNonce])
 
   const doublePpLevel = state.prestigeDoublePpLevel ?? 0
   const doublePpCost = getPrestigeDoublePpUpgradeCost(doublePpLevel)
@@ -780,6 +777,16 @@ const PerksPage = ({ game, focusNonce = 0 }) => {
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
   const kernelsAffordable = canBuyHyperscaler(state) || canBuyAutoHyperscaler(state)
     || Object.keys(EON_UPGRADE_BY_ID).some(id => canBuyEonUpgrade(state, id))
+  useImperativeHandle(ref, () => ({
+    cycleTab() {
+      if (tabs.length < 2) return
+      setTab(current => {
+        const index = tabs.findIndex(item => item.id === current)
+        return tabs[(Math.max(index, 0) + 1) % tabs.length].id
+      })
+    },
+  }))
+
   const tabDots = {
     kernels: showKernels && kernelsAffordable && 'kernel upgrade available',
     automation: hasAffordableAutomationPerk(state) && 'automation perk available',

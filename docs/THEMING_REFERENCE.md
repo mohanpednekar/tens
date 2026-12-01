@@ -74,6 +74,5 @@ Size-only layout classes (never platform/UA/touch): `src/theme/layout.js` export
 `isSplitEligible` (expanded/wide, or width ≥ 784 with width/height ≥ 0.8), `LAYOUT_CLASSES`, and
 `media.atLeast(cls)` / `media.below(cls)` styled-components helpers. Thresholds live once in
 `tokens.js` `breakpoints` (also `theme.breakpoints`). `theme/LayoutContext.jsx`: `useViewportLayout()` (resize,
-`orientationchange`, `visualViewport` resize; rAF-throttled) feeds `LayoutProvider` (mounted in `App.jsx`);
-read with `useLayoutClass()` → `{ layoutClass, width, height }` (`compact` fallback with no provider).
-MainPage's 40rem/24.5rem/21rem phone-density `@media` literals don't match 600/900/1360 and are left as-is.
+`orientationchange`, `visualViewport` resize; rAF-throttled) returns `{ layoutClass, width, height }` to `App.jsx`. Layout eligibility and navigation follow those dimensions.
+Factory, Compute, and Foundry use `game-pane` container queries for narrow controls so each pane uses its own width.

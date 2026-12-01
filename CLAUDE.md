@@ -5,21 +5,33 @@ signatures, constants, state shape, conventions. For the *why* (superseded formu
 write-ups, empirical simulation results, UI trade-offs), see `docs/DESIGN_HISTORY.md`; check it before
 changing a formula, workflow, or mechanic a past iteration may already have tried and rejected.
 
+## Task ownership
+
+Carry authorized work through to the requested outcome. Take the next in-scope step yourself,
+including verification, waiting for checks, and fixing recoverable failures. Use reasonable,
+reversible assumptions for routine choices and disclose them when they affect the result.
+
+Pause only when the user must choose between materially different directions, a required approval
+or missing input prevents progress, or a concrete blocker remains after reasonable recovery attempts.
+Finish independent work first. Ask for the specific decision or input, explain its consequences,
+and report exactly what remains blocked. Respect the requested scope and existing approval gates.
+
 ## Project
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-`App.jsx` switches top-level screens via a plain `useState` toggle plus a shared bottom `AppNav`
-(Foundry → Power → Compute → Factory → Firmware → Challenges → More) — not a router (see "Architecture"):
+Compact navigation scrolls horizontally when it overflows. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Challenges, or Progress cycles
+through visible subtabs with wraparound.
+`App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
+(Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige icon
 tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
-second-level tabs). More (Manual / Milestones / Stats / Achievements / Settings) is always available, including during the
-Byte Foundry gate; only Factory stays progress-gated. A further More entry, **Dev Mode**
-(`DevModePage`), renders only in a dev build (`import.meta.env.DEV`) — see "Dev Mode".
+second-level tabs). Progress (Milestones and Achievements), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
+The **Dev Mode** destination (`DevModePage`) appears in dev builds (`import.meta.env.DEV`) outside Sandbox — see "Dev Mode".
 
 ## Tech stack
 
@@ -300,8 +312,8 @@ drift in the same change — whenever a change here touches something `AGENTS.md
 count/names, field names, mechanic summaries, architecture description), update `AGENTS.md`'s condensed
 version in the same commit. It once drifted significantly (stale page count, a renamed field, a
 long-superseded Byte Foundry mechanic) before being resynced; don't let that recur.
-`.github/copilot-instructions.md` (Copilot's PR conventions) is a third, much shorter copy of the
-"Pull requests" rules — keep it consistent when those change.
+Keep the "Task ownership" section consistent in `AGENTS.md`, this file, and
+`.github/copilot-instructions.md`. Keep Copilot's PR conventions aligned with "Pull requests".
 
 ### Changelog convention
 
@@ -377,7 +389,7 @@ src/
                             never import engine.js; engine.js re-exports their public names, so importers don't change
     navAttention.js       ← pure predicates for AppNav attention dots (high/normal; Factory cues muted while their automation is enabled and <1 s; Storage cues fold into Foundry;
                             Compute Flops affordability → `compute`)
-    dailyChallenges.js    ← Daily-challenge logic ("Daily challenges")
+    dailyChallenges.js    ← Trials (Daily/Weekly/Monthly) logic ("Daily challenges")
     guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, skipAll }`
     stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
     challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
@@ -393,10 +405,9 @@ src/
     save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                             load (DESIGN_HISTORY.md "Save persistence")
   components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
-    AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Firmware → Challenges → More; Factory omitted
+    AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings; Factory omitted
                             during the Foundry gate; attention dots via navAttention.js
-    AppMenu               ← More sheet — Manual / Milestones / Stats / Achievements / Settings (always reachable; Reset / Reformat Byte
-                            Foundry only in Settings → Danger zone)
+    AppMenu               ← Progress subtabs — Milestones / Achievements
     Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
     DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
                             disk → `actions.expediteDiskFill(size)`; shared by ByteFoundryPage and StoragePage (why standalone:
@@ -409,7 +420,7 @@ src/
     COMPONENTS_REFERENCE
     IncompatibleSaveNotice ← blocking overlay when a load cleared a pre-schema save; single **Start fresh** action;
                             rendered by `App.jsx` when `incompatibleSaveReason` is set
-  pages/                  ← StatsPage (`'stats'`, More entry), ChallengesPage (page id `'challenges'`; top tabs 🏁 Factory / 📅 Daily; shown with Firmware), AchievementsPage (`'achievements'`, More entry), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
+  pages/                  ← StatsPage (`'stats'`, direct destination), ChallengesPage (page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory; shown with Firmware), AchievementsPage (`'achievements'`, Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
                             InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
                             Variables-tree helpers) — roles in `src/CLAUDE.md`; layout in MAINPAGE_REFERENCE.
                             Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),
@@ -427,7 +438,7 @@ src/
                             `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization)
   App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                             switches pages via local `page` useState (Manual/Settings/Milestones/Stats/Achievements are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
-                            `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`.
+                            `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.
                             `showingFoundry = !GATE_EXEMPT_PAGES.has(page) && (!intro.mainGameUnlocked ||
                             page === 'foundry')`; `intro.mainGameUnlocked` is a permanent latch, so the gate exists
                             only on a save's very first cycle. Detail: MAINPAGE_REFERENCE "App.jsx routing and the Foundry gate"
@@ -470,8 +481,8 @@ Strict three-layer separation:
    resetByteFoundry, restartPurge, offlineProgress, dismissOfflineProgress, incompatibleSaveReason,
    dismissIncompatibleSaveNotice, achievementBaseline, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
-   exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState }` — the last five back
-   Dev Mode; always present on the return value (not gated by `import.meta.env.DEV`) but consumed only
+   exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
+   changeSandbox, restoringSandbox, sandboxActive }` — see Sandbox Mode and Dev Mode below. The Dev Mode helpers are always present on the return value (not gated by `import.meta.env.DEV`) but consumed only
    by `DevModePage`, whose rendering *is* dev-build-gated, so unreachable from any shipped UI. Every
    purchase — manual Buy and autobuyer ticks alike — batches up to the current level's cost-block
    boundary (docs/ECONOMY_REFERENCE.md) via `BUY_QUANTITY` (`Number.MAX_SAFE_INTEGER` — a "buy as many
@@ -490,9 +501,15 @@ Strict three-layer separation:
    `InfoPage`, `MilestonesPage`, `SettingsPage`, `DevModePage`) — pure renderers of the hook's state (mostly
    `{ game }`; engine re-validates, UI mirrors it). Roles, props and gates: **`src/CLAUDE.md`** "Architecture — page renderers".
 
+## Sandbox Mode
+
+Settings → Sandbox keeps one private, resumable fork per unlocked player slot. `useIncrementalGame`
+keeps the inactive mode running in the background and blocks transfer of Sandbox progress.
+Free on web, non-consumable IAP on native. Save locations and store setup: `docs/NATIVE_APPS_REFERENCE.md`.
+
 ## Dev Mode
 
-A dev-build-only testing sandbox (`DevModePage`, reached via AppNav → More; entry and route render only
+A dev-build-only testing sandbox (`DevModePage`, reached directly via AppNav; entry and route render only
 when `import.meta.env.DEV`, so production bundles contain neither; `yarn build:dev` forces it on and is
 deployed at `/tens/dev/`). Toggling it first saves the loaded
 state to the active slot, then redirects every save read/write to an isolated `'dev'` slot in
@@ -531,7 +548,7 @@ locally bundled via `theme/fonts.js` — no runtime CDN fetch. Settings → Appe
 follows `prefers-color-scheme`. Reset / `clearGameState` do not clear the theme preference. Full
 per-file breakdown: `docs/THEMING_REFERENCE.md` — read it before touching `src/theme/*`.
 
-**Layout classes (#1153, epic #1152):** `theme/layout.js` — pure `getLayoutClass({width,height})` (`compact`/`medium`/`expanded`/`wide`; height < 500 → compact) and `isSplitEligible`, thresholds in `tokens.js` `breakpoints` (also on `theme.breakpoints`), `media.atLeast/below` helpers; `LayoutContext.jsx` — `LayoutProvider` (mounted in `App.jsx`) + `useLayoutClass()` (defaults to `compact` outside a provider). Size-only, never platform-based.
+**Layout classes (#1153, epic #1152):** `theme/layout.js` — pure `getLayoutClass({width,height})` (`compact`/`medium`/`expanded`/`wide`; height < 500 → compact) and `isSplitEligible`, thresholds in `tokens.js` `breakpoints` (also on `theme.breakpoints`), `media.atLeast/below` helpers; `App.jsx` reads `useViewportLayout()` and applies the saved layout preference via `AppLayout`. Size-only, never platform-based.
 
 ## PWA support
 

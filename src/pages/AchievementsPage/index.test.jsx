@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ThemeProvider } from 'styled-components'
-import AppMenu from 'components/AppMenu'
+import ProgressTabs from 'components/AppMenu'
 import { createInitialGameState } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_STAR_PRODUCTION_BONUS } from 'game/layers'
 import InfoPage from 'pages/InfoPage'
@@ -86,13 +86,13 @@ describe('AchievementsPage', () => {
   })
 })
 
-describe('AppMenu achievements entry', () => {
+describe('Progress achievements subtab', () => {
   it('is shown only while the feature is on', () => {
-    const { unmount } = renderWithTheme(<AppMenu onClose={() => {}} onNavigate={() => {}} open />)
+    const { unmount } = renderWithTheme(<ProgressTabs currentPage="milestones" onNavigate={() => {}} />)
     expect(screen.getByLabelText('open achievements')).toBeTruthy()
     unmount()
     ACHIEVEMENTS_FEATURE.enabled = false
-    renderWithTheme(<AppMenu onClose={() => {}} onNavigate={() => {}} open />)
+    renderWithTheme(<ProgressTabs currentPage="milestones" onNavigate={() => {}} />)
     expect(screen.queryByLabelText('open achievements')).toBeNull()
   })
 
