@@ -115,10 +115,8 @@ const seedMainGameState = (overrides = {}) => {
   localStorage.setItem('tens_game_state', JSON.stringify(state))
 }
 
-// Reset lives only under Settings → Danger zone (More → Settings), never on MainPage or in the
-// More sheet itself. Tests that click Reset must open Settings first.
+// Tests that click Reset must open Settings → Danger zone first.
 const openSettings = async user => {
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
   // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
@@ -2218,7 +2216,6 @@ test('a Prestige firing while on the Manual page does not disrupt the page — m
   })
   const { unmount } = render(<App />)
 
-  fireEvent.click(screen.getByRole('button', { name: /open more menu/i }))
   fireEvent.click(screen.getByRole('button', { name: /open manual/i }))
   // Fake timers: findBy* can't poll, so flush the lazy Manual chunk inside act instead.
   await act(async () => { await import('pages/InfoPage') })
@@ -2283,14 +2280,14 @@ test('AppNav\'s Foundry item navigates to the always-interactive screen; Factory
   expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
 })
 
-test('the mandatory Byte Foundry gate (before mainGameUnlocked) blocks Factory but keeps Manual and More reachable', () => {
+test('the mandatory Byte Foundry gate (before mainGameUnlocked) blocks Factory but keeps Manual and Progress reachable', () => {
   render(<App />) // fresh, empty localStorage — lands on the mandatory gate, per the ByteFoundryPage tests above
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /open byte factory/i })).not.toBeInTheDocument()
-  // Utilities must not require progress — More (Manual / Milestones / Settings) stays available.
-  expect(screen.getByRole('button', { name: /open more menu/i })).toBeInTheDocument()
+  // Utilities must not require progress — Manual, Progress and Settings stay available.
+  expect(screen.getByRole('button', { name: /open progress/i })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /back to game/i })).not.toBeInTheDocument()
 })
 
@@ -2321,7 +2318,7 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /open byte factory/i })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /open more menu/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /open progress/i })).toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument()
 
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
@@ -2348,8 +2345,7 @@ test.each([
     purge: { xp: 0, points: 0, count: purgeCount, highestMilestone: 1 },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^the first kilobyte milestone reached$/i)).toHaveTextContent('The first Kilobyte')
@@ -2368,8 +2364,7 @@ test('Chapters track Compute, DeGoogol, and Era milestones', async () => {
     era: { count: 2 },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
 
   expect(screen.getByLabelText(/^open compute milestone reached$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^degoogoled milestone reached$/i)).toBeInTheDocument()
@@ -2442,8 +2437,7 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
   expect(saved.intro.disks).toEqual({})
   expect(saved.era.count).toBe(1)
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(screen.getByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
@@ -2509,7 +2503,6 @@ test('Reboot survives a page reload', async () => {
   unmount()
 
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
   // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
@@ -2546,7 +2539,6 @@ describe('Compute (Flops) screen', () => {
 })
 
 const openDevMode = async user => {
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open dev mode/i }))
 }
 
@@ -2558,7 +2550,7 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   })
 
-  it('is reachable from the More menu (dev build only)', async () => {
+  it('is reachable from the bottom bar (dev build only)', async () => {
     const user = userEvent.setup()
     seedMainGameState()
     render(<App />)

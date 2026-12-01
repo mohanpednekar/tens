@@ -20,19 +20,18 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-The bottom navigation scrolls horizontally when it overflows. Reselecting Firmware or Challenges cycles
+The bottom navigation scrolls horizontally when it overflows. Reselecting Firmware, Challenges, or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared bottom `AppNav`
-(Foundry → Power → Compute → Factory → Firmware → Challenges → More) — not a router (see "Architecture"):
+(Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige icon
 tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
-second-level tabs). More (Manual / Milestones / Stats / Achievements / Settings) is always available, including during the
-Byte Foundry gate; only Factory stays progress-gated. A further More entry, **Dev Mode**
-(`DevModePage`), renders only in a dev build (`import.meta.env.DEV`) — see "Dev Mode".
+second-level tabs). Progress (Milestones and Achievements), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
+The **Dev Mode** destination (`DevModePage`) appears in dev builds (`import.meta.env.DEV`) outside Sandbox — see "Dev Mode".
 
 ## Tech stack
 
@@ -405,10 +404,9 @@ src/
     save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                             load (DESIGN_HISTORY.md "Save persistence")
   components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
-    AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Firmware → Challenges → More; Factory omitted
+    AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings; Factory omitted
                             during the Foundry gate; attention dots via navAttention.js
-    AppMenu               ← More sheet — Manual / Milestones / Stats / Achievements / Settings (always reachable; Reset / Reformat Byte
-                            Foundry only in Settings → Danger zone)
+    AppMenu               ← Progress subtabs — Milestones / Achievements
     Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
     DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
                             disk → `actions.expediteDiskFill(size)`; shared by ByteFoundryPage and StoragePage (why standalone:
@@ -421,7 +419,7 @@ src/
     COMPONENTS_REFERENCE
     IncompatibleSaveNotice ← blocking overlay when a load cleared a pre-schema save; single **Start fresh** action;
                             rendered by `App.jsx` when `incompatibleSaveReason` is set
-  pages/                  ← StatsPage (`'stats'`, More entry), ChallengesPage (page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory; shown with Firmware), AchievementsPage (`'achievements'`, More entry), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
+  pages/                  ← StatsPage (`'stats'`, direct destination), ChallengesPage (page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory; shown with Firmware), AchievementsPage (`'achievements'`, Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
                             InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
                             Variables-tree helpers) — roles in `src/CLAUDE.md`; layout in MAINPAGE_REFERENCE.
                             Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),
@@ -510,7 +508,7 @@ Free on web, non-consumable IAP on native. Save locations and store setup: `docs
 
 ## Dev Mode
 
-A dev-build-only testing sandbox (`DevModePage`, reached via AppNav → More; entry and route render only
+A dev-build-only testing sandbox (`DevModePage`, reached directly via AppNav; entry and route render only
 when `import.meta.env.DEV`, so production bundles contain neither; `yarn build:dev` forces it on and is
 deployed at `/tens/dev/`). Toggling it first saves the loaded
 state to the active slot, then redirects every save read/write to an isolated `'dev'` slot in

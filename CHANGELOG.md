@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Sandbox Mode lets you experiment on a local fork of your current save. Free on web, with a one-time purchase in the native apps.
 
 ### Changed
+- The bottom bar opens Stats, Manual, and Settings directly. Progress groups Milestones and Achievements. Tap Progress again to switch between them.
 - Swipe the bottom navigation to reach tabs that do not fit. Tap the active Firmware or Challenges tab again to cycle its available views. The iOS app uses system Liquid Glass where available, and Android uses a Material-style selection indicator.
 
 ### Deprecated

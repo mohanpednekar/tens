@@ -151,8 +151,7 @@ test.each([true, false])('reselecting Challenges respects Trials availability (%
   }
 })
 
-// Reset lives only under Settings → Danger zone (More → Settings), never on MainPage or in the
-// More sheet itself. Tests that click Reset must open Settings first.
+// Tests that click Reset must open Settings → Danger zone first.
 // Settings is a grouped list of collapsed entries (#1143); tests expand every entry so each
 // section's controls are reachable exactly as before.
 const expandSettingsSections = () => {
@@ -160,7 +159,6 @@ const expandSettingsSections = () => {
 }
 
 const openSettings = async user => {
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
   // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
@@ -251,7 +249,6 @@ test('shows the app version only on the Manual page', async () => {
 
   expect(screen.queryByText(`v${version}`)).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   expect(await screen.findByText(`v${version}`)).toBeInTheDocument()
 
@@ -280,7 +277,7 @@ test('shows a blocking notice and starts fresh when an incompatible save is dete
 // Regression: AppNav exposes Foundry/Manual (and later Storage/Compute) as accessibly-labeled
 // buttons once the main game is unlocked — this only asserts the accessible surface
 // (role + aria-label), since jsdom doesn't render CSS for a visual check.
-test('AppNav exposes accessibly-labeled Foundry, Manual, and More once unlocked', () => {
+test('AppNav exposes accessibly-labeled Foundry and the direct utility destinations', () => {
   seedMainGameState()
   render(<App />)
 
@@ -304,32 +301,50 @@ test('AppNav exposes accessibly-labeled Foundry, Manual, and More once unlocked'
   // Storage is folded into Foundry → Disks — not a top-level AppNav item.
   expect(screen.queryByRole('button', { name: /open storage/i })).not.toBeInTheDocument()
 
-  // Manual lives in the More sheet, not on the bottom bar.
-  expect(within(screen.getByRole('navigation', { name: /main navigation/i })).queryByRole('button', { name: /open manual/i })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: /open more menu/i }))
-  expect(screen.getByRole('button', { name: /open manual/i })).toHaveTextContent(/manual/i)
-  fireEvent.click(screen.getByRole('button', { name: /open more menu/i }))
-
-  expect(screen.getByRole('button', { name: /open more menu/i })).toBeInTheDocument()
+  for (const destination of ['progress', 'stats', 'manual', 'settings']) {
+    expect(within(nav).getByRole('button', { name: `open ${destination}` })).toBeInTheDocument()
+  }
+  expect(within(nav).queryByRole('button', { name: /open more menu/i })).not.toBeInTheDocument()
 })
 
-test('More menu reaches Milestones and Settings from any screen without progress gates', async () => {
+test('reselecting Progress cycles Milestones and Achievements while keeping Progress selected', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+
+  const progress = screen.getByRole('button', { name: 'open progress' })
+  await user.click(progress)
+  const tabs = screen.getByRole('tablist', { name: 'progress views' })
+  const milestones = within(tabs).getByRole('tab', { name: 'open milestones' })
+  const achievements = within(tabs).getByRole('tab', { name: 'open achievements' })
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
+  expect(progress).toHaveAttribute('aria-current', 'page')
+
+  await user.click(progress)
+  expect(achievements).toHaveAttribute('aria-selected', 'true')
+  expect(progress).toHaveAttribute('aria-current', 'page')
+  await user.click(progress)
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
+
+  await user.click(achievements)
+  expect(achievements).toHaveAttribute('aria-selected', 'true')
+  await user.keyboard('{ArrowRight}')
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
+  expect(milestones).toHaveFocus()
+})
+
+test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
   const user = userEvent.setup()
   render(<App />) // fresh gate — no mainGameUnlocked yet
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /open byte factory/i })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  expect(screen.getByRole('dialog', { name: /more menu/i })).toBeInTheDocument()
-  // Reset is not duplicated in the More sheet — only under Settings → Danger zone.
   expect(screen.queryByRole('button', { name: /reset game/i })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(await screen.findByRole('heading', { level: 1, name: /^milestones$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/milestones category/i)).toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
   // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
@@ -347,7 +362,6 @@ test('More menu reaches Milestones and Settings from any screen without progress
   expect(screen.queryByRole('button', { name: /dummy supporter checkout/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /redeem supporter unlock code/i })).toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
 })
@@ -494,7 +508,6 @@ test('the Manual nav item opens the Info page and Factory returns, preserving ga
   await user.click(screen.getByRole('button', { name: /buy for 1,000 b\b/i }))
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 1\b/i)
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
   // Progressive reveal: topics this save has reached are listed collapsed; later ones stay hidden
@@ -526,7 +539,7 @@ test('buying Kilobytes deducts cost and increases owned count', async () => {
   expect(screen.getByRole('button', { name: /buy for 1,000 b \(0 completed levels, 1 of 8 purchased toward the next\)/i })).toBeDisabled()
 })
 
-test('Reset appears only in Settings → Danger zone, not on the Byte Factory screen or in More', async () => {
+test('Reset appears only in Settings → Danger zone, not on the Byte Factory screen', async () => {
   const user = userEvent.setup()
   seedMainGameState()
   render(<App />)
@@ -534,9 +547,6 @@ test('Reset appears only in Settings → Danger zone, not on the Byte Factory sc
   expect(screen.queryByRole('button', { name: /reset game/i })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /reformat byte foundry/i })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  expect(screen.queryByRole('button', { name: /reset game/i })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /reformat byte foundry/i })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
   // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
@@ -2575,7 +2585,7 @@ test('a tier\'s autobuyer auto-unlocks (no PP spent) once its prestige milestone
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent(/2,?000 PP/)
 })
 
-test('no PP tabs or PP-based controls appear before the player has ever purged, even with an active autobuyer and unspent PP — Milestones stays via More', async () => {
+test('no PP tabs or PP-based controls appear before the player has ever purged, even with an active autobuyer and unspent PP — Milestones stays available in Progress', async () => {
   const user = userEvent.setup()
   seedMainGameState({
     resources: { base: 10 },
@@ -2586,9 +2596,8 @@ test('no PP tabs or PP-based controls appear before the player has ever purged, 
 
   expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
-  // Chapters (Milestones) stays reachable pre-prestige via AppNav → More.
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  // Chapters (Milestones) stays reachable pre-prestige via AppNav → Progress.
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
@@ -2757,7 +2766,7 @@ test('the Firmware tab NavDots go dark once a tier is fully done and nothing els
   expect(screen.queryByLabelText(/perk available$/i)).not.toBeInTheDocument()
 })
 
-test('Milestones is reachable via More both before and after the first prestige (unlike Firmware)', async () => {
+test('Milestones is reachable via Progress both before and after the first prestige (unlike Firmware)', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -2768,8 +2777,7 @@ test('Milestones is reachable via More both before and after the first prestige 
 
   expect(screen.queryByRole('tab', { name: /open automation/i })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
@@ -2797,8 +2805,7 @@ test('Firmware → Automation lists every tier\'s autobuyer/tier-tickspeed-autob
   expect(tickspeedProgress).toHaveAttribute('aria-valuemax', '11')
 
   // Milestones no longer repeats these — it keeps only Chapters / Reboot.
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(screen.queryByLabelText(/autobuyer unlock milestones category$/i)).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/^tier tickspeed autobuyer milestones category$/i)).not.toBeInTheDocument()
 })

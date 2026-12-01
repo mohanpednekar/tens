@@ -3,7 +3,7 @@
 Full mechanism reference for Dev Mode (moved verbatim from `CLAUDE.md`'s "Dev Mode" section).
 
 A local testing sandbox for seeding/experimenting with game state — **not** a player-facing feature:
-its entry point (`AppMenu`'s "Dev Mode" button) and page route both render only when
+its entry point (`AppNav`'s "Dev Mode" button) and page route both render only when
 `import.meta.env.DEV` is true, so `yarn build`'s production bundle contains neither (verified by
 grepping `dist/assets/*.js` for page-specific strings — see this feature's own PR). `yarn dev`/`yarn
 test` (Vitest defaults `import.meta.env.DEV` to true) both expose it.

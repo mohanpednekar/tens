@@ -19,7 +19,12 @@ private struct NavigationSnapshot: Decodable {
             case "game": return "building.2"
             case "perks": return "wrench.and.screwdriver"
             case "challenges": return "flag.checkered"
-            default: return "ellipsis"
+            case "progress": return "medal"
+            case "stats": return "chart.bar"
+            case "info": return "book"
+            case "settings": return "gearshape"
+            case "dev": return "wrench"
+            default: return "square"
             }
         }
     }

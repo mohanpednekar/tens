@@ -3,10 +3,9 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ATTENTION_HIGH } from 'game/navAttention'
 
-// Bottom bar order follows play progression: Foundry → Power → Compute → Factory → Firmware → Challenges, then More (Manual / Milestones / Settings).
+// Bottom bar order follows play progression, then the Progress group and direct utility destinations.
 // Storage is folded into Foundry as continuous Memory + Disk sections (same Memory pool +
-// DiskArrayRow). Factory stays progress-gated; More stays available during the Foundry gate.
-// Accessible names: open byte foundry / open power / open compute / open byte factory / open firmware / open more menu.
+// DiskArrayRow). Factory stays progress-gated; utilities stay available during the Foundry gate.
 // Attention: 'high' = larger pulsing dot; 'normal' = smaller cue (game/navAttention.js).
 
 const NAV_HEIGHT = '4.25rem'
@@ -218,13 +217,12 @@ const useIosAppNav = (navigation, onSelect) => {
 const AppNav = ({
   currentPage,
   onNavigate,
-  onOpenMore,
   showTiers = true,
   showBoosters = false,
   showComputeFlops = false,
   showPerks = false,
   showChallenges = false,
-  moreOpen = false,
+  showDev = false,
   attention = {},
   themeMode,
 }) => {
@@ -236,23 +234,24 @@ const AppNav = ({
     showTiers && { id: 'game', ariaLabel: 'open byte factory', icon: '🏭', label: 'Factory', title: 'Byte Factory — buy and produce' },
     showPerks && { id: 'perks', ariaLabel: 'open firmware', icon: '🔧', label: 'Firmware', title: 'Firmware — automation and prestige upgrades' },
     showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Trials and Factory challenges' },
+    { id: 'progress', ariaLabel: 'open progress', icon: '🏅', label: 'Progress', title: 'Milestones and achievements' },
+    { id: 'stats', ariaLabel: 'open stats', icon: '📊', label: 'Stats', title: 'Game statistics' },
+    { id: 'info', ariaLabel: 'open manual', icon: '📖', label: 'Manual', title: 'Tens manual' },
+    { id: 'settings', ariaLabel: 'open settings', icon: '⚙️', label: 'Settings', title: 'Game settings' },
+    showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
 
-  const utilityActive = ['info', 'milestones', 'achievements', 'stats', 'settings', 'dev'].includes(currentPage)
   const activeItem = useRef(null)
   const row = useRef(null)
   const nativeVisible = useIosAppNav({
     dark: themeMode === 'dark',
-    items: [
-      ...items.map(item => ({
-        id: item.id,
-        label: item.label,
-        accessibilityLabel: item.ariaLabel,
-        active: currentPage === item.id,
-        attention: attention[item.id] || '',
-      })),
-      { id: 'more', label: 'More', accessibilityLabel: 'open more menu', active: utilityActive || moreOpen, attention: '' },
-    ],
+    items: items.map(item => ({
+      id: item.id,
+      label: item.label,
+      accessibilityLabel: item.ariaLabel,
+      active: currentPage === item.id,
+      attention: attention[item.id] || '',
+    })),
   }, id => {
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
@@ -279,7 +278,7 @@ const AppNav = ({
     const observer = new ResizeObserver(revealItem)
     observer.observe(frame)
     return () => observer.disconnect()
-  }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges])
+  }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges, showDev])
 
   return (
     <Bar $nativeVisible={nativeVisible} aria-label="main navigation" data-platform={Capacitor.getPlatform()}>
@@ -310,20 +309,6 @@ const AppNav = ({
             </NavItem>
           )
         })}
-        <NavItem
-          data-nav-id="more"
-          ref={utilityActive ? activeItem : undefined}
-          aria-expanded={moreOpen}
-          aria-haspopup="dialog"
-          aria-label="open more menu"
-          $active={utilityActive || moreOpen}
-          onClick={onOpenMore}
-          title="Manual, Milestones, Settings"
-          type="button"
-        >
-          <Icon $active={utilityActive || moreOpen} aria-hidden="true">⋯</Icon>
-          <Label>More</Label>
-        </NavItem>
       </Row>
     </Bar>
   )
