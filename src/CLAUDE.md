@@ -1,10 +1,9 @@
 # src/CLAUDE.md
 
-Loaded automatically when a Claude Code session reads files under `src/`; the root `CLAUDE.md` points
-here. Same rules as the root file: **current behavior only**, terse, detail in the `docs/*_REFERENCE.md`
-it names, and update this file in the same commit as any code change it describes (and `AGENTS.md`'s
-condensed copy). Sessions working outside `src/` that need a game rule (designer specs, economy-touching
-issues, docs sync) must read this file explicitly.
+Auto-loaded when a session reads files under `src/`; the root `CLAUDE.md` points here. Same rules as the root:
+**current behavior only**, terse, detail in the `docs/*_REFERENCE.md` it names, update this file (and `AGENTS.md`'s
+condensed copy) in the same commit as any code change it describes. Sessions outside `src/` that need a game rule
+(designer specs, economy-touching issues, docs sync) must read this file explicitly.
 
 ## Architecture — page renderers
 
@@ -12,9 +11,8 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 
 3. **`MainPage/index.jsx`** — a pure renderer driven by `TIER_DEFINITIONS` and the hook's `state`
    (a `game` prop from `App.jsx`, not its own `useIncrementalGame()` call). Renders each unlocked tier
-   as one compact grid row. Purely game — live controls, numbers, status text; top-level destinations
-   live in `App.jsx`'s shared `AppNav` (Byte Factory is this page), so MainPage carries no page-to-page
-   open-* links. Full layout: `docs/MAINPAGE_REFERENCE.md`.
+   as one compact grid row — live controls, numbers, status text only; destinations live in `App.jsx`'s
+   shared `AppNav` (Byte Factory is this page), so no page-to-page open-* links. Layout: `docs/MAINPAGE_REFERENCE.md`.
 4. **`ByteFoundryPage/index.jsx`** — the tap screen, a pure renderer taking `{ game, focusNonce }`; how a
    save's first Prestige cycle earns its first Kilobytes. A mandatory gate while `intro.mainGameUnlocked`
    is false (AppNav omits Factory; utilities stay), permanently latched true the instant Storage's
@@ -22,22 +20,21 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    never resets. Once latched, the Data Stream tile itself is the tap target (`actions.tapIntroBit`).
    Shows Data Stream (shared Compile/Bitrate/Capacity + Provision Disk in its own card) then one `PoolCard`
    per VISIBLE pool (`getVisibleStoragePoolCount`: PURE Capacity-based, independent of
-   `isStoragePoolUnlocked`/`getUnlockedStoragePoolCount`, which stay disk-build-only — see "Pool liveness"
+   `isStoragePoolUnlocked`/`getUnlockedStoragePoolCount`, which stay disk-build-only — "Pool liveness"
    below); each pool embeds its `DiskArrayRow`s and `DataLakePanel` (`bare`, `tierIndex={poolIndex}`).
-   Disk Fill is automatic. Every action is gated by the forced priority order — Data Lake Booster
-   purchases, its capacity Upgrade, and Upgrade Capacity / Bitrate are the three exceptions. Pool/staging/
-   Bandwidth/Provision Disk/queue detail: **`docs/FOUNDRY_MECHANICS_REFERENCE.md`**; UI layout:
-   `docs/MAINPAGE_REFERENCE.md`; formulas: `docs/ECONOMY_REFERENCE.md`; component contracts:
-   `docs/COMPONENTS_REFERENCE.md`.
+   Disk Fill is automatic. Every action is gated by the forced priority order except Data Lake Booster
+   purchases, its capacity Upgrade, and Upgrade Capacity / Bitrate. Pool/staging/Bandwidth/Provision
+   Disk/queue detail: **`docs/FOUNDRY_MECHANICS_REFERENCE.md`**; layout: `docs/MAINPAGE_REFERENCE.md`;
+   formulas: `docs/ECONOMY_REFERENCE.md`; components: `docs/COMPONENTS_REFERENCE.md`.
 4a. **`StoragePage/index.jsx`** — thin reusable every-size DiskArrayRow list (ascending, via
-   `getDiskSizesToShow`) — NOT the Provision Disk button, which stays on ByteFoundryPage. Takes
-   `{ game }`. Primary UI path is Foundry's continuous sections; this file remains for reuse/tests. A
-   pure renderer ("engine re-validates, UI just mirrors it", like every page here).
+   `getDiskSizesToShow`), NOT the Provision Disk button (stays on ByteFoundryPage). Takes `{ game }`. Primary UI
+   path is Foundry's continuous sections; kept for reuse/tests. Pure renderer ("engine re-validates, UI just
+   mirrors it", like every page here).
 4b. **`ComputePage/index.jsx`** — Foundry **Power** screen (page id `'boosters'`; player label only), `{ game }`; reached
    via AppNav once `isComputeCoreConversionUnlocked`. Hosts the nine-boundary merge chain (Cell → Battery → … → Fusion,
    "Charge up"/"Auto-charge"; ⚡ Charge button = 1 unit/s top→bottom row then instant 8→1, `startComputeCharge`/`tickComputeCharges`) behind a later one-time `intro.computeMergePageUnlocked` reveal. "Compute" names the
-   page/feature only — entities drop the word in every player-visible label. Deliberately terse (icon-only controls,
-   full sentence in `title`/`aria-label`; mechanic prose lives in the Manual). Top card = Boost timer bars per running multiplier lane
+   page/feature only — entities drop the word in player-visible labels. Terse (icon-only controls,
+   full sentence in `title`/`aria-label`; mechanic prose in the Manual). Top card = Boost timer bars per running multiplier lane
    (`intro.computeBoosts`: different multipliers run in parallel and add up; same multiplier queues behind the running boost, waiting ones strongest-tier-first; one row per same-tier group, Pop-or-Forfeit on the lane's last row, Stack on its first, per `boostType`, enforced in the engine too) (Auto Boost is automatic: one token per automated charge start, `autoBoostFromTier`; its Switch + preset, like Auto-charge's pause Switch `computeAutoChargeEnabled`, live on Firmware → Automation → Power Automation);
    then per-tier rows — the ONE selected tier shows the 3 Boost presets inline. Constants: `COMPUTE_ENTITY_CAP` 10,
    `COMPUTE_MERGE_RATIO` 8, `COMPUTE_MERGE_RESERVE_CAP` 8. A boundary's first 10 manual charges build its Charger
@@ -48,25 +45,24 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    `isComputeFlopsPageRevealed` (spendable PP ≥ 100, latched in `computeFlops.pageUnlocked`). Ten tiers Cores→Superclouds,
    outputs KFlops→QFlops (`COMPUTE_FLOPS_TIER_DEFINITIONS`; page keeps "Compute" + 🖥), PP-funded on the same 10³ ladder as Factory tiers, priced
    per-unit via `getCostEpochExponent` (not 8-buy blocks). Owned counts permanent across Prestige; per-cycle boost resets.
-   Lists owned or affordable tiers plus one more. Pure renderer — spec: `docs/ECONOMY_REFERENCE.md` "PP Compute (Flops)".
-5. **`InfoPage/index.jsx`** — the Manual (`{ game }`), holding every mechanic's evergreen explanation in
+   Lists owned or affordable tiers plus one more. Pure renderer; spec: `docs/ECONOMY_REFERENCE.md` "PP Compute (Flops)".
+5. **`InfoPage/index.jsx`** — the Manual (`{ game }`), every mechanic's evergreen explanation in
    short bullets/sub-headings. **Progressive reveal:** a topic appears once its layer is reached
    (`MANUAL_SECTION_REVEALS`, the achievement condition grammar via `isAchievementConditionMet`; always-visible topics hold back bullets about later mechanics),
-   every topic starts collapsed (heading = toggle) and long topics split into collapsed `ManualSub` sub-topics (what used to be MainPage's click-to-expand `InfoDetails` disclosures —
+   every topic starts collapsed (heading = toggle) and long topics split into collapsed `ManualSub` sub-topics (formerly MainPage's click-to-expand `InfoDetails` disclosures —
    Overview, Prestige ladder, Byte Foundry, Storage, Power, Compute, Accelerate, Scale Up, Overclock,
    Tier Autobuyers, Milestones, Purge, Sleep mode, Achievements, Reboot). Numbers come from the same `engine.js`/`layers.js`
-   constants the game uses, so they can't drift. Reads state only for the reveal gates. Header shows the app version (`v{version}` from `package.json` via build-time
+   constants as the game, so can't drift. Reads state only for the reveal gates. Header shows the app version (`v{version}` from `package.json` via build-time
    import) — the **only** in-app version surface. Reached via AppNav → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
    milestones live once, on Firmware → Automation — not repeated here). A timeline with no version numbers:
    The first Kilobyte, Go Googol, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → Progress (`page = 'milestones'`); always
-   reachable, including during the Foundry gate. Takes `{ game }`. Pure renderer.
+   reachable, including during the Foundry gate. `{ game }`. Pure renderer.
 7. **`SettingsPage/index.jsx`** — always-reachable utilities via the Settings destination in AppNav (`page = 'settings'`), laid out as a
     grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Game / Data / Display / Danger zone captions; each `SettingsItem` row shows its
     key value and expands its section in place, aria-label `"<name> settings"`; Theme is an inline control):
     Supporter pack (unlock code in normal web play, isolated dummy checkout only in active Dev Mode),
-    Cloud save (`CloudSaveSection.jsx`, only when
-    `CLOUD_SAVE_ENABLED`: sign-in, upload/download, Delete account and data), Backup / Restore
+    Cloud save (`CloudSaveSection.jsx`, only when `CLOUD_SAVE_ENABLED`: sign-in, upload/download, Delete account and data), Backup / Restore
     (`ManualSaveSection.jsx`, always: copy/download/paste/file → `applyCloudSave`), Store
     (`StoreSection.jsx`, only when IAP is on), multi-slot saves, System log, Reboot
     (Reboots/Kernels display + confirm-guarded `actions.eraAscend()`), Appearance (theme preference), Task
@@ -74,12 +70,12 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     Storage / Compute + upgrades wipe to scratch; Compile / Upgrade Capacity / Upgrade Bitrate
     convenience-auto up to prior highs; smaller Disk sizes re-provision with no provisioning cost (one buffer fill per disk); Factory + Prestige kept). Takes `{ game, onReset,
     onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange }` (`onReset`/
-    `onResetByteFoundry`/`onRestartPurge` are the confirm-guarded callbacks owned by `App.jsx`). Pure renderer
+    `onResetByteFoundry`/`onRestartPurge` = confirm-guarded callbacks owned by `App.jsx`). Pure renderer
     aside from local form state.
 7a. **`StatsPage/index.jsx`** — Stats screen (page id `'stats'`, direct AppNav destination, gate-exempt), `{ game }`. Pure renderer of
    `game/stats.js`: `getStatsOverview(state)` (4 hero tiles) and `getStatsSections(state)` (ordered cards `{ id, name, icon, tone,
    stats: [{ id, label, value, progress?, wide? }] }`; `tone` = a `theme.color` key). Factory / Purge / Compute / Reboot /
-   Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached (no spoilers); each card collapses from its name. Layout:
+   Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. Layout:
    `docs/MAINPAGE_REFERENCE.md` "Stats page".
 8. **`DevModePage/index.jsx`** — dev-build-only sandbox, see "Dev Mode". Reached via the Dev Mode destination in AppNav
    (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game }`.
@@ -93,17 +89,17 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 Each Storage pool has an independent end-of-progression **flush** (`flushStoragePool`; formerly "reset"), offered only at 9/9/9 disks, with a
 completely full Data Lake, when the next Booster costs more than the lake can hold. It empties only that
 pool's disks, buffer, and lake (Booster state and prior reset rewards remain) and permanently adds 1,000
-units of lake-only capacity. Lake speed is 10% of its pool's base Bandwidth, +10% additive per flush (`getDataLakeSpeedMultiplier`; 70% after 6; Reclamation III/IV add 5% each to every lake); flushes no longer change pool Bandwidth. After a flush the pool provisions its disks automatically and for
-free, one at a time smallest-first, waiting for each disk to fill; while it rebuilds, later pools cannot
+units of lake-only capacity. Lake speed is 10% of its pool's base Bandwidth, +10% additive per flush (`getDataLakeSpeedMultiplier`; 70% after 6; Reclamation III/IV add 5% each to every lake); flushes no longer change pool Bandwidth. After a flush the pool re-provisions its disks automatically and for
+free, one at a time smallest-first, waiting for each to fill; while it rebuilds, later pools cannot
 start new provisioning (already-active work may finish). Whenever all 9/9/9 disks are provisioned
 (including before the first reset) — a status latched per lake (`boosterAuto`) for the whole Reboot cycle, surviving pool resets, Reformat Byte Foundry and Prestige — the lake's Booster control becomes a non-clickable cost label and
-the lake automatically buys every affordable Booster until slots fill or the next cost exceeds capacity;
+the lake auto-buys every affordable Booster until slots fill or the next cost exceeds capacity;
 filling the lake at that wall enables the next reset. Pools never transfer or share resources through
-this loop. Full detail: `docs/ECONOMY_REFERENCE.md`'s "Pool-local reset loop" (now the flush loop).
+this loop. Detail: `docs/ECONOMY_REFERENCE.md`'s "Pool-local reset loop" (now the flush loop).
 
 ### Achievements (epic #1046, basic slice)
 
-State `achievements` (`earned`, lifetime `counters.pings`) survives every reset but a full Reset; registry `ACHIEVEMENT_GROUPS`/`ACHIEVEMENT_DEFINITIONS` in `layers.js`; `detectAchievements` runs after each tick/Ping; `AchievementsPage` (page id `'achievements'`, Progress subtab) renders them; rows show requirement progress (`getAchievementProgress(state, condition)` → `{ current, target }`, null for one-shot events (any threshold of 1) and for the `maxFirstOverclock` record counter) and the reward (`getAchievementReward(def)` = its `bonus` text or null — stars are not a listed reward — their production bonus is global; 'Reward' → 'Reward earned'; collapsed rows/toasts use the short `short`/`shortBonus` text via `getAchievementShortRequirement`/`getAchievementShortReward`), and the unlock toast shows the reward line; ordered steps of one entity (`ACHIEVEMENT_SERIES`: Ping, Reclamation (5 levels: flush 1/3/6/8/all 10 distinct pools), tier First purchase, Accelerate, Level power, Overclock step) collapse into one leveled row — display-only, each step keeps its own id/earned flag/toast. **Spoiler reveal** (`isAchievementRevealed(state, def)`, display-only): an unearned achievement whose `reveal` condition (its own, else its group's `ACHIEVEMENT_GROUPS[].reveal`; null = always) doesn't hold yet — or a series step whose previous step is unearned — shows its name only (also for hidden series levels and "Next:"), never its requirement/reward/progress (secret ones still read `???` for the name). Reveals latch (per-cycle facts OR-ed with the earned achievement via display-only kinds `anyOf`/`achievementEarned`); extra kinds `computeFlopsPageUnlocked`, `rebootReached` (Reboot, eligibility or Overflow mode). **Stars** (derived, never stored; `getAchievementGroupStars`/`getAchievementStars`): 1 per earned achievement + a completion bonus of 10% of the group's stars (rounded up) when every member is earned; total shown atop the page; a group shows only its completion bonus (⭐ +N) once complete, no per-group star counts. Each star adds `ACHIEVEMENT_STAR_PRODUCTION_BONUS` (0.01) to production, additive: `getAchievementProductionMultiplier(state)` = 1 + 0.01 × stars, a factor in `tickGameCore`'s `multiplier` beside the Purge-count and playtime bonuses. Long series (>4 levels, e.g. First purchase) list one short line per level. `components/AchievementToasts` (mounted in `App.jsx`) toasts each newly earned id — 5 s visible once shown, 0.25 s stagger, max 5 at once, held while the tab is hidden, offline unlocks announced via the hook's `achievementBaseline` `{ epoch, earned }` (epoch bumps on every wholesale state replacement — slot switch, import, reset, Dev Mode — which rebaselines silently and drops queued toasts). Whole feature behind `ACHIEVEMENTS_FEATURE.enabled` (on in every build). The 5 Foundry **Reclamation** achievements (`reclaim1`–`5`, `RECLAMATION_POOL_THRESHOLDS`, condition `poolsCompacted`) — flushing 1/3/6/8/every distinct pools; rewards are `RECLAMATION_LEVEL_REWARDS` applied from `getReclamationLevel(intro)` (derived from `poolExponentBonuses`, so they apply at once and need only `intro`): I/II replace the 1% plain within-pool exponent step with 2%/3% (`getDataStreamSpeedExponent`; Flush-Pool-upgraded steps stay 10%), III/IV each add +0.05 to EVERY lake's speed multiplier (`getReclamationLakeSpeedBonus` in `getDataLakeSpeedMultiplier`); V (every pool, the grand reward) syncs Bitrate to Capacity (`isBitrateSyncedToCapacity`/`getSpeedBasisBits`): Speed derives from Capacity itself, `isSpeedUpgradeArmable` is false so Upgrade Bitrate disappears from the UI, and one Upgrade doubles both; an in-flight Bitrate bar is refunded when V is earned. Without V the split Upgrade Capacity / Upgrade Bitrate stays the default. The per-pool Bitrate exponent upgrades are NOT achievements: Flush Pool itself sets `intro.poolExponentBonuses` (a pool's first two flushes upgrade its two within-pool steps; retained across Reformat/Purge/Reboot). Legacy `poolNNResetI/II` earned flags in old saves still backfill that map on load. **Quetta broke** is the first achievement bonus: it gates the last tier's per-level credit (see Scale Up paragraph below). **Level power** (`levelPower1`–`10`, group `levelPower`): completing that many levels on each tier (`getLevelPowerAchievementLevel`: 5 for tiers 1–5, then the tier number 6–10; condition `purchaseLevels ≥ N+1`) adds `LEVEL_POWER_ACHIEVEMENT_BONUS` (0.05) to the per-level production multiplier base, which starts at `PURCHASE_MILESTONE_MULTIPLIER_BASE` (1.0) and reaches 1.5 with all ten (`getLevelMultiplierBase(state)` feeds `getPurchaseMilestoneMultiplier(level, base)`). **Overclock step** (`overclockStep1`–`3`): Patient Overclock (first Overclock of a Purge at 6+ completed last-tier levels), Overclock fast (a second claim with no Accelerate bought this Purge — `accelerateBoughtThisCycle`) and Beyond Googol (an Overclock at 12+ levels after DeGoogol) each take 1 off the Overclock step (`getOverclockRequirementStep`: `OVERCLOCK_REQUIREMENT_STEP` 4 → 1); strictly ordered — each only counts once the previous is earned. **Achievement design rule:** earning an achievement through a challenge's modified rules is a valid strategy, and some achievements may even be trivial in a challenge but extremely hard/impossible in the normal game — never mention or hint at this in any player-facing text (trigger/bonus strings, Manual, toasts, changelog). **#1051 groups (effect-free apart from stars):** `power`, `firstPurge`, `latePurge`, `reboot` (25 achievements; the Storage group and the Secrets are not yet registered). New condition kinds in `isAchievementConditionMet` are state-based "at least" checks; event triggers record lifetime `achievements.counters` through `bumpAchievementCounter` (`purges`, `reformats`, `kernelsEarned`, `quickReboots`/`lastRebootPlaySeconds`, `turboBoosts`, `maxBoostStack`, `automatedPings`, `handsFreePurges`, `overflowPurges`) from thin wrappers at the end of `engine.js` and from `tickGame`/`tickGameCore` (Overflow, Remind me later) (`purgeGame`, `eraGame`, `resetByteFoundry`, `activateComputeBoost` wrap `*Core` functions). `getLifetimePurges` = max(counter, `purge.count`). `mergeState` seeds `kernelsEarned` from the Kernel balance on load. Cycle-scoped `manualPurchaseThisCycle` is set by the hook's manual Buy via `withManualPurchaseMark`, reset by Purge/Reboot, carried through Scale Up/Overclock; saves lacking it count as manual when they show any purchase or any Scale Up / Overclock / Accelerate history. `KERNEL_PANIC_WINDOW_SECONDS` is 3600 s of `activePlaySeconds`. Remind me later tracks the current pending Purge in `purge.remindMeLaterWait` and requires over one hour of uninterrupted visible play. After DeGoogoled, reaching 10% projected PP growth from the start of the window starts a new one. The window resets on reload, when the game is hidden, or when a reset interrupts the pending Purge. Earned flags still survive. Other achievement bonuses remain deferred. Revealed single rows show a one-line summary while collapsed — the short requirement until earned, then the short reward (nothing once earned without a reward); expanding adds the full requirement and full reward only (kept terse). `selfExplanatory: true` (default false; for names that already state the requirement, e.g. Power user) skips the pre-earn requirement line. Optional per-definition `details` (nuance text, default null) shows only in the Manual's Achievements topic (`achievements section`), filtered by `isAchievementRevealed` so it never spoils; Detail: `docs/ECONOMY_REFERENCE.md` "Achievements".
+State `achievements` (`earned`, lifetime `counters.pings`) survives every reset but a full Reset; registry `ACHIEVEMENT_GROUPS`/`ACHIEVEMENT_DEFINITIONS` in `layers.js`; `detectAchievements` runs after each tick/Ping; `AchievementsPage` (page id `'achievements'`, Progress subtab) renders them. Rows show requirement progress (`getAchievementProgress(state, condition)` → `{ current, target }`, null for one-shot events (any threshold of 1) and for the `maxFirstOverclock` record counter) and the reward (`getAchievementReward(def)` = its `bonus` text or null — stars are not a listed reward, their production bonus is global; 'Reward' → 'Reward earned'); collapsed rows/toasts use the short `short`/`shortBonus` text via `getAchievementShortRequirement`/`getAchievementShortReward`; the unlock toast shows the reward line. Ordered steps of one entity (`ACHIEVEMENT_SERIES`: Ping, Reclamation (5 levels: flush 1/3/6/8/all 10 distinct pools), tier First purchase, Accelerate, Level power, Overclock step) collapse into one leveled row — display-only, each step keeps its own id/earned flag/toast; long series (>4 levels, e.g. First purchase) list one short line per level. **Spoiler reveal** (`isAchievementRevealed(state, def)`, display-only): an unearned achievement whose `reveal` condition (its own, else its group's `ACHIEVEMENT_GROUPS[].reveal`; null = always) doesn't hold yet — or a series step whose previous step is unearned — shows its name only (also for hidden series levels and "Next:"), never its requirement/reward/progress (secret ones still read `???` for the name). Reveals latch (per-cycle facts OR-ed with the earned achievement via display-only kinds `anyOf`/`achievementEarned`); extra kinds `computeFlopsPageUnlocked`, `rebootReached` (Reboot, eligibility or Overflow mode). **Stars** (derived, never stored; `getAchievementGroupStars`/`getAchievementStars`): 1 per earned achievement + a completion bonus of 10% of the group's stars (rounded up) when every member is earned; total shown atop the page; a completed group shows only its completion bonus (⭐ +N), no per-group star counts. Each star adds `ACHIEVEMENT_STAR_PRODUCTION_BONUS` (0.01) to production, additive: `getAchievementProductionMultiplier(state)` = 1 + 0.01 × stars, a factor in `tickGameCore`'s `multiplier` beside the Purge-count and playtime bonuses. `components/AchievementToasts` (mounted in `App.jsx`) toasts each newly earned id — 5 s visible once shown, 0.25 s stagger, max 5 at once, held while the tab is hidden, offline unlocks announced via the hook's `achievementBaseline` `{ epoch, earned }` (epoch bumps on every wholesale state replacement — slot switch, import, reset, Dev Mode — which rebaselines silently and drops queued toasts). Whole feature behind `ACHIEVEMENTS_FEATURE.enabled` (on in every build). The 5 Foundry **Reclamation** achievements (`reclaim1`–`5`, `RECLAMATION_POOL_THRESHOLDS`, condition `poolsCompacted`) — flushing 1/3/6/8/every distinct pools; rewards are `RECLAMATION_LEVEL_REWARDS` applied from `getReclamationLevel(intro)` (derived from `poolExponentBonuses`, so they apply at once and need only `intro`): I/II replace the 1% plain within-pool exponent step with 2%/3% (`getDataStreamSpeedExponent`; Flush-Pool-upgraded steps stay 10%), III/IV each add +0.05 to EVERY lake's speed multiplier (`getReclamationLakeSpeedBonus` in `getDataLakeSpeedMultiplier`); V (every pool, the grand reward) syncs Bitrate to Capacity (`isBitrateSyncedToCapacity`/`getSpeedBasisBits`): Speed derives from Capacity itself, `isSpeedUpgradeArmable` is false so Upgrade Bitrate disappears from the UI, and one Upgrade doubles both; an in-flight Bitrate bar is refunded when V is earned. Without V the split Upgrade Capacity / Upgrade Bitrate stays the default. The per-pool Bitrate exponent upgrades are NOT achievements: Flush Pool itself sets `intro.poolExponentBonuses` (a pool's first two flushes upgrade its two within-pool steps; retained across Reformat/Purge/Reboot). Legacy `poolNNResetI/II` earned flags in old saves still backfill that map on load. **Quetta broke** is the first achievement bonus: it gates the last tier's per-level credit (see Scale Up paragraph below). **Level power** (`levelPower1`–`10`, group `levelPower`): completing that many levels on each tier (`getLevelPowerAchievementLevel`: 5 for tiers 1–5, then the tier number 6–10; condition `purchaseLevels ≥ N+1`) adds `LEVEL_POWER_ACHIEVEMENT_BONUS` (0.05) to the per-level production multiplier base, which starts at `PURCHASE_MILESTONE_MULTIPLIER_BASE` (1.0) and reaches 1.5 with all ten (`getLevelMultiplierBase(state)` feeds `getPurchaseMilestoneMultiplier(level, base)`). **Overclock step** (`overclockStep1`–`3`): Patient Overclock (first Overclock of a Purge at 6+ completed last-tier levels), Overclock fast (a second claim with no Accelerate bought this Purge — `accelerateBoughtThisCycle`) and Beyond Googol (an Overclock at 12+ levels after DeGoogol) each take 1 off the Overclock step (`getOverclockRequirementStep`: `OVERCLOCK_REQUIREMENT_STEP` 4 → 1); strictly ordered — each only counts once the previous is earned. **Achievement design rule:** earning an achievement through a challenge's modified rules is a valid strategy, and some achievements may even be trivial in a challenge but extremely hard/impossible in the normal game — never mention or hint at this in any player-facing text (trigger/bonus strings, Manual, toasts, changelog). **#1051 groups (effect-free apart from stars):** `power`, `firstPurge`, `latePurge`, `reboot` (25 achievements; the Storage group and the Secrets are not yet registered). New condition kinds in `isAchievementConditionMet` are state-based "at least" checks; event triggers record lifetime `achievements.counters` through `bumpAchievementCounter` (`purges`, `reformats`, `kernelsEarned`, `quickReboots`/`lastRebootPlaySeconds`, `turboBoosts`, `maxBoostStack`, `automatedPings`, `handsFreePurges`, `overflowPurges`) from thin wrappers at the end of `engine.js` and from `tickGame`/`tickGameCore` (Overflow, Remind me later) (`purgeGame`, `eraGame`, `resetByteFoundry`, `activateComputeBoost` wrap `*Core` functions). `getLifetimePurges` = max(counter, `purge.count`). `mergeState` seeds `kernelsEarned` from the Kernel balance on load. Cycle-scoped `manualPurchaseThisCycle` is set by the hook's manual Buy via `withManualPurchaseMark`, reset by Purge/Reboot, carried through Scale Up/Overclock; saves lacking it count as manual when they show any purchase or any Scale Up / Overclock / Accelerate history. `KERNEL_PANIC_WINDOW_SECONDS` is 3600 s of `activePlaySeconds`. Remind me later tracks the current pending Purge in `purge.remindMeLaterWait` and requires over one hour of uninterrupted visible play. After DeGoogoled, reaching 10% projected PP growth from the start of the window starts a new one. The window resets on reload, when the game is hidden, or when a reset interrupts the pending Purge. Earned flags still survive. Other achievement bonuses remain deferred. Revealed single rows show a one-line summary while collapsed — the short requirement until earned, then the short reward (nothing once earned without a reward); expanding adds the full requirement and full reward only (kept terse). `selfExplanatory: true` (default false; for names that already state the requirement, e.g. Power user) skips the pre-earn requirement line. Optional per-definition `details` (nuance text, default null) shows only in the Manual's Achievements topic (`achievements section`), filtered by `isAchievementRevealed` so it never spoils. Detail: `docs/ECONOMY_REFERENCE.md` "Achievements".
 
 ### Daily challenges (epic #1062)
 
@@ -213,16 +209,15 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   unlabeled; disks are circles — squares reserved for SSDs); pool/lake CAPACITY in its fixed unit
   (`formatDiskSizeInPoolUnit`); buffer BALANCE self-sizes (`formatPoolBalance`).
 
-**The above is a summary only.** The full mechanic reference — the complete tap/combine/Speed
-loop, auto-convert conversion mechanics, Storage's build/auto-fill/redeem lifecycle, Power
-Cells/Batteries/Boost, every forced-priority-order predicate, cost/production formulas, the (configurable,
-growing) purchase block size and level system, Prestige Points and every PP-funded automation, the
-per-tier and global tickspeed multipliers, the last tier's XP-funded tickspeed, Scale Up, Overclock,
+**The above is a summary only.** The full mechanic reference — tap/combine/Speed loop, auto-convert, Storage's
+build/auto-fill/redeem lifecycle, Power Cells/Batteries/Boost, every forced-priority-order predicate, cost/production
+formulas, the (configurable, growing) purchase block size and level system, Prestige Points and every PP-funded
+automation, per-tier and global tickspeed multipliers, the last tier's XP-funded tickspeed, Scale Up, Overclock,
 Reset, the complete game state shape, and the engine function/constants tables — lives in
 `docs/ECONOMY_REFERENCE.md`. Read it (and `docs/FOUNDRY_MECHANICS_REFERENCE.md` for Foundry/Storage/Lake/Power) before touching `src/game/engine.js`, `src/game/layers.js`,
 `TIER_DEFINITIONS`, `ByteFoundryPage`/`StoragePage`/`ComputePage`, or any economy/prestige/tickspeed
-constant or formula — and check `docs/DESIGN_HISTORY.md` first if you're about to change a
-formula/gate a past iteration may already have tried and rejected (e.g. the `<=` vs. `===`
+constant or formula — and check `docs/DESIGN_HISTORY.md` first before changing a
+formula/gate a past iteration may have tried and rejected (e.g. the `<=` vs. `===`
 bank-redeemability check, the flat vs. dynamic transfer cost).
 
 **Buy max mode** (unlocked by the `buyMaxRush` achievement "Click fast, buy max" — `BUY_MAX_RUSH_CLICKS` 10 clicks on the same button of ANY screen within `BUY_MAX_RUSH_WINDOW_MS` 1 s, no other button clicked between; automation never clicks so it never counts; `App.jsx` reports every real button click (capture-phase document listener, key = the button's DOM node) to the hook's `actions.recordButtonClick`, which uses the pure `recordRapidClick`, counter `maxRapidClicks` = the best run so far, shown as "Best: n/10" via `def.progressLabel`; ignored before `intro.mainGameUnlocked` and for key-repeat clicks; `isBuyMaxUnlocked` also honors the legacy PP-bought `buyMaxUnlocked` flag; toggled on Firmware → Prestige) — a per-device toggle
@@ -235,19 +230,19 @@ Detail: `docs/ECONOMY_REFERENCE.md`'s "Buy max mode".
 Scale Up uses persisted, run-scoped `scaleUpTierCounts`: each claim doubles the current target and all
 earlier tiers, while the newly recorded successor begins at ×1. Requirements are based on the target
 tier's **completed levels** (`purchaseLevels − 1`): each of the first ten Scale Ups requires 3 completed
-levels on the last unlocked tier; repeated final-tier claims then require 6, 9, 12, …. This is separate
-from the re-reveal mechanic: after a reset, a tier already unlocked by a previous Scale Up within the
+levels on the last unlocked tier; repeated final-tier claims then require 6, 9, 12, …. Separately
+(re-reveal): after a reset, a tier already unlocked by a previous Scale Up within the
 same Overclock re-reveals when its predecessor reaches 2 completed levels (`purchaseLevels` 3).
 The last tier's (QB) tickspeed may always spend down to 0; a 0 balance alone is never a stall. Manual Restage (Factory / Daily run) requires a last-tier purchase since the last reset (`hasPurchasedRestageTier`), with the button disabled until then. A subsequent Restage **clicked** at 0 QB bypasses the 0-owned guard used by Auto Restage, wipes every tier and Bits, and bumps lifetime `achievements.counters.emptyRestages`, which earns **Quetta broke** (`condition: counter emptyRestages ≥ 1`), and once earned the last tier is credited exactly 1 unit every `10/(1 + log10 completed levels)` s regardless of balance (`getLastTierLevelCreditIntervalSeconds`, `lastTierLevelCreditTimer`; `ECONOMY_REFERENCE`). Overclock keys off the **final** tier's completed levels: first available at 5, then dynamically at (the
 completed-level count the previous Overclock was taken at) + `getOverclockRequirementStep` (4, minus 1 per Overclock step achievement, min 1) — `overclockLastClaimCompletedLevels`
 (the single Overclock level; each claim replaces it, nothing is banked; the Accelerate step is ×1.1 per level),
 not a fixed ladder (the Accelerate Overclock-scaled 1% step is under "Tiers, Prestige, Reboot" above).
 
-For questions about run times, time-to-prestige, or pacing/balance (e.g. how starting Prestige Points
-affect a single run's length), use the `simulate-run-times` skill
-(`.claude/skills/simulate-run-times/SKILL.md`): it plays out full runs with the real engine functions
-rather than reasoning about the formulas by hand. **Also re-run and publish** that skill whenever
-making a change that can significantly affect ideal Foundry / prestige timings (economy constants
+For run times, time-to-prestige, or pacing/balance (e.g. how starting Prestige Points
+affect a run's length), use the `simulate-run-times` skill
+(`.claude/skills/simulate-run-times/SKILL.md`): it plays full runs with the real engine functions
+rather than reasoning about formulas by hand. **Also re-run and publish** it whenever
+a change can significantly affect ideal Foundry / prestige timings (economy constants
 or formulas in `engine.js`/`layers.js`, Foundry/Disk/Compute/Capacity/tickspeed/autobuyer/
 prestige rules, purchase-batch behavior, or the skill's own bot strategy). Publishing writes **one
 new file per run** onto the stable orphan branch `ideal-run-strategy` via
@@ -258,7 +253,7 @@ into `main`, and do not rename it with an agent/session suffix.
 **Jump the Queue** gates zero-owned tier autobuyer priority. Autobuyers start in KB → QB order.
 Three distinct manual tier starts qualify when the chosen tier owns zero units and has an unlocked
 autobuyer, and a lower tier owns units and has an enabled autobuyer that can afford its next
-purchase in the current Buy mode. Qualifying tiers persist as the lifetime `queueJumpTierMask`
+purchase in the current Buy mode; qualifying tiers persist as the lifetime `queueJumpTierMask`
 counter. After earning it, KB → QB order applies separately to empty and already-owned tiers.
 Isolated Daily runs keep their fixed zero-owned-first rule to preserve generated targets
 (`docs/ECONOMY_REFERENCE.md`, Tier autobuyer order).
@@ -275,3 +270,70 @@ heading, money balance) toggles it — never the surrounding card/row, a chevron
 clickable; use `cursor: pointer` and a `:focus-visible` outline instead.
 **Minimal UI text (standing rule, all future work):** game screens carry only the text strictly needed (labels, numbers, state). Explanations, rules, hints and flavor go in an expandable description (disclosure per the convention above, or the Manual) — never inline.
 **Segmented choices** (pick-one controls like the Boost preset): full width, equal-width buttons with a text label beside the icon — never tiny icon-only squares (`docs/COMPONENTS_REFERENCE.md`).
+
+## Source layout
+
+Per-file roles under `src/` (root `CLAUDE.md` "Repo layout" keeps only an orientation summary).
+
+```
+game/
+  layers.js             ← TIER_DEFINITIONS + all game constants (single source of truth)
+  engine.js             ← pure state functions (no React, no side effects); being split one domain per PR into
+                          `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers) that
+                          never import engine.js; engine.js re-exports their public names, so importers don't change
+  navAttention.js       ← pure predicates for AppNav attention dots (high/normal; Factory cues muted while their automation is enabled and <1 s; Storage cues fold into Foundry;
+                          Compute Flops affordability → `compute`)
+  dailyChallenges.js    ← Trials (Daily/Weekly/Monthly) logic ("Daily challenges")
+  stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
+  challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
+                          by Firmware and the Factory banner
+  useIncrementalGame.js ← React hook: engine ↔ useState + localStorage + tick timer
+  storage.js            ← localStorage read/write; every load goes through save-migration/, then forward field
+                          merge (`mergeState`); multi-slot saves + regular Supporter entitlement (web unlock
+                          code), clearSaveSlot / clearAllSaveProgress (never revokes unlock), separately keyed
+                          last-save timestamp for offline progress (slot 0 keeps legacy `tens_game_state` keys).
+                          Owns Dev Mode's isolated `'dev'` slot and test Supporter entitlement ("Dev Mode").
+  storagePrefix.js      ← `createPrefixedStorage`: `dev:` key namespace so the dev build's saves never mix with
+                          production's on the shared origin (no-op prefix elsewhere)
+  save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
+                          load (DESIGN_HISTORY.md "Save persistence")
+components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
+  AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings; Factory omitted
+                          during the Foundry gate; attention dots via navAttention.js
+  AppMenu               ← Progress subtabs — Milestones / Achievements
+  Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
+  DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
+                          disk → `actions.expediteDiskFill(size)`; shared by ByteFoundryPage and StoragePage (why standalone:
+                          DESIGN_HISTORY.md)
+  DataLakePanel         ← one Data Lake block `{ actions, state, bare, tierIndex }`, embedded per pool card
+  AutoBoostPresetPicker ← full-width segmented Turbo / Balanced / Eco choice (Firmware → Power Automation)
+  icons.js              ← shared glyphs (`COST_ICON` 🏷️ marks every cost)
+  BoostBadge, BoostTimerBar, SpeedDetailsPopover, LeadIcon, Switch, Money, BuyMaxToggle (renders nothing until
+  `isBuyMaxUnlocked`), ConfirmDialog, OfflineProgressNotice, StatCard, ChallengeBanner, ChallengeExitButton — see
+  COMPONENTS_REFERENCE
+  IncompatibleSaveNotice ← blocking overlay when a load cleared a pre-schema save; single **Start fresh** action;
+                          rendered by `App.jsx` when `incompatibleSaveReason` is set
+pages/                  ← StatsPage (`'stats'`, direct destination), ChallengesPage (page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory; shown with Firmware), AchievementsPage (`'achievements'`, Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
+                          InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
+                          Variables-tree helpers) — roles in "Architecture — page renderers" above; layout in MAINPAGE_REFERENCE.
+                          Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),
+                          `'game'` (Factory), `'perks'` (Firmware), `'milestones'`, `'stats'`, `'info'`, `'settings'`, `'dev'`
+theme/                  ← tokens.js (design-token source of truth: per-mode color/shadow/tier-accent +
+                          mode-independent space/radius/motion/breakpoints/font/type; `buildTheme(mode)`, `themes.{dark,light}`),
+                          layout.js (pure layout classes + `media`), LayoutContext.jsx (`LayoutProvider`/`useLayoutClass`),
+                          fonts.js (locally bundled Space Grotesk/Inter), contrast.js (WCAG utility), GlobalStyle.js,
+                          index.jsx (`<ThemeProvider mode>`) — THEMING_REFERENCE
+services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP_PRODUCTS`, policy URLs),
+                          `IS_NATIVE_BUILD`; monetization/ (`MonetizationService`: `init`/`showRewarded`/`purchase`/`restore`/
+                          `getEntitlements`; `noop.js` for web/flags off, `admobAdapter` + `rewardedAdCache` — one video
+                          preloaded at init and after each show, refreshed past 55 min — `revenueCatAdapter`; composed by
+                          `getMonetizationService()`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
+                          `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization)
+App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
+                          switches pages via local `page` useState (Manual/Settings/Milestones/Stats/Achievements are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
+                          `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.
+                          `showingFoundry = !GATE_EXEMPT_PAGES.has(page) && (!intro.mainGameUnlocked ||
+                          page === 'foundry')`; `intro.mainGameUnlocked` is a permanent latch, so the gate exists
+                          only on a save's very first cycle. Detail: MAINPAGE_REFERENCE "App.jsx routing and the Foundry gate"
+index.jsx, reportWebVitals.js ← ReactDOM entry; optional web-vitals reporter (no-op, no callback)
+```
