@@ -9,7 +9,7 @@ let nativeWrite = Promise.resolve()
 const read = async slotId => {
   if (!IS_NATIVE_BUILD) return localStorage.getItem(slotKey(slotId))
   await nativeWrite
-  return (await SandboxFile.read({ slotId })).data ?? null
+  return (await SandboxFile.read({ slotId }))?.data ?? null
 }
 
 export const loadSandbox = async slotId => {
@@ -45,7 +45,7 @@ export const saveSandbox = async (slotId, sandboxId, state, preferences, action 
   const data = encode(sandboxId, state, preferences)
   if (IS_NATIVE_BUILD) {
     const result = nativeWrite.then(async () => {
-      if (action === 'fork' && (await SandboxFile.read({ slotId })).data != null) throw sandboxExists()
+      if (action === 'fork' && (await SandboxFile.read({ slotId }))?.data != null) throw sandboxExists()
       await SandboxFile.write({ slotId, data })
     })
     nativeWrite = result.catch(() => {})

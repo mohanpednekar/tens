@@ -1,11 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { loadSandbox } from './sandboxStorage'
 import { useIncrementalGame } from './useIncrementalGame'
 
 const { getEntitlements, pluginWrite, pluginRead } = vi.hoisted(() => ({
   getEntitlements: vi.fn(),
   pluginWrite: vi.fn(() => Promise.resolve()),
-  pluginRead: vi.fn(() => Promise.resolve({})),
+  pluginRead: vi.fn(() => Promise.resolve()),
 }))
 
 vi.mock('services/config', async importOriginal => ({
@@ -37,6 +38,7 @@ it('requires entitlement for fork and resume, and persists only through the nati
   }
   expect(pluginRead).toHaveBeenCalledTimes(1) // Initial check for an existing inactive fork.
   expect(pluginWrite).not.toHaveBeenCalled()
+  await expect(loadSandbox('0')).resolves.toBeNull()
 
   getEntitlements.mockResolvedValue({ sandbox: true })
   await act(async () => {
