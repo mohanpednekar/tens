@@ -144,9 +144,9 @@ function App() {
   }
 
   const selectNavPage = nextPage => {
-    if (nextPage === currentNavPage) {
+    if (nextPage === currentNavPage && pageTabs.current) {
       setMenuOpen(false)
-      pageTabs.current?.cycleTab()
+      pageTabs.current.cycleTab()
       return
     }
     navigate(nextPage)
@@ -304,6 +304,7 @@ function App() {
           showPerks={showPerks}
           showChallenges={showChallenges}
           showTiers={showTiers}
+          themeMode={themeMode}
         />
         <AppMenu
           onClose={() => setMenuOpen(false)}

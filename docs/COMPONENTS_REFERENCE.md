@@ -7,7 +7,7 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware or Challenges cycles the available subtabs. The native wrappers use platform-specific styling on the shared navigation row.
+Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware or Challenges cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
 
 Destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →

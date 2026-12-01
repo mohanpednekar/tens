@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ATTENTION_HIGH } from 'game/navAttention'
+import { useIosAppNav } from 'services/iosAppNav'
 
 // Bottom bar order follows play progression: Foundry → Power → Compute → Factory → Firmware → Challenges, then More (Manual / Milestones / Settings).
 // Storage is folded into Foundry as continuous Memory + Disk sections (same Memory pool +
@@ -25,6 +26,7 @@ const Bar = styled.nav`
   position: fixed;
   right: 0;
   z-index: 40;
+  visibility: ${props => props.$nativeVisible ? 'hidden' : 'visible'};
 
   &[data-platform='ios'] {
     background: transparent;
@@ -160,6 +162,7 @@ const AppNav = ({
   showChallenges = false,
   moreOpen = false,
   attention = {},
+  themeMode,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
   const items = [
@@ -174,6 +177,23 @@ const AppNav = ({
   const utilityActive = ['info', 'milestones', 'achievements', 'stats', 'settings', 'dev'].includes(currentPage)
   const activeItem = useRef(null)
   const row = useRef(null)
+  const nativeVisible = useIosAppNav({
+    dark: themeMode === 'dark',
+    items: [
+      ...items.map(item => ({
+        id: item.id,
+        label: item.label,
+        accessibilityLabel: item.ariaLabel,
+        active: currentPage === item.id,
+        attention: attention[item.id] || '',
+      })),
+      { id: 'more', label: 'More', accessibilityLabel: 'open more menu', active: utilityActive || moreOpen, attention: '' },
+    ],
+  }, id => {
+    const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
+      .find(item => item.dataset.navId === id)
+    button?.click()
+  })
 
   useEffect(() => {
     const frame = row.current
@@ -198,7 +218,7 @@ const AppNav = ({
   }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges])
 
   return (
-    <Bar aria-label="main navigation" data-platform={Capacitor.getPlatform()}>
+    <Bar $nativeVisible={nativeVisible} aria-label="main navigation" data-platform={Capacitor.getPlatform()}>
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
@@ -206,6 +226,7 @@ const AppNav = ({
           return (
             <NavItem
               key={item.id}
+              data-nav-id={item.id}
               ref={active ? activeItem : undefined}
               aria-current={active ? 'page' : undefined}
               aria-label={item.ariaLabel}
@@ -226,6 +247,7 @@ const AppNav = ({
           )
         })}
         <NavItem
+          data-nav-id="more"
           ref={utilityActive ? activeItem : undefined}
           aria-expanded={moreOpen}
           aria-haspopup="dialog"
