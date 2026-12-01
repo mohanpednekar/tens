@@ -5,6 +5,17 @@ signatures, constants, state shape, conventions. For the *why* (superseded formu
 write-ups, empirical simulation results, UI trade-offs), see `docs/DESIGN_HISTORY.md`; check it before
 changing a formula, workflow, or mechanic a past iteration may already have tried and rejected.
 
+## Task ownership
+
+Carry authorized work through to the requested outcome. Take the next in-scope step yourself,
+including verification, waiting for checks, and fixing recoverable failures. Use reasonable,
+reversible assumptions for routine choices and disclose them when they affect the result.
+
+Pause only when the user must choose between materially different directions, a required approval
+or missing input prevents progress, or a concrete blocker remains after reasonable recovery attempts.
+Finish independent work first. Ask for the specific decision or input, explain its consequences,
+and report exactly what remains blocked. Respect the requested scope and existing approval gates.
+
 ## Project
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
@@ -302,8 +313,8 @@ drift in the same change — whenever a change here touches something `AGENTS.md
 count/names, field names, mechanic summaries, architecture description), update `AGENTS.md`'s condensed
 version in the same commit. It once drifted significantly (stale page count, a renamed field, a
 long-superseded Byte Foundry mechanic) before being resynced; don't let that recur.
-`.github/copilot-instructions.md` (Copilot's PR conventions) is a third, much shorter copy of the
-"Pull requests" rules — keep it consistent when those change.
+Keep the "Task ownership" section consistent in `AGENTS.md`, this file, and
+`.github/copilot-instructions.md`. Keep Copilot's PR conventions aligned with "Pull requests".
 
 ### Changelog convention
 
