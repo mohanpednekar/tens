@@ -210,6 +210,13 @@ already uses across Reboot.
 Nothing here ever fully "freezes" — there is no `completed`-style flag, and no cap either.
 Tap/Combine/Speed/Convert all stay live indefinitely, every cycle.
 
+**First-run upgrade costs (#1296).** For Capacity, use the previous rung's Bitrate, floored at
+the starting 1 B/s. With `basis = max(1 B, current Capacity / 2)`, the bit cost is
+`ceil(8 × sqrt(basis in Bytes) × (10 + 3.5 × log2(basis in Bytes)))`. Bitrate itself costs six
+seconds of current base Bitrate, rounded up to a whole bit. Funding is still streamed into one
+running upgrade at a time. The timed costs fall back to Capacity and Bitrate basis respectively
+after the permanent 1 KiB unlock.
+
 **The loop:**
 
 #### Tap, Compile and Data Stream
@@ -218,16 +225,13 @@ Tap/Combine/Speed/Convert all stay live indefinitely, every cycle.
    (`isStorageUnlocked(state)`, i.e. Buffer/pool Memory Capacity has reached 1 KiB — NOT
    `getVisibleStoragePoolCount(state) >= 1`, which pool 1's own always-live special case would
    satisfy regardless of actual Capacity; see "Pool liveness is Capacity-only" below).
-   **Before Compile**, a tap produces one bit. After Compile and before that reveal, it adds
-   `getIntroProductionRate(intro)` bits — "one second's worth" at
-   the Byte's *current* rate, not a flat 1 — to `state.intro.bits` (Data Stream balance), capped at
-   `state.intro.capacity` (Buffer — `INTRO_STARTING_CAPACITY`, 8 bits = 1 Byte, initially). Before the
-   Byte exists (or at the starting rate) this is still the same flat 1 bit it's always been, since the
-   starting rate is exactly 1 bit/sec. **Once Storage pools are revealed**, this direct-credit effect
-   is replaced: a tap instead adds `FILL_MULTIPLIER_TAP_BONUS_PERCENT` (5pp) to the Data Stream's own
-   decaying consumer bonus (Upgrade Capacity / Speed drains) — see point 4a below — crediting no bits directly. The pre-reveal
-   credit no-ops on a full Buffer; the post-reveal bonus does not (it speeds consumers) and only no-ops once the
-   stored tap bonus is already at `FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT` (100%, point 4a below). The
+   **Before Compile**, a Ping produces one bit, capped at the Buffer size. After Compile and until the
+   first unlock, Ping spends one charge to directly fund up to five seconds at the running upgrade's
+   draw rate. Unused funding ends with the job. With no running upgrade or no charge, Ping has no
+   effect. The save starts with one charge, holds up to two and recharges one per 15 simulated
+   seconds after Compile. A later rebuild below 1 KiB grants one second of base production per Ping.
+   **Once Storage is revealed**, a Ping adds 5 percentage points to the Data Stream's decaying
+   consumer bonus, up to 100%, even with a full Buffer. The
    tap TARGET changes once
    `intro.mainGameUnlocked`: the
    standalone Tap button (`ByteFoundryPage`'s `TapArea`) is removed entirely, and the Data Stream tile
@@ -247,7 +251,7 @@ Tap/Combine/Speed/Convert all stay live indefinitely, every cycle.
 3. Once `byteCreated`, the Byte passively produces bits (`tickIntroProduction`, called from `tickGame`
    before anything else): a CONTINUOUS `getIntroProductionRate(intro)` bits/sec × real elapsed
    seconds (derived from Capacity via `getDataStreamSpeedBytesPerSecond` — see point 5 below), so at
-   the starting values this is exactly 1 bit/sec. Bits are capped at `capacity`; any amount a
+   the starting values this is exactly 1 B/sec. Bits are capped at `capacity`; any amount a
    capacity cap actually clips is not banked forward, same rule tapping follows.
 #### Pool Memory Capacity and Bandwidth
 
@@ -2748,7 +2752,7 @@ purchases were manual or automatic.
 | `getPoolEffectMultiplier` | `(state, poolIndex) → number` | `getPoolMultiplierPercent(...) / 100 × getComputeBoostPoolMultiplier` — instantaneous scale; `tickPoolBufferFill` integrates the curve via `getFillCurveDelta` |
 | `tapPoolBuffer` | `poolIndex → state → state` | Adds `FILL_MULTIPLIER_TAP_BONUS_PERCENT` (5), clamped to `FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT` (100), to `intro.poolTapBonusPercents[poolIndex]` only. No-op for a locked/invalid pool, or once that pool's stored tap bonus is already at `FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT` (100) |
 | `tickFillMultiplierDecay` | `elapsedSeconds → state → state` | Decays `intro.dataStreamTapBonusPercent` and every entry of `intro.poolTapBonusPercents` by `FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND * elapsedSeconds`, floored at 0 (no full-buffer reset). Run once per tick (`tickGame`), ahead of every consumer |
-| `tapIntroBit` | `state → state` | One bit before Compile. After Compile, grants one second of base production through the pre-KB stage or a consumer bonus once KB is live. |
+| `tapIntroBit` | `state → state` | One bit before Compile. Charged instant upgrade funding on the first trip to 1 KiB, one second of base production on later rebuilds below 1 KiB, and a consumer bonus once Storage is live. |
 | `combineIntroByte` | `state → state` | Byte Foundry: one-time — consumes `INTRO_BYTE_COMBINE_COST` (8) bits, sets `intro.byteCreated = true`. No-op once already created or below cost |
 | `isDiskFillAvailable` | `state → bool` | Byte Foundry forced-priority base predicate (not a reducer), ranked HIGHEST: true whenever any built Disk, of any size, is currently pull-eligible right now (`isDiskPullEligible` — full, matching its tier's current level, AND that level at zero progress; deliberately does NOT fire for a disk that's merely `isDiskRedeemable` but blocked by partial level progress, since that disk isn't going anywhere this tick regardless). Never itself blocked by anything below it in the order |
 | `isDiskPullEligible` | `(state, capacityBits) → bool` | Byte Foundry Disks: the base "is there something to pull right now" check both `isDiskFillAvailable` and `pullDiskForCurrentLevel` share — true only when a disk of that size is currently FULL, that size's array isn't mid-build, its fixed corresponding tier is currently at exactly the required level (`isDiskRedeemable`), **and** that level's own `purchaseLevelProgress` is exactly `0` — a disk only ever funds a level from a clean, zero-progress start |

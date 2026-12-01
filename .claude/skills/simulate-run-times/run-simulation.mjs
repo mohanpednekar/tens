@@ -327,7 +327,7 @@ Published by \`publish-strategy.sh\` — **do not merge** that branch into \`mai
 
 Ideal attentive player (authoritative detail: \`.claude/skills/simulate-run-times/SKILL.md\` on the code branches):
 
-1. **Foundry gate:** Tap / Combine; convert Memory → Kilobytes until the gate opens. Byte Foundry pulls a matching permanent Disk into tier01 automatically and unconditionally, every tick (\`tickDiskPull\`) — nothing to pause or redeem by hand.
+1. **Foundry gate:** Ping eight times and Compile. Grow Capacity to 4 B, then invest in Bitrate before expanding further. Spend charged Pings on running upgrades. Byte Foundry pulls a matching permanent Disk into tier01 automatically and unconditionally, every tick (\`tickDiskPull\`) — nothing to pause or redeem by hand.
 2. **After unlock:** Disk Fill → Disk Build → **queue the Data Stream upgrade** when the Buffer isn't full yet → convert → **Data Lake manual Fill** (\`fillDataLakeManually\`, capped at the next Booster's cost — a lake's only income until its own pool's Storage array is entirely complete) → **Data Lake Booster buys** (\`buyBooster\`; funded only from that lake's own banked units — outside the forced priority order entirely, always available the instant affordable) → Boosts. Never enable permanent auto-merge. Under \`--capacity-cap\`, stop growing capacity once the listed Memory capacity is reached.
 3. **Factory:** Autobuyers when unlocked; manual \`buyTierQuantity\` when an autobuyer would stall on a full cost-block.
 4. **Tickspeed:** Buy global + per-tier tickspeed whenever affordable; dump run XP into last-tier XP tickspeed.

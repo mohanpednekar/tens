@@ -30,10 +30,12 @@ import {
   isBoosterPurchaseAvailable,
   isDataLakeManualFillAvailable,
   isProductionFrozen,
+  isSpeedUpgradeArmable,
   isTierUnlocked,
   overclockGame,
   purgeGame,
   queueIntroCapacityUpgrade,
+  queueIntroSpeedUpgrade,
   upgradePoolCapacity,
   scaleUpGame,
   provisionDisk,
@@ -46,6 +48,7 @@ import {
   COMPUTE_BOOST_TIER_FIELDS,
   DATA_LAKE_TIER_COUNT,
   INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+  INTRO_STARTING_CAPACITY,
   MONEY_ID,
   TIER_DEFINITIONS,
   getStoragePoolMemoryBounds,
@@ -136,7 +139,11 @@ export function actFoundry(state, { capacityCapBits = null } = {}) {
       if (next === s) break
       s = next
     }
-    s = actCapacityUpgrade(s, canGrowCapacity)
+    // Going straight to 4 B beats the first Bitrate purchase. Then invest in Bitrate before
+    // expanding again so the longer Capacity jobs can draw from a faster stream.
+    s = canGrowCapacity && s.intro.capacity > 2 * INTRO_STARTING_CAPACITY && isSpeedUpgradeArmable(s)
+      ? queueIntroSpeedUpgrade(s)
+      : actCapacityUpgrade(s, canGrowCapacity)
     for (let i = 0; i < 64; i += 1) {
       const next = convertIntroBitsToKilobytes(s)
       if (next === s) break

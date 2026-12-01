@@ -758,10 +758,10 @@ describe('getIntroProductionRate / getDataStreamSpeedBytesPerSecond', () => {
 })
 
 describe('tapIntroBit', () => {
-  it('credits the current production rate (getIntroProductionRate), not a flat 1, once the rate has grown', () => {
+  it('credits a second of base production on a rebuild below the Storage threshold', () => {
     // 512-Byte capacity (4,096 bits) derives a 512^DATA_STREAM_SPEED_EXPONENT B/s Speed (about 108 B/s =
     // 861 bits/sec at 0.75) — still below the Storage-pool reveal threshold, so the tap credits bits directly.
-    const state = withIntro(createInitialGameState(), { capacity: 4096, byteCreated: true })
+    const state = withIntro(createInitialGameState(), { capacity: 4096, byteCreated: true, mainGameUnlocked: true })
     const after = tapIntroBit(state)
     expect(after.intro.bits).toBe(Math.floor(getIntroProductionRate(state.intro)))
     expect(after.intro.bits).toBeCloseTo(Math.floor(512 ** DATA_STREAM_SPEED_EXPONENT * BITS_PER_BYTE), 0)
@@ -11977,7 +11977,7 @@ describe('Upgrade Bitrate (separate from Capacity)', () => {
     expect(state.intro.speedUpgradeQueued).toBe(true)
     expect(isSpeedUpgradeArmable(state)).toBe(false)
     expect(isMemoryCapacityUpgradeArmable(state)).toBe(false)
-    for (let i = 0; i < 200 && state.intro.speedUpgradeQueued; i++) state = tickSpeedUpgradeDrain(1)(state)
+    for (let i = 0; i < 200 && state.intro.speedUpgradeQueued; i++) state = tickGame(1)(state)
     expect(state.intro.speedUpgradeQueued).toBe(false)
     expect(state.intro.speedCapacity).toBe(128)
     expect(getIntroProductionRate(state.intro)).toBeGreaterThan(before)

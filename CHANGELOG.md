@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Split view shows two live pages on eligible larger viewports, with a navigation rail and a resizable divider. Choose the layout in Settings → Display.
 
 ### Changed
+- The first trip to 1 KiB gives Capacity and Bitrate distinct pacing. After Compile, rechargeable Pings advance the running upgrade by up to five seconds.
 
 ### Deprecated
 
