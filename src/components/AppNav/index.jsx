@@ -235,7 +235,7 @@ const AppNav = ({
     showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
     showTiers && { id: 'game', ariaLabel: 'open byte factory', icon: '🏭', label: 'Factory', title: 'Byte Factory — buy and produce' },
     showPerks && { id: 'perks', ariaLabel: 'open firmware', icon: '🔧', label: 'Firmware', title: 'Firmware — automation and prestige upgrades' },
-    showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Factory and Daily challenges' },
+    showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Trials and Factory challenges' },
   ].filter(Boolean)
 
   const utilityActive = ['info', 'milestones', 'achievements', 'stats', 'settings', 'dev'].includes(currentPage)

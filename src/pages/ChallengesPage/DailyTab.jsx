@@ -4,13 +4,12 @@ import StatCard from 'components/StatCard'
 import {
   DAILY_AUTOMATIONS,
   DAILY_FORMATS,
-  DAILY_MAX_CREDITS,
   canRestartDailyRun,
-  getDailyCredits,
-  getMsUntilNextUtcDay,
+  getMsUntilNextPeriod,
+  getPeriodId,
+  getTrialPoints,
   getRunProgress,
   generateDailyChallenge,
-  getUtcDateId,
   isDailyAutomationOn,
 } from 'game/dailyChallenges'
 import { formatAmount } from 'game/engine'
@@ -46,7 +45,7 @@ const Row = styled(StatCard)`
     'label text action'
     'bar bar bar'
     'details details details';
-  grid-template-columns: 2.6rem minmax(0, 1fr) 6.5rem;
+  grid-template-columns: 3.6rem minmax(0, 1fr) 6.5rem;
   padding: 3px 3px 3px ${props => props.theme.space.sm};
   row-gap: 0;
 `
@@ -60,7 +59,7 @@ const RowList = styled.div`
 const FormatLabel = styled.span`
   cursor: pointer;
   font-family: ${props => props.theme.font.display};
-  font-size: ${props => props.theme.type.scale.md.size};
+  font-size: ${props => props.theme.type.scale.sm.size};
   font-weight: 700;
   grid-area: label;
 
@@ -256,7 +255,7 @@ const RunView = ({ format, run, actions, onBack }) => {
   const runGame = {
     state: run.game,
     // The Factory page's pinned progress bar tracks the run's target instead of Purge.
-    goal: { percent, label: `${percent}% · ${objective.label}`, ariaLabel: `progress toward the daily objective: ${objective.label}` },
+    goal: { percent, label: `${percent}% · ${objective.label}`, ariaLabel: `progress toward the trial objective: ${objective.label}` },
     offlineProgress: null,
     buyMaxMode: false,
     buyUnitMode: false,
@@ -273,16 +272,16 @@ const RunView = ({ format, run, actions, onBack }) => {
   }
   return (
     <>
-      <StatCard aria-label={`daily run ${format.id}`}>
+      <StatCard aria-label={`trial run ${format.id}`}>
         <BackBanner>
-          <Heading>Daily {format.label}</Heading>
-          <Button aria-label="back to daily challenges" onClick={onBack} type="button" variant="prestige">Back</Button>
+          <Heading>{format.cadenceLabel} · {format.label}</Heading>
+          <Button aria-label="back to trials" onClick={onBack} type="button" variant="prestige">Back</Button>
         </BackBanner>
         <Meta>
           {objective.label} · now {formatAmount(reached)} · {formatDuration(run.def.limitSeconds - run.simSeconds)} left
         </Meta>
-        {objective.attemptLabel && <Meta aria-label="daily run attempt mark">Counts as attempted from: {objective.attemptLabel}</Meta>}
-        {describeDailyChallenge(run.def) && <Meta aria-label="daily run conditions">{describeDailyChallenge(run.def)}</Meta>}
+        {objective.attemptLabel && <Meta aria-label="trial run attempt mark">Counts as attempted from: {objective.attemptLabel}</Meta>}
+        {describeDailyChallenge(run.def) && <Meta aria-label="trial run conditions">{describeDailyChallenge(run.def)}</Meta>}
         <Bar $percent={percent}><span /></Bar>
         <AutomationSwitches onToggle={(key, enabled) => play('automation', { key, enabled })} run={run} />
       </StatCard>
@@ -291,7 +290,7 @@ const RunView = ({ format, run, actions, onBack }) => {
   )
 }
 
-// Firmware → Daily tab: today's three Factory challenges (10 min / 1 h / 10 h), played in parallel with the main game.
+// Challenges → Trials tab: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
 const DailyTab = ({ state, actions }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
@@ -308,30 +307,29 @@ const DailyTab = ({ state, actions }) => {
     return () => window.clearInterval(id)
   }, [])
 
-  const today = getUtcDateId(now)
-  const credits = getDailyCredits(state, today)
+  const points = getTrialPoints(state, now)
   const openRun = openFormat ? state.daily.runs[openFormat] : null
 
   if (openRun) {
     return (
-      <div aria-label="daily firmware page">
+      <div aria-label="trials page">
         <RunView actions={actions} format={DAILY_FORMATS.find(f => f.id === openFormat)} onBack={() => setOpenFormat(null)} run={openRun} />
       </div>
     )
   }
 
   return (
-    <div aria-label="daily firmware page">
+    <div aria-label="trials page">
       <DailyHeader>
-        {today} · <span aria-label="daily credits">{'★'.repeat(Math.min(credits.total, DAILY_MAX_CREDITS))}{'☆'.repeat(Math.max(0, DAILY_MAX_CREDITS - credits.total))} Credits {credits.total}/{DAILY_MAX_CREDITS} · new in {formatDuration(getMsUntilNextUtcDay(now) / 1000)}</span>
-        {credits.total >= DAILY_MAX_CREDITS && <strong> · 🎉 All credits earned!</strong>}
+        <span aria-label="trial points">{points.earned >= points.max ? '🎉 ' : ''}★ {points.earned}/{points.max} pts</span> · daily resets in {formatDuration(getMsUntilNextPeriod('10m', now) / 1000)}
       </DailyHeader>
       <RowList>
         {DAILY_FORMATS.map(format => {
           const run = state.daily.runs[format.id]
-          const result = state.daily.results[today]?.[format.id]
-          const lastDay = run && run.def.dateId !== today
-          const def = run ? run.def : generateDailyChallenge(today, format.id)
+          const period = getPeriodId(format.id, now)
+          const result = state.daily.results[period]?.[format.id]
+          const lastDay = run && run.def.dateId !== period
+          const def = run ? run.def : generateDailyChallenge(period, format.id)
           const open = openDetails.has(format.id)
           const conditions = describeDailyChallenge(def)
           const status = run
@@ -339,12 +337,13 @@ const DailyTab = ({ state, actions }) => {
             : [
                 result && OUTCOME_LABELS[result.lastOutcome],
                 result?.bestSeconds != null && `best ${formatDuration(result.bestSeconds)}`,
+                !result?.won && `+${format.points.win} pts`,
               ].filter(Boolean).join(' · ')
           return (
-            <Row $formatId={format.id} key={format.id} aria-label={`daily ${format.id}`}>
+            <Row $formatId={format.id} key={format.id} aria-label={`trial ${format.id}`}>
               <FormatLabel
                 aria-expanded={open}
-                aria-label={`${format.id} ${format.label} details`}
+                aria-label={`${format.cadenceLabel} ${format.label} details`}
                 onClick={() => toggleDetails(format.id)}
                 onKeyDown={event => {
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -354,20 +353,20 @@ const DailyTab = ({ state, actions }) => {
                 }}
                 role="button"
                 tabIndex={0}
-                title={format.label}
+                title={`${format.cadenceLabel} · ${format.label}`}
               >
-                {format.id}
+                {format.cadenceLabel}
               </FormatLabel>
               <RowText title={`${def.objective.label} · ${status}`}>
                 <strong>{def.objective.label}</strong>{status && <span> · {status}</span>}
               </RowText>
               {run ? (
-                <ActionButton aria-label={`open daily ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">
+                <ActionButton aria-label={`open trial ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">
                   ▶ Resume
                 </ActionButton>
               ) : (
                 <ActionButton
-                  aria-label={`${result ? 'replay' : 'start'} daily ${format.id}`}
+                  aria-label={`${result ? 'replay' : 'start'} trial ${format.id}`}
                   onClick={() => { actions.dailyStart(format.id); setOpenFormat(format.id) }}
                   type="button"
                   variant="prestige"
@@ -379,7 +378,7 @@ const DailyTab = ({ state, actions }) => {
                 <RowBar
                   $formatId={format.id}
                   $percent={Math.round(getRunProgress(run) * 100)}
-                  aria-label={`daily ${format.id} progress`}
+                  aria-label={`trial ${format.id} progress`}
                   aria-valuemax={100}
                   aria-valuemin={0}
                   aria-valuenow={Math.round(getRunProgress(run) * 100)}
@@ -390,11 +389,12 @@ const DailyTab = ({ state, actions }) => {
               )}
               {open && (
                 <RowDetails>
-                  {conditions && <Meta aria-label={`daily ${format.id} conditions`}>{conditions}</Meta>}
+                  <Meta>{format.label} · {format.points.win} pts for a win, {format.points.attempt} for an attempt · resets in {formatDuration(getMsUntilNextPeriod(format.id, now) / 1000)}</Meta>
+                  {conditions && <Meta aria-label={`trial ${format.id} conditions`}>{conditions}</Meta>}
                   {run && (
                     <DetailActions>
-                      {!lastDay && <Button aria-label={`restart daily ${format.id}`} onClick={() => setPending({ kind: 'restart', formatId: format.id })} type="button">Restart</Button>}
-                      <Button aria-label={`forfeit daily ${format.id}`} onClick={() => setPending({ kind: 'forfeit', formatId: format.id })} type="button" variant="danger">Forfeit</Button>
+                      {!lastDay && <Button aria-label={`restart trial ${format.id}`} onClick={() => setPending({ kind: 'restart', formatId: format.id })} type="button">Restart</Button>}
+                      <Button aria-label={`forfeit trial ${format.id}`} onClick={() => setPending({ kind: 'forfeit', formatId: format.id })} type="button" variant="danger">Forfeit</Button>
                     </DetailActions>
                   )}
                 </RowDetails>

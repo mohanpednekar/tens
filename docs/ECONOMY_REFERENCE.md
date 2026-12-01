@@ -1568,7 +1568,7 @@ never cleared by Reboot — full save Reset only). No Purge-count grandfathering
 
 ### Daily challenges (epic #1062)
 
-`src/game/dailyChallenges.js`. Three definitions per UTC date (10 min / 1 h / 10 h), derived on the device from `(dateId, formatId, DAILY_GENERATOR_VERSION)` with a seeded PRNG and memoised (generation simulates; ~130–180 ms per definition). A run is an isolated Factory-only game; it is won when its objective metric reaches `def.objective.target` — at a step for the amount objectives, or at the purchase / Overclock itself for the level ones (`playDailyRun` settles after the action).
+`src/game/dailyChallenges.js`. Three **Trials** (player label; code keeps "daily"): Daily 10 min per UTC date, Weekly 1 h per ISO week (UTC, Monday start), Monthly 10 h per UTC month. Results/definitions are keyed by period id (`getPeriodId`: `YYYY-MM-DD` / `YYYY-Www` / `YYYY-MM`, never colliding), so one `results` map holds all three. Points per period (`getTrialPoints`): win 2 / 5 / 15, finished past the attempt mark without a win 1, max 22; display only until rewards ship. Each definition is derived on the device from `(periodId, formatId, DAILY_GENERATOR_VERSION)` with a seeded PRNG and memoised (generation simulates; ~130–180 ms per definition). A run is an isolated Factory-only game; it is won when its objective metric reaches `def.objective.target` — at a step for the amount objectives, or at the purchase / Overclock itself for the level ones (`playDailyRun` settles after the action).
 
 Each definition has these seeded parts (plus its automations, below):
 

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Trials: the Daily challenge tab is now **Trials** and opens first in Challenges. The 10-minute challenge stays daily, the 1-hour one is now weekly (new each Monday, UTC) and the 10-hour one monthly (new each 1st, UTC). Points are 2 / 5 / 15 per win and 1 for a finished attempt.
 - Daily challenges are easier to spot: the Challenges nav item shows an attention dot while today's challenges are untouched or unwon, the Daily tab carries a NEW / credits badge, and the credit header shows stars with a celebration at 4/4.
 - Sandbox Mode lets you experiment on a local fork of your current save. Free on web, with a one-time purchase in the native apps.
 

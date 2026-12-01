@@ -46,7 +46,7 @@ describe('getStatsSections', () => {
     expect(stat(later, 'factory', 'overclock').value).toBe('Lv 5')
   })
 
-  it('tallies Daily wins and attempts across dates', () => {
+  it('tallies Trial wins and attempts across dates', () => {
     const base = createInitialGameState()
     const state = {
       ...base,
