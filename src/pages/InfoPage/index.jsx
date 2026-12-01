@@ -763,7 +763,7 @@ const InfoPage = ({ game }) => {
             {firstTierTickspeedAutobuyerMilestone}, then every{' '}
             {TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP === 1 ? 'Purge' : `${TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP} Purges`} after that.
           </li>
-          <li>More → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
+          <li>Progress → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
         </ul>
       </ManualSection>
 
@@ -845,7 +845,7 @@ const InfoPage = ({ game }) => {
             Hyperscaler.
           </li>
           <li>
-            Reboot from More → Settings → Reboot (asks for confirmation). More → Milestones
+            Reboot from Settings → Reboot (asks for confirmation). Progress → Milestones
             shows your Reboots, Kernels and eligibility.
           </li>
           <li>
@@ -864,7 +864,7 @@ const InfoPage = ({ game }) => {
 
       <ManualSection {...section('achievements section', 'Achievements')}>
         <ul>
-          <li>More → Achievements lists goals grouped by theme; each one shows its requirement, and a progress count when the goal builds up over time.</li>
+          <li>Progress → Achievements lists goals grouped by theme; each one shows its requirement, and a progress count when the goal builds up over time.</li>
           <li>
             Every earned achievement is a star, and stars are your score. Each star adds{' '}
             {Math.round(ACHIEVEMENT_STAR_PRODUCTION_BONUS * 1000) / 10}% production, and finishing a whole group earns bonus stars.
@@ -872,7 +872,7 @@ const InfoPage = ({ game }) => {
           <li>Some achievements and completed groups give bonuses.</li>
           <li>Secret achievements show as ??? until you earn them.</li>
           <li>Achievements survive every reset except a full Reset.</li>
-          <li>The Achievements screen (More → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>
+          <li>The Achievements screen (Progress → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>
           {ACHIEVEMENT_DEFINITIONS.filter(def => def.details && !def.secret && isAchievementRevealed(state, def)).map(def => (
             <li key={def.id}>
               <strong>{def.name}:</strong> {def.trigger}. {def.details}
