@@ -1,5 +1,5 @@
 import Button from 'components/Button'
-import { isDailyChallengesAvailable } from 'game/dailyChallenges'
+import { DAILY_MAX_CREDITS, getDailyAttention, getDailyCredits, getUtcDateId, isDailyChallengesAvailable } from 'game/dailyChallenges'
 import { CHALLENGE_DEFINITIONS } from 'game/layers'
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
@@ -37,6 +37,25 @@ const TabBar = styled.div`
   gap: 0.5rem;
 `
 
+const DailyBadge = styled.span`
+  background: ${props => props.theme.color[props.$high ? 'prestige' : 'accent'] ?? props.theme.color.accent};
+  border-radius: 999px;
+  color: ${props => props.theme.color.bg ?? '#000'};
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.2em 0.5em;
+  ${props => props.$high && 'animation: dailyPulse 1.6s ease-in-out infinite;'}
+
+  @keyframes dailyPulse {
+    50% { transform: scale(1.18); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`
+
 const TabButton = styled(Button)`
   flex: 1;
   font-size: 0.95rem;
@@ -56,6 +75,8 @@ const ChallengesPage = ({ game, ref }) => {
 
   const dailyAvailable = isDailyChallengesAvailable(state)
   const tabs = CHALLENGE_TABS.filter(item => item.id !== 'daily' || dailyAvailable)
+  const dailyAttention = dailyAvailable ? getDailyAttention(state, Date.now()) : false
+  const dailyCredits = getDailyCredits(state, getUtcDateId(Date.now())).total
   const activeTab = tab === 'daily' && !dailyAvailable ? 'factory' : tab
 
   useImperativeHandle(ref, () => ({
@@ -86,6 +107,11 @@ const ChallengesPage = ({ game, ref }) => {
             type="button"
           >
             <span aria-hidden="true">{item.icon}</span> {item.label}
+            {item.id === 'daily' && (
+              <DailyBadge $high={dailyAttention === 'high'} aria-label={`${dailyCredits} of ${DAILY_MAX_CREDITS} daily credits earned today`}>
+                {dailyAttention === 'high' ? 'NEW' : `${dailyCredits}/${DAILY_MAX_CREDITS}`}
+              </DailyBadge>
+            )}
           </TabButton>
         ))}
       </TabBar>

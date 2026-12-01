@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Daily challenges are easier to spot: the Challenges nav item shows an attention dot while today's challenges are untouched or unwon, the Daily tab carries a NEW / credits badge, and the credit header shows stars with a celebration at 4/4.
 - Sandbox Mode lets you experiment on a local fork of your current save. Free on web, with a one-time purchase in the native apps.
 
 ### Changed

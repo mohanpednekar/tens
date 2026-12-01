@@ -52,6 +52,7 @@ import {
   isProductionFrozen,
   isTierUnlocked,
 } from 'game/engine'
+import { getDailyAttention } from 'game/dailyChallenges'
 
 // Attention dots on AppNav — lit when a destination has a pending player action. Levels:
 //   'high'   — time-sensitive / high-value (Memory full, full purchase level, Prestige freeze,
@@ -295,10 +296,11 @@ export const maxAttention = (a, b) => {
  * (no click), so Foundry's own attention level already covers everything Storage-adjacent that's
  * still player-actionable (Provision Disk).
  */
-export const getNavAttention = state => ({
+export const getNavAttention = (state, nowMs = Date.now()) => ({
   game: getTiersAttentionLevel(state),
   foundry: getFoundryAttentionLevel(state),
   boosters: getComputeAttentionLevel(state),
   compute: getComputeFlopsAttentionLevel(state),
   perks: hasAffordablePpUpgrade(state) ? ATTENTION_NORMAL : false,
+  challenges: getDailyAttention(state, nowMs),
 })

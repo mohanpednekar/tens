@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
+  getDailyAttention,
   DAILY_AUTOMATIONS,
   DAILY_BOT_ACTION_ORDER,
   DAILY_FORMATS,
@@ -408,5 +409,18 @@ describe('availability and lifecycle', () => {
     }
     expect(getDailyCredits(state, '2026-11-12')).toEqual({ wins: 3, participation: 1, total: 4 })
     expect(state.daily.results['2026-11-12']['10m'].attempts).toBe(3)
+  })
+})
+
+describe('getDailyAttention', () => {
+  const NOW = Date.UTC(2026, 0, 5, 12)
+  const base = { purge: { count: 1 }, daily: { runs: {}, results: {} } }
+  test('high when untouched, normal when partly won, false when all won or unavailable', () => {
+    expect(getDailyAttention(base, NOW)).toBe('high')
+    const date = '2026-01-05'
+    const won = { won: true, completed: true }
+    expect(getDailyAttention({ ...base, daily: { runs: {}, results: { [date]: { '10m': won } } } }, NOW)).toBe('normal')
+    expect(getDailyAttention({ ...base, daily: { runs: {}, results: { [date]: { '10m': won, '1h': won, '10h': won } } } }, NOW)).toBe(false)
+    expect(getDailyAttention({ purge: { count: 0 }, daily: base.daily }, NOW)).toBe(false)
   })
 })
