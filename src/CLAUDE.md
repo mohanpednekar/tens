@@ -14,7 +14,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    (a `game` prop from `App.jsx`, not its own `useIncrementalGame()` call). Renders each unlocked tier
    as one compact grid row. Purely game — live controls, numbers, status text; top-level destinations
    live in `App.jsx`'s shared `AppNav` (Byte Factory is this page), so MainPage carries no page-to-page
-   open-* links. Full layout: `docs/MAINPAGE_REFERENCE.md`.
+   open-* links. Its styled-components live in sibling `MainPage/styles.js` (#1213). Full layout: `docs/MAINPAGE_REFERENCE.md`.
 4. **`ByteFoundryPage/index.jsx`** — the tap screen, a pure renderer taking `{ game, focusNonce }`; how a
    save's first Prestige cycle earns its first Kilobytes. A mandatory gate while `intro.mainGameUnlocked`
    is false (AppNav omits Factory; More stays), permanently latched true the instant Storage's
