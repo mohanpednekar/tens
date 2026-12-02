@@ -582,7 +582,7 @@ live inside the selected tier):
   down; suppressed while `balancesCompressed`, since the compact sticky bar has no room for it),
   an 8-segment
   `BytePowerSegments` bar shows progress toward the next power-of-ten
-  Bytes at or above the lowest unpurchased tier's cost via `getCostScaledBytePowerFraction` (scale never steps down
+  Bytes at or above the cheapest next level's cost via `getCostScaledBytePowerFraction` (scale never steps down
   within a run; each segment is 12.5% and fills progressively — e.g. 5e7 Bytes on a 1e8 scale → 4/8 filled). Paired
   with a `VisuallyHidden role="progressbar"` (`aria-label="progress toward the next power of ten
   Bytes"`). Prestige progress no longer lives in this card: a separate `PurgeProgressBar` is

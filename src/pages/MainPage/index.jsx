@@ -939,14 +939,14 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
   const achievementBonus = getAchievementProductionMultiplier(state)
   const prestigePointsPreview = getPrestigePointsAwarded(state.resources[MONEY_ID], doublePpLevel, isOverflowModeUnlocked(state))
   const purgeProgressPercent = getPurgePercent(state.resources[MONEY_ID], getPurgeGoalBits(state))
-  // Bar scale: the next power of ten at or above the lowest unpurchased tier's cost (else the last
-  // unlocked tier's). That cost never falls within a run, so the scale never steps down.
-  const unlockedTiers = TIER_DEFINITIONS.filter(isTierUnlocked(state))
-  const costScaleTier = unlockedTiers.find(
-    tier => (state.owned[tier.id] ?? 0) <= 0 && (state.purchaseLevels?.[tier.id] ?? 1) <= 1,
-  ) ?? unlockedTiers.at(-1)
-  const costScaleBits = costScaleTier ? getTierCost(costScaleTier, state.purchaseLevels?.[costScaleTier.id] ?? 1) : 0
-  const bytePowerProgressFraction = getCostScaledBytePowerFraction(state.resources[MONEY_ID], costScaleBits)
+  // Bar scale: the next power of ten at or above the cheapest next level (full block) across unlocked
+  // tiers. Level costs only rise within a run, so the scale never steps down.
+  const bytePowerBlockSize = getPurchaseBlockSize(state)
+  const costScaleBits = TIER_DEFINITIONS.filter(isTierUnlocked(state)).reduce((lowest, tier) => {
+    const pricedTier = getChallengeTier(state, tier.id) ?? tier
+    return Math.min(lowest, getTierCost(pricedTier, state.purchaseLevels?.[tier.id] ?? 1) * bytePowerBlockSize)
+  }, Infinity)
+  const bytePowerProgressFraction = getCostScaledBytePowerFraction(state.resources[MONEY_ID], Number.isFinite(costScaleBits) ? costScaleBits : 0)
   const bytePowerProgressPercent = Math.round(bytePowerProgressFraction * 100)
   const moneyBits = state.resources[MONEY_ID]
   const moneyHeroText = formatMoneyBalance(moneyBits)
