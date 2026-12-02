@@ -6,19 +6,54 @@ export const FEATURES_MODULE_ID = 'virtual:tens-features'
 
 /**
  * Which optional features this build compiles in. Ads and IAP need a native (Capacitor) build AND
- * their flag; cloud save needs a Firebase web config. Everything defaults to off.
+ * their flag; cloud save needs a Firebase web config; error reporting needs a Sentry DSN
+ * (`VITE_SENTRY_DSN`). Everything defaults to off.
  */
 export const resolveFeatureFlags = ({ capacitor = false, env = {} } = {}) => ({
   IS_NATIVE_BUILD: capacitor,
   ADS_ENABLED: capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
   IAP_ENABLED: capacitor && env.VITE_TENS_IAP_ENABLED === 'true',
   CLOUD_SAVE_ENABLED: Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID),
+  ERROR_REPORTING_ENABLED: sentryIngestOrigin(env.VITE_SENTRY_DSN) !== null,
+})
+
+/**
+ * The origin Sentry events are sent to, from a DSN like `https://<key>@o1.ingest.sentry.io/2`, or
+ * null when the DSN is missing or malformed (which keeps error reporting off). Only a plain https
+ * origin is accepted, because it is spliced into the CSP's `connect-src`.
+ */
+export const sentryIngestOrigin = dsn => {
+  if (typeof dsn !== 'string' || !dsn.trim()) return null
+  try {
+    const url = new URL(dsn.trim())
+    if (url.protocol !== 'https:' || !url.username || !/\/\d+$/.test(url.pathname)) return null
+    return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(url.origin) ? url.origin : null
+  } catch {
+    return null
+  }
+}
+
+/** Appends `origin` to the CSP meta tag's `connect-src` in index.html; throws if that directive is missing. */
+export const addConnectSrcToCsp = (html, origin) => {
+  let found = false
+  const out = html.replace(/(http-equiv="Content-Security-Policy" content="[^"]*?connect-src)([^;"]*)/, (_, head, sources) => {
+    found = true
+    return `${head}${sources} ${origin}`
+  })
+  if (!found) throw new Error('tens-csp: index.html has no Content-Security-Policy connect-src directive')
+  return out
+}
+
+/** Lets the page reach the Sentry ingest host — only in builds that report errors. */
+const sentryCspPlugin = origin => ({
+  name: 'tens-sentry-csp',
+  transformIndexHtml: html => addConnectSrcToCsp(html, origin),
 })
 
 /**
  * Source of the `virtual:tens-features` module: the flags as literals plus one loader per optional
  * feature, emitted as a dynamic import only when that feature is on. A disabled feature's loader is
- * `null`, so its code (AdMob, RevenueCat, Firebase, the native splash plugin) is never referenced
+ * `null`, so its code (AdMob, RevenueCat, Firebase, Sentry, the native splash plugin) is never referenced
  * and never bundled — dead-code elimination of `if (false) import()` alone still emits the chunk.
  */
 const UNSAFE_IN_SCRIPT = { '<': '\\u003C', '>': '\\u003E', '/': '\\u002F', '\u2028': '\\u2028', '\u2029': '\\u2029' }
@@ -34,6 +69,7 @@ export const buildFeaturesModule = (flags, srcPath) => {
     `export const loadAdsModule = ${lazy(flags.ADS_ENABLED, 'services/monetization/admobAdapter.js')}`,
     `export const loadIapModule = ${lazy(flags.IAP_ENABLED, 'services/monetization/revenueCatAdapter.js')}`,
     `export const loadCloudSaveModule = ${lazy(flags.CLOUD_SAVE_ENABLED, 'services/cloudSave/firebaseBackend.js')}`,
+    `export const loadErrorReportingModule = ${lazy(flags.ERROR_REPORTING_ENABLED, 'services/errorReporting/sentryAdapter.js')}`,
     `export const loadSplashScreenModule = ${flags.IS_NATIVE_BUILD ? "() => import('@capacitor/splash-screen')" : 'null'}`,
   ].join('\n')
 }
@@ -75,6 +111,7 @@ export function createViteConfig({
     plugins: [
       react(),
       tensFeaturesPlugin(features, srcPath),
+      ...(features.ERROR_REPORTING_ENABLED ? [sentryCspPlugin(sentryIngestOrigin(env.VITE_SENTRY_DSN))] : []),
       ...(capacitor || devBuild
         ? []
         : [
