@@ -337,6 +337,7 @@ function App() {
           viewportWidth={viewport.width}
           onFitChange={setPanesFit}
           primary={currentPage}
+          centerPrimary={currentPage === 'foundry' && !mainGameUnlocked}
           secondary={secondary}
           ratio={layout.ratio}
           onRatio={ratio => setLayout(previous => ({ ...previous, ratio }))}
