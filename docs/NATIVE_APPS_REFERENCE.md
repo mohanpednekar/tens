@@ -47,8 +47,9 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   to Sentry (release `tens@<package.json version>`, environment `production`/`native`/`dev-build`/
   `development`), and the `tens-sentry-csp` Vite plugin appends the DSN's ingest origin to index.html's
   CSP `connect-src`. With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
-  and the root keeps React's default handlers. CI does not forward `VITE_SENTRY_DSN` to any build yet
-  (`deploy.yml`, `store-release.yml`); wiring it is a workflow change for the maintainer.
+  and the root keeps React's default handlers. `deploy.yml` (production and dev
+  builds) and `store-release.yml` pass repository variable `VITE_SENTRY_DSN` through; `mobile-build.yml`
+  (CI artifacts) does not.
   **Before setting a DSN for a shipped build**, update `public/privacy.html` (it states there is no
   crash-reporting SDK) and the store disclosures (`docs/STORE_LISTING.md`).
 - `.github/workflows/mobile-build.yml` builds an unsigned debug APK, a throwaway-key-signed minified
