@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { createInitialGameState } from './engine.js'
-import { CHALLENGE_DEFINITIONS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, PURGE_THRESHOLD } from './layers'
+import { CHALLENGE_DEFINITIONS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, PURGE_THRESHOLD } from './layers'
 import {
   formatChallengeGoal,
   formatChallengeTime,
@@ -110,7 +110,7 @@ describe('getChallengeReadouts', () => {
 
   test('clockDrift: countdown to the next tickspeed loss', () => {
     const [line] = getChallengeReadouts(activeState(defFor('clockDrift')))
-    expect(line).toMatch(/^Next tickspeed loss in /)
+    expect(line).toBe(`Next tickspeed loss in ${formatChallengeTime(CLOCK_DRIFT_INTERVAL_SECONDS)}`)
   })
 
   test('dutyCycle: bonus is ON in the first window and OFF in the second', () => {
