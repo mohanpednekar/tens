@@ -13,7 +13,7 @@ deliberately purely game — live controls, numbers, and status text only. Every
 evergreen *explanation* (what used to live inline here as click-to-expand `InfoDetails` prose)
 now lives on the separate `src/pages/InfoPage/index.jsx` ("Manual"), reachable via AppNav's Manual
 item; see CLAUDE.md's Architecture section for the split. Top-level page switching lives in
-`App.jsx`'s shared `components/AppNav` (Foundry → Power → Compute → Factory → Firmware → More; Manual / Milestones / Settings in More) — pages
+`App.jsx`'s shared `components/AppNav` (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — pages
 themselves take `{ game }` only and carry no Back / open-* navigation props. Storage is not a
 top-level AppNav item (continuous Foundry sections). `MainPage` is only
 ever rendered while the Byte Foundry gate isn't active — i.e. `state.intro.mainGameUnlocked` is
@@ -32,7 +32,7 @@ simpler page from `MainPage`, sharing the same `game` prop shape (`{ state, acti
 view-tab system of its own. Unlike the old design, nothing here ever goes read-only — the page
 renders identically whether reached as the mandatory gate or voluntarily; AppNav
 omits Factory during the gate so there is still no escape hatch via the production screen
-(More — Manual / Milestones / Settings — stays reachable).
+(Progress, Stats, Manual, and Settings stay reachable).
 
 Sections, top to bottom: the shared `components/OfflineProgressNotice` (see
 `docs/COMPONENTS_REFERENCE.md`), rendered right after the page title whenever the hook reports a
@@ -82,35 +82,21 @@ tile: a `DataStreamTile` div with a stretched `PoolTapButton` behind its readout
 `aria-label="ping to generate a bit"`), so the ⚡ speed can be its own button opening
 `SpeedDetailsPopover` without nesting interactive elements.
 
-A large, always-full-width tap button (`aria-label="ping to generate a bit"`, `disabled={isFull ||
-dataStreamMultiplierCapped}`) calling `actions.tapIntroBit` — renders LAST on the page, after
-`DataStreamCard` and every pool's `PoolCard`, since once `byteCreated`
-passive production is the primary loop and tapping is a secondary/backup action; it stays exactly
-as clickable either way, and never shrinks or changes size — but is removed entirely, not merely
-hidden, once `intro.mainGameUnlocked` (the Data Stream tile above takes over as the tap target
-instead, see above), rather than the two controls coexisting once tapping is no longer the primary
-loop at all. Deliberately carries no `$progress` fill
-or hidden progressbar of its own — Data Stream's own tile above already shows the identical bits/Buffer
-fill, so a second meter on the tap button would just duplicate it; its `background` is set explicitly
-(`theme.color.surfaceSunken`) since it doesn't get that from `progressFill`'s own gradient (which
-used to double as the button's base fill). A "Compile into a
-Byte" button (`aria-label="compile 8 bits into a Byte"`, calling `actions.combineIntroByte`,
-`$progress` toward `INTRO_BYTE_COMBINE_COST`) shown only while `!byteCreated && bits >=
-INTRO_BYTE_COMBINE_COST`. Once `byteCreated`, a single **"Upgrade Data Stream"** button
-(`aria-label="upgrade data stream"`, no icon; not rendered while an upgrade is armed) consolidates the former paired Speed ×2 (Invest) and
-Capacity ×2 actions into one purchase: **Capacity is the only bought progression variable** — the
-button costs exactly the current capacity (a full Buffer, drained on purchase) and doubles
-`intro.capacity` (`INTRO_CAPACITY_DOUBLING_STEP`). The displayed Speed is *derived* from the Speed basis (`intro.speedCapacity`, falling back to Capacity),
-never purchased directly — `getDataStreamSpeedBytesPerSecond(basisBits)` returns `basisBytes ** e` B/s (`e` = `getDataStreamSpeedExponent`, 0.5 + 0.01 per unlocked Disk size beyond the first), ×2^e per Speed upgrade; once the unlocked Disk array is full the Provision Disk button is replaced by a confirm-guarded `foundry reset to unlock disk size` button (`isDiskSizeUnlockAvailable` → `actions.unlockNextDiskSize`); the separate Upgrade Speed button doubles the basis (cost = the basis) while the doubled basis fits within Capacity — hidden once Reclamation V syncs Bitrate to Capacity, when the Capacity button reads `Upgrade` with an extra `⚡ ×<ratio>` and does both. The current Capacity and
-derived Speed stay visible above the button on the Data Stream tile's own footer row; there is no
-after-upgrade preview. `disabled={!capacityUpgradeClickable}` where `capacityUpgradeClickable =
-isMemoryCapacityUpgradeArmable(state)`: a click at any fill (byte combined, not at cap, not already
-running) starts the upgrade (`intro.capacityUpgradeQueued`); `tickCapacityUpgradeDrain` then pulls 100% of
-base Speed from the Buffer into `intro.capacityUpgradeProgress`. While running, an inert
-`UpgradeStatusTile` ("⏫ Upgrading…") sits under the Data Stream tile with a thin progress bar
-(same `ThinProgressBar` as a collapsed Data Lake header; fill = progress/Capacity) plus a hidden
-`progressbar` (`aria-label="data stream upgrade progress"`); there is no cancel. Upgrade Data Stream sits outside the forced priority order (see
-docs/ECONOMY_REFERENCE.md).
+The Foundry heading, Data Stream, and controls are centered in the available play area until
+the first 1 KiB unlock. The play area can scroll on short screens. The full-width Ping button
+(`aria-label="ping to generate a bit"`) supplies the eight one-bit Pings before Compile. It stays
+the same size after Compile (`aria-label="ping to advance upgrade"`), shows the charge count and
+recharge time, and enables with a charge and a running upgrade. The standalone button disappears
+with the Factory unlock.
+
+Compile (`aria-label="compile 8 bits into a Byte"`, `actions.combineIntroByte`) consumes the
+first eight bits. After Compile, the two timed upgrade buttons preview their bit cost and the
+Capacity or Bitrate gain. They can be started at any Buffer fill. While either is running, the
+buttons give way to a progress tile with the draw rate and ETA. It uses
+`getTimedCapacityUpgradeCostBits` or `getTimedBitrateUpgradeCostBits` as the denominator.
+Reclamation V combines the actions into one Upgrade. The upgrades sit outside the forced
+priority order and have no cancel control. When all unlocked disk sizes are complete, Reformat
+takes the place of Provision Disk.
 
 Compute lives entirely on its own dedicated screen (`ComputePage` — see below), reached via AppNav
 once revealed (`isComputeCoreConversionUnlocked(state)` — `capacity >=
@@ -596,8 +582,8 @@ live inside the selected tier):
   down; suppressed while `balancesCompressed`, since the compact sticky bar has no room for it),
   an 8-segment
   `BytePowerSegments` bar shows progress toward the next power-of-ten
-  Bytes via `getNextBytePowerProgressFraction` (Bits toward `nextPowerBytes × BITS_PER_BYTE`; each
-  segment is 12.5% and fills progressively within that band — e.g. 5e7 Bytes → 4/8 filled). Paired
+  Bytes at or above the cheapest next level's cost (unlocked tiers, `getBarScaleCostBits`) via `getCostScaledBytePowerFraction` (scale only drops when a cheaper tier unlocks
+  within a run); each segment is 12.5% and fills progressively — e.g. 5e7 Bytes on a 1e8 scale → 4/8 filled). Paired
   with a `VisuallyHidden role="progressbar"` (`aria-label="progress toward the next power of ten
   Bytes"`). Prestige progress no longer lives in this card: a separate `PurgeProgressBar` is
   pinned via `position: fixed` just above `AppNav` (`bottom: APP_NAV_BOTTOM_PAD`, imported from
@@ -660,7 +646,7 @@ live inside the selected tier):
   never touches the disclosure. None of these is prose about *how* the mechanic works, only
   *what its current numbers are*.
 - **Page title.** The MainPage heading is a centered `<h1>Byte Factory</h1>` (screen name; AppNav short label **Factory** — not the game name
-  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → More) live in
+  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) live in
   `App.jsx`'s shared `AppNav`, not as header buttons here.
 - **Buy button.** Manual Buy always grabs as many units as are currently affordable up to the current
   level's cost-block boundary (`getTierAffordableQuantity`/`buyTierQuantity`, capped against
@@ -691,10 +677,10 @@ live inside the selected tier):
 PP-spending control. Its sticky Money/PP balances stay; the speed-bonus breakdown points at "Firmware →
 Prestige" while the bonus is locked. Every PP purchase, every free autobuyer milestone, Buy max, and every
 automation pause toggle live on the separate **Firmware** page (below). Milestones / Reboot status live on
-`MilestonesPage` (AppNav → More). Full-save Reset lives only under More → Settings → Danger zone.
+`MilestonesPage` (AppNav → Progress). Full-save Reset lives only under Settings → Danger zone.
 
 **Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open firmware`, 🔧,
-between Factory and More), shown once `isPerksPageRevealed` (first Prestige or
+between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
 Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttention().perks` (`hasAffordablePpUpgrade` — no longer part of Factory's
 attention). Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. **Icon-only**
 tabs (Automation after a Purge or with a Power automation, Prestige after a Purge or with Buy max; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="perks view"`; visible text is just the glyph, the full name is in
@@ -1067,20 +1053,26 @@ the Googol freeze" below.
 
 ## App.jsx routing and the Foundry gate
 
-`App.jsx` switches screens via a local `page` `useState` (`'game'`/`'info'`/`'foundry'`/`'boosters'`/
-`'compute'`/`'perks'`/`'milestones'`/`'settings'`/`'dev'`, default `'game'`) — not a routing library —
-plus a shared fixed bottom `AppNav` (Foundry → Power → Compute → Factory → Firmware → More; Manual is in More) and
-`AppMenu` (More sheet → Manual / Milestones / Settings / Dev Mode in dev builds). Legacy `page === 'storage'`
-rewrites to `'foundry'`. Which screen renders is derived, not `page` directly:
-`showingFoundry = !GATE_EXEMPT_PAGES.has(page) && (!intro.mainGameUnlocked || page === 'foundry')`.
-`GATE_EXEMPT_PAGES` = `'info'`/`'boosters'`/`'compute'`/`'milestones'`/`'settings'`/`'dev'`, so those
-stay reachable during the gate — Power only once capacity reveals it, Compute only once 100 PP
-(Architecture 4b/4c). ByteFoundryPage is both a *mandatory gate* (while `intro.mainGameUnlocked` is
-false) and, once unlocked, a permanent revisitable screen (`page = 'foundry'`). `intro.mainGameUnlocked`
-is PERMANENT (`latchMainGameUnlocked` in `engine.js`; never reset by a real Prestige or Reboot),
-so `!intro.mainGameUnlocked` is true only on a save's very first cycle. `page` is independent of it, so
-no syncing effect is needed: the gate resolving just reveals whatever `page` already was (typically
-`'game'`).
+`App.jsx` resolves the selected page against the current save's reveal predicates and passes the one
+`useIncrementalGame()` result to both panes. Legacy Storage links route to Foundry. Factory stays
+hidden until the permanent `intro.mainGameUnlocked` latch is set. While the gate is active, Foundry
+can pair with Power if revealed. Utilities remain accessible from the navigation.
+
+Compact viewports use the scrollable bottom bar. Larger viewports use a side rail with the same
+destinations and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
+allows two panes in eligible near-square windows below 900 CSS px. Each pane has its own scrolling region and stays at least 360 CSS px wide.
+The primary page stays mounted during rotation, including when the companion is temporarily hidden.
+The offline-progress notice belongs to the primary Factory or Foundry page so both panes cannot
+announce or dismiss the same absence independently.
+
+`AppLayout/panes.js` resolves default companions, manual pins, and closed sides per primary page.
+Factory uses Challenges during an active Factory challenge, otherwise Compute, Power, then Foundry.
+Foundry uses Power, then Factory. Power uses Foundry, Compute uses Firmware, Firmware uses Compute
+then Factory, and Challenges uses Factory. The two Progress views can pair when Achievements is
+enabled. Manual, Settings, and Dev Mode open in a side sheet when a companion is visible.
+Pins, layout mode, and divider position live in `tens_layout_preference` alongside the theme
+preference, with the same Dev Mode storage prefix. Split has one divider with pointer and keyboard
+support. Its default position is the window centre, clamped to the minimum pane widths.
 
 ## Compact screen layouts (epic #1135)
 
@@ -1111,13 +1103,12 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one row per cadence
-(`trial <id>`, Factory tier-row look with a per-format accent): cadence label Daily / Weekly / Monthly (`role="button"`,
-`"<Daily|Weekly|Monthly> <10 minutes|1 hour|10 hours> details"`, the only details toggle), objective in bold + status (time
-left while running, outcome / best once played), and one action in a fixed track — `open trial <id>`
-(▶ Resume) while running, else `start|replay trial <id>`. A running row adds a thin progress bar. The
-details hold `trial <id> conditions`, the length / points / reset line and, while running, `restart trial <id>` / `forfeit trial <id>`
-(confirm-guarded as before). `RunView` is unchanged.
+**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one card per cadence
+(`trial <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
+display type (wraps, never truncated), a `★ N pts (M for an attempt)` line (`✓` once won), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
+Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
+or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open trial <id>`
+(▶ Resume) while running, else `start|replay trial <id>`. No details toggle. `RunView` is unchanged.
 
 ### Firmware → Automation (#1140)
 
@@ -1139,13 +1130,13 @@ log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existin
 save / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
-**Milestones** (`MilestonesPage`, More → `open milestones`, renamed back from Releases): one card with a
+**Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a
 vertical timeline (`milestones category`), one dot per milestone (aria-label `"<name> milestone reached|not yet
 reached"`, no version numbers), then one `reboot status` line: `⏻ N Reboots · N Kernels ·` eligibility badge.
 
 ### Stats page
 
-`StatsPage` (page id `'stats'`, More → 📊 Stats; gate-exempt). Title, then a 2-column (4 at ≥640px) grid of raised hero
+`StatsPage` (page id `'stats'`, direct bottom destination; gate-exempt). Title, then a 2-column (4 at ≥640px) grid of raised hero
 tiles (icon, big display-font value, muted label: Play time, Purges (lifetime; Pings before the first Purge), Stars,
 Bonus = Purge × playtime × star factors only — not total production). Below, one `StatCard` per `getStatsSections` entry with a 3px left border in the section's `tone`
 colour, an uppercase name button (▾/▸ + icon; the only toggle, open by default) and a 2-column (3 at ≥640px) `dl` grid

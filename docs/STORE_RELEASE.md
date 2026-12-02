@@ -60,6 +60,11 @@ Claude to run it (`store-release` skill).
 
 `.github/workflows/store-release.yml` runs all of it:
 
+> **Android is parked** (maintainer decision, 2026-12): the `android` job runs only while repository
+> variable `STORE_ANDROID_ENABLED` is `true`. Until then it is skipped on tag pushes and dispatches
+> (even with `platforms: both`/`android`), so a run succeeds when iOS succeeds. The job, Fastfile
+> lanes and secrets checklist below stay ready — set the variable to turn Android on.
+
 - **Tag push** `v*` (pushed by `release.yml` after the automatic `release/next` release PR merges) — when repository
   variable `STORE_AUTO_RELEASE` is `true`: Play **internal** track + **TestFlight**, listing included.
 - **Manual dispatch** — platforms, Play track (`internal`/`alpha` = closed/`beta` = open/`production`/
@@ -157,6 +162,7 @@ reviewers = you, and keep these secrets as environment secrets there.
 |---|---|
 | `APPLE_TEAM_ID` | 10-character Team ID |
 | `STORE_AUTO_RELEASE` | `true` to ship every version tag to internal + TestFlight |
+| `STORE_ANDROID_ENABLED` | `true` to run the Android (Play) job; unset/anything else = Android parked, iOS only |
 | `VITE_TENS_ADS_ENABLED`, `VITE_TENS_IAP_ENABLED`, `VITE_FIREBASE_*`, ad-unit / RevenueCat ids | optional features (`docs/RELEASE_ANDROID.md` "Optional features") |
 
 ## Running locally

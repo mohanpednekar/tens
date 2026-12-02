@@ -78,7 +78,7 @@ import styled from 'styled-components'
 // constants the game itself uses rather than hardcoded, so they can't drift out of sync with the
 // real rules if those constants ever change.
 const RootDiv = styled.main`
-  width: min(720px, calc(100vw - 2rem));
+  width: min(720px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -325,8 +325,9 @@ const InfoPage = ({ game }) => {
         <ManualSub title="The loop">
         <ul>
           <li>
-            <strong>Ping</strong> the Data Stream to make one bit per ping until you Compile. After Compile,
-            pings add one second of base production. Once Storage
+            <strong>Ping</strong> the Data Stream to make one bit per ping until you Compile. On your
+            first trip to 1 KiB, Compile gives you one Ping charge. Spend a charge to advance a running upgrade by up to five
+            seconds. One charge refills every 15 seconds, and you can hold up to two. Once Storage
             appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), a ping
             instead adds a temporary ping bonus to what it feeds (below).
           </li>
@@ -347,9 +348,11 @@ const InfoPage = ({ game }) => {
             the Data Lake.
           </li>
           <li>
-            <strong>Upgrade Capacity</strong> costs your current Capacity and doubles it.{' '}
-            <strong>Upgrade Bitrate</strong> costs your current Bitrate level. Only one runs at a time: it
-            becomes a progress bar that draws the Data Stream’s base Bitrate from the Buffer, ahead of
+            <strong>Upgrade Capacity</strong> doubles Capacity. <strong>Upgrade Bitrate</strong> makes
+            future upgrades run faster. On the first trip to 1 KiB, Capacity upgrades cost more as you
+            climb, so buying Bitrate can save time on the longer ones. After the first unlock, the costs
+            are your current Capacity and Bitrate level respectively. Only one upgrade runs at a time.
+            Its progress bar draws at the Data Stream’s base Bitrate from the Buffer, ahead of
             everything else, and applies when full. Base Bitrate is (Bitrate level in Bytes)
             <sup>exponent</sup> per second and can never exceed Capacity<sup>exponent</sup>, so raise
             Capacity to unlock more Bitrate. The exponent starts at {DATA_STREAM_SPEED_EXPONENT_BASE} (a
@@ -763,7 +766,7 @@ const InfoPage = ({ game }) => {
             {firstTierTickspeedAutobuyerMilestone}, then every{' '}
             {TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP === 1 ? 'Purge' : `${TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP} Purges`} after that.
           </li>
-          <li>More → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
+          <li>Progress → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
         </ul>
       </ManualSection>
 
@@ -845,7 +848,7 @@ const InfoPage = ({ game }) => {
             Hyperscaler.
           </li>
           <li>
-            Reboot from More → Settings → Reboot (asks for confirmation). More → Milestones
+            Reboot from Settings → Reboot (asks for confirmation). Progress → Milestones
             shows your Reboots, Kernels and eligibility.
           </li>
           <li>
@@ -864,7 +867,7 @@ const InfoPage = ({ game }) => {
 
       <ManualSection {...section('achievements section', 'Achievements')}>
         <ul>
-          <li>More → Achievements lists goals grouped by theme; each one shows its requirement, and a progress count when the goal builds up over time.</li>
+          <li>Progress → Achievements lists goals grouped by theme; each one shows its requirement, and a progress count when the goal builds up over time.</li>
           <li>
             Every earned achievement is a star, and stars are your score. Each star adds{' '}
             {Math.round(ACHIEVEMENT_STAR_PRODUCTION_BONUS * 1000) / 10}% production, and finishing a whole group earns bonus stars.
@@ -872,7 +875,7 @@ const InfoPage = ({ game }) => {
           <li>Some achievements and completed groups give bonuses.</li>
           <li>Secret achievements show as ??? until you earn them.</li>
           <li>Achievements survive every reset except a full Reset.</li>
-          <li>The Achievements screen (More → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>
+          <li>The Achievements screen (Progress → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>
           {ACHIEVEMENT_DEFINITIONS.filter(def => def.details && !def.secret && isAchievementRevealed(state, def)).map(def => (
             <li key={def.id}>
               <strong>{def.name}:</strong> {def.trigger}. {def.details}

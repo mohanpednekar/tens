@@ -5,9 +5,9 @@ import { formatChallengeGoal } from 'game/challengeUi'
 import Button, { ButtonContent, ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
-import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getNextBytePowerProgressFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked } from 'game/engine'
+import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'styled-components'
 import {
   RootDiv,
@@ -60,8 +60,7 @@ import {
   BuyLevelExtra,
   BuyButtonCostLabel,
   UpgradeButton,
-} from './styles'
-
+} from 'pages/MainPage/styles'
 
 const formatCost = (amount, resourceId) =>
   resourceId === MONEY_ID
@@ -104,7 +103,8 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game }) => {
+const MainPage = ({ game, showOfflineProgress = true }) => {
+  const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
   const { purge } = state
@@ -117,7 +117,7 @@ const MainPage = ({ game }) => {
   const achievementBonus = getAchievementProductionMultiplier(state)
   const prestigePointsPreview = getPrestigePointsAwarded(state.resources[MONEY_ID], doublePpLevel, isOverflowModeUnlocked(state))
   const purgeProgressPercent = getPurgePercent(state.resources[MONEY_ID], getPurgeGoalBits(state))
-  const bytePowerProgressFraction = getNextBytePowerProgressFraction(state.resources[MONEY_ID])
+  const bytePowerProgressFraction = getCostScaledBytePowerFraction(state.resources[MONEY_ID], getBarScaleCostBits(state))
   const bytePowerProgressPercent = Math.round(bytePowerProgressFraction * 100)
   const moneyBits = state.resources[MONEY_ID]
   const moneyHeroText = formatMoneyBalance(moneyBits)
@@ -494,7 +494,13 @@ const MainPage = ({ game }) => {
 
       <BoostTimerBar actions={actions} state={state} />
 
-      <OfflineProgressNotice claimOfflineAdReward={claimOfflineAdReward} dismissOfflineProgress={dismissOfflineProgress} offlineProgress={offlineProgress} />
+      {showOfflineProgress && (
+        <OfflineProgressNotice
+          claimOfflineAdReward={claimOfflineAdReward}
+          dismissOfflineProgress={dismissOfflineProgress}
+          offlineProgress={offlineProgress}
+        />
+      )}
 
       <BalancesSentinel ref={balancesSentinelRef} aria-hidden="true" />
       <StickyBalances
@@ -505,7 +511,7 @@ const MainPage = ({ game }) => {
         <CenteredCard $raised>
           <MoneyHeroGroup>
           <MoneyHeroToggle
-            aria-controls="global-multipliers-details"
+            aria-controls={`${detailsPrefix}-global-multipliers`}
             aria-expanded={showGlobalMultipliers}
             aria-label="money display"
             onClick={toggleGlobalMultipliers}
@@ -553,7 +559,7 @@ const MainPage = ({ game }) => {
             </>
           )}
           {showGlobalMultipliers && !balancesCompressed && (
-            <GlobalMultipliersList id="global-multipliers-details" aria-label="global production multipliers">
+            <GlobalMultipliersList id={`${detailsPrefix}-global-multipliers`} aria-label="global production multipliers">
               {!isFirstRun && (
                 <li>
                   Playtime bonus: {state.playtimeBonusUnlocked
@@ -812,7 +818,7 @@ const MainPage = ({ game }) => {
           const tickspeedProgressPercent = progressPercent(resources, tickspeedRequirement)
           const accent = theme.tierAccents[tierIndex % theme.tierAccents.length]
           const isDetailsOpen = openTierDetailIds.has(tier.id)
-          const detailsId = `${tier.id}-details`
+          const detailsId = `${detailsPrefix}-${tier.id}-details`
           const isBoosted = isFactoryTierBoosted(state.intro, tierIndex)
 
           return (

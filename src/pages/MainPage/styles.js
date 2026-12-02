@@ -16,7 +16,7 @@ import styled, { css, keyframes } from 'styled-components'
 const PURGE_PROGRESS_BAR_HEIGHT = '2.5rem'
 
 export const RootDiv = styled.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -109,14 +109,14 @@ export const TierLine = styled(StatCard)`
 
   /* Layout-class breakpoints (theme/layout.js, #1152) are 600/900/1360px; these 40rem/24.5rem/21rem
      phone-density literals don't map to them, so they stay as-is (no visual change). */
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     /* Same areas as desktop; narrower fixed button tracks for phone widths. */
     grid-template-columns: minmax(0, 1fr) 5.7rem 7.9rem;
     column-gap: 6px;
     padding: 3px 3px 3px ${props => props.theme.space.sm};
   }
 
-  @media (max-width: 24.5rem) {
+  @container game-pane (max-width: 24.5rem) {
     grid-template-columns: minmax(0, 1fr) 5.9rem 7.3rem;
 
     /* Symbol stacks over the owned count so the count gets the full name track (both lines
@@ -136,7 +136,7 @@ export const TierLine = styled(StatCard)`
     }
   }
 
-  @media (max-width: 21rem) {
+  @container game-pane (max-width: 21rem) {
     grid-template-columns: minmax(0, 1fr) 5.9rem 6.9rem;
     column-gap: 4px;
 
@@ -189,17 +189,17 @@ const featureCard = accent => css`
     margin: 0;
   }
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     --feature-button-width: 7.9rem;
     column-gap: 6px;
     padding: 0.3rem 3px 0.3rem ${props => props.theme.space.sm};
   }
 
-  @media (max-width: 24.5rem) {
+  @container game-pane (max-width: 24.5rem) {
     --feature-button-width: 7.3rem;
   }
 
-  @media (max-width: 21rem) {
+  @container game-pane (max-width: 21rem) {
     --feature-button-width: 6.9rem;
     column-gap: 4px;
   }
@@ -400,6 +400,12 @@ export const PurgeProgressBar = styled.div`
   position: fixed;
   right: 0;
   z-index: 39;
+
+  [data-pane] & {
+    bottom: env(safe-area-inset-bottom);
+    left: var(--pane-left);
+    right: var(--pane-right);
+  }
 `
 
 // The "N% to Prestige" label renders INSIDE this track (PurgeProgressLabel below), via the
@@ -684,6 +690,10 @@ export const TopPurgeBar = styled.div`
   right: 0;
   top: 0;
   z-index: 900;
+
+  [data-pane] & {
+    position: sticky;
+  }
 `
 
 // Reserves space at the top of the page so TopPurgeBar (position: fixed) never overlaps the
@@ -693,6 +703,10 @@ export const TopPurgeBar = styled.div`
 // hardcoded single-line height would silently let the taller bar overlap the content below it.
 export const TopPurgeBarSpacer = styled.div`
   height: ${props => props.$height}px;
+
+  [data-pane] & {
+    display: none;
+  }
 `
 
 // Prestige-surface copy only — forked from the app-wide MutedText (still hardcoded elsewhere) so
@@ -726,7 +740,7 @@ export const TierName = styled.h3`
   flex-shrink: 0;
   margin: 0;
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.md.size};
     line-height: ${props => props.theme.type.scale.md.lineHeight};
   }
@@ -803,7 +817,7 @@ export const OwnedText = styled.span`
   margin: 0;
   ${gridCell}
 
-  @media (max-width: 24.5rem) {
+  @container game-pane (max-width: 24.5rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
     line-height: 1.15;
   }
@@ -820,7 +834,7 @@ export const BuyButton = styled(Button)`
   padding: 0 0.6em;
   ${gridCell}
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
     padding: 0 0.5em;
   }
@@ -858,7 +872,7 @@ export const UpgradeButton = styled(Button)`
   padding: 0 0.5em;
   ${gridCell}
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
     padding: 0 0.4em;
   }

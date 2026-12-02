@@ -11,7 +11,7 @@ import FactoryTab, { ChallengeStartDialog } from './FactoryTab'
 // 🏆 Trials (Daily / Weekly / Monthly timed Factory runs; available after the first Purge), listed first.
 
 const RootDiv = styled.main`
-  width: min(880px, calc(100vw - 2rem));
+  width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;

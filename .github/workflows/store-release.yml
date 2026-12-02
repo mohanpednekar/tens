@@ -9,6 +9,9 @@ name: Store release
 # - Tag push (v*, pushed by release.yml after a version-bump PR merges): only when the repo variable
 #   STORE_AUTO_RELEASE is 'true' — ships to the Play internal track and TestFlight with the listing.
 #   Production promotion and App Review submission stay manual dispatches (a human decision).
+# - Android is PARKED (maintainer decision, 2026-12): the android job runs only when the repo variable
+#   STORE_ANDROID_ENABLED is 'true', on both triggers. Until then it is skipped, so the workflow's
+#   result is the iOS job's. The job itself is kept intact and ready — flip the variable to enable it.
 on:
   workflow_dispatch:
     inputs:
@@ -68,9 +71,11 @@ env:
 
 jobs:
   android:
+    # Parked until the maintainer enables it: requires STORE_ANDROID_ENABLED == 'true' (see top).
     if: >-
+      vars.STORE_ANDROID_ENABLED == 'true' && (
       (github.event_name == 'workflow_dispatch' && inputs.platforms != 'ios') ||
-      (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true')
+      (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Protected environment: add required reviewers in Settings → Environments → store-release.

@@ -8,21 +8,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Trials: the Daily challenge tab is now **Trials** and opens first in Challenges. The 10-minute challenge stays daily, the 1-hour one is now weekly (new each Monday, UTC) and the 10-hour one monthly (new each 1st, UTC). Points are 2 / 5 / 15 per win and 1 for a finished attempt.
-- Trials are easier to spot: the Challenges nav item shows an attention dot (larger while today's Daily is untouched, normal while a Weekly or Monthly is still unwon), and the Trials tab carries a NEW / points badge.
-- Sandbox Mode lets you experiment on a local fork of your current save. Free on web, with a one-time purchase in the native apps.
 
 ### Changed
-- Swipe the bottom navigation to reach tabs that do not fit. Tap the active Firmware or Challenges tab again to cycle its available views. The iOS app uses system Liquid Glass where available, and Android uses a Material-style selection indicator.
+- Redesign the Trials tab as one card per cadence: the full objective, modified rules and head start as chips, reset time, points, status and a single main action are all visible up front.
+- Center the opening Byte Foundry in the play area and keep its full-size Ping button after Compile.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+- Main balance bar scale is based on the cheapest next level across unlocked tiers, so it no longer rescales downward for no reason.
 
 ### Security
 
+
+## [0.47.0] - 2026-12-02
+
+### Added
+- Split view shows two live pages on eligible larger viewports, with a navigation rail and a resizable divider. Choose the layout in Settings → Display.
+
+- Guide screens groundwork (#1229): a guide registry (`src/game/guides.js`) with selectors, a per-save `guides` state (seen versions, skip-all), back-fill for existing saves and device-scoped tracking. No UI yet.
+
+### Changed
+- The first trip to 1 KiB gives Capacity and Bitrate distinct pacing. After Compile, rechargeable Pings advance the running upgrade by up to five seconds.
+
+## [0.46.0] - 2026-12-01
+
+### Added
+- Trials: the Daily challenge tab is now **Trials** and opens first in Challenges. The 10-minute challenge stays daily, the 1-hour one is now weekly (new each Monday, UTC) and the 10-hour one monthly (new each 1st, UTC). Points are 2 / 5 / 15 per win and 1 for a finished attempt.
+- Trials are easier to spot: the Challenges nav item shows an attention dot (larger while today's Daily is untouched, normal while a Weekly or Monthly is still unwon), and the Trials tab carries a NEW / points badge.
+- Sandbox Mode lets you experiment on a local fork of your current save. Free on web, with a one-time purchase in the native apps.
+
+### Changed
+- The bottom bar opens Stats, Manual, and Settings directly. Progress groups Milestones and Achievements. Tap Progress again to switch between them.
+- Swipe the bottom navigation to reach tabs that do not fit. Tap the active Firmware or Challenges tab again to cycle its available views. The iOS app uses system Liquid Glass where available, and Android uses a Material-style selection indicator.
 
 ## [0.45.0] - 2026-12-01
 
