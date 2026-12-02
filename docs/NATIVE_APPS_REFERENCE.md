@@ -20,12 +20,17 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 - `yarn build:capacitor` sets `CAPACITOR=1` so Vite uses `base: './'` and omits `VitePWA` — a
   Workbox SW under Capacitor's origin is redundant/harmful; `yarn build` for Pages is unchanged.
   Then `cap sync` (or `yarn cap:android`/`yarn cap:ios`) copies `dist/` into both projects.
+- The iOS app hosts the bottom bar in SwiftUI with system Liquid Glass on iOS 26+ and
+  regular system material on iOS 18. Capacitor passes visible destinations and selection to
+  the native view and sends activations back to the existing React navigation. Web dialogs
+  take precedence over the native bar. Android uses the shared scrolling row with Material 3
+  styling for the selection indicator.
 - Native icons/splash come from `yarn gen-pwa-icons` (see `docs/PWA_REFERENCE.md`). Splash hides on
   React mount (`services/nativeShell.js`); edge-to-edge via `SystemBars.insetsHandling: 'native'` +
   `viewport-fit=cover` + per-page `env(safe-area-inset-*)` padding.
 - **Release:** compile/target SDK 36; `android/app/build.gradle` signs release from
   `TENS_UPLOAD_*` Gradle props/env/`android/keystore.properties` (gitignored; release tasks fail if
-  unset), runs R8 (`minifyEnabled` + `shrinkResources`), derives versionName/versionCode from
+  unset), runs R8 (`minifyEnabled` + `shrinkResources`), reads versionName/versionCode (`YYDDDHHMM`) from
   `package.json`, and fails if Play Billing < 8 resolves. Manifest declares only `INTERNET`.
   Full steps: `docs/RELEASE_ANDROID.md`, `docs/RELEASE_IOS.md`, `docs/STORE_LISTING.md`; automated
   pipeline (fastlane + `store-release.yml`, generated store images/notes): `docs/STORE_RELEASE.md`.
@@ -38,6 +43,26 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   as workflow artifacts (manual dispatch, or native-path changes) — see `docs/AUTOMATION.md`.
 - The one rewarded-ad placement is the offline notice's **▶ 100% speed** bonus (`claimOfflineAdReward`,
   `applyOfflineRewardBonus` — see `docs/ECONOMY_REFERENCE.md`'s "Offline progress").
-- Saves are `localStorage` inside each app's WebView, separate from the browser/PWA's saves; the
+- Numbered saves are `localStorage` inside each app's WebView, separate from the browser/PWA's saves; the
   optional cloud save (`storage.js` `serializeSaveForExport`/`importSaveJson`) bridges devices.
 
+
+## Player Sandbox
+
+Settings → Sandbox makes a point-in-time copy of the active player save. Each unlocked save slot
+has its own sandbox per browser storage partition or native installation. Use Settings to enter
+the fork and **Exit Sandbox** to return to the regular save. Returning to the app within 10 minutes
+reopens the last mode. After a longer absence, the regular save opens.
+Both the original and the fork keep producing and running their own automation when the other
+is on screen. Sandbox Buy settings, achievements, rewards, and unlocks stay within the fork.
+Visible-play time is credited to the save currently on screen.
+
+The web/PWA sandbox uses a dedicated localStorage entry. On native, the `SandboxFile` bridge writes
+a private file in Android's no-backup directory or iOS Application Support flagged for backup
+exclusion. Native uninstall removes it. Neither cloud save nor manual backup/restore accepts
+Sandbox progress. The backup exclusion applies only to the sandbox file.
+
+Web access is free. Native access requires the non-consumable `tens_sandbox` product and the
+RevenueCat `sandbox` entitlement. Create the product on each store, attach both platform products
+to the entitlement in RevenueCat, and enable IAP for the native release build. Restoring purchases
+restores access to Sandbox. Its progress follows the installation's lifetime.

@@ -1,6 +1,8 @@
-import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, normalizePoolMemoryCapacity } from './engine'
+import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES } from './layers'
+import { mergeGuides } from './guides.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
+import { IS_NATIVE_BUILD } from 'services/config'
 
 
 
@@ -49,6 +51,7 @@ const DEV_MODE_ACTIVE_KEY = 'tens_dev_mode_active'
 const DEV_SLOT_ID = 'dev'
 const DEV_STATE_KEY = 'tens_dev_state'
 const DEV_TIMESTAMP_KEY = 'tens_dev_timestamp'
+const DEV_SUPPORTER_KEY = 'tens_dev_supporter_unlocked'
 
 /** Free players get one slot; a redeemed supporter unlock code raises this to SUPPORTER_SLOT_COUNT. */
 export const FREE_SLOT_COUNT = 1
@@ -199,7 +202,7 @@ export const getActiveSlotId = () => (isDevModeActive() ? DEV_SLOT_ID : loadSave
 export const isSupporterUnlocked = () => Boolean(loadSavesMeta().supporterUnlocked)
 
 /** Permanently unlocks the Supporter pack (slots + System log + Task Manager). Idempotent. */
-export const grantSupporterUnlock = (source = 'code') => {
+const grantSupporterUnlock = () => {
   const meta = loadSavesMeta()
   if (meta.supporterUnlocked) {
     return { ok: true, already: true, meta }
@@ -207,7 +210,7 @@ export const grantSupporterUnlock = (source = 'code') => {
   const next = withSupporterSlots({
     ...meta,
     supporterUnlocked: true,
-    supporterSource: source === 'dummy_purchase' ? 'dummy_purchase' : 'code',
+    supporterSource: 'code',
   })
   writeMeta(next)
   return { ok: true, meta: next }
@@ -288,17 +291,35 @@ export const renameSaveSlot = (slotId, name) => {
  * (extra save slots, System log, Task Manager). Real payment replaces this later.
  */
 export const redeemSupporterUnlockCode = code => {
+  if (IS_NATIVE_BUILD || (import.meta.env.DEV && isDevModeActive())) {
+    return { ok: false, reason: 'unavailable' }
+  }
   if (normalizeUnlockCode(code) !== SUPPORTER_UNLOCK_CODE) {
     return { ok: false, reason: 'invalid' }
   }
-  return grantSupporterUnlock('code')
+  return grantSupporterUnlock()
 }
 
-/**
- * Dummy checkout stand-in until real payment ships. Always "succeeds" and grants the same
- * entitlement as a valid unlock code — no money moves, no network call.
- */
-export const completeDummySupporterPurchase = () => grantSupporterUnlock('dummy_purchase')
+export const isDevSupporterUnlocked = () => {
+  if (!import.meta.env.DEV || !isDevModeActive()) return false
+  try {
+    return localStorage.getItem(DEV_SUPPORTER_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** Unlocks Supporter tools for the isolated dev save without editing numbered slot metadata. */
+export const completeDummySupporterPurchase = () => {
+  if (!import.meta.env.DEV || !isDevModeActive()) return { ok: false, reason: 'unavailable' }
+  try {
+    const already = isDevSupporterUnlocked()
+    if (!already) localStorage.setItem(DEV_SUPPORTER_KEY, '1')
+    return { ok: true, already }
+  } catch {
+    return { ok: false, reason: 'storage' }
+  }
+}
 
 export const getActiveSlotDisplayName = () => {
   const meta = loadSavesMeta()
@@ -308,7 +329,8 @@ export const getActiveSlotDisplayName = () => {
 /**
  * Confirm copy for wiping the active slot. Never implies other slots or Supporter unlock are lost.
  */
-export const buildResetActiveSlotConfirmMessage = () => {
+export const buildResetActiveSlotConfirmMessage = (sandbox = false) => {
+  if (sandbox) return 'Reset Sandbox progress and start from the Byte Foundry? This cannot be undone.'
   const meta = loadSavesMeta()
   const name = getActiveSlotDisplayName()
   const survivors = []
@@ -324,15 +346,26 @@ export const buildResetActiveSlotConfirmMessage = () => {
  * Confirm copy for wiping only Byte Foundry / Storage / Compute on the active save.
  * Byte Factory + Prestige progress stay; other slots and Supporter unlock are untouched.
  */
-export const buildResetByteFoundryConfirmMessage = () => {
-  const name = getActiveSlotDisplayName()
+export const buildResetByteFoundryConfirmMessage = (sandbox = false) => {
+  const name = sandbox ? 'Sandbox' : getActiveSlotDisplayName()
   return (
     `Reformat Byte Foundry on "${name}"?\n\n` +
     `Use this if Capacity (or Storage / Compute) went too far.\n\n` +
     `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, all Disks/Storage, and all Compute. Multipliers restart from scratch.\n\n` +
     `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity remains on its doubling ladder up to the active pool ceiling.\n\n` +
     `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and (if already unlocked) access to the main game this cycle.\n\n` +
-    `Other save slots and your Supporter unlock (if any) stay.\n\n` +
+    (sandbox ? '' : `Other save slots and your Supporter unlock (if any) stay.\n\n`) +
+    `This cannot be undone.`
+  )
+}
+
+/** Confirm copy for restarting the current Purge (Factory cycle) on the active save. */
+export const buildRestartPurgeConfirmMessage = (sandbox = false) => {
+  const name = sandbox ? 'Sandbox' : getActiveSlotDisplayName()
+  return (
+    `Restart the current Purge on "${name}"?\n\n` +
+    `The Factory starts over from scratch: Bits, tiers, Accelerate, Scale Up/Overclock progress and active Power Boosts reset, with no Purge Points awarded and no Purge counted.\n\n` +
+    `Kept: Byte Foundry, Purge Points, Purge count and upgrades, achievements, and Reboot progress. A running challenge restarts.\n\n` +
     `This cannot be undone.`
   )
 }
@@ -569,10 +602,12 @@ const mergeState = rawSaved => {
     computeBandwidthSacrificeIndex: _legacySacrificeIndex,
     // Removed with the merge-duration upgrade (#755).
     computeMergeDurationUpgrades: _legacyComputeMergeDurationUpgrades,
+    foundrySpeedTrial: _removedFoundryTrial,
+    foundrySpeedBenchmark: _removedFoundryTrialBenchmark,
     ...savedIntroClean
   } = saved.intro ?? {}
 
-  return autoCompleteChallenges(applyAutobuyerMilestones(normalizePoolMemoryCapacity(applyFlopsAutobuyerMilestones({
+  const merged = autoCompleteChallenges(applyAutobuyerMilestones(normalizePoolMemoryCapacity(applyFlopsAutobuyerMilestones({
     ...fresh,
     ...savedClean,
     // Saves from before accelerateBoughtThisCycle existed: an Accelerate buy made earlier this cycle can't be
@@ -628,6 +663,8 @@ const mergeState = rawSaved => {
       ...fresh.purge,
       ...(saved.purge ?? {}),
       unboundedUnlocked: Boolean(saved.purge?.unboundedUnlocked),
+      // A new session starts a new continuous active-play wait. The earned achievement is kept.
+      remindMeLaterWait: null,
     },
     challenges: {
       ...fresh.challenges,
@@ -668,6 +705,8 @@ const mergeState = rawSaved => {
     intro: applyPendingComputeGrants({
       ...fresh.intro,
       ...savedIntroClean,
+      // Keep completed comparisons, but reloads start timing the next ordinary fill.
+      foundrySpeedFills: {},
       dataLakes,
     }, pendingComputeGrants),
     computeFlops: {
@@ -677,14 +716,14 @@ const mergeState = rawSaved => {
       cumulativeBoost: { ...fresh.computeFlops.cumulativeBoost, ...(saved.computeFlops?.cumulativeBoost ?? {}) },
     },
   }))))
+  return mergeGuides(merged, saved.guides)
 }
 
 // Stamps a separate "last save" timestamp on every save (its own key, like the timestamp isn't
 // part of the game-state shape itself) — read back by loadLastSaveTimestamp on the next load to
 // figure out how long the game was closed for, to drive offline progress. Always targets the
 // currently active save slot (slot 0 uses the legacy key names).
-export const saveGameState = state => {
-  const slotId = getActiveSlotId()
+export const saveGameState = (state, slotId = getActiveSlotId()) => {
   try {
     localStorage.setItem(slotStateKey(slotId), JSON.stringify({
       saveSchemaVersion: SAVE_SCHEMA_VERSION,
@@ -694,6 +733,13 @@ export const saveGameState = state => {
   } catch {
     // Silently ignore (storage quota exceeded, private-browsing restrictions, etc.)
   }
+}
+
+// Sandboxes use the same migration and normalization pipeline as numbered player saves.
+export const restoreStoredState = jsonText => {
+  const { sandboxId: _sandboxId, ...payload } = safeJsonParse(jsonText)
+  const result = adaptSaveForLoad(payload)
+  return result.ok ? mergeState(result.payload) : null
 }
 
 export const loadGameState = storage => {
@@ -846,7 +892,7 @@ export const importSaveJson = jsonText => {
   } catch {
     return { ok: false, reason: 'invalid_json' }
   }
-  if (!isPlainObject(parsed)) return { ok: false, reason: 'invalid_json' }
+  if (!isPlainObject(parsed) || Object.hasOwn(parsed, 'sandboxId')) return { ok: false, reason: 'invalid_json' }
   const adapted = adaptSaveForLoad(parsed)
   if (!adapted.ok) return { ok: false, reason: 'incompatible_save' }
   if (!isBackwardCompatExempt() && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }
@@ -875,8 +921,8 @@ export const saveBuyMaxPreference = enabled => {
   }
 }
 
-/** Buy unit mode preference — a per-device UI preference: false (default) = "Buy level" (a manual Factory Buy fills up to the
- * level boundary), true = "Buy unit" (one unit per click). Survives reset/clearGameState like Buy max. */
+/** Buy unit mode preference — a per-device UI preference: false (default) = "Bytes" (code `level`; a manual Factory Buy fills up to the
+ * level boundary), true = "Bits" (one unit per click). Survives reset/clearGameState like Buy max. */
 export const BUY_UNIT_PREFERENCE_KEY = 'tens_buy_unit_mode'
 
 export const loadBuyUnitPreference = () => {

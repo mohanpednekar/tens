@@ -4,7 +4,8 @@
 // the calibration band (after half the limit, by the bot ceiling), the retry/fallback rate and the variety.
 //
 // Usage: node scripts/simulate-daily-challenges.mjs [--from 2026-11-16] [--days 60] [--date 2026-11-16]
-//   --date  print the full definition + validation record of one date (debugging a bad day) and exit.
+//   --date  print the full definition + validation record of one date's period per format (debugging a bad day) and exit.
+// Each format is swept over the distinct period ids (UTC date / ISO week / UTC month) its dates fall in, as in production.
 import { register } from 'node:module'
 
 register(
@@ -17,7 +18,7 @@ register(
 }`),
 )
 
-const { DAILY_FORMATS, generateDailyChallenge, getDailyChallengeValidation } = await import('../src/game/dailyChallenges.js')
+const { DAILY_FORMATS, generateDailyChallenge, getDailyChallengeValidation, getPeriodId } = await import('../src/game/dailyChallenges.js')
 
 const args = process.argv.slice(2)
 const argOf = (flag, fallback) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback)
@@ -27,7 +28,10 @@ const DAYS = Number(argOf('--days', 60))
 const fmt = seconds => (seconds >= 3600 ? `${(seconds / 3600).toFixed(2)}h` : `${(seconds / 60).toFixed(1)}m`)
 
 if (ONE) {
-  for (const format of DAILY_FORMATS) console.log(JSON.stringify({ def: generateDailyChallenge(ONE, format.id), validation: getDailyChallengeValidation(ONE, format.id) }, null, 2))
+  for (const format of DAILY_FORMATS) {
+    const period = getPeriodId(format.id, Date.parse(`${ONE}T00:00:00Z`))
+    console.log(JSON.stringify({ def: generateDailyChallenge(period, format.id), validation: getDailyChallengeValidation(period, format.id) }, null, 2))
+  }
   process.exit(0)
 }
 
@@ -35,7 +39,8 @@ const dates = Array.from({ length: DAYS }, (_, i) => new Date(Date.parse(`${FROM
 let failed = false
 for (const format of DAILY_FORMATS) {
   const started = performance.now()
-  const rows = dates.map(date => ({ def: generateDailyChallenge(date, format.id), validation: getDailyChallengeValidation(date, format.id) }))
+  const periods = [...new Set(dates.map(date => getPeriodId(format.id, Date.parse(`${date}T00:00:00Z`))))]
+  const rows = periods.map(date => ({ def: generateDailyChallenge(date, format.id), validation: getDailyChallengeValidation(date, format.id) }))
   const ms = (performance.now() - started) / rows.length
   const times = rows.map(row => row.validation.botSeconds).sort((a, b) => a - b)
   const outOfBand = rows.filter(row => !(row.validation.botSeconds > format.seconds / 2 && row.validation.botSeconds <= format.botCeilingSeconds))
@@ -45,7 +50,7 @@ for (const format of DAILY_FORMATS) {
   for (const row of rows) kinds[row.def.objective.kind] = (kinds[row.def.objective.kind] ?? 0) + 1
   const quantile = (list, q) => list[Math.min(list.length - 1, Math.floor(q * list.length))]
   failed ||= outOfBand.length > 0
-  console.log(`\n${format.label}: band (${fmt(format.seconds / 2)}, ${fmt(format.botCeilingSeconds)}] over ${rows.length} dates — ${ms.toFixed(0)} ms/definition`)
+  console.log(`\n${format.label}: band (${fmt(format.seconds / 2)}, ${fmt(format.botCeilingSeconds)}] over ${rows.length} periods — ${ms.toFixed(0)} ms/definition`)
   console.log(`  bot win time  min ${fmt(times[0])} · median ${fmt(quantile(times, 0.5))} · max ${fmt(times[times.length - 1])} · out of band ${outOfBand.length}`)
   console.log(`  retried ${retries} · fallback ${fallbacks} · objectives ${JSON.stringify(kinds)}`)
   if (rows[0].validation.plan) console.log(`  plans used ${JSON.stringify(rows.filter(row => row.validation.plan).map(row => row.validation.plan.map(entry => `${entry.step}:${entry.actions.map(action => `${action[1].key}${action[1].enabled ? '+' : '-'}`).join('')}`).join(' ')).reduce((count, plan) => ({ ...count, [plan]: (count[plan] ?? 0) + 1 }), {}))}`)

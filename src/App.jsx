@@ -1,38 +1,82 @@
 import AchievementToasts from 'components/AchievementToasts'
-import AppMenu from 'components/AppMenu'
+import Button, { ButtonContent } from 'components/Button'
+import ProgressTabs, { isProgressPage } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
-import AchievementsPage from 'pages/AchievementsPage'
-import AppNav, { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
+import AppNav from 'components/AppNav'
+import AppLayout, { UtilitySheet } from 'components/AppLayout'
+import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
 import ChallengesPage from 'pages/ChallengesPage'
 import ByteFoundryPage from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
 import DevModePage from 'pages/DevModePage'
-import InfoPage from 'pages/InfoPage'
 import MainPage from 'pages/MainPage'
-import MilestonesPage from 'pages/MilestonesPage'
 import PerksPage from 'pages/PerksPage'
-import SettingsPage from 'pages/SettingsPage'
-import { isComputeCoreConversionUnlocked, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
+import { getActiveChallenge, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
-import { GlobalStyle, LayoutProvider, ThemeProvider, resolveThemeMode } from 'theme'
-import { useEffect, useState } from 'react'
+import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
+import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
+
+// Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
+
+export const RELOAD_FLAG = 'tens_chunk_reload'
+
+// Wraps a dynamic page import: a deploy can delete an old tab's hashed chunks, so on a failed load
+// reload once (sessionStorage-guarded) to pick up the new build. A successful load clears the guard
+// so a later deploy in the same tab is also recoverable.
+export const loadWithReload = loader =>
+  loader().then(
+    module => {
+      try { sessionStorage.removeItem(RELOAD_FLAG) } catch { /* storage unavailable */ }
+      return module
+    },
+    error => {
+      try {
+        if (!sessionStorage.getItem(RELOAD_FLAG)) {
+          sessionStorage.setItem(RELOAD_FLAG, '1')
+          window.location.reload()
+          return new Promise(() => {})
+        }
+      } catch {
+        // storage unavailable: surface the error
+      }
+      throw error
+    },
+  )
+
+export const lazyPage = loader => lazy(() => loadWithReload(loader))
+
+const AchievementsPage = lazyPage(() => import('pages/AchievementsPage'))
+const InfoPage = lazyPage(() => import('pages/InfoPage'))
+const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
+const SettingsPage = lazyPage(() => import('pages/SettingsPage'))
+const StatsPage = lazyPage(() => import('pages/StatsPage'))
 
 const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 
 // Utilities stay reachable during the Byte Foundry gate. Storage is no longer a top-level page —
 // it lives under Foundry as continuous sections — so it is not gate-exempt on its own. 'dev' is
 // exempt for the same reason Settings/Milestones are — Dev Mode has to be reachable precisely
-// when you want to seed past the gate, and it's a dev-build-only destination regardless (see
-// AppMenu's `import.meta.env.DEV` guard).
-const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'settings', 'dev'])
+// when you want to seed past the gate. It is available only in dev builds outside Sandbox.
+const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'stats', 'settings', 'dev'])
 
-const PageShell = styled.div`
-  padding-bottom: ${APP_NAV_BOTTOM_PAD};
+const SandboxBar = styled.aside`
+  align-items: center;
+  background: ${props => props.theme.color.surfaceRaised};
+  border-bottom: 1px solid ${props => props.theme.color.border};
+  color: ${props => props.theme.color.text};
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  padding: calc(0.3rem + env(safe-area-inset-top)) 0.75rem 0.3rem;
+  position: sticky;
+  top: 0;
+  z-index: 30;
 `
 
 function App() {
@@ -47,10 +91,27 @@ function App() {
   // ever fire before the very first time the main game is revealed on this save; every subsequent
   // cycle goes straight to Factory with no replay of the gate.
   const [page, setPage] = useState('game')
-  const [menuOpen, setMenuOpen] = useState(false)
-  // Bumped when AppNav selects Firmware so it resets to its Automation tab.
-  const [perksFocusNonce, setPerksFocusNonce] = useState(0)
-  const [challengesFocusNonce, setChallengesFocusNonce] = useState(0)
+  const [utilityPage, setUtilityPage] = useState(null)
+  const [layout, setLayout] = useState(loadLayoutPreference)
+  const [panesFit, setPanesFit] = useState(false)
+  const viewport = useViewportLayout()
+  const rail = viewport.layoutClass !== 'compact'
+  const splitAllowed = rail && isSplitEligible(viewport) &&
+    (layout.mode === 'split' || (layout.mode === 'auto' && viewport.width >= breakpoints.expanded))
+  const railLabels = viewport.width >= breakpoints.expanded
+  useEffect(() => saveLayoutPreference(layout), [layout])
+  const [sandboxExitPending, setSandboxExitPending] = useState(false)
+  const [sandboxExitFailed, setSandboxExitFailed] = useState(false)
+  const wasInSandbox = useRef(false)
+  useEffect(() => {
+    if (wasInSandbox.current && !game.sandboxActive) {
+      setPage('game')
+      setUtilityPage(null)
+      setSandboxExitFailed(false)
+    }
+    wasInSandbox.current = game.sandboxActive
+  }, [game.sandboxActive])
+  const pageTabs = useRef(null)
   // Bumped on legacy `storage` navigations (and available for future Foundry focus resets).
   // ByteFoundryPage no longer has Memory | Storage tabs; focusNonce is accepted for API parity.
   const [foundryFocusNonce, setFoundryFocusNonce] = useState(0)
@@ -59,60 +120,135 @@ function App() {
   const showingFoundry = !GATE_EXEMPT_PAGES.has(page) &&
     (!mainGameUnlocked || page === 'foundry')
 
-  const currentNavPage = showingFoundry ? 'foundry' : page
+  const showingProgress = isProgressPage(page)
+  const showDev = import.meta.env.DEV && !game.sandboxActive
 
   const showBoosters = isComputeCoreConversionUnlocked(game.state)
   const showComputeFlops = isComputeFlopsPageRevealed(game.state)
-  // Factory is the only progress-gated primary destination — utilities (Manual / More) stay available
-  // from the first launch, including during the mandatory gate.
+  // Utilities are available from the first launch, including during the mandatory gate.
   const showTiers = mainGameUnlocked
   const showPerks = mainGameUnlocked && isPerksPageRevealed(game.state)
-  const showChallenges = showPerks
+  const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
 
-  const navigate = nextPage => {
-    if (nextPage === 'boosters' && !showBoosters) return
-    if (nextPage === 'compute' && !showComputeFlops) return
-    if (nextPage === 'game' && !mainGameUnlocked) return
-    if (nextPage === 'perks' && !showPerks) return
-    if (nextPage === 'challenges' && !showChallenges) return
-    // Legacy 'storage' deep-links → Foundry (Disks are continuous Foundry sections now).
-    if (nextPage === 'storage') {
-      setMenuOpen(false)
-      setFoundryFocusNonce(n => n + 1)
-      setPage('foundry')
+  const unavailable = new Set([
+    !showBoosters && 'boosters',
+    !showComputeFlops && 'compute',
+    !showTiers && 'game',
+    !showPerks && 'perks',
+    !showChallenges && 'challenges',
+    !showDev && 'dev',
+    !ACHIEVEMENTS_FEATURE.enabled && 'achievements',
+  ])
+  const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
+  const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
+  const currentNavPage = isProgressPage(currentPage) ? 'progress' : currentPage
+  const companion = options => getCompanionPage(currentPage, {
+    available,
+    gated: !mainGameUnlocked,
+    challengeActive: Boolean(getActiveChallenge(game.state)),
+    ...options,
+  })
+  const secondary = splitAllowed ? companion({ pins: layout.pins }) : null
+
+  const setPin = (primary, target) => {
+    setLayout(previous => ({ ...previous, pins: { ...previous.pins, [primary]: target } }))
+  }
+
+  const canPin = target => panesFit && splitAllowed && isPairable(currentPage) && isPairable(target) &&
+    target !== currentPage && available.has(target) &&
+    (mainGameUnlocked || (currentPage === 'foundry' && target === 'boosters'))
+
+  const pinPage = target => {
+    if (canPin(target)) setPin(currentPage, target)
+  }
+
+  const swapPanes = () => {
+    if (!mainGameUnlocked || !secondary) return
+    setPin(secondary, currentPage)
+    setPage(secondary)
+  }
+
+  const navigate = destination => {
+    const target = destination === 'storage' ? 'foundry' : destination
+    if (!available.has(target)) return
+    if (panesFit && target === secondary && mainGameUnlocked) {
+      swapPanes()
       return
     }
-    setMenuOpen(false)
-    if (nextPage === 'perks') setPerksFocusNonce(n => n + 1)
-    if (nextPage === 'challenges') setChallengesFocusNonce(n => n + 1)
-    if (nextPage === 'foundry') setFoundryFocusNonce(n => n + 1)
-    setPage(nextPage)
+    if (panesFit && secondary && !isPairable(target) && target !== 'stats') {
+      setUtilityPage(target)
+      return
+    }
+    setUtilityPage(null)
+    if (target === 'foundry') setFoundryFocusNonce(n => n + 1)
+    setPage(target)
+  }
+
+  const selectNavPage = nextPage => {
+    if (nextPage === 'progress') {
+      navigate(showingProgress && page === 'milestones' && ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
+      return
+    }
+    if (nextPage === currentNavPage && pageTabs.current) {
+      pageTabs.current.cycleTab()
+      return
+    }
+    navigate(nextPage)
+  }
+
+  const exitSandbox = async (withoutSaving = false) => {
+    if (withoutSaving && !window.confirm('Exit Sandbox and lose any unsaved progress?')) return
+    setSandboxExitPending(true)
+    const result = await game.changeSandbox(withoutSaving ? 'exit_without_saving' : 'exit')
+    setSandboxExitPending(false)
+    setSandboxExitFailed(!result.ok)
   }
 
   const handleReset = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildResetActiveSlotConfirmMessage())) return
+    if (!window.confirm(buildResetActiveSlotConfirmMessage(game.sandboxActive))) return
     game.resetGame()
+    setUtilityPage(null)
     setPage('game')
-    setMenuOpen(false)
+  }
+
+  const handleRestartPurge = () => {
+    if (isProductionFrozen(game.state)) return
+    if (!window.confirm(buildRestartPurgeConfirmMessage(game.sandboxActive))) return
+    game.restartPurge()
   }
 
   const handleResetByteFoundry = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildResetByteFoundryConfirmMessage())) return
+    if (!window.confirm(buildResetByteFoundryConfirmMessage(game.sandboxActive))) return
     game.resetByteFoundry()
     // Flops Compute reveal is PP-based — Byte Foundry reset does not hide it.
     if (page === 'boosters') setPage('foundry')
   }
 
+  // Click-fast achievement: every real click on a button, on any screen after the Foundry gate, feeds the same-button counter. Autobuyers and
+  // other automation never click, so they cannot count. Non-button clicks are ignored.
+  const { recordButtonClick } = game.actions
   useEffect(() => {
-    if (!menuOpen) return undefined
-    const onKey = event => {
-      if (event.key === 'Escape') setMenuOpen(false)
+    // Key = the button's DOM node (React keeps it for a given row; labels embed live values and would change per click).
+    // A held Enter auto-repeats clicks on a focused button (Space clicks once, on keyup), so a click that follows a repeating keydown is ignored.
+    let ignoreNextClick = false
+    const onKeyDown = event => { if (event.repeat && event.key === 'Enter' && event.target?.closest?.('button, [role="button"]')) ignoreNextClick = true }
+    const onClick = event => {
+      if (ignoreNextClick) {
+        ignoreNextClick = false
+        return
+      }
+      const button = event.target?.closest?.('button, [role="button"]')
+      if (button) recordButtonClick(button)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [menuOpen])
+    document.addEventListener('keydown', onKeyDown, true)
+    document.addEventListener('click', onClick, true)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true)
+      document.removeEventListener('click', onClick, true)
+    }
+  }, [recordButtonClick])
 
   // Follow OS theme changes while preference is System (default).
   useEffect(() => {
@@ -130,29 +266,62 @@ function App() {
     setThemeMode(resolveThemeMode(preference))
   }
 
-  let content
-  if (showingFoundry) {
-    content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} />
-  } else if (page === 'info') {
-    content = <InfoPage />
-  } else if (page === 'boosters') {
-    content = <ComputePage game={game} />
-  } else if (page === 'compute') {
-    content = <ComputeFlopsPage game={game} />
-  } else if (page === 'perks' && showPerks) {
-    content = <PerksPage focusNonce={perksFocusNonce} game={game} />
-  } else if (page === 'challenges' && showChallenges) {
-    content = <ChallengesPage focusNonce={challengesFocusNonce} game={game} />
-  } else if (page === 'milestones') {
-    content = <MilestonesPage game={game} />
-  } else if (page === 'achievements' && ACHIEVEMENTS_FEATURE.enabled) {
-    content = <AchievementsPage game={game} />
-  } else if (page === 'dev') {
-    content = import.meta.env.DEV ? <DevModePage game={game} /> : <MainPage game={game} />
-  } else if (page === 'settings') {
-    content = <SettingsPage game={game} onReset={handleReset} onResetByteFoundry={handleResetByteFoundry} onThemePreferenceChange={handleThemePreferenceChange} themePreference={themePreference} />
-  } else {
-    content = <MainPage game={game} />
+  const renderPage = (id, primary) => {
+    let content
+    switch (id) {
+      case 'foundry':
+        content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} showOfflineProgress={primary} />
+        break
+      case 'info':
+        content = <InfoPage game={game} />
+        break
+      case 'boosters':
+        content = <ComputePage game={game} />
+        break
+      case 'compute':
+        content = <ComputeFlopsPage game={game} />
+        break
+      case 'perks':
+        content = <PerksPage game={game} ref={primary ? pageTabs : undefined} />
+        break
+      case 'challenges':
+        content = <ChallengesPage game={game} ref={primary ? pageTabs : undefined} />
+        break
+      case 'milestones':
+        content = <MilestonesPage game={game} />
+        break
+      case 'stats':
+        content = <StatsPage game={game} />
+        break
+      case 'achievements':
+        content = <AchievementsPage game={game} />
+        break
+      case 'dev':
+        content = <DevModePage game={game} />
+        break
+      case 'settings':
+        content = (
+          <SettingsPage
+            game={game}
+            layoutMode={layout.mode}
+            onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
+            onReset={handleReset}
+            onResetByteFoundry={handleResetByteFoundry}
+            onRestartPurge={handleRestartPurge}
+            onSandboxOpened={() => { setUtilityPage(null); setPage('game') }}
+            onThemePreferenceChange={handleThemePreferenceChange}
+            themePreference={themePreference}
+          />
+        )
+        break
+      default:
+        content = <MainPage game={game} showOfflineProgress={primary} />
+    }
+
+    const view = <Suspense fallback={null}>{content}</Suspense>
+    return primary && isProgressPage(id) ? (
+      <ProgressTabs currentPage={id} onNavigate={navigate}>{view}</ProgressTabs>
+    ) : view
   }
 
   const navAttention = getNavAttention(game.state)
@@ -160,32 +329,70 @@ function App() {
   return (
     <ThemeProvider mode={themeMode}>
       <GlobalStyle />
-      <LayoutProvider>
-        <PageShell>
-          {content}
-        </PageShell>
-        <AppNav
-          attention={navAttention}
-          currentPage={currentNavPage}
-          moreOpen={menuOpen}
-          onNavigate={navigate}
-          onOpenMore={() => setMenuOpen(open => !open)}
-          showBoosters={showBoosters}
-          showComputeFlops={showComputeFlops}
-          showPerks={showPerks}
-          showChallenges={showChallenges}
-          showTiers={showTiers}
+      {!game.restoringSandbox && <>
+        <AppLayout
+          key={game.sandboxActive ? 'sandbox' : 'player'}
+          rail={rail}
+          labels={railLabels}
+          viewportWidth={viewport.width}
+          onFitChange={setPanesFit}
+          primary={currentPage}
+          centerPrimary={currentPage === 'foundry' && !mainGameUnlocked}
+          secondary={secondary}
+          ratio={layout.ratio}
+          onRatio={ratio => setLayout(previous => ({ ...previous, ratio }))}
+          pinTarget={splitAllowed ? companion({ pins: {} }) : null}
+          pinned={Boolean(secondary && layout.pins[currentPage] === secondary)}
+          onUnpin={() => setPin(currentPage, undefined)}
+          onPin={pinPage}
+          onSwap={mainGameUnlocked ? swapPanes : undefined}
+          onCloseSide={() => setPin(currentPage, null)}
+          renderPage={renderPage}
+          banner={game.sandboxActive && (
+            <SandboxBar aria-label="Sandbox mode">
+              <strong>Sandbox</strong>
+              <Button disabled={sandboxExitPending} onClick={() => exitSandbox()} type="button" variant="primary">
+                <ButtonContent>Exit Sandbox</ButtonContent>
+              </Button>
+              {sandboxExitFailed && (
+                <>
+                  <span role="status">Could not save Sandbox.</span>
+                  <Button disabled={sandboxExitPending} onClick={() => exitSandbox(true)} type="button" variant="ghost">
+                    <ButtonContent>Exit without saving…</ButtonContent>
+                  </Button>
+                </>
+              )}
+            </SandboxBar>
+          )}
+          navigation={(
+            <AppNav
+              attention={navAttention}
+              currentPage={currentNavPage}
+              onNavigate={selectNavPage}
+              onPin={splitAllowed ? id => pinPage(id === 'progress' ? 'milestones' : id) : undefined}
+              canPin={id => canPin(id === 'progress' ? 'milestones' : id)}
+              rail={rail}
+              railLabels={railLabels}
+              showBoosters={showBoosters}
+              showComputeFlops={showComputeFlops}
+              showDev={showDev}
+              showPerks={showPerks}
+              showChallenges={showChallenges}
+              showTiers={showTiers}
+              themeMode={themeMode}
+            />
+          )}
         />
-        <AppMenu
-          onClose={() => setMenuOpen(false)}
-          onNavigate={navigate}
-          open={menuOpen}
-        />
+        {utilityPage && available.has(utilityPage) && (
+          <UtilitySheet page={utilityPage} onClose={() => setUtilityPage(null)}>
+            {renderPage(utilityPage, false)}
+          </UtilitySheet>
+        )}
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
-      </LayoutProvider>
+      </>}
     </ThemeProvider>
   )
 }

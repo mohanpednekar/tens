@@ -62,7 +62,7 @@ const capturePane = async (browser, baseUrl, pane, dir) => {
   await page.waitForFunction(() => document.fonts.status === 'loaded')
   await page.waitForTimeout(700)
   for (const label of NAVIGATION[pane.page] ?? []) {
-    await page.getByRole('button', { name: label }).click()
+    await page.getByLabel(label, { exact: true }).click()
     await page.waitForTimeout(400)
   }
   if (!pane.raw) await page.evaluate(applyTweaks, { cols: pane.cols, hideHud: pane.hideHud })

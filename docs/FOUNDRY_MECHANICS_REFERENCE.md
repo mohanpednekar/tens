@@ -13,7 +13,7 @@ commit as any change to the mechanics it describes.
    `{ game, focusNonce }`; how a save's first Prestige cycle earns its first Kilobytes (rationale:
    `docs/DESIGN_HISTORY.md`'s "Why Bytes was pulled out of the tier ladder in favor of the Byte Foundry
    intro"). A mandatory gate whenever `intro.mainGameUnlocked` is false (AppNav omits Factory during it;
-   More stays), permanently latched true the instant Storage's capacity threshold is crossed
+   utilities stay), permanently latched true the instant Storage's capacity threshold is crossed
    (`latchMainGameUnlocked`/`isStorageUnlocked` in `engine.js`) — the SAME "1 KiB" threshold that
    reveals pool 1's card and switches the tap into consumer-bonus mode. One-time-ever; never
    resets (see `App.jsx`'s repo-layout entry). Once latched, the standalone Tap button is gone and the
@@ -105,7 +105,8 @@ Era, Factory access never goes away again once earned. Production and storage gr
 and from then on `tickCapacityUpgradeDrain` pulls from the Buffer at base Speed × the
 Data Stream tap bonus (`getDataStreamTapMultiplier` — no fill multiplier) into `intro.capacityUpgradeProgress`, ahead of
 every other consumer — nothing is paused or raced; when the bar
-reaches the current Capacity (the cost) `intro.capacity` doubles. The run survives load and Prestige. While
+reaches its cost, `intro.capacity` doubles. After the first unlock the cost is current Capacity.
+During the first trip to 1 KiB the costs follow the onboarding curve documented below. The run survives load and Prestige. While
 running, the same button becomes an inert progress bar (no cancel; the tile is unchanged). Displayed Speed is *derived* from the Speed basis
 (`getDataStreamSpeedBytesPerSecond`): it's `basisBytes ** e` B/s, capped at `Capacity^e`, where `e = getDataStreamSpeedExponent(intro)` = a sequence starting at 0.5: each new pool retains 90% of the remaining gap to 1.0; two within-pool disk-size unlocks each initially retain 99% of that gap (moving 10% toward the next pool exponent). That pool's first two successful Compact Pool resets each directly upgrade one of those within-pool steps to 90% gap retention (no achievement involved; 5 separate Reclamation achievements count pools compacted (1/3/6/8/all): I/II raise the plain within-pool step to 2%/3%, III/IV add +5% lake speed each, V (every pool, the grand reward) syncs Bitrate to Capacity: the Upgrade Bitrate button disappears and one Upgrade does both). The 20 upgrades are stored in `intro.poolExponentBonuses` and survive Reformat, Prestige, and Reboot; see `docs/ECONOMY_REFERENCE.md`. Provisioning a size beyond the unlocked ones needs a **Reformat** (`unlockNextDiskSizeByFoundryReset`/`isDiskSizeUnlockAvailable`; `resetByteFoundry` + one more step, convenience replay rebuilds prior highs); steps survive Prestige/Reformat Byte Foundry, reset on Reboot, and old saves are grandfathered in `normalizePoolMemoryCapacity`. Detail: `docs/ECONOMY_REFERENCE.md`. Later, Disks (`StoragePage`) and Compute Cells/Batteries/Compute Boost (`ComputePage`,
 nav **Power**) unlock; a separate **PP Compute (Flops)** screen (`ComputeFlopsPage`, nav **Compute**)
@@ -128,14 +129,42 @@ page/feature only, not any entity) — are all permanent across every real Prest
 main-game-unlock gate once latched; only tier01's purchase-block progress resets (Data Stream balance is kept)
 each cycle. Nothing here ever fully freezes — every action stays live indefinitely, every cycle.
 
-**Fill-based Speed/Bandwidth multiplier** (`FILL_MULTIPLIER_*` in `layers.js`; `getFillMultiplierPercent`/
-`getDataStreamEffectMultiplier`/`getPoolEffectMultiplier`/`tickFillMultiplierDecay`/`tapPoolBuffer` in
-`engine.js`) — the displayed Speed/Bandwidth never change; a separate fill-dependent multiplier (1000%
-empty → 100% at 50% full → 10% at full buffer, log-linear) scales only the real per-tick amount delivered into the
-buffer. Tapping never boosts the fill: it adds a +5% bonus (decaying 1%/sec, capped at +100%) that speeds that buffer's consumers ×(1 + bonus%) — see `getDataStreamTapMultiplier`/`getPoolTapMultiplier`.
-`ByteFoundryPage` no longer draws a multiplier bar: the Data Stream's Speed and each pool's Bandwidth
-show the EFFECTIVE value (base × multiplier, 3 significant digits, `formatSpeedText`), tinted
-red (10%) → blue (100%) → green (1000%) by `getSpeedColor`; each tile also gets a `CapacityBonusRow` (📦 Capacity under the name, a narrow tap-bonus bar, and "+x% 👆" under the speed — or, while no bonus is active, "⏳ time to full" (`getBufferSecondsToFull`: (capacity/rate)·e^(−a)·(e^b − e^(b·fill))/b with a = ln(MAX/100), b = ln(MAX/MIN), the integral of the log-linear fill-multiplier curve, assuming nothing else draws from the buffer); bar and bonus text auto-hide at 0).
+**First trip to 1 KiB** (#1296). Before Compile each Ping produces exactly one bit, capacity
+permitting. After Compile, the first run starts with one charged Ping and can bank two. Each use
+funds up to five seconds of the running upgrade directly. One charge returns every 15 simulated
+seconds, including during offline progress. Capacity funding grows with the ladder. An optional
+Bitrate upgrade takes roughly six seconds of current production and makes later jobs faster. The
+one-time Factory latch ends this pacing, including on all later Foundry rebuilds.
+
+**Foundry speed** (#1261).
+Provision Disk is visible from KB. Primary fill stays at 1× through KB. From MB onward, the slider
+in the Data Stream card selects `s` in 0.1 steps from 1 to the number of live pools. The active
+pair is always shown. The pending pair and Save appear only when the slider differs from the
+active setting. The Data Stream and every live pool
+fill at `s^(1 − 2·fill)` times the base rate. The speed display and isolated fill estimate use the
+same curve. At 1×, fills are linear. A higher setting gets partial data quickly but takes longer
+to finish an uninterrupted fill. Pings after KB still speed consumers, independent of fill speed.
+
+`intro.foundrySpeedSelection` is null for the current maximum, including on older saves, or a fixed
+numeric choice. Opening a new pool advances an active maximum. Save records
+`intro.foundrySpeedSavedAtMs`. Purge keeps the preference, cooldown, and completed comparison. Reformat and Reboot
+keep the preference and cooldown, and temporarily
+clamp the effective setting to the live maximum. Full Reset clears both. Only a manual changed
+selection restarts the cooldown. Achievement rewards shorten it immediately from the last save.
+
+The cooldown achievements observe normal Staging fills. Purge preserves in-progress measurements
+alongside Staging. Reloads clear those measurements.
+No achievement changes Staging, modifies its consumers, or starts a separate run.
+
+- **Sprint and Spend** (1 hour). At maximum speed, beat the 1× time from 10% to 25% Staging and
+  fund a manually queued real disk before Staging reaches half full.
+- **Slow Wins** (10 minutes). After Sprint and Spend, beat a full fill starting from 10% at maximum at 1×
+  with the same pool, capacity, and rate. Completed comparison times survive Reformat and Purge.
+- **Perfect Handoff** (1 minute). After Slow Wins, cross 10% in an ordinary TB-or-larger pool fill at the current
+  maximum. Reach 25% within 10% of the pool’s nominal Capacity ÷ Bandwidth time, switch to 1× at
+  40–60%, and reach full in at most 87% of that nominal time from the 10% mark. Even a lossless
+  fixed fill spends at least 90% of the nominal time from 10% to full.
+
 A collapsed pool card also shows its Data Lake title/action row (`DataLakePanel section="header"`; an
 expanded pool renders the full lake). Tap-bonus headroom clamping: `docs/ECONOMY_REFERENCE.md`, `docs/MAINPAGE_REFERENCE.md`.
 

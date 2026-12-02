@@ -23,8 +23,6 @@ import {
   DISK_CACHE_BLOCK_COUNT,
   DISK_BUILD_COST_MULTIPLIER,
   ERA_ELIGIBILITY_PP,
-  FILL_MULTIPLIER_MAX_PERCENT,
-  FILL_MULTIPLIER_MIN_PERCENT,
   FILL_MULTIPLIER_TAP_BONUS_PERCENT,
   FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
   INTRO_BITS_PER_KILOBYTE_CONVERSION,
@@ -117,11 +115,12 @@ const seedMainGameState = (overrides = {}) => {
   localStorage.setItem('tens_game_state', JSON.stringify(state))
 }
 
-// Reset lives only under Settings → Danger zone (More → Settings), never on MainPage or in the
-// More sheet itself. Tests that click Reset must open Settings first.
+// Tests that click Reset must open Settings → Danger zone first.
 const openSettings = async user => {
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open settings/i }))
+  // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
+  // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
   expandSettingsSections()
 }
 
@@ -244,7 +243,8 @@ describe('pool speed details popover', () => {
     for (const label of ['Fill bandwidth now', 'Available (before multiplier)', 'Bandwidth (theoretical)', 'Data Stream bitrate', 'Fill multiplier', 'Staging', 'Time to full']) {
       expect(within(dialog).getByText(label)).toBeInTheDocument()
     }
-    expect(within(dialog).getByText(speed.textContent.replace(/^⚡ /, ''))).toBeInTheDocument()
+    const deliveredRate = within(dialog).getByText('Fill bandwidth now').nextElementSibling
+    expect(deliveredRate).toHaveTextContent(speed.textContent.replace(/^⚡ /, ''))
     expect(screen.queryByLabelText('pool 1 fill-based bandwidth multiplier ping bonus')).not.toBeInTheDocument()
   })
 
@@ -312,7 +312,7 @@ describe('pool speed details popover', () => {
   })
 })
 
-test('a pool\'s speed tints red at the full-buffer 10% floor', () => {
+test('a full pool stays at neutral speed at KB', () => {
   const poolCapacity = getPoolBufferCapacity(
     { intro: { capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true } },
     1,
@@ -324,8 +324,8 @@ test('a pool\'s speed tints red at the full-buffer 10% floor', () => {
   render(<App />)
 
   const speed = within(screen.getByRole('region', { name: 'pool 1' })).getByTitle(/^Available fill bandwidth at/)
-  expect(speed).toHaveAttribute('title', `Available fill bandwidth at ${FILL_MULTIPLIER_MIN_PERCENT}% fill multiplier`)
-  expect(speed).toHaveStyle({ color: 'rgb(229, 72, 77)' })
+  expect(speed).toHaveAttribute('title', `Available fill bandwidth at 100% fill multiplier`)
+  expect(speed).toHaveStyle({ color: 'rgb(59, 130, 246)' })
 })
 
 test('the pool tap tile stays tappable and grants the bonus while the Data Lake drains a half-full buffer', () => {
@@ -771,13 +771,37 @@ describe('Byte Foundry Storage', () => {
     )
   })
 
-  test('Provision Disk is available as soon as the Byte exists, before Storage is revealed — clicking it queues the build', () => {
+  test('Provision Disk stays hidden after Compile until the KB pool unlocks', () => {
     seedIntroState({ bits: 0, byteCreated: true })
     render(<App />)
-    const provisionButton = screen.getByRole('button', { name: /provision disk/i })
-    expect(provisionButton).toBeEnabled()
-    fireEvent.click(provisionButton)
-    expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.diskBuildQueued).toBe(true)
+    expect(screen.queryByRole('button', { name: /provision disk/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('slider', { name: /foundry speed/i })).not.toBeInTheDocument()
+  })
+
+  test('Foundry speed previews a choice and saves it at MB', () => {
+    seedIntroState({ bits: 0, capacity: 8_388_608, byteCreated: true })
+    render(<App />)
+    const card = screen.getByRole('region', { name: 'Foundry speed' })
+    const slider = within(card).getByRole('slider', { name: /foundry speed/i })
+    expect(slider).toHaveAttribute('aria-valuetext', '2× / 0.5×')
+    expect(within(card).queryByText(/higher settings fill faster/i)).not.toBeInTheDocument()
+    expect(slider).not.toHaveAccessibleDescription()
+    expect(within(card).queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument()
+    fireEvent.change(slider, { target: { value: '1.5' } })
+    expect(slider).toHaveAttribute('aria-valuetext', '1.5× / 0.667×')
+    expect(card).toHaveTextContent('Active 2× / 0.5×')
+    expect(card).toHaveTextContent('Pending 1.5× / 0.667×')
+    fireEvent.change(slider, { target: { value: '2' } })
+    expect(within(card).queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument()
+    fireEvent.change(slider, { target: { value: '1.5' } })
+    fireEvent.click(within(card).getByRole('button', { name: 'Save', exact: true }))
+    expect(card.isConnected).toBe(false)
+    const saved = screen.getByRole('region', { name: 'Foundry speed' })
+    expect(saved).toHaveTextContent('Active 1.5× / 0.667×')
+    expect(within(saved).getByRole('slider')).toBeDisabled()
+    expect(within(saved).getByRole('slider')).toHaveAccessibleDescription(/^Cooldown /)
+    expect(within(saved).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(saved).queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
   test('after a Foundry reset the button presents only the newest unlocked size, disabled while smaller sizes rebuild automatically', () => {
@@ -2178,7 +2202,7 @@ test('completing the Byte Foundry again after a Prestige navigates forward into 
   vi.useRealTimers()
 })
 
-test('a Prestige firing while on the Manual page does not disrupt the page — mainGameUnlocked stays permanently true', () => {
+test('a Prestige firing while on the Manual page does not disrupt the page — mainGameUnlocked stays permanently true', async () => {
   vi.useFakeTimers()
 
   // autoPurgeAttemptBudget seeded at 1 (the fire threshold) so the very next tick's elapsed
@@ -2192,8 +2216,9 @@ test('a Prestige firing while on the Manual page does not disrupt the page — m
   })
   const { unmount } = render(<App />)
 
-  fireEvent.click(screen.getByRole('button', { name: /open more menu/i }))
   fireEvent.click(screen.getByRole('button', { name: /open manual/i }))
+  // Fake timers: findBy* can't poll, so flush the lazy Manual chunk inside act instead.
+  await act(async () => { await import('pages/InfoPage') })
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
 
   // Auto-Prestige fires in the background — the Manual page stays exactly where it was regardless
@@ -2255,14 +2280,14 @@ test('AppNav\'s Foundry item navigates to the always-interactive screen; Factory
   expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
 })
 
-test('the mandatory Byte Foundry gate (before mainGameUnlocked) blocks Factory but keeps Manual and More reachable', () => {
+test('the mandatory Byte Foundry gate (before mainGameUnlocked) blocks Factory but keeps Manual and Progress reachable', () => {
   render(<App />) // fresh, empty localStorage — lands on the mandatory gate, per the ByteFoundryPage tests above
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /open byte factory/i })).not.toBeInTheDocument()
-  // Utilities must not require progress — More (Manual / Milestones / Settings) stays available.
-  expect(screen.getByRole('button', { name: /open more menu/i })).toBeInTheDocument()
+  // Utilities must not require progress — Manual, Progress and Settings stay available.
+  expect(screen.getByRole('button', { name: /open progress/i })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /back to game/i })).not.toBeInTheDocument()
 })
 
@@ -2293,7 +2318,7 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /open byte factory/i })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /open more menu/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /open progress/i })).toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument()
 
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
@@ -2320,10 +2345,9 @@ test.each([
     purge: { xp: 0, points: 0, count: purgeCount, highestMilestone: 1 },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
 
-  expect(screen.getByLabelText(/^milestones category$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^the first kilobyte milestone reached$/i)).toHaveTextContent('The first Kilobyte')
   expect(screen.getByLabelText(reached ? /^go googol milestone reached$/i : /^go googol milestone not yet reached$/i)).toBeInTheDocument()
   // No version numbers on the timeline (#1143).
@@ -2340,8 +2364,7 @@ test('Chapters track Compute, DeGoogol, and Era milestones', async () => {
     era: { count: 2 },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
 
   expect(screen.getByLabelText(/^open compute milestone reached$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^degoogoled milestone reached$/i)).toBeInTheDocument()
@@ -2401,7 +2424,7 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
   render(<App />)
   await openSettings(user)
 
-  expect(screen.getByLabelText(/^reboot section$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^reboot section$/i)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /reboot — open confirmation/i }))
   await user.click(screen.getByRole('button', { name: /^reboot$/i }))
 
@@ -2414,8 +2437,7 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
   expect(saved.intro.disks).toEqual({})
   expect(saved.era.count).toBe(1)
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(screen.getByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
@@ -2434,7 +2456,7 @@ test('full Reset clears Era and Eons meta progress', async () => {
   })
   render(<App />)
   await openSettings(user)
-  await user.click(screen.getByRole('button', { name: /reset game/i }))
+  await user.click(await screen.findByRole('button', { name: /reset game/i }))
 
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.era.count).toBe(0)
@@ -2481,8 +2503,10 @@ test('Reboot survives a page reload', async () => {
   unmount()
 
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open settings/i }))
+  // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
+  // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
   expandSettingsSections()
   expect(screen.getByLabelText(/^reboot section$/i)).toHaveTextContent('1 Kernel')
 })
@@ -2515,7 +2539,6 @@ describe('Compute (Flops) screen', () => {
 })
 
 const openDevMode = async user => {
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open dev mode/i }))
 }
 
@@ -2527,13 +2550,42 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   })
 
-  it('is reachable from the More menu (dev build only)', async () => {
+  it('is reachable from the bottom bar (dev build only)', async () => {
     const user = userEvent.setup()
     seedMainGameState()
     render(<App />)
     await openDevMode(user)
-    expect(screen.getByRole('heading', { level: 1, name: /^dev mode$/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /^dev mode$/i })).toBeInTheDocument()
     expect(isDevModeActive()).toBe(false)
+  })
+
+  it('offers dummy checkout only while active and leaves the real Supporter pack locked', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await openDevMode(user)
+    await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
+    await openSettings(user)
+
+    expect(screen.queryByRole('button', { name: /redeem supporter unlock code/i })).not.toBeInTheDocument()
+    const setItem = Storage.prototype.setItem
+    const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+      if (key === 'tens_dev_supporter_unlocked') throw new Error('Storage is full')
+      return setItem.call(this, key, value)
+    })
+    await user.click(screen.getByRole('button', { name: /dummy supporter checkout/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn’t save the test unlock/i)
+    storage.mockRestore()
+
+    await user.click(screen.getByRole('button', { name: /dummy supporter checkout/i }))
+    expect(screen.getByText('Unlocked for the Dev Mode save.')).toBeInTheDocument()
+    expect(screen.queryByText(/couldn’t save the test unlock/i)).not.toBeInTheDocument()
+
+    await openDevMode(user)
+    await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
+    await openSettings(user)
+    expect(screen.queryByLabelText(/test supporter section/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /redeem supporter unlock code/i })).toBeInTheDocument()
   })
 
   it('enabling switches to an isolated save and disabling resumes the real one untouched', async () => {
@@ -2876,13 +2928,13 @@ test('a running Capacity upgrade shows percent on the first line, from → to ca
 describe('getBufferSecondsToFull (tile time-to-full)', () => {
   it('integrates the 1000% → 10% fill multiplier curve', () => {
     const expected = fill => 100 * (10 - 10 ** (2 * fill - 1)) / (2 * Math.LN10)
-    expect(getBufferSecondsToFull(0, 1000, 10)).toBeCloseTo(expected(0))
-    expect(getBufferSecondsToFull(500, 1000, 10)).toBeCloseTo(expected(0.5))
-    expect(getBufferSecondsToFull(900, 1000, 10)).toBeCloseTo(expected(0.9))
+    expect(getBufferSecondsToFull(0, 1000, 10, 10)).toBeCloseTo(expected(0))
+    expect(getBufferSecondsToFull(500, 1000, 10, 10)).toBeCloseTo(expected(0.5))
+    expect(getBufferSecondsToFull(900, 1000, 10, 10)).toBeCloseTo(expected(0.9))
   })
 
   it('is not the old linear 150% → 50% integral', () => {
-    const geometric = getBufferSecondsToFull(0, 1000, 10)
+    const geometric = getBufferSecondsToFull(0, 1000, 10, 10)
     const oldLinear = 100 * Math.log(1.5 / 0.5)
     expect(geometric).not.toBeCloseTo(oldLinear, 1)
   })

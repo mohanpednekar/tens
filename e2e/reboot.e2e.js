@@ -15,7 +15,6 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('rebooting from Settings awards Kernels and resets Foundry Capacity, but keeps the gate permanently unlocked', async ({ page }) => {
-  await page.getByRole('button', { name: /open more menu/i }).click()
   await page.getByRole('button', { name: /open settings/i }).click()
   // Settings is a grouped list (#1143): expand the Reboot entry first.
   await page.getByRole('button', { name: /^reboot settings$/i }).click()
@@ -31,6 +30,7 @@ test('rebooting from Settings awards Kernels and resets Foundry Capacity, but ke
   expect(saved.intro.mainGameUnlocked).toBe(true)
   expect(saved.intro.capacity).toBe(8)
 
+  await page.getByRole('dialog', { name: 'Settings', exact: true }).getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: /open byte foundry/i }).click()
   await expect(page.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeVisible()
 })

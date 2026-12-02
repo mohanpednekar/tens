@@ -4,13 +4,12 @@ import StatCard from 'components/StatCard'
 import {
   DAILY_AUTOMATIONS,
   DAILY_FORMATS,
-  DAILY_MAX_CREDITS,
   canRestartDailyRun,
-  getDailyCredits,
-  getMsUntilNextUtcDay,
+  getMsUntilNextPeriod,
+  getPeriodId,
+  getTrialPoints,
   getRunProgress,
   generateDailyChallenge,
-  getUtcDateId,
   isDailyAutomationOn,
 } from 'game/dailyChallenges'
 import { formatAmount } from 'game/engine'
@@ -34,93 +33,126 @@ const DailyHeader = styled.p`
 `
 
 const FORMAT_ACCENT = { '10m': 'good', '1h': 'info', '10h': 'violet' }
+const accentOf = (theme, formatId) => theme.color[FORMAT_ACCENT[formatId]] ?? theme.color.accent
 
-// One line per format in the Factory tier-row look: format label (the details toggle), objective +
-// status, and the main action in a fixed track. Conditions and Restart/Forfeit live in the details.
-const Row = styled(StatCard)`
-  align-items: center;
-  border-left: 3px solid ${props => props.theme.color[FORMAT_ACCENT[props.$formatId]] ?? props.theme.color.accent};
-  column-gap: ${props => props.theme.space.sm};
-  display: grid;
-  grid-template-areas:
-    'label text action'
-    'bar bar bar'
-    'details details details';
-  grid-template-columns: 2.6rem minmax(0, 1fr) 6.5rem;
-  padding: 3px 3px 3px ${props => props.theme.space.sm};
-  row-gap: 0;
-`
-
-const RowList = styled.div`
+// One card per cadence: who/when (cadence, length, reward, reset), what to do (the objective, in full), what is
+// different about this run (rules, head start, what stays manual), then status and the single main action.
+const Card = styled(StatCard)`
+  border-left: 3px solid ${props => accentOf(props.theme, props.$formatId)};
   display: flex;
   flex-direction: column;
-  gap: ${props => props.theme.space.xs};
+  gap: ${props => props.theme.space.sm};
+  padding: ${props => props.theme.space.md} ${props => props.theme.space.md} ${props => props.theme.space.md} calc(${props => props.theme.space.md} + 2px);
 `
 
-const FormatLabel = styled.span`
-  cursor: pointer;
+const CardList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${props => props.theme.space.sm};
+`
+
+const CardHead = styled.div`
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem ${props => props.theme.space.sm};
+`
+
+const Cadence = styled.span`
+  color: ${props => accentOf(props.theme, props.$formatId)};
   font-family: ${props => props.theme.font.display};
   font-size: ${props => props.theme.type.scale.md.size};
   font-weight: 700;
-  grid-area: label;
-
-  &:focus-visible {
-    border-radius: ${props => props.theme.radius.sm};
-    outline: 2px solid ${props => props.theme.color.accent};
-    outline-offset: 2px;
-  }
 `
 
-const RowText = styled.span`
-  font-size: ${props => props.theme.type.scale.sm.size};
-  grid-area: text;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+const Muted = styled.span`
+  color: ${props => props.theme.color.textMuted};
+  font-size: ${props => props.theme.type.scale.xs.size};
+`
 
-  > span {
-    color: ${props => props.theme.color.textMuted};
-    font-size: ${props => props.theme.type.scale.xs.size};
+const Spacer = styled.span`
+  flex: 1;
+`
+
+const Objective = styled.p`
+  color: ${props => props.theme.color.text};
+  font-family: ${props => props.theme.font.display};
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+`
+
+const TraitList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+`
+
+const Trait = styled.span`
+  background: ${props => (props.$tone === 'rule'
+    ? `color-mix(in srgb, ${props.theme.color.warn} 16%, ${props.theme.color.surface})`
+    : 'transparent')};
+  border: 1px solid ${props => (props.$tone === 'rule' ? props.theme.color.warn : props.theme.color.border)};
+  border-radius: 999px;
+  color: ${props => props.theme.color.text};
+  font-size: ${props => props.theme.type.scale.xs.size};
+  font-weight: 600;
+  padding: 0.1rem 0.55rem;
+`
+
+const ManualLine = styled(Muted)`
+  display: block;
+  margin-top: 0.35rem;
+`
+
+const CardFoot = styled.div`
+  align-items: center;
+  display: grid;
+  gap: ${props => props.theme.space.sm};
+  grid-template-columns: minmax(0, 1fr) auto;
+`
+
+const Status = styled.div`
+  color: ${props => props.theme.color.textMuted};
+  font-size: ${props => props.theme.type.scale.sm.size};
+  min-width: 0;
+
+  strong {
+    color: ${props => props.theme.color.text};
   }
 `
 
 const ActionButton = styled(Button)`
-  font-size: ${props => props.theme.type.scale.xs.size};
-  grid-area: action;
-  min-height: 2rem;
-  padding: 0 0.5em;
-  width: 100%;
+  min-height: 2.25rem;
+  min-width: 6.5rem;
+  padding: 0 0.9em;
 `
 
-const RowBar = styled.div`
+const CardBar = styled.div`
   background: ${props => props.theme.color.border};
   border-radius: 999px;
-  grid-area: bar;
-  height: 4px;
-  margin: 3px 0 2px;
+  height: 6px;
   overflow: hidden;
 
   > span {
-    background: ${props => props.theme.color[FORMAT_ACCENT[props.$formatId]] ?? props.theme.color.good};
+    background: ${props => accentOf(props.theme, props.$formatId)};
     display: block;
     height: 100%;
     width: ${props => props.$percent}%;
   }
 `
 
-const RowDetails = styled.div`
-  border-top: 1px solid ${props => props.theme.color.border};
-  grid-area: details;
-  margin-top: ${props => props.theme.space.xs};
-  padding: ${props => props.theme.space.xs} 0 2px;
-`
-
-const DetailActions = styled.div`
+const RunActions = styled.div`
   display: flex;
   gap: 0.4rem;
-  justify-content: flex-end;
-  margin-top: 0.3rem;
+  margin-top: ${props => props.theme.space.xs};
+
+  button {
+    font-size: ${props => props.theme.type.scale.xs.size};
+    min-height: 1.75rem;
+    padding: 0 0.7em;
+  }
 `
 
 const Meta = styled.span`
@@ -159,6 +191,12 @@ export const formatDuration = seconds => {
   if (h > 0) return `${h}h ${m}m`
   if (m > 0) return `${m}m ${s}s`
   return `${s}s`
+}
+
+// Time until a period resets: days + hours once it is over a day away, else the usual short form.
+export const formatReset = seconds => {
+  const hours = Math.floor(Math.max(0, seconds) / 3600)
+  return hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : formatDuration(seconds)
 }
 
 const AUTOMATION_GROUPS = [
@@ -244,6 +282,14 @@ export const describeDailyChallenge = def => [
   describeManual(def),
 ].filter(Boolean).join(' · ')
 
+// The same facts as `describeDailyChallenge`, as chips: the run's modified rules first, then its seeded head start.
+export const getChallengeTraits = def => [
+  ...(def.conditions ?? []).map(text => ({ text, tone: 'rule' })),
+  def.startBytes > 0 && { text: `Start ${formatAmount(def.startBytes)} B`, tone: 'start' },
+  def.headStart?.scaleUps > 0 && { text: `${def.headStart.scaleUps} Scale Up${def.headStart.scaleUps === 1 ? '' : 's'}`, tone: 'start' },
+  def.headStart?.overclock > 0 && { text: `Overclock ${def.headStart.overclock}`, tone: 'start' },
+].filter(Boolean)
+
 const OUTCOME_LABELS = { won: '✓ Won', completed: 'Attempted (no win)', expired: 'Expired' }
 
 // A run is played on the Factory page itself: the same component the main game uses, fed the run's own game state
@@ -256,7 +302,7 @@ const RunView = ({ format, run, actions, onBack }) => {
   const runGame = {
     state: run.game,
     // The Factory page's pinned progress bar tracks the run's target instead of Purge.
-    goal: { percent, label: `${percent}% · ${objective.label}`, ariaLabel: `progress toward the daily objective: ${objective.label}` },
+    goal: { percent, label: `${percent}% · ${objective.label}`, ariaLabel: `progress toward the trial objective: ${objective.label}` },
     offlineProgress: null,
     buyMaxMode: false,
     buyUnitMode: false,
@@ -273,16 +319,16 @@ const RunView = ({ format, run, actions, onBack }) => {
   }
   return (
     <>
-      <StatCard aria-label={`daily run ${format.id}`}>
+      <StatCard aria-label={`trial run ${format.id}`}>
         <BackBanner>
-          <Heading>Daily {format.label}</Heading>
-          <Button aria-label="back to daily challenges" onClick={onBack} type="button" variant="prestige">Back</Button>
+          <Heading>{format.cadenceLabel} · {format.label}</Heading>
+          <Button aria-label="back to trials" onClick={onBack} type="button" variant="prestige">Back</Button>
         </BackBanner>
         <Meta>
           {objective.label} · now {formatAmount(reached)} · {formatDuration(run.def.limitSeconds - run.simSeconds)} left
         </Meta>
-        {objective.attemptLabel && <Meta aria-label="daily run attempt mark">Counts as attempted from: {objective.attemptLabel}</Meta>}
-        {describeDailyChallenge(run.def) && <Meta aria-label="daily run conditions">{describeDailyChallenge(run.def)}</Meta>}
+        {objective.attemptLabel && <Meta aria-label="trial run attempt mark">Counts as attempted from: {objective.attemptLabel}</Meta>}
+        {describeDailyChallenge(run.def) && <Meta aria-label="trial run conditions">{describeDailyChallenge(run.def)}</Meta>}
         <Bar $percent={percent}><span /></Bar>
         <AutomationSwitches onToggle={(key, enabled) => play('automation', { key, enabled })} run={run} />
       </StatCard>
@@ -291,117 +337,112 @@ const RunView = ({ format, run, actions, onBack }) => {
   )
 }
 
-// Firmware → Daily tab: today's three Factory challenges (10 min / 1 h / 10 h), played in parallel with the main game.
+// Challenges → Trials tab: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
 const DailyTab = ({ state, actions }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
   const [pending, setPending] = useState(null) // { kind: 'restart' | 'forfeit', formatId }
-  const [openDetails, setOpenDetails] = useState(() => new Set())
-  const toggleDetails = id => setOpenDetails(prev => {
-    const next = new Set(prev)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [])
 
-  const today = getUtcDateId(now)
-  const credits = getDailyCredits(state, today)
+  const points = getTrialPoints(state, now)
   const openRun = openFormat ? state.daily.runs[openFormat] : null
 
   if (openRun) {
     return (
-      <div aria-label="daily firmware page">
+      <div aria-label="trials page">
         <RunView actions={actions} format={DAILY_FORMATS.find(f => f.id === openFormat)} onBack={() => setOpenFormat(null)} run={openRun} />
       </div>
     )
   }
 
   return (
-    <div aria-label="daily firmware page">
+    <div aria-label="trials page">
       <DailyHeader>
-        {today} · <span aria-label="daily credits">Credits {credits.total}/{DAILY_MAX_CREDITS} · new in {formatDuration(getMsUntilNextUtcDay(now) / 1000)}</span>
+        <span aria-label="trial points">{points.earned >= points.max ? '🎉 ' : ''}★ {points.earned}/{points.max} pts</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
       </DailyHeader>
-      <RowList>
+      <CardList>
         {DAILY_FORMATS.map(format => {
           const run = state.daily.runs[format.id]
-          const result = state.daily.results[today]?.[format.id]
-          const lastDay = run && run.def.dateId !== today
-          const def = run ? run.def : generateDailyChallenge(today, format.id)
-          const open = openDetails.has(format.id)
-          const conditions = describeDailyChallenge(def)
-          const status = run
-            ? `${lastDay ? `from ${run.def.dateId} · ` : ''}${formatDuration(run.def.limitSeconds - run.simSeconds)} left · ${Math.round(getRunProgress(run) * 100)}%`
-            : [
-                result && OUTCOME_LABELS[result.lastOutcome],
-                result?.bestSeconds != null && `best ${formatDuration(result.bestSeconds)}`,
-              ].filter(Boolean).join(' · ')
+          const period = getPeriodId(format.id, now)
+          const result = state.daily.results[period]?.[format.id]
+          const lastDay = run && run.def.dateId !== period
+          const def = run ? run.def : generateDailyChallenge(period, format.id)
+          const traits = getChallengeTraits(def)
+          const manual = describeManual(def)
+          const percent = run ? Math.round(getRunProgress(run) * 100) : 0
           return (
-            <Row $formatId={format.id} key={format.id} aria-label={`daily ${format.id}`}>
-              <FormatLabel
-                aria-expanded={open}
-                aria-label={`${format.id} ${format.label} details`}
-                onClick={() => toggleDetails(format.id)}
-                onKeyDown={event => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    toggleDetails(format.id)
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-                title={format.label}
-              >
-                {format.id}
-              </FormatLabel>
-              <RowText title={`${def.objective.label} · ${status}`}>
-                <strong>{def.objective.label}</strong>{status && <span> · {status}</span>}
-              </RowText>
-              {run ? (
-                <ActionButton aria-label={`open daily ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">
-                  ▶ Resume
-                </ActionButton>
-              ) : (
-                <ActionButton
-                  aria-label={`${result ? 'replay' : 'start'} daily ${format.id}`}
-                  onClick={() => { actions.dailyStart(format.id); setOpenFormat(format.id) }}
-                  type="button"
-                  variant="prestige"
-                >
-                  {result ? '↻ Replay' : '🏁 Start'}
-                </ActionButton>
+            <Card $formatId={format.id} aria-label={`trial ${format.id}`} key={format.id}>
+              <CardHead>
+                <Cadence $formatId={format.id}>{format.cadenceLabel}</Cadence>
+                <Muted>{format.label}</Muted>
+                <Spacer />
+                <Muted>resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>
+              </CardHead>
+              <Objective>{def.objective.label}</Objective>
+              <Muted>{result?.won ? '✓ ' : ''}★ {format.points.win} pts ({format.points.attempt} for an attempt)</Muted>
+              {(traits.length > 0 || manual) && (
+                <div aria-label={`trial ${format.id} conditions`}>
+                  <TraitList>
+                    {traits.map(trait => <Trait $tone={trait.tone} key={trait.text}>{trait.text}</Trait>)}
+                  </TraitList>
+                  {manual && <ManualLine>{manual}</ManualLine>}
+                </div>
               )}
               {run && (
-                <RowBar
+                <CardBar
                   $formatId={format.id}
-                  $percent={Math.round(getRunProgress(run) * 100)}
-                  aria-label={`daily ${format.id} progress`}
+                  $percent={percent}
+                  aria-label={`trial ${format.id} progress`}
                   aria-valuemax={100}
                   aria-valuemin={0}
-                  aria-valuenow={Math.round(getRunProgress(run) * 100)}
+                  aria-valuenow={percent}
                   role="progressbar"
                 >
                   <span />
-                </RowBar>
+                </CardBar>
               )}
-              {open && (
-                <RowDetails>
-                  {conditions && <Meta aria-label={`daily ${format.id} conditions`}>{conditions}</Meta>}
+              <CardFoot>
+                <Status>
+                  {run ? (
+                    <>
+                      {lastDay ? `from ${run.def.dateId} · ` : ''}
+                      <strong>{formatDuration(run.def.limitSeconds - run.simSeconds)} left · {percent}%</strong>
+                    </>
+                  ) : result ? (
+                    <>
+                      <strong>{OUTCOME_LABELS[result.lastOutcome]}</strong>
+                      {result.bestSeconds != null && ` · best ${formatDuration(result.bestSeconds)}`}
+                    </>
+                  ) : 'Not played yet'}
                   {run && (
-                    <DetailActions>
-                      {!lastDay && <Button aria-label={`restart daily ${format.id}`} onClick={() => setPending({ kind: 'restart', formatId: format.id })} type="button">Restart</Button>}
-                      <Button aria-label={`forfeit daily ${format.id}`} onClick={() => setPending({ kind: 'forfeit', formatId: format.id })} type="button" variant="danger">Forfeit</Button>
-                    </DetailActions>
+                    <RunActions>
+                      {!lastDay && <Button aria-label={`restart trial ${format.id}`} onClick={() => setPending({ kind: 'restart', formatId: format.id })} type="button" variant="plain">Restart</Button>}
+                      <Button aria-label={`forfeit trial ${format.id}`} onClick={() => setPending({ kind: 'forfeit', formatId: format.id })} type="button" variant="danger">Forfeit</Button>
+                    </RunActions>
                   )}
-                </RowDetails>
-              )}
-            </Row>
+                </Status>
+                {run ? (
+                  <ActionButton aria-label={`open trial ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">
+                    ▶ Resume
+                  </ActionButton>
+                ) : (
+                  <ActionButton
+                    aria-label={`${result ? 'replay' : 'start'} trial ${format.id}`}
+                    onClick={() => { actions.dailyStart(format.id); setOpenFormat(format.id) }}
+                    type="button"
+                    variant="prestige"
+                  >
+                    {result ? '↻ Replay' : '🏁 Start'}
+                  </ActionButton>
+                )}
+              </CardFoot>
+            </Card>
           )
         })}
-      </RowList>
+      </CardList>
       <ConfirmDialog
         confirmLabel={pending?.kind === 'restart' ? 'Restart' : 'Forfeit'}
         onCancel={() => setPending(null)}

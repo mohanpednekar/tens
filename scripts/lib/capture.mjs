@@ -48,15 +48,14 @@ export const parseArgs = argv => Object.fromEntries(argv.reduce((pairs, arg, ind
 
 export const launchOptions = () => (process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {})
 
-// Page id → AppNav / More-menu button aria-labels to click from the Factory landing page (as in
-// the e2e specs).
+// Page id → accessible navigation labels to click from the Factory landing page.
 export const NAVIGATION = {
   foundry: ['open byte foundry'],
   boosters: ['open power'],
   compute: ['open compute'],
   perks: ['open firmware'],
   challenges: ['open challenges'],
-  milestones: ['open more menu', 'open milestones'],
-  achievements: ['open more menu', 'open achievements'],
+  milestones: ['open progress'],
+  achievements: ['open progress', 'open achievements'],
   game: [],
 }

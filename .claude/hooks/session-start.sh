@@ -31,6 +31,12 @@ echo "== AI-instruction file cost hygiene =="
 # back to HEAD) so a stray trailer on an unmerged/abandoned branch can never under-report
 # staleness: if neither origin/main nor main resolves (e.g. a shallow, single-branch clone),
 # this reports "no pass found" rather than risk trusting the current branch's own history.
+# Cloud sessions clone only the working branch, so first try a quiet, time-boxed fetch of
+# origin/main (best-effort; a failure just falls through to the "no pass found" path) —
+# otherwise every such session got a false "no pass recorded" nudge to run a costly pass.
+if ! git rev-parse --verify origin/main >/dev/null 2>&1; then
+  timeout 20 git fetch --quiet origin main:refs/remotes/origin/main >/dev/null 2>&1 || true
+fi
 main_ref=""
 for ref in origin/main main; do
   if git rev-parse --verify "$ref" >/dev/null 2>&1; then
