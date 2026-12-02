@@ -729,6 +729,11 @@ const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
         </ul>
       </ManualSection>
 
+      <ManualSection {...section('factory challenges section', 'Factory Challenges')}>
+        <p>Start a Factory challenge from Challenges → Factory. Each run restarts the Factory under
+          a special rule. Reaching its goal unlocks speed upgrades for the related automation.</p>
+      </ManualSection>
+
       <ManualSection {...section('tier autobuyers section', 'Tier Autobuyers')}>
         <ul>
           <li>

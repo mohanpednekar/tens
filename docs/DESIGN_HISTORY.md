@@ -9838,8 +9838,8 @@ condition grammar drives Manual topics and guide eligibility. Cards wait for pri
 and can be replayed from the Manual or Settings. The first Foundry guide waits until Compile so
 players can discover Ping through play.
 
-The first catalog load back-fills reached mechanics from older saves, including saves from the
-registry-only release. Each save owns its seen versions and skip-all setting. Device-specific
+The first catalog load back-fills reached mechanics through 0.47.0, including saves from the
+registry-only release. Mechanics introduced or updated after that version still get a guide. Each save owns its seen versions and skip-all setting. Device-specific
 guides use a separate localStorage key so available Store, Cloud save, and rewarded video
 features can be introduced individually on a new device. Reformat and other progression resets
 keep guide state. A full save reset starts the slot's guides fresh.

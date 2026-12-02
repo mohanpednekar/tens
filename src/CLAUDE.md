@@ -106,7 +106,8 @@ State `achievements` (`earned`, lifetime `counters.pings`) survives every reset 
 `game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual.
 `App.jsx` queues the active page's guide behind higher-priority overlays, including on
 split layouts, and opens explicit replays. `guides: { seen, skipAll, catalog }` lives in each
-save. The first catalog load marks reached legacy mechanics as seen. Device-specific guides
+save. The first catalog load marks reached mechanics as seen through 0.47.0 and leaves later updates
+pending. Device-specific guides
 use the prefixed localStorage key `tens_guides_device_seen`. Settings → Display → Guides
 controls replay, reset and skip-all. The GuideSheet is the place for short in-game
 explanations. Detailed rules live in the Manual.

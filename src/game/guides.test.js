@@ -3,7 +3,7 @@ import { version } from '../../package.json'
 import { MANUAL_SECTION_REVEALS } from './manualReveals.js'
 import { INTRO_DISK_UNLOCK_CAPACITY } from './layers.js'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { createInitialGameState, purgeGame, eraGame, scaleUpGame, overclockGame, resetByteFoundry } from './engine.js'
+import { createInitialGameState, isAchievementConditionMet, purgeGame, eraGame, scaleUpGame, overclockGame, resetByteFoundry } from './engine.js'
 import {
   GUIDE_DEFINITIONS, compareVersions, getNextGuide, getPendingGuides, isGuideSeen,
   markGuideSeen, resetGuides, setSkipAllGuides, mergeGuides, createInitialGuides,
@@ -159,7 +159,41 @@ describe('device-scoped guides', () => {
   })
 })
 
+test('Factory challenges can be replayed from the Manual before the first Purge', () => {
+  const state = createInitialGameState()
+  state.intro = { ...state.intro, mainGameUnlocked: true, autoMergeCoresIntoNode: true }
+  const guide = GUIDE_DEFINITIONS.find(guide => guide.id === 'factoryChallenges')
+  expect(state.purge.count).toBe(0)
+  expect(isAchievementConditionMet(state, MANUAL_SECTION_REVEALS[guide.manualSection])).toBe(true)
+  expect(getNextGuide(state, 'challenges')?.id).toBe(guide.id)
+})
+
+test('Accelerate guide waits for the first completed Kilobyte level', () => {
+  const state = createInitialGameState()
+  state.purchased.tier01 = 1
+  expect(getPendingGuides(state).some(guide => guide.id === 'accelerate')).toBe(false)
+  state.purchaseLevels.tier01 = 2
+  expect(getPendingGuides(state).some(guide => guide.id === 'accelerate')).toBe(true)
+})
+
 describe('save state', () => {
+  test.each([
+    ['0.47.1', '0.47.1', undefined],
+    ['0.9.0', '0.47.1', '0.47.0'],
+    ['0.9.0', 'next', '0.47.0'],
+  ])('legacy backfill leaves guides introduced in %s and updated in %s pending', (introducedIn, updatedIn, seenMark) => {
+    const foundry = GUIDE_DEFINITIONS.find(guide => guide.id === 'byteFoundry')
+    const original = { introducedIn: foundry.introducedIn, updatedIn: foundry.updatedIn }
+    Object.assign(foundry, { introducedIn, updatedIn })
+    try {
+      const state = mergeGuides(afterCompile(), { seen: {} })
+      expect(state.guides.seen.byteFoundry).toBe(seenMark)
+      expect(getNextGuide(state, 'foundry')?.id).toBe(foundry.id)
+    } finally {
+      Object.assign(foundry, original)
+    }
+  })
+
   test.each([undefined, { seen: {}, skipAll: false }, { seen: { byteFoundry: 'next' } }])(
     'back-fills reached mechanics in a pre-catalog save (%j)', guides => {
       saveGameState({ ...afterCompile(), guides })

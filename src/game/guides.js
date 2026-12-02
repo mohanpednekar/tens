@@ -6,6 +6,8 @@ import {
 } from './layers.js'
 import { MANUAL_SECTION_REVEALS } from './manualReveals.js'
 
+// The guide catalog launches after 0.47.0. Legacy saves may first load much later.
+const LEGACY_GUIDE_VERSION = '0.47.0'
 const always = { kind: 'always' }
 const byteCreated = { kind: 'byteCreated' }
 const firstPurge = { kind: 'lifetimePurges', min: 1 }
@@ -41,6 +43,7 @@ export const GUIDE_DEFINITIONS = [
   {
     id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.43.0',
     page: 'game', manualSection: 'accelerate section', priority: 85,
+    trigger: { kind: 'anyOf', conditions: [{ kind: 'accelerateUnlocked' }, firstPurge] },
     steps: [step('Accelerate', 'Spend Bits on Accelerate to increase production across all Factory tiers.', '⚡')],
   },
   {
@@ -72,7 +75,7 @@ export const GUIDE_DEFINITIONS = [
   {
     id: 'dataLakes', introducedIn: '0.15.1', updatedIn: '0.36.0',
     page: 'foundry', manualSection: 'storage section', priority: 70,
-    steps: [step('Data Lakes', 'A pool feeds its own lake, where smaller disks consolidate into larger ones. Use the lake’s price button to convert stored data into Power units.', '💧')],
+    steps: [step('Data Lakes', 'After building the pool’s first disk, use the lake’s price button to turn stored data into Power units. Smaller lake disks consolidate into larger ones.', '💧')],
   },
   {
     id: 'googol', introducedIn: '0.2.0', updatedIn: '0.42.0',
@@ -104,12 +107,11 @@ export const GUIDE_DEFINITIONS = [
     id: 'buyMax', introducedIn: '0.25.0', updatedIn: '0.43.0',
     page: 'perks', manualSection: 'overview section', priority: 80,
     trigger: { kind: 'buyMaxUnlocked' },
-    steps: [step('Buy max', 'Turn on Buy max in Firmware → Prestige → Purchasing. A manual Buy attempts all affordable levels when enabled.', '🛒')],
+    steps: [step('Buy max', 'Turn on Buy max in Firmware → Prestige → Purchasing to buy all affordable levels at once. In Bits mode, Buy still buys one unit.', '🛒')],
   },
   {
     id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: '0.46.0',
-    page: 'challenges', manualSection: 'tier autobuyers section', priority: 85,
-    trigger: { kind: 'challengesPageUnlocked' },
+    page: 'challenges', manualSection: 'factory challenges section', priority: 85,
     steps: [step('Factory challenges', 'Start a Factory challenge to restart your Factory under a special rule. Beat the goal to unlock speed upgrades for its automation.', '🏁')],
   },
   {
@@ -258,7 +260,8 @@ export const mergeGuides = (state, savedGuides) => {
   ))
   if (!catalog) {
     for (const def of getReachedGuides(state)) {
-      if (!def.deviceScoped && !seen[def.id] && def.introducedIn !== 'next') seen[def.id] = getGuideVersionMark(def)
+      if (def.deviceScoped || seen[def.id] || compareVersions(def.introducedIn, LEGACY_GUIDE_VERSION) > 0) continue
+      seen[def.id] = compareVersions(def.updatedIn, LEGACY_GUIDE_VERSION) > 0 ? LEGACY_GUIDE_VERSION : def.updatedIn
     }
   }
   return { ...state, guides: { ...createInitialGuides(), seen, skipAll: Boolean(skipAll) } }

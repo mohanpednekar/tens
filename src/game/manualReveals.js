@@ -13,6 +13,7 @@ export const MANUAL_SECTION_REVEALS = {
   'power section': { kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] },
   'prestige section': { kind: 'googolReached' },
   'prestige ladder section': { kind: 'googolReached' },
+  'factory challenges section': { kind: 'challengesPageUnlocked' },
   'tier autobuyers section': { kind: 'lifetimePurges', min: 1 },
   'compute flops section': { kind: 'computeFlopsPageUnlocked' },
   'reboot section': { kind: 'rebootReached' },

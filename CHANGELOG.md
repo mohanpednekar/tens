@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Short, dismissible guide cards introduce game mechanics as you reach them. Replay guides in the Manual or Settings → Display → Guides.
 
 ### Changed
+- Redesign the Trials tab as one card per cadence: the full objective, modified rules and head start as chips, reset time, points, status and a single main action are all visible up front.
 - Center the opening Byte Foundry in the play area and keep its full-size Ping button after Compile.
 
 ### Deprecated
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Replaced Firmware’s inline Purge Points tutorial with its guide card.
 
 ### Fixed
+- Main balance bar scale is based on the cheapest next level across unlocked tiers, so it no longer rescales downward for no reason.
 
 ### Security
 
