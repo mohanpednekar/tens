@@ -6506,6 +6506,20 @@ describe('getPurgePercent', () => {
 // MainPage's 8-segment bar under MoneyHero scales to the cheapest next level.
 
 describe('getBarScaleCostBits', () => {
+  it('reads 8000 Bits at a fresh start (tier01, level 1, full block)', () => {
+    expect(getBarScaleCostBits(createInitialGameState())).toBe(8000)
+  })
+
+  it('ignores a locked tier, and drops only once a cheaper tier unlocks', () => {
+    const fresh = createInitialGameState()
+    // tier01 at level 6 is dear (1e8 Bytes); locked tier02 would be cheaper but must not count yet.
+    const locked = { ...fresh, purchaseLevels: { ...fresh.purchaseLevels, tier01: 6 } }
+    const lockedCost = getBarScaleCostBits(locked)
+    // Recorded tier02 re-reveals once tier01 reaches 3 completed levels; its cheaper next level now counts.
+    const unlocked = { ...locked, everUnlockedTierIds: { ...fresh.everUnlockedTierIds, tier02: true } }
+    expect(getBarScaleCostBits(unlocked)).toBeLessThan(lockedCost)
+  })
+
   it('uses challenge-priced costs of unlocked tiers and only rises as levels rise', () => {
     const levels = Object.fromEntries(TIER_DEFINITIONS.map((t, i) => [t.id, i === 0 ? 30 : 5]))
     const plain = { ...createInitialGameState(), purchaseLevels: levels }
