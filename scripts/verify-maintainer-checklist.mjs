@@ -85,8 +85,12 @@ export function formatReport(results) {
   return ['STATUS  CHECK                   ITEM', ...rows].join('\n');
 }
 
-/** Pure: classify a failed `gh project list` — auth/scope/permission denials are a definite FAIL, anything else UNKNOWN. */
+/**
+ * Pure: classify a failed `gh project list` — auth/scope/permission denials are a definite FAIL, anything else
+ * UNKNOWN. Rate limits (a 403 too) stay UNKNOWN: a definite FAIL now un-ticks a ticked #62 line.
+ */
 export function classifyProjectsError(text) {
+  if (/rate limit|abuse detection/i.test(text)) return null;
   return /scope|permission|forbidden|unauthori[sz]ed|not accessible|\b40[13]\b/i.test(text) ? false : null;
 }
 
@@ -103,7 +107,7 @@ function tryJson(args) {
 }
 
 function runChecks(repo) {
-  const secrets = tryJson(['api', `repos/${repo}/actions/secrets`]);
+  const secrets = tryJson(['api', `repos/${repo}/actions/secrets?per_page=100`]);
   const repoInfo = tryJson(['api', `repos/${repo}`]);
   const protection = tryJson(['api', `repos/${repo}/branches/main/protection`]);
   let projectsScope = null;
@@ -127,7 +131,8 @@ function runChecks(repo) {
       ? protection.required_pull_request_reviews?.require_code_owner_reviews === true
       : null,
     discussions: repoInfo ? repoInfo.has_discussions === true : null,
-    autoMerge: repoInfo ? repoInfo.allow_auto_merge === true : null,
+    // A missing/non-boolean field (permission-limited response) is UNKNOWN, never a definite FAIL.
+    autoMerge: typeof repoInfo?.allow_auto_merge === 'boolean' ? repoInfo.allow_auto_merge : null,
     projectsScope,
   };
 }
