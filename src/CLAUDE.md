@@ -12,12 +12,14 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 3. **`MainPage/index.jsx`** — a pure renderer driven by `TIER_DEFINITIONS` and the hook's `state`
    (a `game` prop from `App.jsx`, not its own `useIncrementalGame()` call). Renders each unlocked tier
    as one compact grid row — live controls, numbers, status text only; destinations live in `App.jsx`'s
-   shared `AppNav` (Byte Factory is this page), so no page-to-page open-* links. Layout: `docs/MAINPAGE_REFERENCE.md`.
+   shared `AppNav` (Byte Factory is this page), so no page-to-page open-* links. Styled definitions
+   live in `MainPage/styles.js`. Layout: `docs/MAINPAGE_REFERENCE.md`.
 4. **`ByteFoundryPage/index.jsx`** — the tap screen, a pure renderer taking `{ game, focusNonce }`; how a
    save's first Prestige cycle earns its first Kilobytes. A mandatory gate while `intro.mainGameUnlocked`
    is false (AppNav omits Factory; utilities stay), permanently latched true the instant Storage's
    capacity threshold ("1 KiB") is crossed (`latchMainGameUnlocked`/`isStorageUnlocked`) — one-time-ever,
    never resets. Once latched, the Data Stream tile itself is the tap target (`actions.tapIntroBit`).
+   In panes narrower than 400px, the Data Stream and pool balances each wrap beneath their title and speed.
    Shows Data Stream (shared Compile/Bitrate/Capacity + Provision Disk in its own card) then one `PoolCard`
    per VISIBLE pool (`getVisibleStoragePoolCount`: PURE Capacity-based, independent of
    `isStoragePoolUnlocked`/`getUnlockedStoragePoolCount`, which stay disk-build-only — "Pool liveness"
