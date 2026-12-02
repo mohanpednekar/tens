@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Main balance bar scale is based on the cheapest next level across unlocked tiers, so it no longer rescales downward for no reason.
 
 ### Security
 
