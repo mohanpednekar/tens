@@ -2151,11 +2151,18 @@ export const getPurgePercent = (money, goalBits = PURGE_THRESHOLD) => {
 // Bytes ceiling is the target. Equivalent to (currentBits) / (nextPowerBytes * BITS_PER_BYTE).
 // MainPage renders this as BITS_PER_BYTE (8) visual segments of 12.5% each — e.g. 5e7 Bytes
 // (= 4e8 Bits) → next 1e8 Bytes (= 8e8 Bits) → 0.5 → four of eight segments filled.
-export const getNextBytePowerProgressFraction = moneyBits => {
+// `minExponent` is the run's high-water exponent: the bar's scale never drops below it, so
+// spending keeps the bar on the same scale (it empties) instead of rescaling downward.
+export const getBytePowerExponent = moneyBits => {
+  const bytes = clampNonNegative(moneyBits) / BITS_PER_BYTE
+  return bytes <= 0 ? -Infinity : Math.floor(Math.log10(bytes))
+}
+
+export const getNextBytePowerProgressFraction = (moneyBits, minExponent = -Infinity) => {
   const safeBits = clampNonNegative(moneyBits)
   if (safeBits <= 0) return 0
   const bytes = safeBits / BITS_PER_BYTE
-  const nextPowerBytes = 10 ** (Math.floor(Math.log10(bytes)) + 1)
+  const nextPowerBytes = 10 ** (Math.max(getBytePowerExponent(safeBits), minExponent) + 1)
   if (!Number.isFinite(nextPowerBytes) || nextPowerBytes <= 0) return 0
   return Math.min(1, bytes / nextPowerBytes)
 }

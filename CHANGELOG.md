@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Main balance bar no longer rescales downward within a run: its power-of-ten scale only steps up or holds until the next Purge/Reboot.
 
 ### Security
 

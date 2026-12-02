@@ -6504,6 +6504,12 @@ describe('getPurgePercent', () => {
 // MainPage's 8-segment bar under MoneyHero — progress toward the next 10^n Bytes, in Bits.
 
 describe('getNextBytePowerProgressFraction', () => {
+  it('never rescales below a given minimum exponent', () => {
+    // 5e6 Bytes with a peak of 1e8 scale stays on the 1e9 ceiling instead of dropping to 1e7.
+    expect(getNextBytePowerProgressFraction(5e6 * 8, 8)).toBeCloseTo(5e6 / 1e9)
+    expect(getNextBytePowerProgressFraction(5e6 * 8)).toBeCloseTo(0.5)
+  })
+
   it('is 0 for empty / non-positive balances', () => {
     expect(getNextBytePowerProgressFraction(0)).toBe(0)
     expect(getNextBytePowerProgressFraction(-10)).toBe(0)
