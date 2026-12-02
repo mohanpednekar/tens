@@ -8,19 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Short, dismissible guide cards introduce game mechanics as you reach them. Replay guides in the Manual or Settings → Display → Guides.
 
 ### Changed
 
 ### Deprecated
 
 ### Removed
-- Replaced Firmware’s inline Purge Points tutorial with its guide card.
 
 ### Fixed
 
 ### Security
 
+
+## [0.48.0] - 2026-12-02
+
+### Added
+- Short, dismissible guide cards introduce game mechanics as you reach them. Replay guides in the Manual or Settings → Display → Guides.
+
+### Removed
+- Replaced Firmware’s inline Purge Points tutorial with its guide card.
 
 ## [0.47.1] - 2026-12-02
 
