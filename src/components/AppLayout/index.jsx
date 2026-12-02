@@ -5,10 +5,13 @@ import styled, { css, keyframes } from 'styled-components'
 import { clampDivider, DIVIDER_WIDTH, MIN_PANE_WIDTH, PAGE_LABELS } from 'components/AppLayout/panes'
 
 const Frame = styled.div`
-  ${props => props.$rail && css`
-    --rail-width: ${props.$labels ? '5rem' : '56px'};
+  ${props => (props.$rail || props.$centerPrimary) && css`
     display: flex;
     flex-direction: column;
+    min-height: 100dvh;
+  `}
+  ${props => props.$rail && css`
+    --rail-width: ${props.$labels ? '5rem' : '56px'};
     height: 100dvh;
     padding-inline: calc(var(--rail-width) + env(safe-area-inset-left)) env(safe-area-inset-right);
   `}
@@ -19,7 +22,7 @@ const Panes = styled.div`
   grid-template-columns: ${props => props.$split
     ? `minmax(0, ${props.$primaryWidth}px) ${DIVIDER_WIDTH}px minmax(0, 1fr)`
     : 'minmax(0, 1fr)'};
-  ${props => props.$rail && css`
+  ${props => (props.$rail || props.$centerPrimary) && css`
     flex: 1;
     min-height: 0;
   `}
@@ -32,6 +35,11 @@ const Pane = styled.section`
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+  `}
+
+  ${props => props.$center && css`
+    display: grid;
+    align-content: safe center;
   `}
 
   /* Keep viewport-fixed game dialogs global. Use container queries for page density only. */
@@ -125,7 +133,7 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 }
 
 const AppLayout = ({
-  rail, labels, viewportWidth, primary, secondary, ratio, onRatio, onFitChange,
+  rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
   onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner,
 }) => {
   const panes = useRef(null)
@@ -186,10 +194,10 @@ const AppLayout = ({
   } : undefined
 
   return (
-    <Frame $rail={rail} $labels={labels}>
+    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary}>
       {banner}
-      <Panes ref={panes} $rail={rail} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
-        <Pane ref={primaryPane} $rail={rail} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
+      <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
+        <Pane ref={primaryPane} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
           {fits && !split && pinTarget && (
             <PaneTools>
               <Button type="button" variant="ghost" onClick={() => onPin(pinTarget)}>Pin to side</Button>

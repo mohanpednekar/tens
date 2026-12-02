@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Center the opening Byte Foundry in the play area and keep its full-size Ping button after Compile.
 
 ### Deprecated
 
