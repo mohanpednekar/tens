@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
-- The iOS bottom bar responds to touch with Liquid Glass and moves the glass indicator between selected tabs.
 
 ### Deprecated
 
@@ -20,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.48.1] - 2026-12-02
+
+### Changed
+- The iOS bottom bar responds to touch with Liquid Glass and moves the glass indicator between selected tabs.
 
 ## [0.48.0] - 2026-12-02
 
