@@ -10,12 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
-- Redesign the Trials tab as one card per cadence: the full objective, modified rules and head start as chips, reset time, points, status and a single main action are all visible up front.
-- Center the opening Byte Foundry in the play area and keep its full-size Ping button after Compile.
 
 ### Deprecated
 
 ### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.47.1] - 2026-12-02
+
+### Changed
+- Redesign the Trials tab as one card per cadence: the full objective, modified rules and head start as chips, reset time, points, status and a single main action are all visible up front.
+- Center the opening Byte Foundry in the play area and keep its full-size Ping button after Compile.
 
 ### Fixed
 - In panes narrower than 400px, Foundry balances sit below the title and speed readout.
@@ -23,7 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 - Restrict the app shell’s font and stylesheet sources to local assets and remove the ignored frame-ancestors directive from its meta policy.
-
 
 ## [0.47.0] - 2026-12-02
 
