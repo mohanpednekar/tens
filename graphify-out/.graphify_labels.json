@@ -2,6 +2,7 @@
   "1": "ByteFoundryPage/index.jsx",
   "2": "App.test.jsx",
   "4": "layers.js",
+  "7": "MainPage/index.jsx",
   "8": "dailyChallenges.js",
   "10": "useIncrementalGame.js",
   "14": "bot.mjs",
@@ -122,5 +123,8 @@
   "193": "play_promote_from",
   "197": "store-compliance.md",
   "226": "Foundry multiplier bar: one diverging bar tried and dropped (2026-10)",
-  "232": "Repo meta reference (Funding, License)"
+  "232": "Repo meta reference (Funding, License)",
+  "246": "Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)",
+  "270": "Distribution",
+  "271": "Documentation"
 }
