@@ -2399,20 +2399,25 @@ test('purge points and the production speed bonus are shown once the first Purge
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('3x production speed')
 })
 
-test('Firmware → Prestige teaches PP with a tutorial: the first 1 PP buys the permanent speed bonus', async () => {
+test('Firmware introduces Purge Points, then the first 1 PP can buy the permanent Speed bonus', async () => {
   const user = userEvent.setup()
   seedMainGameState({
     resources: { base: 10 },
+    saveSchemaVersion: 3,
+    achievements: { earned: { kibiNotKilo: true, justGoogolIt: true, startAllOver: true, scriptKiddie: true } },
+    guides: { catalog: 1, seen: { factory: '0.41.0', scaleUp: '0.41.0' } },
     purge: { xp: 0, points: 1, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open prestige/i)
+  await user.click(screen.getByRole('button', { name: /open firmware/i }))
+  const guide = await screen.findByRole('dialog', { name: /firmware & purge points/i })
+  expect(guide).toHaveTextContent('Speed bonus costs 1 PP')
+  await user.click(within(guide).getByRole('button', { name: /skip all guides/i }))
+  await user.click(screen.getByRole('tab', { name: /open prestige/i }))
 
-  expect(screen.getByLabelText(/^purge points tutorial$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent('Production ×1 → ×1.1')
   await user.click(screen.getByRole('button', { name: /unlock speed bonus for 1 purge points/i }))
 
-  expect(screen.queryByLabelText(/^purge points tutorial$/i)).not.toBeInTheDocument()
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
   expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.1$/)
 })

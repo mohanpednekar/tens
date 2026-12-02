@@ -28,6 +28,7 @@ import {
   buyTickspeedMultiplier,
   buyTierQuantity,
   restageManually,
+  isDailyChallengesAvailable,
   createInitialGameState,
   formatAmount,
   getOverclockLevel,
@@ -42,7 +43,7 @@ import {
   setTierTickspeedAutobuyerEnabled,
   tickGame,
 } from './engine.js'
-import { BITS_PER_BYTE, DAILY_CHALLENGES_FEATURE, MONEY_ID, TIER_DEFINITIONS } from './layers'
+import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order
 // automations run in within a tick) changes; a run on another version is dropped.
@@ -547,9 +548,7 @@ export const generateDailyChallenge = (dateId, formatId) => generate(dateId, for
 // Developer-only record of how a definition was validated (retry index, warm-up, the bot's winning time and plan).
 export const getDailyChallengeValidation = (dateId, formatId) => generate(dateId, formatId).validation
 
-// Reachable once the save has completed its first Purge (a Reboot resets the Purge count but keeps the unlock), and only while the rollout switch is on.
-export const isDailyChallengesAvailable = state =>
-  DAILY_CHALLENGES_FEATURE.enabled && ((state.purge?.count ?? 0) >= 1 || (state.era?.count ?? 0) >= 1)
+export { isDailyChallengesAvailable }
 
 const getRunValue = run => run.metrics?.[run.def.objective?.key] ?? 0
 const isRunWon = run => getRunValue(run) >= run.def.objective?.target

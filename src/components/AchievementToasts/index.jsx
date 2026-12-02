@@ -157,7 +157,7 @@ function AchievementToasts({ state, baseline }) {
   return (
     <Stack aria-atomic="false" aria-label="achievement notifications" aria-live="polite" aria-relevant="additions" role="status">
       {visible.map(({ key, id }) => (
-        <Toast key={key}>
+        <Toast data-achievement-toast key={key}>
           <ToastTitle>Achievement unlocked</ToastTitle>
           {ACHIEVEMENT_BY_ID[id].name}
           {getAchievementShortReward(ACHIEVEMENT_BY_ID[id]) && <ToastReward>{getAchievementShortReward(ACHIEVEMENT_BY_ID[id])}</ToastReward>}

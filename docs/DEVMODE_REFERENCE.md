@@ -99,3 +99,10 @@ Mode" copy) out of a production build — `SettingsPage` isn't itself dev-gated.
 by `resetGame`) routes to `clearDevGameState` instead of the now-guarded
 `clearSaveSlot(getActiveSlotId())` while Dev Mode is active, so "Reset active save" still wipes the dev
 save rather than no-op-ing against a refused call.
+
+### Guide previews
+
+With Dev Mode active, open **Guides**, select a card, and choose **Preview guide**.
+Every registry entry is available regardless of progression or device capability. Dismissing
+a preview leaves the seen version intact. **Reset guides** clears the isolated Dev Mode save's
+seen map and skip-all setting.

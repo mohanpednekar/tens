@@ -375,6 +375,40 @@ export function joinChangelog(preamble, sections) {
   return `${parts.join('\n\n')}\n`;
 }
 
+export const GUIDE_REGISTRY_PATH = 'src/game/guides.js';
+
+// Tokenize the registry's flat version fields and whatsNew maps. Consume quoted
+// copy and comments whole so sayings like "whatsNew: { next: ... }" stay untouched.
+const GUIDES_TOKEN = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60|\b\w+\b|[{}:,]/gs;
+const QUOTED_NEXT = new Set(["'next'", '"next"']);
+
+export function bumpGuideVersions(text, version) {
+  const tokens = Array.from(text.matchAll(GUIDES_TOKEN)).filter(([token]) => !token.startsWith('/'));
+  let output = '';
+  let offset = 0;
+  const replace = (token, value) => {
+    output += text.slice(offset, token.index) + value;
+    offset = token.index + token[0].length;
+  };
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const [key] = tokens[i];
+    const value = tokens[i + 2];
+    if (tokens[i + 1]?.[0] !== ':' || !value) continue;
+    if ((key === 'introducedIn' || key === 'updatedIn') && QUOTED_NEXT.has(value[0])) {
+      replace(value, value[0][0] + version + value[0][0]);
+    }
+    if (key !== 'whatsNew' || value[0] !== '{') continue;
+    for (i += 3; i < tokens.length && tokens[i][0] !== '}'; i += 1) {
+      const [entry] = tokens[i];
+      if ((entry === 'next' || QUOTED_NEXT.has(entry)) && tokens[i + 1]?.[0] === ':') {
+        replace(tokens[i], `'${version}'`);
+      }
+    }
+  }
+  return output + text.slice(offset);
+}
+
 /**
  * Run the bump against paths. Returns a result object; does not process.exit.
  *
@@ -417,10 +451,14 @@ export function runBumpVersion(opts = {}) {
   // Preserve trailing newline style of the original package.json.
   const pkgOut = `${JSON.stringify(nextPkg, null, 2)}\n`;
 
+  const guidesPath = path.join(rootDir, GUIDE_REGISTRY_PATH);
+  const guidesText = fs.existsSync(guidesPath) ? fs.readFileSync(guidesPath, 'utf8') : null;
+  const guidesOut = guidesText === null ? null : bumpGuideVersions(guidesText, plan.nextVersion);
   if (!dryRun) {
     // Changelog first so an interrupted run leaves a detectable desync
     // (empty Unreleased + version mismatch) rather than a duplicate bump.
     fs.writeFileSync(changelogPath, plan.nextText, 'utf8');
+    if (guidesOut !== guidesText) fs.writeFileSync(guidesPath, guidesOut, 'utf8');
     fs.writeFileSync(packagePath, pkgOut, 'utf8');
   }
 
