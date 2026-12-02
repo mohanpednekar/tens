@@ -127,13 +127,15 @@ src/
   index.jsx                ← ReactDOM.createRoot entry
   services/                ← config.js (feature flags ADS/IAP/CLOUD_SAVE, store ids, policy URLs),
                            monetization/ (MonetizationService: no-op / AdMob / RevenueCat), cloudSave/
-                           (Firebase Auth + Firestore, delete account), nativeShell.js (splash hide)
+                           (Firebase Auth + Firestore, delete account), nativeShell.js (splash hide),
+                           errorReporting/ (Sentry, only when VITE_SENTRY_DSN is set at build time)
 capacitor.config.js        ← Capacitor app id/name, webDir dist, includePlugins from ad/IAP flags (#70)
 android/, ios/              ← committed Capacitor native projects; CI builds via mobile-build.yml
 vite.config.js             ← thin wrapper delegating to viteConfigFactory.js
 viteConfigFactory.js       ← real Vite config: path aliases (below) + dev/test server config +
                            VitePWA plugin (omitted when CAPACITOR=1) + `virtual:tens-features`
-                           (flags + loaders; a disabled feature's code is never bundled)
+                           (flags + loaders; a disabled feature's code is never bundled) +
+                           Sentry ingest origin added to the CSP connect-src when a DSN is set
 ```
 
 ## Architecture

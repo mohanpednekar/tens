@@ -374,7 +374,7 @@ src/                      ← per-file roles: src/CLAUDE.md "Source layout"
   pages/                  ← one directory per screen, `<Page>/index.jsx` (roles: src/CLAUDE.md; layout: MAINPAGE_REFERENCE). Page ids:
                             'foundry' (also holds Storage), 'boosters' (Power), 'compute' (Flops), 'game' (Factory),
                             'perks' (Firmware), 'challenges', 'milestones', 'stats', 'achievements', 'info', 'settings', 'dev'
-  theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/native shell
+  theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/native shell/errorReporting
   App.jsx                 ← root: single `useIncrementalGame()` call, `page` useState switch (not a router), Foundry gate;
                             `AppLayout` renders the optional companion page
 capacitor.config.js, android/, ios/ ← Capacitor wrap ("Native apps")
@@ -501,7 +501,8 @@ Android/iOS apps wrap the web build via Capacitor 8 (app id `com.mohanpednekar.t
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
 `npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save are
-off by default and never bundled in web builds (`virtual:tens-features`). Saves are per-WebView
+off by default and never bundled in web builds (`virtual:tens-features`); Sentry error reporting
+(`services/errorReporting`) is likewise off and unbundled until `VITE_SENTRY_DSN` is set at build time. Saves are per-WebView
 `localStorage`, separate from the browser/PWA. **Read `docs/NATIVE_APPS_REFERENCE.md`** (release signing,
 SDK targets, feature flags, mobile-build.yml, rewarded-ad placement) before touching `capacitor.config.js`,
 `android/`, `ios/`, `services/*` or `viteConfigFactory.js`'s feature flags; release steps:
