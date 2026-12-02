@@ -15,7 +15,7 @@ import {
 import { formatAmount } from 'game/engine'
 import MainPage from 'pages/MainPage'
 import { useEffect, useState } from 'react'
-import styled, { useTheme } from 'styled-components'
+import styled from 'styled-components'
 
 const Heading = styled.h2`
   color: ${props => props.theme.color.textMuted};
@@ -113,7 +113,7 @@ const CardFoot = styled.div`
   grid-template-columns: minmax(0, 1fr) auto;
 `
 
-const Status = styled.span`
+const Status = styled.div`
   color: ${props => props.theme.color.textMuted};
   font-size: ${props => props.theme.type.scale.sm.size};
   min-width: 0;
@@ -143,7 +143,7 @@ const CardBar = styled.div`
   }
 `
 
-const DetailActions = styled.div`
+const RunActions = styled.div`
   display: flex;
   gap: 0.4rem;
   margin-top: ${props => props.theme.space.xs};
@@ -339,7 +339,6 @@ const RunView = ({ format, run, actions, onBack }) => {
 
 // Challenges → Trials tab: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
 const DailyTab = ({ state, actions }) => {
-  const theme = useTheme()
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
   const [pending, setPending] = useState(null) // { kind: 'restart' | 'forfeit', formatId }
@@ -380,11 +379,10 @@ const DailyTab = ({ state, actions }) => {
                 <Cadence $formatId={format.id}>{format.cadenceLabel}</Cadence>
                 <Muted>{format.label}</Muted>
                 <Spacer />
-                <Muted title={`Win ${format.points.win} pts · attempt ${format.points.attempt}`}>
-                  {result?.won ? '✓ ' : ''}★ {format.points.win} pts · resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}
-                </Muted>
+                <Muted>resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>
               </CardHead>
               <Objective>{def.objective.label}</Objective>
+              <Muted>{result?.won ? '✓ ' : ''}★ {format.points.win} pts ({format.points.attempt} for an attempt)</Muted>
               {(traits.length > 0 || manual) && (
                 <div aria-label={`trial ${format.id} conditions`}>
                   <TraitList>
@@ -420,10 +418,10 @@ const DailyTab = ({ state, actions }) => {
                     </>
                   ) : 'Not played yet'}
                   {run && (
-                    <DetailActions>
-                      {!lastDay && <Button aria-label={`restart trial ${format.id}`} color={theme.color.text} onClick={() => setPending({ kind: 'restart', formatId: format.id })} type="button">Restart</Button>}
+                    <RunActions>
+                      {!lastDay && <Button aria-label={`restart trial ${format.id}`} onClick={() => setPending({ kind: 'restart', formatId: format.id })} type="button" variant="plain">Restart</Button>}
                       <Button aria-label={`forfeit trial ${format.id}`} onClick={() => setPending({ kind: 'forfeit', formatId: format.id })} type="button" variant="danger">Forfeit</Button>
-                    </DetailActions>
+                    </RunActions>
                   )}
                 </Status>
                 {run ? (

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateDailyChallenge, getUtcDateId, startDailyRun } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
-import { describeDailyChallenge, describeManual, formatReset } from './DailyTab'
+import { describeDailyChallenge, describeManual, formatReset, getChallengeTraits } from './DailyTab'
 import ChallengesPage from './index'
 
 const base = () => ({
@@ -58,6 +58,28 @@ describe('Challenges Trials tab', () => {
     expect(describeDailyChallenge({ conditions: ['Costs ×5'], startBytes: 5000, headStart: { scaleUps: 1, overclock: 5 } })).toBe('Costs ×5 · starts with 5,000 B · 1 Scale Up · Overclock 5')
     expect(describeDailyChallenge({ conditions: [], startBytes: 20000, headStart: { scaleUps: 0, overclock: 0 } })).toBe('starts with 2e4 B')
     expect(describeDailyChallenge({ conditions: [], automations: generateDailyChallenge('2026-11-12', '10h').automations })).toBe('')
+  })
+
+  it('turns a definition into rule and head-start chips', () => {
+    expect(getChallengeTraits({ conditions: ['Costs ×5'], startBytes: 5000, headStart: { scaleUps: 1, overclock: 5 } })).toEqual([
+      { text: 'Costs ×5', tone: 'rule' },
+      { text: 'Start 5,000 B', tone: 'start' },
+      { text: '1 Scale Up', tone: 'start' },
+      { text: 'Overclock 5', tone: 'start' },
+    ])
+    expect(getChallengeTraits({ conditions: [], startBytes: 0, headStart: { scaleUps: 3, overclock: 0 } })).toEqual([{ text: '3 Scale Ups', tone: 'start' }])
+  })
+
+  it('shows points with the attempt value, an unplayed status, and a won mark', () => {
+    wrap(<ChallengesPage game={makeGame(base())} />)
+    expect(screen.getByLabelText('trial 10m').textContent).toContain('★ 2 pts (1 for an attempt)')
+    expect(screen.getByLabelText('trial 10m').textContent).toContain('Not played yet')
+  })
+
+  it('marks a won trial', () => {
+    const won = { won: true, completed: true, lastOutcome: 'won', bestSeconds: 300 }
+    wrap(<ChallengesPage game={makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won } } } })} />)
+    expect(screen.getByLabelText('trial 10m').textContent).toMatch(/✓ ★ 2 pts.*✓ Won · best 5m 0s/)
   })
 
   it('lists what stays manual, and offers a switch per automation the run has', () => {
