@@ -18,6 +18,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    is false (AppNav omits Factory; utilities stay), permanently latched true the instant Storage's
    capacity threshold ("1 KiB") is crossed (`latchMainGameUnlocked`/`isStorageUnlocked`) — one-time-ever,
    never resets. Once latched, the Data Stream tile itself is the tap target (`actions.tapIntroBit`).
+   In panes narrower than 400px, the Data Stream and pool balances each wrap beneath their title and speed.
    Shows Data Stream (shared Compile/Bitrate/Capacity + Provision Disk in its own card) then one `PoolCard`
    per VISIBLE pool (`getVisibleStoragePoolCount`: PURE Capacity-based, independent of
    `isStoragePoolUnlocked`/`getUnlockedStoragePoolCount`, which stay disk-build-only — "Pool liveness"
