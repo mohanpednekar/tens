@@ -60,7 +60,12 @@ Claude to run it (`store-release` skill).
 
 `.github/workflows/store-release.yml` runs all of it:
 
-- **Tag push** `v*` (pushed by `release.yml` after a `yarn bump-version` PR merges) — when repository
+> **Android is parked** (maintainer decision, 2026-12): the `android` job runs only while repository
+> variable `STORE_ANDROID_ENABLED` is `true`. Until then it is skipped on tag pushes and dispatches
+> (even with `platforms: both`/`android`), so a run succeeds when iOS succeeds. The job, Fastfile
+> lanes and secrets checklist below stay ready — set the variable to turn Android on.
+
+- **Tag push** `v*` (pushed by `release.yml` after the automatic `release/next` release PR merges) — when repository
   variable `STORE_AUTO_RELEASE` is `true`: Play **internal** track + **TestFlight**, listing included.
 - **Manual dispatch** — platforms, Play track (`internal`/`alpha` = closed/`beta` = open/`production`/
   `none`), status (`draft` until first publish), staged rollout fraction, iOS action (`testflight`/
@@ -103,12 +108,11 @@ One-time, in the consoles — answers to copy are in `docs/STORE_LISTING.md`:
 After those, each later release is: merge the version-bump PR → (auto) internal + TestFlight →
 dispatch `play_promote_from: internal` + `play_track: production` and `ios_action: submit` when happy.
 
-## Known release blocker
+## Supporter pack in store builds
 
-- **Supporter pack in store builds**: Settings offers an unlock code and a "Dummy checkout (free)"
-  that unlock extra save slots / System log / Task Manager. Apple 3.1.1 forbids unlocking features
-  outside In-App Purchase, and the dummy checkout reads as unfinished to reviewers. Hide it in native
-  builds unless IAP is on, or wire it to IAP, before the first App Store submission (#1192).
+The legacy Supporter unlock code is available in normal web play. The dummy checkout is available
+only while Dev Mode is active in the separate dev build or local development. Store builds omit
+both placeholder flows. The real Store section is controlled by the IAP feature flag.
 
 ## Maintainer prerequisites (in order)
 
@@ -125,6 +129,11 @@ dispatch `play_promote_from: internal` + `play_track: production` and `ios_actio
    with **Admin** role (needed for cloud-managed signing) → download the `.p8` (once only). Note the
    Key ID and Issuer ID. Team ID: developer.apple.com → Membership.
 6. Register the App ID `com.mohanpednekar.tens` and create the app in App Store Connect (SKU `tens`).
+   Also register **at least one device** (Certificates, Identifiers & Profiles → Devices, your iPhone's
+   UDID): `fastlane ios beta` archives with automatic signing, which always signs for development
+   first, and Xcode cannot create a development profile for a team with no devices ("Your team has
+   no devices from which to generate a provisioning profile"). Forcing `CODE_SIGN_IDENTITY='Apple
+   Distribution'` instead fails with "conflicting provisioning settings" (tried in #1277).
    App names are globally unique on the App Store; the listing uses **"Tens: Idle Powers of Ten"**
    (`fastlane/metadata/*/name.txt`/`title.txt`) — change it there if it is taken.
 7. Create the Play app (Game, Free) and accept Play App Signing.
@@ -153,6 +162,7 @@ reviewers = you, and keep these secrets as environment secrets there.
 |---|---|
 | `APPLE_TEAM_ID` | 10-character Team ID |
 | `STORE_AUTO_RELEASE` | `true` to ship every version tag to internal + TestFlight |
+| `STORE_ANDROID_ENABLED` | `true` to run the Android (Play) job; unset/anything else = Android parked, iOS only |
 | `VITE_TENS_ADS_ENABLED`, `VITE_TENS_IAP_ENABLED`, `VITE_FIREBASE_*`, ad-unit / RevenueCat ids | optional features (`docs/RELEASE_ANDROID.md` "Optional features") |
 
 ## Running locally

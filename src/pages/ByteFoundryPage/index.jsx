@@ -1,3 +1,8 @@
+import FoundrySpeed from './FoundrySpeed.jsx'
+import {
+  getFoundrySpeed, getIntroPingCharges, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
+  getTimedCapacityUpgradeCostBits, isIntroUpgradePacingActive,
+} from 'game/engine'
 import { boostGlow, isDataStreamBoosted, isPoolBoosted } from 'components/BoostBadge'
 import Button, { ButtonContent, progressFill, VisuallyHidden } from 'components/Button'
 import { COST_ICON } from 'components/icons'
@@ -7,8 +12,8 @@ import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
-import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, getSpeedUpgradeCostBits, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked } from 'game/engine'
-import { FILL_MULTIPLIER_MAX_PERCENT, FILL_MULTIPLIER_MIN_PERCENT, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
+import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked } from 'game/engine'
+import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_PING_MAX_CHARGES, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 
@@ -17,6 +22,7 @@ const RootDiv = styled.div`
   flex-direction: column;
   align-items: center;
   gap: ${props => props.theme.space.md};
+  width: 100%;
   max-width: 480px;
   margin: 0 auto;
   padding: calc(${props => props.theme.space.lg} + env(safe-area-inset-top))
@@ -60,15 +66,7 @@ const BalanceText = styled.p`
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
 `
 
-// Tapping stays a fully live action forever (never freezes, never goes read-only — see
-// "Byte Foundry" in CLAUDE.md); while the Byte generator exists but the main game isn't unlocked
-// yet, it's a secondary/backup action behind passive production, which is why it renders last on
-// the page instead of up top — while staying just as clickable (same disabled={isFull} gating
-// either way) and always full width, the same width every other action button on this page uses.
-// No progress fill here — Memory's own tile already shows the same bits/capacity fill, so a
-// duplicate meter on the tap button itself would be redundant. Once intro.mainGameUnlocked, this
-// button is removed entirely — Memory's own tile (FillableStatCard below) becomes the tap target
-// instead, calling the identical actions.tapIntroBit.
+// The standalone Ping starts the intro. The Data Stream tile takes over once Factory is reached.
 const TapArea = styled.button`
   position: relative;
   width: 100%;
@@ -160,11 +158,11 @@ const formatUpgradeTimeLeft = totalSeconds => {
 // engine.getFillCurveSeconds so tile ETAs share the same closed form as production/pool fill.
 // Tiles only — the upgrade bar draws at a constant 1×. `baseRate` is Speed/Bandwidth before the
 // fill multiplier; assumes nothing else draws from the buffer.
-export const getBufferSecondsToFull = (bits, capacity, baseRate) =>
-  getFillCurveSeconds(bits, capacity, capacity, baseRate)
+export const getBufferSecondsToFull = (bits, capacity, baseRate, speed) =>
+  getFillCurveSeconds(bits, capacity, capacity, baseRate, speed)
 
-const formatBufferTimeToFull = (bits, capacity, baseRate) => {
-  const seconds = getBufferSecondsToFull(bits, capacity, baseRate)
+const formatBufferTimeToFull = (bits, capacity, baseRate, speed) => {
+  const seconds = getBufferSecondsToFull(bits, capacity, baseRate, speed)
   return seconds === null ? null : formatUpgradeTimeLeft(seconds)
 }
 
@@ -251,7 +249,7 @@ const RunningChange = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  @media (max-width: 360px) {
+  @container game-pane (max-width: 360px) {
     font-size: 0.62rem;
   }
 `
@@ -268,7 +266,7 @@ const RunningPercent = styled.span`
   line-height: 1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  @media (max-width: 360px) {
+  @container game-pane (max-width: 360px) {
     font-size: ${props => props.theme.type.scale.md.size};
   }
 `
@@ -714,11 +712,11 @@ const CapacityBonusRow = ({ capacityText, bonusPercent = 0, ariaLabel, timeLeftT
   )
 }
 
-// Red (FILL_MULTIPLIER_MIN_PERCENT) → blue (100%) → green (FILL_MULTIPLIER_MAX_PERCENT and above).
+// Red (10%) → blue (100%) → green (1000%).
 const SPEED_COLOR_STOPS = [
-  [FILL_MULTIPLIER_MIN_PERCENT, [229, 72, 77]],
+  [10, [229, 72, 77]],
   [100, [59, 130, 246]],
-  [FILL_MULTIPLIER_MAX_PERCENT, [48, 164, 108]],
+  [1000, [48, 164, 108]],
 ]
 
 const getSpeedColor = percent => {
@@ -733,11 +731,11 @@ const getSpeedColor = percent => {
 }
 
 // Before intro.mainGameUnlocked this page is a mandatory gate with no way out via Tiers (AppNav
-// still shows Manual/More). Once unlocked, AppNav's Foundry item reopens it at any time — nothing
+// still shows the utilities). Once unlocked, AppNav's Foundry item reopens it at any time — nothing
 // here is read-only. Data Stream + per-pool Memory/Storage are continuous sections on this one
 // screen (no second-level tabs). Forced priority: Disk Fill > Speed > Provision Disk > Compute.
 // focusNonce is accepted for App.jsx parity with MainPage; Foundry no longer has a tab to reset.
-const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
+const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
 
@@ -748,6 +746,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
   const canCombine = !intro.byteCreated && intro.bits >= INTRO_BYTE_COMBINE_COST
   const storageRevealed = isStorageUnlocked(state)
   const visiblePoolCount = getVisibleStoragePoolCount(state)
+  const foundrySpeed = getFoundrySpeed(intro, visiblePoolCount)
   // Null follows the largest unlocked pool by default; 0 is an explicit "all collapsed" choice.
   const [expandedPoolIndex, setExpandedPoolIndex] = useState(null)
   useEffect(() => {
@@ -774,7 +773,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
   // × fill multiplier), not the theoretical base Speed.
   const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro))
   const dataStreamMultiplierPercent = getDataStreamMultiplierPercent(intro)
-  const dataStreamTimeLeftText = formatBufferTimeToFull(intro.bits, intro.capacity, productionRate * boostMultiplier)
+  const dataStreamTimeLeftText = formatBufferTimeToFull(intro.bits, intro.capacity, productionRate * boostMultiplier, foundrySpeed)
   // Matches tapIntroBit's own post-reveal no-op guard (engine.js) — only relevant once Storage
   // pools are revealed (visiblePoolCount >= 1), the same condition that switches the tap itself
   // from a direct bit credit into a multiplier-bonus tap.
@@ -834,8 +833,13 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
   const capacityUpgradeQueued = Boolean(intro.capacityUpgradeQueued)
   const speedUpgradeQueued = Boolean(intro.speedUpgradeQueued)
   const upgradeRunning = capacityUpgradeQueued || speedUpgradeQueued
-  const capacityUpgradeCost = intro.capacity
-  const speedUpgradeCost = getSpeedUpgradeCostBits(intro)
+  const capacityUpgradeCost = getTimedCapacityUpgradeCostBits(intro)
+  const speedUpgradeCost = getTimedBitrateUpgradeCostBits(intro)
+  const hasIntroPingCharges = isIntroUpgradePacingActive(intro)
+  const { available: pingCharges, nextChargeSeconds } = getIntroPingCharges(intro)
+  const pingStatus = nextChargeSeconds > 0
+    ? `${pingCharges}/${INTRO_PING_MAX_CHARGES} · ${Math.ceil(nextChargeSeconds)}s`
+    : `${pingCharges}/${INTRO_PING_MAX_CHARGES}`
   // Capacity doubles on its own button; Speed (derived from its own basis, which trails Capacity)
   // grows ×2^exponent per upgrade (see getDataStreamSpeedBytesPerSecond / getDataStreamSpeedExponent).
   const nextCapacity = intro.capacity * INTRO_CAPACITY_DOUBLING_STEP
@@ -844,7 +848,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
   const bitrateSynced = isBitrateSyncedToCapacity(intro)
   const nextRate = bitrateSynced
     ? getIntroProductionRate({ ...intro, capacity: nextCapacity })
-    : getIntroProductionRate({ ...intro, speedCapacity: speedUpgradeCost * INTRO_CAPACITY_DOUBLING_STEP })
+    : getIntroProductionRate({ ...intro, speedCapacity: getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP })
   const nextRateText = `${formatBitsInNearestUnit(nextRate)}/s`
   const speedGainText = productionRate > 0 ? `×${Number((nextRate / productionRate).toFixed(2))}` : ''
 
@@ -1068,7 +1072,13 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
 
   return (
     <RootDiv>
-      <OfflineProgressNotice claimOfflineAdReward={claimOfflineAdReward} dismissOfflineProgress={dismissOfflineProgress} offlineProgress={offlineProgress} />
+      {showOfflineProgress && (
+        <OfflineProgressNotice
+          claimOfflineAdReward={claimOfflineAdReward}
+          dismissOfflineProgress={dismissOfflineProgress}
+          offlineProgress={offlineProgress}
+        />
+      )}
       <Header>
         <Title>🔥 Byte Foundry</Title>
       </Header>
@@ -1266,9 +1276,13 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
 
         </ActionsRow>
         )}
+        {visiblePoolCount >= 2 && intro.byteCreated && (
+          <FoundrySpeed key={`${visiblePoolCount}:${foundrySpeed}`} actions={actions} state={state}
+            speed={foundrySpeed} maximum={visiblePoolCount} />
+        )}
       </DataStreamCard>
 
-      {intro.byteCreated && (
+      {intro.byteCreated && storageRevealed && (
         <ProvisionCard aria-label="Provision Disk">{provisionDiskButton}</ProvisionCard>
       )}
 
@@ -1287,7 +1301,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
         // speeds its consumers (getPoolTapMultiplier), not this fill.
         const poolMultiplierPercent = getPoolMultiplierPercent(state, poolIndex)
         const poolTapBonusPercent = getPoolTapBonusPercent(state, poolIndex)
-        const poolTimeLeftText = formatBufferTimeToFull(poolBufferBits, poolBufferCapacity, poolFillRate)
+        const poolTimeLeftText = formatBufferTimeToFull(poolBufferBits, poolBufferCapacity, poolFillRate * getComputeBoostPoolMultiplier(intro, poolIndex), foundrySpeed)
         // tickDataLakePoolDrain (engine.js) feeds the lake straight from this pool's buffer whenever
         // isDataLakePoolDrainAvailable (listed in the speed details below).
         const lakeDraining = isDataLakePoolDrainAvailable(state, poolIndex)
@@ -1409,13 +1423,17 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0 }) => {
 
       {!intro.mainGameUnlocked && (
         <TapArea
-          aria-label="ping to generate a bit"
-          disabled={isFull || dataStreamMultiplierCapped}
-          title={!isFull && dataStreamMultiplierCapped ? `Ping bonus already at the ${FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}% cap` : undefined}
+          aria-label={hasIntroPingCharges ? 'ping to advance upgrade' : 'ping to generate a bit'}
+          aria-description={hasIntroPingCharges
+            ? `${pingCharges} of ${INTRO_PING_MAX_CHARGES} charges${nextChargeSeconds > 0
+              ? `, next charge in ${Math.ceil(nextChargeSeconds)} seconds` : ''}${upgradeRunning
+              ? '' : '. Start an upgrade to use Ping'}`
+            : undefined}
+          disabled={hasIntroPingCharges ? !upgradeRunning || pingCharges === 0 : isFull || dataStreamMultiplierCapped}
           onClick={actions.tapIntroBit}
           type="button"
         >
-          👆 Ping
+          👆 Ping{hasIntroPingCharges && ` · ${pingStatus}`}
         </TapArea>
       )}
     </RootDiv>

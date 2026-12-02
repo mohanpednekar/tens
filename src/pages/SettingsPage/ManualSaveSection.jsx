@@ -36,6 +36,7 @@ const ManualSaveSection = ({ game }) => {
 
   const doExport = async () => {
     const json = game.exportSaveJson()
+    if (json === null) return
     setText(json)
     try {
       await navigator.clipboard.writeText(json)
@@ -46,7 +47,9 @@ const ManualSaveSection = ({ game }) => {
   }
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([game.exportSaveJson()], { type: 'application/json' }))
+    const json = game.exportSaveJson()
+    if (json === null) return
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
     a.download = 'tens-save.json'

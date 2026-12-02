@@ -23,7 +23,7 @@ import {
 import styled from 'styled-components'
 
 // Dev-only sandbox (see CLAUDE.md → "Dev Mode", docs/DEVMODE_REFERENCE.md). Reached only through
-// App.jsx/AppMenu entry points gated behind `import.meta.env.DEV`, so this page's own code is
+// App.jsx/AppNav entry points gated behind `import.meta.env.DEV`, so this page's own code is
 // unreachable — and, once tree-shaken by `yarn build`, absent — from a production bundle. Everything
 // here operates on a save separate from every real player slot (game/storage.js's DEV_SLOT_ID).
 //
@@ -34,7 +34,7 @@ import styled from 'styled-components'
 // field added to createInitialGameState() shows up with zero changes here.
 
 const RootDiv = styled.main`
-  width: min(560px, calc(100vw - 2rem));
+  width: min(560px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;

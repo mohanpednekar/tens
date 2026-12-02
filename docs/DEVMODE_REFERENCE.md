@@ -3,7 +3,7 @@
 Full mechanism reference for Dev Mode (moved verbatim from `CLAUDE.md`'s "Dev Mode" section).
 
 A local testing sandbox for seeding/experimenting with game state — **not** a player-facing feature:
-its entry point (`AppMenu`'s "Dev Mode" button) and page route both render only when
+its entry point (`AppNav`'s "Dev Mode" button) and page route both render only when
 `import.meta.env.DEV` is true, so `yarn build`'s production bundle contains neither (verified by
 grepping `dist/assets/*.js` for page-specific strings — see this feature's own PR). `yarn dev`/`yarn
 test` (Vitest defaults `import.meta.env.DEV` to true) both expose it.
@@ -31,6 +31,10 @@ listed by `listSaveSlots`), so every existing save/load helper (`loadGameState`,
 toggling on for the first time starts from a fresh `createInitialGameState()`.
 `isDevModeActive`/`setDevModeActive` persist the flag itself (`tens_dev_mode_active`) separately from
 `tens_saves_meta`, so flipping it never touches player slot bookkeeping.
+
+Settings → Test Supporter exposes the dummy checkout only while Dev Mode is active. Its unlock is
+stored in `tens_dev_supporter_unlocked`, which lets the dev save exercise the System log and Task
+Manager without changing regular Supporter entitlements or numbered save slots.
 
 `DevModePage` mirrors the real game's UI: a header card with a Firmware-style `Switch` (`aria-label="dev
 mode"`) and HUD-style readouts (Bits, PP, Prestiges, Reboot · Kernels, Capacity in binary units), then three ways to

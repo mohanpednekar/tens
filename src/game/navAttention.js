@@ -1,5 +1,4 @@
 import {
-  BUY_MAX_UNLOCK_COST,
   CACHE_WARM_UNLOCK_COST,
   PLAYTIME_BONUS_UNLOCK_COST,
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
@@ -53,13 +52,14 @@ import {
   isProductionFrozen,
   isTierUnlocked,
 } from 'game/engine'
+import { getDailyAttention } from 'game/dailyChallenges'
 
 // Attention dots on AppNav — lit when a destination has a pending player action. Levels:
 //   'high'   — time-sensitive / high-value (Memory full, full purchase level, Prestige freeze,
 //              redeemable disk, combine ready) → larger emphasis dot
 //   'normal' — other actionable cues (Upgrade Data Stream/Provision Disk, PP upgrades, merges, Scale Up, …)
 //   false    — nothing pending
-// Pure predicates over game state; the UI only renders the dot. Engine re-validates on click.
+// Pure predicates over game state (`challenges` also reads the UTC date from `nowMs`, default Date.now()); the UI only renders the dot. Engine re-validates on click.
 
 export const ATTENTION_HIGH = 'high'
 export const ATTENTION_NORMAL = 'normal'
@@ -207,7 +207,6 @@ export const hasAffordablePrestigePerk = state => {
   const points = state.purge?.points ?? 0
   if (points >= getPrestigeDoublePpUpgradeCost(state.prestigeDoublePpLevel ?? 0)) return true
   if (!state.prestigeSpeedBonusUnlocked && points >= PRESTIGE_SPEED_BONUS_UNLOCK_COST) return true
-  if (!state.buyMaxUnlocked && points >= BUY_MAX_UNLOCK_COST) return true
   if (!state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST) return true
   const sleepCost = getSleepModeCapUpgradeCost(getSleepModeCapLevel(state))
   if (sleepCost !== null && points >= sleepCost) return true
@@ -297,10 +296,11 @@ export const maxAttention = (a, b) => {
  * (no click), so Foundry's own attention level already covers everything Storage-adjacent that's
  * still player-actionable (Provision Disk).
  */
-export const getNavAttention = state => ({
+export const getNavAttention = (state, nowMs = Date.now()) => ({
   game: getTiersAttentionLevel(state),
   foundry: getFoundryAttentionLevel(state),
   boosters: getComputeAttentionLevel(state),
   compute: getComputeFlopsAttentionLevel(state),
   perks: hasAffordablePpUpgrade(state) ? ATTENTION_NORMAL : false,
+  challenges: getDailyAttention(state, nowMs),
 })

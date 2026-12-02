@@ -1,6 +1,11 @@
+import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { getFoundrySpeedMaximum } from 'game/engine'
+import { useState } from 'react'
 import StatCard from 'components/StatCard'
 import {
   formatAmount,
+  isAchievementConditionMet,
+  isAchievementRevealed,
   formatBitsInNearestUnit,
   formatOfflineDuration,
   getAutobuyerUnlockMilestone,
@@ -25,8 +30,7 @@ import {
   DATA_LAKE_SUB_SIZE_DISK_CAPS,
   EON_AMPLIFIER_AWARD_BASE,
   ERA_ELIGIBILITY_PP,
-  FILL_MULTIPLIER_MAX_PERCENT,
-  FILL_MULTIPLIER_MIN_PERCENT,
+  ACHIEVEMENT_STAR_PRODUCTION_BONUS,
   FILL_MULTIPLIER_TAP_BONUS_PERCENT,
   FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
   FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND,
@@ -42,7 +46,6 @@ import {
   PRESTIGE_POWERS_PER_PP_BASE,
   PLAYTIME_BONUS_PER_HOUR,
   PLAYTIME_BONUS_UNLOCK_COST,
-  BUY_MAX_UNLOCK_COST,
   CACHE_WARM_UNLOCK_COST,
   SLEEP_MODE_BASE_CAP_SECONDS,
   SLEEP_MODE_CAP_STEP_SECONDS,
@@ -61,18 +64,21 @@ import {
   DATA_STREAM_SPEED_EXPONENT_BASE,
   DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED,
   OVERCLOCK_REQUIREMENT_STEP,
+  ACHIEVEMENT_DEFINITIONS,
 } from 'game/layers'
 import { version } from '../../../package.json'
 import styled from 'styled-components'
 
-// Everything on this page is static, evergreen prose about how the game's mechanics work — no
-// game state is read here. It exists so MainPage (the actual game) doesn't have to carry this
+// Everything on this page is static, evergreen prose about how the game's mechanics work. The only
+// game state read is progress, for progressive reveal: a section appears once its mechanic is reached
+// (`MANUAL_SECTION_REVEALS`, the achievement condition grammar), and every section starts collapsed —
+// its heading is the only toggle — so the page reads as a short index. It exists so MainPage (the actual game) doesn't have to carry this
 // explanatory text inline; see CLAUDE.md's Architecture section for the split. The handful of
 // numbers below (milestone/requirement thresholds) are derived from the same engine.js/layers.js
 // constants the game itself uses rather than hardcoded, so they can't drift out of sync with the
 // real rules if those constants ever change.
 const RootDiv = styled.main`
-  width: min(720px, calc(100vw - 2rem));
+  width: min(720px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -144,7 +150,95 @@ const Section = styled(StatCard)`
   }
 `
 
-const InfoPage = () => {
+// When each Manual section appears (null = from the start). Conditions use engine.js
+// `isAchievementConditionMet`; per-cycle facts are OR-ed with the earned achievement that records them, so a
+// topic never disappears again after a Purge or Reformat.
+export const MANUAL_SECTION_REVEALS = {
+  'overview section': null,
+  'byte foundry section': null,
+  'sleep mode section': null,
+  'milestones section': { kind: 'googolReached' },
+  'storage section': { kind: 'storageUnlocked' },
+  'scale up section': { kind: 'storageUnlocked' },
+  'accelerate section': { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier01' }, { kind: 'achievementEarned', id: 'tier01Bought' }, { kind: 'lifetimePurges', min: 1 }] },
+  'overclock section': { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] },
+  'power section': { kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] },
+  'prestige section': { kind: 'googolReached' },
+  'prestige ladder section': { kind: 'googolReached' },
+  'tier autobuyers section': { kind: 'lifetimePurges', min: 1 },
+  'compute flops section': { kind: 'computeFlopsPageUnlocked' },
+  'reboot section': { kind: 'rebootReached' },
+  'achievements section': { kind: 'storageUnlocked' },
+}
+
+export const isManualSectionRevealed = (state, label) => {
+  const reveal = MANUAL_SECTION_REVEALS[label]
+  return !reveal || isAchievementConditionMet(state ?? {}, reveal)
+}
+
+// Only the heading toggles (expand/collapse convention); no link styling.
+const HeadingButton = styled.button`
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.color.accent};
+    outline-offset: 2px;
+  }
+`
+
+// A sub-topic inside an open section, collapsed by default (heading is the only toggle).
+const ManualSub = ({ title, children }) => {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <h3>
+        <HeadingButton aria-expanded={open} aria-label={`${title} subtopic`} onClick={() => setOpen(prev => !prev)} type="button">
+          {open ? '▾' : '▸'} {title}
+        </HeadingButton>
+      </h3>
+      {open && children}
+    </>
+  )
+}
+
+const ManualSection = ({ label, title, revealed, open, onToggle, children }) => {
+  if (!revealed) return null
+  return (
+    <Section aria-label={label}>
+      <h2 style={{ marginBottom: open ? undefined : 0 }}>
+        <HeadingButton aria-expanded={open} aria-label={`${title} topic`} onClick={onToggle} type="button">
+          {open ? '▾' : '▸'} {title}
+        </HeadingButton>
+      </h2>
+      {open && children}
+    </Section>
+  )
+}
+
+const InfoPage = ({ game }) => {
+  const state = game?.state ?? {}
+  const [openSections, setOpenSections] = useState({})
+  // Bullets inside an always-visible topic that mention a later mechanic wait for that mechanic too.
+  const shown = condition => isAchievementConditionMet(state, condition)
+  // Spoiler gates for bullets that sit in an earlier topic: later layers are never named until reached.
+  const seePower = shown({ kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] })
+  const seeFlops = shown({ kind: 'computeFlopsPageUnlocked' })
+  const seeReboot = shown({ kind: 'rebootReached' })
+  const seeLatePurge = shown({ kind: 'lifetimePurges', min: 1 })
+  const section = (label, title) => ({
+    label,
+    title,
+    revealed: isManualSectionRevealed(state, label),
+    open: !!openSections[label],
+    onToggle: () => setOpenSections(prev => ({ ...prev, [label]: !prev[label] })),
+  })
   const firstTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[0].id)
   const lastTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[TIER_DEFINITIONS.length - 1].id)
   const firstTierTickspeedAutobuyerMilestone = getTierTickspeedAutobuyerMilestone(TIER_DEFINITIONS[0].id)
@@ -160,10 +254,17 @@ const InfoPage = () => {
         <VersionText>v{version}</VersionText>
       </Header>
 
-      <Section aria-label="overview section">
-        <h2>Overview</h2>
+      <ManualSection {...section('overview section', 'Overview')}>
         <ul>
           <li>Everything scales by powers of ten — costs, production, and most upgrades.</li>
+          {(!IS_NATIVE_BUILD || IAP_ENABLED) && (
+            <li>
+              <strong>Sandbox</strong> (Settings) copies your current save for experiments. You can
+              resume or replace the fork for each save slot. Both saves keep running when you switch.
+              After more than 10 minutes away, the game opens your regular save. Sandbox progress
+              counts only within its fork. Access is free on web and a one-time purchase in the native app.
+            </li>
+          )}
           <li>Buy every tier with <strong>Bits</strong> (the base currency; 8 Bits = 1 Byte).</li>
           <li>
             Each owned tier produces the tier below it, so production cascades down the ladder;{' '}
@@ -175,18 +276,19 @@ const InfoPage = () => {
           </li>
           <li>
             Reaching <strong>1 Googol Bytes</strong> (8×10^100 Bits) freezes production until you
-            Purge — unless you have unlocked Overflow mode (see Purge).
+            Purge{seeLatePurge ? ' — unless you have unlocked Overflow mode (see Purge)' : ''}.
           </li>
-          <li>
-            Once bought ({BUY_MAX_UNLOCK_COST} PP on Firmware → ✦ Prestige), the <strong>Buy max</strong> toggle makes
-            each purchase buy as many levels as you can afford. Tiers buy full levels only — a
-            partly bought level takes its own click.
-          </li>
+          {(seeLatePurge || shown({ kind: 'legacyBuyMax' }) || shown({ kind: 'achievementEarned', id: 'buyMaxRush' })) && (
+            <li>
+              Once you earn the <strong>Click fast, buy max</strong> achievement (click any one button 10 times within a second), the <strong>Buy max</strong> toggle on Firmware → ✦ Prestige makes
+              each purchase buy as many levels as you can afford. Tiers buy full levels only — a
+              partly bought level takes its own click.
+            </li>
+          )}
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="prestige ladder section">
-        <h2>Prestige ladder</h2>
+      <ManualSection {...section('prestige ladder section', 'Prestige ladder')}>
         <p>
           Each layer resets everything the layer below it resets, plus more — so a higher layer keeps
           less, but awards a longer-lasting currency.
@@ -194,38 +296,38 @@ const InfoPage = () => {
         <ul>
           <li>
             <strong>Purge</strong> — at 1 Googol Bytes. <em>Resets:</em> Bits and resources, owned
-            Factory tiers, Scale Ups, Overclocks, Accelerate, Restage XP, the per-cycle Compute (Flops) boost.{' '}
-            <em>Keeps:</em> the Data Stream balance, Purge Points, Compression levels, automation unlocks, Overflow mode, the
-            Byte generator, Capacity, Disks, Data Lakes, Compute entities, owned Compute (Flops)
-            units and the System log.
+            Factory tiers, Scale Ups, Overclocks, Accelerate, Restage XP{seeFlops ? ', the per-cycle Compute (Flops) boost' : ''}.{' '}
+            <em>Keeps:</em> the Data Stream balance, Purge Points, Compression levels, automation unlocks, {seeLatePurge ? 'Overflow mode, ' : ''}the
+            Byte generator, Capacity, Disks, Data Lakes{seePower ? ', Compute entities' : ''}{seeFlops ? ', owned Compute (Flops) units' : ''}
+            {' '}and the System log.
           </li>
-          <li>
-            <strong>Reboot</strong> — at 1 Googol unspent PP. <em>Resets:</em> everything Purge
-            resets, plus unspent PP, the Purge count, Compression levels, owned Compute (Flops) units,
-            and the whole Foundry (Capacity, Disks, Data Lakes, Compute entities).{' '}
-            <em>Keeps:</em> automation unlocks, Overflow mode, the main-game unlock, the System log,
-            Flops autobuyer unlocks, Kernels and hyperscalers. Awards Kernels.
-          </li>
-          <li>
-            <strong>Reinstall</strong> — a future layer above Reboot, not yet in the game.
-          </li>
+          {seeReboot && (
+            <li>
+              <strong>Reboot</strong> — at 1 Googol unspent PP. <em>Resets:</em> everything Purge
+              resets, plus unspent PP, the Purge count, Compression levels, owned Compute (Flops) units,
+              and the whole Foundry (Capacity, Disks, Data Lakes, Compute entities).{' '}
+              <em>Keeps:</em> automation unlocks, Overflow mode, the main-game unlock, the System log,
+              Flops autobuyer unlocks, Kernels and hyperscalers. Awards Kernels.
+            </li>
+          )}
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="byte foundry section">
-        <h2>Byte Foundry</h2>
+      <ManualSection {...section('byte foundry section', 'Byte Foundry')}>
         <p>
           Every new save starts here, before any {firstTierName} exist. Unlocking the main game is
-          permanent — no Purge or Reboot sends you back through this gate. Reopen the
+          permanent — no Purge{seeReboot ? ' or Reboot' : ''} sends you back through this gate. Reopen the
           Foundry any time from the bottom nav. The Data Stream’s Capacity uses binary units (KiB,
           MiB, …; 1 KiB = 1,024 Bytes); Storage pools, Disks and Data Lakes use decimal units (KB,
           MB, …; 1 KB = 1,000 Bytes).
         </p>
 
-        <h3>The loop</h3>
+        <ManualSub title="The loop">
         <ul>
           <li>
-            <strong>Ping</strong> the Data Stream to add one second of its production. Once Storage
+            <strong>Ping</strong> the Data Stream to make one bit per ping until you Compile. On your
+            first trip to 1 KiB, Compile gives you one Ping charge. Spend a charge to advance a running upgrade by up to five
+            seconds. One charge refills every 15 seconds, and you can hold up to two. Once Storage
             appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), a ping
             instead adds a temporary ping bonus to what it feeds (below).
           </li>
@@ -236,22 +338,21 @@ const InfoPage = () => {
             Capacity upgrade, up to the last storage pool’s limit.
           </li>
           <li>
-            <strong>Fill multiplier</strong> — the Data Stream’s Bitrate and each pool’s Bandwidth are shown
-            as the rate actually delivered: the base rate times a multiplier that depends on how full
-            that buffer is. (A pool’s buffer is called its Staging.) It is {FILL_MULTIPLIER_MAX_PERCENT / 100}× when empty, 1× at half full and{' '}
-            {FILL_MULTIPLIER_MIN_PERCENT / 100}× when full; the color runs red (slow) → blue → green
-            (fast). Pinging the Data Stream (once Storage appears) or a pool’s Staging tile adds a +
+            <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each
+            pool’s Bandwidth show what’s being delivered into the buffer at its current fill level.
+            Pinging the Data Stream (once Storage appears) or a pool’s Staging tile adds a +
             {FILL_MULTIPLIER_TAP_BONUS_PERCENT}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
             which fades by {FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}% per second and shows as a
-            thin bar and “+x% 👆”. A ping never speeds the fill itself (it already reaches{' '}
-            {FILL_MULTIPLIER_MAX_PERCENT / 100}×); it speeds what that buffer feeds — on the Data Stream,
+            thin bar and “+x% 👆”. Pings speed what the buffer feeds. On the Data Stream, that’s
             Upgrade Capacity / Bitrate; on a pool, disk provisioning, disk fills and merges, rebuilds and
             the Data Lake.
           </li>
           <li>
-            <strong>Upgrade Capacity</strong> costs your current Capacity and doubles it.{' '}
-            <strong>Upgrade Bitrate</strong> costs your current Bitrate level. Only one runs at a time: it
-            becomes a progress bar that draws the Data Stream’s base Bitrate from the Buffer, ahead of
+            <strong>Upgrade Capacity</strong> doubles Capacity. <strong>Upgrade Bitrate</strong> makes
+            future upgrades run faster. On the first trip to 1 KiB, Capacity upgrades cost more as you
+            climb, so buying Bitrate can save time on the longer ones. After the first unlock, the costs
+            are your current Capacity and Bitrate level respectively. Only one upgrade runs at a time.
+            Its progress bar draws at the Data Stream’s base Bitrate from the Buffer, ahead of
             everything else, and applies when full. Base Bitrate is (Bitrate level in Bytes)
             <sup>exponent</sup> per second and can never exceed Capacity<sup>exponent</sup>, so raise
             Capacity to unlock more Bitrate. The exponent starts at {DATA_STREAM_SPEED_EXPONENT_BASE} (a
@@ -272,7 +373,23 @@ const InfoPage = () => {
           </li>
         </ul>
 
-        <h3>What resets vs. what stays</h3>
+        </ManualSub>
+
+        {getFoundrySpeedMaximum(state?.intro) >= 2 && (
+          <ManualSub title="Foundry speed">
+            <p>Higher settings deliver data faster at the start and slow it sharply near full.
+              At 2× / 0.5×, the buffer fills twice as fast when empty, at 1× when half full,
+              and at half speed near full. Go higher when you need a partial fill quickly.
+              Go lower when you want to fill up sooner.</p>
+            <p>The slider starts at 1× and its maximum rises by 1× with every new pool.
+              If you were already using the maximum, the new maximum applies automatically.
+              Preview the active and pending pairs, then Save to apply your choice. The wait
+              between changes starts at 10 hours. Foundry speed achievements shorten it to
+              1 hour, 10 minutes, then 1 minute.</p>
+          </ManualSub>
+        )}
+
+        <ManualSub title="What resets vs. what stays">
         <ul>
           <li>
             <strong>Resets each Purge:</strong> any partly bought{' '}
@@ -280,25 +397,27 @@ const InfoPage = () => {
           </li>
           <li>
             <strong>Kept through Purge:</strong> the Byte generator, Capacity/Bitrate upgrades,
-            Disks, Data Lakes, every Compute entity, and the main-game unlock. Reboot resets
-            most of this (see Reboot).
+            Disks, Data Lakes, {seePower ? 'every Compute entity, ' : ''}and the main-game unlock.{seeReboot ? ' Reboot resets most of this (see Reboot).' : ''}
           </li>
           <li>Later cycles are a quick pit stop, not a full replay.</li>
         </ul>
 
-        <h3>Forced priority</h3>
+        </ManualSub>
+
+        <ManualSub title="Forced priority">
         <p>When more than one of these is available, only the highest-ranked one can be used:</p>
         <ul>
-          <li>Disk Fill → Provision Disk → Compute Boost</li>
+          <li>Disk Fill → Provision Disk{seePower ? ' → Compute Boost' : ''}</li>
           <li>
             Upgrade Capacity / Upgrade Bitrate, Data Lake Cell purchases and Data Lake capacity
             upgrades are outside this order — they are never blocked by it.
           </li>
         </ul>
-      </Section>
 
-      <Section aria-label="storage section">
-        <h2>Storage</h2>
+        </ManualSub>
+      </ManualSection>
+
+      <ManualSection {...section('storage section', 'Storage')}>
         <p>
           Appears on the Foundry screen once the Data Stream’s Capacity reaches{' '}
           {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)}. There are ten pools (KB … QB), all fed
@@ -307,7 +426,7 @@ const InfoPage = () => {
           have built.
         </p>
 
-        <h3>Provisioning Disks</h3>
+        <ManualSub title="Provisioning Disks">
         <ul>
           <li>
             Click Provision Disk once to start a build; it draws its cost from the pool’s Staging at
@@ -322,7 +441,9 @@ const InfoPage = () => {
           </li>
         </ul>
 
-        <h3>Cache and automatic pulling</h3>
+        </ManualSub>
+
+        <ManualSub title="Cache and automatic pulling">
         <ul>
           <li>
             Each pool’s smallest array keeps a read Cache of {DISK_CACHE_BLOCK_COUNT} blocks that
@@ -357,7 +478,9 @@ const InfoPage = () => {
           <li>Disks are permanent across Purges; a full disk stays full.</li>
         </ul>
 
-        <h3>Data Lakes</h3>
+        </ManualSub>
+
+        <ManualSub title="Data Lakes">
         <ul>
           <li>
             Each pool has its own Data Lake (KB … QB), shown in its pool card. A lake unlocks once its
@@ -387,12 +510,14 @@ const InfoPage = () => {
           <li>
             The nth Cell bought from a lake costs n units and instantly grants 1 compute entity of
             that lake’s tier (KB → Cell, MB → Battery, …). Once a pool has all of its disks built, its
-            lake buys every affordable Cell automatically for the rest of the Reboot cycle — through pool
+            lake buys every affordable Cell automatically for the rest of the {seeReboot ? 'Reboot cycle' : 'game'} — through pool
             flushes, Reformats and Purges.
           </li>
         </ul>
 
-        <h3>Flushing</h3>
+        </ManualSub>
+
+        <ManualSub title="Flushing">
         <ul>
           <li>
             When a pool has every disk built, its lake is completely full, and the next Cell costs
@@ -404,7 +529,7 @@ const InfoPage = () => {
             rewards stay) and permanently adds 1,000 units of lake capacity. A pool’s first two
             flushes also each upgrade one of its two disk-size exponent steps to close 10% of the
             gap to 1.0. These upgrades survive
-            Reformat, Purge, and Reboot. Lakes fill at 10% of their pool’s Bandwidth, plus 10%
+            Reformat, Purge{seeReboot ? ', and Reboot' : ''}. Lakes fill at 10% of their pool’s Bandwidth, plus 10%
             (additive) per flush.
           </li>
           <li>
@@ -412,17 +537,18 @@ const InfoPage = () => {
             is complete again, later pools can’t start new disk builds.
           </li>
         </ul>
-      </Section>
 
-      <Section aria-label="power section">
-        <h2>Power</h2>
+        </ManualSub>
+      </ManualSection>
+
+      <ManualSection {...section('power section', 'Power')}>
         <p>
           Unlocks once the Data Stream’s Capacity reaches{' '}
           {formatBitsInNearestUnit(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)}. Open it from the bottom
           nav’s Power item. Cells come from the Data Lakes described under Storage.
         </p>
 
-        <h3>Cells and the charge chain</h3>
+        <ManualSub title="Cells and the charge chain">
         <ul>
           <li>
             Chain: Cell → Battery → Pack → Bank → Generator → Turbine → Plant → Grid →
@@ -451,7 +577,9 @@ const InfoPage = () => {
           </li>
         </ul>
 
-        <h3>Compute Boost</h3>
+        </ManualSub>
+
+        <ManualSub title="Compute Boost">
         <ul>
           <li>
             Select a tier on Power to show its Turbo / Balanced / Eco presets; activating one
@@ -493,10 +621,11 @@ const InfoPage = () => {
           </li>
           <li>Fusions are used only to fund Boosts.</li>
         </ul>
-      </Section>
 
-      <Section aria-label="compute flops section">
-        <h2>Compute</h2>
+        </ManualSub>
+      </ManualSection>
+
+      <ManualSection {...section('compute flops section', 'Compute')}>
         <p>
           A separate screen (nav <strong>Compute</strong>) with ten tiers,{' '}
           <strong>Cores → Superclouds</strong> (outputting KFlops → QFlops), bought with Purge Points;
@@ -521,10 +650,9 @@ const InfoPage = () => {
             Boosts reset each Purge; owned units are kept.
           </li>
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="accelerate section">
-        <h2>Accelerate</h2>
+      <ManualSection {...section('accelerate section', 'Accelerate')}>
         <ul>
           <li>
             Spend Bytes to make every tier’s production ticks 1% faster per level, compounding — more
@@ -538,7 +666,7 @@ const InfoPage = () => {
           </li>
           <li>
             {lastTierName}’ tickspeed upgrade may spend your last unit (other tiers always keep one).
-            Restage while holding 0 {lastTierName} (nothing is left producing) to earn Spent QB — then 1 is
+            Buy {lastTierName}, spend them down to 0, then Restage to earn Quetta broke. After that, 1 is
             credited regardless of balance, more often with more completed levels.
           </li>
           <li>
@@ -550,10 +678,9 @@ const InfoPage = () => {
             faster with its speed upgrades.
           </li>
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="scale up section">
-        <h2>Scale Up</h2>
+      <ManualSection {...section('scale up section', 'Scale Up')}>
         <ul>
           <li>
             Reach 3 completed levels on the tier Scale Up is currently working through — starting
@@ -574,10 +701,9 @@ const InfoPage = () => {
           </li>
           <li>Byte Foundry progress is untouched.</li>
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="overclock section">
-        <h2>Overclock</h2>
+      <ManualSection {...section('overclock section', 'Overclock')}>
         <ul>
           <li>
             Reach the required number of completed {lastTierName} levels to claim an Overclock.
@@ -601,10 +727,9 @@ const InfoPage = () => {
             bigger boost.
           </li>
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="tier autobuyers section">
-        <h2>Tier Autobuyers</h2>
+      <ManualSection {...section('tier autobuyers section', 'Tier Autobuyers')}>
         <ul>
           <li>
             Each tier’s autobuyer and its tickspeed autobuyer unlock automatically as your Purge
@@ -617,15 +742,18 @@ const InfoPage = () => {
             An autobuyer buys <strong>one full level per attempt</strong>, only when that whole level
             (or the rest of a partly bought one) is affordable; Buy max never applies to it. Speed
             upgrades on that same row shorten its interval down to 10 ms; each level after that
-            doubles how many levels one attempt can buy, up to 1024. In Buy mode <strong>Single</strong>{' '}
+            doubles how many levels one attempt can buy, up to 1024. In Buy mode <strong>Bits</strong>{' '}
             (Firmware → Prestige) an attempt buys one unit instead, at the same interval, and those extra levels pause. A tier autobuyer’s speed
             upgrades start at {AUTOBUYER_INTERVAL_UPGRADE_BASE_COST} PP × the tier’s number (10, 20, 30 …); its tickspeed autobuyer’s at {TIER_TICKSPEED_INTERVAL_CONFIG.baseCost} PP × the same.
           </li>
+          <li>
+            Tier autobuyers spend Bits in KB → QB order. <strong>Jump the Queue</strong> moves tiers
+            with zero owned units to the front, keeping KB → QB order within each group.
+          </li>
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="milestones section">
-        <h2>Milestones</h2>
+      <ManualSection {...section('milestones section', 'Milestones')}>
         <ul>
           <li>
             <strong>Tier autobuyers:</strong> one tier every{' '}
@@ -638,28 +766,27 @@ const InfoPage = () => {
             {firstTierTickspeedAutobuyerMilestone}, then every{' '}
             {TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP === 1 ? 'Purge' : `${TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP} Purges`} after that.
           </li>
-          <li>More → Milestones tracks your story milestones and Reboot progress.</li>
+          <li>Progress → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="prestige section">
-        <h2>Purge</h2>
+      <ManualSection {...section('prestige section', 'Purge')}>
         <ul>
           <li>
-            <strong>Prestige</strong> is the umbrella term for every reset-for-rewards: Purge, Reboot,
+            <strong>Prestige</strong> is the umbrella term for every reset-for-rewards: Purge,{seeReboot ? ' Reboot,' : ''}
             Reformat Byte Foundry and a pool’s Flush. Purge is the Factory one.
           </li>
           <li>
             Available at 1 Googol Bytes (8×10^100 Bits), where production freezes until you
-            Purge. Getting Auto Purge’s interval down to {OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s
+            Purge.{seeLatePurge && <> Getting Auto Purge’s interval down to {OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s
             or less unlocks <strong>Overflow mode</strong>: production keeps running past 1 Googol Bytes
-            and Purge becomes optional.
+            and Purge becomes optional.</>}
           </li>
           <li>
             Awards 1 Purge Point (PP) for every {PRESTIGE_POWERS_PER_PP_BASE} powers of ten in your balance:
             100 powers at 1 Googol Bytes is 1 PP. Each Compression upgrade halves the powers needed per PP
-            (100 ÷ 32 = 3 PP, then 6, 12, …), and once that reaches 1, doubles the PP per power. Past
-            1 Googol Bytes the count only keeps growing in Overflow mode.
+            (100 ÷ 32 = 3 PP, then 6, 12, …), and once that reaches 1, doubles the PP per power.
+            {seeLatePurge && ' Past 1 Googol Bytes the count only keeps growing in Overflow mode.'}
           </li>
           <li>
             Compression costs {PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE}^(level+1) PP (10, 100, 1,000, …) on Firmware → ✦ Prestige and
@@ -683,31 +810,31 @@ const InfoPage = () => {
           </li>
           <li>
             Resets resources, owned tiers and this run’s progress. Unlocked autobuyers stay, and
-            Foundry, Storage and Power progress carries over.
+            Foundry, Storage{seePower ? ' and Power' : ''} progress carries over.
           </li>
           <li>
             Your first Purge uses a full-screen prompt; after that, use the Purge bar at the top
             of the Factory or tap the PP display.
           </li>
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="sleep mode section">
-        <h2>Sleep mode</h2>
+      <ManualSection {...section('sleep mode section', 'Sleep mode')}>
         <ul>
           <li>
             Time away is simulated when you come back, up to{' '}
-            {formatOfflineDuration(SLEEP_MODE_BASE_CAP_SECONDS)} at first. Each Sleep mode upgrade (Firmware →
-            ✦ Prestige; {SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP) adds{' '}
-            {formatOfflineDuration(SLEEP_MODE_CAP_STEP_SECONDS)}, up to {formatOfflineDuration(MAX_OFFLINE_SECONDS)}. Absences of {formatOfflineDuration(OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS)}{' '}
+            {formatOfflineDuration(SLEEP_MODE_BASE_CAP_SECONDS)}{shown({ kind: 'lifetimePurges', min: 1 }) ? (
+              <> at first. Each Sleep mode upgrade (Firmware →
+              ✦ Prestige; {SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP) adds{' '}
+              {formatOfflineDuration(SLEEP_MODE_CAP_STEP_SECONDS)}, up to {formatOfflineDuration(MAX_OFFLINE_SECONDS)}</>
+            ) : null}. Absences of {formatOfflineDuration(OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS)}{' '}
             or less run at full speed; longer ones run at{' '}
             {OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed and show a “Resumed from sleep” summary.
           </li>
         </ul>
-      </Section>
+      </ManualSection>
 
-      <Section aria-label="reboot section">
-        <h2>Reboot</h2>
+      <ManualSection {...section('reboot section', 'Reboot')}>
         <ul>
           <li>
             An optional deeper reset once you hold{' '}
@@ -721,7 +848,7 @@ const InfoPage = () => {
             Hyperscaler.
           </li>
           <li>
-            Reboot from More → Settings → Reboot (asks for confirmation). More → Milestones
+            Reboot from Settings → Reboot (asks for confirmation). Progress → Milestones
             shows your Reboots, Kernels and eligibility.
           </li>
           <li>
@@ -736,7 +863,26 @@ const InfoPage = () => {
             free.
           </li>
         </ul>
-      </Section>
+      </ManualSection>
+
+      <ManualSection {...section('achievements section', 'Achievements')}>
+        <ul>
+          <li>Progress → Achievements lists goals grouped by theme; each one shows its requirement, and a progress count when the goal builds up over time.</li>
+          <li>
+            Every earned achievement is a star, and stars are your score. Each star adds{' '}
+            {Math.round(ACHIEVEMENT_STAR_PRODUCTION_BONUS * 1000) / 10}% production, and finishing a whole group earns bonus stars.
+          </li>
+          <li>Some achievements and completed groups give bonuses.</li>
+          <li>Secret achievements show as ??? until you earn them.</li>
+          <li>Achievements survive every reset except a full Reset.</li>
+          <li>The Achievements screen (Progress → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>
+          {ACHIEVEMENT_DEFINITIONS.filter(def => def.details && !def.secret && isAchievementRevealed(state, def)).map(def => (
+            <li key={def.id}>
+              <strong>{def.name}:</strong> {def.trigger}. {def.details}
+            </li>
+          ))}
+        </ul>
+      </ManualSection>
     </RootDiv>
   )
 }

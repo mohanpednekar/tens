@@ -18,13 +18,12 @@ import {
   DATA_LAKE_CAPACITY_MAX_LEVEL,
   DATA_LAKE_OVERFLOW_MAX_PERCENT,
   DATA_LAKE_OVERFLOW_MIN_PERCENT,
+  DAILY_CHALLENGES_FEATURE,
   DEFAULT_PURCHASE_BLOCK_SIZE,
   DISK_ARRAY_LADDER_CAP,
   DISK_CACHE_BLOCK_COUNT,
   DISK_BUILD_COST_MULTIPLIER,
   ERA_ELIGIBILITY_PP,
-  FILL_MULTIPLIER_MAX_PERCENT,
-  FILL_MULTIPLIER_MIN_PERCENT,
   FILL_MULTIPLIER_TAP_BONUS_PERCENT,
   FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
   INTRO_BITS_PER_KILOBYTE_CONVERSION,
@@ -41,8 +40,9 @@ import {
   DATA_STREAM_SPEED_EXPONENT_BASE as DATA_STREAM_SPEED_EXPONENT,
 } from 'game/layers'
 import { COST_ICON } from 'components/icons'
-import { isDevModeActive } from 'game/storage'
-import App from './App'
+import { isDevModeActive, loadGameState } from 'game/storage'
+import { SANDBOX_RETURN_WINDOW_MS } from 'game/sandboxStorage'
+import App, { loadWithReload, RELOAD_FLAG } from './App'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
 
@@ -111,8 +111,47 @@ const seedMainGameState = (overrides = {}) => {
   localStorage.setItem('tens_game_state', JSON.stringify(state))
 }
 
-// Reset lives only under Settings → Danger zone (More → Settings), never on MainPage or in the
-// More sheet itself. Tests that click Reset must open Settings first.
+test('reselecting Firmware cycles visible tabs and reentering opens the default tab', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
+  render(<App />)
+
+  const firmware = screen.getByRole('button', { name: /^open firmware$/i })
+  const selected = () => screen.getByRole('tab', { selected: true })
+  await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open automation/i)
+  await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open prestige/i)
+  await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open automation/i)
+
+  await user.click(screen.getByRole('tab', { name: /open prestige/i }))
+  await user.click(screen.getByRole('button', { name: /open byte factory/i }))
+  await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open automation/i)
+})
+
+test.each([true, false])('reselecting Challenges respects Trials availability (%s)', dailyEnabled => {
+  const enabledBeforeTest = DAILY_CHALLENGES_FEATURE.enabled
+  DAILY_CHALLENGES_FEATURE.enabled = dailyEnabled
+  try {
+    seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
+    render(<App />)
+
+    const challenges = screen.getByRole('button', { name: /^open challenges$/i })
+    const selected = () => screen.getByRole('tab', { selected: true })
+    fireEvent.click(challenges)
+    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
+    fireEvent.click(challenges)
+    expect(selected()).toHaveAccessibleName(/open factory challenges/i)
+    fireEvent.click(challenges)
+    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
+  } finally {
+    DAILY_CHALLENGES_FEATURE.enabled = enabledBeforeTest
+  }
+})
+
+// Tests that click Reset must open Settings → Danger zone first.
 // Settings is a grouped list of collapsed entries (#1143); tests expand every entry so each
 // section's controls are reachable exactly as before.
 const expandSettingsSections = () => {
@@ -120,11 +159,45 @@ const expandSettingsSections = () => {
 }
 
 const openSettings = async user => {
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open settings/i }))
+  // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
+  // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
   expandSettingsSections()
 }
 
+
+test('discards open Sandbox confirmations when a long absence returns to the regular game', async () => {
+  const user = userEvent.setup()
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  seedMainGameState({ purge: { points: ERA_ELIGIBILITY_PP } })
+  render(<App />)
+  await openSettings(user)
+  await user.click(await screen.findByRole('button', { name: 'Fork current save' }))
+  expect(await screen.findByRole('button', { name: 'Exit Sandbox' })).toBeInTheDocument()
+
+  await openSettings(user)
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await user.click(screen.getByRole('button', { name: 'Restart current Purge' }))
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Restart the current Purge on "Sandbox"?'))
+  await user.click(screen.getByRole('button', { name: 'Reboot — open confirmation' }))
+  expect(screen.getByRole('dialog', { name: 'Reboot?' })).toBeInTheDocument()
+
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
+  act(() => {
+    visibility.mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  now.mockReturnValue(Date.now() + SANDBOX_RETURN_WINDOW_MS + 1)
+  await act(async () => {
+    visibility.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+
+  expect(screen.queryByRole('dialog', { name: 'Reboot?' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Exit Sandbox' })).not.toBeInTheDocument()
+  expect(loadGameState().era.count).toBe(0)
+})
 
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
@@ -176,9 +249,8 @@ test('shows the app version only on the Manual page', async () => {
 
   expect(screen.queryByText(`v${version}`)).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  expect(screen.getByText(`v${version}`)).toBeInTheDocument()
+  expect(await screen.findByText(`v${version}`)).toBeInTheDocument()
 
   await openSettings(user)
   expect(screen.queryByText(`v${version}`)).not.toBeInTheDocument()
@@ -205,7 +277,7 @@ test('shows a blocking notice and starts fresh when an incompatible save is dete
 // Regression: AppNav exposes Foundry/Manual (and later Storage/Compute) as accessibly-labeled
 // buttons once the main game is unlocked — this only asserts the accessible surface
 // (role + aria-label), since jsdom doesn't render CSS for a visual check.
-test('AppNav exposes accessibly-labeled Foundry, Manual, and More once unlocked', () => {
+test('AppNav exposes accessibly-labeled Foundry and the direct utility destinations', () => {
   seedMainGameState()
   render(<App />)
 
@@ -229,44 +301,67 @@ test('AppNav exposes accessibly-labeled Foundry, Manual, and More once unlocked'
   // Storage is folded into Foundry → Disks — not a top-level AppNav item.
   expect(screen.queryByRole('button', { name: /open storage/i })).not.toBeInTheDocument()
 
-  // Manual lives in the More sheet, not on the bottom bar.
-  expect(within(screen.getByRole('navigation', { name: /main navigation/i })).queryByRole('button', { name: /open manual/i })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: /open more menu/i }))
-  expect(screen.getByRole('button', { name: /open manual/i })).toHaveTextContent(/manual/i)
-  fireEvent.click(screen.getByRole('button', { name: /open more menu/i }))
-
-  expect(screen.getByRole('button', { name: /open more menu/i })).toBeInTheDocument()
+  for (const destination of ['progress', 'stats', 'manual', 'settings']) {
+    expect(within(nav).getByRole('button', { name: `open ${destination}` })).toBeInTheDocument()
+  }
+  expect(within(nav).queryByRole('button', { name: /open more menu/i })).not.toBeInTheDocument()
 })
 
-test('More menu reaches Milestones and Settings from any screen without progress gates', async () => {
+test('reselecting Progress cycles Milestones and Achievements while keeping Progress selected', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+
+  const progress = screen.getByRole('button', { name: 'open progress' })
+  await user.click(progress)
+  const tabs = screen.getByRole('tablist', { name: 'progress views' })
+  const milestones = within(tabs).getByRole('tab', { name: 'open milestones' })
+  const achievements = within(tabs).getByRole('tab', { name: 'open achievements' })
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
+  expect(progress).toHaveAttribute('aria-current', 'page')
+
+  await user.click(progress)
+  expect(achievements).toHaveAttribute('aria-selected', 'true')
+  expect(progress).toHaveAttribute('aria-current', 'page')
+  await user.click(progress)
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
+
+  await user.click(achievements)
+  expect(achievements).toHaveAttribute('aria-selected', 'true')
+  await user.keyboard('{ArrowRight}')
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
+  expect(milestones).toHaveFocus()
+})
+
+test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
   const user = userEvent.setup()
   render(<App />) // fresh gate — no mainGameUnlocked yet
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /open byte factory/i })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  expect(screen.getByRole('dialog', { name: /more menu/i })).toBeInTheDocument()
-  // Reset is not duplicated in the More sheet — only under Settings → Danger zone.
   expect(screen.queryByRole('button', { name: /reset game/i })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
-  expect(screen.getByRole('heading', { level: 1, name: /^milestones$/i })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
+  expect(await screen.findByRole('heading', { level: 1, name: /^milestones$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/milestones category/i)).toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open settings/i }))
+  // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
+  // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
   expandSettingsSections()
   expect(screen.getByRole('heading', { level: 1, name: /^settings$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/danger zone/i)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /reset game/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/supporter pack section/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/save slots section/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/system log section/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/task manager section/i)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /dummy supporter checkout/i })).toBeInTheDocument()
+  // Progressive reveal: rows for layers a fresh save hasn't reached stay hidden.
+  expect(screen.queryByLabelText(/system log section/i)).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(/task manager section/i)).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(/^reboot section$/i)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /dummy supporter checkout/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /redeem supporter unlock code/i })).toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
 })
@@ -405,6 +500,7 @@ test('a fully-automated tier keeps its pause toggles on Firmware → Automation'
 
 test('the Manual nav item opens the Info page and Factory returns, preserving game state', async () => {
   const user = userEvent.setup()
+  localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'single' }))
 
   // Kilobytes now costs 1,000/unit (baseCost) — seed enough Money for exactly 1 unit.
   seedMainGameState({ resources: { base: 1000 } })
@@ -413,25 +509,15 @@ test('the Manual nav item opens the Info page and Factory returns, preserving ga
   await user.click(screen.getByRole('button', { name: /buy for 1,000 b\b/i }))
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 1\b/i)
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
-  // Manual sections covering the Byte Foundry pre-game (Data Stream/tapping/Speed, Storage,
-  // and Compute — including the full merge chain) render alongside the pre-existing main-game
-  // sections (Tickspeed, Scale Up, …) plus Prestige.
-  expect(screen.getByRole('heading', { level: 2, name: /^byte foundry$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: /^storage$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: /^power$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: /^compute$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: /^purge$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: /^prestige ladder$/i })).toBeInTheDocument()
-  expect(screen.getByLabelText(/prestige ladder section/i)).not.toHaveTextContent(
-    /the Production speed bonus/i,
-  )
+  // Progressive reveal: topics this save has reached are listed collapsed; later ones stay hidden
+  // (full coverage in pages/InfoPage/index.test.jsx).
+  expect(screen.getByRole('button', { name: /^byte foundry topic$/i })).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByRole('button', { name: /^storage topic$/i })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^reboot topic$/i })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /^byte foundry topic$/i }))
   expect(screen.getByLabelText(/byte foundry section/i)).toHaveTextContent(/forced priority/i)
-  expect(screen.getByLabelText(/storage section/i)).toHaveTextContent(/clean-slate disk/i)
-  expect(screen.getByLabelText(/power section/i)).toHaveTextContent(/queue/i)
-  expect(screen.getByLabelText(/compute flops section/i)).toHaveTextContent(/kflops/i)
   expect(screen.queryByLabelText(/^kilobytes layer$/i)).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte factory/i }))
@@ -454,7 +540,7 @@ test('buying Kilobytes deducts cost and increases owned count', async () => {
   expect(screen.getByRole('button', { name: /buy for 1,000 b \(0 completed levels, 1 of 8 purchased toward the next\)/i })).toBeDisabled()
 })
 
-test('Reset appears only in Settings → Danger zone, not on the Byte Factory screen or in More', async () => {
+test('Reset appears only in Settings → Danger zone, not on the Byte Factory screen', async () => {
   const user = userEvent.setup()
   seedMainGameState()
   render(<App />)
@@ -462,10 +548,10 @@ test('Reset appears only in Settings → Danger zone, not on the Byte Factory sc
   expect(screen.queryByRole('button', { name: /reset game/i })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /reformat byte foundry/i })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  expect(screen.queryByRole('button', { name: /reset game/i })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /reformat byte foundry/i })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /open settings/i }))
+  // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
+  // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
   expandSettingsSections()
 
   expect(screen.getByLabelText(/danger zone/i)).toBeInTheDocument()
@@ -632,6 +718,25 @@ test('cancelling Reformat Byte Foundry leaves Foundry progress untouched', async
   expect(saved.intro.computeCores).toBe(3)
 })
 
+test('Restart current Purge resets the Factory after confirmation, and cancelling keeps it', async () => {
+  const user = userEvent.setup()
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  seedMainGameState({ resources: { base: 5_000_000 }, owned: { tier01: 16 }, purge: { count: 3, points: 7 } })
+  render(<App />)
+
+  await openSettings(user)
+  await user.click(screen.getByRole('button', { name: /restart current purge/i }))
+  expect(confirm).toHaveBeenCalledTimes(1)
+  expect(JSON.parse(localStorage.getItem('tens_game_state')).resources.base).toBeGreaterThan(1_000_000)
+
+  confirm.mockReturnValue(true)
+  await user.click(screen.getByRole('button', { name: /restart current purge/i }))
+  const saved = JSON.parse(localStorage.getItem('tens_game_state'))
+  expect(saved.resources.base).toBeLessThan(1_000_000)
+  expect(saved.purge.count).toBe(3)
+  expect(saved.purge.points).toBe(7)
+})
+
 test('a recorded Megabytes tier reappears and is purchasable once Kilobytes reaches level 2', () => {
   seedMainGameState({
     resources: { base: 8_000_000 },
@@ -778,8 +883,8 @@ test('reaching 8 lifetime purchases of a tier multiplies its displayed productio
   render(<App />)
 
   // Crossing the 8-purchase milestone completes level 1: owned(10) × 1 B/tick × 1.25 = 12.5 B/tick
-  // (the displayed amount floors to match tickGame's own floored credit).
-  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('Production: +12 B')
+  // × 1.05 for the five earned achievements' stars (+1% each) = 13.1 B/tick (the displayed amount floors to match tickGame's own floored credit).
+  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('Production: +13 B')
 })
 
 test('a tier shows its full per-tick production amount, not a reduced rate', async () => {
@@ -1168,7 +1273,9 @@ test('the first time money reaches a googol, a mandatory full-screen prompt offe
   })
   render(<App />)
 
-  expect(screen.getByRole('dialog', { name: /purge required/i })).toBeInTheDocument()
+  const overlay = screen.getByRole('dialog', { name: /purge required/i })
+  expect(within(overlay).getByRole('heading', { name: /disk full/i })).toBeInTheDocument()
+  expect(within(overlay).getByLabelText(/^purge reward$/i)).toHaveTextContent(/^\+1 Purge Point$/)
   const purgeButton = screen.getByRole('button', { name: /purge now/i })
   expect(purgeButton).toBeEnabled()
 
@@ -1359,6 +1466,7 @@ test('once the last tier has been a Scale Up target, a separate Restage panel ap
   seedMainGameState({
     resources: { base: 12345, tier10: 25 },
     owned: { tier09: 10, tier10: 25 },
+    purchased: { tier10: 25 },
     purchaseLevels: { tier01: 2, tier09: 3, tier10: 2 },
     scaleUpTierCounts: { tier10: 1 },
     scaleUpTargetTierIndex: 9,
@@ -1395,12 +1503,35 @@ test('the Restage panel is hidden before the last tier has been a Scale Up targe
   expect(screen.queryByLabelText(/^restage panel$/i)).toBeNull()
 })
 
-test('the Restage button stays clickable at 0 owned last-tier units and warns before Restaging', async () => {
+test('the visible Restage button enables when the player buys their first QB', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({
+    resources: { base: getTierCost(TIER_DEFINITIONS.at(-1), 1) },
+    everUnlockedTierIds: { tier10: true },
+    purchaseLevels: { tier09: 3 },
+    scaleUpTierCounts: { tier10: 1 },
+    scaleUpTargetTierIndex: 9,
+    purge: { xp: 37, points: 0, count: 0, highestMilestone: 0 },
+  })
+  render(<App />)
+
+  const xpPanel = screen.getByLabelText(/^restage panel$/i)
+  const restage = within(xpPanel).getByRole('button', { name: /consume 37 xp for .* quettabytes tickspeed/i })
+  expect(restage).toBeDisabled()
+  expect(restage).not.toHaveAttribute('title')
+
+  const lastTier = screen.getByLabelText(/^quettabytes layer$/i)
+  await user.click(within(lastTier).getByRole('button', { name: /^buy for /i }))
+  expect(restage).toBeEnabled()
+})
+
+test('the Restage button stays clickable after buying QB and spending to 0, with a warning before Restaging', async () => {
   const user = userEvent.setup()
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   seedMainGameState({
     resources: { base: 12345 },
     owned: { tier09: 10, tier10: 0 },
+    purchased: { tier10: 10 },
     purchaseLevels: { tier09: 3, tier10: 2 },
     scaleUpTierCounts: { tier10: 1 },
     purge: { xp: 37, points: 0, count: 0, highestMilestone: 0 },
@@ -2147,7 +2278,7 @@ test.each([
   expect(screen.getByRole('button', { name: pauseName })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('Global Automation lists every step with its Purge milestone while locked', async () => {
+test('Global Automation lists the next step with its Purge milestone and hides later locked ones (no count)', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -2157,9 +2288,14 @@ test('Global Automation lists every step with its Purge milestone while locked',
   render(<App />)
   await openPerksTab(user, /open automation/i)
 
-  for (const [name, milestone] of [['Auto Accelerate', 8], ['Auto Scale Up', 16], ['Auto Restage', 32], ['Auto Overclock', 64], ['Auto Purge', 128]]) {
-    expect(screen.getByLabelText(`${name} unlocks at Purge ${milestone}`)).toBeInTheDocument()
+  expect(screen.getByLabelText('Auto Accelerate unlocks at Purge 8')).toBeInTheDocument()
+  for (const name of ['Auto Scale Up', 'Auto Restage', 'Auto Overclock', 'Auto Purge']) {
+    expect(screen.queryByLabelText(new RegExp(`^${name} unlocks at Purge`))).not.toBeInTheDocument()
   }
+  expect(screen.queryByText(/🔒 \d+ more/)).not.toBeInTheDocument()
+  // Tier autobuyers: owned tiers plus the next one to unlock are listed.
+  expect(within(screen.getByLabelText('tier autobuyers category')).getByLabelText(`${TIER_DEFINITIONS[0].name} automation`)).toBeInTheDocument()
+  expect(within(screen.getByLabelText('tier autobuyers category')).queryByLabelText(`${TIER_DEFINITIONS.at(-1).name} automation`)).not.toBeInTheDocument()
 })
 
 test('Firmware lists global automations in one order: Auto Accelerate → Scale Up → Restage → Overclock → Purge', async () => {
@@ -2190,6 +2326,10 @@ test('Auto Purge offers no speed upgrade or interval until it is bought', async 
   seedMainGameState({
     resources: { base: 10 },
     purge: { xp: 0, points: 1000, count: 1, highestMilestone: 1 },
+    autoGlobalTickspeed: true,
+    autoScaleUp: true,
+    autoXpTickspeed: true,
+    autoOverclock: true,
   })
   render(<App />)
   await openPerksTab(user, /open automation/i)
@@ -2285,7 +2425,7 @@ test('Firmware → Prestige upgrade names expand their description; values show 
 
   expect(screen.getByLabelText(/^sleep mode value$/i)).toHaveTextContent('Time away: up to 4h → 8h')
   expect(screen.getByLabelText(/^cache warm value$/i)).toHaveTextContent('Start runs with KB level 1 done')
-  expect(screen.getByLabelText(/^buy max value$/i)).toHaveTextContent('Buy every affordable level in one tap')
+  expect(screen.getByLabelText(/^buy max value$/i)).toHaveTextContent('Locked: earn the Click fast, buy max achievement')
   expect(screen.queryByLabelText(/^sleep mode description$/i)).not.toBeInTheDocument()
   const toggle = screen.getByRole('button', { name: /^sleep mode details$/i })
   await user.click(toggle)
@@ -2296,7 +2436,6 @@ test('Firmware → Prestige upgrade names expand their description; values show 
 })
 
 test.each([
-  ['Buy max', /unlock buy max for 2 purge points/i, 2, /buy max mode toggle|buy max/i],
   ['Cache Warm', /unlock cache warm for 20 purge points/i, 20, /cache warm unlocked/i],
 ])('%s is bought with PP on Firmware → Prestige', async (_name, button, cost, ownedLabel) => {
   const user = userEvent.setup()
@@ -2307,6 +2446,69 @@ test.each([
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
   expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
   expect(screen.getAllByLabelText(ownedLabel).length).toBeGreaterThan(0)
+})
+
+// Fast clicks on a controlled clock (50 ms apart) so these tests never depend on how fast the machine renders.
+let fakeNow = 1_000_000
+const clickAt = element => {
+  fakeNow += 50
+  const spy = vi.spyOn(Date, 'now').mockReturnValue(fakeNow)
+  try {
+    fireEvent.click(element)
+  } finally {
+    spy.mockRestore()
+  }
+}
+
+test('clicking the same button 10 times in a second (any screen) unlocks Buy max; a different button in between does not', () => {
+  seedMainGameState({ resources: { base: 10 }, purge: { xp: 0, points: 0, count: 0, highestMilestone: 0 } })
+  render(<App />)
+  const factory = screen.getByRole('button', { name: /^open byte factory$/i })
+  const foundry = screen.getByRole('button', { name: /^open byte foundry$/i })
+  for (let i = 0; i < 5; i += 1) clickAt(factory)
+  clickAt(foundry)
+  for (let i = 0; i < 5; i += 1) clickAt(factory)
+  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+  for (let i = 0; i < 10; i += 1) clickAt(factory)
+  expect(screen.getByRole('button', { name: /^open firmware$/i })).toBeInTheDocument()
+})
+
+test('clicking one real Factory Buy button 10 times in a second unlocks Buy max (its label changes between clicks)', () => {
+  seedMainGameState({ resources: { base: 1e12 }, purge: { xp: 0, points: 0, count: 0, highestMilestone: 0 } })
+  render(<App />)
+  for (let i = 0; i < 10; i += 1) clickAt(screen.getAllByRole('button', { name: /^Buy.*completed level/i })[0])
+  expect(screen.getByRole('button', { name: /^open firmware$/i })).toBeInTheDocument()
+})
+
+test('a held key (auto-repeating clicks) does not count as fast clicking', () => {
+  seedMainGameState({ resources: { base: 10 }, purge: { xp: 0, points: 0, count: 0, highestMilestone: 0 } })
+  render(<App />)
+  const factory = screen.getByRole('button', { name: /^open byte factory$/i })
+  for (let i = 0; i < 12; i += 1) {
+    fireEvent.keyDown(factory, { key: 'Enter', repeat: true })
+    clickAt(factory)
+  }
+  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+})
+
+test('Firmware appears with an unlocked Buy max before any Purge, showing only what is unlocked', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({ resources: { base: 10 }, purge: { xp: 0, points: 0, count: 0, highestMilestone: 0 }, achievements: { earned: { buyMaxRush: true }, counters: { pings: 0 } } })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  expect(screen.queryByRole('tab', { name: /open automation/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: /open prestige/i })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByLabelText('buy max toggle')).toBeInTheDocument()
+  expect(screen.queryByLabelText('purge points category')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
+  // Challenges keeps its own reveal (first Purge).
+  expect(screen.queryByRole('button', { name: /^open challenges$/i })).not.toBeInTheDocument()
+})
+
+test('Firmware stays hidden before any Purge without Buy max', () => {
+  seedMainGameState({ resources: { base: 10 }, purge: { xp: 0, points: 0, count: 0, highestMilestone: 0 } })
+  render(<App />)
+  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
 })
 
 test('Sleep mode levels are bought with PP until the 24h maximum', async () => {
@@ -2384,7 +2586,7 @@ test('a tier\'s autobuyer auto-unlocks (no PP spent) once its prestige milestone
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent(/2,?000 PP/)
 })
 
-test('no PP tabs or PP-based controls appear before the player has ever purged, even with an active autobuyer and unspent PP — Milestones stays via More', async () => {
+test('no PP tabs or PP-based controls appear before the player has ever purged, even with an active autobuyer and unspent PP — Milestones stays available in Progress', async () => {
   const user = userEvent.setup()
   seedMainGameState({
     resources: { base: 10 },
@@ -2395,9 +2597,8 @@ test('no PP tabs or PP-based controls appear before the player has ever purged, 
 
   expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
-  // Chapters (Milestones) stays reachable pre-prestige via AppNav → More.
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  // Chapters (Milestones) stays reachable pre-prestige via AppNav → Progress.
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
@@ -2566,7 +2767,7 @@ test('the Firmware tab NavDots go dark once a tier is fully done and nothing els
   expect(screen.queryByLabelText(/perk available$/i)).not.toBeInTheDocument()
 })
 
-test('Milestones is reachable via More both before and after the first prestige (unlike Firmware)', async () => {
+test('Milestones is reachable via Progress both before and after the first prestige (unlike Firmware)', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -2577,8 +2778,7 @@ test('Milestones is reachable via More both before and after the first prestige 
 
   expect(screen.queryByRole('tab', { name: /open automation/i })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
@@ -2606,8 +2806,7 @@ test('Firmware → Automation lists every tier\'s autobuyer/tier-tickspeed-autob
   expect(tickspeedProgress).toHaveAttribute('aria-valuemax', '11')
 
   // Milestones no longer repeats these — it keeps only Chapters / Reboot.
-  await user.click(screen.getByRole('button', { name: /open more menu/i }))
-  await user.click(screen.getByRole('button', { name: /open milestones/i }))
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
   expect(screen.queryByLabelText(/autobuyer unlock milestones category$/i)).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/^tier tickspeed autobuyer milestones category$/i)).not.toBeInTheDocument()
 })
@@ -2955,7 +3154,7 @@ test('combining 8 bits into a Byte resets the balance and starts passive product
   // exactly 0.
   expect(Number(balanceBar.getAttribute('aria-valuenow'))).toBeLessThan(INTRO_BYTE_COMBINE_COST)
   expect(balanceBar).toHaveAttribute('aria-valuemax', String(INTRO_BYTE_COMBINE_COST))
-  expect(screen.getByText(/10 b\/s$/i)).toBeInTheDocument() // 1 B/s base x 1000% (empty buffer)
+  expect(screen.getByText(/1 b\/s$/i)).toBeInTheDocument()
 })
 
 test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer isn't full", () => {
@@ -2970,28 +3169,25 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
   expect(upgradeButton).toHaveTextContent('97.65 KiB') // its cost = current capacity
 })
 
-// Upgrade Data Stream spends the full Buffer (cost = current capacity) and doubles Capacity —
-// Speed follows the new capacity automatically rather than being upgraded independently.
-test('Upgrade Data Stream fills its bar from the stream and doubles Capacity', () => {
-  // Fake timers so a real production tick can't race the exact post-upgrade balance assertion.
+test('the first Capacity upgrade takes 10 seconds and Ping immediately advances half the bar', () => {
   vi.useFakeTimers()
-
   seedIntroState({ bits: 8, byteCreated: true })
   const { unmount } = render(<App />)
 
-  const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
-  expect(upgradeButton).toBeEnabled()
-
-  fireEvent.click(upgradeButton)
-  // Upgrade bar draws at constant 1× base Speed; 2.5s is enough for the 1 B cost.
-  act(() => { vi.advanceTimersByTime(2_500) })
+  const ping = screen.getByRole('button', { name: /ping to advance upgrade/i })
+  expect(ping).toBeDisabled()
+  expect(ping).toHaveTextContent('1/2')
+  fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
+  expect(ping).toBeEnabled()
+  fireEvent.click(ping)
+  expect(ping).toBeDisabled()
+  expect(ping).toHaveTextContent('0/2')
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
+  act(() => { vi.advanceTimersByTime(4_900) })
+  expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
+  act(() => { vi.advanceTimersByTime(100) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
-  // The new capacity (2 B) derives the new speed — e=log2(2B) is odd, so the mean of the
-  // neighbouring even-exponent sqrts: (1 + 2)/2 = 1.5 B/s.
-  const dataStream = screen.getByRole('region', { name: 'Data Stream' })
-  expect(within(dataStream).getByText(/^⚡ .*\/s$/)).toBeInTheDocument()
 
   unmount()
   vi.useRealTimers()
@@ -3053,30 +3249,6 @@ test('auto-converts a full block once the threshold is reached — the sole rema
   vi.useRealTimers()
 })
 
-test('tapping still increments Data Stream (still tappable) after the Byte generator exists', () => {
-  // Fake timers so the live tick loop can't fire between mount and the click below — pool 1's
-  // cache-fill (tickDiskAutoFill) now starts draining bits into its own buffer/cache the instant
-  // it's unlocked (see ByteFoundryPage's Pool cache-fill change), not just once a disk has been
-  // built for it, so a real tick landing here could otherwise siphon a fractional bit out of
-  // intro.bits before this test's own assertion reads it.
-  vi.useFakeTimers()
-
-  seedIntroState({ bits: 0, capacity: 1000, byteCreated: true })
-  const { unmount } = render(<App />)
-
-  const tapButton = screen.getByRole('button', { name: /ping to generate a bit/i })
-  const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  expect(balanceBar).toHaveAttribute('aria-valuenow', '0')
-
-  fireEvent.click(tapButton)
-
-  // Same derived-rate credit as above (capacity 1000 bits = 125 B -> 125^0.5 = 11.18 B/s -> 89 bits per tap (floored)).
-  expect(balanceBar).toHaveAttribute('aria-valuenow', '89')
-
-  unmount()
-  vi.useRealTimers()
-})
-
 test('shows the offline-progress notice on the Byte Foundry screen too, not just MainPage', () => {
   // Regression test: applyOfflineProgress already replays tickIntroProduction/tickIntroAutoInvest
   // during offline catch-up (tickGame runs them unconditionally, every tick, regardless of
@@ -3103,16 +3275,16 @@ test('the "Data Stream" label is shown on the balance card', () => {
 test('the Data Stream header shows the basis-derived rate — (basis in Bytes)^DATA_STREAM_SPEED_EXPONENT', () => {
   // Scoped to the Data Stream region — pool 1's own Bandwidth can coincidentally render the same
   // "N B/s" text at these rates. Capacity is in BITS: 800,000 bits = 100,000 B -> 100,000^0.5 =
-  // 316 B/s, shown at the empty-buffer 1000% multiplier: about 3.08 KiB/s.
+  // 316 B/s. At KB the multiplier remains 1×.
   seedIntroState({ bits: 0, capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true })
   const { unmount } = render(<App />)
-  expect(within(screen.getByRole('region', { name: 'Data Stream' })).getByText(/3\.08 KiB\/s$/i)).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Data Stream' })).getByText(/316 B\/s$/i)).toBeInTheDocument()
   unmount()
 
   // Starting capacity (8 bits = 1 B) -> 1^0.5 = 1 B/s.
   seedIntroState({ bits: 0, byteCreated: true })
   render(<App />)
-  expect(within(screen.getByRole('region', { name: 'Data Stream' })).getByText(/10 B\/s$/i)).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Data Stream' })).getByText(/1 B\/s$/i)).toBeInTheDocument()
 })
 
 test('Upgrade Data Stream shows its cost on its own line below the label, with no stray comma', () => {
@@ -3125,15 +3297,16 @@ test('Upgrade Data Stream shows its cost on its own line below the label, with n
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
-  expect(upgradeButton).toHaveTextContent('1 B') // cost = current capacity (8 bits)
+  expect(upgradeButton).toHaveTextContent('10 B')
   expect(upgradeButton.textContent).not.toContain(',')
 })
 
 test('Upgrade Data Stream shows its cost in the nearest fitting binary unit', () => {
   // A 512-bit (64 B) capacity doubles that as its cost — below the 1024-Byte KiB threshold, so
   // it still renders in raw Bytes under Data Stream's binary-unit scale.
-  seedIntroState({ capacity: 512, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true })
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
@@ -3142,16 +3315,18 @@ test('Upgrade Data Stream shows its cost in the nearest fitting binary unit', ()
 
 test('Upgrade Data Stream previews the Capacity and Speed after upgrading', () => {
   // 512 bits (64 B) doubles to 128 B.
-  seedIntroState({ capacity: 512, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true })
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent(`${COST_ICON} 64 B · 📦 ×2`)
   expect(upgradeButton).toHaveAccessibleDescription('Costs 64 B; capacity 128 B after upgrading')
   // Speed trails Capacity (basis 32 B -> 5.66 B/s, cost 32 B): 5.66 B/s -> 64^0.5 = 8 B/s on its own button.
   cleanup()
-  seedIntroState({ capacity: 512, speedCapacity: 256, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 512, mainGameUnlocked: true, speedCapacity: 256, bits: 0, byteCreated: true })
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
   const speedButton = screen.getByRole('button', { name: /upgrade data stream bitrate/i })
   expect(speedButton).toHaveTextContent(`${COST_ICON} 32 B · ⚡ ×1.41`)
   expect(speedButton).toHaveAccessibleDescription('Costs 32 B; bitrate 8 B/s after upgrading')
@@ -3159,10 +3334,11 @@ test('Upgrade Data Stream previews the Capacity and Speed after upgrading', () =
 
 test('Reclamation V merges Upgrade Capacity and Upgrade Bitrate into one Upgrade button', () => {
   seedIntroState({
-    capacity: 512, bits: 0, byteCreated: true,
+    capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true,
     poolExponentBonuses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])),
   })
   render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   expect(screen.queryByRole('button', { name: /upgrade data stream bitrate/i })).not.toBeInTheDocument()
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
@@ -3183,26 +3359,17 @@ test('Upgrade Data Stream at maximum Capacity is disabled and reads "Max capacit
   expect(upgradeButton).not.toHaveTextContent(COST_ICON)
 })
 
-test('each Upgrade Data Stream press doubles Capacity, and the next cost always equals the new capacity', () => {
-  // Fake timers so a real production tick can't race the exact balance assertions below.
+test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
   vi.useFakeTimers()
-
-  // 16 bits of Buffer at 8-bit capacity: a full Buffer's first press pays 8, leaving 8 in the
-  // (now-16-bit) Buffer — the button's new cost line immediately reads the doubled capacity.
-  seedIntroState({ bits: 8, byteCreated: true })
+  seedIntroState({ bits: 8, byteCreated: true, mainGameUnlocked: true })
   const { unmount } = render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
-  let upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
-  expect(upgradeButton).toBeEnabled()
-  fireEvent.click(upgradeButton)
+  fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
   act(() => { vi.advanceTimersByTime(2_500) })
-
-  const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
-  upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
-  expect(upgradeButton).toHaveTextContent('2 B') // cost = the new capacity
-  expect(upgradeButton).toBeEnabled()
-  expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
+  expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '16')
+  expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('2 B')
+  expect(screen.queryByRole('button', { name: /ping to advance upgrade/i })).not.toBeInTheDocument()
 
   unmount()
   vi.useRealTimers()
@@ -3502,10 +3669,9 @@ test('Data Stream and pool speeds show the fill-multiplied value, with no multip
   expect(screen.queryByRole('progressbar', { name: /data lake overflow rate/i })).not.toBeInTheDocument()
   const savedState = JSON.parse(localStorage.getItem('tens_game_state'))
   const pool1 = screen.getByRole('region', { name: 'pool 1' })
-  // Empty buffer -> FILL_MULTIPLIER_MAX_PERCENT (1000%) of the pool's available fill rate, to 3 significant digits.
-  const expected = formatDiskSize(getPoolAvailableFillRate(savedState, 1) * FILL_MULTIPLIER_MAX_PERCENT / 100)
+  const expected = formatDiskSize(getPoolAvailableFillRate(savedState, 1))
   const speed = within(pool1).getByTitle(/^Available fill bandwidth at/)
-  expect(speed).toHaveAttribute('title', `Available fill bandwidth at ${FILL_MULTIPLIER_MAX_PERCENT}% fill multiplier`)
+  expect(speed).toHaveAttribute('title', `Available fill bandwidth at 100% fill multiplier`)
   expect(speed.textContent.replace(/^⚡ /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
   expect(Math.abs(Number(speed.textContent.match(/[\d.]+/)[0]) - parseFloat(expected))).toBeLessThanOrEqual(1)
 })
@@ -3521,8 +3687,35 @@ test('a pool\'s speed shows the fill speed actually available, not its higher th
   const available = getPoolAvailableFillRate(savedState, 1)
   expect(available).toBeLessThan(getStoragePoolBandwidth(savedState, 1))
   const speed = within(screen.getByRole('region', { name: 'pool 1' })).getByTitle(/^Available fill bandwidth at/)
-  const expected = formatDiskSize(available * FILL_MULTIPLIER_MAX_PERCENT / 100)
+  const expected = formatDiskSize(available * 2)
   expect(speed.textContent.replace(/^⚡ /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
   expect(Math.abs(Number(speed.textContent.match(/[\d.]+/)[0]) - parseFloat(expected))).toBeLessThanOrEqual(1)
 })
 
+describe('loadWithReload', () => {
+  const reload = vi.fn()
+  beforeEach(() => {
+    sessionStorage.clear()
+    reload.mockReset()
+    vi.stubGlobal('location', { ...window.location, reload })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('returns the module and clears the guard on success', async () => {
+    sessionStorage.setItem(RELOAD_FLAG, '1')
+    await expect(loadWithReload(() => Promise.resolve({ default: 1 }))).resolves.toEqual({ default: 1 })
+    expect(sessionStorage.getItem(RELOAD_FLAG)).toBeNull()
+  })
+
+  test('first failure reloads once and stays pending; second rethrows', async () => {
+    const fail = () => Promise.reject(new Error('404'))
+    const pending = loadWithReload(fail)
+    const settled = vi.fn()
+    pending.then(settled, settled)
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(settled).not.toHaveBeenCalled()
+    await expect(loadWithReload(fail)).rejects.toThrow('404')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+})

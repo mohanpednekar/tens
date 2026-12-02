@@ -66,6 +66,16 @@ const computeBoostReadyIntro = {
   computeCores: 1,
 }
 
+describe('navAttention challenges key', () => {
+  it('follows the Daily attention level', () => {
+    const NOW = Date.UTC(2026, 0, 5, 12)
+    const initial = createInitialGameState()
+    const state = { ...initial, purge: { ...initial.purge, count: 1 }, daily: { runs: {}, results: {} } }
+    expect(getNavAttention(state, NOW).challenges).toBe('high')
+    expect(getNavAttention({ ...state, purge: { count: 0 } }, NOW).challenges).toBe(false)
+  })
+})
+
 describe('navAttention', () => {
   it('lights Foundry when a full unlocked disk array can be unlocked further by a Foundry reset', () => {
     const state = withIntro({

@@ -16,6 +16,8 @@ unsigned Simulator app on `macos-latest`).
    Connect (**Paid Apps** agreement + banking/tax are required before any IAP can be sold).
 2. **Certificates, Identifiers & Profiles**: register the App ID `com.mohanpednekar.tens`
    (enable *In-App Purchase* if IAP will be used).
+   Register **at least one device** too (Devices → +, your iPhone's UDID) — automatic signing
+   needs a development profile to archive, even for App Store builds (docs/STORE_RELEASE.md).
 3. **App Store Connect → My Apps → +**: new iOS app, bundle id above, SKU `tens`, primary language.
 4. In Xcode (`yarn cap:ios` opens it): target **App → Signing & Capabilities** → select your Team,
    keep *Automatically manage signing*. Add the *In-App Purchase* capability when IAP is enabled.
@@ -67,9 +69,9 @@ iOS keys: `VITE_ADMOB_REWARDED_ID_IOS`, `TENS_ADMOB_APP_ID_IOS`, `VITE_REVENUECA
    (docs/STORE_LISTING.md), Privacy Policy URL `https://mohanpednekar.github.io/tens/privacy.html`.
 2. **App Privacy** → answer the nutrition-label questions (docs/STORE_LISTING.md).
 3. **Age rating** questionnaire (docs/STORE_LISTING.md).
-4. If IAP is on: create the products (`tens_remove_ads` Non-Consumable, `tens_support_tip`
-   Consumable) under **Monetization → In-App Purchases**, attach them to the version, and add a
-   review screenshot for each.
+4. If IAP is on: create the products (`tens_remove_ads` and `tens_sandbox` Non-Consumable,
+   `tens_support_tip` Consumable) under **Monetization → In-App Purchases**, attach them to the version, and add a
+   review screenshot for each. Attach `tens_sandbox` to the RevenueCat `sandbox` entitlement.
 5. Select the build, add review notes (no login required; cloud save is optional — provide a demo
    account if it is enabled), **Submit for Review**.
 

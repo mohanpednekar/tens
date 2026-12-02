@@ -1,0 +1,66 @@
+export const PAGE_LABELS = {
+  foundry: 'Foundry',
+  boosters: 'Power',
+  compute: 'Compute',
+  game: 'Factory',
+  perks: 'Firmware',
+  challenges: 'Challenges',
+  milestones: 'Milestones',
+  achievements: 'Achievements',
+  stats: 'Stats',
+  info: 'Manual',
+  settings: 'Settings',
+  dev: 'Dev Mode',
+}
+
+const AFFINITY = {
+  foundry: ['boosters', 'game'],
+  boosters: ['foundry'],
+  game: ['compute', 'boosters', 'foundry'],
+  compute: ['perks'],
+  perks: ['compute', 'game'],
+  challenges: ['game'],
+  milestones: ['achievements'],
+  achievements: ['milestones'],
+}
+
+export const isPairable = page => Object.hasOwn(AFFINITY, page)
+
+export const getCompanionPage = (primary, { available, gated, challengeActive, pins }) => {
+  if (!isPairable(primary)) return null
+  const allowed = page => page !== primary && available.has(page) &&
+    isPairable(page) && (!gated || (primary === 'foundry' && page === 'boosters'))
+  const pin = pins[primary]
+  if (pin === null) return null
+  if (allowed(pin)) return pin
+  if (primary === 'game' && challengeActive && allowed('challenges')) return 'challenges'
+  return AFFINITY[primary].find(allowed) ?? null
+}
+
+const KEY = 'tens_layout_preference'
+export const LAYOUT_MODES = ['auto', 'single', 'split']
+export const MIN_PANE_WIDTH = 360
+export const DIVIDER_WIDTH = 8
+
+export const clampDivider = (position, left, right) =>
+  Math.min(right - MIN_PANE_WIDTH - DIVIDER_WIDTH / 2, Math.max(left + MIN_PANE_WIDTH + DIVIDER_WIDTH / 2, position))
+
+export const loadLayoutPreference = () => {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(KEY))
+    const pins = Object.fromEntries(Object.entries(saved?.pins ?? {}).filter(([primary, side]) =>
+      isPairable(primary) && (side === null || (isPairable(side) && side !== primary)),
+    ))
+    return {
+      mode: LAYOUT_MODES.includes(saved?.mode) ? saved.mode : 'auto',
+      ratio: Number.isFinite(saved?.ratio) && saved.ratio >= 0 && saved.ratio <= 1 ? saved.ratio : 0.5,
+      pins,
+    }
+  } catch {
+    return { mode: 'auto', ratio: 0.5, pins: {} }
+  }
+}
+
+export const saveLayoutPreference = preference => {
+  try { window.localStorage.setItem(KEY, JSON.stringify(preference)) } catch { /* storage unavailable */ }
+}

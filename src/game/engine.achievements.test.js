@@ -1,15 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, test } from 'vitest'
 import {
+  getAchievementProductionMultiplier, getAchievementStars,
   getAchievementProgress,
   getAchievementReward,
   getAchievementShortRequirement,
   getAchievementShortReward,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
   getLevelMultiplierBase, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
-  activateComputeBoost, buyTierQuantity, getPurgeGoalBits, stackComputeBoost, withManualPurchaseMark,
+  activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -23,12 +24,12 @@ const lateGame = () => {
       earned: {},
       counters: {
         pings: 10000, emptyRestages: 1, maxFirstOverclock: 6, acceleratelessOverclocks: 1, overflowDeepOverclock: 1,
-        reformats: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1, purgeWaitSeconds: 60,
-        handsFreePurges: 1, automatedPings: 1, purges: 64,
+        reformats: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1,
+        handsFreePurges: 1, automatedPings: 1, purges: 64, maxRapidClicks: 10, queueJumpTierMask: 0b1110,
       },
     },
     resources: { ...initial.resources, [MONEY_ID]: PURGE_THRESHOLD },
-    purge: { ...initial.purge, count: 64, unboundedUnlocked: true },
+    purge: { ...initial.purge, count: 64, unboundedUnlocked: true, remindMeLaterWait: { seconds: REMIND_ME_LATER_SECONDS + 1, startingPp: 1600 } },
     era: { count: 1 },
     prestigeDoublePpLevel: 10,
     autoPurge: 5,
@@ -51,7 +52,7 @@ describe('achievements registry', () => {
   })
 })
 
-describe('Spent QB', () => {
+describe('Quetta broke', () => {
   const lastId = TIER_DEFINITIONS[TIER_DEFINITIONS.length - 1].id
   const restageReady = (qb = 0) => {
     const base = createInitialGameState()
@@ -61,6 +62,7 @@ describe('Spent QB', () => {
       purge: { ...base.purge, xp: 5 },
       resources: { ...base.resources, [MONEY_ID]: 100, [lastId]: qb },
       owned: { ...base.owned, [TIER_DEFINITIONS[0].id]: 7, [lastId]: qb },
+      purchased: { ...base.purchased, [lastId]: 10 },
     }
   }
 
@@ -70,7 +72,13 @@ describe('Spent QB', () => {
     expect(isAchievementEarned(tickGame(1)(ready), 'quettaSpent')).toBe(false)
   })
 
-  it('a manual Restage clicked at 0 QB runs (wiping every tier and Bits) and earns it', () => {
+  it('blocks manual Restage before the first purchase', () => {
+    const ready = restageReady()
+    const state = { ...ready, purchased: { ...ready.purchased, [lastId]: 0 } }
+    expect(restageManually(5)(state)).toBe(state)
+  })
+
+  it('a manual Restage after buying QB and spending to 0 runs and earns it', () => {
     const after = restageManually(5)(restageReady())
     expect(after.purge.xp).toBe(0)
     expect(after.owned[TIER_DEFINITIONS[0].id]).toBe(0)
@@ -113,6 +121,11 @@ describe('Spent QB', () => {
 })
 
 describe('detectAchievements', () => {
+  it('credits the Buy-max achievement to saves that bought Buy max with PP', () => {
+    const next = detectAchievements({ ...createInitialGameState(), buyMaxUnlocked: true })
+    expect(next.achievements.earned.buyMaxRush).toBe(true)
+  })
+
   it('is inert with the feature off', () => {
     ACHIEVEMENTS_FEATURE.enabled = false
     const state = lateGame()
@@ -124,8 +137,8 @@ describe('detectAchievements', () => {
     const next = detectAchievements(lateGame())
     // Reclamation achievements require actual Compact Pool history; being far into Factory
     // progression does not earn rewards for Storage pool resets the player never performed.
-    expect(earnedIds(next)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => d.group !== 'foundry').length)
-    expect(getCompletedAchievementGroups(next)).toEqual(ACHIEVEMENT_GROUPS.filter(g => g.id !== 'foundry').map(g => g.id))
+    expect(earnedIds(next)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => !['foundry', 'foundrySpeed'].includes(d.group)).length)
+    expect(getCompletedAchievementGroups(next)).toEqual(ACHIEVEMENT_GROUPS.filter(g => !['foundry', 'foundrySpeed'].includes(g.id)).map(g => g.id))
     expect(detectAchievements(next)).toBe(next)
   })
 
@@ -133,8 +146,8 @@ describe('detectAchievements', () => {
     const previous = lateGame()
     const poolExponentBonuses = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [index + 1, 2]))
     const awarded = detectAchievements({ ...previous, intro: { ...previous.intro, poolExponentBonuses } })
-    expect(earnedIds(awarded)).toHaveLength(ACHIEVEMENT_DEFINITIONS.length)
-    expect(getCompletedAchievementGroups(awarded)).toEqual(ACHIEVEMENT_GROUPS.map(g => g.id))
+    expect(earnedIds(awarded)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => d.group !== 'foundrySpeed').length)
+    expect(getCompletedAchievementGroups(awarded)).toEqual(ACHIEVEMENT_GROUPS.filter(g => g.id !== 'foundrySpeed').map(g => g.id))
   })
 
   it('earns retroactively on a tick', () => {
@@ -151,6 +164,7 @@ describe('detectAchievements', () => {
     const fresh = createInitialGameState()
     const nearly = { ...fresh, achievements: { ...fresh.achievements, counters: { pings: 255 } } }
     expect(isAchievementEarned(tapIntroBit(nearly), 'pingOfDeath')).toBe(true)
+    for (let i = 1; i < 8; i += 1) state = tapIntroBit(state)
     expect(tapIntroBit(state)).toBe(state) // already full: not counted
   })
 
@@ -368,6 +382,55 @@ describe('getAchievementProgress / getAchievementReward', () => {
   })
 })
 
+describe('Jump the Queue', () => {
+  const condition = ACHIEVEMENT_DEFINITIONS.find(def => def.id === 'jumpTheQueue').condition
+  const [kb, mb, gb, tb] = TIER_DEFINITIONS.map(tier => tier.id)
+  const readyToBuy = (state, bits = 1e15) => ({
+    ...state,
+    resources: { ...state.resources, [MONEY_ID]: bits },
+    owned: { ...state.owned, [kb]: 1, [mb]: 0, [gb]: 0, [tb]: 0 },
+    purchaseLevels: { ...state.purchaseLevels, [kb]: 3, [mb]: 3, [gb]: 3, [tb]: 1 },
+    everUnlockedTierIds: { ...state.everUnlockedTierIds, [mb]: true, [gb]: true, [tb]: true },
+    autobuyers: { ...state.autobuyers, [kb]: 1, [mb]: 1, [gb]: 1, [tb]: 1 },
+  })
+  const manuallyBuy = (tierId, mode) => withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, mode)
+  const progress = state => getAchievementProgress(state, condition).current
+
+  it('credits distinct manual starts across Purges and unlocks on the third tier', () => {
+    const first = manuallyBuy(mb)(readyToBuy(createInitialGameState()))
+    expect(progress(first)).toBe(1)
+    expect(isAchievementEarned(first, 'jumpTheQueue')).toBe(false)
+
+    const purged = purgeGame({ ...first, resources: { ...first.resources, [MONEY_ID]: PURGE_THRESHOLD } })
+    expect(progress(purged)).toBe(1)
+    const repeated = manuallyBuy(mb)(readyToBuy(purged))
+    expect(progress(repeated)).toBe(1)
+    const second = manuallyBuy(gb)(repeated)
+    expect(progress(second)).toBe(2)
+    const third = manuallyBuy(tb)(second)
+    expect(progress(third)).toBe(3)
+    expect(isAchievementEarned(third, 'jumpTheQueue')).toBe(true)
+  })
+
+  it('requires a successful manual start, an unlocked target autobuyer and an enabled lower-tier autobuyer with units', () => {
+    const ready = readyToBuy(createInitialGameState())
+    expect(progress(buyTierQuantity(mb, 1)(ready))).toBe(0)
+    expect(progress(manuallyBuy(mb)({ ...ready, owned: { ...ready.owned, [mb]: 1 } }))).toBe(0)
+    expect(progress(manuallyBuy(mb)({ ...ready, autobuyers: { ...ready.autobuyers, [mb]: null } }))).toBe(0)
+    expect(progress(manuallyBuy(mb)({ ...ready, autobuyersEnabled: { ...ready.autobuyersEnabled, [kb]: false } }))).toBe(0)
+    expect(progress(manuallyBuy(mb)({ ...ready, owned: { ...ready.owned, [kb]: 0 } }))).toBe(0)
+    expect(manuallyBuy(mb)(readyToBuy(createInitialGameState(), 0))).toMatchObject({ manualPurchaseThisCycle: false })
+  })
+
+  it('checks the lower autobuyer’s actual Buy mode against the Bits available before spending', () => {
+    const ready = readyToBuy(createInitialGameState(), 1e6)
+    ready.purchaseLevels = { ...ready.purchaseLevels, [kb]: 4, [mb]: 1 }
+    expect(manuallyBuy(mb)(ready).owned[mb]).toBe(1)
+    expect(progress(manuallyBuy(mb)(ready))).toBe(0)
+    expect(progress(manuallyBuy(mb, AUTOBUYER_UNIT_BATCH)(ready))).toBe(1)
+  })
+})
+
 describe('Power, Purge and Reboot achievements (#1051)', () => {
   const base = () => createInitialGameState()
   const withCounters = (state, counters) => ({ ...state, achievements: { ...state.achievements, counters: { ...state.achievements.counters, ...counters } } })
@@ -416,14 +479,58 @@ describe('Power, Purge and Reboot achievements (#1051)', () => {
     expect(isAchievementEarned(detectAchievements(withCounters(base(), { kernelsEarned: 100 })), 'popcorn')).toBe(true)
   })
 
-  it('Remind me later counts continuous unclaimed-Purge seconds and resets when claimed', () => {
-    const frozen = { ...base(), resources: { ...base().resources, [MONEY_ID]: PURGE_THRESHOLD } }
-    const half = tickGame(30)(frozen)
-    expect(half.achievements.counters.purgeWaitSeconds).toBe(30)
-    expect(isAchievementEarned(half, 'remindMeLater')).toBe(false)
-    expect(isAchievementEarned(tickGame(30)(half), 'remindMeLater')).toBe(true)
-    const claimed = tickGame(1)({ ...half, resources: { ...half.resources, [MONEY_ID]: 0 } })
-    expect(claimed.achievements.counters.purgeWaitSeconds).toBe(0)
+  const pendingPurge = (state = base(), money = PURGE_THRESHOLD) => ({
+    ...state, resources: { ...state.resources, [MONEY_ID]: money },
+  })
+  const overflowPurge = state => ({
+    ...state, prestigeDoublePpLevel: 6, purge: { ...state.purge, unboundedUnlocked: true },
+  })
+
+  it('Remind me later requires strictly over an hour and clears the wait on a claim', () => {
+    const frozen = pendingPurge()
+    const first = tickGame(REMIND_ME_LATER_SECONDS - 1)(frozen)
+    const quarterSecond = tickGame(0.25)
+    const hour = quarterSecond(quarterSecond(quarterSecond(quarterSecond(first))))
+    expect(isAchievementEarned(hour, 'remindMeLater')).toBe(false)
+    expect(hour.purge.cycleSeconds).toBe(frozen.purge.cycleSeconds)
+    expect(isAchievementEarned(quarterSecond(hour), 'remindMeLater')).toBe(true)
+    expect(purgeGame(first).purge.remindMeLaterWait).toBeNull()
+  })
+
+  it('allows 9% projected PP growth and restarts the wait at exactly 10%', () => {
+    const halfway = tickGame(1800)(overflowPurge(pendingPurge()))
+    const ninePercent = pendingPurge(halfway, 8e109)
+    expect(isAchievementEarned(tickGame(1801)(ninePercent), 'remindMeLater')).toBe(true)
+
+    const tenPercent = pendingPurge(halfway, 8e110)
+    const restarted = tickGame(1801)(tenPercent)
+    expect(restarted.purge.remindMeLaterWait).toEqual({ seconds: 1801, startingPp: 110 })
+    expect(isAchievementEarned(restarted, 'remindMeLater')).toBe(false)
+    expect(isAchievementEarned(tickGame(1800)(restarted), 'remindMeLater')).toBe(true)
+  })
+
+  it('starts a fresh window after DeGoogoled and ignores background and offline time', () => {
+    const almost = tickGame(3599)(pendingPurge())
+    const overflow = tickGame(2)(overflowPurge(almost))
+    expect(overflow.purge.remindMeLaterWait).toEqual({ seconds: 2, startingPp: 100 })
+    expect(isAchievementEarned(overflow, 'remindMeLater')).toBe(false)
+
+    expect(tickGame(2, 1, { isActivePlay: false })(almost).purge.remindMeLaterWait).toBeNull()
+    const offline = applyOfflineProgress(5)(almost)
+    expect(offline.purge.remindMeLaterWait).toBeNull()
+    expect(isAchievementEarned(offline, 'remindMeLater')).toBe(false)
+  })
+
+  it('discards legacy wait progress and preserves an already-earned achievement on load', () => {
+    const previous = pendingPurge()
+    const slot = 'tens_game_state'
+    const oldSave = { ...previous, achievements: { earned: {}, counters: { purgeWaitSeconds: 60 } } }
+    localStorage.setItem(slot, JSON.stringify(oldSave))
+    expect(isAchievementEarned(tickGame(3599)(loadGameState()), 'remindMeLater')).toBe(false)
+    localStorage.setItem(slot, JSON.stringify({
+      ...oldSave, achievements: { ...oldSave.achievements, earned: { remindMeLater: true } },
+    }))
+    expect(isAchievementEarned(loadGameState(), 'remindMeLater')).toBe(true)
   })
 
   it('Compression, Zip bomb, Auto-Purge and Overflow achievements read current state', () => {
@@ -522,5 +629,82 @@ describe('review follow-ups (#1199, round 2)', () => {
     expect(next.resources[MONEY_ID]).toBeLessThan(PURGE_THRESHOLD) // ...and discarded the past-Googol balance
     expect(next.achievements.counters.overflowPurges).toBe(1)
     expect(isAchievementEarned(next, 'notABug')).toBe(true)
+  })
+})
+
+describe('getAchievementProductionMultiplier', () => {
+  it('is 1 with no stars and adds 1% per star additively', () => {
+    const base = createInitialGameState()
+    expect(getAchievementProductionMultiplier(base)).toBe(1)
+    const earned = { helloWorld: true, itCompiles: true, pingOfDeath: true }
+    const state = { ...base, achievements: { ...base.achievements, earned } }
+    expect(getAchievementProductionMultiplier(state)).toBeCloseTo(1 + 0.01 * getAchievementStars(state), 10)
+    expect(getAchievementStars(state)).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('star production bonus in tickGame', () => {
+  it('credits production ×(1 + 0.01 × stars) per tick', () => {
+    const base = { ...createInitialGameState(), owned: { tier01: 100 }, intro: { ...createInitialGameState().intro, mainGameUnlocked: true } }
+    const earned = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.slice(0, 10).map(def => [def.id, true]))
+    const boosted = { ...base, achievements: { ...base.achievements, earned } }
+    const stars = getAchievementStars(boosted)
+    expect(stars).toBeGreaterThanOrEqual(10)
+    const gain = state => (tickGame(1, 1)(state).resources[MONEY_ID] ?? 0) - (state.resources[MONEY_ID] ?? 0)
+    // Compare after the earned set is stable (tick may detect more achievements); the ratio must be at least the bonus.
+    expect(gain(boosted)).toBeGreaterThanOrEqual(Math.floor(gain(base) * (1 + 0.01 * stars)) - 1)
+    expect(gain(boosted)).toBeGreaterThan(gain(base))
+  })
+})
+
+describe('isAchievementRevealed (spoiler gate)', () => {
+  const def = id => ACHIEVEMENT_DEFINITIONS.find(entry => entry.id === id)
+  const fresh = () => createInitialGameState()
+
+  test('first-session achievements are revealed from the start; later groups wait for their layer', () => {
+    expect(isAchievementRevealed(fresh(), def('helloWorld'))).toBe(true)
+    expect(isAchievementRevealed(fresh(), def('powerUser'))).toBe(false)
+    expect(isAchievementRevealed(fresh(), def('offAndOn'))).toBe(false)
+    expect(isAchievementRevealed({ ...fresh(), era: { count: 1 } }, def('offAndOn'))).toBe(true)
+  })
+
+  test('an earned achievement is always revealed', () => {
+    const state = { ...fresh(), achievements: { earned: { offAndOn: true }, counters: {} } }
+    expect(isAchievementRevealed(state, def('offAndOn'))).toBe(true)
+  })
+
+  test('a definition reveal overrides its group, and later series steps wait for the previous step', () => {
+    const main = { ...fresh(), intro: { ...fresh().intro, mainGameUnlocked: true } }
+    expect(isAchievementRevealed(main, def('justGoogolIt'))).toBe(true)
+    expect(isAchievementRevealed(main, def('remindMeLater'))).toBe(false)
+    expect(isAchievementRevealed(main, def('tier01Bought'))).toBe(true)
+    expect(isAchievementRevealed(main, def('tier02Bought'))).toBe(false)
+    const withFirst = { ...main, achievements: { earned: { tier01Bought: true }, counters: {} } }
+    expect(isAchievementRevealed(withFirst, def('tier02Bought'))).toBe(true)
+  })
+
+  test('reveal never affects detection', () => {
+    const state = { ...fresh(), era: { count: 0 }, achievements: { earned: {}, counters: { reformats: 1 } } }
+    expect(isAchievementRevealed(state, def('rmRf'))).toBe(false)
+    expect(detectAchievements(state).achievements.earned.rmRf).toBe(true)
+  })
+
+  test('Patient Overclock is revealed once the last tier is bought, before any Overclock claim', () => {
+    const main = { ...fresh(), intro: { ...fresh().intro, mainGameUnlocked: true } }
+    expect(isAchievementRevealed(main, def('overclockStep1'))).toBe(false)
+    expect(isAchievementRevealed({ ...main, purchased: { tier10: 1 } }, def('overclockStep1'))).toBe(true)
+  })
+
+  test('reveals latch: a Purge or Reformat never turns a revealed achievement back into ???', () => {
+    const main = { ...fresh(), intro: { ...fresh().intro, mainGameUnlocked: true } }
+    // Last tier bought this cycle (earned tier10Bought), then the cycle resets those per-cycle facts.
+    const afterPurge = { ...main, achievements: { earned: { tier10Bought: true, warrantyVoid: true }, counters: {} } }
+    expect(isAchievementRevealed(afterPurge, def('quettaSpent'))).toBe(true)
+    expect(isAchievementRevealed(afterPurge, def('overclockStep1'))).toBe(true)
+    // Reformat wipes intro (Power page facts) — the earned Power user achievement keeps the group revealed.
+    const afterReformat = { ...main, achievements: { earned: { powerUser: true }, counters: {} } }
+    expect(isAchievementRevealed(afterReformat, def('coldFusion'))).toBe(true)
+    // Overflow mode (a permanent latch) keeps Reboot revealed after unspent PP drops below the threshold.
+    expect(isAchievementRevealed({ ...main, purge: { ...main.purge, unboundedUnlocked: true } }, def('offAndOn'))).toBe(true)
   })
 })

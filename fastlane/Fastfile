@@ -48,12 +48,11 @@ platform :android do
     fraction < 1 ? { status: 'inProgress', rollout: rollout } : { status: status, rollout: nil }
   end
 
-  # The checkout's own version code (mirrors android/app/build.gradle and scripts/store-release-notes.mjs),
-  # so a dispatch promotes the same release the iOS job of that run ships.
+  # The checkout's own version code (package.json "versionCode", as android/app/build.gradle and
+  # scripts/store-release-notes.mjs read it), so a dispatch promotes the same release the iOS job ships.
   def checkout_version_code
     return ENV['TENS_VERSION_CODE'].to_i unless ENV['TENS_VERSION_CODE'].to_s.empty?
-    major, minor, patch = package_version.split('.').map(&:to_i)
-    major * 10_000 + minor * 100 + patch
+    JSON.parse(File.read(File.join(ROOT, 'package.json'))).fetch('versionCode').to_i
   end
 
   # Version codes testers actually receive on a track: releases that are completed or rolling out.
@@ -198,7 +197,8 @@ platform :ios do
         clean: true,
         xcargs: "#{auth} DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Automatic " \
                 "MARKETING_VERSION=#{package_version} CURRENT_PROJECT_VERSION=#{build}",
-        export_xcargs: auth,
+        # No export_xcargs: gym 2.242 already appends xcargs (incl. the auth flags) to -exportArchive,
+        # and xcodebuild rejects a repeated -authenticationKeyPath.
         # gym 2.242 only accepts the legacy name 'app-store' (Xcode maps it to app-store-connect).
         export_options: { method: 'app-store', signingStyle: 'automatic', teamID: team }
       )

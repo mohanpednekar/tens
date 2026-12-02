@@ -7,29 +7,31 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) in progression order: **Foundry** (`open byte foundry`) →
+Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware, Challenges, or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+
+Destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open firmware`, once first Prestige/Reboot) → **More** (`open more menu`, always — opens `AppMenu`,
-which holds Manual / Milestones / Settings). Storage is
+(`open firmware`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
+**Progress** (`open progress`) → **Stats** (`open stats`) → **Manual** (`open manual`) →
+**Settings** (`open settings`). These four destinations are always available. **Dev Mode** is appended
+in dev builds and hidden in Sandbox. Storage is
 **not** a top-level item — it lives under Foundry as continuous Data Stream + Disk sections on the
 same screen.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
-occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate, onOpenMore,
-showTiers, showBoosters, showComputeFlops, moreOpen, attention }`. `attention` is a map of page
+occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate,
+showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, attention, themeMode }`. `attention` is a map of page
 id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (Storage cues fold
-into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; high =
+into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; Daily challenges use `challenges` (`getDailyAttention`: high = today untouched, normal = a format still unwon); high =
 larger pulsing green dot).
 
 ## `AppMenu/index.jsx`
 
-Bottom sheet / dialog (`.jsx`) opened from AppNav's More item. Always-available utilities that
-must not depend on unlocking Factory: **Manual**, **Milestones** and **Settings**. Destructive **Reset** / **Reformat
-Byte Foundry** live only under Settings → Danger zone (not duplicated in this sheet or on MainPage).
-Closes on backdrop
-click, Escape, or any action. Takes `{ open, onClose, onNavigate }`.
+Renders the in-page Milestones and Achievements tablist and panel used by Progress.
+Selecting the Progress bottom tab opens Milestones. Reselecting it cycles the views. When
+Achievements is disabled, Progress opens Milestones without a tablist.
 
 ## `Button/index.jsx`
 
@@ -216,14 +218,14 @@ small icon-only squares — and the selected option is identified by styling alo
 ## `BuyModeToggle/index.jsx`
 
 `{ game }` — segmented two-button choice (`role="group"` `aria-label="buy mode"`; buttons `aria-label="buy level mode"` /
-`"buy single mode"`, `aria-pressed`): **Level** (default, `game.buyUnitMode` false) or **Single** (one unit per manual Factory Buy
+`"buy single mode"`, `aria-pressed`): **Bytes** (code `level`, default, `game.buyUnitMode` false) or **Bits** (code `single`; one unit per manual Factory Buy
 and per tier autobuyer attempt). Calls `game.setBuyUnitMode(bool)`; per-device (`tens_buy_unit_mode`). Used only on Firmware →
 ✦ Prestige → Purchasing; mechanic in `src/CLAUDE.md` "Buy mode".
 
 ## `BuyMaxToggle/index.jsx`
 
-`{ game }` — the Buy max mode toggle. Renders nothing until `isBuyMaxUnlocked(game.state)` (the 2 PP
-Buy max purchase); then a `components/Switch` (`aria-label="Toggle buy max mode"`,
+`{ game }` — the Buy max mode toggle. Renders nothing until `isBuyMaxUnlocked(game.state)` (the Click fast, buy max
+achievement, or the legacy PP-bought flag); then a `components/Switch` (`aria-label="Toggle buy max mode"`,
 `aria-pressed`, `$on`) that calls
 `game.setBuyMaxMode(!game.buyMaxMode)`. Used only on Firmware → ✦ Prestige (`pages/PerksPage`'s Purchasing row); mechanic in
 `docs/ECONOMY_REFERENCE.md`'s "Buy max mode".

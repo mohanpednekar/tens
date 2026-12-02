@@ -199,7 +199,9 @@ import {
   buyPrestigeSpeedBonus,
   getPlaytimeProductionMultiplier,
   buyPlaytimeBonus,
-  buyBuyMaxUnlock,
+  recordRapidClick,
+  resetRapidClicks,
+  withRapidClickBest,
   buyCacheWarm,
   applyCacheWarm,
   getCacheWarmTier,
@@ -210,6 +212,8 @@ import {
   addActivePlaySeconds,
   getPurgePercent,
   getNextBytePowerProgressFraction,
+  getCostScaledBytePowerFraction,
+  getBarScaleCostBits,
   getPurchaseBlockSize,
   getPurchaseMilestoneMultiplier,
   getTierTickspeedAutobuyerMilestone,
@@ -396,7 +400,7 @@ import {
   getPoolTapMultiplier,
   getDataStreamTapMultiplier,
 } from './engine'
-import { BUY_MAX_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, ACHIEVEMENT_DEFINITIONS, CHALLENGE_DEFINITIONS, BITS_PER_BYTE, BYTES_ID, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_MERGE_RATIO, DATA_LAKE_SUB_SIZES, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RESERVE_CAP, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_TIER_COUNT, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_MAX_PERCENT, FILL_MULTIPLIER_MIN_PERCENT, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, getTierBaseTickSpeedSeconds, GOOGOL, INTRO_BITS_PER_KILOBYTE_CONVERSION, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, MEMORY_BINARY_UNIT_STEP, MAX_OFFLINE_SECONDS, getStoragePoolMemoryBounds, MONEY_ID, MUSEUM_PIN_CAP, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, PURGE_THRESHOLD, TICK_RATE_MS, TIER_DEFINITIONS } from './layers'
+import { BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, CACHE_WARM_UNLOCK_COST, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, ACHIEVEMENT_DEFINITIONS, CHALLENGE_DEFINITIONS, BITS_PER_BYTE, BYTES_ID, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_MERGE_RATIO, DATA_LAKE_SUB_SIZES, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RESERVE_CAP, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_TIER_COUNT, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, getTierBaseTickSpeedSeconds, GOOGOL, INTRO_BITS_PER_KILOBYTE_CONVERSION, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, MEMORY_BINARY_UNIT_STEP, MAX_OFFLINE_SECONDS, getStoragePoolMemoryBounds, MONEY_ID, MUSEUM_PIN_CAP, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, PURGE_THRESHOLD, TICK_RATE_MS, TIER_DEFINITIONS } from './layers'
 
 // Seeds intro.unlockedDiskSteps high enough that the Foundry-reset disk-size gate never clamps the ladder.
 const ALL_DISK_STEPS_UNLOCKED = DATA_LAKE_TIER_COUNT * DATA_LAKE_SUB_SIZES.length
@@ -756,19 +760,19 @@ describe('getIntroProductionRate / getDataStreamSpeedBytesPerSecond', () => {
 })
 
 describe('tapIntroBit', () => {
-  it('credits the current production rate (getIntroProductionRate), not a flat 1, once the rate has grown', () => {
+  it('credits a second of base production on a rebuild below the Storage threshold', () => {
     // 512-Byte capacity (4,096 bits) derives a 512^DATA_STREAM_SPEED_EXPONENT B/s Speed (about 108 B/s =
     // 861 bits/sec at 0.75) — still below the Storage-pool reveal threshold, so the tap credits bits directly.
-    const state = withIntro(createInitialGameState(), { capacity: 4096 })
+    const state = withIntro(createInitialGameState(), { capacity: 4096, byteCreated: true, mainGameUnlocked: true })
     const after = tapIntroBit(state)
     expect(after.intro.bits).toBe(Math.floor(getIntroProductionRate(state.intro)))
     expect(after.intro.bits).toBeCloseTo(Math.floor(512 ** DATA_STREAM_SPEED_EXPONENT * BITS_PER_BYTE), 0)
   })
 
-  it('credits one second of the derived rate at the starting capacity (8 bits/sec at 1 Byte)', () => {
+  it('credits one bit per ping until Compile', () => {
     const state = createInitialGameState()
     const after = tapIntroBit(state)
-    expect(after.intro.bits).toBe(8)
+    expect(after.intro.bits).toBe(1)
   })
 
   it('caps at capacity rather than overshooting', () => {
@@ -783,7 +787,7 @@ describe('tapIntroBit', () => {
   })
 
   it('keeps working after mainGameUnlocked — nothing about tapping ever freezes', () => {
-    const state = withIntro(createInitialGameState(), { mainGameUnlocked: true, bits: 0, capacity: 8 })
+    const state = withIntro(createInitialGameState(), { mainGameUnlocked: true, byteCreated: true, bits: 0, capacity: 8 })
     const after = tapIntroBit(state)
     expect(after.intro.bits).toBe(8)
   })
@@ -792,7 +796,7 @@ describe('tapIntroBit', () => {
     // capacity clears getPoolCapacityUnlockThresholdBits(1) (8,192 bits = 1 KiB) — pool 1 is
     // "revealed" (getVisibleStoragePoolCount >= 1) the moment this threshold is crossed,
     // independent of disk-build progress (pool 1 is always structurally unlocked).
-    const state = withIntro(createInitialGameState(), { bits: 100, capacity: 10_000 })
+    const state = withIntro(createInitialGameState(), { bits: 100, capacity: 10_000, byteCreated: true })
     expect(getVisibleStoragePoolCount(state)).toBeGreaterThanOrEqual(1)
     const after = tapIntroBit(state)
     expect(after.intro.bits).toBe(100) // no direct bit credit in this mode
@@ -800,13 +804,13 @@ describe('tapIntroBit', () => {
   })
 
   it('stacks the Data Stream tap bonus across repeated taps once Storage pools are revealed', () => {
-    const state = withIntro(createInitialGameState(), { bits: 100, capacity: 10_000 })
+    const state = withIntro(createInitialGameState(), { bits: 100, capacity: 10_000, byteCreated: true })
     const after = tapIntroBit(tapIntroBit(state))
     expect(after.intro.dataStreamTapBonusPercent).toBe(FILL_MULTIPLIER_TAP_BONUS_PERCENT * 2)
   })
 
   it('still grants the bonus on a full Buffer in the post-reveal tap mode (it speeds consumers)', () => {
-    const state = withIntro(createInitialGameState(), { bits: 10_000, capacity: 10_000 })
+    const state = withIntro(createInitialGameState(), { bits: 10_000, capacity: 10_000, byteCreated: true })
     const after = tapIntroBit(state)
     expect(after.intro.dataStreamTapBonusPercent).toBe(FILL_MULTIPLIER_TAP_BONUS_PERCENT)
     expect(after.intro.bits).toBe(10_000)
@@ -816,7 +820,7 @@ describe('tapIntroBit', () => {
     // The bonus is its own 0..100 value — a tap has nothing left to add once it caps out,
     // regardless of the fill-based base reading.
     const state = withIntro(createInitialGameState(), {
-      bits: 0, capacity: 10_000,
+      bits: 0, capacity: 10_000, byteCreated: true,
       dataStreamTapBonusPercent: FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
     })
     expect(tapIntroBit(state)).toBe(state)
@@ -824,7 +828,7 @@ describe('tapIntroBit', () => {
 
   it('clamps the stored bonus to its own 0..100 cap, independent of the fill-based base', () => {
     const state = withIntro(createInitialGameState(), {
-      bits: 0, capacity: 10_000,
+      bits: 0, capacity: 10_000, byteCreated: true,
       dataStreamTapBonusPercent: FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT - 2,
     })
     const after = tapIntroBit(state)
@@ -835,30 +839,30 @@ describe('tapIntroBit', () => {
 
 describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)', () => {
   describe('getFillMultiplierPercent', () => {
-    it('is FILL_MULTIPLIER_MAX_PERCENT when empty', () => {
-      expect(getFillMultiplierPercent(0)).toBe(FILL_MULTIPLIER_MAX_PERCENT)
+    it('uses the selected multiplier when empty', () => {
+      expect(getFillMultiplierPercent(0, 3)).toBe(300)
     })
 
     it('is exactly 100 at 50% full', () => {
       expect(getFillMultiplierPercent(0.5)).toBe(100)
     })
 
-    it('is FILL_MULTIPLIER_MIN_PERCENT once completely full', () => {
-      expect(getFillMultiplierPercent(1)).toBe(FILL_MULTIPLIER_MIN_PERCENT)
+    it('uses the reciprocal when full', () => {
+      expect(getFillMultiplierPercent(1, 2)).toBe(50)
     })
 
     it('clamps a defensively out-of-range fraction', () => {
-      expect(getFillMultiplierPercent(-1)).toBe(FILL_MULTIPLIER_MAX_PERCENT)
-      expect(getFillMultiplierPercent(2)).toBe(FILL_MULTIPLIER_MIN_PERCENT)
+      expect(getFillMultiplierPercent(-1, 2)).toBe(200)
+      expect(getFillMultiplierPercent(2, 2)).toBe(50)
     })
 
     it('getFillCurveDelta and getFillCurveSeconds invert each other', () => {
       const cap = 1000
       const rate = 10
       const start = 100
-      const dt = getFillCurveSeconds(start, 400, cap, rate)
+      const dt = getFillCurveSeconds(start, 400, cap, rate, 3)
       expect(dt).toBeGreaterThan(0)
-      expect(start + getFillCurveDelta(start, cap, rate, dt)).toBeCloseTo(400, 6)
+      expect(start + getFillCurveDelta(start, cap, rate, dt, 3)).toBeCloseTo(400, 6)
       expect(getFillCurveSeconds(cap, cap, cap, rate)).toBeNull()
       expect(getFillCurveDelta(cap, cap, rate, 1)).toBe(0)
     })
@@ -1017,7 +1021,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       const state = withIntro(baseState, { poolBuffers: { 1: getPoolBufferCapacity(baseState, 1) } })
       expect(tickFillMultiplierDecay(0)(state)).toBe(state)
       expect(tickFillMultiplierDecay(2)(state).intro.poolTapBonusPercents[1]).toBe(50 - 2 * FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND)
-      expect(getPoolMultiplierPercent(state, 1)).toBe(FILL_MULTIPLIER_MIN_PERCENT)
+      expect(getPoolMultiplierPercent(state, 1)).toBe(100)
     })
 
     it('leaves a pool\'s tap bonus untouched at zero elapsed time while its buffer still has room', () => {
@@ -1033,10 +1037,10 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
   })
 
   describe('applied to the real per-tick delivery, never to the displayed rate', () => {
-    it('tickIntroProduction delivers 10x at an empty Buffer (FILL_MULTIPLIER_MAX_PERCENT)', () => {
-      const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 1_000_000 })
+    it('tickIntroProduction uses the selected curve at an empty MB Buffer', () => {
+      const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8_388_608 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits).toBeCloseTo(getFillCurveDelta(0, 1_000_000, getIntroProductionRate(state.intro), 0.01))
+      expect(after.intro.bits).toBeCloseTo(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2))
       expect(after.intro.bits).toBeGreaterThan(getIntroProductionRate(state.intro) * 0.01)
     })
 
@@ -1048,7 +1052,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       )
     })
 
-    it('tickPoolBufferFill transfers more than the raw rate into an empty pool buffer (near FILL_MULTIPLIER_MAX_PERCENT)', () => {
+    it('tickPoolBufferFill transfers more than the raw rate into an empty pool buffer at MB', () => {
       const state = withIntro(createInitialGameState(), {
         byteCreated: true, bits: 1_000_000, capacity: 32_000_000,
       })
@@ -1056,7 +1060,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       const bufferCap = getPoolBufferCapacity(state, 1)
       const after = tickPoolBufferFill(0.01)(state)
       expect(after.intro.poolBuffers[1]).toBeGreaterThan(rawRate * 0.01)
-      expect(after.intro.poolBuffers[1]).toBeCloseTo(getFillCurveDelta(0, bufferCap, rawRate, 0.01))
+      expect(after.intro.poolBuffers[1]).toBeCloseTo(getFillCurveDelta(0, bufferCap, rawRate, 0.01, 2))
     })
 
     it('a 1s tickIntroProduction matches ten 0.1s ticks on an empty small buffer', () => {
@@ -1081,7 +1085,7 @@ describe('getDataStreamDeliveredRate', () => {
     })
     expect(getComputeBoostMultiplier(state.intro)).toBeGreaterThan(1)
     const delivered = getDataStreamDeliveredRate(state.intro)
-    expect(delivered).toBeCloseTo(getIntroProductionRate(state.intro) * getComputeBoostMultiplier(state.intro) * 10)
+    expect(delivered).toBeCloseTo(getIntroProductionRate(state.intro) * getComputeBoostMultiplier(state.intro))
     const unmultiplied = getIntroProductionRate(state.intro) * getComputeBoostMultiplier(state.intro)
     expect(tickIntroProduction(0.01)(state).intro.bits).toBeCloseTo(
       Math.min(1000, getFillCurveDelta(0, 1000, unmultiplied, 0.01)),
@@ -1129,7 +1133,7 @@ describe('getPoolAvailableFillRate', () => {
     const after = tickPoolBufferFill(1)(state)
     const tapK = 1 + getPoolTapBonusPercent(state, 1) / 100
     expect(after.intro.poolBuffers[1]).toBeCloseTo(
-      getFillCurveDelta(0, getPoolBufferCapacity(state, 1), available * tapK, 1),
+      getFillCurveDelta(0, getPoolBufferCapacity(state, 1), available * tapK, 1, 2),
     )
   })
 })
@@ -1472,6 +1476,7 @@ describe('isMemoryCapacityAtCap / normalizePoolMemoryCapacity', () => {
 
   it('normalizePoolMemoryCapacity does not arm diskBuildQueued for a stale, already-over-required pass count — nothing is left to auto-continue', () => {
     const state = withIntro(createInitialGameState(), {
+      capacity: INTRO_DISK_UNLOCK_CAPACITY,
       disksBuiltTotal: { [FIRST_DISK_SIZE]: 2 },
       diskProvisionPasses: { [FIRST_DISK_SIZE]: 7 },
     })
@@ -2156,7 +2161,7 @@ describe('pool buffers', () => {
     const pool2Transfer = after.intro.poolBuffers[2]
     const pool1Cap = getPoolBufferCapacity(state, 1)
     const pool1Rate = getPoolAvailableFillRate(state, 1)
-    expect(pool1Transfer).toBeCloseTo(getFillCurveDelta(400_000, pool1Cap, pool1Rate, 1))
+    expect(pool1Transfer).toBeCloseTo(getFillCurveDelta(400_000, pool1Cap, pool1Rate, 1, 2))
     expect(pool2Transfer).toBeGreaterThan(0)
     expect(after.intro.bits).toBe(1_000_000 - pool1Transfer - pool2Transfer)
   })
@@ -2169,8 +2174,9 @@ describe('pool buffers', () => {
 })
 
 describe('queueDiskBuild / clearDiskBuildQueue / tickQueuedDiskBuild', () => {
-  it('queueDiskBuild arms diskBuildQueued', () => {
-    const state = createInitialGameState()
+  it('queueDiskBuild arms diskBuildQueued after the KB pool is live', () => {
+    expect(queueDiskBuild(createInitialGameState()).intro.diskBuildQueued).toBe(false)
+    const state = withIntro(createInitialGameState(), { capacity: INTRO_DISK_UNLOCK_CAPACITY })
     const queued = queueDiskBuild(state)
     expect(queued).not.toBe(state)
     expect(queued.intro.diskBuildQueued).toBe(true)
@@ -2559,6 +2565,7 @@ describe('isProvisionDiskAvailable', () => {
     // isProvisionDiskAvailable's own buffer-size floor would gate out a disk that has nothing left
     // to fund, making provisionDisk's self-heal branch unreachable behind an empty buffer.
     const state = withIntro(createInitialGameState(), {
+      capacity: INTRO_DISK_UNLOCK_CAPACITY,
       disksBuiltTotal: { [FIRST_DISK_SIZE]: 2 },
       diskProvisionPasses: { [FIRST_DISK_SIZE]: 7 },
     })
@@ -2896,8 +2903,6 @@ describe('tickIntroProduction', () => {
   })
 
   it('delivers continuously — a fractional second banks a fractional share of the rate, with no separate accumulator', () => {
-    // An empty buffer's 1000% fill multiplier lifts the real delivery to 10x the derived rate;
-    // a large capacity keeps fill nearly 0 over 0.4s so the instantaneous 10× still holds.
     const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: 100000 })
     const after = tickIntroProduction(0.4)(state)
     expect(after.intro.bits).toBeCloseTo(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4))
@@ -6497,10 +6502,59 @@ describe('getPurgePercent', () => {
   })
 })
 
-// ─── getNextBytePowerProgressFraction ─────────────────────────────────────────
-// MainPage's 8-segment bar under MoneyHero — progress toward the next 10^n Bytes, in Bits.
+// ─── getBarScaleCostBits / getCostScaledBytePowerFraction ─────────────────────
+// MainPage's 8-segment bar under MoneyHero scales to the cheapest next level.
+
+describe('getBarScaleCostBits', () => {
+  it('reads 8000 Bits at a fresh start (tier01, level 1, full block)', () => {
+    expect(getBarScaleCostBits(createInitialGameState())).toBe(8000)
+  })
+
+  it('ignores a locked tier, and drops only once a cheaper tier unlocks', () => {
+    const fresh = createInitialGameState()
+    // tier01 at level 6 is dear (1e8 Bytes); locked tier02 would be cheaper but must not count yet.
+    const locked = { ...fresh, purchaseLevels: { ...fresh.purchaseLevels, tier01: 6 } }
+    const lockedCost = getBarScaleCostBits(locked)
+    // Recorded tier02 re-reveals once tier01 reaches 3 completed levels; its cheaper next level now counts.
+    const unlocked = { ...locked, everUnlockedTierIds: { ...fresh.everUnlockedTierIds, tier02: true } }
+    expect(getBarScaleCostBits(unlocked)).toBeLessThan(lockedCost)
+  })
+
+  it('uses challenge-priced costs of unlocked tiers and only rises as levels rise', () => {
+    const levels = Object.fromEntries(TIER_DEFINITIONS.map((t, i) => [t.id, i === 0 ? 30 : 5]))
+    const plain = { ...createInitialGameState(), purchaseLevels: levels }
+    const cheap = { ...plain, runLevers: { costMultiplier: 0.001 } }
+    expect(getBarScaleCostBits(cheap)).toBeLessThan(getBarScaleCostBits(plain))
+    // Raising any one tier's level (e.g. a Scale Up/level purchase) only raises or holds the cost.
+    const raised = { ...plain, purchaseLevels: { ...levels, tier02: 9 } }
+    expect(getBarScaleCostBits(raised)).toBeGreaterThanOrEqual(getBarScaleCostBits(plain))
+  })
+
+  it('is the cheapest next level (full block) and never falls as levels rise', () => {
+    const base = createInitialGameState()
+    let previous = getBarScaleCostBits(base)
+    expect(previous).toBeGreaterThan(0)
+    let state = base
+    for (let level = 2; level <= 40; level++) {
+      state = { ...state, purchaseLevels: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, level])) }
+      const cost = getBarScaleCostBits(state)
+      expect(cost).toBeGreaterThanOrEqual(previous)
+      previous = cost
+    }
+  })
+})
+
+describe('getCostScaledBytePowerFraction', () => {
+  it('scales to the next power of ten at or above the cost', () => {
+    expect(getCostScaledBytePowerFraction(5e6 * 8, 3e8 * 8)).toBeCloseTo(5e6 / 1e9)
+    expect(getCostScaledBytePowerFraction(5e6 * 8, 1e8 * 8)).toBeCloseTo(5e6 / 1e8)
+    expect(getCostScaledBytePowerFraction(0, 8)).toBe(0)
+    expect(getCostScaledBytePowerFraction(1e12, 8)).toBe(1)
+  })
+})
 
 describe('getNextBytePowerProgressFraction', () => {
+
   it('is 0 for empty / non-positive balances', () => {
     expect(getNextBytePowerProgressFraction(0)).toBe(0)
     expect(getNextBytePowerProgressFraction(-10)).toBe(0)
@@ -7523,10 +7577,13 @@ describe('tickGame', () => {
     expect(after.purchased[thousandsTier.id]).toBe(0)
   })
 
-  it('when multiple autobuyers compete for the same money, a tier with zero owned units is bought first', () => {
+  it.each([
+    { earned: false, dailyPriority: false, emptyTierWins: false },
+    { earned: true, dailyPriority: false, emptyTierWins: true },
+    { earned: false, dailyPriority: true, emptyTierWins: true },
+  ])('uses zero-owned priority with achievement $earned or fixed Daily rules $dailyPriority', ({ earned, dailyPriority, emptyTierWins }) => {
     // Same $8,000,000 / 1 Megabyte-level budget as the both-owned case, but Megabytes has
-    // never been owned — zero-owned tiers jump the KB → QB queue, so Megabytes spends the
-    // whole pool and Kilobytes gets nothing.
+    // never been owned. Zero-owned priority lets Megabytes spend the pool ahead of Kilobytes.
     const state = withAutobuyer(
       withAutobuyer(
         withMoney(
@@ -7542,9 +7599,12 @@ describe('tickGame', () => {
       ),
       thousandsTier.id
     )
-    const after = tickGame(2)(state)
-    expect(after.purchased[thousandsTier.id]).toBe(8)
-    expect(after.purchased[tensTier.id]).toBe(0)
+    const after = tickGame(2, undefined, { zeroOwnedAutobuyerPriority: dailyPriority })({
+      ...state,
+      achievements: { ...state.achievements, earned: earned ? { jumpTheQueue: true } : {} },
+    })
+    expect(after.purchased[thousandsTier.id]).toBe(emptyTierWins ? 8 : 0)
+    expect(after.purchased[tensTier.id]).toBe(emptyTierWins ? 0 : 8)
   })
 
   it('automatically upgrades a tier\'s tickspeed multiplier once per tick once its tier tickspeed autobuyer is bought, with no autobuyer unlock required', () => {
@@ -11845,7 +11905,7 @@ describe('purgeGame unboundedUnlocked latch', () => {
 describe('Buy max mode', () => {
   const blockCost = level => getTierCost(tensTier, level) * DEFAULT_PURCHASE_BLOCK_SIZE
 
-  it('unlocks only through the one-time 2 PP purchase, not by Purge or Era count', () => {
+  it('unlocks only through the Buy-max rush achievement (or the legacy flag), not by Purge or Era count', () => {
     const state = createInitialGameState()
     expect(isBuyMaxUnlocked(state)).toBe(false)
     expect(isBuyMaxUnlocked({ ...state, purge: { ...state.purge, count: 1 } })).toBe(false)
@@ -11853,14 +11913,29 @@ describe('Buy max mode', () => {
     expect(isBuyMaxUnlocked({ ...state, buyMaxUnlocked: true })).toBe(true)
   })
 
-  it('buyBuyMaxUnlock spends BUY_MAX_UNLOCK_COST PP once; no-ops when unaffordable or owned', () => {
-    const state = withPrestigePoints(createInitialGameState(), BUY_MAX_UNLOCK_COST + 1)
-    const after = buyBuyMaxUnlock(state)
-    expect(after.buyMaxUnlocked).toBe(true)
-    expect(after.purge.points).toBe(1)
-    expect(buyBuyMaxUnlock(after)).toBe(after)
-    const poor = withPrestigePoints(createInitialGameState(), BUY_MAX_UNLOCK_COST - 1)
-    expect(buyBuyMaxUnlock(poor)).toBe(poor)
+  it('the Buy-max rush achievement unlocks Buy max', () => {
+    const state = createInitialGameState()
+    expect(isBuyMaxUnlocked(state)).toBe(false)
+    const after = withRapidClickBest(BUY_MAX_RUSH_CLICKS)(state)
+    expect(after.achievements.earned.buyMaxRush).toBe(true)
+    expect(isBuyMaxUnlocked(after)).toBe(true)
+  })
+
+  describe('recordRapidClick', () => {
+    const run = (keys, step = 50) => {
+      let rush = resetRapidClicks()
+      let hit = false
+      keys.forEach((key, i) => { ({ rush, hit } = recordRapidClick(rush, key, i * step)) })
+      return hit
+    }
+    it('hits on 10 clicks of one button within the window', () => {
+      expect(run(Array(BUY_MAX_RUSH_CLICKS).fill('a'))).toBe(true)
+    })
+    it('misses on 9 clicks, a different button in between, or a slow run', () => {
+      expect(run(Array(BUY_MAX_RUSH_CLICKS - 1).fill('a'))).toBe(false)
+      expect(run([...Array(5).fill('a'), 'b', ...Array(5).fill('a')])).toBe(false)
+      expect(run(Array(BUY_MAX_RUSH_CLICKS).fill('a'), BUY_MAX_RUSH_WINDOW_MS / 5)).toBe(false)
+    })
   })
 
   it('keeps the unlock through Purge and Reboot', () => {
@@ -11953,7 +12028,7 @@ describe('Upgrade Bitrate (separate from Capacity)', () => {
     expect(state.intro.speedUpgradeQueued).toBe(true)
     expect(isSpeedUpgradeArmable(state)).toBe(false)
     expect(isMemoryCapacityUpgradeArmable(state)).toBe(false)
-    for (let i = 0; i < 200 && state.intro.speedUpgradeQueued; i++) state = tickSpeedUpgradeDrain(1)(state)
+    for (let i = 0; i < 200 && state.intro.speedUpgradeQueued; i++) state = tickGame(1)(state)
     expect(state.intro.speedUpgradeQueued).toBe(false)
     expect(state.intro.speedCapacity).toBe(128)
     expect(getIntroProductionRate(state.intro)).toBeGreaterThan(before)
@@ -12411,6 +12486,7 @@ describe('Foundry-reset replay of Capacity / Speed upgrades (increasing cost ord
   it('after a pool-local reset with a raised unlocked step, the rebuild is not "pending" and Provision Disk stays queueable', () => {
     const state = withIntro(createInitialGameState(), {
       byteCreated: true,
+      capacity: INTRO_DISK_UNLOCK_CAPACITY,
       unlockedDiskSteps: 4,
       dataLakes: { 1: { rebuilding: true } },
     })
@@ -13007,7 +13083,7 @@ describe('last-tier level credit', () => {
     expect(credited(10, 20)).toBe(4)
     expect(credited(100, 20)).toBe(6)
     expect(credited(0, 10)).toBe(0)
-    expect(credited(10, 20, false)).toBe(0) // gated behind the Spent QB achievement
+    expect(credited(10, 20, false)).toBe(0) // gated behind the Quetta broke achievement
     // Whole units only, one per interval: nothing until the first interval elapses, then exactly 1.
     expect(credited(10, 4)).toBe(0)
     expect(credited(10, 5)).toBe(1)

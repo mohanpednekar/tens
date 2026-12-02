@@ -79,13 +79,13 @@ const TierRow = styled(StatCard)`
   padding: 3px ${props => props.theme.space.xs} 3px ${props => props.theme.space.md};
   row-gap: 0;
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     column-gap: 6px;
     grid-template-columns: minmax(0, 1fr) auto 7.9rem;
     padding: 3px 3px 3px ${props => props.theme.space.sm};
   }
 
-  @media (max-width: 24.5rem) {
+  @container game-pane (max-width: 24.5rem) {
     grid-template-columns: minmax(0, 1fr) auto 7.3rem;
   }
 `
@@ -145,7 +145,7 @@ const BuyButton = styled(Button)`
   width: 100%;
   ${cell}
 
-  @media (max-width: 40rem) {
+  @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
     padding: 0 0.5em;
   }
@@ -176,6 +176,13 @@ const ComputeFlopsPage = ({ game }) => {
     return next
   })
 
+  // Progressive reveal: every owned or affordable tier plus one more; higher tiers stay hidden.
+  const lastRelevantIndex = COMPUTE_FLOPS_TIER_DEFINITIONS.reduce(
+    (last, flopTier, index) => ((state.computeFlops?.owned?.[flopTier.id] ?? 0) > 0 || canBuyComputeFlopsTier(state, flopTier.id) ? index : last),
+    -1,
+  )
+  const visibleTiers = COMPUTE_FLOPS_TIER_DEFINITIONS.slice(0, Math.max(1, lastRelevantIndex + 2))
+
   return (
     <RootDiv aria-label="compute flops screen">
       <Header>
@@ -191,7 +198,7 @@ const ComputeFlopsPage = ({ game }) => {
       )}
 
       <TierList aria-label="compute flops tiers">
-        {COMPUTE_FLOPS_TIER_DEFINITIONS.map((flopTier, index) => {
+        {visibleTiers.map((flopTier, index) => {
           const owned = state.computeFlops?.owned?.[flopTier.id] ?? 0
           const liveMultiplier = getComputeFlopsTierProductionMultiplier(state, flopTier.boostsTierId)
           const cost = getComputeFlopsTierCost(flopTier, owned)
