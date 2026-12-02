@@ -212,6 +212,8 @@ import {
   addActivePlaySeconds,
   getPurgePercent,
   getNextBytePowerProgressFraction,
+  getCostScaledBytePowerFraction,
+  getBarScaleCostBits,
   getPurchaseBlockSize,
   getPurchaseMilestoneMultiplier,
   getTierTickspeedAutobuyerMilestone,
@@ -6500,10 +6502,59 @@ describe('getPurgePercent', () => {
   })
 })
 
-// ─── getNextBytePowerProgressFraction ─────────────────────────────────────────
-// MainPage's 8-segment bar under MoneyHero — progress toward the next 10^n Bytes, in Bits.
+// ─── getBarScaleCostBits / getCostScaledBytePowerFraction ─────────────────────
+// MainPage's 8-segment bar under MoneyHero scales to the cheapest next level.
+
+describe('getBarScaleCostBits', () => {
+  it('reads 8000 Bits at a fresh start (tier01, level 1, full block)', () => {
+    expect(getBarScaleCostBits(createInitialGameState())).toBe(8000)
+  })
+
+  it('ignores a locked tier, and drops only once a cheaper tier unlocks', () => {
+    const fresh = createInitialGameState()
+    // tier01 at level 6 is dear (1e8 Bytes); locked tier02 would be cheaper but must not count yet.
+    const locked = { ...fresh, purchaseLevels: { ...fresh.purchaseLevels, tier01: 6 } }
+    const lockedCost = getBarScaleCostBits(locked)
+    // Recorded tier02 re-reveals once tier01 reaches 3 completed levels; its cheaper next level now counts.
+    const unlocked = { ...locked, everUnlockedTierIds: { ...fresh.everUnlockedTierIds, tier02: true } }
+    expect(getBarScaleCostBits(unlocked)).toBeLessThan(lockedCost)
+  })
+
+  it('uses challenge-priced costs of unlocked tiers and only rises as levels rise', () => {
+    const levels = Object.fromEntries(TIER_DEFINITIONS.map((t, i) => [t.id, i === 0 ? 30 : 5]))
+    const plain = { ...createInitialGameState(), purchaseLevels: levels }
+    const cheap = { ...plain, runLevers: { costMultiplier: 0.001 } }
+    expect(getBarScaleCostBits(cheap)).toBeLessThan(getBarScaleCostBits(plain))
+    // Raising any one tier's level (e.g. a Scale Up/level purchase) only raises or holds the cost.
+    const raised = { ...plain, purchaseLevels: { ...levels, tier02: 9 } }
+    expect(getBarScaleCostBits(raised)).toBeGreaterThanOrEqual(getBarScaleCostBits(plain))
+  })
+
+  it('is the cheapest next level (full block) and never falls as levels rise', () => {
+    const base = createInitialGameState()
+    let previous = getBarScaleCostBits(base)
+    expect(previous).toBeGreaterThan(0)
+    let state = base
+    for (let level = 2; level <= 40; level++) {
+      state = { ...state, purchaseLevels: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, level])) }
+      const cost = getBarScaleCostBits(state)
+      expect(cost).toBeGreaterThanOrEqual(previous)
+      previous = cost
+    }
+  })
+})
+
+describe('getCostScaledBytePowerFraction', () => {
+  it('scales to the next power of ten at or above the cost', () => {
+    expect(getCostScaledBytePowerFraction(5e6 * 8, 3e8 * 8)).toBeCloseTo(5e6 / 1e9)
+    expect(getCostScaledBytePowerFraction(5e6 * 8, 1e8 * 8)).toBeCloseTo(5e6 / 1e8)
+    expect(getCostScaledBytePowerFraction(0, 8)).toBe(0)
+    expect(getCostScaledBytePowerFraction(1e12, 8)).toBe(1)
+  })
+})
 
 describe('getNextBytePowerProgressFraction', () => {
+
   it('is 0 for empty / non-positive balances', () => {
     expect(getNextBytePowerProgressFraction(0)).toBe(0)
     expect(getNextBytePowerProgressFraction(-10)).toBe(0)

@@ -582,8 +582,8 @@ live inside the selected tier):
   down; suppressed while `balancesCompressed`, since the compact sticky bar has no room for it),
   an 8-segment
   `BytePowerSegments` bar shows progress toward the next power-of-ten
-  Bytes via `getNextBytePowerProgressFraction` (Bits toward `nextPowerBytes × BITS_PER_BYTE`; each
-  segment is 12.5% and fills progressively within that band — e.g. 5e7 Bytes → 4/8 filled). Paired
+  Bytes at or above the cheapest next level's cost (unlocked tiers, `getBarScaleCostBits`) via `getCostScaledBytePowerFraction` (scale only drops when a cheaper tier unlocks
+  within a run); each segment is 12.5% and fills progressively — e.g. 5e7 Bytes on a 1e8 scale → 4/8 filled). Paired
   with a `VisuallyHidden role="progressbar"` (`aria-label="progress toward the next power of ten
   Bytes"`). Prestige progress no longer lives in this card: a separate `PurgeProgressBar` is
   pinned via `position: fixed` just above `AppNav` (`bottom: APP_NAV_BOTTOM_PAD`, imported from
@@ -1103,13 +1103,12 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one row per cadence
-(`trial <id>`, Factory tier-row look with a per-format accent): cadence label Daily / Weekly / Monthly (`role="button"`,
-`"<Daily|Weekly|Monthly> <10 minutes|1 hour|10 hours> details"`, the only details toggle), objective in bold + status (time
-left while running, outcome / best once played), and one action in a fixed track — `open trial <id>`
-(▶ Resume) while running, else `start|replay trial <id>`. A running row adds a thin progress bar. The
-details hold `trial <id> conditions`, the length / points / reset line and, while running, `restart trial <id>` / `forfeit trial <id>`
-(confirm-guarded as before). `RunView` is unchanged.
+**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one card per cadence
+(`trial <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
+display type (wraps, never truncated), a `★ N pts (M for an attempt)` line (`✓` once won), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
+Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
+or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open trial <id>`
+(▶ Resume) while running, else `start|replay trial <id>`. No details toggle. `RunView` is unchanged.
 
 ### Firmware → Automation (#1140)
 

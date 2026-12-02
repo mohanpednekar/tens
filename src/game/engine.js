@@ -2148,9 +2148,7 @@ export const getPurgePercent = (money, goalBits = PURGE_THRESHOLD) => {
 
 // Progress (0–1) toward the next power-of-ten Bytes threshold, measured in Bits.
 // Money is stored in Bits; dividing by BITS_PER_BYTE yields whole Bytes, then the next 10^n
-// Bytes ceiling is the target. Equivalent to (currentBits) / (nextPowerBytes * BITS_PER_BYTE).
-// MainPage renders this as BITS_PER_BYTE (8) visual segments of 12.5% each — e.g. 5e7 Bytes
-// (= 4e8 Bits) → next 1e8 Bytes (= 8e8 Bits) → 0.5 → four of eight segments filled.
+// Bytes ceiling is the target.
 export const getNextBytePowerProgressFraction = moneyBits => {
   const safeBits = clampNonNegative(moneyBits)
   if (safeBits <= 0) return 0
@@ -2158,6 +2156,28 @@ export const getNextBytePowerProgressFraction = moneyBits => {
   const nextPowerBytes = 10 ** (Math.floor(Math.log10(bytes)) + 1)
   if (!Number.isFinite(nextPowerBytes) || nextPowerBytes <= 0) return 0
   return Math.min(1, bytes / nextPowerBytes)
+}
+
+// Cost (Bits) the MainPage balance bar scales to: the cheapest next level (per-unit price × full
+// block, challenge-priced) over the UNLOCKED tiers. Level costs and block size only rise within a
+// run, so it never falls for no reason; a newly unlocked tier that really is cheaper may lower it.
+export const getBarScaleCostBits = state => {
+  const blockSize = getPurchaseBlockSize(state)
+  const lowest = TIER_DEFINITIONS.filter(isTierUnlocked(state)).reduce((min, tier) => {
+    const priced = getChallengeTier(state, tier.id) ?? tier
+    return Math.min(min, getTierCost(priced, state.purchaseLevels?.[tier.id] ?? 1) * blockSize)
+  }, Infinity)
+  return Number.isFinite(lowest) ? lowest : 0
+}
+
+// Progress (0–1) of the balance toward the next power-of-ten Bytes ceiling at or above `costBits`
+// (see getBarScaleCostBits); MainPage's 8-segment bar.
+export const getCostScaledBytePowerFraction = (moneyBits, costBits) => {
+  const bytes = clampNonNegative(moneyBits) / BITS_PER_BYTE
+  const costBytes = clampNonNegative(costBits) / BITS_PER_BYTE
+  if (bytes <= 0 || costBytes <= 0) return 0
+  const ceiling = 10 ** Math.ceil(Math.log10(costBytes))
+  return Math.min(1, bytes / ceiling)
 }
 
 // The Accelerate multiplier as it acts on production right now (F21 Base Clock: 1, Overclock has no effect with it;
