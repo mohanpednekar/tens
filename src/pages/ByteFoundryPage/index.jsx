@@ -65,9 +65,9 @@ const BalanceText = styled.p`
   white-space: nowrap;
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
 
-  /* Narrow phones (360px cover screens): the absolute centre collides with the title, so drop the
+  /* Narrow panes: the absolute centre collides with the title, so drop the
      value onto its own centred line below title/speed instead (TitleRow wraps). */
-  @media (width < 400px) {
+  @container game-pane (width < 400px) {
     flex-basis: 100%;
     left: auto;
     order: 3;
@@ -436,7 +436,7 @@ const PoolTitleToggle = styled.button`
 `
 
 // Shared top row for both the Data Stream card and every pool's own summary: title top-left, the
-// combined balance/capacity line centered and Speed/Bandwidth top-right. On narrow phones the
+// combined balance/capacity line centered and Speed/Bandwidth top-right. In narrow panes the
 // balance wraps onto its own centered row beneath the title and speed. The multiplier bars follow — see
 // docs/DESIGN_HISTORY.md for the corner-speedometer → center-grow-bar redesign this replaced.
 // Positioning context for the absolutely-placed BalanceText: centered on the tile's own title/capacity
@@ -482,8 +482,8 @@ const SpeedText = styled.span`
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 
-  /* Narrow phones: BalanceText drops onto its own line (see there), so a $centered readout rejoins the title row. */
-  @media (width < 400px) {
+  /* Narrow panes: BalanceText drops onto its own line (see there), so a $centered readout rejoins the title row. */
+  @container game-pane (width < 400px) {
     ${props => props.$centered ? 'position: static; transform: none;' : ''}
   }
 `
