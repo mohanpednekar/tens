@@ -49,6 +49,8 @@ reproduce the same section shape by hand:
 - **Files likely touched** — a hint, not a contract.
 - **Out of scope** — explicit non-goals. This is what stops an unattended run's scope creep more
   reliably than anything else in the template.
+- **Guides** — for player-facing mechanics, include the new guide or material guide update
+  among the acceptance criteria. Follow the version placeholders in `CLAUDE.md`.
 - **Verification** — beyond `yarn test`: what to manually check in `yarn dev`, and any invariant
   worth calling out by name (accessibility labels, layout invariants, migration coverage).
 - **Explicit authorizations** — required, verbatim, for anything the workflow otherwise hard-bans

@@ -15,3 +15,10 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 - Always create a pull request when pushing a new branch or updating an existing branch, if one does not already exist for that branch.
 - Before merging, review all PR comments and review feedback. Address every piece of feedback — either by making the requested change or by leaving a clear explanation of why it was not applied.
+
+
+## Guides
+
+New player-facing mechanics need a guide with `introducedIn: 'next'` and
+`updatedIn: 'next'`. Material changes need `updatedIn: 'next'` and a player-facing
+`whatsNew.next` line in `src/game/guides.js`.

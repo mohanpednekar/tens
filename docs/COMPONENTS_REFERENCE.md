@@ -296,3 +296,17 @@ compatible** heading), explanatory copy, and a single **Start fresh** button
 ## `StatCard/index.js`
 
 styled card container used for every panel; background/border/text/ `border-radius`/elevation all resolve from theme tokens (`theme.color.surface`/`surfaceRaised` per `$raised`, `theme.color.border`, `theme.color.text`, `theme.radius.md`, `theme.shadow.sm`) rather than hardcoded hex — see "Theming" below. `$raised` is a boolean prop switching the base `surface` fill for the lighter `surfaceRaised` panel tone (dark mode) / relying on `shadow.sm` for depth (light mode, where both surface tokens are white) — unused by any call site yet, added as the minimal elevation seam later hero/elevated-panel work (e.g. the top-HUD/prestige redesign issues) can consume without another StatCard change. Every `styled(StatCard)` caller in `MainPage` (tier rows, Scale Up/Global Tickspeed cards, the sticky balance cards, PP Upgrades categories) still layers its own hardcoded accent overrides (e.g. `ScaleUpCard`'s `featureCard('#0e7490')` left accent stripe) on top — migrating those call sites onto tokens is later token-migration sub-issue work, not done here
+
+## GuideSheet
+
+`GuideSheet` takes a registry `guide`, `onDismiss`, and an optional `onSkipAll`. It renders one
+step at a time as a native modal dialog, with a theme-aware backdrop, a safe-area inset, an
+accessible title and description, and position dots for multi-step guides. Focus moves to the
+step heading, wraps among actions, and returns to the opener on dismissal. Escape and Skip use
+the dismissal callback, as does Got it on the last step.
+
+`App.jsx` chooses the highest-priority pending guide on a visible page or handles a replay from
+Settings or the Manual. It waits for save and Sleep mode notices, confirmation dialogs, and
+achievement toasts. New guides never open during the first Foundry taps or over a challenge start.
+Dev Mode can explicitly preview any registry entry without recording a dismissal. The live tick
+continues while a card is open.

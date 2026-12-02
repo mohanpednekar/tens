@@ -52,8 +52,8 @@ that structure.
 Speed, combined balance/capacity, and bars) as one control, so the whole thing reads (and, once
 interactive, taps) as one piece rather than a separate header sitting above a boxed balance tile.
 Its first line is a `TitleRow`: a "Data Stream" `SectionTitle` at top-left, the combined balance in the
-middle, and live Speed at top-right (the row wraps, Speed dropping to its own right-aligned line, when
-a long balance leaves no room on a narrow phone). Disk status/count is not shown. An earlier
+middle, and live Speed at top-right. In panes narrower than 400px, the Data Stream and pool balances each wrap
+onto their own centered row beneath the title and speed. Disk status/count is not shown. An earlier
 iteration rendered this header row as a separate element ABOVE the `FillableStatCard` instead of
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
@@ -498,7 +498,7 @@ live inside the selected tier):
   click would buy N full levels, `+N` is suffixed straight onto it at `font-weight: 800`
   (`BuyLevelExtra`, e.g. `🛒 42+3`; no hue — it always sits on the warn/good fill, where a tint fails AA). The cost label (`BuyButtonCostLabel`, a `styled(ButtonLabel)`)
   is right-aligned, so every row's cost ends at the same x. Costs keep their `b`/`B` unit (Bits vs
-  Bytes). This scoped pair lives only in `MainPage/index.jsx` and doesn't affect
+  Bytes). This scoped pair lives only in `MainPage/styles.js` and doesn't affect
   the shared `Button`/`ButtonIcon`/`ButtonLabel` components used elsewhere in the app (Prestige,
   Reset, Firmware, …), which keep their default fixed-icon/centered-label layout.
 - **Tier name display.** The tier row heading (`TierName`, a `styled.h3`) and the Firmware page's

@@ -698,7 +698,7 @@ agent); fires on **every** `push` to `main` (a docs-only merge must still refres
   with cancel-in-progress — only the newest main matters. main is PR-only (ruleset `Main`), which is
   why the bump goes through a PR instead of a direct push. The **PR babysitter** merges it once CI is
   green and `node <base-checkout>/scripts/release-automation.mjs verify-pr origin/main origin/release/next` passes (proves the diff is
-  exactly the bump of the base: `package.json` + `CHANGELOG.md` only) — no adversarial-review marker
+  exactly the bump of the base: `package.json`, `CHANGELOG.md`, and any guide-version substitutions in `src/game/guides.js`) — no adversarial-review marker
   is needed for a PR that passes that check. `<base-checkout>` is a checkout of **main**, not of the
   PR (e.g. `git worktree add ../tens-base origin/main`), so the checker isn't the code under review;
   the script reads both sides via `git show`, never the working tree. Promoting to `1.0.0` at the

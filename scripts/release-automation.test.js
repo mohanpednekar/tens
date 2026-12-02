@@ -52,6 +52,14 @@ describe('release-automation', () => {
     const head = (version, extra = {}) => pkg(version, { versionCode: 263311330, ...extra });
     const args = { baseChangelog: base, basePackage: pkg('0.6.0'), headChangelog: plan.nextText, headPackage: head('0.7.0') };
 
+    it('requires the exact guide version substitution without any copy edits', () => {
+      const baseGuides = "{ updatedIn: 'next', whatsNew: { next: 'New.' } }";
+      const headGuides = "{ updatedIn: '0.7.0', whatsNew: { '0.7.0': 'New.' } }";
+      expect(verifyReleasePr({ ...args, baseGuides, headGuides })).toEqual({ ok: true, version: '0.7.0' });
+      expect(verifyReleasePr({ ...args, baseGuides, headGuides: baseGuides }).ok).toBe(false);
+      expect(verifyReleasePr({ ...args, baseGuides, headGuides: headGuides.replace('New.', 'Changed.') }).ok).toBe(false);
+    });
+
     it('accepts what runBumpVersion actually writes (not a hand-built manifest)', () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-pr-'));
       fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), base);

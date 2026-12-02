@@ -502,17 +502,6 @@ const RowControls = styled.div`
   gap: 0.5rem;
 `
 
-// PP tutorial callout shown above the Prestige rows until the Speed bonus is bought.
-const Tutorial = styled.p`
-  margin: 0;
-  padding: ${({ theme }) => theme.space.md} ${({ theme }) => theme.space.lg};
-  margin-bottom: ${({ theme }) => theme.space.sm};
-  border-radius: ${({ theme }) => theme.radius.md};
-  border: 1px solid #38bdf8;
-  font-size: 0.85rem;
-  line-height: 1.35;
-`
-
 // Indented past the label's RowIcon cell (1.5em of the label's font + its margin) so it lines up
 // with the name above it.
 const SubText = styled.span`
@@ -1165,11 +1154,6 @@ const PerksPage = ({ game, ref }) => {
       {hasPurged && (
       <Category aria-label="purge points category">
         <CategoryHeading>Purge Points</CategoryHeading>
-        {!state.prestigeSpeedBonusUnlocked && (
-          <Tutorial aria-label="purge points tutorial">
-            Purge Points (PP) buy permanent upgrades. Start with the Speed bonus.
-          </Tutorial>
-        )}
         <UpgradeRow
           ariaLabel="speed bonus upgrade"
           details="Multiplies all production, growing with your Purge count: ×1.1 after the 1st Purge, ×2 at 10, ×3 at 100, ×4 at 1,000… (×(1 + log₁₀ Purges)). One-time purchase, permanent."
