@@ -21,16 +21,18 @@ export const getErrorReportingEnvironment = ({
 // React errors raised before the Sentry chunk has loaded wait here (bounded) and are sent once it has.
 const MAX_PENDING = 10
 
-export const createErrorReporter = ({ load = loadErrorReportingModule, dsn = import.meta.env.VITE_SENTRY_DSN, environment } = {}) => {
+export const createErrorReporter = ({ load = loadErrorReportingModule, dsn: rawDsn = import.meta.env.VITE_SENTRY_DSN, environment } = {}) => {
+  // Trimmed as the build flag's check does (viteConfigFactory.js sentryIngestOrigin).
+  const dsn = typeof rawDsn === 'string' ? rawDsn.trim() : ''
   const enabled = Boolean(load && dsn)
   let adapter = null
   let pending = []
 
-  const forward = (error, errorInfo) => {
+  const forward = (error, errorInfo, handled) => {
     if (!enabled) return
     try {
-      if (adapter) adapter.captureReactError(error, errorInfo)
-      else if (pending && pending.length < MAX_PENDING) pending.push([error, errorInfo])
+      if (adapter) adapter.captureReactError(error, errorInfo, { handled })
+      else if (pending && pending.length < MAX_PENDING) pending.push([error, errorInfo, handled])
     } catch {
       // Reporting must never break the game.
     }
@@ -44,7 +46,7 @@ export const createErrorReporter = ({ load = loadErrorReportingModule, dsn = imp
         adapter = module
         const queued = pending
         pending = null
-        queued.forEach(([error, errorInfo]) => forward(error, errorInfo))
+        queued.forEach(([error, errorInfo, handled]) => forward(error, errorInfo, handled))
         return true
       })
       .catch(() => {
@@ -53,13 +55,17 @@ export const createErrorReporter = ({ load = loadErrorReportingModule, dsn = imp
       })
   }
 
-  // `createRoot` options: report, then log as React would by default. Empty when reporting is off,
-  // so the root's default handling is untouched.
-  const handler = (error, errorInfo) => {
-    forward(error, errorInfo)
+  // `createRoot` options: report, then console.error the error. Empty when reporting is off, so the
+  // root's default handling is untouched. Unlike React's defaults these don't call `reportError`
+  // (no window `error` event), which is what stops Sentry's global handler reporting them twice; dev
+  // builds with a DSN also lose React's component-name console hints.
+  const handlerFor = handled => (error, errorInfo) => {
+    forward(error, errorInfo, handled)
     console.error(error)
   }
-  const rootOptions = enabled ? { onUncaughtError: handler, onCaughtError: handler, onRecoverableError: handler } : {}
+  const rootOptions = enabled
+    ? { onUncaughtError: handlerFor(false), onCaughtError: handlerFor(true), onRecoverableError: handlerFor(true) }
+    : {}
 
   return { enabled, init, rootOptions }
 }

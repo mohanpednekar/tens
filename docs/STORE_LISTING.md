@@ -67,7 +67,8 @@ lists for Authentication and Firestore.
 ### When error reporting is on (`VITE_SENTRY_DSN` set)
 
 Sentry receives crash and error reports (stack trace, app version, browser/OS, the page URL and recent
-in-app breadcrumbs; no IP address or user id, `sendDefaultPii` off). Add **App info and performance →
+in-app breadcrumbs; no IP address, cookies, URL query strings or user id — `dataCollection` in
+`services/errorReporting/sentryAdapter.js`). Add **App info and performance →
 Crash logs** and **→ Diagnostics** (Collected: Yes, Shared: No, purpose App functionality / Analytics)
 on Play, and **Diagnostics → Crash Data** (not linked to the user, no tracking) on Apple. Update
 `public/privacy.html`, which currently says the app uses no crash-reporting SDK.

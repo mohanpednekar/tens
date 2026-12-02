@@ -41,11 +41,14 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   when `VITE_FIREBASE_API_KEY`/`_PROJECT_ID`/`_APP_ID` are set. See `docs/DESIGN_HISTORY.md`.
 - **Error reporting (Sentry, web and native):** on only when the build has a valid `VITE_SENTRY_DSN`
   (`ERROR_REPORTING_ENABLED`, `sentryIngestOrigin`). Then `services/errorReporting` lazy-loads
-  `sentryAdapter.js` (`@sentry/react`; errors only — no tracing, replay or session pings,
-  `sendDefaultPii: false`), passes the React root's `onUncaughtError`/`onCaughtError`/`onRecoverableError`
+  `sentryAdapter.js` (`@sentry/react` v11; errors only — no tracing, replay or session pings;
+  `dataCollection` turns off IP inference, cookies and URL query strings — v11 ignores `sendDefaultPii`),
+  passes the React root's `onUncaughtError` (as unhandled) / `onCaughtError` / `onRecoverableError`
   to Sentry (release `tens@<package.json version>`, environment `production`/`native`/`dev-build`/
   `development`), and the `tens-sentry-csp` Vite plugin appends the DSN's ingest origin to index.html's
-  CSP `connect-src`. With no DSN none of this is bundled and the root keeps React's default handlers.
+  CSP `connect-src`. With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
+  and the root keeps React's default handlers. CI does not forward `VITE_SENTRY_DSN` to any build yet
+  (`deploy.yml`, `store-release.yml`); wiring it is a workflow change for the maintainer.
   **Before setting a DSN for a shipped build**, update `public/privacy.html` (it states there is no
   crash-reporting SDK) and the store disclosures (`docs/STORE_LISTING.md`).
 - `.github/workflows/mobile-build.yml` builds an unsigned debug APK, a throwaway-key-signed minified

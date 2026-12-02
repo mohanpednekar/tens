@@ -32,6 +32,13 @@ describe('error reporting service', () => {
     if (options.load) expect(options.load).not.toHaveBeenCalled()
   })
 
+  it('trims the DSN as the build flag does', async () => {
+    const adapter = fakeAdapter()
+    await createErrorReporter({ load: async () => adapter, dsn: `  ${DSN}\n`, environment: 'production' }).init()
+    expect(adapter.init).toHaveBeenCalledWith(expect.objectContaining({ dsn: DSN }))
+    expect(createErrorReporter({ load: vi.fn(), dsn: '   ' }).enabled).toBe(false)
+  })
+
   it('initialises the adapter with the DSN, release and environment', async () => {
     const adapter = fakeAdapter()
     const reporter = createErrorReporter({ load: async () => adapter, dsn: DSN, environment: 'production' })
@@ -51,10 +58,12 @@ describe('error reporting service', () => {
     reporter.rootOptions.onUncaughtError(early, info)
     expect(adapter.captureReactError).not.toHaveBeenCalled()
     await reporter.init()
-    expect(adapter.captureReactError).toHaveBeenCalledWith(early, info)
+    expect(adapter.captureReactError).toHaveBeenCalledWith(early, info, { handled: false })
 
     reporter.rootOptions.onCaughtError(late, info)
-    expect(adapter.captureReactError).toHaveBeenLastCalledWith(late, info)
+    expect(adapter.captureReactError).toHaveBeenLastCalledWith(late, info, { handled: true })
+    reporter.rootOptions.onRecoverableError(late, info)
+    expect(adapter.captureReactError).toHaveBeenLastCalledWith(late, info, { handled: true })
     expect(console.error).toHaveBeenCalledWith(early)
     expect(console.error).toHaveBeenCalledWith(late)
   })

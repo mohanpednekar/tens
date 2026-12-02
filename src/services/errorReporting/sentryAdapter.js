@@ -1,20 +1,24 @@
 import { captureReactException, init as sentryInit } from '@sentry/react'
 
 // Loaded only when the build has a Sentry DSN (`loadErrorReportingModule` in virtual:tens-features),
-// so the web build without one never bundles Sentry. Errors only: no tracing, no session replay, no
-// release-health session pings, and no personal data (sendDefaultPii off — no IP address or cookies).
+// so a build without one never bundles the Sentry SDK. Errors only: no tracing, no session replay and
+// no release-health session pings. `dataCollection` keeps personal data out: the SDK (v11) otherwise
+// asks Sentry to infer and store the client IP (`userInfo`) and sends cookies and URL query strings.
 const DROPPED_INTEGRATIONS = new Set(['BrowserSession'])
 
-export const init = ({ dsn, release, environment }) => {
-  sentryInit({
-    dsn,
-    release,
-    environment,
-    sendDefaultPii: false,
-    integrations: defaults => defaults.filter(integration => !DROPPED_INTEGRATIONS.has(integration.name)),
-  })
+export const buildSentryOptions = ({ dsn, release, environment }) => ({
+  dsn,
+  release,
+  environment,
+  dataCollection: { userInfo: false, cookies: false, urlQueryParams: false },
+  integrations: defaults => defaults.filter(integration => !DROPPED_INTEGRATIONS.has(integration.name)),
+})
+
+export const init = options => {
+  sentryInit(buildSentryOptions(options))
 }
 
-export const captureReactError = (error, errorInfo) => {
-  captureReactException(error, errorInfo)
+/** `handled: false` marks a crash that unmounted the React root, so Sentry files it as unhandled. */
+export const captureReactError = (error, errorInfo, { handled }) => {
+  captureReactException(error, errorInfo, { mechanism: { handled, type: 'auto.function.react.error_handler' } })
 }
