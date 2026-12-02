@@ -42,6 +42,8 @@ build flags before every upload that changes copy, flags or SDKs.
 
 ## 4. Ship
 
+- **Android is parked** until the maintainer explicitly enables it (repo variable `STORE_ANDROID_ENABLED=true`):
+  don't set that variable, run the Play lanes, or treat Android store failures as blockers until told to.
 - CI: `store-release.yml` (dispatch inputs in `docs/STORE_RELEASE.md`). Tag pushes ship to Play
   internal + TestFlight only when `STORE_AUTO_RELEASE` is `true`.
 - Local: `bundle exec fastlane android deploy track:internal metadata:true`,

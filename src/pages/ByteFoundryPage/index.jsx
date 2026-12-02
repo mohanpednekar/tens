@@ -22,6 +22,7 @@ const RootDiv = styled.div`
   flex-direction: column;
   align-items: center;
   gap: ${props => props.theme.space.md};
+  width: 100%;
   max-width: 480px;
   margin: 0 auto;
   padding: calc(${props => props.theme.space.lg} + env(safe-area-inset-top))
@@ -1420,30 +1421,19 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         )
       })}
 
-      {hasIntroPingCharges && (
-        <Button
-          aria-label="ping to advance upgrade"
-          aria-description={`${pingCharges} of ${INTRO_PING_MAX_CHARGES} charges${nextChargeSeconds > 0
-            ? `, next charge in ${Math.ceil(nextChargeSeconds)} seconds` : ''}${upgradeRunning
-            ? '' : '. Start an upgrade to use Ping'}`}
-          disabled={!upgradeRunning || pingCharges === 0}
-          onClick={actions.tapIntroBit}
-          title={upgradeRunning ? undefined : 'Start an upgrade to use Ping'}
-          type="button"
-          variant="prestige"
-        >
-          👆 Ping · {pingStatus}
-        </Button>
-      )}
-      {!intro.mainGameUnlocked && !hasIntroPingCharges && (
+      {!intro.mainGameUnlocked && (
         <TapArea
-          aria-label="ping to generate a bit"
-          disabled={isFull || dataStreamMultiplierCapped}
-          title={!isFull && dataStreamMultiplierCapped ? `Ping bonus already at the ${FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}% cap` : undefined}
+          aria-label={hasIntroPingCharges ? 'ping to advance upgrade' : 'ping to generate a bit'}
+          aria-description={hasIntroPingCharges
+            ? `${pingCharges} of ${INTRO_PING_MAX_CHARGES} charges${nextChargeSeconds > 0
+              ? `, next charge in ${Math.ceil(nextChargeSeconds)} seconds` : ''}${upgradeRunning
+              ? '' : '. Start an upgrade to use Ping'}`
+            : undefined}
+          disabled={hasIntroPingCharges ? !upgradeRunning || pingCharges === 0 : isFull || dataStreamMultiplierCapped}
           onClick={actions.tapIntroBit}
           type="button"
         >
-          👆 Ping
+          👆 Ping{hasIntroPingCharges && ` · ${pingStatus}`}
         </TapArea>
       )}
     </RootDiv>

@@ -10,12 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Redesign the Trials tab as one card per cadence: the full objective, modified rules and head start as chips, reset time, points, status and a single main action are all visible up front.
+- Center the opening Byte Foundry in the play area and keep its full-size Ping button after Compile.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+- Main balance bar scale is based on the cheapest next level across unlocked tiers, so it no longer rescales downward for no reason.
 
 ### Security
 
