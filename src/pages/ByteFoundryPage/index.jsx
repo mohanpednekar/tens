@@ -64,6 +64,18 @@ const BalanceText = styled.p`
   text-align: center;
   white-space: nowrap;
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
+
+  /* Narrow panes: the absolute centre collides with the title, so drop the
+     value onto its own centred line below title/speed instead (TitleRow wraps). */
+  @container game-pane (width < 400px) {
+    flex-basis: 100%;
+    left: auto;
+    order: 3;
+    position: static;
+    top: auto;
+    transform: none;
+    width: 100%;
+  }
 `
 
 // The standalone Ping starts the intro. The Data Stream tile takes over once Factory is reached.
@@ -424,9 +436,8 @@ const PoolTitleToggle = styled.button`
 `
 
 // Shared top row for both the Data Stream card and every pool's own summary: title top-left, the
-// combined balance/capacity line (BalanceText, nowrap, grows) in the middle, and that section's own
-// Speed/Bandwidth top-right — a flex row that WRAPS (Speed drops to its own right-aligned line) when a
-// long balance leaves no room on a narrow phone, rather than overlapping the neighbours. The multiplier bar(s) render below it — see
+// combined balance/capacity line centered and Speed/Bandwidth top-right. In narrow panes the
+// balance wraps onto its own centered row beneath the title and speed. The multiplier bars follow — see
 // docs/DESIGN_HISTORY.md for the corner-speedometer → center-grow-bar redesign this replaced.
 // Positioning context for the absolutely-placed BalanceText: centered on the tile's own title/capacity
 // rows (perfectly centered when no tap-bonus bar, top-aligned with the title and Speed when there is).
@@ -470,6 +481,11 @@ const SpeedText = styled.span`
   color: ${props => props.$color ?? props.theme.color.textMuted};
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+
+  /* Narrow panes: BalanceText drops onto its own line (see there), so a $centered readout rejoins the title row. */
+  @container game-pane (width < 400px) {
+    ${props => props.$centered ? 'position: static; transform: none;' : ''}
+  }
 `
 
 // A pool's speed figure as its own button (above the tile's stretched PoolTapButton), opening
