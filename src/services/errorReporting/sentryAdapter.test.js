@@ -1,5 +1,5 @@
-import { getClient } from '@sentry/react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { close, getClient } from '@sentry/react'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildSentryOptions, init } from 'services/errorReporting/sentryAdapter'
 
 const DSN = 'https://abc123@o42.ingest.us.sentry.io/7'
@@ -8,6 +8,8 @@ describe('Sentry adapter', () => {
   beforeAll(() => {
     init({ dsn: DSN, release: 'tens@test', environment: 'test' })
   })
+
+  afterAll(() => close())
 
   it('sends no personal data: no IP inference, cookies or URL query strings', () => {
     const client = getClient()
