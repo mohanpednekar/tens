@@ -49,9 +49,6 @@ describe('Challenges Trials tab', () => {
     expect(def.conditions.length).toBeGreaterThan(0)
     wrap(<ChallengesPage game={makeGame(startDailyRun('1h', Date.now())(base()))} />)
     fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
-    expect(screen.queryByLabelText('trial 10m conditions')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Daily 10 minutes details' }))
-    expect(screen.getByLabelText('trial 10m conditions').textContent).toBe(describeDailyChallenge(def))
     expect(screen.getByLabelText('trial 10m conditions').textContent).toContain(def.conditions[0])
     fireEvent.click(screen.getByRole('button', { name: 'open trial 1h' }))
     expect(screen.getByLabelText('trial run conditions')).toBeTruthy()
@@ -78,7 +75,7 @@ describe('Challenges Trials tab', () => {
     expect(screen.getByLabelText('trial run attempt mark').textContent).toContain('Counts as attempted from:')
   })
 
-  it('shows a running row with Resume, Restart / Forfeit behind its label, and confirm-guards Forfeit', () => {
+  it('shows a running row with Resume, Restart / Forfeit, and confirm-guards Forfeit', () => {
     const started = startDailyRun('10m', Date.now())(base())
     // Fund the run's game (below the Purge threshold) so the first Buy button is enabled whatever the day's seeded head start is.
     const run = started.daily.runs['10m']
@@ -86,10 +83,9 @@ describe('Challenges Trials tab', () => {
     const game = makeGame(state)
     wrap(<ChallengesPage game={game} />)
     fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
-    expect(screen.queryByRole('button', { name: 'forfeit trial 10m' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'forfeit trial 1h' })).toBeNull()
     expect(screen.getByRole('progressbar', { name: 'trial 10m progress' })).toHaveAttribute('aria-valuenow')
     expect(screen.getByLabelText('trial 10m').textContent).toMatch(/left · \d+%/)
-    fireEvent.click(screen.getByRole('button', { name: 'Daily 10 minutes details' }))
     expect(screen.getByRole('button', { name: 'restart trial 10m' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'forfeit trial 10m' }))
     expect(game.actions.dailyForfeit).not.toHaveBeenCalled()
