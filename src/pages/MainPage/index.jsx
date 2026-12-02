@@ -7,7 +7,7 @@ import Button, { ButtonContent, ButtonIcon, ButtonLabel, progressFill, VisuallyH
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import StatCard from 'components/StatCard'
-import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBytePowerExponent, getNextBytePowerProgressFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked } from 'game/engine'
+import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBytePowerExponent, getTierCost, getNextBytePowerProgressFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes, useTheme } from 'styled-components'
@@ -939,13 +939,23 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
   const achievementBonus = getAchievementProductionMultiplier(state)
   const prestigePointsPreview = getPrestigePointsAwarded(state.resources[MONEY_ID], doublePpLevel, isOverflowModeUnlocked(state))
   const purgeProgressPercent = getPurgePercent(state.resources[MONEY_ID], getPurgeGoalBits(state))
-  // Bar scale only ever steps up within a run (Purge cycle / Reboot): remember the peak exponent.
-  const bytePowerRunKey = `${state.era?.count ?? 0}:${purge.count ?? 0}`
+  // Bar scale: based on the lowest unpurchased tier's cost (else the last tier's), and it only ever
+  // steps up within a run — the peak resets on Purge, Reboot, Scale Up and Overclock.
+  const bytePowerRunKey = `${state.era?.count ?? 0}:${purge.count ?? 0}:${state.scaleUpCount ?? 0}:${state.overclockLastClaimCompletedLevels ?? 'x'}`
   const bytePowerPeakRef = useRef({ key: bytePowerRunKey, exponent: -Infinity })
   if (bytePowerPeakRef.current.key !== bytePowerRunKey) {
     bytePowerPeakRef.current = { key: bytePowerRunKey, exponent: -Infinity }
   }
-  bytePowerPeakRef.current.exponent = Math.max(bytePowerPeakRef.current.exponent, getBytePowerExponent(state.resources[MONEY_ID]))
+  const costScaleTier = TIER_DEFINITIONS.filter(isTierUnlocked(state)).find(
+    tier => (state.owned[tier.id] ?? 0) <= 0 && (state.purchaseLevels?.[tier.id] ?? 1) <= 1,
+  ) ?? TIER_DEFINITIONS.filter(isTierUnlocked(state)).at(-1)
+  const costScaleBytes = costScaleTier ? getTierCost(costScaleTier, state.purchaseLevels?.[costScaleTier.id] ?? 1) / BITS_PER_BYTE : 0
+  const costScaleExponent = costScaleBytes > 0 ? Math.ceil(Math.log10(costScaleBytes)) - 1 : -Infinity
+  bytePowerPeakRef.current.exponent = Math.max(
+    bytePowerPeakRef.current.exponent,
+    getBytePowerExponent(state.resources[MONEY_ID]),
+    costScaleExponent,
+  )
   const bytePowerProgressFraction = getNextBytePowerProgressFraction(state.resources[MONEY_ID], bytePowerPeakRef.current.exponent)
   const bytePowerProgressPercent = Math.round(bytePowerProgressFraction * 100)
   const moneyBits = state.resources[MONEY_ID]
