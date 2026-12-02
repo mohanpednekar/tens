@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
-- Main balance bar scale is based on the cheapest next level across all tiers, so it never rescales downward within a run.
+- Main balance bar scale is based on the cheapest next level across unlocked tiers, so it no longer rescales downward for no reason.
 
 ### Security
 

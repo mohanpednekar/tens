@@ -6506,7 +6506,7 @@ describe('getPurgePercent', () => {
 // MainPage's 8-segment bar under MoneyHero scales to the cheapest next level.
 
 describe('getBarScaleCostBits', () => {
-  it('includes challenge-priced and locked tiers, so a cheaper tier never lowers it mid-run', () => {
+  it('uses challenge-priced costs of unlocked tiers and only rises as levels rise', () => {
     const levels = Object.fromEntries(TIER_DEFINITIONS.map((t, i) => [t.id, i === 0 ? 30 : 5]))
     const plain = { ...createInitialGameState(), purchaseLevels: levels }
     const cheap = { ...plain, runLevers: { costMultiplier: 0.001 } }
