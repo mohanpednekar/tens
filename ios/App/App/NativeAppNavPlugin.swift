@@ -44,11 +44,21 @@ private final class NavigationModel: ObservableObject {
 
 private struct GlassNavigation: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selection
     @ObservedObject var model: NavigationModel
     let select: (String) -> Void
 
     private var selectedID: String? {
         model.snapshot.items.first(where: \.active)?.id
+    }
+
+    private var selectionAnimation: Animation? {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *), !reduceMotion {
+            return .smooth(duration: 0.28)
+        }
+        #endif
+        return nil
     }
 
     var body: some View {
@@ -62,6 +72,7 @@ private struct GlassNavigation: View {
                         }
                     }
                     .padding(.horizontal, 6)
+                    .animation(selectionAnimation, value: selectedID)
                 }
                 .scrollIndicators(.hidden)
                 .defaultScrollAnchor(.center, for: .alignment)
@@ -84,7 +95,7 @@ private struct GlassNavigation: View {
     private func material<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            content().glassEffect(.regular, in: .capsule)
+            content().glassEffect(.regular.interactive(), in: .capsule)
         } else {
             content().background(.regularMaterial, in: Capsule())
         }
@@ -107,7 +118,7 @@ private struct GlassNavigation: View {
             .padding(.horizontal, 5)
             .frame(minWidth: 62, minHeight: 48)
             .foregroundStyle(item.active ? Color.accentColor : Color.primary)
-            .background(item.active ? Color.accentColor.opacity(0.12) : .clear, in: Capsule())
+            .background { selectionBackground(active: item.active) }
             .contentShape(Capsule())
             .overlay(alignment: .topTrailing) {
                 if !item.attention.isEmpty {
@@ -124,6 +135,26 @@ private struct GlassNavigation: View {
         .accessibilityHint(item.attention == "high" ? "Important action available" : item.attention.isEmpty ? "" : "Action available")
         .padding(.vertical, 3)
     }
+
+    @ViewBuilder
+    private func selectionBackground(active: Bool) -> some View {
+        if active {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                Color.clear
+                    .glassEffect(.regular.tint(Color.accentColor.opacity(0.2)), in: .capsule)
+                    .matchedGeometryEffect(id: "activeTab", in: selection)
+                    .transition(.identity)
+                    .allowsHitTesting(false)
+            } else {
+                Capsule().fill(Color.accentColor.opacity(0.12))
+            }
+            #else
+            Capsule().fill(Color.accentColor.opacity(0.12))
+            #endif
+        }
+    }
+
     @ViewBuilder
     private func attentionDot(high: Bool) -> some View {
         let size: CGFloat = high ? 9 : 6
