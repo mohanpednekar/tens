@@ -278,7 +278,7 @@ const RunView = ({ format, run, actions, onBack }) => {
   }
   return (
     <>
-      <StatCard aria-label={`trial run ${format.id}`}>
+      <StatCard aria-label={`trial run ${format.id}`} data-guide-blocker>
         <BackBanner>
           <Heading>{format.cadenceLabel} · {format.label}</Heading>
           <Button aria-label="back to trials" onClick={onBack} type="button" variant="prestige">Back</Button>

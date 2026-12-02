@@ -9830,3 +9830,19 @@ reward, while Perfect Handoff requires an intentional mid-fill switch that no fi
 match. The measurements observe existing transfers and keep their progress through Purge because
 Purge preserves Staging. The slider moved into the Data Stream card, where Save appears only after
 an edit. Previously earned rewards remain on existing saves.
+
+## Guide screens (#1228)
+
+Short modal cards introduce a mechanic after the player reaches it. The same achievement
+condition grammar drives Manual topics and guide eligibility. Cards wait for priority overlays
+and can be replayed from the Manual or Settings. The first Foundry guide waits until Compile so
+players can discover Ping through play.
+
+The first catalog load back-fills reached mechanics from older saves, including saves from the
+registry-only release. Each save owns its seen versions and skip-all setting. Device-specific
+guides use a separate localStorage key so available Store, Cloud save, and rewarded video
+features can be introduced individually on a new device. Reformat and other progression resets
+keep guide state. A full save reset starts the slot's guides fresh.
+
+The first milestone uses plain cards and existing icons. Spotlights and What's New follow the
+initial release. Custom illustration can be considered separately.

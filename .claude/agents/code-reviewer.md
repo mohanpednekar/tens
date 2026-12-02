@@ -84,6 +84,9 @@ documented invariants the diff could plausibly violate. The recurring high-value
   `aria-label`s; tests query by role/accessible name, so renaming visible/accessible text breaks
   tests and AT users together. Also note the documented jsdom hazard: `aria-valuenow` diverging
   from the raw computed percent has hung `userEvent` tests before.
+- **Guide authoring**: new player-facing mechanics have a guide with both version fields set to
+  `'next'`. Material mechanic changes update the guide with `updatedIn: 'next'` and a concise
+  `whatsNew.next` line. Check that trigger and copy match the delivered behavior.
 - **Test hygiene**: fake-timer tests advance one `TICK_RATE_MS` tick per `act(...)` and unmount
   **before** `vi.useRealTimers()`; tests seeding `localStorage` clear it in `beforeEach`.
 - **Security & trust boundaries**: dev servers stay on `127.0.0.1`; engine-side validation (not

@@ -1,3 +1,5 @@
+import Button from 'components/Button'
+import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getFoundrySpeedMaximum } from 'game/engine'
 import { useState } from 'react'
@@ -150,26 +152,7 @@ const Section = styled(StatCard)`
   }
 `
 
-// When each Manual section appears (null = from the start). Conditions use engine.js
-// `isAchievementConditionMet`; per-cycle facts are OR-ed with the earned achievement that records them, so a
-// topic never disappears again after a Purge or Reformat.
-export const MANUAL_SECTION_REVEALS = {
-  'overview section': null,
-  'byte foundry section': null,
-  'sleep mode section': null,
-  'milestones section': { kind: 'googolReached' },
-  'storage section': { kind: 'storageUnlocked' },
-  'scale up section': { kind: 'storageUnlocked' },
-  'accelerate section': { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier01' }, { kind: 'achievementEarned', id: 'tier01Bought' }, { kind: 'lifetimePurges', min: 1 }] },
-  'overclock section': { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] },
-  'power section': { kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] },
-  'prestige section': { kind: 'googolReached' },
-  'prestige ladder section': { kind: 'googolReached' },
-  'tier autobuyers section': { kind: 'lifetimePurges', min: 1 },
-  'compute flops section': { kind: 'computeFlopsPageUnlocked' },
-  'reboot section': { kind: 'rebootReached' },
-  'achievements section': { kind: 'storageUnlocked' },
-}
+export { MANUAL_SECTION_REVEALS }
 
 export const isManualSectionRevealed = (state, label) => {
   const reveal = MANUAL_SECTION_REVEALS[label]
@@ -208,7 +191,7 @@ const ManualSub = ({ title, children }) => {
   )
 }
 
-const ManualSection = ({ label, title, revealed, open, onToggle, children }) => {
+const ManualSection = ({ label, title, revealed, open, onToggle, children, guides, onGuideReplay }) => {
   if (!revealed) return null
   return (
     <Section aria-label={label}>
@@ -217,12 +200,27 @@ const ManualSection = ({ label, title, revealed, open, onToggle, children }) => 
           {open ? '▾' : '▸'} {title}
         </HeadingButton>
       </h2>
-      {open && children}
+      {open && (
+        <>
+          {children}
+          {onGuideReplay && guides?.map(guide => (
+            <Button
+              aria-label={`Replay ${guide.steps[0].title} guide`}
+              key={guide.id}
+              onClick={() => onGuideReplay(guide.id)}
+              type="button"
+              variant="ghost"
+            >
+              ▶ {guides.length === 1 ? 'Guide' : guide.steps[0].title}
+            </Button>
+          ))}
+        </>
+      )}
     </Section>
   )
 }
 
-const InfoPage = ({ game }) => {
+const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
   const state = game?.state ?? {}
   const [openSections, setOpenSections] = useState({})
   // Bullets inside an always-visible topic that mention a later mechanic wait for that mechanic too.
@@ -235,6 +233,8 @@ const InfoPage = ({ game }) => {
   const section = (label, title) => ({
     label,
     title,
+    guides: replayableGuides.filter(guide => guide.manualSection === label),
+    onGuideReplay,
     revealed: isManualSectionRevealed(state, label),
     open: !!openSections[label],
     onToggle: () => setOpenSections(prev => ({ ...prev, [label]: !prev[label] })),

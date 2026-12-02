@@ -5,7 +5,7 @@
  *   release at the commit where package.json became it; a version never in package.json (the
  *   retroactive split of #1236) at the last first-parent `main` commit on or before its date (IST).
  *   The current version belongs to release.yml's tag-and-release (PAT → store-release).
- * - `verifyReleasePr` — a release PR is valid only if its CHANGELOG.md/package.json are exactly what
+ * - `verifyReleasePr` — a release PR is valid only if its CHANGELOG.md, package.json and guide versions are exactly what
  *   `yarn bump-version` (or `--major`) produces from the base branch, so it can merge without a review.
  *
  * CLI (git refs only — never the working tree):
@@ -20,7 +20,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseSemver, planChangelogBump, splitChangelog, versionCodeDayPrefix } from './bump-version.mjs';
+import { bumpGuideVersions, GUIDE_REGISTRY_PATH, parseSemver, planChangelogBump, splitChangelog, versionCodeDayPrefix } from './bump-version.mjs';
 
 const IST_OFFSET_SECONDS = 5.5 * 3600;
 
@@ -62,7 +62,9 @@ export function planMissingTags(changelogText, commits, existingTags, skipVersio
 /**
  * @returns {{ ok: true, version: string } | { ok: false, reason: string }}
  */
-export function verifyReleasePr({ baseChangelog, basePackage, headChangelog, headPackage, allowMajor = false }) {
+export function verifyReleasePr({
+  baseChangelog, basePackage, headChangelog, headPackage, baseGuides = '', headGuides = '', allowMajor = false,
+}) {
   const base = JSON.parse(basePackage);
   const headVersion = JSON.parse(headPackage).version;
   const baseVersion = base.version;
@@ -99,6 +101,9 @@ export function verifyReleasePr({ baseChangelog, basePackage, headChangelog, hea
   // "versionCode" may change.
   if (headPackage !== `${JSON.stringify({ ...base, version: headVersion, versionCode }, null, 2)}\n`) {
     return { ok: false, reason: 'package.json changes more than the "version"/"versionCode" fields' };
+  }
+  if (bumpGuideVersions(baseGuides, headVersion) !== headGuides) {
+    return { ok: false, reason: `${GUIDE_REGISTRY_PATH} differs from the guide-version substitution` };
   }
   return { ok: true, version: headVersion };
 }
@@ -153,10 +158,12 @@ function main(argv) {
       basePackage: show(baseRef, 'package.json'),
       headChangelog: show(headRef, 'CHANGELOG.md'),
       headPackage: show(headRef, 'package.json'),
+      baseGuides: show(baseRef, GUIDE_REGISTRY_PATH),
+      headGuides: show(headRef, GUIDE_REGISTRY_PATH),
       allowMajor,
     });
     const changed = git('diff', '--name-only', `${baseRef}...${headRef}`).trim().split('\n').filter(Boolean);
-    const extra = changed.filter((f) => f !== 'CHANGELOG.md' && f !== 'package.json');
+    const extra = changed.filter((f) => !['CHANGELOG.md', 'package.json', GUIDE_REGISTRY_PATH].includes(f));
     if (!result.ok || extra.length) {
       console.error(`release PR invalid: ${result.ok ? `touches ${extra.join(', ')}` : result.reason}`);
       process.exitCode = 1;
