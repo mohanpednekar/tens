@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
-- Main balance bar scale is based on the lowest unpurchased tier's cost and never rescales downward within a run; it resets on Purge, Reboot, Scale Up and Overclock.
+- Main balance bar scale is based on the lowest unpurchased tier's cost, so it never rescales downward within a run.
 
 ### Security
 

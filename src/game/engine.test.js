@@ -212,6 +212,7 @@ import {
   addActivePlaySeconds,
   getPurgePercent,
   getNextBytePowerProgressFraction,
+  getCostScaledBytePowerFraction,
   getPurchaseBlockSize,
   getPurchaseMilestoneMultiplier,
   getTierTickspeedAutobuyerMilestone,
@@ -6503,12 +6504,16 @@ describe('getPurgePercent', () => {
 // ─── getNextBytePowerProgressFraction ─────────────────────────────────────────
 // MainPage's 8-segment bar under MoneyHero — progress toward the next 10^n Bytes, in Bits.
 
-describe('getNextBytePowerProgressFraction', () => {
-  it('never rescales below a given minimum exponent', () => {
-    // 5e6 Bytes with a peak of 1e8 scale stays on the 1e9 ceiling instead of dropping to 1e7.
-    expect(getNextBytePowerProgressFraction(5e6 * 8, 8)).toBeCloseTo(5e6 / 1e9)
-    expect(getNextBytePowerProgressFraction(5e6 * 8)).toBeCloseTo(0.5)
+describe('getCostScaledBytePowerFraction', () => {
+  it('scales to the next power of ten at or above the cost', () => {
+    expect(getCostScaledBytePowerFraction(5e6 * 8, 3e8 * 8)).toBeCloseTo(5e6 / 1e9)
+    expect(getCostScaledBytePowerFraction(5e6 * 8, 1e8 * 8)).toBeCloseTo(5e6 / 1e8)
+    expect(getCostScaledBytePowerFraction(0, 8)).toBe(0)
+    expect(getCostScaledBytePowerFraction(1e12, 8)).toBe(1)
   })
+})
+
+describe('getNextBytePowerProgressFraction', () => {
 
   it('is 0 for empty / non-positive balances', () => {
     expect(getNextBytePowerProgressFraction(0)).toBe(0)

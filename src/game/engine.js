@@ -2148,23 +2148,25 @@ export const getPurgePercent = (money, goalBits = PURGE_THRESHOLD) => {
 
 // Progress (0–1) toward the next power-of-ten Bytes threshold, measured in Bits.
 // Money is stored in Bits; dividing by BITS_PER_BYTE yields whole Bytes, then the next 10^n
-// Bytes ceiling is the target. Equivalent to (currentBits) / (nextPowerBytes * BITS_PER_BYTE).
-// MainPage renders this as BITS_PER_BYTE (8) visual segments of 12.5% each — e.g. 5e7 Bytes
-// (= 4e8 Bits) → next 1e8 Bytes (= 8e8 Bits) → 0.5 → four of eight segments filled.
-// `minExponent` is the run's high-water exponent: the bar's scale never drops below it, so
-// spending keeps the bar on the same scale (it empties) instead of rescaling downward.
-export const getBytePowerExponent = moneyBits => {
-  const bytes = clampNonNegative(moneyBits) / BITS_PER_BYTE
-  return bytes <= 0 ? -Infinity : Math.floor(Math.log10(bytes))
-}
-
-export const getNextBytePowerProgressFraction = (moneyBits, minExponent = -Infinity) => {
+// Bytes ceiling is the target.
+export const getNextBytePowerProgressFraction = moneyBits => {
   const safeBits = clampNonNegative(moneyBits)
   if (safeBits <= 0) return 0
   const bytes = safeBits / BITS_PER_BYTE
-  const nextPowerBytes = 10 ** (Math.max(getBytePowerExponent(safeBits), minExponent) + 1)
+  const nextPowerBytes = 10 ** (Math.floor(Math.log10(bytes)) + 1)
   if (!Number.isFinite(nextPowerBytes) || nextPowerBytes <= 0) return 0
   return Math.min(1, bytes / nextPowerBytes)
+}
+
+// Cost-scaled variant used by MainPage's bar: progress (0–1) of the balance toward the next
+// power-of-ten Bytes ceiling at or above `costBits` (the lowest unpurchased tier's cost). That cost
+// never falls within a run, so the bar's scale never steps down.
+export const getCostScaledBytePowerFraction = (moneyBits, costBits) => {
+  const bytes = clampNonNegative(moneyBits) / BITS_PER_BYTE
+  const costBytes = clampNonNegative(costBits) / BITS_PER_BYTE
+  if (bytes <= 0 || costBytes <= 0) return 0
+  const ceiling = 10 ** Math.ceil(Math.log10(costBytes))
+  return Math.min(1, bytes / ceiling)
 }
 
 // The Accelerate multiplier as it acts on production right now (F21 Base Clock: 1, Overclock has no effect with it;
