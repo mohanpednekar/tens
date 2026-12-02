@@ -2158,9 +2158,21 @@ export const getNextBytePowerProgressFraction = moneyBits => {
   return Math.min(1, bytes / nextPowerBytes)
 }
 
-// Cost-scaled variant used by MainPage's bar: progress (0–1) of the balance toward the next
-// power-of-ten Bytes ceiling at or above `costBits` (the lowest unpurchased tier's cost). That cost
-// never falls within a run, so the bar's scale never steps down.
+// Cost (Bits) the MainPage balance bar scales to: the cheapest next level (per-unit price × full
+// block, challenge-priced) over ALL tiers, locked ones included. Every tier's level cost and the block
+// size only rise within a run, so this never falls — unlike a min over unlocked tiers, which a
+// newly revealed cheaper (e.g. F4-priced) tier could lower. Resets with the tier levels.
+export const getBarScaleCostBits = state => {
+  const blockSize = getPurchaseBlockSize(state)
+  const lowest = TIER_DEFINITIONS.reduce((min, tier) => {
+    const priced = getChallengeTier(state, tier.id) ?? tier
+    return Math.min(min, getTierCost(priced, state.purchaseLevels?.[tier.id] ?? 1) * blockSize)
+  }, Infinity)
+  return Number.isFinite(lowest) ? lowest : 0
+}
+
+// Progress (0–1) of the balance toward the next power-of-ten Bytes ceiling at or above `costBits`
+// (see getBarScaleCostBits); MainPage's 8-segment bar.
 export const getCostScaledBytePowerFraction = (moneyBits, costBits) => {
   const bytes = clampNonNegative(moneyBits) / BITS_PER_BYTE
   const costBytes = clampNonNegative(costBits) / BITS_PER_BYTE

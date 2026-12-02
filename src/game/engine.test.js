@@ -213,6 +213,7 @@ import {
   getPurgePercent,
   getNextBytePowerProgressFraction,
   getCostScaledBytePowerFraction,
+  getBarScaleCostBits,
   getPurchaseBlockSize,
   getPurchaseMilestoneMultiplier,
   getTierTickspeedAutobuyerMilestone,
@@ -6503,6 +6504,21 @@ describe('getPurgePercent', () => {
 
 // ─── getNextBytePowerProgressFraction ─────────────────────────────────────────
 // MainPage's 8-segment bar under MoneyHero — progress toward the next 10^n Bytes, in Bits.
+
+describe('getBarScaleCostBits', () => {
+  it('is the cheapest next level (full block) and never falls as levels rise', () => {
+    const base = createInitialGameState()
+    let previous = getBarScaleCostBits(base)
+    expect(previous).toBeGreaterThan(0)
+    let state = base
+    for (let level = 2; level <= 40; level++) {
+      state = { ...state, purchaseLevels: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, level])) }
+      const cost = getBarScaleCostBits(state)
+      expect(cost).toBeGreaterThanOrEqual(previous)
+      previous = cost
+    }
+  })
+})
 
 describe('getCostScaledBytePowerFraction', () => {
   it('scales to the next power of ten at or above the cost', () => {
