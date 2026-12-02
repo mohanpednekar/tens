@@ -33,6 +33,34 @@ describe('applyChecks', () => {
     expect(r.body).toContain('- [x] ~~Grant `GH_AUTOMATION_PAT` the **"Dependabot alerts: read"** scope~~');
   });
 
+  it('un-ticks a ticked verifiable item whose check now definitely fails, never on unknown', () => {
+    const ticked = BODY.replace('- [ ] "Allow auto-merge" is enabled (Settings)', '- [x] ~~"Allow auto-merge" is enabled (Settings)~~ — note');
+    const off = applyChecks(ticked, { autoMerge: false });
+    expect(off.regressed).toEqual(['autoMerge']);
+    expect(off.body).toContain('- [ ] "Allow auto-merge" is enabled (Settings) — note');
+    const unknown = applyChecks(ticked, { autoMerge: null });
+    expect(unknown.regressed).toEqual([]);
+    expect(unknown.body).toContain('- [x] ~~"Allow auto-merge" is enabled (Settings)~~ — note');
+    // ticked-without-strike lines regress too, and unrelated ticked lines never do
+    const plain = applyChecks(BODY.replace('- [ ] "Allow auto-merge"', '- [x] "Allow auto-merge"'), { autoMerge: false, secret: false });
+    expect(plain.regressed).toEqual(['autoMerge']);
+    expect(plain.body).toContain('- [x] ~~Grant `GH_AUTOMATION_PAT` the **"Dependabot alerts: read"** scope~~');
+  });
+
+  it('round-trips: un-tick on a definite fail, re-tick on the next pass', () => {
+    const ticked = BODY.replace('- [ ] "Allow auto-merge" is enabled (Settings)', '- [x] ~~"Allow auto-merge" is enabled (Settings)~~');
+    const off = applyChecks(ticked, { autoMerge: false }).body;
+    // ticked's unrelated ticked-without-strike line is normalised on any pass, so compare to the normalised original
+    expect(applyChecks(off, { autoMerge: true }).body).toBe(applyChecks(ticked, {}).body);
+  });
+
+  it('checks the "Allow auto-merge" item from allow_auto_merge (#1249)', () => {
+    expect(CHECKS.some((c) => c.key === 'autoMerge' && BODY.includes(c.match))).toBe(true);
+    const r = applyChecks(BODY, { autoMerge: true });
+    expect(r.newlyChecked).toEqual(['autoMerge']);
+    expect(r.body).toContain('- [x] ~~"Allow auto-merge" is enabled (Settings)~~');
+  });
+
   it('is idempotent', () => {
     const once = applyChecks(BODY, { discussions: true }).body;
     const twice = applyChecks(once, { discussions: true });
@@ -69,6 +97,8 @@ describe('classifyProjectsError', () => {
     ['HTTP 403: Forbidden', false],
     ['dial tcp: lookup api.github.com: no such host', null],
     ['spawnSync gh ENOENT', null],
+    ['HTTP 403: You have exceeded a secondary rate limit', null],
+    ['API rate limit exceeded for user', null],
   ])('%s', (text, expected) => {
     expect(classifyProjectsError(text)).toBe(expected);
   });

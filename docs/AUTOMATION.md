@@ -255,9 +255,11 @@ file list below — so surfacing the failure to a human is the full extent of wh
 **Maintainer-checklist verification (#63).** A plain-Node step, `Verify maintainer checklist (#62)`
 (`scripts/verify-maintainer-checklist.mjs`, tested by `.test.js`), runs every invocation. It checks the
 API-verifiable items on pinned issue #62 (PAT secret exists, `test` required on
-`main`, Code Owners review required, Discussions enabled, PAT Projects scope via `gh project list`) and
-rewrites passing `- [ ] text` lines to `- [x] ~~text~~` (also normalising checked-without-strike lines),
-commenting once when all verifiable items are done. API errors leave a line untouched. It never edits
+`main`, Code Owners review required, Discussions enabled, PAT Projects scope via `gh project list`,
+"Allow auto-merge" on — #1249) and rewrites passing `- [ ] text` lines to `- [x] ~~text~~` (also
+normalising checked-without-strike lines), commenting once when all verifiable items are done. A ticked
+item whose check now **definitely** fails (a setting switched back off) is un-ticked to `- [ ] text` with
+a `::warning::`. API errors leave a line untouched. It never edits
 the "Tracked separately" section and deliberately does **not** check `Workflows: write` — only a real
 push outcome proves it. **Convention:** any new `claude-task` issue introducing a manual-only
 prerequisite must add a line to #62; extend `CHECKS` in the script if it is API-checkable.
@@ -582,12 +584,14 @@ TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on 
 
 **Only the PR babysitter routine enables GitHub auto-merge** (maintainer standing rule, reversing
 the 2026-11-21 decision in `docs/DESIGN_HISTORY.md`; its own scheduled-task prompt is the authority).
-Processing PRs in ascending PR-number order, it arms auto-merge (merge method `merge`) only on a PR it
-could also merge directly — every `CLAUDE.md` "Direct merge" / "PR babysitter" exclusion applies
+Processing PRs in ascending PR-number order, it arms auto-merge (merge method `merge`) only on a PR not
+excluded from direct merge — every `CLAUDE.md` "Direct merge" / "PR babysitter" exclusion applies
 (workflow-control fail-closed rule, `revert-deploy/*`, `do-not-merge`/`wip`/`hold`, drafts) — that has
 an adversarial `APPROVE` marker for the current head (for `release/next`: a passing `verify-pr`), no
-conflicts and no unresolved threads. It may instead merge directly when every check is already green.
-On its next run it re-checks armed PRs and disarms any whose head lost its `APPROVE`. Workflows,
+conflicts and no unresolved threads. Pending checks do **not** block arming — arming while CI runs is
+the point, and GitHub merges once the required checks pass; it may instead merge directly when every
+check is already green. On its next run it re-checks armed PRs and disarms any whose head lost its
+`APPROVE` (for `release/next`: re-runs `verify-pr` on the new head). Workflows,
 autonomous runs, Devin and dev-team roles never enable it; maintainer-driven interactive sessions
 merge directly (`CLAUDE.md` "Direct merge"). Requires the repo setting **"Allow auto-merge"**
 (Settings → General) to stay on.
@@ -597,7 +601,9 @@ Accepted trade-offs (GitHub auto-merge semantics, not enforced by this repo):
   mobile builds) doesn't stop an armed merge, unlike direct merge's "nothing still running";
 - an armed PR can land **out of PR-number order** when its checks finish first;
 - a push by someone **with write access** (agents pushing with `GH_AUTOMATION_PAT`) does not disarm
-  it, so a new head can merge on green required checks before the next daily run re-reviews it. Merge commits only: the Main ruleset's
+  it, so a new head can merge on green required checks before the next daily run re-reviews it.
+
+Merge commits only: the Main ruleset's
 `allowed_merge_methods` is `merge` + `rebase`; squash is rejected (issue #343). The former low-risk
 bar and its helpers (`scripts/pr-low-risk-eligible.sh`, `scripts/enable-auto-merge-if-eligible.sh`)
 were removed with it.
@@ -618,7 +624,7 @@ session):
   `CLAUDE_CODE_OAUTH_TOKEN`.
 - Branch protection on `main` requiring the `test` check from `ci.yml`.
 - "Allow auto-merge" in Settings → General **on** (the PR babysitter arms auto-merge — see
-  "Auto-merge"; currently on).
+  "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
 - "Require review from Code Owners" in that same branch-protection rule, so the `.github/CODEOWNERS`
   workflow-control entries (workflows, actions, CODEOWNERS, automation-token scripts, the reviewer agent)
   actually take effect (tracked in issue #62's checklist until confirmed done). The owner can't approve

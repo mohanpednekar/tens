@@ -133,9 +133,9 @@ your own PR.
 
 **Auto-merge — only the PR babysitter routine enables it** (maintainer standing rule, reversing the
 2026-11-21 "nobody arms it" decision; merge method `merge`; repo setting "Allow auto-merge" must stay on),
-and only on a PR it could also merge directly (every "Direct merge" exclusion below applies: workflow-control
+and only on a PR not excluded from direct merge (every "Direct merge" exclusion below applies: workflow-control
 fail-closed rule, `revert-deploy/*`, hold labels, drafts) with an `APPROVE` marker for the current head (for
-`release/next`: a passing `verify-pr`), no conflicts and no unresolved threads. Accepted trade-offs
+`release/next`: a passing `verify-pr`), no conflicts and no unresolved threads — pending checks don't block arming. Accepted trade-offs
 (`docs/AUTOMATION.md` "Auto-merge"): an armed PR lands when *required* checks pass (not every check),
 possibly out of PR-number order, and a later push by a write-access agent doesn't disarm it before the next
 daily run. Workflows, autonomous runs and other agents never enable it.
