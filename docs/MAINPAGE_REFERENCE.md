@@ -52,8 +52,8 @@ that structure.
 Speed, combined balance/capacity, and bars) as one control, so the whole thing reads (and, once
 interactive, taps) as one piece rather than a separate header sitting above a boxed balance tile.
 Its first line is a `TitleRow`: a "Data Stream" `SectionTitle` at top-left, the combined balance in the
-middle, and live Speed at top-right (the row wraps, Speed dropping to its own right-aligned line, when
-a long balance leaves no room on a narrow phone). Disk status/count is not shown. An earlier
+middle, and live Speed at top-right. In panes narrower than 400px, the Data Stream and pool balances each wrap
+onto their own centered row beneath the title and speed. Disk status/count is not shown. An earlier
 iteration rendered this header row as a separate element ABOVE the `FillableStatCard` instead of
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
