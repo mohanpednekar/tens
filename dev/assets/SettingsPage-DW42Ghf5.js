@@ -1,4 +1,4 @@
-import{a as e,d as t,i as n,l as r,o as i,r as a,s as o,t as s,u as c}from"./index-WALz8XgA.js";import{$i as l,Gn as u,Ns as d,a as f,bt as p,fa as m,ht as h,js as g,n as _,o as v,t as y,ui as b,ut as ee}from"./StatCard-BYtlV3bp.js";var x=d(g(),1),S=`https://mohanpednekar.github.io/tens/`,C=`${S}privacy.html`,w=`${S}terms.html`,T=v(y)`
+import{a as e,d as t,i as n,l as r,o as i,r as a,s as o,t as s,u as c}from"./index-CvmxPY6Q.js";import{$i as l,Gn as u,Ns as d,a as f,bt as p,fa as m,ht as h,js as g,n as _,o as v,t as y,ui as b,ut as ee}from"./StatCard-BYtlV3bp.js";var x=d(g(),1),S=`https://mohanpednekar.github.io/tens/`,C=`${S}privacy.html`,w=`${S}terms.html`,T=v(y)`
   gap: 0.5rem;
 
   h2 {
