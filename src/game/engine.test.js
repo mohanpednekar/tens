@@ -6502,10 +6502,20 @@ describe('getPurgePercent', () => {
   })
 })
 
-// ─── getNextBytePowerProgressFraction ─────────────────────────────────────────
-// MainPage's 8-segment bar under MoneyHero — progress toward the next 10^n Bytes, in Bits.
+// ─── getBarScaleCostBits / getCostScaledBytePowerFraction ─────────────────────
+// MainPage's 8-segment bar under MoneyHero scales to the cheapest next level.
 
 describe('getBarScaleCostBits', () => {
+  it('includes challenge-priced and locked tiers, so a cheaper tier never lowers it mid-run', () => {
+    const levels = Object.fromEntries(TIER_DEFINITIONS.map((t, i) => [t.id, i === 0 ? 30 : 5]))
+    const plain = { ...createInitialGameState(), purchaseLevels: levels }
+    const cheap = { ...plain, runLevers: { costMultiplier: 0.001 } }
+    expect(getBarScaleCostBits(cheap)).toBeLessThan(getBarScaleCostBits(plain))
+    // Raising any one tier's level (e.g. a Scale Up/level purchase) only raises or holds the cost.
+    const raised = { ...plain, purchaseLevels: { ...levels, tier02: 9 } }
+    expect(getBarScaleCostBits(raised)).toBeGreaterThanOrEqual(getBarScaleCostBits(plain))
+  })
+
   it('is the cheapest next level (full block) and never falls as levels rise', () => {
     const base = createInitialGameState()
     let previous = getBarScaleCostBits(base)

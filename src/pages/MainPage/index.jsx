@@ -1373,7 +1373,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
               </BytePowerSegments>
               <VisuallyHidden
                 role="progressbar"
-                aria-label="progress toward the next power of ten Bytes above the cheapest next level"
+                aria-label="progress toward the next power of ten Bytes"
                 aria-valuenow={bytePowerProgressPercent}
                 aria-valuemin={0}
                 aria-valuemax={100}
