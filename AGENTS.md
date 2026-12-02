@@ -84,7 +84,8 @@ docs/
   PWA_REFERENCE.md        ← full installable-PWA (manifest/icons/service-worker) reference
   TESTING_REFERENCE.md    ← full Vitest + Playwright e2e conventions (query contracts, timers, spec list)
   NATIVE_APPS_REFERENCE.md ← Capacitor Android/iOS wrap: SDK targets, release signing, feature flags, mobile-build.yml
-  STORE_RELEASE.md        ← automated Play/App Store pipeline (fastlane/, store-release.yml) + maintainer prerequisites
+  STORE_RELEASE.md        ← automated Play/App Store pipeline (fastlane/, store-release.yml; Android parked behind
+                            STORE_ANDROID_ENABLED) + maintainer prerequisites
 src/
   game/
     layers.js             ← TIER_DEFINITIONS array + all constants (single source of truth)
