@@ -1,3 +1,4 @@
+import { GUIDE_DEFINITIONS } from 'game/guides'
 import { useEffect, useMemo, useState } from 'react'
 import Button, { ButtonContent } from 'components/Button'
 import StatCard from 'components/StatCard'
@@ -498,8 +499,9 @@ const getJsonError = text => {
   }
 }
 
-const DevModePage = ({ game }) => {
+const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
   const active = game.devModeActive
+  const [previewGuideId, setPreviewGuideId] = useState(GUIDE_DEFINITIONS[0].id)
   const [area, setArea] = useState(VARIABLE_AREA_TABS[0].id)
   const [query, setQuery] = useState('')
   const [jsonDraft, setJsonDraft] = useState(() => safeStringify(game.state))
@@ -631,6 +633,20 @@ const DevModePage = ({ game }) => {
             ))}
           </Section>
 
+          {onGuidePreview && (
+            <Section aria-label="guides preview">
+              <h2>Guides</h2>
+              <select aria-label="Guide to preview" value={previewGuideId} onChange={event => setPreviewGuideId(event.target.value)}>
+                {GUIDE_DEFINITIONS.map(guide => (
+                  <option key={guide.id} value={guide.id}>{guide.steps[0].title}</option>
+                ))}
+              </select>
+              <ButtonGrid>
+                <Button onClick={() => onGuidePreview(previewGuideId)} type="button" variant="primary">Preview guide</Button>
+                <Button onClick={onResetGuides} type="button" variant="neutral">Reset guides</Button>
+              </ButtonGrid>
+            </Section>
+          )}
           <Section aria-label="variables section">
             <h2>Variables</h2>
             <p>

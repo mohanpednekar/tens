@@ -157,6 +157,12 @@ describe('bump-version', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bump-version-'));
     const changelogPath = path.join(dir, 'CHANGELOG.md');
     const packagePath = path.join(dir, 'package.json');
+    const guidesPath = path.join(dir, 'src/game/guides.js');
+    const draftGuide = `{ introducedIn: 'next', updatedIn: "next",
+      whatsNew: { '0.5.0': 'Read next: here }', next: 'next' },
+      steps: [{ body: 'Leave updatedIn: "next" and whatsNew: { next: note } alone.' }] }`;
+    fs.mkdirSync(path.dirname(guidesPath), { recursive: true });
+    fs.writeFileSync(guidesPath, draftGuide, 'utf8');
     const changelog = makeChangelog(`### Fixed
 - Only a fix.
 `);
@@ -180,10 +186,14 @@ describe('bump-version', () => {
       dryRun: true,
     });
     expect(JSON.parse(fs.readFileSync(packagePath, 'utf8')).version).toBe('0.5.0');
+    expect(fs.readFileSync(guidesPath, 'utf8')).toBe(draftGuide);
 
     const written = runBumpVersion({ rootDir: dir, date: '2026-08-26' });
     expect(written.nextVersion).toBe('0.5.1');
     expect(JSON.parse(fs.readFileSync(packagePath, 'utf8')).version).toBe('0.5.1');
+    expect(fs.readFileSync(guidesPath, 'utf8')).toBe(`{ introducedIn: '0.5.1', updatedIn: "0.5.1",
+      whatsNew: { '0.5.0': 'Read next: here }', '0.5.1': 'next' },
+      steps: [{ body: 'Leave updatedIn: "next" and whatsNew: { next: note } alone.' }] }`);
     const nextChangelog = fs.readFileSync(changelogPath, 'utf8');
     expect(nextChangelog).toContain('## [0.5.1] - 2026-08-26');
     expect(unreleasedHasEntries(extractVersionSection(nextChangelog, 'Unreleased').body)).toBe(
