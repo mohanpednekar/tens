@@ -11,11 +11,11 @@ const seededState = {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(state => {
-    window.localStorage.clear()
+  await page.addInitScript(state => {
+    if (localStorage.getItem('tens_game_state')) return
     window.localStorage.setItem('tens_game_state', JSON.stringify(state))
   }, seededState)
+  await page.goto('/')
   await page.reload()
 })
 

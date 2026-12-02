@@ -208,7 +208,7 @@ Once **Overflow mode** is unlocked (`isOverflowModeUnlocked`: Auto-Purge's inter
 or less; permanent latch `purge.unboundedUnlocked`), production no longer freezes at 1 Googol Bytes
 and Purge is optional. PP earn floor(money powers of ten / 64) (100 at Googol, unbounded only in Overflow mode), improvable via
 Compression on Firmware → Prestige. The production speed bonus is a one-time 1 PP purchase there (×1.1
-at 1 Purge, then ×(1 + log10 Purges): ×2 at 10, ×3 at 100, ×4 at 1,000), the PP tutorial — see `docs/ECONOMY_REFERENCE.md`.
+at 1 Purge, then ×(1 + log10 Purges): ×2 at 10, ×3 at 100, ×4 at 1,000), introduced in the Firmware guide. See `docs/ECONOMY_REFERENCE.md`.
 
 For run times / pacing questions — and after any change that can significantly affect ideal Foundry
 or prestige timings — use the `simulate-run-times` skill and publish via `publish-strategy.sh`.
@@ -402,7 +402,11 @@ Data Lakes (#1087): permanent 1-unit buffer (`fillBits`) + ×1/×10/×100/×1000
 
 Challenge mode (epic #1037): state `challenges`, registry `CHALLENGE_DEFINITIONS` and rollout Set `LIVE_CHALLENGE_IDS` (F1–F25 live; UI: Challenges page 🏁 Factory tab + Factory `ChallengeBanner`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits` in `engine.js`; a challenge unlocks at 5× its automation's unlock Purge (tier autobuyer n at Purge n, tier tickspeed n + 10); the three speed-upgrade buyers refuse until a live challenge is completed; definitions may carry run-wide `levers` (production / Accelerate & Scale Up powers / cost multiplier), and F9's corruption falls with unlocked Foundry disk sizes. See `docs/ECONOMY_REFERENCE.md` "Challenge mode".
 
-Guide screens (epic #1228): `src/game/guides.js` registry (`GUIDE_DEFINITIONS`, trigger = achievement-condition grammar), selectors (`getPendingGuides`/`getNextGuide`/`isGuideSeen`), mutations (`markGuideSeen`/`setSkipAllGuides`/`resetGuides`), state `guides: { seen, skipAll }` back-filled on load; no UI yet. See `src/CLAUDE.md`.
+Guide screens (#1228) use the Manual's reveal grammar and appear as dismissible cards.
+Settings → Display → Guides offers replay, reset, and skip-all. Marks are per save, with
+device-local marks for device-specific features. Add a guide with `introducedIn: 'next'`
+and `updatedIn: 'next'` for a new player mechanic. For material changes, set
+`updatedIn: 'next'` and add a concise `whatsNew.next` line. See `CLAUDE.md` and `src/CLAUDE.md`.
 
 Daily challenges (epic #1062, switch `DAILY_CHALLENGES_FEATURE` + first Purge): `src/game/dailyChallenges.js` (time-dependent functions take `nowMs`; none reads the clock itself), state `daily`; three seeded Factory-only Trials: Daily 10 min (per UTC date), Weekly 1 h (per ISO week), Monthly 10 h (per UTC month); points 2/5/15 per win, 1 per finished-but-lost attempt (`getTrialPoints`) with modified conditions (`DAILY_MODIFIER_POOL` levers via `runLevers`), a seeded head start and starting balance, and a seeded objective (reach a balance / own tier units / complete tier levels / Accelerate level / Overclock level) whose target is calculated from a reference-bot simulation (bot wins after half the limit, by 9 min / 50 min / 8 h). Runs carry engine automations by format (10 min a seeded mix, 1 h buying only, 10 h everything, with switches). UI: Challenges page 🏆 Trials tab; a run is played on the `MainPage` component itself, fed the run's own state. Bump `DAILY_GENERATOR_VERSION` whenever the generator, reference bot or simulated engine behavior changes. See `src/CLAUDE.md` and `docs/ECONOMY_REFERENCE.md` "Daily challenges".
 

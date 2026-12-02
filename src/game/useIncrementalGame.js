@@ -1,3 +1,4 @@
+import { markGuideSeen, resetGuides, setSkipAllGuides } from './guides.js'
 import { saveFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { forfeitDailyRun, playDailyRun, restartDailyRun, startDailyRun, tickDailyRuns } from './dailyChallenges'
@@ -379,6 +380,9 @@ const computeInitialGame = () => {
         setState(prev => (buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? max : single)(prev))
       return {
       recordButtonClick,
+      markGuideSeen: id => setState(markGuideSeen(id)),
+      setSkipAllGuides: skip => setState(setSkipAllGuides(skip)),
+      resetGuides: () => setState(resetGuides()),
       buyTierQuantity: tierId => (buyUnitModeRef.current
         ? setState(withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH))
         : buyOneOrMax(

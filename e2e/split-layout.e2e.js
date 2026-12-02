@@ -5,7 +5,7 @@ const loadStage = async (page, stage, viewport) => {
   await page.setViewportSize(viewport)
   await page.addInitScript(state => {
     if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
-  }, SEEDS[stage]())
+  }, { ...SEEDS[stage](), guides: { catalog: 1, seen: {}, skipAll: true } })
   await page.goto('')
 }
 

@@ -97,6 +97,14 @@ No general code lint (`yarn lint` doesn't exist). CI's required `test` job runs 
 and publishes `dist/` to GitHub Pages on push to `main`. Copilot PR review is configured in repo settings,
 not a workflow file.
 
+## Guide authoring
+
+A PR that adds a player-facing mechanic adds an entry in `src/game/guides.js` with
+`introducedIn: 'next'` and `updatedIn: 'next'`. A material change to a mechanic updates its guide
+with `updatedIn: 'next'` and a concise player-facing line at `whatsNew.next`. Use the Manual's
+reveal condition where possible, source numbers from the game constants, and keep each guide to
+one to four short steps. Automatic versioning replaces the placeholders at release.
+
 ## Pull requests
 
 Always create a PR after pushing a branch — don't ask first. Applies to every change in this repo.
