@@ -70,8 +70,8 @@ Sentry receives crash and error reports (stack trace, app version, browser/OS, t
 (query strings stripped) and recent in-app breadcrumbs; no IP address, cookies, URL query strings or user id — `dataCollection` in
 `services/errorReporting/sentryAdapter.js`). Add **App info and performance →
 Crash logs** and **→ Diagnostics** (Collected: Yes, Shared: No, purpose App functionality / Analytics)
-on Play, and **Diagnostics → Crash Data** (not linked to the user, no tracking) on Apple. Update
-`public/privacy.html`, which currently says the app uses no crash-reporting SDK.
+on Play, and **Diagnostics → Crash Data** (not linked to the user, no tracking) on Apple.
+`public/privacy.html` §5 already describes these reports; keep it in step with `dataCollection`.
 
 ### When ads are enabled (AdMob, per Google's AdMob Data safety guidance)
 

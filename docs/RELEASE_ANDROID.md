@@ -77,7 +77,7 @@ and IAP flags entirely.
 | `VITE_REVENUECAT_API_KEY_ANDROID` | RevenueCat public Google API key (`goog_…`) |
 | `VITE_IAP_REMOVE_ADS_ID` / `VITE_IAP_SUPPORT_TIP_ID` | Override product ids (defaults `tens_remove_ads`, `tens_support_tip`) |
 | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | Enables Cloud save (Firebase Auth email/password + Firestore) on every platform |
-| `VITE_SENTRY_DSN` | Enables Sentry crash/error reporting on every platform (update `public/privacy.html` and the store disclosures first — `docs/STORE_LISTING.md`). Set as a repository variable; `store-release.yml` and `deploy.yml` pass it to the build |
+| `VITE_SENTRY_DSN` | Enables Sentry crash/error reporting on every platform (update the store disclosures first — `docs/STORE_LISTING.md`; `public/privacy.html` §5 covers it). Set as a repository variable; `store-release.yml` and `deploy.yml` pass it to the build |
 
 With ads/IAP off the AAB contains no ad SDK, no `AD_ID` and no `BILLING` permission — only
 `INTERNET`. Turning a flag on changes the Data safety answers (docs/STORE_LISTING.md).

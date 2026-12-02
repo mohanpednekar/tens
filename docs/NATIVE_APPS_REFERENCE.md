@@ -50,8 +50,8 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   and the root keeps React's default handlers. `deploy.yml` (production and dev
   builds) and `store-release.yml` pass repository variable `VITE_SENTRY_DSN` through; `mobile-build.yml`
   (CI artifacts) does not.
-  **Before setting a DSN for a shipped build**, update `public/privacy.html` (it states there is no
-  crash-reporting SDK) and the store disclosures (`docs/STORE_LISTING.md`).
+  `public/privacy.html` §5 describes the reports; **before a store upload with a DSN set**, update the
+  store disclosures (`docs/STORE_LISTING.md`).
 - `.github/workflows/mobile-build.yml` builds an unsigned debug APK, a throwaway-key-signed minified
   release (AAB + emulator boot check via `scripts/android-boot-smoke.sh`) and an iOS Simulator `.app`
   as workflow artifacts (manual dispatch, or native-path changes) — see `docs/AUTOMATION.md`.
