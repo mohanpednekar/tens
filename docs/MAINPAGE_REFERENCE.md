@@ -498,7 +498,7 @@ live inside the selected tier):
   click would buy N full levels, `+N` is suffixed straight onto it at `font-weight: 800`
   (`BuyLevelExtra`, e.g. `🛒 42+3`; no hue — it always sits on the warn/good fill, where a tint fails AA). The cost label (`BuyButtonCostLabel`, a `styled(ButtonLabel)`)
   is right-aligned, so every row's cost ends at the same x. Costs keep their `b`/`B` unit (Bits vs
-  Bytes). This scoped pair lives only in `MainPage/index.jsx` and doesn't affect
+  Bytes). This scoped pair lives only in `MainPage/styles.js` and doesn't affect
   the shared `Button`/`ButtonIcon`/`ButtonLabel` components used elsewhere in the app (Prestige,
   Reset, Firmware, …), which keep their default fixed-icon/centered-label layout.
 - **Tier name display.** The tier row heading (`TierName`, a `styled.h3`) and the Firmware page's
