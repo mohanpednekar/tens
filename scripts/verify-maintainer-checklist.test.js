@@ -33,6 +33,27 @@ describe('applyChecks', () => {
     expect(r.body).toContain('- [x] ~~Grant `GH_AUTOMATION_PAT` the **"Dependabot alerts: read"** scope~~');
   });
 
+  it('un-ticks a ticked verifiable item whose check now definitely fails, never on unknown', () => {
+    const ticked = BODY.replace('- [ ] "Allow auto-merge" is enabled (Settings)', '- [x] ~~"Allow auto-merge" is enabled (Settings)~~ — note');
+    const off = applyChecks(ticked, { autoMerge: false });
+    expect(off.regressed).toEqual(['autoMerge']);
+    expect(off.body).toContain('- [ ] "Allow auto-merge" is enabled (Settings) — note');
+    const unknown = applyChecks(ticked, { autoMerge: null });
+    expect(unknown.regressed).toEqual([]);
+    expect(unknown.body).toContain('- [x] ~~"Allow auto-merge" is enabled (Settings)~~ — note');
+    // ticked-without-strike lines regress too, and unrelated ticked lines never do
+    const plain = applyChecks(BODY.replace('- [ ] "Allow auto-merge"', '- [x] "Allow auto-merge"'), { autoMerge: false, secret: false });
+    expect(plain.regressed).toEqual(['autoMerge']);
+    expect(plain.body).toContain('- [x] ~~Grant `GH_AUTOMATION_PAT` the **"Dependabot alerts: read"** scope~~');
+  });
+
+  it('checks the "Allow auto-merge" item from allow_auto_merge (#1249)', () => {
+    expect(CHECKS.some((c) => c.key === 'autoMerge' && BODY.includes(c.match))).toBe(true);
+    const r = applyChecks(BODY, { autoMerge: true });
+    expect(r.newlyChecked).toEqual(['autoMerge']);
+    expect(r.body).toContain('- [x] ~~"Allow auto-merge" is enabled (Settings)~~');
+  });
+
   it('is idempotent', () => {
     const once = applyChecks(BODY, { discussions: true }).body;
     const twice = applyChecks(once, { discussions: true });

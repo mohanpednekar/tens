@@ -1,5 +1,6 @@
 // Verifies the GitHub-API-checkable items on issue #62 (the maintainer action-item checklist) and
-// strikes through any that now pass (#63). Read-only checks; the only write is editing #62's body (`--dry-run` skips it and prints a table).
+// strikes through any that now pass (#63), and un-ticks a ticked one whose check now definitely fails (a setting that
+// was turned back off, #1249). Read-only checks; the only write is editing #62's body (`--dry-run` skips it and prints a table).
 // Never touches the "Tracked separately" section, and never checks `Workflows: write` (only a real
 // push outcome proves it — a settings read has been wrong before; see docs/AUTOMATION.md).
 import { execFileSync } from 'node:child_process';
@@ -16,19 +17,35 @@ export const CHECKS = [
   { key: 'codeOwners', match: 'Enable **"Require review from Code Owners"**' },
   { key: 'discussions', match: 'Enable **Discussions**' },
   { key: 'projectsScope', match: '**"Projects: read and write"**' },
+  // The PR babysitter arms auto-merge (#1248), which needs this repo setting to stay on (#1249).
+  { key: 'autoMerge', match: '"Allow auto-merge" is enabled' },
 ];
 
 const UNCHECKED = /^- \[ \] (.*)$/;
 const CHECKED_NO_STRIKE = /^- \[x\] (?!~~)(.*)$/;
+const CHECKED_STRUCK = /^- \[x\] ~~(.*?)~~(.*)$/;
 
-/** Pure: apply `results` ({key: boolean|null}) to #62's body. Returns { body, newlyChecked, normalised }. */
+/**
+ * Pure: apply `results` ({key: boolean|null}) to #62's body. Returns { body, newlyChecked, normalised, regressed }.
+ * A ticked verifiable item whose check is now `false` (a definite failure, never `null`) is un-ticked and listed
+ * in `regressed`, so a setting that was switched back off resurfaces on the checklist.
+ */
 export function applyChecks(body, results) {
   const manualAt = body.indexOf(MANUAL_SECTION_HEADING);
   const head = manualAt === -1 ? body : body.slice(0, manualAt);
   const tail = manualAt === -1 ? '' : body.slice(manualAt);
   const newlyChecked = [];
+  const regressed = [];
   let normalised = 0;
   const lines = head.split('\n').map((line) => {
+    const struck = CHECKED_STRUCK.exec(line) ?? (/^- \[x\] (?!~~)/.test(line) ? [line, line.slice(6), ''] : null);
+    if (struck) {
+      const check = CHECKS.find((c) => struck[1].includes(c.match));
+      if (check && results[check.key] === false) {
+        regressed.push(check.key);
+        return `- [ ] ${struck[1]}${struck[2]}`;
+      }
+    }
     const un = UNCHECKED.exec(line);
     if (un) {
       const check = CHECKS.find((c) => un[1].includes(c.match));
@@ -45,7 +62,7 @@ export function applyChecks(body, results) {
     }
     return line;
   });
-  return { body: lines.join('\n') + tail, newlyChecked, normalised };
+  return { body: lines.join('\n') + tail, newlyChecked, normalised, regressed };
 }
 
 /** Pure: true when no unchecked verifiable item remains in the head of the body. */
@@ -110,6 +127,7 @@ function runChecks(repo) {
       ? protection.required_pull_request_reviews?.require_code_owner_reviews === true
       : null,
     discussions: repoInfo ? repoInfo.has_discussions === true : null,
+    autoMerge: repoInfo ? repoInfo.allow_auto_merge === true : null,
     projectsScope,
   };
 }
@@ -124,13 +142,16 @@ function main() {
   const issue = JSON.parse(gh(['issue', 'view', String(CHECKLIST_ISSUE), '--repo', repo, '--json', 'body']));
   const results = runChecks(repo);
   console.log('Checklist verification results:', JSON.stringify(results));
-  const { body, newlyChecked, normalised } = applyChecks(issue.body, results);
+  const { body, newlyChecked, normalised, regressed } = applyChecks(issue.body, results);
+  for (const key of regressed) {
+    console.log(`::warning::#62 item '${key}' was ticked but its check now fails — un-ticked it.`);
+  }
   if (body === issue.body) {
     console.log('#62: nothing to update.');
     return;
   }
   gh(['issue', 'edit', String(CHECKLIST_ISSUE), '--repo', repo, '--body', body]);
-  console.log(`#62 updated: checked ${newlyChecked.join(', ') || 'none'}; normalised ${normalised} line(s).`);
+  console.log(`#62 updated: checked ${newlyChecked.join(', ') || 'none'}; un-ticked ${regressed.join(', ') || 'none'}; normalised ${normalised} line(s).`);
   if (newlyChecked.length > 0 && allVerifiableChecked(body)) {
     gh([
       'issue', 'comment', String(CHECKLIST_ISSUE), '--repo', repo, '--body',
