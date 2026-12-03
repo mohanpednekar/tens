@@ -181,12 +181,12 @@ export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
 
 // Trial streak (epic #1062): +1 per Daily Trial won, -DAILY_STREAK_MISS_PENALTY per missed Daily (floored at 0); a Streak
-// saver repairs one missed date within DAILY_REPAIR_WINDOW_DAYS. Main-game speed = 1 + per-day x streak + per-saver x unspent savers.
+// checkpoint repairs one missed date within DAILY_REPAIR_WINDOW_DAYS. Main-game speed = 1 + per-day x streak + per-checkpoint x unspent checkpoints.
 export const DAILY_STREAK_BONUS_PER_DAY = 0.01
-export const DAILY_SAVER_BONUS = 0.02
+export const DAILY_CHECKPOINT_BONUS = 0.02
 export const DAILY_STREAK_MISS_PENALTY = 10
 export const DAILY_REPAIR_WINDOW_DAYS = 30
-export const DAILY_STREAK_SAVER_RUN = 10 // unbroken Dailies won for one Streak saver
+export const DAILY_STREAK_CHECKPOINT_RUN = 10 // unbroken Dailies won for one Checkpoint
 // 'Remind me later': Purge available and left unclaimed for this many continuous seconds of play.
 export const REMIND_ME_LATER_SECONDS = 3600
 export const REMIND_ME_LATER_PP_GROWTH = 0.1

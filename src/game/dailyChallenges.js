@@ -47,7 +47,7 @@ import {
   setTierTickspeedAutobuyerEnabled,
   tickGame,
 } from './engine.js'
-import { BITS_PER_BYTE, COMPUTE_BOOST_TIER_FIELDS, DAILY_REPAIR_WINDOW_DAYS, DAILY_STREAK_MISS_PENALTY, DAILY_STREAK_SAVER_RUN, MONEY_ID, TIER_DEFINITIONS } from './layers'
+import { BITS_PER_BYTE, COMPUTE_BOOST_TIER_FIELDS, DAILY_REPAIR_WINDOW_DAYS, DAILY_STREAK_MISS_PENALTY, DAILY_STREAK_CHECKPOINT_RUN, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order
 // automations run in within a tick) changes; a run on another version is dropped.
@@ -664,11 +664,11 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   return tracked === before ? caught : reconcileDaily(nowMs)(settleRun(setRun(caught, formatId, { ...run, ...tracked }), formatId, nowMs))
 }
 
-// --- Rewards, streak and Streak savers -------------------------------------------------------------------------------
+// --- Rewards, streak and Checkpoints -------------------------------------------------------------------------------
 // A win pays once per (period, format): Daily → one unit of the highest automated Power tier, Weekly → one unit of the
-// next tier up, Monthly → one Streak saver. Everything but the Power units is derived from `daily.results`; the paid
+// next tier up, Monthly → one Checkpoint. Everything but the Power units is derived from `daily.results`; the paid
 // set lives in `daily.rewarded` so a spent unit is never granted again.
-export const DAILY_REWARDS = { '10m': 'booster', '1h': 'nextBooster', '10h': 'saver' }
+export const DAILY_REWARDS = { '10m': 'booster', '1h': 'nextBooster', '10h': 'checkpoint' }
 
 const DAY_MS = 86400000
 const dayIdToMs = dayId => Date.parse(`${dayId}T00:00:00Z`)
@@ -685,7 +685,7 @@ const rewardKey = (periodId, formatId) => `${periodId}|${formatId}`
 // Streak snapshot for `nowMs`: +1 per Daily won, -DAILY_STREAK_MISS_PENALTY per ended, unwon, unrepaired Daily (floor 0),
 // counted from the first Daily won. `missed` lists the unrepaired missed dates inside the repair window, newest first.
 // A date still holding a run in progress is pending, never missed. `run` counts the unbroken Dailies won toward the next
-// Streak saver: DAILY_STREAK_SAVER_RUN in a row earns one (`milestones` counts them) and restarts the count, as does ANY
+// Checkpoint: DAILY_STREAK_CHECKPOINT_RUN in a row earns one (`milestones` counts them) and restarts the count, as does ANY
 // missed date, repaired or not.
 export const getDailyStreak = (state, nowMs) => {
   const results = state.daily?.results ?? {}
@@ -705,7 +705,7 @@ export const getDailyStreak = (state, nowMs) => {
     if (results[id]?.['10m']?.won) {
       streak += 1
       run += 1
-      if (run >= DAILY_STREAK_SAVER_RUN) { milestones += 1; run = 0 }
+      if (run >= DAILY_STREAK_CHECKPOINT_RUN) { milestones += 1; run = 0 }
     } else if (id === today || id === pendingDate) {
       continue
     } else {
@@ -718,8 +718,8 @@ export const getDailyStreak = (state, nowMs) => {
   return { streak, missed, run, milestones }
 }
 
-// Savers held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus repairs.
-export const getStreakSavers = state => {
+// Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus repairs.
+export const getCheckpoints = state => {
   const monthly = Object.keys(state.daily?.rewarded ?? {}).filter(key => key.endsWith('|10h')).length
   return Math.max(0, monthly + (state.daily?.streakPaid ?? 0) - Object.keys(state.daily?.repairs ?? {}).length)
 }
@@ -737,7 +737,7 @@ export const getPendingRewards = state => {
   for (const [periodId, byFormat] of Object.entries(state.daily?.results ?? {})) {
     for (const format of DAILY_FORMATS) {
       const key = rewardKey(periodId, format.id)
-      if (DAILY_REWARDS[format.id] === 'saver' || !byFormat?.[format.id]?.won || state.daily?.rewarded?.[key]) continue
+      if (DAILY_REWARDS[format.id] === 'checkpoint' || !byFormat?.[format.id]?.won || state.daily?.rewarded?.[key]) continue
       const tier = getRewardTier(state, format.id)
       pending.push({ key, periodId, formatId: format.id, tier, full: getComputeEntityFieldRoom(state, tier) < 1 })
     }
@@ -750,10 +750,10 @@ const payBoosterReward = (state, formatId, mode) => {
   return mode === 'spend' ? spendComputeEntity(tier)(state) : grantComputeEntity(tier)(state)
 }
 
-// Pays every unpaid win and refreshes the streak/saver snapshots the main game's speed bonus reads. Returns the same
+// Pays every unpaid win and refreshes the streak/checkpoint snapshots the main game's speed bonus reads. Returns the same
 // reference when nothing changed. A booster reward whose tier is full is spent on the spot; with room it follows the
 // Firmware choice (ask = it stays pending until `claimDailyReward`). A reward that can't be paid yet pays on a later tick.
-// Streak-earned savers are paid together with a Monthly reward.
+// Streak-earned checkpoints are paid together with a Monthly reward.
 const reconcileDaily = nowMs => state => {
   if (!state.daily) return state
   const choice = getRewardChoice(state)
@@ -764,7 +764,7 @@ const reconcileDaily = nowMs => state => {
     for (const format of DAILY_FORMATS) {
       const key = rewardKey(periodId, format.id)
       if (!byFormat?.[format.id]?.won || rewarded[key]) continue
-      if (DAILY_REWARDS[format.id] === 'saver') {
+      if (DAILY_REWARDS[format.id] === 'checkpoint') {
         monthlyPaid = true
       } else {
         const full = getComputeEntityFieldRoom(next, getRewardTier(next, format.id)) < 1
@@ -780,9 +780,9 @@ const reconcileDaily = nowMs => state => {
   const paid = rewarded === state.daily.rewarded ? next : { ...next, daily: { ...next.daily, rewarded } }
   const { streak, milestones } = getDailyStreak(paid, nowMs)
   const streakPaid = monthlyPaid ? Math.max(paid.daily.streakPaid ?? 0, milestones) : paid.daily.streakPaid ?? 0
-  const savers = getStreakSavers({ daily: { ...paid.daily, streakPaid } })
-  if (paid === state && streak === state.daily.streak && savers === state.daily.savers && streakPaid === (state.daily.streakPaid ?? 0)) return state
-  return { ...paid, daily: { ...paid.daily, streak, savers, streakPaid } }
+  const checkpoints = getCheckpoints({ daily: { ...paid.daily, streakPaid } })
+  if (paid === state && streak === state.daily.streak && checkpoints === state.daily.checkpoints && streakPaid === (state.daily.streakPaid ?? 0)) return state
+  return { ...paid, daily: { ...paid.daily, streak, checkpoints, streakPaid } }
 }
 
 // Settles one pending booster reward by the player's choice: 'save' stores the unit (needs room), 'spend' uses it now.
@@ -794,10 +794,10 @@ export const claimDailyReward = (key, mode, nowMs) => state => {
   return reconcileDaily(nowMs)({ ...paid, daily: { ...paid.daily, rewarded: { ...(paid.daily.rewarded ?? {}), [key]: true } } })
 }
 
-// Spends one Streak saver on a missed Daily date inside the repair window; the date then counts as neutral.
+// Spends one Checkpoint on a missed Daily date inside the repair window; the date then counts as neutral.
 export const repairDailyStreak = (dateId, nowMs) => state => {
   const { missed } = getDailyStreak(state, nowMs)
-  if (!missed.includes(dateId) || getStreakSavers(state) < 1) return state
+  if (!missed.includes(dateId) || getCheckpoints(state) < 1) return state
   return reconcileDaily(nowMs)({ ...state, daily: { ...state.daily, repairs: { ...(state.daily.repairs ?? {}), [dateId]: true } } })
 }
 

@@ -93,7 +93,7 @@ describe('Challenges Trials tab', () => {
 
   it('shows each reward, an unplayed status, and a won mark', () => {
     wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.getByLabelText('trial 10h reward').textContent).toBe('+1 Streak saver')
+    expect(screen.getByLabelText('trial 10h reward').textContent).toBe('+1 Checkpoint')
     expect(screen.getByLabelText('trial 10m').textContent).toContain('Not played yet')
   })
 
@@ -151,11 +151,11 @@ describe('Trials attention cues', () => {
     unmount()
     const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
     // System time is Sat 2026-11-14: daily '2026-11-14', weekly ISO '2026-W46', monthly '2026-11'.
-    const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } }, savers: 1 } }
+    const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } }, checkpoints: 1 } }
     wrap(<ChallengesPage game={makeGame(state)} />)
     expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAccessibleDescription('Trial streak 1')
     expect(screen.getByLabelText('trial streak').textContent).toContain('🔥 1')
-    expect(screen.getByLabelText('trial streak savers').textContent).toContain('1 Streak saver')
+    expect(screen.getByLabelText('trial checkpoints').textContent).toContain('1 Checkpoint')
   })
 
   it('opens on Trials first and lists Daily, Weekly and Monthly rows', () => {

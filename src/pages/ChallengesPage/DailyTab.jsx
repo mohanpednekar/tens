@@ -16,7 +16,7 @@ import {
   isDailyAutomationOn,
 } from 'game/dailyChallenges'
 import { formatAmount, getDailyStreakMultiplier, isComputeCoreConversionUnlocked } from 'game/engine'
-import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_STREAK_SAVER_RUN } from 'game/layers'
+import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
 import MainPage from 'pages/MainPage'
 import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
@@ -36,7 +36,7 @@ const DailyHeader = styled.p`
   text-align: center;
 `
 
-const SaverRow = styled(DailyHeader).attrs({ as: 'div' })`
+const RewardRow = styled(DailyHeader).attrs({ as: 'div' })`
   align-items: center;
   display: flex;
   flex-wrap: wrap;
@@ -361,10 +361,10 @@ const DailyTab = ({ state, actions }) => {
 
   const { streak, missed, run: streakRun } = getDailyStreak(state, now)
   const pendingRewards = isComputeCoreConversionUnlocked(state) ? getPendingRewards(state) : []
-  const savers = state.daily.savers ?? 0
+  const checkpoints = state.daily.checkpoints ?? 0
   const powerRevealed = isComputeCoreConversionUnlocked(state)
   const rewardText = formatId => {
-    if (DAILY_REWARDS[formatId] === 'saver') return '+1 Streak saver'
+    if (DAILY_REWARDS[formatId] === 'checkpoint') return '+1 Checkpoint'
     return powerRevealed ? `+1 ${COMPUTE_TIER_SINGULAR_LABELS[getRewardTier(state, formatId) - 1]}` : null
   }
   const openRun = openFormat ? state.daily.runs[openFormat] : null
@@ -380,7 +380,7 @@ const DailyTab = ({ state, actions }) => {
   return (
     <div aria-label="trials page">
       <DailyHeader>
-        <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_SAVER_RUN} unbroken Dailies toward a Streak saver`}>🔥 {streak}{streak > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, savers } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_SAVER_RUN}</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
+        <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
       </DailyHeader>
       <CardList>
         {DAILY_FORMATS.map(format => {
@@ -465,7 +465,7 @@ const DailyTab = ({ state, actions }) => {
         })}
       </CardList>
       {pendingRewards.length > 0 && (
-        <SaverRow aria-label="trial rewards to claim">
+        <RewardRow aria-label="trial rewards to claim">
           {pendingRewards.map(reward => (
             <React.Fragment key={reward.key}>
               <span>🎁 +1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
@@ -473,16 +473,16 @@ const DailyTab = ({ state, actions }) => {
               <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
             </React.Fragment>
           ))}
-        </SaverRow>
+        </RewardRow>
       )}
-      {(savers > 0 || missed.length > 0) && (
-        <SaverRow aria-label="trial streak savers">
-          <span>{savers} Streak {savers === 1 ? 'saver' : 'savers'}</span>
-          {missed.length > 0 && savers > 0 && missed.map(dateId => (
+      {(checkpoints > 0 || missed.length > 0) && (
+        <RewardRow aria-label="trial checkpoints">
+          <span>{checkpoints} Streak {checkpoints === 1 ? 'checkpoint' : 'checkpoints'}</span>
+          {missed.length > 0 && checkpoints > 0 && missed.map(dateId => (
             <Button aria-label={`repair ${dateId}`} key={dateId} onClick={() => actions.dailyRepair(dateId)} type="button" variant="prestige">Repair {dateId}</Button>
           ))}
-          {missed.length > 0 && savers === 0 && <span>{missed.length} missed</span>}
-        </SaverRow>
+          {missed.length > 0 && checkpoints === 0 && <span>{missed.length} missed</span>}
+        </RewardRow>
       )}
       <ConfirmDialog
         confirmLabel={pending?.kind === 'restart' ? 'Restart' : 'Forfeit'}
