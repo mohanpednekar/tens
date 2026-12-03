@@ -686,12 +686,13 @@ const rewardKey = (periodId, formatId) => `${periodId}|${formatId}`
 // counted from the first Daily won. `missed` lists the unrepaired missed dates inside the repair window, newest first.
 // A date still holding a run in progress is pending, never missed. `run` counts the unbroken Dailies won toward the next
 // Checkpoint: DAILY_STREAK_CHECKPOINT_RUN in a row earns one (`milestones` counts them) and restarts the count, as does ANY
-// missed date, repaired or not.
+// missed date, repaired or not. `costs[dateId]` is a missed date's repair price in Checkpoints: the nth consecutive missed day
+// of a gap costs n (1, 2, 3, 4 …), so a 4-day gap costs 10 to repair in full.
 export const getDailyStreak = (state, nowMs) => {
   const results = state.daily?.results ?? {}
   const repairs = state.daily?.repairs ?? {}
   const wonDates = Object.keys(results).filter(id => DATE_ID_PATTERN.test(id) && results[id]?.['10m']?.won).sort()
-  if (wonDates.length === 0) return { streak: 0, missed: [], run: 0, milestones: 0 }
+  if (wonDates.length === 0) return { streak: 0, missed: [], costs: {}, run: 0, milestones: 0 }
   const today = getPeriodId('10m', nowMs)
   const pendingDate = state.daily?.runs?.['10m']?.def?.dateId
   const firstMs = dayIdToMs(wonDates[0])
@@ -700,28 +701,36 @@ export const getDailyStreak = (state, nowMs) => {
   let run = 0
   let milestones = 0
   const missed = []
+  const costs = {}
+  let gap = 0
   for (let ms = firstMs; ms <= todayMs; ms += DAY_MS) {
     const id = msToDayId(ms)
     if (results[id]?.['10m']?.won) {
       streak += 1
       run += 1
+      gap = 0
       if (run >= DAILY_STREAK_CHECKPOINT_RUN) { milestones += 1; run = 0 }
     } else if (id === today || id === pendingDate) {
       continue
     } else {
       run = 0
+      gap += 1
       if (repairs[id]) continue
       streak = Math.max(0, streak - DAILY_STREAK_MISS_PENALTY)
-      if ((todayMs - ms) / DAY_MS <= DAILY_REPAIR_WINDOW_DAYS) missed.unshift(id)
+      if ((todayMs - ms) / DAY_MS <= DAILY_REPAIR_WINDOW_DAYS) {
+        missed.unshift(id)
+        costs[id] = gap
+      }
     }
   }
-  return { streak, missed, run, milestones }
+  return { streak, missed, costs, run, milestones }
 }
 
-// Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus repairs.
+// Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus what repairs cost.
 export const getCheckpoints = state => {
   const monthly = Object.keys(state.daily?.rewarded ?? {}).filter(key => key.endsWith('|10h')).length
-  return Math.max(0, monthly + (state.daily?.streakPaid ?? 0) - Object.keys(state.daily?.repairs ?? {}).length)
+  const spent = Object.values(state.daily?.repairs ?? {}).reduce((sum, cost) => sum + (Number.isFinite(cost) ? cost : 1), 0)
+  return Math.max(0, monthly + (state.daily?.streakPaid ?? 0) - spent)
 }
 
 export const REWARD_CHOICES = ['ask', 'save', 'spend']
@@ -794,11 +803,11 @@ export const claimDailyReward = (key, mode, nowMs) => state => {
   return reconcileDaily(nowMs)({ ...paid, daily: { ...paid.daily, rewarded: { ...(paid.daily.rewarded ?? {}), [key]: true } } })
 }
 
-// Spends one Checkpoint on a missed Daily date inside the repair window; the date then counts as neutral.
+// Spends a missed Daily date's repair cost (`getDailyStreak` `costs`) in Checkpoints; the date then counts as neutral.
 export const repairDailyStreak = (dateId, nowMs) => state => {
-  const { missed } = getDailyStreak(state, nowMs)
-  if (!missed.includes(dateId) || getCheckpoints(state) < 1) return state
-  return reconcileDaily(nowMs)({ ...state, daily: { ...state.daily, repairs: { ...(state.daily.repairs ?? {}), [dateId]: true } } })
+  const { missed, costs } = getDailyStreak(state, nowMs)
+  if (!missed.includes(dateId) || getCheckpoints(state) < costs[dateId]) return state
+  return reconcileDaily(nowMs)({ ...state, daily: { ...state.daily, repairs: { ...(state.daily.repairs ?? {}), [dateId]: costs[dateId] } } })
 }
 
 // Nav/tab cue over the current period of each format: 'high' while the Daily one is untouched (no run, no result),

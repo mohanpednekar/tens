@@ -359,7 +359,7 @@ const DailyTab = ({ state, actions }) => {
     return () => window.clearInterval(id)
   }, [])
 
-  const { streak, missed, run: streakRun } = getDailyStreak(state, now)
+  const { streak, missed, costs, run: streakRun } = getDailyStreak(state, now)
   const pendingRewards = isComputeCoreConversionUnlocked(state) ? getPendingRewards(state) : []
   const checkpoints = state.daily.checkpoints ?? 0
   const powerRevealed = isComputeCoreConversionUnlocked(state)
@@ -478,10 +478,9 @@ const DailyTab = ({ state, actions }) => {
       {(checkpoints > 0 || missed.length > 0) && (
         <RewardRow aria-label="trial checkpoints">
           <span>{checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}</span>
-          {missed.length > 0 && checkpoints > 0 && missed.map(dateId => (
-            <Button aria-label={`repair ${dateId}`} key={dateId} onClick={() => actions.dailyRepair(dateId)} type="button" variant="prestige">Repair {dateId}</Button>
+          {missed.map(dateId => (
+            <Button aria-label={`repair ${dateId} for ${costs[dateId]}`} disabled={checkpoints < costs[dateId]} key={dateId} onClick={() => actions.dailyRepair(dateId)} type="button" variant="prestige">Repair {dateId} · {costs[dateId]}</Button>
           ))}
-          {missed.length > 0 && checkpoints === 0 && <span>{missed.length} missed</span>}
         </RewardRow>
       )}
       <ConfirmDialog

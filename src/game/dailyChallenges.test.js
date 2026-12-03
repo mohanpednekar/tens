@@ -479,7 +479,7 @@ describe('rewards and streak', () => {
     expect(getDailyStreak(ticked, now).missed).toContain('2026-11-03')
     const repaired = repairDailyStreak('2026-11-03', now)(ticked)
     expect(getCheckpoints(repaired)).toBe(0)
-    expect(repaired.daily.repairs['2026-11-03']).toBe(true)
+    expect(repaired.daily.repairs['2026-11-03']).toBe(1)
     // No checkpoint left, an unmissed date, or a repeat: nothing changes.
     expect(repairDailyStreak('2026-11-04', now)(repaired)).toBe(repaired)
     expect(repairDailyStreak('2026-11-02', now)(ticked)).toBe(ticked)
@@ -512,6 +512,21 @@ describe('rewards and streak', () => {
     const repaired = repairDailyStreak('2026-10-05', now)(ticked)
     expect(getDailyStreak(repaired, now)).toMatchObject({ run: 7, milestones: 0 })
     expect(getCheckpoints(repaired)).toBe(0)
+  })
+
+  test('each consecutive missed day costs one more Checkpoint: a 4-day gap costs 10', () => {
+    const results = { '2026-11-01': { '10m': won }, '2026-11-06': { '10m': won } } // 2nd–5th missed, today is the 7th
+    const now = Date.UTC(2026, 10, 7, 12)
+    const state = withResults(purged(), results, { streakPaid: 10 })
+    const ticked = tickDailyRuns(now)(state)
+    expect(getCheckpoints(ticked)).toBe(10)
+    expect(getDailyStreak(ticked, now).costs).toEqual({ '2026-11-02': 1, '2026-11-03': 2, '2026-11-04': 3, '2026-11-05': 4 })
+    // Short of the price: nothing happens. Costs follow the day's place in its gap, whatever order they are repaired in.
+    expect(repairDailyStreak('2026-11-05', now)({ ...ticked, daily: { ...ticked.daily, streakPaid: 3 } }).daily.repairs).toEqual({})
+    let repaired = ticked
+    for (const id of ['2026-11-05', '2026-11-02', '2026-11-04', '2026-11-03']) repaired = repairDailyStreak(id, now)(repaired)
+    expect(getCheckpoints(repaired)).toBe(0)
+    expect(Object.values(repaired.daily.repairs).reduce((a, b) => a + b, 0)).toBe(10)
   })
 
   test('a date with a run in progress is pending, not missed', () => {
