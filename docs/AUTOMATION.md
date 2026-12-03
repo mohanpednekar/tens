@@ -580,6 +580,20 @@ Deny list (via `scripts/claude-deny-settings.sh`): base files plus `main-ci-heal
 `autonomous-maintenance.yml`. The same
 TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on CI (out of scope).
 
+### macOS runner retry (`macos-runner-retry.yml`)
+
+GitHub-hosted macOS (arm64) runners are capacity-constrained: a `macos-latest` job can wait in the queue
+until GitHub gives up after ~15 min ("The job was not acquired by Runner of type hosted even after
+multiple attempts") and cancels it with no steps run. On 1–2 Dec 2026 this cancelled the iOS job of every
+tag-pushed `Store release` (v0.46.0–v0.48.1) and several `Mobile build` runs while the ubuntu jobs passed.
+Trigger: `workflow_run: [completed]` on `Store release` and `Mobile build`, filtered to
+`conclusion == 'failure'` and `run_attempt < 3`. It re-runs only jobs that are cancelled with no runner,
+no steps and GitHub's "not acquired by Runner" annotation (`gh run rerun --job` for one, `--failed` for
+several), so a job that ran and failed, or a concurrency-group cancel (run conclusion `cancelled`), is
+never retried. At most three attempts per run. The re-run uses `GH_AUTOMATION_PAT` so the retried
+attempt's completion fires this workflow again (falls back to `GITHUB_TOKEN`, which allows one retry).
+A re-run of a `Store release` still waits on the `store-release` environment's required reviewers.
+
 ### Auto-merge
 
 **Only the PR babysitter routine enables GitHub auto-merge** (maintainer standing rule, reversing
