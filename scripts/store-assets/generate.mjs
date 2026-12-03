@@ -43,7 +43,8 @@ const captureScene = async (browser, baseUrl, seeds, device, scene, index) => {
     window.localStorage.clear()
     window.localStorage.setItem('tens_theme_preference', theme)
     window.localStorage.setItem('tens_game_state', save)
-  }, [JSON.stringify(seeds[scene.seed]), scene.theme])
+    // Skip-all keeps guide sheets from opening over the page and blocking the navigation clicks.
+  }, [JSON.stringify({ ...seeds[scene.seed], guides: { catalog: 1, seen: {}, skipAll: true } }), scene.theme])
   await page.goto(baseUrl)
   await page.waitForFunction(() => document.fonts.status === 'loaded')
   await page.waitForTimeout(700)

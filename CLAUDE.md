@@ -256,7 +256,8 @@ Phase B (maintenance menu). A genuine out-of-scope bug noticed mid-run gets a `c
 **`docs/AUTOMATION.md`** — read it before touching any `.github/workflows/*.yml` or reasoning about the
 pipeline — covers shared helpers (`.github/actions/setup-node-yarn` — trusted refs only;
 `scripts/claude-deny-settings.sh`), the PR babysitter routine, every other workflow (`devin-*`, `release`,
-`main-ci-heal`, `revert-deploy`, `automation-self-heal`, `codeql`, `mutation-testing`, `mobile-build`), the
+`main-ci-heal`, `revert-deploy`, `automation-self-heal`, `codeql`, `mutation-testing`, `mobile-build`,
+`macos-runner-retry`), the
 slot schedule, #62 checklist verification (#63; a new manual-only prerequisite adds a line to #62 and, if
 API-checkable, to `scripts/verify-maintainer-checklist.mjs`'s `CHECKS`), the `## RUN SUMMARY` step (#74),
 the Ideas-discussion feed (#66), and guard-feed bounds (any new feed passes an explicit `--limit` + display
