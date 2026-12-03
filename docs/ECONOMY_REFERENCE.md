@@ -341,7 +341,10 @@ after the permanent 1 KiB unlock.
 4a. **Foundry fill multiplier** (`foundryFillCurve.js`) — `s^(1 − 2·fill)`, with
    `s = getFoundrySpeed(intro)`. The selected speed defaults to the live pool count, with a 1×
    ceiling through KB. New selections use whole-number steps. Existing fractional settings stay
-   active until replaced. The multiplier applies to primary Data Stream and pool-buffer delivery.
+   active until replaced. Each pool uses `s = getPoolFoundrySpeed(intro, poolIndex)` for its buffer.
+   A pool follows the Data Stream unless it has a saved override, capped at the current live pool
+   count. Overrides and Data Stream settings share a cooldown and survive Purge, Reformat and Reboot.
+   The multiplier applies to primary Data Stream and pool-buffer delivery.
    Disk and upgrade draws, Data Lake overflow, and Compute pacing continue to use the base rates.
    `getFillCurveDelta` and `getFillCurveSeconds` integrate the same curve used by delivery and ETA.
    Cooldown achievements measure live Staging fills and regular player actions. Purge preserves

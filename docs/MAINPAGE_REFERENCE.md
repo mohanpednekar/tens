@@ -23,7 +23,9 @@ see "Byte Foundry page" below and docs/ECONOMY_REFERENCE.md's "Byte Foundry" sec
 **Foundry speed control.** From MB onward, tap the Data Stream title to show or hide the slider.
 It starts collapsed. When expanded, it shows the active reciprocal pair and accepts whole-number settings. Moving the slider away from the active value shows the pending
 pair and Save. Reverting or saving hides them. During cooldown, the slider is disabled and shows a
-countdown. The Manual explains the fill-speed trade-off. Achievement requirements are available on
+countdown. From MB onward, each expanded pool has a matching **Pool speed** control below its
+buffer. The pool follows the Data Stream by default. Save sets a local override and **Use Data
+Stream speed** clears it. All speed changes share one cooldown. The Manual explains the fill-speed trade-off. Achievement requirements are available on
 the Achievements page.
 
 **Byte Foundry page** (`src/pages/ByteFoundryPage/index.jsx`). The tap screen — a separate, much

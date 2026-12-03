@@ -3,8 +3,8 @@ import { loadGameState, saveGameState } from './storage.js'
 import {
   applyOfflineProgress, combineIntroByte, createInitialGameState, getIntroPingCharges, getRunningUpgradeDraw, getFillCurveDelta, getFillCurveSeconds, getFoundrySpeed,
   getFoundrySpeedCooldownSeconds, getFoundrySpeedRemainingSeconds, getPoolAvailableFillRate,
-  getPoolBufferCapacity, getPoolCapacityUnlockThresholdBits, provisionDisk, purgeGame, resetByteFoundry,
-  queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, saveFoundrySpeed, tapIntroBit, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
+  getPoolBaseMultiplierPercent, getPoolBufferCapacity, getPoolCapacityUnlockThresholdBits, getPoolFoundrySpeed, provisionDisk, purgeGame, resetByteFoundry,
+  queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
 } from './engine.js'
 
 const SECOND = 1000
@@ -141,6 +141,60 @@ describe('Foundry speed progression', () => {
     }
   })
 
+  it('allows an unlocked pool to set its own whole-number speed and resume following the Data Stream', () => {
+    const initial = atPool(3)
+    expect(getPoolFoundrySpeed(initial.intro, 1)).toBe(3)
+    expect(savePoolFoundrySpeed(0, 1, 0)(initial)).toBe(initial)
+    expect(savePoolFoundrySpeed(4, 1, 0)(initial)).toBe(initial)
+    expect(savePoolFoundrySpeed(1, 1.5, 0)(initial)).toBe(initial)
+    expect(savePoolFoundrySpeed(1, 4, 0)(initial)).toBe(initial)
+    expect(savePoolFoundrySpeed(1, 1, 0)(atPool(1)).intro.poolFoundrySpeedSelections).toEqual({})
+
+    const selected = savePoolFoundrySpeed(1, 1, 0)(initial)
+    expect(getFoundrySpeed(selected.intro)).toBe(3)
+    expect(getPoolFoundrySpeed(selected.intro, 1)).toBe(1)
+    expect(getPoolFoundrySpeed(selected.intro, 2)).toBe(3)
+    expect(getPoolBaseMultiplierPercent(selected, 1)).toBe(100)
+    expect(getPoolBaseMultiplierPercent(selected, 2)).toBe(300)
+    expect(saveFoundrySpeed(2, SECOND)(selected)).toBe(selected)
+    expect(savePoolFoundrySpeed(2, 1, SECOND)(selected)).toBe(selected)
+
+    const refilled = fillPool(selected, 1, 0.3)
+    expect(refilled.intro.poolBuffers[1] / getPoolBufferCapacity(refilled, 1)).toBeCloseTo(0.3, 2)
+    expect(refilled.intro.foundrySpeedFills[1]?.speed).toBe(1)
+    const other = fillPool(selected, 2, 0.3)
+    const livePoolTwoFill = other.intro.foundrySpeedFills[2]
+    expect(livePoolTwoFill?.speed).toBe(3)
+    const observed = {
+      ...refilled,
+      intro: {
+        ...refilled.intro,
+        foundrySpeedFills: { ...refilled.intro.foundrySpeedFills, 2: livePoolTwoFill },
+      },
+    }
+    const restored = savePoolFoundrySpeed(1, null, 36_000 * SECOND)(observed)
+    expect(getPoolFoundrySpeed(restored.intro, 1)).toBe(3)
+    expect(restored.intro.foundrySpeedFills[1]).toBeUndefined()
+    expect(restored.intro.foundrySpeedFills[2]).toBe(livePoolTwoFill)
+  })
+
+  it('preserves a pool override through save, Purge and Foundry Reformat', () => {
+    const selected = savePoolFoundrySpeed(1, 2, 0)(atPool(3))
+    saveGameState(selected)
+    try {
+      const restored = loadGameState()
+      expect(getPoolFoundrySpeed(restored.intro, 1)).toBe(2)
+      const purged = purgeGame({ ...restored, resources: { ...restored.resources, base: PURGE_THRESHOLD } })
+      expect(getPoolFoundrySpeed(purged.intro, 1)).toBe(2)
+      const reformatted = resetByteFoundry(purged)
+      expect(getPoolFoundrySpeed(reformatted.intro, 1)).toBe(1)
+      const rebuilt = { ...reformatted.intro, capacity: getPoolCapacityUnlockThresholdBits(3) }
+      expect(getPoolFoundrySpeed(rebuilt, 1)).toBe(2)
+    } finally {
+      localStorage.clear()
+    }
+  })
+
   it('uses linear delivery at 1× and reports a higher setting as quicker early but slower in total', () => {
     const fillTime = (end, speed) => getFillCurveSeconds(0, end, 100, 10, speed)
     expect(fillTime(100, 1)).toBe(10)
@@ -151,7 +205,7 @@ describe('Foundry speed progression', () => {
 })
 
 // Prepare real staging supply and use the same delivery step that runs in normal tickGame.
-const fillPool = (state, pool, target, speed = getFoundrySpeed(state.intro)) => {
+const fillPool = (state, pool, target, speed = getPoolFoundrySpeed(state.intro, pool)) => {
   const capacity = getPoolBufferCapacity(state, pool)
   const rate = getPoolAvailableFillRate(state, pool)
   const elapsed = getFillCurveSeconds(state.intro.poolBuffers[pool] ?? 0, capacity * target, capacity, rate, speed)
@@ -180,7 +234,10 @@ describe('Foundry speed achievements in live staging', () => {
     expect(getFoundrySpeedCooldownSeconds(won)).toBe(600)
   })
 
-  it('records a real maximum-to-1× handoff in a late pool and rejects fixed settings', () => {
+  it.each([
+    ['Data Stream', saveFoundrySpeed(1, 12_300)],
+    ['pool', savePoolFoundrySpeed(4, 1, 12_300)],
+  ])('records a real maximum-to-1× handoff from the %s and rejects fixed settings', (_, switchSpeed) => {
     const initial = withEarned(atPool(4), 'foundrySprint', 'foundrySlowWins')
     for (let tenth = 10; tenth <= 100; tenth += 1) {
       expect(getFillCurveSeconds(0.1, 1, 1, 1, tenth / 10)).toBeGreaterThanOrEqual(0.9)
@@ -189,7 +246,7 @@ describe('Foundry speed achievements in live staging', () => {
     expect(fixed.achievements.earned.foundryHandoff).toBeUndefined()
     const halfway = fillPool(initial, 4, 0.5)
     expect(halfway.intro.foundrySpeedFills[4]?.early).toBe(true)
-    const switched = saveFoundrySpeed(1, 12_300)(halfway)
+    const switched = switchSpeed(halfway)
     expect(switched.intro.foundrySpeedFills[4]?.switched).toBe(true)
     const purged = purgeGame({ ...switched, resources: { ...switched.resources, base: PURGE_THRESHOLD } })
     expect(purged.intro.foundrySpeedFills[4]?.switched).toBe(true)

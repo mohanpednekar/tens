@@ -1,6 +1,6 @@
 import FoundrySpeed from './FoundrySpeed.jsx'
 import {
-  getFoundrySpeed, getIntroPingCharges, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
+  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getIntroPingCharges, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
   getTimedCapacityUpgradeCostBits, isIntroUpgradePacingActive,
 } from 'game/engine'
 import { boostGlow, isDataStreamBoosted, isPoolBoosted } from 'components/BoostBadge'
@@ -1274,8 +1274,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         </ActionsRow>
         )}
         {canAdjustFoundrySpeed && (
-          <FoundrySpeed key={`${visiblePoolCount}:${foundrySpeed}`} actions={actions} state={state}
-            speed={foundrySpeed} maximum={visiblePoolCount} id={foundrySpeedId} hidden={!dataStreamExpanded} />
+          <FoundrySpeed key={`${visiblePoolCount}:${foundrySpeed}`} state={state}
+            speed={foundrySpeed} maximum={visiblePoolCount} id={foundrySpeedId} hidden={!dataStreamExpanded}
+            onSave={actions.saveFoundrySpeed} />
         )}
       </DataStreamCard>
 
@@ -1298,7 +1299,10 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         // speeds its consumers (getPoolTapMultiplier), not this fill.
         const poolMultiplierPercent = getPoolMultiplierPercent(state, poolIndex)
         const poolTapBonusPercent = getPoolTapBonusPercent(state, poolIndex)
-        const poolTimeLeftText = formatBufferTimeToFull(poolBufferBits, poolBufferCapacity, poolFillRate * getComputeBoostPoolMultiplier(intro, poolIndex), foundrySpeed)
+        const poolFoundrySpeed = getPoolFoundrySpeed(intro, poolIndex, visiblePoolCount)
+        const poolSpeedOverride = getPoolFoundrySpeedOverride(intro, poolIndex)
+        const poolSpeedId = `${foundrySpeedId}-pool-${poolIndex}`
+        const poolTimeLeftText = formatBufferTimeToFull(poolBufferBits, poolBufferCapacity, poolFillRate * getComputeBoostPoolMultiplier(intro, poolIndex), poolFoundrySpeed)
         // tickDataLakePoolDrain (engine.js) feeds the lake straight from this pool's buffer whenever
         // isDataLakePoolDrainAvailable (listed in the speed details below).
         const lakeDraining = isDataLakePoolDrainAvailable(state, poolIndex)
@@ -1347,6 +1351,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                     <TitleToggle
                       type="button"
                       aria-expanded={isExpanded}
+                      aria-controls={isExpanded && canAdjustFoundrySpeed ? poolSpeedId : undefined}
                       aria-label={`${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
                       onClick={() => setExpandedPoolIndex(isExpanded ? 0 : poolIndex)}
                     >
@@ -1402,6 +1407,19 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
               <PoolLakeHeader>
                 <DataLakePanel actions={actions} state={state} bare section="header" tierIndex={poolIndex} />
               </PoolLakeHeader>
+            )}
+            {isExpanded && canAdjustFoundrySpeed && (
+              <FoundrySpeed
+                key={`${visiblePoolCount}:${poolFoundrySpeed}:${poolSpeedOverride}`}
+                id={poolSpeedId}
+                label="Pool speed"
+                state={state}
+                speed={poolFoundrySpeed}
+                maximum={visiblePoolCount}
+                followsDataStream={poolSpeedOverride === null}
+                onSave={speed => actions.savePoolFoundrySpeed(poolIndex, speed)}
+                onFollowDataStream={poolSpeedOverride === null ? undefined : () => actions.savePoolFoundrySpeed(poolIndex, null)}
+              />
             )}
             {isExpanded && (
               <PoolBody>

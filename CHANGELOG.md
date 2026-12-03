@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.
 
 ### Changed
 
