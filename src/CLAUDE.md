@@ -190,9 +190,9 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
 **Hard rules (full text and the rest of the Foundry mechanics: `docs/FOUNDRY_MECHANICS_REFERENCE.md`):**
 - **Foundry fill speed** (`foundryFillCurve.js`): 1× through KB, then selectable in 1× steps up to the live pool count.
   The selected speed and its reciprocal are the empty and full endpoints of the log-linear primary fill.
-  From MB onward, tap the Data Stream title to reveal the slider. Save appears only when the
-  selection differs from the active choice. Saving starts a
-  10-hour cooldown, reducible by three achievements earned through ordinary Staging fills, disk
+  From MB onward, tap the Data Stream title to reveal the slider. An expanded pool can set a local
+  speed or follow the Data Stream. Both use the same 10-hour base cooldown, reducible by three
+  achievements earned through ordinary Staging fills, disk
   funding, and slider changes. Before Compile, each Ping adds one bit. During first-run upgrades,
   Ping spends a charge to advance the running job by up to five seconds. Capacity and Bitrate use
   first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
