@@ -12,7 +12,6 @@ import AppNav from 'components/AppNav'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
-import ChallengesPage from 'pages/ChallengesPage'
 import ByteFoundryPage from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
@@ -57,6 +56,7 @@ export const loadWithReload = loader =>
 export const lazyPage = loader => lazy(() => loadWithReload(loader))
 
 const AchievementsPage = lazyPage(() => import('pages/AchievementsPage'))
+const ChallengesPage = lazyPage(() => import('pages/ChallengesPage'))
 const InfoPage = lazyPage(() => import('pages/InfoPage'))
 const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
 const SettingsPage = lazyPage(() => import('pages/SettingsPage'))

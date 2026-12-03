@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Challenges page now loads as its own lazy chunk, trimming the initial bundle by ~23 kB (gzip ~7 kB).
+
 ### Deprecated
 
 ### Removed
