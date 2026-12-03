@@ -139,9 +139,12 @@ one-time Factory latch ends this pacing, including on all later Foundry rebuilds
 **Foundry speed** (#1261).
 Provision Disk is visible from KB. Primary fill stays at 1× through KB. From MB onward, tap the
 Data Stream title to reveal the slider. It shows the active pair and accepts whole-number settings
-from 1× to the number of live pools. Existing fractional settings remain active until replaced. The pending pair and Save appear only when the slider differs from the
-active setting. The Data Stream and every live pool
-fill at `s^(1 − 2·fill)` times the base rate. The speed display and isolated fill estimate use the
+from 1× to the number of live pools. Existing fractional Data Stream settings remain active until
+replaced. The pending pair and Save appear when the slider differs from the active setting.
+An expanded pool inherits the Data Stream setting until the player saves a pool override. Pool
+overrides stay at the chosen value as more pools unlock. **Use Data Stream speed** clears that
+pool's override. Every change uses the same Foundry speed cooldown. The Data Stream and each
+pool fill at `s^(1 − 2·fill)` times their base rate using their effective selection. The speed display and isolated fill estimate use the
 same curve. At 1×, fills are linear. A higher setting gets partial data quickly but takes longer
 to finish an uninterrupted fill. Pings after KB still speed consumers, independent of fill speed.
 

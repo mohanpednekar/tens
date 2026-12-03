@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.
 
 ### Changed
 
@@ -16,10 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
-- Restore compact two-row Data Stream and pool buffers and the filled Lake buffer bar. From MB onward, tap the Data Stream title to show the Foundry speed slider and choose a whole-number speed.
 
 ### Security
 
+
+## [0.48.2] - 2026-12-03
+
+### Fixed
+- Restore compact two-row Data Stream and pool buffers and the filled Lake buffer bar. From MB onward, tap the Data Stream title to show the Foundry speed slider and choose a whole-number speed.
 
 ## [0.48.1] - 2026-12-02
 

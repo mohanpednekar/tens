@@ -382,10 +382,10 @@ const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
               and at half speed near full. Go higher when you need a partial fill quickly.
               Go lower when you want to fill up sooner.</p>
             <p>Tap the Data Stream title to open the slider. Choose a whole-number speed from 1×
-              up to the number of unlocked pools.
-              If you were already using the maximum, the new maximum applies automatically.
-              Preview the active and pending pairs, then Save to apply your choice. The wait
-              between changes starts at 10 hours. Foundry speed achievements shorten it to
+              up to the number of unlocked pools. The Data Stream follows the maximum if you save it.
+              Open a pool to save a speed for that pool or return it to the Data Stream setting.
+              Pool overrides keep their chosen speed as new pools unlock.
+              Saving a Data Stream or pool speed starts the same cooldown, initially 10 hours. Foundry speed achievements shorten it to
               1 hour, 10 minutes, then 1 minute.</p>
           </ManualSub>
         )}
