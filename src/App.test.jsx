@@ -131,7 +131,7 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   expect(selected()).toHaveAccessibleName(/open automation/i)
 })
 
-test.each([true, false])('reselecting Challenges respects Trials availability (%s)', dailyEnabled => {
+test.each([true, false])('reselecting Challenges respects Trials availability (%s)', async dailyEnabled => {
   const enabledBeforeTest = DAILY_CHALLENGES_FEATURE.enabled
   DAILY_CHALLENGES_FEATURE.enabled = dailyEnabled
   try {
@@ -141,6 +141,8 @@ test.each([true, false])('reselecting Challenges respects Trials availability (%
     const challenges = screen.getByRole('button', { name: /^open challenges$/i })
     const selected = () => screen.getByRole('tab', { selected: true })
     fireEvent.click(challenges)
+    // Challenges is a React.lazy chunk: wait for its tabs before reading the selection.
+    await screen.findByRole('tab', { selected: true }, { timeout: 10000 })
     expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
     fireEvent.click(challenges)
     expect(selected()).toHaveAccessibleName(/open factory challenges/i)
