@@ -176,8 +176,9 @@ permanent Byte generator grown via **Upgrade Capacity** / **Upgrade Bitrate** (o
 OUTSIDE the forced priority order Disk Fill > Provision Disk > Compute Boost). Displayed Speed is
 *derived* (`getDataStreamSpeedBytesPerSecond`, exponent `getDataStreamSpeedExponent`), not purchased.
 Foundry fill speed is 1× through KB and adjustable from MB onward. Its reciprocal endpoints
-scale primary delivery only. Tap the Data Stream title to reveal the slider from MB onward.
-The slider uses 1× steps. Save appears only for a changed value.
+scale primary delivery only. From MB onward, the Data Stream title reveals its slider and expanded
+pools can save a local override. Both use 1× steps and share the same cooldown. Pools start by
+following the Data Stream.
 Cooldown achievements use ordinary Staging fills, disk funding and slider saves. Provision Disk appears at KB,
 and Pings before Compile add one bit. During the first trip to 1 KiB, charged Pings advance the
 running upgrade directly. After Storage unlocks, a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's

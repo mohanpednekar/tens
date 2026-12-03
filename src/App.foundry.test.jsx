@@ -834,6 +834,28 @@ describe('Byte Foundry Storage', () => {
     expect(screen.getByRole('region', { name: 'Foundry speed' })).toHaveTextContent('Active 2× / 0.5×')
   })
 
+  test('an expanded pool can override the Data Stream speed and shares its cooldown', () => {
+    seedIntroState({ bits: 0, capacity: 8_388_608, byteCreated: true })
+    render(<App />)
+    const kb = screen.getByRole('region', { name: 'pool 1', exact: true })
+    const mb = screen.getByRole('region', { name: 'pool 2', exact: true })
+    expect(within(kb).queryByRole('slider', { name: 'Pool speed' })).not.toBeInTheDocument()
+    expect(within(mb).getByRole('slider', { name: 'Pool speed' })).toHaveAttribute('aria-valuetext', '2× / 0.5×')
+    fireEvent.click(within(kb).getByRole('button', { name: 'expand pool 1' }))
+    expect(within(mb).queryByRole('slider', { name: 'Pool speed' })).not.toBeInTheDocument()
+    const kbSettings = within(kb).getByRole('region', { name: 'Pool speed' })
+    expect(kbSettings).toHaveTextContent('Data Stream · 2× / 0.5×')
+    fireEvent.click(screen.getByRole('button', { name: 'Data Stream', exact: true }))
+    const streamSettings = screen.getByRole('region', { name: 'Foundry speed' })
+    fireEvent.change(within(streamSettings).getByRole('slider'), { target: { value: '1' } })
+    fireEvent.change(within(kbSettings).getByRole('slider'), { target: { value: '1' } })
+    fireEvent.click(within(kbSettings).getByRole('button', { name: 'Save', exact: true }))
+    expect(within(kb).getByRole('region', { name: 'Pool speed' })).toHaveTextContent('Active 1× / 1×')
+    expect(within(streamSettings).getByRole('slider')).toBeDisabled()
+    expect(within(streamSettings).getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+    expect(streamSettings).toHaveTextContent('Active 2× / 0.5×')
+  })
+
   test('after a Foundry reset the button presents only the newest unlocked size, disabled while smaller sizes rebuild automatically', () => {
     seedIntroState({
       bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true,
