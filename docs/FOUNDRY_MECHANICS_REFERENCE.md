@@ -137,9 +137,9 @@ Bitrate upgrade takes roughly six seconds of current production and makes later 
 one-time Factory latch ends this pacing, including on all later Foundry rebuilds.
 
 **Foundry speed** (#1261).
-Provision Disk is visible from KB. Primary fill stays at 1× through KB. From MB onward, the slider
-in the Data Stream card selects `s` in 0.1 steps from 1 to the number of live pools. The active
-pair is always shown. The pending pair and Save appear only when the slider differs from the
+Provision Disk is visible from KB. Primary fill stays at 1× through KB. From MB onward, tap the
+Data Stream title to reveal the slider. It shows the active pair and accepts whole-number settings
+from 1× to the number of live pools. Existing fractional settings remain active until replaced. The pending pair and Save appear only when the slider differs from the
 active setting. The Data Stream and every live pool
 fill at `s^(1 − 2·fill)` times the base rate. The speed display and isolated fill estimate use the
 same curve. At 1×, fills are linear. A higher setting gets partial data quickly but takes longer

@@ -3459,7 +3459,6 @@ export const getFoundrySpeed = (intro, maximum = getFoundrySpeedMaximum(intro)) 
     ? Math.min(maximum, Math.max(1, intro.foundrySpeedSelection))
     : maximum
 
-export const FOUNDRY_SPEED_STEP = 0.1
 const FOUNDRY_SPEED_COOLDOWNS = [
   ['foundryHandoff', 60],
   ['foundrySlowWins', 600],
@@ -3476,11 +3475,10 @@ export const getFoundrySpeedRemainingSeconds = (state, nowMs) => {
   return Math.min(cooldown, Math.max(0, cooldown - (nowMs - saved) / 1000))
 }
 
-export const saveFoundrySpeed = (selection, nowMs) => state => {
+export const saveFoundrySpeed = (speed, nowMs) => state => {
   const maximum = getFoundrySpeedMaximum(state.intro)
-  if (!Number.isFinite(selection) || !Number.isFinite(nowMs) || maximum < 2 ||
-    selection < 1 || selection > maximum || getFoundrySpeedRemainingSeconds(state, nowMs) > 0) return state
-  const speed = Math.round(selection / FOUNDRY_SPEED_STEP) / (1 / FOUNDRY_SPEED_STEP)
+  if (!Number.isInteger(speed) || !Number.isFinite(nowMs) || maximum < 2 ||
+    speed < 1 || speed > maximum || getFoundrySpeedRemainingSeconds(state, nowMs) > 0) return state
   if (speed === getFoundrySpeed(state.intro, maximum)) return state
   const foundrySpeedFills = {}
   if (speed === 1 && getFoundrySpeed(state.intro, maximum) === maximum && isAchievementEarned(state, 'foundrySlowWins')) {

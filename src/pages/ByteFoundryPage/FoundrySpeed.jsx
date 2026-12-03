@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import Button from 'components/Button'
-import { FOUNDRY_SPEED_STEP, formatOfflineDuration, getFoundrySpeedRemainingSeconds } from 'game/engine'
+import { formatOfflineDuration, getFoundrySpeedRemainingSeconds } from 'game/engine'
 
 const Settings = styled.section`
   display: grid;
@@ -10,6 +10,8 @@ const Settings = styled.section`
   color: ${props => props.theme.color.textMuted};
   padding: 0.6rem 0.75rem;
   font-size: ${props => props.theme.type.scale.sm.size};
+
+  &[hidden] { display: none; }
 
   label { color: ${props => props.theme.color.text}; font-weight: 600; }
   input { width: 100%; margin: 0; accent-color: ${props => props.theme.color.accent}; }
@@ -28,14 +30,22 @@ const SettingRow = styled.div`
   font-variant-numeric: tabular-nums;
 `
 
+const rangeKeys = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp']
+
 const pair = speed => `${speed}× / ${Number((1 / speed).toFixed(3))}×`
 
-export default function FoundrySpeed({ actions, state, speed, maximum }) {
-  const [selection, setSelection] = useState(speed)
+export default function FoundrySpeed({ actions, state, speed, maximum, id, hidden }) {
+  const [selection, setSelection] = useState(null)
   const [now, setNow] = useState(Date.now)
   const remaining = getFoundrySpeedRemainingSeconds(state, now)
-  const pending = selection !== speed
+  const sliderId = `${id}-slider`
+  const cooldownId = `${id}-cooldown`
+  const sliderValue = selection ?? Math.round(speed)
+  const pending = selection != null && selection !== speed
   const locked = remaining > 0
+  const previewRoundedSpeed = event => {
+    if (selection == null && sliderValue !== speed) setSelection(event.currentTarget.valueAsNumber)
+  }
 
   useEffect(() => {
     if (!locked) return undefined
@@ -44,14 +54,18 @@ export default function FoundrySpeed({ actions, state, speed, maximum }) {
   }, [locked])
 
   return (
-    <Settings aria-label="Foundry speed">
+    <Settings id={id} hidden={hidden} aria-label="Foundry speed">
       <SettingRow>
-        <label htmlFor="foundry-speed">Foundry speed</label>
+        <label htmlFor={sliderId}>Foundry speed</label>
         <span>Active {pair(speed)}</span>
       </SettingRow>
-      <input id="foundry-speed" type="range" min={1} max={maximum} step={FOUNDRY_SPEED_STEP} value={selection}
-        aria-valuetext={pair(selection)} aria-describedby={locked ? 'foundry-speed-cooldown' : undefined}
+      <input id={sliderId} type="range" min={1} max={maximum} step={1} value={sliderValue}
+        aria-valuetext={pair(sliderValue)} aria-describedby={locked ? cooldownId : undefined}
         disabled={locked}
+        onClick={previewRoundedSpeed}
+        onKeyUp={event => {
+          if (rangeKeys.includes(event.key)) previewRoundedSpeed(event)
+        }}
         onChange={event => setSelection(Number(event.target.value))} />
       {pending && (
         <SettingRow>
@@ -59,7 +73,7 @@ export default function FoundrySpeed({ actions, state, speed, maximum }) {
           <Button variant="primary" onClick={() => actions.saveFoundrySpeed(selection)}>Save</Button>
         </SettingRow>
       )}
-      {locked && <span id="foundry-speed-cooldown">Cooldown {formatOfflineDuration(Math.ceil(remaining))}</span>}
+      {locked && <span id={cooldownId}>Cooldown {formatOfflineDuration(Math.ceil(remaining))}</span>}
     </Settings>
   )
 }
