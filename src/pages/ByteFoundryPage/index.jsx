@@ -51,7 +51,7 @@ const BalanceText = styled.p`
   min-width: 0;
   margin: 0;
   font-family: ${props => props.theme.font.display};
-  font-size: ${props => props.theme.type.scale.md.size};
+  font-size: ${props => props.$bonusActive ? props.theme.type.scale.md.size : '1.25rem'};
   line-height: 1;
   font-weight: 700;
   text-align: center;
@@ -61,7 +61,7 @@ const BalanceText = styled.p`
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
 
   @container game-pane (max-width: 360px) {
-    font-size: ${props => props.theme.type.scale.sm.size};
+    font-size: ${props => props.theme.type.scale[props.$bonusActive ? 'sm' : 'md'].size};
   }
 `
 
@@ -427,6 +427,7 @@ const TitleToggle = styled.button`
 const TitleRow = styled.div`
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  min-height: 1.25rem;
   align-items: center;
   gap: ${props => props.theme.space.xs};
   width: 100%;
@@ -589,14 +590,17 @@ const useTrimBalanceWhenSettled = text => {
 // A pool's own Memory balance, as its own tiny component (rather than inline in the pool-card
 // loop below) purely so useTrimBalanceWhenSettled gets its own hook instance per pool — a hook
 // can't be called a variable number of times inside a single component's own render.
-const PoolBalanceText = ({ bits, poolIndex }) => {
-  const stableText = formatPoolBalanceStable(bits, poolIndex)
+const PoolBalanceText = ({ bits, capacity, poolIndex, bonusActive }) => {
+  // Show capacity while near-full transfers churn through the pool. Consumers and the speed
+  // details continue to use the actual balance.
+  const fullForDisplay = capacity > 0 && bits >= capacity * 0.9999
+  const stableText = fullForDisplay ? formatDiskSizeInPoolUnit(capacity, poolIndex) : formatPoolBalanceStable(bits, poolIndex)
   const trimmed = useTrimBalanceWhenSettled(stableText)
   // The balance self-sizes below this pool's own fixed unit (see formatPoolBalance's own doc
   // comment in engine.js) — capacity itself stays fixed to the pool's own unit (never auto-
   // converting up to the next one), per formatDiskSizeInPoolUnit's own doc comment.
-  const balance = trimmed ? formatPoolBalance(bits, poolIndex) : formatPoolBalanceStable(bits, poolIndex)
-  return <BalanceText>{balance}</BalanceText>
+  const balance = trimmed && !fullForDisplay ? formatPoolBalance(bits, poolIndex) : stableText
+  return <BalanceText $bonusActive={bonusActive}>{balance}</BalanceText>
 }
 
 const clampPercent = value => Math.min(100, Math.max(0, value))
@@ -762,11 +766,12 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // × fill multiplier), not the theoretical base Speed.
   const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro))
   const dataStreamMultiplierPercent = getDataStreamMultiplierPercent(intro)
+  const streamTapPercent = intro.dataStreamTapBonusPercent ?? 0
   const dataStreamTimeLeftText = formatBufferTimeToFull(intro.bits, intro.capacity, productionRate * boostMultiplier, foundrySpeed)
   // Matches tapIntroBit's own post-reveal no-op guard (engine.js) — only relevant once Storage
   // pools are revealed (visiblePoolCount >= 1), the same condition that switches the tap itself
   // from a direct bit credit into a multiplier-bonus tap.
-  const dataStreamMultiplierCapped = visiblePoolCount >= 1 && (intro.dataStreamTapBonusPercent ?? 0) >= FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT
+  const dataStreamMultiplierCapped = visiblePoolCount >= 1 && streamTapPercent >= FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT
   // Every size ever reached (plus the ladder's current offer) — continuous Storage section on
   // this same screen, ascending via getDiskSizesToShow.
 
@@ -1023,7 +1028,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   let streamSpeedDetailRows = null
   if (streamSpeedDetailsOpen) {
     const streamBasePercent = getDataStreamBaseMultiplierPercent(intro)
-    const streamTapPercent = intro.dataStreamTapBonusPercent ?? 0
     let poolsBandwidth = 0
     for (let index = 1; index <= visiblePoolCount; index += 1) poolsBandwidth += getStoragePoolBandwidth(state, index)
     streamSpeedDetailRows = [
@@ -1101,7 +1105,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                   </TitleToggle>
                 ) : <span><LeadIcon>🌊</LeadIcon>Data Stream</span>}
               </SectionTitle>
-              <BalanceText>
+              <BalanceText $bonusActive={streamTapPercent > 0}>
                 {formatMemoryBalanceValue(intro.bits, intro.capacity, intro.byteCreated, !dataStreamBalanceTrimmed)}
               </BalanceText>
               {dataStreamRateText && (
@@ -1130,7 +1134,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
             </TitleRow>
             <CapacityBonusRow
               capacityText={formatMemoryCapacityValue(intro.capacity, intro.byteCreated)}
-              bonusPercent={intro.dataStreamTapBonusPercent ?? 0}
+              bonusPercent={streamTapPercent}
               timeLeftText={dataStreamTimeLeftText}
               ariaLabel="data stream fill-based bitrate multiplier"
             />
@@ -1354,7 +1358,12 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                       <span>Pool</span>
                     </TitleToggle>
                   </SectionTitle>
-                  <PoolBalanceText bits={poolBufferBits} poolIndex={poolIndex} />
+                  <PoolBalanceText
+                    bits={poolBufferBits}
+                    capacity={poolBufferCapacity}
+                    poolIndex={poolIndex}
+                    bonusActive={poolTapBonusPercent > 0}
+                  />
                   <SpeedButton
                     ref={speedDetailsOpen ? speedDetailsAnchorRef : undefined}
                     $color={getSpeedColor(poolMultiplierPercent)}

@@ -51,9 +51,9 @@ that structure.
 `DataStreamCard` would double-box the same region) — containing everything for that section (title,
 Speed, combined balance/capacity, and bars) as one control, so the whole thing reads (and, once
 interactive, taps) as one piece rather than a separate header sitting above a boxed balance tile.
-Its first line is a `TitleRow`: a "Data Stream" `SectionTitle` at top-left, the combined balance in the
-middle, and live Speed at top-right. In panes narrower than 400px, the Data Stream and pool balances each wrap
-onto their own centered row beneath the title and speed. Disk status/count is not shown. An earlier
+Its first line is a `TitleRow` with the Data Stream title on the left, balance in the middle,
+and live Speed on the right. The balance appears larger while the tile's Ping bonus is inactive.
+Narrow panes use smaller text to fit the three values on one line. An earlier
 iteration rendered this header row as a separate element ABOVE the `FillableStatCard` instead of
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
@@ -122,7 +122,8 @@ the `PoolTileContent` readouts (`pointer-events: none`) — a `TitleRow` is the 
 title "`<symbol>` Pool" (e.g. "KB Pool" — `TIER_DEFINITIONS[poolIndex - 1].symbol`, no index number
 or tier name in the visible text) on the left, the
 buffer balance centered in `BalanceText`, and Bandwidth on the right. Its second line is the same
-`CapacityBonusRow` as the Data Stream (pool capacity, ETA or active Ping bonus). While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
+`CapacityBonusRow` as the Data Stream (pool capacity, ETA or active Ping bonus). The pool balance
+shows capacity at 99.99% fill or higher. Its speed details and time estimate use the actual fill. While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
 with a thin bar toward the next disk under the filled amount. Only ONE pool is expanded at a time by default — the
 largest currently visible one (`expandedPoolIndex` local state: `null` follows the largest unlocked
 pool, an explicit `0` means "all collapsed", any other value pins one specific pool) — toggled by a

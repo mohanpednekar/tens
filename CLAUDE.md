@@ -439,8 +439,9 @@ Strict three-layer separation:
 ## Foundry buffer summaries
 
 The Data Stream and pool buffers share a two-row summary with the balance centered between
-the title and speed, then capacity and the ETA or active Ping bonus. From MB onward, the Data
-Stream title toggles the Foundry speed control, collapsed by default, with selections in 1× steps. An expanded pool's
+the title and speed, then capacity and the ETA or active Ping bonus. The balance uses larger
+text while its own Ping bonus is inactive. A pool balance shows capacity from 99.99% fill.
+From MB onward, the Data Stream title toggles the Foundry speed control, collapsed by default, with selections in 1× steps. An expanded pool's
 one-unit Lake buffer uses a filled pill with the balance overlaid.
 
 ## Sandbox Mode

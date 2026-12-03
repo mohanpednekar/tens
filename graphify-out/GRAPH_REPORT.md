@@ -1,17 +1,17 @@
 # Graph Report - tens  (2026-12-03)
 
 ## Corpus Check
-- 298 files · ~681,375 words
+- 298 files · ~681,572 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 34 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
 ## Summary
-- 4346 nodes · 12875 edges · 265 communities (202 shown, 63 thin omitted)
-- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 2428 edges (avg confidence: 0.95)
+- 4346 nodes · 12874 edges · 265 communities (202 shown, 63 thin omitted)
+- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 2426 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6d70364e`
+- Built from commit: `2d2d5074`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -152,7 +152,7 @@
 - [0.29.0] - 2026-10-25
 - MainActivity.java
 - dev-team/SKILL.md
-- [0.1.0] - 2026-07-05
+- [0.40.0] - 2026-11-22
 - NativeAppNavPlugin.swift
 - publish-strategy.sh
 - PWA support reference
@@ -179,7 +179,7 @@
 - file:src/game/storagePrefix.test.js
 - file:src/pages/SettingsPage/ManualSaveSection.jsx
 - scripts/autonomous-maintenance-workflow.test.js
-- [0.9.1] - 2026-08-11
+- [0.9.0] - 2026-08-10
 - env
 - env
 - Store release (Google Play + App Store) — automated pipeline
@@ -223,7 +223,7 @@
 - [0.16.0] - 2026-08-31
 - [0.31.0] - 2026-11-02
 - [0.24.2] - 2026-09-25
-- [0.30.0] - 2026-10-27
+- [0.23.0] - 2026-09-12
 - [0.25.0] - 2026-10-12
 - [0.31.1] - 2026-11-03
 - [0.33.0] - 2026-11-10
@@ -258,7 +258,7 @@
 - graphify reference: query, path, explain
 - Distribution
 - Documentation
-- [0.44.0] - 2026-11-27
+- [0.5.1] - 2026-07-27
 - featureCard
 - upload_listing
 - [0.14.1] - 2026-08-23
@@ -275,7 +275,7 @@
 3. `MainPage()` - 127 edges
 4. `ByteFoundryPage()` - 115 edges
 5. `createInitialGameState()` - 108 edges
-6. `MainPage reference` - 103 edges
+6. `MainPage reference` - 102 edges
 7. `clampNonNegative()` - 100 edges
 8. `Changelog` - 98 edges
 9. `tickGame()` - 93 edges
@@ -284,14 +284,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Fixed` --references--> `buyBooster()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
-- `Hierarchical Data Lake disks + direct pool disk fills (2026-11, #1087)` --references--> `getDataLakeReachableUnits()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Idle disk liquidation could destroy a disk from a still-mid-build array, not just a genuinely full lake` --references--> `isDataLakeCapacityMaxed()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Fixed` --references--> `tickDiskWriteCache()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
 - `Changed` --references--> `isDataLakePoolReady()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
-- `Sandbox Mode` --references--> `useIncrementalGame()`  [INFERRED]
-  CLAUDE.md → src/game/useIncrementalGame.js
+- `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
+- `Added` --references--> `getVisibleStoragePoolCount()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -300,11 +300,11 @@
 
 ### Community 0 - "DataLakePanel/index.jsx"
 Cohesion: 0.05
-Nodes (125): actCapacityUpgrade(), actFoundry(), `ByteFoundryPage` pool layout, A fourth Devin finding on the same PR: the disk-square decomposition could strand real, spendable units with no square to show for them, A ninth finding: a lake's escalating Booster cost could outgrow its own permanently-capped capacity, bricking it forever, A seventh Codex round: a real engine bug, and the simulator's own "hard cap" had gone stale too, A sixth Codex round: the player-facing Guide and the pacing simulator hadn't caught up either, Adversarial-review follow-up to the extended-cap/one-shot-conversion PR: a stray merge corruption, a real reserve-wipe bug, and a stuck-conversion bug — 2026-09-18 (+117 more)
+Nodes (122): actCapacityUpgrade(), actFoundry(), `ByteFoundryPage` pool layout, A fourth Devin finding on the same PR: the disk-square decomposition could strand real, spendable units with no square to show for them, A ninth finding: a lake's escalating Booster cost could outgrow its own permanently-capped capacity, bricking it forever, A seventh Codex round: a real engine bug, and the simulator's own "hard cap" had gone stale too, A sixth Codex round: the player-facing Guide and the pacing simulator hadn't caught up either, Adversarial-review follow-up to the extended-cap/one-shot-conversion PR: a stray merge corruption, a real reserve-wipe bug, and a stuck-conversion bug — 2026-09-18 (+114 more)
 
 ### Community 1 - "ByteFoundryPage/index.jsx"
 Cohesion: 0.04
-Nodes (93): advanceTimedIntroUpgrade(), doubleIntroCapacity(), eraseAllComputeTokens(), formatPoolBalanceStable(), formatSpeedText(), formatThreeSignificant(), getComputeBoostMultiplier(), getComputeBoostPoolMultiplier() (+85 more)
+Nodes (96): advanceTimedIntroUpgrade(), doubleIntroCapacity(), eraseAllComputeTokens(), formatDiskSizeInPoolUnit(), formatPoolBalanceStable(), formatSpeedText(), formatThreeSignificant(), getComputeBoostMultiplier() (+88 more)
 
 ### Community 2 - "App.test.jsx"
 Cohesion: 0.05
@@ -388,7 +388,7 @@ Nodes (33): Ladder screen renamed back to Byte Factory (reverses #399/#431) — 
 
 ### Community 22 - "Changelog"
 Cohesion: 0.03
-Nodes (57): [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.23.0] - 2026-09-12, [0.23.2] - 2026-09-14, [0.23.4] - 2026-09-16, [0.23.6] - 2026-09-18, [0.23.7] - 2026-09-19, [0.24.0] - 2026-09-20 (+49 more)
+Nodes (57): [0.1.0] - 2026-07-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.23.2] - 2026-09-14, [0.23.4] - 2026-09-16, [0.23.6] - 2026-09-18, [0.23.7] - 2026-09-19, [0.24.0] - 2026-09-20 (+49 more)
 
 ### Community 23 - "steps"
 Cohesion: 0.05
@@ -810,6 +810,10 @@ Nodes (5): play_status, default, description, options, type
 Cohesion: 0.67
 Nodes (3): [0.29.0] - 2026-10-25, Added, Fixed
 
+### Community 137 - "[0.40.0] - 2026-11-22"
+Cohesion: 0.67
+Nodes (3): [0.40.0] - 2026-11-22, Added, Changed
+
 ### Community 138 - "NativeAppNavPlugin.swift"
 Cohesion: 0.31
 Nodes (5): Capacitor, Combine, Foundation, SwiftUI, UIKit
@@ -838,9 +842,9 @@ Nodes (36): 2024-12-08 - Prototype Pollution Vector via `typeof === 'object'` Va
 Cohesion: 0.50
 Nodes (4): [0.11.0] - 2026-08-19, Added, Changed, Fixed
 
-### Community 175 - "[0.9.1] - 2026-08-11"
+### Community 175 - "[0.9.0] - 2026-08-10"
 Cohesion: 0.67
-Nodes (3): [0.9.1] - 2026-08-11, Changed, Fixed
+Nodes (3): [0.9.0] - 2026-08-10, Added, Changed
 
 ### Community 176 - "env"
 Cohesion: 0.15
@@ -994,10 +998,6 @@ Nodes (3): [0.16.0] - 2026-08-31, Added, Changed
 Cohesion: 0.50
 Nodes (4): [0.31.0] - 2026-11-02, Added, Changed, Fixed
 
-### Community 220 - "[0.30.0] - 2026-10-27"
-Cohesion: 0.67
-Nodes (3): [0.30.0] - 2026-10-27, Added, Changed
-
 ### Community 223 - "[0.33.0] - 2026-11-10"
 Cohesion: 0.67
 Nodes (3): [0.33.0] - 2026-11-10, Added, Changed
@@ -1114,17 +1114,17 @@ Nodes (3): [0.47.0] - 2026-12-02, Added, Changed
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Changelog` connect `Changelog` to `[0.14.1] - 2026-08-23`, `[0.20.3] - 2026-09-07`, `[0.6.0] - 2026-07-28`, `[0.30.4] - 2026-10-31`, `[0.29.0] - 2026-10-25`, `[0.22.0] - 2026-09-11`, `[0.47.0] - 2026-12-02`, `[0.1.0] - 2026-07-05`, `[0.23.1] - 2026-09-13`, `[0.26.4] - 2026-10-20`, `[0.47.1] - 2026-12-02`, `Forced priority order`, `Economy model — Byte Foundry (full text)`, `[0.11.0] - 2026-08-19`, `Fixed`, `[0.9.1] - 2026-08-11`, `[0.2.0] - 2026-07-12`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.23.5] - 2026-09-17`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `mergeState`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.20.1] - 2026-09-05`, `[0.42.0] - 2026-11-26`, `[0.5.0] - 2026-07-14`, `[0.6.2] - 2026-08-04`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.13.0] - 2026-08-21`, `[0.24.1] - 2026-09-24`, `[0.46.0] - 2026-12-01`, `[0.21.1] - 2026-09-09`, `[0.48.0] - 2026-12-02`, `[0.24.4] - 2026-09-29`, `[0.26.1] - 2026-10-17`, `[0.15.2] - 2026-08-27`, `[0.16.0] - 2026-08-31`, `[0.31.0] - 2026-11-02`, `[0.24.2] - 2026-09-25`, `[0.30.0] - 2026-10-27`, `[0.25.0] - 2026-10-12`, `[0.31.1] - 2026-11-03`, `[0.33.0] - 2026-11-10`, `[0.34.0] - 2026-11-11`, `[0.36.0] - 2026-11-14`, `[0.36.1] - 2026-11-15`, `[0.41.0] - 2026-11-24`, `[0.15.3] - 2026-08-30`, `[0.36.3] - 2026-11-17`, `[0.40.1] - 2026-11-23`, `[0.10.0] - 2026-08-18`, `[0.26.2] - 2026-10-18`, `[0.30.5] - 2026-11-01`, `[0.37.0] - 2026-11-19`, `[0.48.1] - 2026-12-02`, `[0.8.1] - 2026-08-08`, `[0.23.3] - 2026-09-15`, `[0.9.2] - 2026-08-12`, `[0.15.0] - 2026-08-25`, `[0.45.0] - 2026-12-01`, `[0.44.0] - 2026-11-27`?**
-  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Why does `Changelog` connect `Changelog` to `[0.14.1] - 2026-08-23`, `[0.20.3] - 2026-09-07`, `[0.6.0] - 2026-07-28`, `[0.30.4] - 2026-10-31`, `[0.29.0] - 2026-10-25`, `[0.22.0] - 2026-09-11`, `[0.47.0] - 2026-12-02`, `[0.23.1] - 2026-09-13`, `[0.40.0] - 2026-11-22`, `[0.26.4] - 2026-10-20`, `[0.47.1] - 2026-12-02`, `Forced priority order`, `Economy model — Byte Foundry (full text)`, `[0.11.0] - 2026-08-19`, `Fixed`, `[0.9.0] - 2026-08-10`, `[0.2.0] - 2026-07-12`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.23.5] - 2026-09-17`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `mergeState`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.20.1] - 2026-09-05`, `[0.42.0] - 2026-11-26`, `[0.5.0] - 2026-07-14`, `[0.6.2] - 2026-08-04`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.13.0] - 2026-08-21`, `[0.24.1] - 2026-09-24`, `[0.46.0] - 2026-12-01`, `[0.21.1] - 2026-09-09`, `[0.48.0] - 2026-12-02`, `[0.24.4] - 2026-09-29`, `[0.26.1] - 2026-10-17`, `[0.15.2] - 2026-08-27`, `[0.16.0] - 2026-08-31`, `[0.31.0] - 2026-11-02`, `[0.24.2] - 2026-09-25`, `[0.23.0] - 2026-09-12`, `[0.25.0] - 2026-10-12`, `[0.31.1] - 2026-11-03`, `[0.33.0] - 2026-11-10`, `[0.34.0] - 2026-11-11`, `[0.36.0] - 2026-11-14`, `[0.36.1] - 2026-11-15`, `[0.41.0] - 2026-11-24`, `[0.15.3] - 2026-08-30`, `[0.36.3] - 2026-11-17`, `[0.40.1] - 2026-11-23`, `[0.10.0] - 2026-08-18`, `[0.26.2] - 2026-10-18`, `[0.30.5] - 2026-11-01`, `[0.37.0] - 2026-11-19`, `[0.48.1] - 2026-12-02`, `[0.8.1] - 2026-08-08`, `[0.23.3] - 2026-09-15`, `[0.9.2] - 2026-08-12`, `[0.15.0] - 2026-08-25`, `[0.45.0] - 2026-12-01`, `[0.5.1] - 2026-07-27`?**
+  _High betweenness centrality (0.057) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _16 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `DataLakePanel/index.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.05261842269716285 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05428796223446106 - nodes in this community are weakly interconnected._
 - **Why does `Design history & rationale` connect `Design history & rationale` to `DataLakePanel/index.jsx`, `featureCard`, `MainPage/index.jsx`, `engine.test.js`, `PerksPage/index.jsx`, `Forced priority order`, `tickGame`, `navAttention.js`, `getComputeBoostLanes`, `tickGame`, `Economy model — Byte Foundry (full text)`, `buyPrestigeSpeedBonus`, `Constants (`src/game/layers.js`)`, `capacitor.settings.gradle`, `engine.challenges.test.js`, `Tens`, `Compute Boost: Reclaim and Forfeit made mutually exclusive — 2026-09-04`, `Daily challenges (epic #1062)`, `getTierCostExponent`, `store-release-notes.mjs`, `getComputeFieldEffectiveCap`, `isComputeMergeReserveStartAvailable`, `Distribution`, `Documentation`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **Are the 43 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 43 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.044568868980963045 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04313065432358511 - nodes in this community are weakly interconnected._

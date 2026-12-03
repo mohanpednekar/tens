@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Make Data Stream and pool balances larger while their Ping bonuses are inactive. Show pool capacity as the balance from 99.99% fill.
 - Restore compact two-row Data Stream and pool buffers and the filled Lake buffer bar. From MB onward, tap the Data Stream title to show the Foundry speed slider and choose a whole-number speed.
 
 ### Security

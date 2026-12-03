@@ -716,6 +716,22 @@ describe('Byte Foundry Storage', () => {
     expect(buildButton).not.toHaveTextContent('5/1')
   })
 
+  test.each([
+    [799_900, '99.98 KB'],
+    [799_920, '100 KB'],
+    [799_999, '100 KB'],
+  ])('the 100 KB pool displays %i bits as %s and retains its precise fill status', (bits, balance) => {
+    seedIntroState({ capacity: 8 * 8 * 1024 ** 2, byteCreated: true, poolBuffers: { 1: bits } })
+    render(<App />)
+
+    const pool = screen.getByRole('region', { name: 'pool 1' })
+    expect(pool.querySelector('p').textContent).toBe(balance)
+    fireEvent.click(within(pool).getByRole('button', { name: /show bandwidth details/ }))
+    const dialog = screen.getByRole('dialog', { name: 'KB Pool bandwidth' })
+    expect(within(dialog).getByText('Staging').nextElementSibling).toHaveTextContent('99.9% full')
+    expect(within(dialog).getByText('Time to full').nextElementSibling).not.toHaveTextContent(/^Full$/)
+  })
+
   test('Provision Disk advances to the next pool after the current pool is fully built', () => {
     // Completing all three pool-1 arrays derives pool 2 and advances the common operation to 1 MB.
     const size10kb = currentBankSize * 10
