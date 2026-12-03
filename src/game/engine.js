@@ -272,7 +272,7 @@ export const createInitialGameState = () => ({
   guides: { seen: {}, skipAll: false, catalog: 1 },
   // Daily challenges: isolated Factory-only runs per format + settled results per period id (UTC date / ISO week / UTC month) (see dailyChallenges.js).
   // Survives every reset but a full Reset.
-  daily: { runs: {}, results: {}, rewarded: {}, repairs: {}, streak: 0, savers: 0 },
+  daily: { runs: {}, results: {}, rewarded: {}, repairs: {}, streak: 0, savers: 0, streakPaid: 0, rewardChoice: 'ask' },
   // Permanent count of Double PP upgrades bought (see buyPrestigeDoublePp) — never reset by
   // Prestige or Scale Up. Each level halves powers-per-PP until 1, then doubles PP-per-power.
   prestigeDoublePpLevel: 0,
@@ -1726,6 +1726,17 @@ export const grantComputeEntity = tierIndex => state => {
   const field = COMPUTE_BOOST_TIER_FIELDS[tierIndex - 1]
   if (!field || getComputeEntityFieldRoom(state, tierIndex) < 1) return state
   return { ...state, intro: { ...state.intro, [field]: (state.intro?.[field] ?? 0) + 1 } }
+}
+
+// Spends a Trial reward at once instead of storing it: starts (or queues) a boost of the preferred Auto Boost preset funded by
+// `tierIndex`. Works even when the tier is full — the unit is never stored. Same reference when the boost can't start.
+export const spendComputeEntity = tierIndex => state => {
+  const field = COMPUTE_BOOST_TIER_FIELDS[tierIndex - 1]
+  if (!field) return state
+  const preset = COMPUTE_BOOST_PRESETS[state.intro?.computeAutoBoostType] ? state.intro.computeAutoBoostType : 'standard'
+  const loaded = { ...state, intro: { ...state.intro, [field]: (state.intro?.[field] ?? 0) + 1 } }
+  const next = activateComputeBoost(preset, tierIndex)(loaded)
+  return next === loaded ? state : next
 }
 
 const eraGameCore = state => {
@@ -6417,7 +6428,7 @@ export const getComputeFieldEffectiveCap = (state, field) =>
 // touches the field and reclaim refunds a token back onto it). An earlier version let buyBooster
 // mint past this cap entirely, uncapped by anything but the lake's own escalating cost — see
 // docs/DESIGN_HISTORY.md. Returns 0 for an out-of-range tierIndex (no matching field), same as "no room."
-const getComputeEntityFieldRoom = (state, tierIndex) => {
+export const getComputeEntityFieldRoom = (state, tierIndex) => {
   const field = COMPUTE_BOOST_TIER_FIELDS[tierIndex - 1]
   if (!field) return 0
   return Math.max(0, getComputeEntityEffectiveCap(state, tierIndex) - (state.intro?.[field] ?? 0))

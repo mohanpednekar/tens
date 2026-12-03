@@ -26,6 +26,27 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const powered = () => ({ ...base(), intro: { ...base().intro, capacity: 1e30 } })
+
+describe('Trial booster rewards', () => {
+  const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+
+  it('offers Save and Spend for an unpaid booster reward and routes the choice', () => {
+    const game = makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } } } })
+    wrap(<ChallengesPage game={game} />)
+    expect(screen.getByLabelText('trial rewards to claim').textContent).toContain('+1 Cell')
+    fireEvent.click(screen.getByRole('button', { name: 'save reward 2026-11-14|10m' }))
+    expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'save')
+    fireEvent.click(screen.getByRole('button', { name: 'spend reward 2026-11-14|10m' }))
+    expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'spend')
+  })
+
+  it('shows nothing to claim once paid', () => {
+    wrap(<ChallengesPage game={makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } }, rewarded: { '2026-11-14|10m': true } } })} />)
+    expect(screen.queryByLabelText('trial rewards to claim')).toBeNull()
+  })
+})
+
 describe('Challenges Trials tab', () => {
   it('is hidden before the first Purge and when the switch is off', () => {
     wrap(<ChallengesPage game={makeGame({ ...base(), purge: { ...base().purge, count: 0 } })} />)

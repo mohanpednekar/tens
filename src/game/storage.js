@@ -690,6 +690,8 @@ const mergeState = rawSaved => {
       repairs: { ...(saved.daily?.repairs ?? {}) },
       streak: saved.daily?.streak ?? 0,
       savers: saved.daily?.savers ?? 0,
+      streakPaid: saved.daily?.streakPaid ?? 0,
+      rewardChoice: saved.daily?.rewardChoice ?? 'ask',
     },
     era: { ...fresh.era, ...(saved.era ?? {}) },
     eons: { ...fresh.eons, ...(saved.eons ?? {}) },

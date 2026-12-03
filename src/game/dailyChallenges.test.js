@@ -17,7 +17,10 @@ import {
   getMsUntilNextUtcDay,
   getPeriodId,
   getDailyStreak,
+  claimDailyReward,
+  getPendingRewards,
   getRewardTier,
+  setRewardChoice,
   getStreakSavers,
   repairDailyStreak,
   getRunProgress,
@@ -29,11 +32,12 @@ import {
   startDailyRun,
   tickDailyRuns,
 } from './dailyChallenges'
-import { createInitialGameState, getDailyStreakMultiplier } from './engine'
+import { createInitialGameState, getComputeBoostLanes, getDailyStreakMultiplier } from './engine'
 import { COMPUTE_MERGE_BOUNDARIES, DAILY_CHALLENGES_FEATURE } from './layers'
 
 const T0 = Date.UTC(2026, 10, 12, 10, 0, 0)
 const purged = () => ({ ...createInitialGameState(), purge: { ...createInitialGameState().purge, count: 1 } })
+const saving = () => ({ ...purged(), daily: { ...purged().daily, rewardChoice: 'save' }, intro: { ...purged().intro } })
 const withRun = (state, formatId, patch) => ({
   ...state,
   daily: { ...state.daily, runs: { ...state.daily.runs, [formatId]: { ...state.daily.runs[formatId], ...patch } } },
@@ -386,7 +390,7 @@ describe('availability and lifecycle', () => {
   })
 
   test('each win pays once per period under unlimited retries: booster tiers and a Streak saver', () => {
-    let state = purged()
+    let state = saving()
     for (let attempt = 0; attempt < 3; attempt++) {
       for (const { id, stepSeconds } of DAILY_FORMATS) {
         state = startDailyRun(id, T0)(state)
@@ -410,7 +414,7 @@ describe('rewards and streak', () => {
   const withResults = (state, results, extra = {}) => ({ ...state, daily: { ...state.daily, results, ...extra } })
 
   test('booster rewards follow the highest automated Power tier; the Weekly pays one higher', () => {
-    const automated = { ...purged(), intro: { ...purged().intro, [COMPUTE_MERGE_BOUNDARIES[2].autoFlagField]: true } }
+    const automated = { ...saving(), intro: { ...saving().intro, [COMPUTE_MERGE_BOUNDARIES[2].autoFlagField]: true } }
     expect(getRewardTier(automated, '10m')).toBe(3)
     expect(getRewardTier(automated, '1h')).toBe(4)
     expect(getRewardTier(purged(), '10m')).toBe(1)
@@ -419,15 +423,39 @@ describe('rewards and streak', () => {
     expect(paid.intro.computeNetworks).toBe(1)
   })
 
-  test('a booster reward waits while its tier is full and pays later', () => {
+  test('a full tier spends the reward as a boost on the spot', () => {
     const state = withResults(purged(), { '2026-11-12': { '10m': won } })
     const full = { ...state, intro: { ...state.intro, computeCores: 10 } }
-    const waiting = tickDailyRuns(T0)(full)
-    expect(waiting.intro.computeCores).toBe(10)
-    expect(waiting.daily.rewarded).toEqual({})
-    const paid = tickDailyRuns(T0)({ ...waiting, intro: { ...waiting.intro, computeCores: 9 } })
-    expect(paid.intro.computeCores).toBe(10)
-    expect(paid.daily.rewarded['2026-11-12|10m']).toBe(true)
+    const spent = tickDailyRuns(T0)(full)
+    expect(spent.daily.rewarded['2026-11-12|10m']).toBe(true)
+    expect(spent.intro.computeCores).toBe(10)
+    expect(getComputeBoostLanes(spent.intro).length).toBeGreaterThan(0)
+  })
+
+  test('with room, the default asks: the reward waits until claimed as save or spend', () => {
+    const state = withResults(purged(), { '2026-11-12': { '10m': won } })
+    const asking = tickDailyRuns(T0)(state)
+    expect(asking.daily.rewarded).toEqual({})
+    expect(asking.intro.computeCores ?? 0).toBe(0)
+    expect(getPendingRewards(asking)).toEqual([{ key: '2026-11-12|10m', periodId: '2026-11-12', formatId: '10m', tier: 1, full: false }])
+    const saved = claimDailyReward('2026-11-12|10m', 'save', T0)(asking)
+    expect(saved.intro.computeCores).toBe(1)
+    expect(getPendingRewards(saved)).toEqual([])
+    const spent = claimDailyReward('2026-11-12|10m', 'spend', T0)(asking)
+    expect(spent.intro.computeCores ?? 0).toBe(0)
+    expect(getComputeBoostLanes(spent.intro).length).toBeGreaterThan(0)
+    expect(claimDailyReward('2026-11-12|10m', 'save', T0)(saved)).toBe(saved)
+  })
+
+  test('the Firmware choice settles rewards without asking', () => {
+    const state = withResults(purged(), { '2026-11-12': { '10m': won } })
+    expect(setRewardChoice('bogus')(state)).toBe(state)
+    expect(setRewardChoice('ask')(state)).toBe(state)
+    const save = tickDailyRuns(T0)(setRewardChoice('save')(state))
+    expect(save.intro.computeCores).toBe(1)
+    const spend = tickDailyRuns(T0)(setRewardChoice('spend')(state))
+    expect(spend.intro.computeCores ?? 0).toBe(0)
+    expect(spend.daily.rewarded['2026-11-12|10m']).toBe(true)
   })
 
   test('the streak grows per Daily won, loses 10 per missed day (floor 0) and the bonus scales with it', () => {
@@ -436,7 +464,7 @@ describe('rewards and streak', () => {
     const state = withResults(purged(), results)
     expect(getDailyStreak(state, Date.UTC(2026, 10, 12, 12)).streak).toBe(12)
     // Missing 13th and 14th: today (the 14th) is not missed yet, so one miss only.
-    expect(getDailyStreak(state, Date.UTC(2026, 10, 14, 12))).toEqual({ streak: 2, missed: ['2026-11-13'] })
+    expect(getDailyStreak(state, Date.UTC(2026, 10, 14, 12))).toMatchObject({ streak: 2, missed: ['2026-11-13'] })
     expect(getDailyStreak(state, Date.UTC(2026, 10, 30, 12)).streak).toBe(0)
     const ticked = tickDailyRuns(Date.UTC(2026, 10, 12, 12))(state)
     expect(getDailyStreakMultiplier(ticked)).toBeCloseTo(1.12, 6)
@@ -457,6 +485,35 @@ describe('rewards and streak', () => {
     expect(repairDailyStreak('2026-11-02', now)(ticked)).toBe(ticked)
   })
 
+  const dayRange = (from, count, skip = []) => Object.fromEntries(
+    Array.from({ length: count }, (_, n) => new Date(Date.UTC(2026, 9, from + n)).toISOString().slice(0, 10)).filter(id => !skip.includes(id)).map(id => [id, { '10m': won }]),
+  )
+
+  test('10 unbroken Dailies earn a Streak saver, paid with the Monthly reward; the count then restarts', () => {
+    const results = { ...dayRange(1, 10), '2026-10': { '10h': won } } // Oct 1–10 all won
+    const now = Date.UTC(2026, 9, 12, 12)
+    const state = tickDailyRuns(now)(withResults(purged(), results))
+    expect(getDailyStreak(state, now)).toMatchObject({ run: 0, milestones: 1 })
+    expect(state.daily.streakPaid).toBe(1)
+    expect(getStreakSavers(state)).toBe(2) // the Monthly's own + the streak one
+    // Without a Monthly win the earned saver is not paid yet.
+    const noMonthly = tickDailyRuns(now)(withResults(purged(), dayRange(1, 10)))
+    expect(getStreakSavers(noMonthly)).toBe(0)
+    // Winning a Monthly later pays it.
+    const later = tickDailyRuns(now)({ ...noMonthly, daily: { ...noMonthly.daily, results: { ...noMonthly.daily.results, '2026-10': { '10h': won } } } })
+    expect(getStreakSavers(later)).toBe(2)
+  })
+
+  test('any missed date restarts the saver count, even when repaired', () => {
+    const results = { ...dayRange(1, 12, ['2026-10-05']), '2026-10': { '10h': won } } // a gap on the 5th, then 7 wins in a row
+    const now = Date.UTC(2026, 9, 13, 12)
+    const ticked = tickDailyRuns(now)(withResults(purged(), results))
+    expect(getDailyStreak(ticked, now)).toMatchObject({ run: 7, milestones: 0 })
+    const repaired = repairDailyStreak('2026-10-05', now)(ticked)
+    expect(getDailyStreak(repaired, now)).toMatchObject({ run: 7, milestones: 0 })
+    expect(getStreakSavers(repaired)).toBe(0)
+  })
+
   test('a date with a run in progress is pending, not missed', () => {
     const base = withResults(purged(), { '2026-11-10': { '10m': won } })
     const started = startDailyRun('10m', Date.UTC(2026, 10, 11, 23, 59, 0))(base)
@@ -467,7 +524,7 @@ describe('rewards and streak', () => {
 describe('legacy weekly/monthly runs', () => {
   test('a 1h run begun with a plain date id settles under its start week, not the date', () => {
     const T = Date.UTC(2026, 10, 12, 8)
-    const started = startDailyRun("1h", T)(purged())
+    const started = startDailyRun("1h", T)(saving())
     const legacy = { ...started, daily: { ...started.daily, runs: { '1h': { ...started.daily.runs['1h'], def: { ...started.daily.runs['1h'].def, dateId: '2026-11-12' } } } } }
     const won = withValue(legacy, '1h', legacy.daily.runs['1h'].def.objective.target)
     const after = tickDailyRuns(T + 5000)(won)

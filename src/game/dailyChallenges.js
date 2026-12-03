@@ -33,7 +33,9 @@ import {
   formatAmount,
   getHighestAutomatedComputeTier,
   getOverclockLevel,
+  getComputeEntityFieldRoom,
   grantComputeEntity,
+  spendComputeEntity,
   mergeRunPeaks,
   overclockGame,
   scaleUpGame,
@@ -45,7 +47,7 @@ import {
   setTierTickspeedAutobuyerEnabled,
   tickGame,
 } from './engine.js'
-import { BITS_PER_BYTE, COMPUTE_BOOST_TIER_FIELDS, DAILY_REPAIR_WINDOW_DAYS, DAILY_STREAK_MISS_PENALTY, MONEY_ID, TIER_DEFINITIONS } from './layers'
+import { BITS_PER_BYTE, COMPUTE_BOOST_TIER_FIELDS, DAILY_REPAIR_WINDOW_DAYS, DAILY_STREAK_MISS_PENALTY, DAILY_STREAK_SAVER_RUN, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order
 // automations run in within a tick) changes; a run on another version is dropped.
@@ -682,58 +684,114 @@ const rewardKey = (periodId, formatId) => `${periodId}|${formatId}`
 
 // Streak snapshot for `nowMs`: +1 per Daily won, -DAILY_STREAK_MISS_PENALTY per ended, unwon, unrepaired Daily (floor 0),
 // counted from the first Daily won. `missed` lists the unrepaired missed dates inside the repair window, newest first.
-// A date still holding a run in progress is pending, never missed.
+// A date still holding a run in progress is pending, never missed. `run` counts the unbroken Dailies won toward the next
+// Streak saver: DAILY_STREAK_SAVER_RUN in a row earns one (`milestones` counts them) and restarts the count, as does ANY
+// missed date, repaired or not.
 export const getDailyStreak = (state, nowMs) => {
   const results = state.daily?.results ?? {}
   const repairs = state.daily?.repairs ?? {}
   const wonDates = Object.keys(results).filter(id => DATE_ID_PATTERN.test(id) && results[id]?.['10m']?.won).sort()
-  if (wonDates.length === 0) return { streak: 0, missed: [] }
+  if (wonDates.length === 0) return { streak: 0, missed: [], run: 0, milestones: 0 }
   const today = getPeriodId('10m', nowMs)
   const pendingDate = state.daily?.runs?.['10m']?.def?.dateId
   const firstMs = dayIdToMs(wonDates[0])
   const todayMs = dayIdToMs(today)
   let streak = 0
+  let run = 0
+  let milestones = 0
   const missed = []
   for (let ms = firstMs; ms <= todayMs; ms += DAY_MS) {
     const id = msToDayId(ms)
-    if (results[id]?.['10m']?.won) streak += 1
-    else if (id === today || id === pendingDate || repairs[id]) continue
-    else {
+    if (results[id]?.['10m']?.won) {
+      streak += 1
+      run += 1
+      if (run >= DAILY_STREAK_SAVER_RUN) { milestones += 1; run = 0 }
+    } else if (id === today || id === pendingDate) {
+      continue
+    } else {
+      run = 0
+      if (repairs[id]) continue
       streak = Math.max(0, streak - DAILY_STREAK_MISS_PENALTY)
       if ((todayMs - ms) / DAY_MS <= DAILY_REPAIR_WINDOW_DAYS) missed.unshift(id)
     }
   }
-  return { streak, missed }
+  return { streak, missed, run, milestones }
 }
 
+// Savers held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus repairs.
 export const getStreakSavers = state => {
-  const awarded = Object.keys(state.daily?.rewarded ?? {}).filter(key => key.endsWith('|10h')).length
-  return Math.max(0, awarded - Object.keys(state.daily?.repairs ?? {}).length)
+  const monthly = Object.keys(state.daily?.rewarded ?? {}).filter(key => key.endsWith('|10h')).length
+  return Math.max(0, monthly + (state.daily?.streakPaid ?? 0) - Object.keys(state.daily?.repairs ?? {}).length)
+}
+
+export const REWARD_CHOICES = ['ask', 'save', 'spend']
+export const getRewardChoice = state => (REWARD_CHOICES.includes(state.daily?.rewardChoice) ? state.daily.rewardChoice : 'ask')
+// Firmware preference for a booster reward whose tier has room: ask each time, always save it, or always spend it.
+export const setRewardChoice = choice => state =>
+  !REWARD_CHOICES.includes(choice) || !state.daily || getRewardChoice(state) === choice ? state : { ...state, daily: { ...state.daily, rewardChoice: choice } }
+
+// Won booster rewards not yet paid: `{ key, periodId, formatId, tier, full }`. A reward is only left waiting while it asks
+// (Firmware preference 'ask' with room), or while a boost can't start for it.
+export const getPendingRewards = state => {
+  const pending = []
+  for (const [periodId, byFormat] of Object.entries(state.daily?.results ?? {})) {
+    for (const format of DAILY_FORMATS) {
+      const key = rewardKey(periodId, format.id)
+      if (DAILY_REWARDS[format.id] === 'saver' || !byFormat?.[format.id]?.won || state.daily?.rewarded?.[key]) continue
+      const tier = getRewardTier(state, format.id)
+      pending.push({ key, periodId, formatId: format.id, tier, full: getComputeEntityFieldRoom(state, tier) < 1 })
+    }
+  }
+  return pending
+}
+
+const payBoosterReward = (state, formatId, mode) => {
+  const tier = getRewardTier(state, formatId)
+  return mode === 'spend' ? spendComputeEntity(tier)(state) : grantComputeEntity(tier)(state)
 }
 
 // Pays every unpaid win and refreshes the streak/saver snapshots the main game's speed bonus reads. Returns the same
-// reference when nothing changed. A booster reward waits (unpaid) while its tier has no room, and pays on a later tick.
+// reference when nothing changed. A booster reward whose tier is full is spent on the spot; with room it follows the
+// Firmware choice (ask = it stays pending until `claimDailyReward`). A reward that can't be paid yet pays on a later tick.
+// Streak-earned savers are paid together with a Monthly reward.
 const reconcileDaily = nowMs => state => {
   if (!state.daily) return state
+  const choice = getRewardChoice(state)
   let next = state
   let rewarded = state.daily.rewarded ?? {}
+  let monthlyPaid = false
   for (const [periodId, byFormat] of Object.entries(state.daily.results ?? {})) {
     for (const format of DAILY_FORMATS) {
       const key = rewardKey(periodId, format.id)
       if (!byFormat?.[format.id]?.won || rewarded[key]) continue
-      if (DAILY_REWARDS[format.id] !== 'saver') {
-        const granted = grantComputeEntity(getRewardTier(next, format.id))(next)
-        if (granted === next) continue
-        next = granted
+      if (DAILY_REWARDS[format.id] === 'saver') {
+        monthlyPaid = true
+      } else {
+        const full = getComputeEntityFieldRoom(next, getRewardTier(next, format.id)) < 1
+        const mode = full ? 'spend' : choice === 'ask' ? null : choice
+        if (!mode) continue
+        const paid = payBoosterReward(next, format.id, mode)
+        if (paid === next) continue
+        next = paid
       }
       rewarded = { ...rewarded, [key]: true }
     }
   }
   const paid = rewarded === state.daily.rewarded ? next : { ...next, daily: { ...next.daily, rewarded } }
-  const { streak } = getDailyStreak(paid, nowMs)
-  const savers = getStreakSavers(paid)
-  if (paid === state && streak === state.daily.streak && savers === state.daily.savers) return state
-  return { ...paid, daily: { ...paid.daily, streak, savers } }
+  const { streak, milestones } = getDailyStreak(paid, nowMs)
+  const streakPaid = monthlyPaid ? Math.max(paid.daily.streakPaid ?? 0, milestones) : paid.daily.streakPaid ?? 0
+  const savers = getStreakSavers({ daily: { ...paid.daily, streakPaid } })
+  if (paid === state && streak === state.daily.streak && savers === state.daily.savers && streakPaid === (state.daily.streakPaid ?? 0)) return state
+  return { ...paid, daily: { ...paid.daily, streak, savers, streakPaid } }
+}
+
+// Settles one pending booster reward by the player's choice: 'save' stores the unit (needs room), 'spend' uses it now.
+export const claimDailyReward = (key, mode, nowMs) => state => {
+  const entry = getPendingRewards(state).find(item => item.key === key)
+  if (!entry || !['save', 'spend'].includes(mode)) return state
+  const paid = payBoosterReward(state, entry.formatId, mode)
+  if (paid === state) return state
+  return reconcileDaily(nowMs)({ ...paid, daily: { ...paid.daily, rewarded: { ...(paid.daily.rewarded ?? {}), [key]: true } } })
 }
 
 // Spends one Streak saver on a missed Daily date inside the repair window; the date then counts as neutral.

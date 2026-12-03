@@ -186,6 +186,7 @@ export const DAILY_STREAK_BONUS_PER_DAY = 0.01
 export const DAILY_SAVER_BONUS = 0.02
 export const DAILY_STREAK_MISS_PENALTY = 10
 export const DAILY_REPAIR_WINDOW_DAYS = 30
+export const DAILY_STREAK_SAVER_RUN = 10 // unbroken Dailies won for one Streak saver
 // 'Remind me later': Purge available and left unclaimed for this many continuous seconds of play.
 export const REMIND_ME_LATER_SECONDS = 3600
 export const REMIND_ME_LATER_PP_GROWTH = 0.1

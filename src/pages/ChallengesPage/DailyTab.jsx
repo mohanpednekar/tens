@@ -9,15 +9,16 @@ import {
   getPeriodId,
   DAILY_REWARDS,
   getDailyStreak,
+  getPendingRewards,
   getRewardTier,
   getRunProgress,
   generateDailyChallenge,
   isDailyAutomationOn,
 } from 'game/dailyChallenges'
 import { formatAmount, getDailyStreakMultiplier, isComputeCoreConversionUnlocked } from 'game/engine'
-import { COMPUTE_TIER_SINGULAR_LABELS } from 'game/layers'
+import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_STREAK_SAVER_RUN } from 'game/layers'
 import MainPage from 'pages/MainPage'
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
 const Heading = styled.h2`
@@ -358,7 +359,8 @@ const DailyTab = ({ state, actions }) => {
     return () => window.clearInterval(id)
   }, [])
 
-  const { streak, missed } = getDailyStreak(state, now)
+  const { streak, missed, run: streakRun } = getDailyStreak(state, now)
+  const pendingRewards = isComputeCoreConversionUnlocked(state) ? getPendingRewards(state) : []
   const savers = state.daily.savers ?? 0
   const powerRevealed = isComputeCoreConversionUnlocked(state)
   const rewardText = formatId => {
@@ -378,7 +380,7 @@ const DailyTab = ({ state, actions }) => {
   return (
     <div aria-label="trials page">
       <DailyHeader>
-        <span aria-label="trial streak">🔥 {streak}{streak > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, savers } }) - 1) * 100)}% speed)` : ''}</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
+        <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_SAVER_RUN} unbroken Dailies toward a Streak saver`}>🔥 {streak}{streak > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, savers } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_SAVER_RUN}</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
       </DailyHeader>
       <CardList>
         {DAILY_FORMATS.map(format => {
@@ -462,6 +464,17 @@ const DailyTab = ({ state, actions }) => {
           )
         })}
       </CardList>
+      {pendingRewards.length > 0 && (
+        <SaverRow aria-label="trial rewards to claim">
+          {pendingRewards.map(reward => (
+            <React.Fragment key={reward.key}>
+              <span>🎁 +1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
+              <Button aria-label={`save reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Save</Button>
+              <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
+            </React.Fragment>
+          ))}
+        </SaverRow>
+      )}
       {(savers > 0 || missed.length > 0) && (
         <SaverRow aria-label="trial streak savers">
           <span>{savers} Streak {savers === 1 ? 'saver' : 'savers'}</span>

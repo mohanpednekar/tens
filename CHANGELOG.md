@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Trial reward choice** — a booster reward from a Daily or Weekly Trial is spent as a boost at once when its Power tier is full; otherwise you choose Save or Spend, or set a default (Ask / Save / Spend) on Firmware → Prestige → Trials.
+- **Streak savers from streaks** — every 10 unbroken Dailies won earns a Streak saver, paid with the Monthly reward; any missed date (even repaired) restarts the count.
 - **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Streak saver. A Streak saver repairs one missed date (last 30 days).
 
 ### Changed
