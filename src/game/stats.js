@@ -9,6 +9,7 @@ import {
   formatMemoryAmount,
   formatOfflineDuration,
   getAchievementProductionMultiplier,
+  getDailyStreakMultiplier,
   getAchievementStars,
   getCompactedPoolCount,
   getLifetimePurges,
@@ -41,7 +42,8 @@ export const getProductionBonusFactors = state => {
   const purge = getPrestigeProductionMultiplier(num(state.purge?.count), Boolean(state.prestigeSpeedBonusUnlocked))
   const playtime = getPlaytimeProductionMultiplier(state)
   const stars = getAchievementProductionMultiplier(state)
-  return { purge, playtime, stars, total: purge * playtime * stars }
+  const streak = getDailyStreakMultiplier(state)
+  return { purge, playtime, stars, streak, total: purge * playtime * stars * streak }
 }
 
 const getVisibleAchievements = () => ACHIEVEMENT_DEFINITIONS.filter(def => !def.platformDependent)
@@ -172,6 +174,7 @@ export const getStatsSections = state => {
         { id: 'completed', label: 'Completed', value: `${completed}/${LIVE_CHALLENGE_IDS.size}`, progress: ratio(completed, LIVE_CHALLENGE_IDS.size) },
         { id: 'entered', label: 'Runs started', value: count(state.challenges?.enteredCount) },
         { id: 'dailyWins', label: 'Trial wins', value: count(daily.wins) },
+        { id: 'dailyStreak', label: 'Trial streak', value: count(state.daily?.streak) },
         { id: 'dailyAttempts', label: 'Trial attempts', value: count(daily.attempts) },
       ],
     })

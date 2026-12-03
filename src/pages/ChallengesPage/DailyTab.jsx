@@ -7,12 +7,15 @@ import {
   canRestartDailyRun,
   getMsUntilNextPeriod,
   getPeriodId,
-  getTrialPoints,
+  DAILY_REWARDS,
+  getDailyStreak,
+  getRewardTier,
   getRunProgress,
   generateDailyChallenge,
   isDailyAutomationOn,
 } from 'game/dailyChallenges'
-import { formatAmount } from 'game/engine'
+import { formatAmount, getDailyStreakMultiplier, isComputeCoreConversionUnlocked } from 'game/engine'
+import { COMPUTE_TIER_SINGULAR_LABELS } from 'game/layers'
 import MainPage from 'pages/MainPage'
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
@@ -30,6 +33,15 @@ const DailyHeader = styled.p`
   font-size: ${props => props.theme.type.scale.xs.size};
   margin: 0.1rem 0 0.5rem;
   text-align: center;
+`
+
+const SaverRow = styled(DailyHeader).attrs({ as: 'div' })`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  justify-content: center;
+  margin: 0.6rem 0 0;
 `
 
 const FORMAT_ACCENT = { '10m': 'good', '1h': 'info', '10h': 'violet' }
@@ -346,7 +358,13 @@ const DailyTab = ({ state, actions }) => {
     return () => window.clearInterval(id)
   }, [])
 
-  const points = getTrialPoints(state, now)
+  const { streak, missed } = getDailyStreak(state, now)
+  const savers = state.daily.savers ?? 0
+  const powerRevealed = isComputeCoreConversionUnlocked(state)
+  const rewardText = formatId => {
+    if (DAILY_REWARDS[formatId] === 'saver') return '+1 Streak saver'
+    return powerRevealed ? `+1 ${COMPUTE_TIER_SINGULAR_LABELS[getRewardTier(state, formatId) - 1]}` : null
+  }
   const openRun = openFormat ? state.daily.runs[openFormat] : null
 
   if (openRun) {
@@ -360,7 +378,7 @@ const DailyTab = ({ state, actions }) => {
   return (
     <div aria-label="trials page">
       <DailyHeader>
-        <span aria-label="trial points">{points.earned >= points.max ? '🎉 ' : ''}★ {points.earned}/{points.max} pts</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
+        <span aria-label="trial streak">🔥 {streak}{streak > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, savers } }) - 1) * 100)}% speed)` : ''}</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
       </DailyHeader>
       <CardList>
         {DAILY_FORMATS.map(format => {
@@ -381,7 +399,9 @@ const DailyTab = ({ state, actions }) => {
                 <Muted>resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>
               </CardHead>
               <Objective>{def.objective.label}</Objective>
-              <Muted>{result?.won ? '✓ ' : ''}★ {format.points.win} pts</Muted>
+              {rewardText(format.id) && (
+                <Muted aria-label={`trial ${format.id} reward`}>{state.daily.rewarded?.[`${period}|${format.id}`] ? '✓ ' : ''}{rewardText(format.id)}</Muted>
+              )}
               {(traits.length > 0 || manual) && (
                 <div aria-label={`trial ${format.id} conditions`}>
                   <TraitList>
@@ -442,6 +462,15 @@ const DailyTab = ({ state, actions }) => {
           )
         })}
       </CardList>
+      {(savers > 0 || missed.length > 0) && (
+        <SaverRow aria-label="trial streak savers">
+          <span>{savers} Streak {savers === 1 ? 'saver' : 'savers'}</span>
+          {missed.length > 0 && savers > 0 && missed.map(dateId => (
+            <Button aria-label={`repair ${dateId}`} key={dateId} onClick={() => actions.dailyRepair(dateId)} type="button" variant="prestige">Repair {dateId}</Button>
+          ))}
+          {missed.length > 0 && savers === 0 && <span>{missed.length} missed</span>}
+        </SaverRow>
+      )}
       <ConfirmDialog
         confirmLabel={pending?.kind === 'restart' ? 'Restart' : 'Forfeit'}
         onCancel={() => setPending(null)}

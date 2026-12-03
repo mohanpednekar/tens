@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Streak saver. A Streak saver repairs one missed date (last 30 days).
+
 ### Changed
 
-- **Trials only score wins** — an attempted-but-lost Trial run no longer earns a point and the "attempted" mark is gone (a lost run just expires); max stays 22. Trial definitions are regenerated (`DAILY_GENERATOR_VERSION` 11).
+- **Trials pay rewards instead of points** — the point system and the "attempted" mark are gone (a lost run just expires; Trial definitions regenerate, `DAILY_GENERATOR_VERSION` 11). A Daily win grants one unit of your highest automated Power tier, a Weekly win one unit of the next tier up, and a Monthly win a Streak saver.
 
 ### Deprecated
 
