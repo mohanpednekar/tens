@@ -67,13 +67,7 @@ describe('generator', () => {
       expect(DAILY_OBJECTIVE_KINDS[def.objective.kind]).toBeTruthy()
       expect(def.objective.target).toBeGreaterThan(0)
       expect(def.objective.label).toBeTruthy()
-      // The attempt mark is a lower target of the same kind.
-      expect(def.objective.attemptMark).toBeGreaterThan(0)
-      expect(def.objective.attemptMark).toBeLessThan(def.objective.target)
-      expect(def.objective.attemptLabel).toBeTruthy()
       if (!isAmount(def)) expect(Number.isInteger(def.objective.target)).toBe(true)
-      // Owned units only come whole, so an "own" attempt mark must be a whole number a non-winning run can hold.
-      if (def.objective.kind === 'own') expect(Number.isInteger(def.objective.attemptMark)).toBe(true)
       expect(def.stepSeconds).toBe(format.stepSeconds)
       expect(def.conditions.length).toBe(Object.keys(def.levers).length)
       for (const [lever, value] of Object.entries(def.levers)) {
@@ -113,7 +107,6 @@ describe('calibration (reference bot)', () => {
     const fallback = buildDailyCandidate('2026-11-12', formatId, 'fallback')
     expect(fallback.def.conditions).toEqual([])
     expect(fallback.def.automations).toEqual([])
-    expect(fallback.def.objective.attemptMark).toBeLessThan(fallback.def.objective.target)
     expect(inBand(DAILY_FORMAT_BY_ID[formatId], fallback.validation.botSeconds)).toBe(true)
   })
 
@@ -288,21 +281,11 @@ describe('objectives', () => {
 })
 
 describe('peaks', () => {
-  test('every "own" attempt mark over a range of dates is a whole number below its target', () => {
-    for (const date of isoDates('2026-11-12', 12)) {
-      for (const { id } of DAILY_FORMATS) {
-        const { objective } = generateDailyChallenge(date, id)
-        if (objective.kind !== 'own') continue
-        expect(Number.isInteger(objective.attemptMark)).toBe(true)
-        expect(objective.attemptMark).toBeLessThan(objective.target)
-      }
-    }
-  }, 120000)
 
   test('levels reached before Auto Scale Up resets the ladder inside a step still count', () => {
     let state = startDailyRun('10h', T0)(purged())
     // An objective this step cannot meet, so the run is still there to inspect afterwards.
-    state = withRun(state, '10h', { def: { ...state.daily.runs['10h'].def, objective: { key: 'clock', kind: 'clock', target: 1e6, attemptMark: 1e5, label: '', attemptLabel: '' } } })
+    state = withRun(state, '10h', { def: { ...state.daily.runs['10h'].def, objective: { key: 'clock', kind: 'clock', target: 1e6, label: '' } } })
     const run = state.daily.runs['10h']
     // Every tier sits at 5 completed levels — past any Scale Up requirement — but the tracker has not seen it yet.
     // Release Auto Scale Up first, THEN inject the levels straight into the game: no action runs in between, so
@@ -388,16 +371,13 @@ describe('availability and lifecycle', () => {
     expect(restartDailyRun('1h', T0 + 1000)(started).daily.runs['1h'].startedAt).toBe(T0 + 1000)
   })
 
-  test('a run past its limit at the attempt mark counts as attempted but earns no points', () => {
+  test('a run past its limit without a win expires and earns no points', () => {
     const started = startDailyRun('10m', T0)(purged())
     const { def } = started.daily.runs['10m']
-    const near = withValue(started, '10m', def.objective.attemptMark)
+    const near = withValue(started, '10m', isAmount(def) ? def.objective.target * 0.99 : def.objective.target - 1)
     const after = tickDailyRuns(T0 + 601 * 1000)(near)
-    expect(after.daily.results['2026-11-12']['10m'].lastOutcome).toBe('completed')
-    expect(getTrialPoints(after, T0)).toEqual({ earned: 0, max: 22, byFormat: { '10m': 0, '1h': 0, '10h': 0 } })
-    // Just short of the mark is not an attempt.
-    const short = tickDailyRuns(T0 + 601 * 1000)(withValue(started, '10m', isAmount(def) ? def.objective.attemptMark * 0.99 : def.objective.attemptMark - 1))
-    expect(short.daily.results['2026-11-12']['10m'].lastOutcome).toBe('expired')
+    expect(after.daily.results['2026-11-12']['10m'].lastOutcome).toBe('expired')
+    expect(getTrialPoints(after, T0).earned).toBe(0)
   })
 
   test('points are per period and capped at 22 under unlimited retries', () => {
@@ -458,7 +438,7 @@ describe('trial periods', () => {
 describe('getDailyAttention', () => {
   const NOW = Date.UTC(2026, 0, 5, 12) // Monday: daily 2026-01-05, weekly 2026-W02, monthly 2026-01
   const base = { purge: { count: 1 }, daily: { runs: {}, results: {} } }
-  const won = { won: true, completed: true }
+  const won = { won: true }
   const withResults = results => ({ ...base, daily: { runs: {}, results } })
   test('high while the Daily is untouched, normal while only Weekly/Monthly remain, false when all won or unavailable', () => {
     expect(getDailyAttention(base, NOW)).toBe('high')

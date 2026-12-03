@@ -290,7 +290,7 @@ export const getChallengeTraits = def => [
   def.headStart?.overclock > 0 && { text: `Overclock ${def.headStart.overclock}`, tone: 'start' },
 ].filter(Boolean)
 
-const OUTCOME_LABELS = { won: '✓ Won', completed: 'Attempted (no win)', expired: 'Expired' }
+const OUTCOME_LABELS = { won: '✓ Won', expired: 'Expired' }
 
 // A run is played on the Factory page itself: the same component the main game uses, fed the run's own game state
 // and actions that route to that run. Only the progress is separate.
@@ -327,7 +327,6 @@ const RunView = ({ format, run, actions, onBack }) => {
         <Meta>
           {objective.label} · now {formatAmount(reached)} · {formatDuration(run.def.limitSeconds - run.simSeconds)} left
         </Meta>
-        {objective.attemptLabel && <Meta aria-label="trial run attempt mark">Counts as attempted from: {objective.attemptLabel}</Meta>}
         {describeDailyChallenge(run.def) && <Meta aria-label="trial run conditions">{describeDailyChallenge(run.def)}</Meta>}
         <Bar $percent={percent}><span /></Bar>
         <AutomationSwitches onToggle={(key, enabled) => play('automation', { key, enabled })} run={run} />
@@ -413,7 +412,7 @@ const DailyTab = ({ state, actions }) => {
                     </>
                   ) : result ? (
                     <>
-                      <strong>{OUTCOME_LABELS[result.lastOutcome]}</strong>
+                      <strong>{OUTCOME_LABELS[result.lastOutcome] ?? OUTCOME_LABELS.expired}</strong>
                       {result.bestSeconds != null && ` · best ${formatDuration(result.bestSeconds)}`}
                     </>
                   ) : 'Not played yet'}

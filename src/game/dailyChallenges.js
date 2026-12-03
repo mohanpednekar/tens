@@ -18,7 +18,7 @@
 // The reference bot plays every step in the 10-minute and 1-hour runs; in the 10-hour run it only acts at
 // check-ins `checkInSeconds` apart, where it holds or releases the Scale Up / Overclock automations.
 // It always wins in [limit / 2, botCeilingSeconds] — a candidate outside that band is discarded and regenerated —
-// and a run nobody touches reaches neither the target nor the lower attempt mark that counts a run as attempted.
+// and a run nobody touches does not reach the target.
 // Nothing here reads the player's main save: a definition and its starting state depend only on (period, format,
 // version), so every player gets the same challenge.
 // Server time, fetched definitions, rewards, weekly/monthly milestones and streaks are later slices. Every
@@ -47,7 +47,7 @@ import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order
 // automations run in within a tick) changes; a run on another version is dropped.
-export const DAILY_GENERATOR_VERSION = 10
+export const DAILY_GENERATOR_VERSION = 11
 // Candidates per (date, format) before the fixed known-good fallback (no modifiers, no head start) is used.
 export const DAILY_MAX_GENERATION_ATTEMPTS = 8
 // Candidates whose bot's balance reaches past this are rejected: a run must stay well clear of the 1 Googol Bytes freeze.
@@ -57,7 +57,7 @@ const BOT_MAX_PASSES = 20
 const BUY_ALL = Number.MAX_SAFE_INTEGER
 
 // `cadence`: how often a fresh definition is issued (daily = per UTC date, weekly = per ISO week, monthly = per UTC
-// month; `dateId` on a definition/result holds that period id). `points`: Trial points for a win in a period (an attempt earns none). `stepSeconds`: a run advances in whole steps of this size, live and in the reference simulation alike, so the
+// month; `dateId` on a definition/result holds that period id). `points`: Trial points for a win in a period. `stepSeconds`: a run advances in whole steps of this size, live and in the reference simulation alike, so the
 // calibration is exact. `botCeilingSeconds` (internal, never shown to players): the reference bot must win by
 // then, and no sooner than half the limit. `warmupSeconds`: seeded head-start range. `startExponent`: range of the
 // power of ten in the seeded starting balance (DAILY_START_MANTISSAS value × 10^n Bytes, re-granted by every
@@ -373,24 +373,6 @@ const calculateTarget = (objective, atHalf, atTarget, untouched) => {
   return null
 }
 
-// The attempt mark: a slightly lower target that makes a run count as attempted. It lies strictly between what an
-// untouched run reaches by the limit and the target, so starting a run and leaving never earns it. Null when there
-// is no room for one.
-const calculateAttemptMark = (objective, target, untouched) => {
-  if (!objective.amount) {
-    const mark = Math.max(untouched + 1, target - Math.max(1, Math.round(target * 0.2)))
-    return mark < target ? mark : null
-  }
-  // Owned units only come whole, so their mark is rounded up to a whole unit (a balance can be any amount).
-  const attainable = mark => (objective.wholeUnits ? Math.ceil(mark) : mark)
-  for (const divisor of [10, 4, 2]) {
-    const mark = attainable(floorToSignificant(target / divisor, 1))
-    if (mark > untouched && mark < target) return mark
-  }
-  const between = attainable(floorToSignificant(Math.sqrt(Math.max(1, untouched) * target), 2))
-  return between > untouched && between < target ? between : null
-}
-
 // Objectives in a seeded weighted order (each drawn without replacement, by weight).
 const drawObjectiveOrder = (rng, objectives) => {
   const left = [...objectives]
@@ -457,7 +439,7 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
   for (const key of (fallback ? [] : format.startPaused ?? [])) startGame = settleGame(startGame, AUTOMATION_BY_KEY[key].set(false)(startGame), def)
   startGame = startPeaks(startGame)
 
-  // A run nobody touches (automations only, as they start): the target and the attempt mark must lie beyond what
+  // A run nobody touches (automations only, as they start): the target must lie beyond what
   // it reaches by the limit, and it must stay clear of the Purge freeze.
   const untouchedSeries = [START(startGame).metrics]
   for (let tracked = START(startGame), step = 0; step < stepsLimit; step++) {
@@ -468,15 +450,13 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
   const untouched = untouchedSeries[stepsLimit]
   // The fallback takes the first viable objective in the fixed list order (no seed involved).
   const options = fallback ? OBJECTIVES : drawObjectiveOrder(rng, OBJECTIVES)
-  // `{ objective, target, attemptMark, botSeconds }` when the objective is viable on this play of the bot and the
+  // `{ objective, target, botSeconds }` when the objective is viable on this play of the bot and the
   // bot's winning time is inside the calibration band; otherwise null (the caller moves on, or discards).
   const assess = (objective, series) => {
     const target = calculateTarget(objective, series[stepsHalf][objective.key], series[targetStep][objective.key], untouched[objective.key])
     if (target === null) return null
-    const attemptMark = calculateAttemptMark(objective, target, untouched[objective.key])
-    if (attemptMark === null) return null
     const botSeconds = series.findIndex(metrics => metrics[objective.key] >= target) * format.stepSeconds
-    return botSeconds >= format.seconds / 2 && botSeconds <= format.botCeilingSeconds ? { objective, target, attemptMark, botSeconds } : null
+    return botSeconds >= format.seconds / 2 && botSeconds <= format.botCeilingSeconds ? { objective, target, botSeconds } : null
   }
   let chosen = null
   if (checkIn) {
@@ -502,7 +482,7 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
     }
   }
   if (!chosen) return null
-  const { objective, target, attemptMark, botSeconds, plan } = chosen
+  const { objective, target, botSeconds, plan } = chosen
 
   return {
     def: {
@@ -512,8 +492,6 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
         kind: objective.kind,
         target,
         label: objective.describe(target, objective.tier),
-        attemptMark, // reaching this much counts the run as attempted (participation), even without a win
-        attemptLabel: objective.describe(attemptMark, objective.tier),
       },
       headStart: describeHeadStart(startGame),
     },
@@ -570,7 +548,7 @@ const setRun = (state, formatId, run) => ({
   daily: { ...state.daily, runs: { ...state.daily.runs, [formatId]: run } },
 })
 
-// Settles a run when its target is reached (won) or its limit passed (completed past its attempt mark, else expired).
+// Settles a run when its target is reached (won) or its limit passed (expired).
 const settleRun = (state, formatId, finishedMs) => {
   const run = state.daily.runs[formatId]
   if (!run) return state
@@ -578,22 +556,19 @@ const settleRun = (state, formatId, finishedMs) => {
   const timedOut = run.simSeconds >= run.def.limitSeconds
   if (!won && !timedOut) return state
 
-  // Attempted: the run reached its attempt mark (always beyond what an untouched run gets to).
-  const completed = won || getRunValue(run) >= run.def.objective.attemptMark
   // A weekly/monthly run begun before the cadence change carries a plain date id: file it under the period it started in.
   const periodId = DATE_ID_PATTERN.test(run.def.dateId) && DAILY_FORMAT_BY_ID[formatId].cadence !== 'daily'
     ? getPeriodId(formatId, run.startedAt)
     : run.def.dateId
-  const previous = state.daily.results[periodId]?.[formatId] ?? { won: false, completed: false, bestSeconds: null, attempts: 0 }
+  const previous = state.daily.results[periodId]?.[formatId] ?? { won: false, bestSeconds: null, attempts: 0 }
   const bestSeconds = won
     ? (previous.bestSeconds === null ? run.simSeconds : Math.min(previous.bestSeconds, run.simSeconds))
     : previous.bestSeconds
   const result = {
     won: previous.won || won,
-    completed: previous.completed || completed,
     bestSeconds,
     attempts: previous.attempts + 1,
-    lastOutcome: won ? 'won' : completed ? 'completed' : 'expired',
+    lastOutcome: won ? 'won' : 'expired',
     lastFinishedAt: finishedMs,
   }
   const next = setRun(state, formatId, null)
@@ -683,8 +658,7 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   return tracked === before ? caught : settleRun(setRun(caught, formatId, { ...run, ...tracked }), formatId, nowMs)
 }
 
-// Trial points for the CURRENT period of every format: only a win earns the format's `points.win`; attempts earn
-// nothing. `max` = every format won.
+// Trial points for the CURRENT period of every format: only a win earns the format's `points.win`. `max` = every format won.
 export const getTrialPoints = (state, nowMs) => {
   const byFormat = {}
   let earned = 0

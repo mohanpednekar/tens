@@ -77,7 +77,7 @@ describe('Challenges Trials tab', () => {
   })
 
   it('marks a won trial', () => {
-    const won = { won: true, completed: true, lastOutcome: 'won', bestSeconds: 300 }
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
     wrap(<ChallengesPage game={makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won } } } })} />)
     expect(screen.getByLabelText('trial 10m').textContent).toMatch(/✓ ★ 2 pts.*✓ Won · best 5m 0s/)
   })
@@ -94,7 +94,6 @@ describe('Challenges Trials tab', () => {
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'overclock', enabled: true })
     fireEvent.click(screen.getByRole('button', { name: 'Auto Accelerate: on' }))
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'speedUp', enabled: false })
-    expect(screen.getByLabelText('trial run attempt mark').textContent).toContain('Counts as attempted from:')
   })
 
   it('shows a running row with Resume, Restart / Forfeit, and confirm-guards Forfeit', () => {
@@ -128,7 +127,7 @@ describe('Trials attention cues', () => {
     const { unmount } = wrap(<ChallengesPage game={makeGame(base())} />)
     expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAccessibleDescription('New daily trial available')
     unmount()
-    const won = { won: true, completed: true, lastOutcome: 'won', bestSeconds: 300 }
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
     // System time is Sat 2026-11-14: daily '2026-11-14', weekly ISO '2026-W46', monthly '2026-11'.
     const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } } } }
     wrap(<ChallengesPage game={makeGame(state)} />)
