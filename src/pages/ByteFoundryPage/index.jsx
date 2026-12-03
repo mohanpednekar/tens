@@ -14,7 +14,7 @@ import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
 import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked } from 'game/engine'
 import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_PING_MAX_CHARGES, TIER_DEFINITIONS } from 'game/layers'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 
 const RootDiv = styled.div`
@@ -45,36 +45,23 @@ const Header = styled.header`
   width: 100%;
 `
 
-// The section's own current balance — bigger font, centered (see "Put title on top left, Speed/Bandwidth
-// on the top right, the balance in a bigger centered font below that, a center-grow
-// multiplier bar (with its own percent readout below it) below the combined balance/capacity line" in CLAUDE.md's UI conventions) — sized a
-// step above the rest of the tile's text but below the page's own H1 so a stack of several pool
-// cards doesn't read as several competing headlines.
-// Sits in the middle of TitleRow (title left, Speed/Bandwidth right). The text-shadow is a halo in
-// the card's own surface color so the digits stay legible where the progress-fill edge crosses them.
+// The surface-colored halo keeps the value legible where the fill edge crosses it.
 const BalanceText = styled.p`
-  position: absolute;
-  left: 50%;
-  ${props => (props.$large ? 'top: 50%; transform: translate(-50%, -50%);' : 'top: 0; transform: translateX(-50%);')}
-  pointer-events: none;
+  grid-column: 2;
+  min-width: 0;
   margin: 0;
   font-family: ${props => props.theme.font.display};
-  font-size: ${props => (props.$large ? props.theme.type.scale.xl.size : props.theme.type.scale.md.size)};
+  font-size: ${props => props.theme.type.scale.md.size};
+  line-height: 1;
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
 
-  /* Narrow panes: the absolute centre collides with the title, so drop the
-     value onto its own centred line below title/speed instead (TitleRow wraps). */
-  @container game-pane (width < 400px) {
-    flex-basis: 100%;
-    left: auto;
-    order: 3;
-    position: static;
-    top: auto;
-    transform: none;
-    width: 100%;
+  @container game-pane (max-width: 360px) {
+    font-size: ${props => props.theme.type.scale.sm.size};
   }
 `
 
@@ -370,7 +357,7 @@ const DataStreamCard = styled(StatCard)`
 // transparent "stretched" button covering it (so the tap target is never an ancestor of the title
 // button — no nested interactive elements, and a disabled tap can't swallow the title's clicks), and
 // PoolTileContent floats the readouts above it with pointer-events off so clicks fall through to the
-// tap button; only PoolTitleToggle opts back in.
+// tap button; the title and speed controls opt back in.
 const PoolTapButton = styled.button`
   position: absolute;
   inset: 0;
@@ -410,12 +397,12 @@ const PoolTileContent = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.15rem;
   pointer-events: none;
 `
 
-// Expand/collapse trigger for a pool card: just the "<symbol> Pool" title.
-const PoolTitleToggle = styled.button`
+// The title toggles the card details independently of Ping.
+const TitleToggle = styled.button`
   display: flex;
   align-items: baseline;
   gap: ${props => props.theme.space.xs};
@@ -435,23 +422,13 @@ const PoolTitleToggle = styled.button`
   }
 `
 
-// Shared top row for both the Data Stream card and every pool's own summary: title top-left, the
-// combined balance/capacity line centered and Speed/Bandwidth top-right. In narrow panes the
-// balance wraps onto its own centered row beneath the title and speed. The multiplier bars follow — see
-// docs/DESIGN_HISTORY.md for the corner-speedometer → center-grow-bar redesign this replaced.
-// Positioning context for the absolutely-placed BalanceText: centered on the tile's own title/capacity
-// rows (perfectly centered when no tap-bonus bar, top-aligned with the title and Speed when there is).
-const TileHeader = styled.div`
-  position: relative;
-  width: 100%;
-`
-
+// Equal outside columns keep the balance centered. Their minimums reserve room for the title
+// and speed in narrow panes.
 const TitleRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 ${props => props.theme.space.sm};
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  align-items: center;
+  gap: ${props => props.theme.space.xs};
   width: 100%;
 `
 
@@ -475,17 +452,11 @@ const PoolTitleSymbol = styled.span`
 const SpeedText = styled.span`
   flex-shrink: 0;
   margin-left: auto;
-  ${props => props.$centered ? 'position: absolute; right: 0; top: 50%; transform: translateY(-50%);' : ''}
   font-size: ${props => props.theme.type.scale.sm.size};
   font-weight: 600;
   color: ${props => props.$color ?? props.theme.color.textMuted};
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-
-  /* Narrow panes: BalanceText drops onto its own line (see there), so a $centered readout rejoins the title row. */
-  @container game-pane (width < 400px) {
-    ${props => props.$centered ? 'position: static; transform: none;' : ''}
-  }
 `
 
 // A pool's speed figure as its own button (above the tile's stretched PoolTapButton), opening
@@ -518,8 +489,7 @@ const SpeedButton = styled(SpeedText).attrs({ as: 'button', type: 'button' })`
 // block reuses this component as PoolTile the same way (tapPoolBuffer in game/engine) — tapping
 // either boosts that specific Data Stream/pool's own
 // fill-based multiplier bonus (see FILL_MULTIPLIER_* in game/layers), it never credits bits
-// directly. Everything for that section lives inside this one tile — TitleRow (title and Speed/Bandwidth),
-// the big centered balance/capacity line, and the tap-bonus bar — see CLAUDE.md's UI conventions.
+// directly. The fill sits behind the title, balance and speed row and the capacity and bonus row.
 const FillableStatCard = styled.div`
   width: 100%;
   display: flex;
@@ -542,7 +512,7 @@ const DataStreamTile = styled(FillableStatCard)`
 
 // Running Data Stream upgrade: a full-width status tile flush under the stream tile (same fill
 // convention as the tile above and the pool tiles), not a button-like control.
-// Same height as the Data Stream / pool tiles: the top padding gives back the divider's 1px.
+// The top padding gives back the divider's 1px.
 const UpgradeStatusTile = styled(FillableStatCard)`
   align-items: stretch;
   padding-top: calc(0.6rem - 1px);
@@ -619,14 +589,14 @@ const useTrimBalanceWhenSettled = text => {
 // A pool's own Memory balance, as its own tiny component (rather than inline in the pool-card
 // loop below) purely so useTrimBalanceWhenSettled gets its own hook instance per pool — a hook
 // can't be called a variable number of times inside a single component's own render.
-const PoolBalanceText = ({ bits, poolIndex, large }) => {
+const PoolBalanceText = ({ bits, poolIndex }) => {
   const stableText = formatPoolBalanceStable(bits, poolIndex)
   const trimmed = useTrimBalanceWhenSettled(stableText)
   // The balance self-sizes below this pool's own fixed unit (see formatPoolBalance's own doc
   // comment in engine.js) — capacity itself stays fixed to the pool's own unit (never auto-
   // converting up to the next one), per formatDiskSizeInPoolUnit's own doc comment.
   const balance = trimmed ? formatPoolBalance(bits, poolIndex) : formatPoolBalanceStable(bits, poolIndex)
-  return <BalanceText $large={large}>{balance}</BalanceText>
+  return <BalanceText>{balance}</BalanceText>
 }
 
 const clampPercent = value => Math.min(100, Math.max(0, value))
@@ -763,6 +733,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const storageRevealed = isStorageUnlocked(state)
   const visiblePoolCount = getVisibleStoragePoolCount(state)
   const foundrySpeed = getFoundrySpeed(intro, visiblePoolCount)
+  const canAdjustFoundrySpeed = visiblePoolCount >= 2 && intro.byteCreated
+  const [dataStreamExpanded, setDataStreamExpanded] = useState(false)
+  const foundrySpeedId = useId()
   // Null follows the largest unlocked pool by default; 0 is an explicit "all collapsed" choice.
   const [expandedPoolIndex, setExpandedPoolIndex] = useState(null)
   useEffect(() => {
@@ -1115,51 +1088,59 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
             />
           )}
           <PoolTileContent>
-          <TileHeader>
-          <TitleRow>
-            <SectionTitle><span><LeadIcon>🌊</LeadIcon>Data Stream</span></SectionTitle>
-            <BalanceText $large={!(intro.byteCreated && (intro.dataStreamTapBonusPercent ?? 0) > 0)}>
-              {formatMemoryBalanceValue(intro.bits, intro.capacity, intro.byteCreated, !dataStreamBalanceTrimmed)}
-            </BalanceText>
-            {dataStreamRateText && (
-              <SpeedButton
-                ref={streamSpeedDetailsOpen ? speedDetailsAnchorRef : undefined}
-                $centered={!(intro.dataStreamTapBonusPercent > 0) && !dataStreamTimeLeftText}
-                $color={getSpeedColor(dataStreamMultiplierPercent)}
-                title={`Delivered bitrate at ${Math.round(dataStreamMultiplierPercent)}% fill multiplier`}
-                aria-label={`data stream bitrate ${dataStreamRateText}, show bitrate details`}
-                aria-haspopup="dialog"
-                aria-expanded={streamSpeedDetailsOpen}
-                aria-controls={streamSpeedDetailsOpen ? 'data-stream-speed-details' : undefined}
-                onClick={() => toggleSpeedDetails('stream')}
-              >
-                ⚡ {dataStreamRateText}
-              </SpeedButton>
-            )}
-            {streamSpeedDetailsOpen && (
-              <SpeedDetailsPopover
-                anchorRef={speedDetailsAnchorRef}
-                id="data-stream-speed-details"
-                onClose={closeSpeedDetails}
-                title="Data Stream bitrate"
-                rows={streamSpeedDetailRows}
-              />
-            )}
-          </TitleRow>
-          <CapacityBonusRow
-            capacityText={formatMemoryCapacityValue(intro.capacity, intro.byteCreated)}
-            bonusPercent={intro.dataStreamTapBonusPercent ?? 0}
-            timeLeftText={dataStreamTimeLeftText}
-            ariaLabel="data stream fill-based bitrate multiplier"
-          />
-          </TileHeader>
-          <VisuallyHidden
-            role="progressbar"
-            aria-label="data stream bit balance"
-            aria-valuenow={intro.bits}
-            aria-valuemin={0}
-            aria-valuemax={intro.capacity}
-          />
+            <TitleRow>
+              <SectionTitle>
+                {canAdjustFoundrySpeed ? (
+                  <TitleToggle
+                    type="button"
+                    aria-expanded={dataStreamExpanded}
+                    aria-controls={foundrySpeedId}
+                    onClick={() => setDataStreamExpanded(expanded => !expanded)}
+                  >
+                    <span><LeadIcon>🌊</LeadIcon>Data Stream</span>
+                  </TitleToggle>
+                ) : <span><LeadIcon>🌊</LeadIcon>Data Stream</span>}
+              </SectionTitle>
+              <BalanceText>
+                {formatMemoryBalanceValue(intro.bits, intro.capacity, intro.byteCreated, !dataStreamBalanceTrimmed)}
+              </BalanceText>
+              {dataStreamRateText && (
+                <SpeedButton
+                  ref={streamSpeedDetailsOpen ? speedDetailsAnchorRef : undefined}
+                  $color={getSpeedColor(dataStreamMultiplierPercent)}
+                  title={`Delivered bitrate at ${Math.round(dataStreamMultiplierPercent)}% fill multiplier`}
+                  aria-label={`data stream bitrate ${dataStreamRateText}, show bitrate details`}
+                  aria-haspopup="dialog"
+                  aria-expanded={streamSpeedDetailsOpen}
+                  aria-controls={streamSpeedDetailsOpen ? 'data-stream-speed-details' : undefined}
+                  onClick={() => toggleSpeedDetails('stream')}
+                >
+                  ⚡ {dataStreamRateText}
+                </SpeedButton>
+              )}
+              {streamSpeedDetailsOpen && (
+                <SpeedDetailsPopover
+                  anchorRef={speedDetailsAnchorRef}
+                  id="data-stream-speed-details"
+                  onClose={closeSpeedDetails}
+                  title="Data Stream bitrate"
+                  rows={streamSpeedDetailRows}
+                />
+              )}
+            </TitleRow>
+            <CapacityBonusRow
+              capacityText={formatMemoryCapacityValue(intro.capacity, intro.byteCreated)}
+              bonusPercent={intro.dataStreamTapBonusPercent ?? 0}
+              timeLeftText={dataStreamTimeLeftText}
+              ariaLabel="data stream fill-based bitrate multiplier"
+            />
+            <VisuallyHidden
+              role="progressbar"
+              aria-label="data stream bit balance"
+              aria-valuenow={intro.bits}
+              aria-valuemin={0}
+              aria-valuemax={intro.capacity}
+            />
           </PoolTileContent>
         </DataStreamTile>
 
@@ -1292,9 +1273,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
 
         </ActionsRow>
         )}
-        {visiblePoolCount >= 2 && intro.byteCreated && (
+        {canAdjustFoundrySpeed && (
           <FoundrySpeed key={`${visiblePoolCount}:${foundrySpeed}`} actions={actions} state={state}
-            speed={foundrySpeed} maximum={visiblePoolCount} />
+            speed={foundrySpeed} maximum={visiblePoolCount} id={foundrySpeedId} hidden={!dataStreamExpanded} />
         )}
       </DataStreamCard>
 
@@ -1352,7 +1333,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
           <PoolCard key={poolIndex} aria-label={`pool ${poolIndex}`} $boosted={isPoolBoosted(intro, poolIndex)}>
             {/* One tile: a stretched PoolTapButton (tapPoolBuffer/FILL_MULTIPLIER_* in game/engine and
                 game/layers) sits behind the readouts, and the "<symbol> Pool" title is its own
-                sibling PoolTitleToggle button (expand/collapse) — never nested in the tap button. */}
+                sibling TitleToggle button (expand/collapse) — never nested in the tap button. */}
             <PoolTile $progress={poolBufferPercent}>
               <PoolTapButton
                 type="button"
@@ -1361,10 +1342,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 aria-label={`ping pool ${poolIndex} staging`}
               />
               <PoolTileContent>
-                <TileHeader>
                 <TitleRow>
                   <SectionTitle>
-                    <PoolTitleToggle
+                    <TitleToggle
                       type="button"
                       aria-expanded={isExpanded}
                       aria-label={`${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
@@ -1372,12 +1352,11 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                     >
                       <PoolTitleSymbol aria-hidden="true"><LeadIcon>💧</LeadIcon>{poolSymbol}</PoolTitleSymbol>
                       <span>Pool</span>
-                    </PoolTitleToggle>
+                    </TitleToggle>
                   </SectionTitle>
-                  <PoolBalanceText bits={poolBufferBits} poolIndex={poolIndex} large={poolTapBonusPercent <= 0} />
+                  <PoolBalanceText bits={poolBufferBits} poolIndex={poolIndex} />
                   <SpeedButton
                     ref={speedDetailsOpen ? speedDetailsAnchorRef : undefined}
-                    $centered={poolTapBonusPercent <= 0 && !poolTimeLeftText}
                     $color={getSpeedColor(poolMultiplierPercent)}
                     title={`Available fill bandwidth at ${Math.round(poolMultiplierPercent)}% fill multiplier`}
                     aria-label={`pool ${poolIndex} bandwidth ${poolSpeedText}, show bandwidth details`}
@@ -1410,7 +1389,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                   bufferNoun="staging"
                   ariaLabel={`pool ${poolIndex} fill-based bandwidth multiplier`}
                 />
-                </TileHeader>
                 <VisuallyHidden
                   role="progressbar"
                   aria-label={`pool ${poolIndex} staging`}

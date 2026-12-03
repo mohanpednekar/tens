@@ -227,7 +227,37 @@ const LakeRowLabel = styled.span`
   white-space: nowrap;
 `
 
-// Buffer / transfer as a small caption line over a full-width thin bar (replaces the old pill).
+const LakePoolTile = styled.div`
+  position: relative;
+  width: 100%;
+  min-height: 1.8rem;
+  border-radius: ${props => props.theme.radius.md};
+  overflow: hidden;
+  background: color-mix(in srgb, ${props => props.theme.color.surfaceSunken} 45%, ${props => props.theme.color.surface});
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`
+
+const LakePoolFill = styled.div`
+  position: absolute;
+  inset: 0;
+  background: ${props => props.theme.color.accent};
+  opacity: 0.35;
+  transform-origin: left center;
+  transform: scaleX(${props => props.$fill});
+`
+
+const LakePoolLabel = styled.span`
+  position: relative;
+  font-family: ${props => props.theme.font.display};
+  font-size: ${props => props.theme.type.scale.sm.size};
+  font-weight: 600;
+  color: ${props => props.theme.color.text};
+  font-variant-numeric: tabular-nums;
+`
+
+// The in-flight disk transfer uses a caption over its thin progress bar.
 const LakeCaption = styled.div`
   color: ${props => props.theme.color.textMuted};
   display: flex;
@@ -526,25 +556,25 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section }) => 
               const bufferFraction = poolReady ? getDataLakeBufferFillFraction(state, tierIndex) : 0
               const unitLabel = formatDiskSize(unitBits)
               return (
-                <div title={
-                  poolReady
-                    ? `${label} Lake buffer — pool input fills this permanent ${unitLabel} buffer first; each full buffer is then moved into a ${unitLabel} disk (or consolidated with 9 disks of every smaller size into a larger one)`
-                    : `${label} Lake pool — waiting on a ${unitLabel} disk to be built in Storage before this can start filling`
-                }>
-                  <LakeCaption>
-                    <span>buffer</span>
-                    <span>{poolReady ? `${formatDiskSize(fillBits)} / ${unitLabel}` : `Locked · 0 / ${unitLabel}`}</span>
-                  </LakeCaption>
-                  <ThinProgressBar
-                    role="progressbar"
-                    aria-label={`${label} lake pool — fills its ${unitLabel} buffer`}
-                    aria-valuenow={Math.round(bufferFraction * 100)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    $fill={bufferFraction}
-                    style={{ marginTop: '0.2rem' }}
-                  />
-                </div>
+                <LakePoolTile
+                  role="progressbar"
+                  aria-label={`${label} lake pool — fills its ${unitLabel} buffer`}
+                  aria-valuenow={Math.round(bufferFraction * 100)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  title={
+                    poolReady
+                      ? `${label} Lake buffer — pool input fills this permanent ${unitLabel} buffer first; each full buffer is then moved into a ${unitLabel} disk (or consolidated with 9 disks of every smaller size into a larger one)`
+                      : `${label} Lake pool — waiting on a ${unitLabel} disk to be built in Storage before this can start filling`
+                  }
+                >
+                  <LakePoolFill $fill={bufferFraction} />
+                  <LakePoolLabel>
+                    {poolReady
+                      ? `${formatDiskSize(fillBits)} / ${unitLabel} buffer`
+                      : `Locked · 0 / ${unitLabel}`}
+                  </LakePoolLabel>
+                </LakePoolTile>
               )
             })()}
 

@@ -381,7 +381,8 @@ const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
               At 2× / 0.5×, the buffer fills twice as fast when empty, at 1× when half full,
               and at half speed near full. Go higher when you need a partial fill quickly.
               Go lower when you want to fill up sooner.</p>
-            <p>The slider starts at 1× and its maximum rises by 1× with every new pool.
+            <p>Tap the Data Stream title to open the slider. Choose a whole-number speed from 1×
+              up to the number of unlocked pools.
               If you were already using the maximum, the new maximum applies automatically.
               Preview the active and pending pairs, then Save to apply your choice. The wait
               between changes starts at 10 hours. Foundry speed achievements shorten it to
