@@ -70,9 +70,9 @@ describe('Challenges Trials tab', () => {
     expect(getChallengeTraits({ conditions: [], startBytes: 0, headStart: { scaleUps: 3, overclock: 0 } })).toEqual([{ text: '3 Scale Ups', tone: 'start' }])
   })
 
-  it('shows points with the attempt value, an unplayed status, and a won mark', () => {
+  it('shows points, an unplayed status, and a won mark', () => {
     wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.getByLabelText('trial 10m').textContent).toContain('★ 2 pts (1 for an attempt)')
+    expect(screen.getByLabelText('trial 10m').textContent).toContain('★ 2 pts')
     expect(screen.getByLabelText('trial 10m').textContent).toContain('Not played yet')
   })
 

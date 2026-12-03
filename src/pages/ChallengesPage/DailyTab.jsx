@@ -382,7 +382,7 @@ const DailyTab = ({ state, actions }) => {
                 <Muted>resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>
               </CardHead>
               <Objective>{def.objective.label}</Objective>
-              <Muted>{result?.won ? '✓ ' : ''}★ {format.points.win} pts ({format.points.attempt} for an attempt)</Muted>
+              <Muted>{result?.won ? '✓ ' : ''}★ {format.points.win} pts</Muted>
               {(traits.length > 0 || manual) && (
                 <div aria-label={`trial ${format.id} conditions`}>
                   <TraitList>

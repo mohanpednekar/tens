@@ -388,13 +388,13 @@ describe('availability and lifecycle', () => {
     expect(restartDailyRun('1h', T0 + 1000)(started).daily.runs['1h'].startedAt).toBe(T0 + 1000)
   })
 
-  test('a run past its limit at the attempt mark counts as attempted, for the participation credit only', () => {
+  test('a run past its limit at the attempt mark counts as attempted but earns no points', () => {
     const started = startDailyRun('10m', T0)(purged())
     const { def } = started.daily.runs['10m']
     const near = withValue(started, '10m', def.objective.attemptMark)
     const after = tickDailyRuns(T0 + 601 * 1000)(near)
     expect(after.daily.results['2026-11-12']['10m'].lastOutcome).toBe('completed')
-    expect(getTrialPoints(after, T0)).toEqual({ earned: 1, max: 22, byFormat: { '10m': 1, '1h': 0, '10h': 0 } })
+    expect(getTrialPoints(after, T0)).toEqual({ earned: 0, max: 22, byFormat: { '10m': 0, '1h': 0, '10h': 0 } })
     // Just short of the mark is not an attempt.
     const short = tickDailyRuns(T0 + 601 * 1000)(withValue(started, '10m', isAmount(def) ? def.objective.attemptMark * 0.99 : def.objective.attemptMark - 1))
     expect(short.daily.results['2026-11-12']['10m'].lastOutcome).toBe('expired')

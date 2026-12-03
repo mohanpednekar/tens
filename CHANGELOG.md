@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Trials only score wins** — an attempted-but-lost Trial run no longer earns a point; max stays 22.
+
 ### Deprecated
 
 ### Removed

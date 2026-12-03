@@ -1104,7 +1104,7 @@ before) or the shared `ChallengeExitButton`.
 
 **🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one card per cadence
 (`trial <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
-display type (wraps, never truncated), a `★ N pts (M for an attempt)` line (`✓` once won), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
+display type (wraps, never truncated), a `★ N pts` line (`✓` once won), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
 or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open trial <id>`
 (▶ Resume) while running, else `start|replay trial <id>`. No details toggle. `RunView` is unchanged.

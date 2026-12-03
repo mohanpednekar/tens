@@ -57,8 +57,7 @@ const BOT_MAX_PASSES = 20
 const BUY_ALL = Number.MAX_SAFE_INTEGER
 
 // `cadence`: how often a fresh definition is issued (daily = per UTC date, weekly = per ISO week, monthly = per UTC
-// month; `dateId` on a definition/result holds that period id). `points`: Trial points for a win / a finished-but-lost
-// attempt in a period. `stepSeconds`: a run advances in whole steps of this size, live and in the reference simulation alike, so the
+// month; `dateId` on a definition/result holds that period id). `points`: Trial points for a win in a period (an attempt earns none). `stepSeconds`: a run advances in whole steps of this size, live and in the reference simulation alike, so the
 // calibration is exact. `botCeilingSeconds` (internal, never shown to players): the reference bot must win by
 // then, and no sooner than half the limit. `warmupSeconds`: seeded head-start range. `startExponent`: range of the
 // power of ten in the seeded starting balance (DAILY_START_MANTISSAS value × 10^n Bytes, re-granted by every
@@ -67,9 +66,9 @@ const BUY_ALL = Number.MAX_SAFE_INTEGER
 // at the start and every that many seconds (otherwise it acts every step). `startPaused`: automations the run
 // has but that start switched off — releasing them is the player's decision.
 export const DAILY_FORMATS = [
-  { id: '10m', cadence: 'daily', cadenceLabel: 'Daily', points: { win: 2, attempt: 1 }, label: '10 minutes', seconds: 600, stepSeconds: 1, botCeilingSeconds: 540, style: 'Hands-on: every second counts', warmupSeconds: [14400, 21600], startExponent: [3, 9], modifierCount: [1, 2], automations: 'mix', checkInSeconds: null },
-  { id: '1h', cadence: 'weekly', cadenceLabel: 'Weekly', points: { win: 5, attempt: 1 }, label: '1 hour', seconds: 3600, stepSeconds: 5, botCeilingSeconds: 3000, style: 'Steady: check in now and then', warmupSeconds: [7200, 14400], startExponent: [3, 9], modifierCount: [1, 2], automations: 'buying', checkInSeconds: null },
-  { id: '10h', cadence: 'monthly', cadenceLabel: 'Monthly', points: { win: 15, attempt: 1 }, label: '10 hours', seconds: 36000, stepSeconds: 120, botCeilingSeconds: 28800, style: 'Passive: a few well-timed decisions', warmupSeconds: [0, 3600], startExponent: [3, 8], modifierCount: [1, 2], automations: 'all', startPaused: ['scaleUp', 'restage', 'overclock'], checkInSeconds: 12600 },
+  { id: '10m', cadence: 'daily', cadenceLabel: 'Daily', points: { win: 2 }, label: '10 minutes', seconds: 600, stepSeconds: 1, botCeilingSeconds: 540, style: 'Hands-on: every second counts', warmupSeconds: [14400, 21600], startExponent: [3, 9], modifierCount: [1, 2], automations: 'mix', checkInSeconds: null },
+  { id: '1h', cadence: 'weekly', cadenceLabel: 'Weekly', points: { win: 5 }, label: '1 hour', seconds: 3600, stepSeconds: 5, botCeilingSeconds: 3000, style: 'Steady: check in now and then', warmupSeconds: [7200, 14400], startExponent: [3, 9], modifierCount: [1, 2], automations: 'buying', checkInSeconds: null },
+  { id: '10h', cadence: 'monthly', cadenceLabel: 'Monthly', points: { win: 15 }, label: '10 hours', seconds: 36000, stepSeconds: 120, botCeilingSeconds: 28800, style: 'Passive: a few well-timed decisions', warmupSeconds: [0, 3600], startExponent: [3, 8], modifierCount: [1, 2], automations: 'all', startPaused: ['scaleUp', 'restage', 'overclock'], checkInSeconds: 12600 },
 ]
 export const DAILY_START_MANTISSAS = [1, 2, 5]
 export const DAILY_FORMAT_BY_ID = Object.fromEntries(DAILY_FORMATS.map(format => [format.id, format]))
@@ -684,15 +683,15 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   return tracked === before ? caught : settleRun(setRun(caught, formatId, { ...run, ...tracked }), formatId, nowMs)
 }
 
-// Trial points for the CURRENT period of every format: a win earns the format's `points.win`, a finished run that
-// reached its attempt mark without winning earns `points.attempt`. `max` = every format won.
+// Trial points for the CURRENT period of every format: only a win earns the format's `points.win`; attempts earn
+// nothing. `max` = every format won.
 export const getTrialPoints = (state, nowMs) => {
   const byFormat = {}
   let earned = 0
   let max = 0
   for (const format of DAILY_FORMATS) {
     const result = state.daily?.results?.[getPeriodId(format.id, nowMs)]?.[format.id]
-    const points = result?.won ? format.points.win : result?.completed ? format.points.attempt : 0
+    const points = result?.won ? format.points.win : 0
     byFormat[format.id] = points
     earned += points
     max += format.points.win
