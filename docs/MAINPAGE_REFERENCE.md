@@ -291,8 +291,8 @@ called a variable number of times in one render) switches BOTH the Data Stream a
 balance over to the ordinary trimmed formatter (1–2 digits) once its padded text is an integer
 (all-zero decimals) and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS` (5 real seconds,
 wall-clock — independent of the game's own tick rate), reverting instantly on any text change or any
-pointer/key press. The hold-off is deliberate: a transiently integer balance never flickers into the
-trimmed form. Capacity always renders in its own unit; the balance shares it unless that
+pointer/key press. Pools at or above 99.99% fill show the capacity immediately, including while
+transfers are active. Capacity always renders in its own unit; the balance shares it unless that
 would floor the balance below 1 (a bare "0.xyz" fraction), in which case the balance self-sizes into
 its own finer unit instead (e.g. "30.031 KiB" alongside a "1 MiB" capacity) — only a genuinely
 sub-Byte balance still falls back to a raw bit count, since neither unit ladder defines anything
