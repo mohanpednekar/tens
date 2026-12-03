@@ -436,6 +436,13 @@ Strict three-layer separation:
    `InfoPage`, `MilestonesPage`, `SettingsPage`, `DevModePage`) — pure renderers of the hook's state (mostly
    `{ game }`; engine re-validates, UI mirrors it). Roles, props and gates: **`src/CLAUDE.md`** "Architecture — page renderers".
 
+## Foundry buffer summaries
+
+The Data Stream and pool buffers share a two-row summary with the balance centered between
+the title and speed, then capacity and the ETA or active Ping bonus. From MB onward, the Data
+Stream title toggles the Foundry speed control, collapsed by default, with selections in 1× steps. An expanded pool's
+one-unit Lake buffer uses a filled pill with the balance overlaid.
+
 ## Sandbox Mode
 
 Settings → Sandbox keeps one private, resumable fork per unlocked player slot. `useIncrementalGame`

@@ -75,17 +75,18 @@ describe('Foundry speed progression', () => {
     expect(getFoundrySpeed(atPool(1).intro)).toBe(1)
     expect(getFoundrySpeed(atPool(2).intro)).toBe(2)
     expect(getFoundrySpeed(atPool(3).intro)).toBe(3)
-    const selected = saveFoundrySpeed(1.4, 100)(atPool(2))
-    expect(getFoundrySpeed(atPool(3, { foundrySpeedSelection: selected.intro.foundrySpeedSelection }).intro)).toBe(1.4)
+    const selected = saveFoundrySpeed(2, 100)(atPool(3))
+    expect(getFoundrySpeed(atPool(4, { foundrySpeedSelection: selected.intro.foundrySpeedSelection }).intro)).toBe(2)
     const reformatted = resetByteFoundry(selected)
     expect(getFoundrySpeed(reformatted.intro)).toBe(1)
-    expect(reformatted.intro.foundrySpeedSelection).toBe(1.4)
+    expect(reformatted.intro.foundrySpeedSelection).toBe(2)
     expect(reformatted.intro.foundrySpeedSavedAtMs).toBe(100)
   })
 
   it('persists changed selections only, and shortens the existing cooldown as achievements are earned', () => {
     const initial = atPool(3)
     expect(saveFoundrySpeed(3, 0)(initial)).toBe(initial)
+    expect(saveFoundrySpeed(1.5, 0)(initial)).toBe(initial)
     const saved = saveFoundrySpeed(1, 0)(initial)
     expect(getFoundrySpeedCooldownSeconds(saved)).toBe(36_000)
     expect(saveFoundrySpeed(2, 3600 * SECOND)(saved)).toBe(saved)
@@ -101,10 +102,10 @@ describe('Foundry speed progression', () => {
   it('keeps the saved speed, cooldown, and comparison benchmark through a Purge', () => {
     const initial = withEarned(atPool(2), 'foundrySprint')
     const benchmark = fillPool(initial, 1, 1)
-    const selected = saveFoundrySpeed(1.5, 123)(benchmark)
+    const selected = saveFoundrySpeed(1, 123)(benchmark)
     const purged = purgeGame({ ...selected, resources: { ...selected.resources, base: PURGE_THRESHOLD } })
     expect(purged.purge.count).toBe(1)
-    expect(getFoundrySpeed(purged.intro)).toBe(1.5)
+    expect(getFoundrySpeed(purged.intro)).toBe(1)
     expect(purged.intro.foundrySpeedSavedAtMs).toBe(123)
     expect(benchmark.intro.foundrySpeedFillTimes[1]).toBeDefined()
     expect(purged.intro.foundrySpeedFillTimes).toEqual(benchmark.intro.foundrySpeedFillTimes)
@@ -117,10 +118,19 @@ describe('Foundry speed progression', () => {
       expect(getFoundrySpeed(loadGameState().intro)).toBe(2)
       const initial = withEarned(atPool(2), 'foundrySprint')
       const benchmark = fillPool(initial, 1, 1)
-      const one = saveFoundrySpeed(1, 0)(benchmark)
-      saveGameState({ ...one, intro: { ...one.intro, foundrySpeedTrial: { kind: 'sprint' }, foundrySpeedBenchmark: { seconds: 30 } } })
+      saveGameState({
+        ...benchmark,
+        intro: {
+          ...benchmark.intro,
+          foundrySpeedSelection: 1.5,
+          foundrySpeedSavedAtMs: 0,
+          foundrySpeedTrial: { kind: 'sprint' },
+          foundrySpeedBenchmark: { seconds: 30 },
+        },
+      })
       const loaded = loadGameState()
-      expect(getFoundrySpeed(loaded.intro)).toBe(1)
+      expect(getFoundrySpeed(loaded.intro)).toBe(1.5)
+      expect(getFoundrySpeed(saveFoundrySpeed(1, 3_600_000)(loaded).intro)).toBe(1)
       expect(getFoundrySpeedRemainingSeconds(loaded, 30_000)).toBe(3570)
       expect(loaded.intro.foundrySpeedFillTimes).toEqual(benchmark.intro.foundrySpeedFillTimes)
       expect(loaded.intro.foundrySpeedFills).toEqual({})

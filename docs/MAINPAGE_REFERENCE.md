@@ -20,8 +20,8 @@ ever rendered while the Byte Foundry gate isn't active — i.e. `state.intro.mai
 true and the player hasn't voluntarily navigated to `ByteFoundryPage` via AppNav's Foundry item —
 see "Byte Foundry page" below and docs/ECONOMY_REFERENCE.md's "Byte Foundry" section.
 
-**Foundry speed control.** From MB onward the Data Stream card contains the Foundry speed slider.
-It shows the active reciprocal pair. Moving the slider away from the active value shows the pending
+**Foundry speed control.** From MB onward, tap the Data Stream title to show or hide the slider.
+It starts collapsed. When expanded, it shows the active reciprocal pair and accepts whole-number settings. Moving the slider away from the active value shows the pending
 pair and Save. Reverting or saving hides them. During cooldown, the slider is disabled and shows a
 countdown. The Manual explains the fill-speed trade-off. Achievement requirements are available on
 the Achievements page.
@@ -58,8 +58,7 @@ iteration rendered this header row as a separate element ABOVE the `FillableStat
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
 `progressFill` gradient directly via its `$progress` prop (`= bits / capacity`), so the tile fills
-toward Capacity the same visual way every button on this page already does, and shows balance and
-capacity together in the middle, centered `BalanceText` (`balance / capacity-unit`, using
+toward Capacity and shows the balance centered on the title and speed row (`BalanceText`, using
 `formatMemoryBalanceValue`; see "Numbers are formatted"
 below — `useTrimBalanceWhenSettled` switches it to the ordinary trimmed form once its padded text is an
 integer and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS`, 5 real seconds) — scaled into the same binary unit `capacity` picks (raw bits before the Byte generator
@@ -122,18 +121,18 @@ transparent stretched `PoolTapButton` (`aria-label="ping pool {n} staging"`, cal
 the `PoolTileContent` readouts (`pointer-events: none`) — a `TitleRow` is the content's first line:
 title "`<symbol>` Pool" (e.g. "KB Pool" — `TIER_DEFINITIONS[poolIndex - 1].symbol`, no index number
 or tier name in the visible text) on the left, the
-Memory buffer balance and Capacity (`balance / capacity-unit`) in a centered `BalanceText` in the middle, and Bandwidth on the right
-(same as Data Stream's own tile above, including the narrow-phone wrap). Its second line is the same `CapacityBonusRow` (pool Capacity, tap bonus). While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
+buffer balance centered in `BalanceText`, and Bandwidth on the right. Its second line is the same
+`CapacityBonusRow` as the Data Stream (pool capacity, ETA or active Ping bonus). While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
 with a thin bar toward the next disk under the filled amount. Only ONE pool is expanded at a time by default — the
 largest currently visible one (`expandedPoolIndex` local state: `null` follows the largest unlocked
 pool, an explicit `0` means "all collapsed", any other value pins one specific pool) — toggled by a
-`PoolTitleToggle` — the "<symbol> Pool" title alone (`aria-expanded`,
+`TitleToggle` — the "<symbol> Pool" title alone (`aria-expanded`,
 `aria-label="expand/collapse pool {n}"`), a real `<button>` that is a sibling of the stretched `PoolTapButton` (tap target) rather than nested in it, so a disabled tap never blocks it. An earlier iteration had the header in its own
 separate `PoolSummaryButton` (toggling expand/collapse) ABOVE the balance tile instead of merged
 into it — folded together per player feedback that the two looked like disconnected pieces rather
 than one control. A still-earlier iteration also rendered a second, always-visible, non-interactive
 tile here showing that pool's Data Lake fill level as "`<symbol>` Lake · NN%" — removed as redundant
-with the equivalent live fill level `components/DataLakePanel`'s own buffer caption + thin bar (formerly `LakePoolTile`, #1142) already shows
+with the equivalent live fill level `components/DataLakePanel`'s own `LakePoolTile` already shows
 once the card is expanded (see below); the standalone copy only duplicated it a second time above
 the fold. Only once expanded does the card also render that pool's own `components/DiskArrayRow`s
 and its own `components/DataLakePanel` (`bare` mode) — see both below.
@@ -212,8 +211,8 @@ language `DiskArrayRow` uses for Storage's own Disks — showing every completed
 live left-to-right fill (`LakeSquareFill`, driven by `getDataLakeNextTransferTarget`/
 `getDataLakeFillBits`) on whichever ONE slot is actively filling right now; a hidden
 `role="progressbar"` (`aria-label="… lake deposits"`) still exposes the lake's overall
-deposited-units/capacity fraction for a11y. The buffer caption + full-width thin bar (formerly a `LakePoolTile` pill, #1142) sits right below the header
-row, ALWAYS visible whenever an open slot exists, reading "`<fillBits>` / `<open slot size>`" once
+deposited-units/capacity fraction to assistive technology. The filled `LakePoolTile` pill sits right below the expanded header
+and reads "`<fillBits>` / `<buffer size>` buffer" once
 `isDataLakePoolReady` or a static "Locked · 0 / `<size>`" before that (deliberately keyed off
 `isDataLakePoolReady`, not the lake's `isDataLakeBoosterUnlocked`/unlock state, which can diverge
 for an old save — see `docs/DESIGN_HISTORY.md`), so the section never goes from entirely absent to
