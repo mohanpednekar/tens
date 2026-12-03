@@ -477,7 +477,7 @@ const DailyTab = ({ state, actions }) => {
       )}
       {(checkpoints > 0 || missed.length > 0) && (
         <RewardRow aria-label="trial checkpoints">
-          <span>{checkpoints} Streak {checkpoints === 1 ? 'checkpoint' : 'checkpoints'}</span>
+          <span>{checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}</span>
           {missed.length > 0 && checkpoints > 0 && missed.map(dateId => (
             <Button aria-label={`repair ${dateId}`} key={dateId} onClick={() => actions.dailyRepair(dateId)} type="button" variant="prestige">Repair {dateId}</Button>
           ))}
