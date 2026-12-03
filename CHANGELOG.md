@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Trial reward choice** — a booster reward from a Daily or Weekly Trial is spent as a boost at once when its Power tier is full; otherwise you choose Save or Spend, or set a default (Ask / Save / Spend) on Firmware → Prestige → Trials.
 - **Checkpoints from streaks** — every 10 unbroken Dailies won earns a Checkpoint, paid with the Monthly reward; any missed date (even repaired) restarts the count.
-- **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Checkpoint. A Checkpoint repairs a missed date (last 30 days); each consecutive missed day costs one more than the last (1, 2, 3, 4 …), so a 4-day gap costs 10.
+- **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Checkpoint. Right after a miss you can repair all the missed days at once with Checkpoints (1 + 2 + … + n, so 4 days cost 10) or not at all, until you win the next Daily. Missing 10 days in a row forfeits the streak for good and a new one starts.
 
 ### Changed
 

@@ -464,25 +464,24 @@ describe('rewards and streak', () => {
     const state = withResults(purged(), results)
     expect(getDailyStreak(state, Date.UTC(2026, 10, 12, 12)).streak).toBe(12)
     // Missing 13th and 14th: today (the 14th) is not missed yet, so one miss only.
-    expect(getDailyStreak(state, Date.UTC(2026, 10, 14, 12))).toMatchObject({ streak: 2, missed: ['2026-11-13'] })
-    expect(getDailyStreak(state, Date.UTC(2026, 10, 30, 12)).streak).toBe(0)
+    expect(getDailyStreak(state, Date.UTC(2026, 10, 14, 12))).toMatchObject({ streak: 2, repair: { dates: ['2026-11-13'], cost: 1 } })
+    expect(getDailyStreak(state, Date.UTC(2026, 10, 30, 12))).toMatchObject({ streak: 0, repair: null, forfeited: true })
     const ticked = tickDailyRuns(Date.UTC(2026, 10, 12, 12))(state)
     expect(getDailyStreakMultiplier(ticked)).toBeCloseTo(1.12, 6)
     expect(tickDailyRuns(Date.UTC(2026, 10, 12, 12))(ticked)).toBe(ticked)
   })
 
-  test('a Checkpoint repairs one missed date and is spent', () => {
+  test('a Checkpoint repairs a missed day and is spent', () => {
     const state = withResults(purged(), { '2026-11-01': { '10m': won }, '2026-11-02': { '10m': won }, '2026-11': { '10h': won } })
-    const now = Date.UTC(2026, 10, 12, 12)
+    const now = Date.UTC(2026, 10, 4, 12) // the 3rd is missed, the 4th is today
     const ticked = tickDailyRuns(now)(state)
     expect(getCheckpoints(ticked)).toBe(1)
-    expect(getDailyStreak(ticked, now).missed).toContain('2026-11-03')
-    const repaired = repairDailyStreak('2026-11-03', now)(ticked)
+    expect(getDailyStreak(ticked, now).repair).toEqual({ dates: ['2026-11-03'], cost: 1 })
+    const repaired = repairDailyStreak(now)(ticked)
     expect(getCheckpoints(repaired)).toBe(0)
     expect(repaired.daily.repairs['2026-11-03']).toBe(1)
-    // No checkpoint left, an unmissed date, or a repeat: nothing changes.
-    expect(repairDailyStreak('2026-11-04', now)(repaired)).toBe(repaired)
-    expect(repairDailyStreak('2026-11-02', now)(ticked)).toBe(ticked)
+    expect(getDailyStreak(repaired, now)).toMatchObject({ streak: 2, repair: null })
+    expect(repairDailyStreak(now)(repaired)).toBe(repaired)
   })
 
   const dayRange = (from, count, skip = []) => Object.fromEntries(
@@ -504,35 +503,43 @@ describe('rewards and streak', () => {
     expect(getCheckpoints(later)).toBe(2)
   })
 
-  test('any missed date restarts the checkpoint count, even when repaired', () => {
+  test('a repaired date still restarts the checkpoint count; a gap closed by a win can no longer be repaired', () => {
     const results = { ...dayRange(1, 12, ['2026-10-05']), '2026-10': { '10h': won } } // a gap on the 5th, then 7 wins in a row
     const now = Date.UTC(2026, 9, 13, 12)
-    const ticked = tickDailyRuns(now)(withResults(purged(), results))
-    expect(getDailyStreak(ticked, now)).toMatchObject({ run: 7, milestones: 0 })
-    const repaired = repairDailyStreak('2026-10-05', now)(ticked)
-    expect(getDailyStreak(repaired, now)).toMatchObject({ run: 7, milestones: 0 })
-    expect(getCheckpoints(repaired)).toBe(0)
+    const unrepaired = tickDailyRuns(now)(withResults(purged(), results))
+    expect(getDailyStreak(unrepaired, now)).toMatchObject({ run: 7, milestones: 0, repair: null })
+    expect(repairDailyStreak(now)(unrepaired)).toBe(unrepaired)
+    const repaired = tickDailyRuns(now)(withResults(purged(), results, { repairs: { '2026-10-05': 1 } }))
+    expect(getDailyStreak(repaired, now)).toMatchObject({ run: 7, milestones: 0, streak: 11 })
   })
 
-  test('each consecutive missed day costs one more Checkpoint: a 4-day gap costs 10', () => {
-    const results = { '2026-11-01': { '10m': won }, '2026-11-06': { '10m': won } } // 2nd–5th missed, today is the 7th
-    const now = Date.UTC(2026, 10, 7, 12)
-    const state = withResults(purged(), results, { streakPaid: 10 })
-    const ticked = tickDailyRuns(now)(state)
-    expect(getCheckpoints(ticked)).toBe(10)
-    expect(getDailyStreak(ticked, now).costs).toEqual({ '2026-11-02': 1, '2026-11-03': 2, '2026-11-04': 3, '2026-11-05': 4 })
-    // Short of the price: nothing happens. Costs follow the day's place in its gap, whatever order they are repaired in.
-    expect(repairDailyStreak('2026-11-05', now)({ ...ticked, daily: { ...ticked.daily, streakPaid: 3 } }).daily.repairs).toEqual({})
-    let repaired = ticked
-    for (const id of ['2026-11-05', '2026-11-02', '2026-11-04', '2026-11-03']) repaired = repairDailyStreak(id, now)(repaired)
+  test('repair is all missed days at once, at 1 + 2 + … + n Checkpoints: a 4-day gap costs 10, or nothing', () => {
+    const results = { '2026-11-01': { '10m': won } } // 2nd–5th missed, today is the 6th
+    const now = Date.UTC(2026, 10, 6, 12)
+    const short = tickDailyRuns(now)(withResults(purged(), results, { streakPaid: 9 }))
+    expect(getDailyStreak(short, now).repair).toEqual({ dates: ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'], cost: 10 })
+    expect(repairDailyStreak(now)(short)).toBe(short)
+    const ready = tickDailyRuns(now)(withResults(purged(), results, { streakPaid: 10 }))
+    const repaired = repairDailyStreak(now)(ready)
     expect(getCheckpoints(repaired)).toBe(0)
     expect(Object.values(repaired.daily.repairs).reduce((a, b) => a + b, 0)).toBe(10)
+    expect(getDailyStreak(repaired, now)).toMatchObject({ streak: 1, repair: null })
+  })
+
+  test('10 missed days in a row forfeit the streak for good; the next win starts a new one', () => {
+    const results = { '2026-11-01': { '10m': won }, '2026-11-02': { '10m': won } }
+    expect(getDailyStreak(withResults(purged(), results), Date.UTC(2026, 10, 12, 12))).toMatchObject({ forfeited: false, repair: { cost: 45 } }) // 9 missed
+    const lost = tickDailyRuns(Date.UTC(2026, 10, 13, 12))(withResults(purged(), results, { streakPaid: 99 }))
+    expect(getDailyStreak(lost, Date.UTC(2026, 10, 13, 12))).toMatchObject({ streak: 0, forfeited: true, repair: null })
+    expect(repairDailyStreak(Date.UTC(2026, 10, 13, 12))(lost)).toBe(lost)
+    const fresh = { ...results, '2026-11-13': { '10m': won } }
+    expect(getDailyStreak(withResults(purged(), fresh), Date.UTC(2026, 10, 13, 12))).toMatchObject({ streak: 1, forfeited: false, repair: null })
   })
 
   test('a date with a run in progress is pending, not missed', () => {
     const base = withResults(purged(), { '2026-11-10': { '10m': won } })
     const started = startDailyRun('10m', Date.UTC(2026, 10, 11, 23, 59, 0))(base)
-    expect(getDailyStreak(started, Date.UTC(2026, 10, 12, 0, 1)).missed).toEqual([])
+    expect(getDailyStreak(started, Date.UTC(2026, 10, 12, 0, 1)).repair).toBeNull()
   })
 })
 

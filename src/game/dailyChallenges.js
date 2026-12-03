@@ -47,7 +47,7 @@ import {
   setTierTickspeedAutobuyerEnabled,
   tickGame,
 } from './engine.js'
-import { BITS_PER_BYTE, COMPUTE_BOOST_TIER_FIELDS, DAILY_REPAIR_WINDOW_DAYS, DAILY_STREAK_MISS_PENALTY, DAILY_STREAK_CHECKPOINT_RUN, MONEY_ID, TIER_DEFINITIONS } from './layers'
+import { BITS_PER_BYTE, COMPUTE_BOOST_TIER_FIELDS, DAILY_STREAK_FORFEIT_DAYS, DAILY_STREAK_MISS_PENALTY, DAILY_STREAK_CHECKPOINT_RUN, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order
 // automations run in within a tick) changes; a run on another version is dropped.
@@ -683,16 +683,18 @@ export const getRewardTier = (state, formatId) => {
 const rewardKey = (periodId, formatId) => `${periodId}|${formatId}`
 
 // Streak snapshot for `nowMs`: +1 per Daily won, -DAILY_STREAK_MISS_PENALTY per ended, unwon, unrepaired Daily (floor 0),
-// counted from the first Daily won. `missed` lists the unrepaired missed dates inside the repair window, newest first.
-// A date still holding a run in progress is pending, never missed. `run` counts the unbroken Dailies won toward the next
-// Checkpoint: DAILY_STREAK_CHECKPOINT_RUN in a row earns one (`milestones` counts them) and restarts the count, as does ANY
-// missed date, repaired or not. `costs[dateId]` is a missed date's repair price in Checkpoints: the nth consecutive missed day
-// of a gap costs n (1, 2, 3, 4 …), so a 4-day gap costs 10 to repair in full.
+// counted from the first Daily won. A date still holding a run in progress is pending, never missed. `run` counts the
+// unbroken Dailies won toward the next Checkpoint: DAILY_STREAK_CHECKPOINT_RUN in a row earns one (`milestones` counts
+// them) and restarts the count, as does ANY missed date, repaired or not.
+// `repair` is the offer open right now, or null: the run of consecutive missed days since the last Daily won, repairable
+// only all at once (`dates`, oldest first) for the triangular price 1 + 2 + … + n Checkpoints (`cost`), and only while no
+// Daily has been won since. DAILY_STREAK_FORFEIT_DAYS missed days in a row forfeit the streak for good: no repair, and
+// the next win starts a new streak (`forfeited`).
 export const getDailyStreak = (state, nowMs) => {
   const results = state.daily?.results ?? {}
   const repairs = state.daily?.repairs ?? {}
   const wonDates = Object.keys(results).filter(id => DATE_ID_PATTERN.test(id) && results[id]?.['10m']?.won).sort()
-  if (wonDates.length === 0) return { streak: 0, missed: [], costs: {}, run: 0, milestones: 0 }
+  if (wonDates.length === 0) return { streak: 0, repair: null, forfeited: false, run: 0, milestones: 0 }
   const today = getPeriodId('10m', nowMs)
   const pendingDate = state.daily?.runs?.['10m']?.def?.dateId
   const firstMs = dayIdToMs(wonDates[0])
@@ -700,33 +702,32 @@ export const getDailyStreak = (state, nowMs) => {
   let streak = 0
   let run = 0
   let milestones = 0
-  const missed = []
-  const costs = {}
-  let gap = 0
+  let gap = [] // the current run of unrepaired missed days
+  let forfeited = false
   for (let ms = firstMs; ms <= todayMs; ms += DAY_MS) {
     const id = msToDayId(ms)
     if (results[id]?.['10m']?.won) {
       streak += 1
       run += 1
-      gap = 0
+      gap = []
+      forfeited = false
       if (run >= DAILY_STREAK_CHECKPOINT_RUN) { milestones += 1; run = 0 }
     } else if (id === today || id === pendingDate) {
       continue
     } else {
       run = 0
-      gap += 1
-      if (repairs[id]) continue
+      if (repairs[id]) { gap = []; continue }
+      if (forfeited) continue
+      gap.push(id)
       streak = Math.max(0, streak - DAILY_STREAK_MISS_PENALTY)
-      if ((todayMs - ms) / DAY_MS <= DAILY_REPAIR_WINDOW_DAYS) {
-        missed.unshift(id)
-        costs[id] = gap
-      }
+      if (gap.length >= DAILY_STREAK_FORFEIT_DAYS) { forfeited = true; streak = 0; gap = [] }
     }
   }
-  return { streak, missed, costs, run, milestones }
+  const repair = gap.length > 0 ? { dates: gap, cost: (gap.length * (gap.length + 1)) / 2 } : null
+  return { streak, repair, forfeited, run, milestones }
 }
 
-// Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus what repairs cost.
+// Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus what repairs cost (`repairs[dateId]` holds each date's share of its gap's price).
 export const getCheckpoints = state => {
   const monthly = Object.keys(state.daily?.rewarded ?? {}).filter(key => key.endsWith('|10h')).length
   const spent = Object.values(state.daily?.repairs ?? {}).reduce((sum, cost) => sum + (Number.isFinite(cost) ? cost : 1), 0)
@@ -803,11 +804,14 @@ export const claimDailyReward = (key, mode, nowMs) => state => {
   return reconcileDaily(nowMs)({ ...paid, daily: { ...paid.daily, rewarded: { ...(paid.daily.rewarded ?? {}), [key]: true } } })
 }
 
-// Spends a missed Daily date's repair cost (`getDailyStreak` `costs`) in Checkpoints; the date then counts as neutral.
-export const repairDailyStreak = (dateId, nowMs) => state => {
-  const { missed, costs } = getDailyStreak(state, nowMs)
-  if (!missed.includes(dateId) || getCheckpoints(state) < costs[dateId]) return state
-  return reconcileDaily(nowMs)({ ...state, daily: { ...state.daily, repairs: { ...(state.daily.repairs ?? {}), [dateId]: costs[dateId] } } })
+// Repairs the whole open gap (`getDailyStreak` `repair`) at its full price, or does nothing: never part of a gap. The
+// dates then count as neutral for the streak.
+export const repairDailyStreak = nowMs => state => {
+  const { repair } = getDailyStreak(state, nowMs)
+  if (!repair || getCheckpoints(state) < repair.cost) return state
+  const repairs = { ...(state.daily.repairs ?? {}) }
+  repair.dates.forEach((dateId, index) => { repairs[dateId] = index + 1 })
+  return reconcileDaily(nowMs)({ ...state, daily: { ...state.daily, repairs } })
 }
 
 // Nav/tab cue over the current period of each format: 'high' while the Daily one is untouched (no run, no result),

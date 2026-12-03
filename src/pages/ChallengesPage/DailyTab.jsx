@@ -359,7 +359,7 @@ const DailyTab = ({ state, actions }) => {
     return () => window.clearInterval(id)
   }, [])
 
-  const { streak, missed, costs, run: streakRun } = getDailyStreak(state, now)
+  const { streak, repair, run: streakRun } = getDailyStreak(state, now)
   const pendingRewards = isComputeCoreConversionUnlocked(state) ? getPendingRewards(state) : []
   const checkpoints = state.daily.checkpoints ?? 0
   const powerRevealed = isComputeCoreConversionUnlocked(state)
@@ -475,12 +475,15 @@ const DailyTab = ({ state, actions }) => {
           ))}
         </RewardRow>
       )}
-      {(checkpoints > 0 || missed.length > 0) && (
+      {(checkpoints > 0 || repair) && (
         <RewardRow aria-label="trial checkpoints">
           <span>{checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}</span>
-          {missed.map(dateId => (
-            <Button aria-label={`repair ${dateId} for ${costs[dateId]}`} disabled={checkpoints < costs[dateId]} key={dateId} onClick={() => actions.dailyRepair(dateId)} type="button" variant="prestige">Repair {dateId} · {costs[dateId]}</Button>
-          ))}
+          {repair && (
+            <>
+              <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
+              <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost} onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · {repair.cost}</Button>
+            </>
+          )}
         </RewardRow>
       )}
       <ConfirmDialog

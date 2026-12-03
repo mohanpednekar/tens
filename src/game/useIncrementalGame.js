@@ -416,7 +416,7 @@ const computeInitialGame = () => {
       dailyForfeit: formatId => setState(forfeitDailyRun(formatId)),
       dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
       dailyPlay: (formatId, actionName, arg) => setState(playDailyRun(formatId, actionName, arg, Date.now())),
-      dailyRepair: dateId => setState(repairDailyStreak(dateId, Date.now())),
+      dailyRepair: () => setState(repairDailyStreak(Date.now())),
       dailyClaimReward: (key, mode) => setState(claimDailyReward(key, mode, Date.now())),
       setTrialRewardChoice: choice => setState(setRewardChoice(choice)),
       scaleUp: () => setState(scaleUpGame),
