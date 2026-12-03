@@ -61,7 +61,9 @@ const BalanceText = styled.p`
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
 
   @container game-pane (max-width: 360px) {
-    font-size: ${props => props.theme.type.scale[props.$bonusActive ? 'sm' : 'md'].size};
+    font-size: ${props => props.$bonusActive
+      ? props.theme.type.scale.sm.size
+      : `clamp(0.85rem, calc(5cqi - 0.15rem), ${props.theme.type.scale.md.size})`};
   }
 `
 
@@ -431,6 +433,10 @@ const TitleRow = styled.div`
   align-items: center;
   gap: ${props => props.theme.space.xs};
   width: 100%;
+
+  @container game-pane (max-width: 360px) {
+    gap: 0.125rem;
+  }
 `
 
 const SectionTitle = styled.h3`
