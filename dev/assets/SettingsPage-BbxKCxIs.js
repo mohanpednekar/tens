@@ -1,4 +1,4 @@
-import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as a,t as o}from"./react-DvXU6kJ2.js";import{i as s,r as c,s as l}from"./_virtual_tens-features-BsdUzOI8.js";import{i as u,t as ee}from"./ConfirmDialog-D0XfD6Bn.js";import{$i as d,Is as f,Ls as p,Ns as m,Vn as h,fa as g,ft as _,li as v,nt as te,st as ne,t as y}from"./StatCard-3ZDrd-mr.js";var b=a(o(),1),x=`https://mohanpednekar.github.io/tens/`,S=`${x}privacy.html`,C=`${x}terms.html`,w=p(y)`
+import{a as e,i as t,l as n,n as r,u as i}from"./index-DMn8W13M.js";import{r as a,t as o}from"./react-DvXU6kJ2.js";import{i as s,r as c,s as l}from"./_virtual_tens-features-CJL5rL9y.js";import{i as u,t as ee}from"./ConfirmDialog-BNxDe7o0.js";import{$i as d,Ls as f,Ps as p,Rs as m,Vn as h,fa as g,ft as _,li as v,nt as te,st as ne,t as y}from"./StatCard-CVDyezfo.js";var b=a(o(),1),x=`https://mohanpednekar.github.io/tens/`,S=`${x}privacy.html`,C=`${x}terms.html`,w=m(y)`
   gap: 0.5rem;
 
   h2 {
@@ -10,18 +10,18 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
     color: ${e=>e.theme.color.textMuted};
     margin: 0;
   }
-`,T=p.div`
+`,T=m.div`
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   justify-content: space-between;
-`,re=p.form`
+`,re=m.form`
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   width: 100%;
-`,ie=p.input`
+`,ie=m.input`
   background: ${e=>e.theme.color.surfaceSunken};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.sm};
@@ -36,11 +36,11 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: 2px;
   }
-`,E=p.p`
+`,E=m.p`
   color: ${e=>e.$error?e.theme.color.danger:e.theme.color.textMuted};
   font-size: 0.8rem;
   margin: 0;
-`,D=m(),O=p.textarea`
+`,D=p(),O=m.textarea`
   background: ${e=>e.theme.color.surfaceSunken};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.sm};
@@ -56,7 +56,7 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: 2px;
   }
-`,k={invalid_json:`That is not valid save JSON.`,incompatible_save:`That save is from an incompatible version.`,invalid_state:`That save could not be loaded.`},ae=({game:e})=>{let[t,n]=(0,b.useState)(``),[r,i]=(0,b.useState)(null),a=(0,b.useRef)(null),o=async()=>{let t=e.exportSaveJson();if(t!==null){n(t);try{await navigator.clipboard.writeText(t),i({text:`Save copied to clipboard (also shown below).`})}catch{i({text:`Save shown below — copy it manually.`})}}},l=()=>{let t=e.exportSaveJson();if(t===null)return;let n=URL.createObjectURL(new Blob([t],{type:`application/json`})),r=document.createElement(`a`);r.href=n,r.download=`tens-save.json`,r.click(),setTimeout(()=>URL.revokeObjectURL(n),1e3)},u=t=>{if(!t.trim())return i({error:!0,text:`Paste a save or choose a file first.`});if(!window.confirm(`Replace the active save slot with this save? Current progress in the slot is lost.`))return;let r=e.applyCloudSave(t);i(r.ok?{text:`Save imported.`}:{error:!0,text:k[r.reason]??`Import failed.`}),r.ok&&n(``)};return(0,D.jsxs)(w,{"aria-label":`manual save section`,children:[(0,D.jsx)(`h2`,{children:`Backup / Restore`}),(0,D.jsx)(O,{"aria-label":`save JSON`,onChange:e=>n(e.target.value),placeholder:`Paste save JSON here to import`,value:t}),(0,D.jsxs)(T,{children:[(0,D.jsx)(c,{onClick:o,type:`button`,children:(0,D.jsx)(s,{children:`Copy save`})}),(0,D.jsx)(c,{onClick:l,type:`button`,children:(0,D.jsx)(s,{children:`Download file`})}),(0,D.jsx)(c,{onClick:()=>a.current?.click(),type:`button`,children:(0,D.jsx)(s,{children:`Choose file…`})}),(0,D.jsx)(c,{onClick:()=>u(t),type:`button`,children:(0,D.jsx)(s,{children:`Import`})}),(0,D.jsx)(`input`,{accept:`application/json,.json`,"aria-label":`save file`,hidden:!0,onChange:async e=>{let t=e.target.files?.[0];e.target.value=``,t&&n(await t.text())},ref:a,type:`file`})]}),r&&(0,D.jsx)(E,{$error:r.error,children:r.text})]})},A=p.div`
+`,k={invalid_json:`That is not valid save JSON.`,incompatible_save:`That save is from an incompatible version.`,invalid_state:`That save could not be loaded.`},ae=({game:e})=>{let[t,n]=(0,b.useState)(``),[r,i]=(0,b.useState)(null),a=(0,b.useRef)(null),o=async()=>{let t=e.exportSaveJson();if(t!==null){n(t);try{await navigator.clipboard.writeText(t),i({text:`Save copied to clipboard (also shown below).`})}catch{i({text:`Save shown below — copy it manually.`})}}},l=()=>{let t=e.exportSaveJson();if(t===null)return;let n=URL.createObjectURL(new Blob([t],{type:`application/json`})),r=document.createElement(`a`);r.href=n,r.download=`tens-save.json`,r.click(),setTimeout(()=>URL.revokeObjectURL(n),1e3)},u=t=>{if(!t.trim())return i({error:!0,text:`Paste a save or choose a file first.`});if(!window.confirm(`Replace the active save slot with this save? Current progress in the slot is lost.`))return;let r=e.applyCloudSave(t);i(r.ok?{text:`Save imported.`}:{error:!0,text:k[r.reason]??`Import failed.`}),r.ok&&n(``)};return(0,D.jsxs)(w,{"aria-label":`manual save section`,children:[(0,D.jsx)(`h2`,{children:`Backup / Restore`}),(0,D.jsx)(O,{"aria-label":`save JSON`,onChange:e=>n(e.target.value),placeholder:`Paste save JSON here to import`,value:t}),(0,D.jsxs)(T,{children:[(0,D.jsx)(c,{onClick:o,type:`button`,children:(0,D.jsx)(s,{children:`Copy save`})}),(0,D.jsx)(c,{onClick:l,type:`button`,children:(0,D.jsx)(s,{children:`Download file`})}),(0,D.jsx)(c,{onClick:()=>a.current?.click(),type:`button`,children:(0,D.jsx)(s,{children:`Choose file…`})}),(0,D.jsx)(c,{onClick:()=>u(t),type:`button`,children:(0,D.jsx)(s,{children:`Import`})}),(0,D.jsx)(`input`,{accept:`application/json,.json`,"aria-label":`save file`,hidden:!0,onChange:async e=>{let t=e.target.files?.[0];e.target.value=``,t&&n(await t.text())},ref:a,type:`file`})]}),r&&(0,D.jsx)(E,{$error:r.error,children:r.text})]})},A=m.div`
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
@@ -70,14 +70,14 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
       outline-offset: 2px;
     }
   }
-`,oe=()=>(0,D.jsxs)(w,{"aria-label":`legal section`,children:[(0,D.jsx)(`h2`,{children:`Legal`}),(0,D.jsxs)(A,{children:[(0,D.jsx)(`a`,{href:S,rel:`noopener noreferrer`,target:`_blank`,children:`Privacy Policy`}),(0,D.jsx)(`a`,{href:C,rel:`noopener noreferrer`,target:`_blank`,children:`Terms of Use`})]})]}),se=({changeSandbox:e,onOpened:t,slotId:n})=>{let[i,a]=(0,b.useState)(!1),[o,l]=(0,b.useState)(!0),[u,d]=(0,b.useState)(!1),[f,p]=(0,b.useState)(!1),[m,h]=(0,b.useState)(``),[g,_]=(0,b.useState)(!1);(0,b.useEffect)(()=>{let e=!0;return Promise.all([r(n),{sandbox:!0}]).then(([t,n])=>{e&&(a(!!t),l(!!n.sandbox),d(!0))}).catch(()=>{e&&h(`Sandbox is unavailable right now.`)}),()=>{e=!1}},[n]);let v=async n=>{_(!1),p(!0),h(``);let r=await e(n);p(!1),r.ok?t?.():r.reason===`sandbox_exists`?a(!0):h(r.reason===`missing_sandbox`?`This sandbox could not be loaded. Start a new fork to continue.`:`Could not open Sandbox.`)};return(0,D.jsxs)(w,{"aria-label":`sandbox section`,children:[(0,D.jsxs)(`p`,{children:[`Both saves keep running when you switch. Sandbox progress stays on this device and is lost `,`if you clear site data`,`.`]}),u&&o&&(0,D.jsxs)(T,{children:[i&&(0,D.jsx)(c,{disabled:f,onClick:()=>v(`resume`),type:`button`,variant:`primary`,children:(0,D.jsx)(s,{children:`Resume Sandbox`})}),(0,D.jsx)(c,{disabled:f,onClick:()=>i?_(!0):v(`fork`),type:`button`,variant:i?`neutral`:`primary`,children:(0,D.jsx)(s,{children:i?`Replace Sandbox…`:`Fork current save`})})]}),u&&!1,m&&(0,D.jsx)(E,{$error:!0,role:`status`,children:m}),(0,D.jsx)(ee,{confirmLabel:`Replace Sandbox`,confirmVariant:`danger`,onCancel:()=>_(!1),onConfirm:()=>v(`replace`),open:g,title:`Replace Sandbox?`,children:(0,D.jsx)(`p`,{children:`Replace your Sandbox progress with a new copy of the current save.`})})]})},j={removeAds:`Ads removed — rewards are now granted instantly. Thank you!`,supportTip:`Thank you for supporting Tens!`},ce=({service:e=u()})=>{let[t,n]=(0,b.useState)({removeAds:!1}),[r,i]=(0,b.useState)(!1),[a,o]=(0,b.useState)(null);if((0,b.useEffect)(()=>{if(!e.iapAvailable)return;let t=!0;return e.getEntitlements().then(e=>{t&&n(e)}),()=>{t=!1}},[e]),!e.iapAvailable)return null;let l=async(e,t)=>{i(!0),o(null);let r=await e();i(!1),r.entitlements&&n(r.entitlements),r.ok?o({error:!1,text:t}):r.cancelled||o({error:!0,text:`The store could not complete that. Please try again.`})};return(0,D.jsxs)(w,{"aria-label":`store section`,children:[(0,D.jsx)(`h2`,{children:`Store`}),(0,D.jsx)(`p`,{children:`Optional extras. Every part of the game stays free to play.`}),(0,D.jsxs)(T,{children:[(0,D.jsx)(c,{"aria-label":`buy remove ads`,disabled:r||t.removeAds,onClick:()=>l(()=>e.purchase(`removeAds`),j.removeAds),type:`button`,variant:`primary`,children:(0,D.jsx)(s,{children:t.removeAds?`Ads removed`:`Remove ads`})}),(0,D.jsx)(c,{"aria-label":`buy support tip`,disabled:r,onClick:()=>l(()=>e.purchase(`supportTip`),j.supportTip),type:`button`,variant:`neutral`,children:(0,D.jsx)(s,{children:`Leave a tip`})}),(0,D.jsx)(c,{"aria-label":`restore purchases`,disabled:r,onClick:()=>l(()=>e.restore(),`Purchases restored.`),type:`button`,variant:`ghost`,children:(0,D.jsx)(s,{children:`Restore purchases`})})]}),a&&(0,D.jsx)(E,{$error:a.error,children:a.text})]})},le=p.main`
+`,oe=()=>(0,D.jsxs)(w,{"aria-label":`legal section`,children:[(0,D.jsx)(`h2`,{children:`Legal`}),(0,D.jsxs)(A,{children:[(0,D.jsx)(`a`,{href:S,rel:`noopener noreferrer`,target:`_blank`,children:`Privacy Policy`}),(0,D.jsx)(`a`,{href:C,rel:`noopener noreferrer`,target:`_blank`,children:`Terms of Use`})]})]}),se=({changeSandbox:e,onOpened:t,slotId:n})=>{let[i,a]=(0,b.useState)(!1),[o,l]=(0,b.useState)(!0),[u,d]=(0,b.useState)(!1),[f,p]=(0,b.useState)(!1),[m,h]=(0,b.useState)(``),[g,_]=(0,b.useState)(!1);(0,b.useEffect)(()=>{let e=!0;return Promise.all([r(n),{sandbox:!0}]).then(([t,n])=>{e&&(a(!!t),l(!!n.sandbox),d(!0))}).catch(()=>{e&&h(`Sandbox is unavailable right now.`)}),()=>{e=!1}},[n]);let v=async n=>{_(!1),p(!0),h(``);let r=await e(n);p(!1),r.ok?t?.():r.reason===`sandbox_exists`?a(!0):h(r.reason===`missing_sandbox`?`This sandbox could not be loaded. Start a new fork to continue.`:`Could not open Sandbox.`)};return(0,D.jsxs)(w,{"aria-label":`sandbox section`,children:[(0,D.jsxs)(`p`,{children:[`Both saves keep running when you switch. Sandbox progress stays on this device and is lost `,`if you clear site data`,`.`]}),u&&o&&(0,D.jsxs)(T,{children:[i&&(0,D.jsx)(c,{disabled:f,onClick:()=>v(`resume`),type:`button`,variant:`primary`,children:(0,D.jsx)(s,{children:`Resume Sandbox`})}),(0,D.jsx)(c,{disabled:f,onClick:()=>i?_(!0):v(`fork`),type:`button`,variant:i?`neutral`:`primary`,children:(0,D.jsx)(s,{children:i?`Replace Sandbox…`:`Fork current save`})})]}),u&&!1,m&&(0,D.jsx)(E,{$error:!0,role:`status`,children:m}),(0,D.jsx)(ee,{confirmLabel:`Replace Sandbox`,confirmVariant:`danger`,onCancel:()=>_(!1),onConfirm:()=>v(`replace`),open:g,title:`Replace Sandbox?`,children:(0,D.jsx)(`p`,{children:`Replace your Sandbox progress with a new copy of the current save.`})})]})},j={removeAds:`Ads removed — rewards are now granted instantly. Thank you!`,supportTip:`Thank you for supporting Tens!`},ce=({service:e=u()})=>{let[t,n]=(0,b.useState)({removeAds:!1}),[r,i]=(0,b.useState)(!1),[a,o]=(0,b.useState)(null);if((0,b.useEffect)(()=>{if(!e.iapAvailable)return;let t=!0;return e.getEntitlements().then(e=>{t&&n(e)}),()=>{t=!1}},[e]),!e.iapAvailable)return null;let l=async(e,t)=>{i(!0),o(null);let r=await e();i(!1),r.entitlements&&n(r.entitlements),r.ok?o({error:!1,text:t}):r.cancelled||o({error:!0,text:`The store could not complete that. Please try again.`})};return(0,D.jsxs)(w,{"aria-label":`store section`,children:[(0,D.jsx)(`h2`,{children:`Store`}),(0,D.jsx)(`p`,{children:`Optional extras. Every part of the game stays free to play.`}),(0,D.jsxs)(T,{children:[(0,D.jsx)(c,{"aria-label":`buy remove ads`,disabled:r||t.removeAds,onClick:()=>l(()=>e.purchase(`removeAds`),j.removeAds),type:`button`,variant:`primary`,children:(0,D.jsx)(s,{children:t.removeAds?`Ads removed`:`Remove ads`})}),(0,D.jsx)(c,{"aria-label":`buy support tip`,disabled:r,onClick:()=>l(()=>e.purchase(`supportTip`),j.supportTip),type:`button`,variant:`neutral`,children:(0,D.jsx)(s,{children:`Leave a tip`})}),(0,D.jsx)(c,{"aria-label":`restore purchases`,disabled:r,onClick:()=>l(()=>e.restore(),`Purchases restored.`),type:`button`,variant:`ghost`,children:(0,D.jsx)(s,{children:`Restore purchases`})})]}),a&&(0,D.jsx)(E,{$error:a.error,children:a.text})]})},le=m.main`
   width: min(520px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
-`,ue=p.header`
+`,ue=m.header`
   color: ${e=>e.theme.color.text};
   text-align: center;
 
@@ -87,12 +87,12 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
     font-size: 1.5rem;
     font-weight: 700;
   }
-`,de=p(T)`
+`,de=m(T)`
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.sm};
   padding: 0.55rem 0.65rem;
   background: ${e=>e.$active?e.theme.color.surfaceSunken:`transparent`};
-`,fe=p.div`
+`,fe=m.div`
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -108,14 +108,14 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
     color: ${e=>e.theme.color.textMuted};
     font-size: 0.75rem;
   }
-`,pe=p.ul`
+`,pe=m.ul`
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
   list-style: none;
   margin: 0;
   padding: 0;
-`,me=p.li`
+`,me=m.li`
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.sm};
   display: flex;
@@ -132,15 +132,15 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
     color: ${e=>e.theme.color.textMuted};
     font-size: 0.8rem;
   }
-`,he=p.svg`
+`,he=m.svg`
   display: block;
   height: 64px;
   width: 100%;
-`,M=p.p`
+`,M=m.p`
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.85rem;
   margin: 0;
-`,N=p.div`
+`,N=m.div`
   display: flex;
   flex-shrink: 0;
   gap: 0.25rem;
@@ -150,19 +150,19 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
     min-height: 1.9rem;
     padding: 0.2em 0.6em;
   }
-`,P=(e,t)=>{if(!e.length)return``;let n=e.map(e=>Math.max(0,Number(e[t])||0)),r=Math.max(...n,1),i=Math.min(...n,0),a=Math.max(r-i,1);return n.map((e,t)=>{let r=n.length===1?0:t/(n.length-1)*100,o=40-(e-i)/a*40;return`${t===0?`M`:`L`}${r.toFixed(2)} ${o.toFixed(2)}`}).join(` `)},F=p.h2`
+`,P=(e,t)=>{if(!e.length)return``;let n=e.map(e=>Math.max(0,Number(e[t])||0)),r=Math.max(...n,1),i=Math.min(...n,0),a=Math.max(r-i,1);return n.map((e,t)=>{let r=n.length===1?0:t/(n.length-1)*100,o=40-(e-i)/a*40;return`${t===0?`M`:`L`}${r.toFixed(2)} ${o.toFixed(2)}`}).join(` `)},F=m.h2`
   color: ${e=>e.$danger?e.theme.color.danger:e.theme.color.textMuted};
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   margin: 0.9rem 0.2rem 0.35rem;
   text-transform: uppercase;
-`,I=p.div`
+`,I=m.div`
   background: ${e=>e.theme.color.surface};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.lg};
   overflow: hidden;
-`,L=({label:e,danger:t=!1,children:n})=>(0,D.jsxs)(`div`,{children:[(0,D.jsx)(F,{$danger:t,children:e}),(0,D.jsx)(I,{children:n})]}),R=p.div`
+`,L=({label:e,danger:t=!1,children:n})=>(0,D.jsxs)(`div`,{children:[(0,D.jsx)(F,{$danger:t,children:e}),(0,D.jsx)(I,{children:n})]}),R=m.div`
   & + & {
     border-top: 1px solid ${e=>e.theme.color.border};
   }
@@ -178,7 +178,7 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
   padding: 0.45rem 0.75rem;
   text-align: left;
   width: 100%;
-`,B=p.button`
+`,B=m.button`
   ${z}
   cursor: pointer;
 
@@ -186,9 +186,9 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: -2px;
   }
-`,V=p.div`
+`,V=m.div`
   ${z}
-`,H=p.span`
+`,H=m.span`
   align-items: center;
   background: ${e=>e.theme.color.surfaceSunken};
   border-radius: ${e=>e.theme.radius.sm};
@@ -198,14 +198,14 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
   height: 1.65rem;
   justify-content: center;
   width: 1.65rem;
-`,U=p.span`
+`,U=m.span`
   flex: 1 1 auto;
   font-weight: 500;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`,W=p.span`
+`,W=m.span`
   color: ${e=>e.theme.color.textMuted};
   flex-shrink: 0;
   font-size: 0.85rem;
@@ -213,12 +213,12 @@ import{a as e,i as t,l as n,n as r,u as i}from"./index-0NNaaGSv.js";import{r as 
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`,ge=p.span`
+`,ge=m.span`
   color: ${e=>e.theme.color.textFaint};
   flex-shrink: 0;
   transform: rotate(${e=>e.$open?`90deg`:`0deg`});
   transition: transform 120ms ease;
-`,G=p.div`
+`,G=m.div`
   border-top: 1px solid ${e=>e.theme.color.border};
   padding: 0.6rem 0.75rem 0.75rem;
 
