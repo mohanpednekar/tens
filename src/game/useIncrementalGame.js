@@ -1,7 +1,7 @@
 import { markGuideSeen, resetGuides, setSkipAllGuides } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setRewardChoice, startDailyRun, tickDailyRuns } from './dailyChallenges'
+import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
@@ -38,13 +38,20 @@ const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 // back null for a gap at or below OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS — that short an
 // absence is simulated at full speed, "as if the screen was always on," so there's nothing to
 // notify the player about.
+const catchUpTrials = (nowMs, viewedFormatId = null) => state => {
+  const away = syncDailyViewing(null, nowMs, { fromLastTick: true })(state)
+  return viewedFormatId && state.daily?.autoPause ? syncDailyViewing(viewedFormatId, nowMs)(away) : away
+}
+
+const prepareLoadedTrialClock = state => state.daily?.autoPause ? catchUpTrials(Date.now())(state) : state
+
 const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch = BUY_QUANTITY) => {
   const effectiveSeconds = elapsedRealSeconds > 0 ? getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state)) : 0
   if (effectiveSeconds <= 0) return null
 
   return {
     // Refresh the Trial streak/Checkpoint snapshot first so the away time runs at the current speed bonus, not the saved one.
-    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch)(tickDailyRuns(Date.now())(state)),
+    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch)(catchUpTrials(Date.now())(state)),
     offlineProgress: elapsedRealSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
       ? { elapsedRealSeconds, effectiveSeconds, capSeconds: getMaxOfflineSeconds(state) }
       : null,
@@ -74,7 +81,7 @@ const computeInitialGame = () => {
     const lastSaveTimestamp = loadLastSaveTimestamp()
     const elapsedRealSeconds = lastSaveTimestamp ? (Date.now() - lastSaveTimestamp) / 1000 : 0
     const caughtUp = computeOfflineCatchUp(elapsedRealSeconds, loaded, autobuyerBatchFor(loadBuyUnitPreference()))
-    const result = caughtUp ?? { state: loaded, offlineProgress: null }
+    const result = caughtUp ?? { state: prepareLoadedTrialClock(loaded), offlineProgress: null }
     return {
       ...result,
       state: latchComputeFlopsPageUnlocked(result.state),
@@ -90,6 +97,21 @@ const computeInitialGame = () => {
     // `state`, not the one-shot offlineProgress summary.
     const [initial] = useState(computeInitialGame)
     const [state, setState] = useState(initial.state)
+    const viewedTrialRef = useRef(null)
+    const trialPageHiddenRef = useRef(false)
+    const trialObscuredRef = useRef(false)
+    const getViewedTrial = useCallback(() =>
+      !trialPageHiddenRef.current && !trialObscuredRef.current && document.visibilityState === 'visible' ? viewedTrialRef.current : null, [])
+    const setTrialViewing = useCallback((formatId, viewing) => {
+      if (!viewing && viewedTrialRef.current !== formatId) return
+      viewedTrialRef.current = viewing ? formatId : null
+      setState(syncDailyViewing(getViewedTrial(), Date.now()))
+    }, [getViewedTrial])
+    const setTrialObscured = useCallback(obscured => {
+      if (trialObscuredRef.current === obscured) return
+      trialObscuredRef.current = obscured
+      setState(syncDailyViewing(getViewedTrial(), Date.now()))
+    }, [getViewedTrial])
     const [offlineProgress, setOfflineProgress] = useState(initial.offlineProgress)
     const [incompatibleSaveReason, setIncompatibleSaveReason] = useState(initial.incompatibleSaveReason)
     const [savesMeta, setSavesMeta] = useState(() => loadSavesMeta())
@@ -225,7 +247,8 @@ const computeInitialGame = () => {
           const capSeconds = getMaxOfflineSeconds(stateRef.current)
           const effectiveSeconds = getOfflineEffectiveSeconds(gapSeconds, capSeconds)
           if (effectiveSeconds > 0) {
-            setState(prev => applyOfflineProgress(gapSeconds, autobuyerBatch)(tickDailyRuns(Date.now())(prev)))
+            const viewed = getViewedTrial()
+            setState(prev => applyOfflineProgress(gapSeconds, autobuyerBatch)(catchUpTrials(now, viewed)(prev)))
             if (gapSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS) {
               setOfflineProgress({ elapsedRealSeconds: gapSeconds, effectiveSeconds, capSeconds })
             }
@@ -254,34 +277,48 @@ const computeInitialGame = () => {
       // Fires immediately on resume (foregrounding the tab/app, unlocking the phone, switching back
       // from another app) rather than waiting for the interval's own next scheduled firing, which a
       // fully suspended timer may never reach on its own until some other event wakes the page.
+      const pauseViewedTrial = () => {
+        trialPageHiddenRef.current = true
+        setState(syncDailyViewing(null, Date.now()))
+      }
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
+          trialPageHiddenRef.current = false
           runTick()
+          setState(syncDailyViewing(getViewedTrial(), Date.now()))
         } else {
+          pauseViewedTrial()
           setState(clearPurgeWait)
           if (backgroundGame.current?.sandboxId && !sandboxTransition.current) {
             persistBackgroundGame(backgroundGame.current, true)
           }
         }
       }
+      const handlePageShow = event => {
+        if (event.persisted && document.visibilityState === 'visible') handleVisibilityChange()
+      }
       document.addEventListener('visibilitychange', handleVisibilityChange)
+      window.addEventListener('pagehide', pauseViewedTrial)
+      window.addEventListener('pageshow', handlePageShow)
 
       return () => {
         window.clearInterval(intervalId)
         document.removeEventListener('visibilitychange', handleVisibilityChange)
+        window.removeEventListener('pagehide', pauseViewedTrial)
+        window.removeEventListener('pageshow', handlePageShow)
       }
-    }, [persistBackgroundGame, restoringSandbox, tickBackgroundGame])
+    }, [getViewedTrial, persistBackgroundGame, restoringSandbox, tickBackgroundGame])
 
     // Daily challenge runs advance by wall-clock time (their own lastTickAt), so one slow interval also
     // covers backgrounded gaps. A no-op (same state reference) while no run is active.
     useEffect(() => {
       const id = window.setInterval(() => {
-        const advance = tickDailyRuns(Date.now())
-        tickBackgroundGame(advance)
-        setState(advance)
+        const now = Date.now()
+        tickBackgroundGame(syncDailyViewing(null, now, { fromLastTick: true }))
+        setState(syncDailyViewing(getViewedTrial(), now, { fromLastTick: true }))
       }, 1000)
       return () => window.clearInterval(id)
-    }, [tickBackgroundGame])
+    }, [getViewedTrial, tickBackgroundGame])
 
     // Persist to localStorage whenever state changes
     useEffect(() => {
@@ -414,6 +451,9 @@ const computeInitialGame = () => {
       exitChallenge: () => setState(exitChallenge),
       purge: () => setState(purgeGame),
       dailyStart: formatId => setState(startDailyRun(formatId, Date.now())),
+      setTrialViewing,
+      setTrialObscured,
+      setTrialAutoPause: enabled => setState(setDailyAutoPause(enabled, getViewedTrial(), Date.now())),
       dailyForfeit: formatId => setState(forfeitDailyRun(formatId)),
       dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
       dailyPlay: (formatId, actionName, arg) => setState(playDailyRun(formatId, actionName, arg, Date.now())),
@@ -484,7 +524,7 @@ const computeInitialGame = () => {
       pinMuseumEntry: entryId => setState(pinMuseumEntry(entryId)),
       unpinMuseumEntry: entryId => setState(unpinMuseumEntry(entryId)),
     }
-  }, [])
+  }, [getViewedTrial, setTrialObscured, setTrialViewing])
 
   const resetGame = useCallback(() => {
     if (!sandboxIdRef.current) clearGameState()
@@ -576,7 +616,7 @@ const computeInitialGame = () => {
     const elapsedRealSeconds = lastSaveTimestamp ? (Date.now() - lastSaveTimestamp) / 1000 : 0
     const caughtUp = computeOfflineCatchUp(elapsedRealSeconds, nextState, autobuyerBatchFor(buyUnitModeRef.current))
     rebaseAchievements(nextState)
-    setState(caughtUp?.state ?? nextState)
+    setState(caughtUp?.state ?? prepareLoadedTrialClock(nextState))
     setOfflineProgress(caughtUp?.offlineProgress ?? null)
     setIncompatibleSaveReason(incompatibleReason)
     setOpsSamples([])
@@ -689,7 +729,7 @@ const computeInitialGame = () => {
     const elapsed = Number.isFinite(record.timestamp) ? (Date.now() - record.timestamp) / 1000 : 0
     const caughtUp = computeOfflineCatchUp(elapsed, record.state, autobuyerBatchFor(record.buyUnitMode))
     return {
-      state: caughtUp?.state ?? record.state,
+      state: caughtUp?.state ?? prepareLoadedTrialClock(record.state),
       offlineProgress: caughtUp?.offlineProgress,
       baselineEarned: record.state.achievements?.earned,
       buyMaxMode: record.buyMaxMode,

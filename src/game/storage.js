@@ -704,6 +704,7 @@ const mergeState = rawSaved => {
       checkpoints: saved.daily?.checkpoints ?? 0,
       streakPaid: saved.daily?.streakPaid ?? 0,
       rewardChoice: saved.daily?.rewardChoice ?? 'ask',
+      autoPause: saved.daily?.autoPause === true,
     },
     era: { ...fresh.era, ...(saved.era ?? {}) },
     eons: { ...fresh.eons, ...(saved.eons ?? {}) },

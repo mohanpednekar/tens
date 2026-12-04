@@ -1,5 +1,6 @@
 import Button from 'components/Button'
 import StatCard from 'components/StatCard'
+import Switch from 'components/Switch'
 import {
   DAILY_AUTOMATIONS,
   DAILY_FORMATS,
@@ -13,6 +14,7 @@ import {
   getRunProgress,
   generateDailyChallenge,
   isDailyAutomationOn,
+  isDailyRunPaused,
 } from 'game/dailyChallenges'
 import { formatAmount, getDailyStreakMultiplier, isComputeCoreConversionUnlocked } from 'game/engine'
 import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
@@ -33,6 +35,21 @@ const DailyHeader = styled.p`
   font-size: ${props => props.theme.type.scale.xs.size};
   margin: 0.1rem 0 0.5rem;
   text-align: center;
+`
+
+const TrialPreferences = styled.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${props => props.theme.space.sm};
+  justify-content: space-between;
+  margin-bottom: ${props => props.theme.space.sm};
+`
+
+const AutoPause = styled.span`
+  align-items: center;
+  display: inline-flex;
+  gap: ${props => props.theme.space.sm};
 `
 
 const RewardRow = styled(DailyHeader).attrs({ as: 'div' })`
@@ -374,6 +391,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
   const manual = describeManual(def)
   const confirming = Boolean(pending && run?.startedAt === pending.startedAt)
   const restarting = pending?.kind === 'restart'
+  const paused = isDailyRunPaused(run, format.id, now)
   const actionLabel = restarting ? 'Restart' : 'Forfeit'
 
   useLayoutEffect(() => {
@@ -460,7 +478,8 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
       {run ? (
         <DetailsBlock>
           <DetailsLabel>This run</DetailsLabel>
-          <Status><strong>{getPercent(run)}% · {getRemaining(run)} left</strong></Status>
+          <Status><strong>{paused ? 'Paused · ' : ''}{getPercent(run)}% · {getRemaining(run)} left</strong></Status>
+          {!current && <Muted>This Trial keeps running after reset. Finish or forfeit it to start the new Trial.</Muted>}
           {notice && <Meta ref={restartFailed} role="status" tabIndex={-1}>{notice}</Meta>}
           {confirming ? (
             <>
@@ -500,6 +519,12 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
 // A run is played on the Factory page itself: the same component the main game uses, fed the run's own game state
 // and actions that route to that run. Only the progress is separate.
 const RunView = ({ format, run, actions, onBack, onDetails }) => {
+  const { setTrialViewing } = actions
+  useLayoutEffect(() => {
+    setTrialViewing(format.id, true)
+    return () => setTrialViewing(format.id, false)
+  }, [format.id, setTrialViewing])
+
   const play = (name, arg) => actions.dailyPlay(format.id, name, arg)
   const percent = getPercent(run)
   const objective = run.def.objective ?? { label: '', target: 0 }
@@ -573,9 +598,9 @@ const DailyTab = ({ state, actions }) => {
   const renderDetails = () => {
     if (!details) return null
     const { format, period } = details
-    const current = period === getPeriodId(format.id, now)
     const candidate = state.daily.runs[format.id]
     const run = candidate?.def.dateId === period ? candidate : null
+    const current = period === getPeriodId(format.id, now) && !run?.pauseLocked
     const result = state.daily.results[period]?.[format.id]
     const close = () => setDetails(null)
     return (
@@ -631,16 +656,29 @@ const DailyTab = ({ state, actions }) => {
         />
       ) : (
         <>
-          <DailyHeader>
-            <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
-          </DailyHeader>
+          <TrialPreferences>
+            <DailyHeader>
+              <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
+            </DailyHeader>
+            <AutoPause title="Pause when you leave a Trial. After reset, it keeps running.">
+              <Muted>Auto-pause</Muted>
+              <Switch
+                $on={state.daily.autoPause === true}
+                aria-label="Auto-pause Trials"
+                aria-pressed={state.daily.autoPause === true}
+                onClick={() => actions.setTrialAutoPause(!state.daily.autoPause)}
+              />
+            </AutoPause>
+          </TrialPreferences>
           <CardList>
             {DAILY_FORMATS.map(format => {
               const run = state.daily.runs[format.id]
               const period = getPeriodId(format.id, now)
               const result = state.daily.results[period]?.[format.id]
               const reward = !run && !result && rewardText(format.id, period)
-              const lastPeriod = run && run.def.dateId !== period
+              const lastPeriod = run && (run.pauseLocked || run.def.dateId !== period)
+              const paused = isDailyRunPaused(run, format.id, now)
+              const verb = paused ? 'Resume' : 'Continue'
               const percent = run ? getPercent(run) : 0
               const hasDetails = Boolean(run || result)
               return (
@@ -658,7 +696,7 @@ const DailyTab = ({ state, actions }) => {
                         {run ? (
                           <>
                             {lastPeriod && <Muted>From {run.def.dateId} · </Muted>}
-                            <strong>{percent}% · {getRemaining(run)} left</strong>
+                            <strong>{paused ? 'Paused · ' : ''}{percent}% · {getRemaining(run)} left</strong>
                           </>
                         ) : result ? <TrialResult result={result} /> : (
                           <span aria-label={`trial ${format.id} reward`}>{reward}</span>
@@ -672,7 +710,7 @@ const DailyTab = ({ state, actions }) => {
                         <ActionButton aria-label={`open trial ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
                       )}
                       {run && (
-                        <ActionButton aria-label={`resume trial ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ Resume</ActionButton>
+                        <ActionButton aria-label={`${verb.toLowerCase()} trial ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
                       )}
                     </TileActions>
                   </TileRow>

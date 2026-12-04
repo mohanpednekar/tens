@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Trial Auto-pause** — opt in to pause a Trial when you leave it. Resume a paused run or Continue one still running. At its reset, an unfinished Trial starts running again and cannot pause; finish or forfeit it to play the new one.
 - Optional error reporting through Sentry. It stays off unless a build sets a Sentry DSN, and those reports omit IP addresses, cookies and URL query strings.
 - From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.
 

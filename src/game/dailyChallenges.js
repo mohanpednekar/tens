@@ -602,11 +602,27 @@ export const startDailyRun = (formatId, nowMs) => state => {
 export const forfeitDailyRun = formatId => state =>
   state.daily.runs[formatId] ? setRun(state, formatId, null) : state
 
+// The originating UTC reset does not move when the player pauses or reopens the run.
+const getRunResetAt = (run, formatId) => Number.isFinite(run.startedAt)
+  ? run.startedAt + getMsUntilNextPeriod(formatId, run.startedAt)
+  : Infinity
+
+export const isDailyRunPaused = (run, formatId, nowMs) =>
+  !!run && Number.isFinite(run.pausedAt) && !run.pauseLocked && nowMs < getRunResetAt(run, formatId)
+
+const resumeRunClock = (run, resumeAt) => ({
+  ...run,
+  // Move the clock origin by the length of the pause, not to resumeAt: an unfinished
+  // simulation step (up to two minutes in Monthly) must survive a pause intact.
+  lastTickAt: run.lastTickAt + Math.max(0, resumeAt - run.pausedAt),
+  pausedAt: null,
+})
+
 // Restart is allowed only while the run's originating period is still current (checked at commit time);
 // otherwise the same state reference comes back and the run is untouched.
 export const canRestartDailyRun = (state, formatId, nowMs) => {
   const run = state.daily.runs[formatId]
-  return Boolean(run) && run.def.dateId === getPeriodId(formatId, nowMs)
+  return Boolean(run) && !run.pauseLocked && run.def.dateId === getPeriodId(formatId, nowMs)
 }
 
 export const restartDailyRun = (formatId, nowMs) => state => {
@@ -621,18 +637,29 @@ export const tickDailyRuns = nowMs => state => reconcileDaily(nowMs)(advanceDail
 const advanceDailyRuns = nowMs => state => {
   let next = state
   for (const format of DAILY_FORMATS) {
-    const run = next.daily?.runs?.[format.id]
-    if (!run) continue
+    const original = next.daily?.runs?.[format.id]
+    if (!original) continue
+    let run = original
     if (run.def.generatorVersion !== DAILY_GENERATOR_VERSION) {
       next = setRun(next, format.id, null) // a run from another generator can't be played by this one
       continue
     }
+    const resetAt = getRunResetAt(run, format.id)
+    if (Number.isFinite(run.pausedAt)) {
+      if (next.daily.autoPause && isDailyRunPaused(run, format.id, nowMs)) continue
+      run = resumeRunClock(run, Math.min(nowMs, resetAt))
+    }
+    if (nowMs >= resetAt && !run.pauseLocked) run = { ...run, pauseLocked: true }
+
     const { stepSeconds, limitSeconds } = run.def
     const stepsLeft = Math.max(0, Math.round((limitSeconds - run.simSeconds) / stepSeconds))
     const stepsDue = Math.min(stepsLeft, Math.max(0, Math.floor((nowMs - run.lastTickAt) / 1000 / stepSeconds)))
     // A device clock that went backwards restarts the wait from now.
     const lastTickAt = nowMs < run.lastTickAt ? nowMs : run.lastTickAt + stepsDue * stepSeconds * 1000
-    if (stepsDue === 0 && lastTickAt === run.lastTickAt && stepsLeft > 0) continue
+    if (stepsDue === 0 && lastTickAt === run.lastTickAt && stepsLeft > 0) {
+      if (run !== original) next = setRun(next, format.id, run)
+      continue
+    }
     let tracked = { game: run.game, metrics: run.metrics }
     let stepsDone = 0
     while (stepsDone < stepsDue) {
@@ -650,6 +677,35 @@ const advanceDailyRuns = nowMs => state => {
   return next
 }
 
+// A mounted, visible Factory run is the only one the player is inside. For an explicit
+// navigation/visibility event, finish the elapsed time up to the event before changing presence.
+// On load or after a suspended interval, absence starts at the last saved tick instead.
+export const syncDailyViewing = (viewedFormatId, nowMs, { fromLastTick = false } = {}) => state => {
+  if (!state.daily?.autoPause) return tickDailyRuns(nowMs)(state)
+  let next = fromLastTick ? state : tickDailyRuns(nowMs)(state)
+  for (const { id } of DAILY_FORMATS) {
+    const run = next.daily.runs[id]
+    if (!run) continue
+    const resetAt = getRunResetAt(run, id)
+    if (id === viewedFormatId && Number.isFinite(run.pausedAt)) {
+      next = setRun(next, id, resumeRunClock(run, Math.min(nowMs, resetAt)))
+    } else if (id !== viewedFormatId && !run.pauseLocked && !Number.isFinite(run.pausedAt)) {
+      const pauseAt = fromLastTick ? Math.min(run.lastTickAt, nowMs) : nowMs
+      if (pauseAt < resetAt) next = setRun(next, id, { ...run, pausedAt: pauseAt })
+    }
+  }
+  return tickDailyRuns(nowMs)(next)
+}
+
+export const setDailyAutoPause = (enabled, viewedFormatId, nowMs) => state => {
+  if (Boolean(state.daily.autoPause) === enabled) return state
+  const current = tickDailyRuns(nowMs)(state)
+  return syncDailyViewing(viewedFormatId, nowMs)({
+    ...current,
+    daily: { ...current.daily, autoPause: enabled },
+  })
+}
+
 // Applies one Factory action (`RUN_ACTIONS` name + argument) to a run's own game, then settles the run if that
 // action met its objective (a level bought, an Overclock claimed).
 export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
@@ -658,7 +714,7 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   // speed up a gap that already ended the run.
   const caught = tickDailyRuns(nowMs)(state)
   const run = caught.daily.runs[formatId]
-  if (!run) return caught
+  if (!run || isDailyRunPaused(run, formatId, nowMs)) return caught
   const before = { game: run.game, metrics: run.metrics }
   const tracked = trackAction(before, run.def, actionName, arg)
   return tracked === before ? caught : reconcileDaily(nowMs)(settleRun(setRun(caught, formatId, { ...run, ...tracked }), formatId, nowMs))

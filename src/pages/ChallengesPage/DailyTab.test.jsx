@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { generateDailyChallenge, startDailyRun } from 'game/dailyChallenges'
+import { generateDailyChallenge, setDailyAutoPause, startDailyRun } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
 import { describeManual, formatReset, getChallengeTraits } from './DailyTab'
@@ -88,7 +88,7 @@ describe('Challenges Trials tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'trial 10m details' }))
     expect(screen.getByLabelText('trial 10m conditions')).toHaveTextContent(def.conditions[0])
     fireEvent.click(screen.getByRole('button', { name: 'Close Trial details' }))
-    fireEvent.click(screen.getByRole('button', { name: 'resume trial 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue trial 10m' }))
     const inRun = screen.getByLabelText('trial run 10m')
     expect(within(inRun).queryByText(def.conditions[0])).toBeNull()
     fireEvent.click(within(inRun).getByRole('button', { name: 'trial 10m details' }))
@@ -146,7 +146,7 @@ describe('Challenges Trials tab', () => {
     const game = makeGame(startDailyRun('10h', Date.now())(base()))
     wrap(<ChallengesPage game={game} />)
     fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
-    fireEvent.click(screen.getByRole('button', { name: 'resume trial 10h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue trial 10h' }))
     expect(screen.getByRole('group', { name: 'Auto-buy switches' })).toBeTruthy()
     // The reset automations start paused in the 10-hour run: releasing them is the player's call.
     fireEvent.click(screen.getByRole('button', { name: 'Auto Overclock: paused' }))
@@ -174,13 +174,29 @@ describe('Challenges Trials tab', () => {
     expect(game.actions.dailyForfeit).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Forfeit' }))
     expect(game.actions.dailyForfeit).toHaveBeenCalledWith('10m')
-    fireEvent.click(screen.getByRole('button', { name: 'resume trial 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue trial 10m' }))
     expect(screen.getByLabelText('trial run 10m')).toBeTruthy()
     // The run is played on the Factory page itself, with its actions routed to the run and its pinned bar on the run's target.
     expect(screen.getByLabelText('goal progress').textContent).toContain(state.daily.runs['10m'].def.objective.label)
     expect(screen.queryByLabelText('purge progress')).toBeNull()
     fireEvent.click(screen.getAllByRole('button', { name: /^Buy.* for .*completed levels/ })[0])
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10m', 'buyTier', 'tier01')
+  })
+
+  it('uses Resume only for a paused run and exposes the Auto-pause toggle', () => {
+    const started = startDailyRun('10m', Date.now())(base())
+    const paused = setDailyAutoPause(true, null, Date.now())(started)
+    const game = makeGame(paused)
+    wrap(<ChallengesPage game={game} />)
+    expect(screen.getByLabelText('trial 10m')).toHaveTextContent('Paused')
+    expect(screen.queryByRole('button', { name: 'continue trial 10m' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'resume trial 10m' })).toBeTruthy()
+    const toggle = screen.getByRole('button', { name: 'Auto-pause Trials' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(toggle)
+    expect(game.actions.setTrialAutoPause).toHaveBeenCalledWith(false)
+    fireEvent.click(screen.getByRole('button', { name: 'resume trial 10m' }))
+    expect(game.actions.setTrialViewing).toHaveBeenCalledWith('10m', true)
   })
 
   it('rejects a Restart confirmation after the period rolls over, while retaining Forfeit', () => {
@@ -200,7 +216,7 @@ describe('Challenges Trials tab', () => {
   it('keeps a sheet open with the recorded outcome when its live Trial ends', () => {
     const started = startDailyRun('10m', Date.now())(base())
     const { rerender } = wrap(<ChallengesPage game={makeGame(started)} />)
-    fireEvent.click(screen.getByRole('button', { name: 'resume trial 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue trial 10m' }))
     fireEvent.click(screen.getByRole('button', { name: 'trial 10m details' }))
     const finished = { ...started, daily: { ...started.daily, runs: {}, results: { '2026-11-14': { '10m': { lastOutcome: 'expired' } } } } }
     rerender(<ThemeProvider mode="dark"><ChallengesPage game={makeGame(finished)} /></ThemeProvider>)
