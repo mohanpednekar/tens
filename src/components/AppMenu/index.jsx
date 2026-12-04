@@ -24,19 +24,22 @@ const Panel = styled.div`
 const PROGRESS_TABS = [
   { id: 'achievements', label: 'Achievements' },
   { id: 'milestones', label: 'Milestones' },
+  // Listed only once a secret achievement is earned (`showDarkWeb`).
+  { id: 'darkweb', label: 'Dark web' },
 ]
 
 export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
 
-const ProgressTabs = ({ currentPage, onNavigate, children }) => {
+const ProgressTabs = ({ currentPage, onNavigate, showDarkWeb = false, children }) => {
   const id = useId()
   const tabRefs = useRef([])
   const tabId = page => `${id}-${page}`
   const panelId = `${id}-panel`
   if (!ACHIEVEMENTS_FEATURE.enabled) return children
+  const tabs = PROGRESS_TABS.filter(tab => tab.id !== 'darkweb' || showDarkWeb)
 
   const handleKey = (event, index) => {
-    const last = PROGRESS_TABS.length - 1
+    const last = tabs.length - 1
     const nextIndex = {
       ArrowLeft: index === 0 ? last : index - 1,
       ArrowRight: index === last ? 0 : index + 1,
@@ -46,13 +49,13 @@ const ProgressTabs = ({ currentPage, onNavigate, children }) => {
     if (!Number.isInteger(nextIndex)) return
     event.preventDefault()
     tabRefs.current[nextIndex]?.focus()
-    onNavigate(PROGRESS_TABS[nextIndex].id)
+    onNavigate(tabs[nextIndex].id)
   }
 
   return (
     <>
       <Tabs role="tablist" aria-label="progress views">
-        {PROGRESS_TABS.map((tab, index) => {
+        {tabs.map((tab, index) => {
           const active = currentPage === tab.id
           return (
             <Tab

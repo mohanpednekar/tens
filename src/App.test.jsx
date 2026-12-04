@@ -337,6 +337,29 @@ test('Progress opens on Achievements and reselecting it cycles to Milestones whi
   expect(achievements).toHaveFocus()
 })
 
+test('Dark web is a third Progress subtab once a secret is earned, and reselecting Progress cycles through it', async () => {
+  const user = userEvent.setup()
+  const { unmount } = render(<App />)
+  await user.click(screen.getByRole('button', { name: 'open progress' }))
+  expect(within(screen.getByRole('tablist', { name: 'progress views' })).queryByRole('tab', { name: 'open darkweb' })).toBeNull()
+  unmount()
+
+  seedMainGameState({ achievements: { earned: { rtfm: true }, counters: { pings: 0, manualLinks: 1 } } })
+  render(<App />)
+  const progress = screen.getByRole('button', { name: 'open progress' })
+  await user.click(progress)
+  const tabs = screen.getByRole('tablist', { name: 'progress views' })
+  expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Achievements', 'Milestones', 'Dark web'])
+  expect(screen.queryByLabelText('Dark web achievement group')).toBeNull()
+  await user.click(progress)
+  await user.click(progress)
+  expect(within(tabs).getByRole('tab', { name: 'open darkweb' })).toHaveAttribute('aria-selected', 'true')
+  expect(await screen.findByLabelText('Dark web achievement group')).toBeInTheDocument()
+  expect(screen.getByLabelText(/^secrets 1 of \d+$/)).toBeInTheDocument()
+  await user.click(progress)
+  expect(within(tabs).getByRole('tab', { name: 'open achievements' })).toHaveAttribute('aria-selected', 'true')
+})
+
 test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
   const user = userEvent.setup()
   render(<App />) // fresh gate — no mainGameUnlocked yet

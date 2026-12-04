@@ -30,7 +30,7 @@ until Storage's own capacity threshold is reached — never again after that, pe
 tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Trials: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
-second-level tabs). Progress (Achievements, the default subtab, then Milestones), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
+second-level tabs). Progress (Achievements, the default subtab, then Milestones, then Dark web once a secret is earned), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
 The **Dev Mode** destination (`DevModePage`) appears in dev builds (`import.meta.env.DEV`) outside Sandbox — see "Dev Mode".
 
 ## Tech stack
@@ -374,7 +374,7 @@ src/                      ← per-file roles: src/CLAUDE.md "Source layout"
   components/             ← shared UI (props/styling: docs/COMPONENTS_REFERENCE.md); AppNav, AppMenu, Button, ...
   pages/                  ← one directory per screen, `<Page>/index.jsx` (roles: src/CLAUDE.md; layout: MAINPAGE_REFERENCE). Page ids:
                             'foundry' (also holds Storage), 'boosters' (Power), 'compute' (Flops), 'game' (Factory),
-                            'perks' (Firmware), 'challenges', 'milestones', 'stats', 'achievements', 'info', 'settings', 'dev'
+                            'perks' (Firmware), 'challenges', 'milestones', 'stats', 'achievements', 'darkweb', 'info', 'settings', 'dev'
   theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/native shell/errorReporting
   App.jsx                 ← root: single `useIncrementalGame()` call, `page` useState switch (not a router), Foundry gate;
                             `AppLayout` renders the optional companion page

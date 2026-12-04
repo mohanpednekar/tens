@@ -7,6 +7,7 @@ export const PAGE_LABELS = {
   challenges: 'Challenges',
   milestones: 'Milestones',
   achievements: 'Achievements',
+  darkweb: 'Dark web',
   stats: 'Stats',
   info: 'Manual',
   settings: 'Settings',
@@ -22,6 +23,7 @@ const AFFINITY = {
   challenges: ['game'],
   milestones: ['achievements'],
   achievements: ['milestones'],
+  darkweb: ['achievements'],
 }
 
 export const isPairable = page => Object.hasOwn(AFFINITY, page)

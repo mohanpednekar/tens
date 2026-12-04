@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Checkpoint. Right after a miss you can repair all the missed days at once with Checkpoints (1 + 2 + … + n, so 4 days cost 10) or not at all, until you win the next Daily. Missing 10 days in a row forfeits the streak for good and a new one starts.
 
 ### Changed
+- The Dark web secrets have their own Progress tab after Milestones. It appears once you earn your first secret.
 - **Breaking:** Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are now secret achievements: they no longer give a star, and their planned rewards moved to Hibernate, DevOps, Press any key and Broadband.
 - **Compact Trial tiles** — Each tile keeps its reset countdown visible. Open shows the objective, conditions and reward before you start. Details are available from the list or inside a running Trial; tiles switch to live progress or the completed result.
 - **Achievement titles** — leveled achievement rows are titled with their latest witty achievement name, and each level and the Next line name their achievement. A segmented bar shows each series at a glance — a short strip beside the title, full width once expanded; groups that are a single series (Level power, Overclock step, Foundry) show it right under their heading, and every group heading shows its latest earned name.
