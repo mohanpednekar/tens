@@ -26,6 +26,27 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const powered = () => ({ ...base(), intro: { ...base().intro, capacity: 1e30 } })
+
+describe('Trial booster rewards', () => {
+  const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+
+  it('offers Save and Spend for an unpaid booster reward and routes the choice', () => {
+    const game = makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } } } })
+    wrap(<ChallengesPage game={game} />)
+    expect(screen.getByLabelText('trial rewards to claim').textContent).toContain('+1 Cell')
+    fireEvent.click(screen.getByRole('button', { name: 'save reward 2026-11-14|10m' }))
+    expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'save')
+    fireEvent.click(screen.getByRole('button', { name: 'spend reward 2026-11-14|10m' }))
+    expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'spend')
+  })
+
+  it('shows nothing to claim once paid', () => {
+    wrap(<ChallengesPage game={makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } }, rewarded: { '2026-11-14|10m': true } } })} />)
+    expect(screen.queryByLabelText('trial rewards to claim')).toBeNull()
+  })
+})
+
 describe('Challenges Trials tab', () => {
   it('is hidden before the first Purge and when the switch is off', () => {
     wrap(<ChallengesPage game={makeGame({ ...base(), purge: { ...base().purge, count: 0 } })} />)
@@ -70,16 +91,17 @@ describe('Challenges Trials tab', () => {
     expect(getChallengeTraits({ conditions: [], startBytes: 0, headStart: { scaleUps: 3, overclock: 0 } })).toEqual([{ text: '3 Scale Ups', tone: 'start' }])
   })
 
-  it('shows points with the attempt value, an unplayed status, and a won mark', () => {
+  it('shows each reward, an unplayed status, and a won mark', () => {
     wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.getByLabelText('trial 10m').textContent).toContain('★ 2 pts (1 for an attempt)')
+    expect(screen.getByLabelText('trial 10h reward').textContent).toBe('+1 Checkpoint')
     expect(screen.getByLabelText('trial 10m').textContent).toContain('Not played yet')
   })
 
   it('marks a won trial', () => {
-    const won = { won: true, completed: true, lastOutcome: 'won', bestSeconds: 300 }
-    wrap(<ChallengesPage game={makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won } } } })} />)
-    expect(screen.getByLabelText('trial 10m').textContent).toMatch(/✓ ★ 2 pts.*✓ Won · best 5m 0s/)
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+    wrap(<ChallengesPage game={makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': true } } })} />)
+    expect(screen.getByLabelText('trial 10m').textContent).toMatch(/✓ Won · best 5m 0s/)
+    expect(screen.getByLabelText('trial 10h reward').textContent).toMatch(/^✓ /)
   })
 
   it('lists what stays manual, and offers a switch per automation the run has', () => {
@@ -94,7 +116,6 @@ describe('Challenges Trials tab', () => {
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'overclock', enabled: true })
     fireEvent.click(screen.getByRole('button', { name: 'Auto Accelerate: on' }))
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'speedUp', enabled: false })
-    expect(screen.getByLabelText('trial run attempt mark').textContent).toContain('Counts as attempted from:')
   })
 
   it('shows a running row with Resume, Restart / Forfeit, and confirm-guards Forfeit', () => {
@@ -124,16 +145,17 @@ describe('Challenges Trials tab', () => {
 })
 
 describe('Trials attention cues', () => {
-  it('shows a NEW tab badge when untouched, then points earned across the three cadences', () => {
+  it('shows a NEW tab badge when untouched, then the streak', () => {
     const { unmount } = wrap(<ChallengesPage game={makeGame(base())} />)
     expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAccessibleDescription('New daily trial available')
     unmount()
-    const won = { won: true, completed: true, lastOutcome: 'won', bestSeconds: 300 }
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
     // System time is Sat 2026-11-14: daily '2026-11-14', weekly ISO '2026-W46', monthly '2026-11'.
-    const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } } } }
+    const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } }, checkpoints: 1 } }
     wrap(<ChallengesPage game={makeGame(state)} />)
-    expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAccessibleDescription('22 of 22 trial points earned')
-    expect(screen.getByLabelText('trial points').textContent).toContain('22/22')
+    expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAccessibleDescription('Trial streak 1')
+    expect(screen.getByLabelText('trial streak').textContent).toContain('🔥 1')
+    expect(screen.getByLabelText('trial checkpoints').textContent).toContain('1 Checkpoint')
   })
 
   it('opens on Trials first and lists Daily, Weekly and Monthly rows', () => {

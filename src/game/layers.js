@@ -179,6 +179,15 @@ export const DAILY_CHALLENGES_FEATURE = { enabled: true }
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 // Each Achievement star adds this much to the production multiplier, additively (1 + stars × 0.01, not compounding).
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
+
+// Trial streak (epic #1062): +1 per Daily Trial won, -DAILY_STREAK_MISS_PENALTY per missed Daily (floored at 0); a Streak
+// Checkpoint pays to repair a whole run of missed days at once (1 + 2 + … + n), only until the next Daily is won; DAILY_STREAK_FORFEIT_DAYS
+// missed in a row forfeit the streak. Main-game speed = 1 + per-day x streak + per-checkpoint x unspent checkpoints.
+export const DAILY_STREAK_BONUS_PER_DAY = 0.01
+export const DAILY_CHECKPOINT_BONUS = 0.02
+export const DAILY_STREAK_MISS_PENALTY = 10
+export const DAILY_STREAK_FORFEIT_DAYS = 10 // missed Dailies in a row that forfeit the streak for good
+export const DAILY_STREAK_CHECKPOINT_RUN = 10 // unbroken Dailies won for one Checkpoint
 // 'Remind me later': Purge available and left unclaimed for this many continuous seconds of play.
 export const REMIND_ME_LATER_SECONDS = 3600
 export const REMIND_ME_LATER_PP_GROWTH = 0.1
@@ -250,10 +259,26 @@ const describeReclamationReward = ({ arrayStepGain, lakeSpeed, syncedBitrate }) 
 export const BUY_MAX_ACHIEVEMENT_ID = 'buyMaxRush'
 export const BUY_MAX_RUSH_CLICKS = 10
 export const BUY_MAX_RUSH_WINDOW_MS = 1000
+// Bitrate scale: Speed = (basis in Bytes) ^ exponent × 2^gainLevel bits/s. A fresh save starts at gain level 0 — 1 bit/s for the
+// first combined Byte — and each Bitrate-gain achievement (Capacity crossing 10 / 100 / 1000 B — the doublings at 16 B, 128 B and 1 KiB) doubles it, reaching the
+// full 8 bits (1 Byte) per root-Byte by 1 KiB, i.e. the sqrt(Bytes) B/s pacing the rest of the game is built on.
+// Data Stream bits are credited whole; below this rate (bits/s) the fraction carries to the next tick, from it on the fraction is dropped.
+export const INTRO_BITS_CARRY_RATE_LIMIT = 100
+export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
 export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', condition: { kind: 'counter', key: 'pings', min: 1 } },
   { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', condition: { kind: 'byteCreated' } },
   { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', condition: { kind: 'counter', key: 'pings', min: 256 } },
+  ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
+    id: `bitrateGain${i + 1}`,
+    name: ['Baud to the bone', 'Bit by bit', 'Full throttle'][i],
+    group: 'firstSession',
+    trigger: `Reach ${bits / BITS_PER_BYTE} B Capacity`,
+    short: `${bits / BITS_PER_BYTE} B Capacity`,
+    shortBonus: 'Bitrate ×2',
+    bonus: i === 2 ? 'Bitrate ×2 (full pace: Bitrate = √Capacity in B/s)' : 'Bitrate ×2',
+    condition: { kind: 'introCapacity', minBits: bits },
+  })),
   { id: 'kibiNotKilo', name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Capacity', short: '1 KiB Capacity', condition: { kind: 'storageUnlocked' } },
   ...[
     ['foundrySprint', 'Sprint and Spend', 'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.', '1 hour'],
@@ -355,6 +380,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
 export const ACHIEVEMENT_SERIES = [
   { id: 'ping', name: 'Ping', members: ['helloWorld', 'pingOfDeath'] },
+  { id: 'bitrateGain', name: 'Bitrate gain', members: BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((_, i) => `bitrateGain${i + 1}`) },
   { id: 'poolReset', name: 'Reclamation', members: RECLAMATION_POOL_THRESHOLDS.map((_, i) => `reclaim${i + 1}`) },
   { id: 'tierBought', name: 'First purchase', members: TIER_DEFINITIONS.map((_, i) => `tier${String(i + 1).padStart(2, '0')}Bought`) },
   { id: 'accelerate', name: 'Accelerate', members: ['tickTock', 'megahertzMyth'] },
@@ -735,6 +761,9 @@ export const COMPUTE_BOOST_PRESETS = {
 // it; the funding tier's index instead sets how many Factory tiers it applies to (engine.js's
 // getComputeBoostCoveredTierCount).
 // Plural labels for COMPUTE_BOOST_TIER_FIELDS (same order), for Foundry Bandwidth-via-compute copy.
+export const COMPUTE_TIER_SINGULAR_LABELS = [
+  'Cell', 'Battery', 'Pack', 'Bank', 'Generator', 'Turbine', 'Plant', 'Grid', 'Reactor', 'Fusion',
+]
 export const COMPUTE_TIER_LABELS = [
   'Cells', 'Batteries', 'Packs', 'Banks', 'Generators',
   'Turbines', 'Plants', 'Grids', 'Reactors', 'Fusions',

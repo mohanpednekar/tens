@@ -16,7 +16,13 @@ import {
   getMsUntilNextPeriod,
   getMsUntilNextUtcDay,
   getPeriodId,
-  getTrialPoints,
+  getDailyStreak,
+  claimDailyReward,
+  getPendingRewards,
+  getRewardTier,
+  setRewardChoice,
+  getCheckpoints,
+  repairDailyStreak,
   getRunProgress,
   getUtcDateId,
   isDailyAutomationOn,
@@ -26,11 +32,12 @@ import {
   startDailyRun,
   tickDailyRuns,
 } from './dailyChallenges'
-import { createInitialGameState } from './engine'
-import { DAILY_CHALLENGES_FEATURE } from './layers'
+import { createInitialGameState, getComputeBoostLanes, getDailyStreakMultiplier } from './engine'
+import { COMPUTE_MERGE_BOUNDARIES, DAILY_CHALLENGES_FEATURE } from './layers'
 
 const T0 = Date.UTC(2026, 10, 12, 10, 0, 0)
 const purged = () => ({ ...createInitialGameState(), purge: { ...createInitialGameState().purge, count: 1 } })
+const saving = () => ({ ...purged(), daily: { ...purged().daily, rewardChoice: 'save' }, intro: { ...purged().intro } })
 const withRun = (state, formatId, patch) => ({
   ...state,
   daily: { ...state.daily, runs: { ...state.daily.runs, [formatId]: { ...state.daily.runs[formatId], ...patch } } },
@@ -67,13 +74,7 @@ describe('generator', () => {
       expect(DAILY_OBJECTIVE_KINDS[def.objective.kind]).toBeTruthy()
       expect(def.objective.target).toBeGreaterThan(0)
       expect(def.objective.label).toBeTruthy()
-      // The attempt mark is a lower target of the same kind.
-      expect(def.objective.attemptMark).toBeGreaterThan(0)
-      expect(def.objective.attemptMark).toBeLessThan(def.objective.target)
-      expect(def.objective.attemptLabel).toBeTruthy()
       if (!isAmount(def)) expect(Number.isInteger(def.objective.target)).toBe(true)
-      // Owned units only come whole, so an "own" attempt mark must be a whole number a non-winning run can hold.
-      if (def.objective.kind === 'own') expect(Number.isInteger(def.objective.attemptMark)).toBe(true)
       expect(def.stepSeconds).toBe(format.stepSeconds)
       expect(def.conditions.length).toBe(Object.keys(def.levers).length)
       for (const [lever, value] of Object.entries(def.levers)) {
@@ -113,7 +114,6 @@ describe('calibration (reference bot)', () => {
     const fallback = buildDailyCandidate('2026-11-12', formatId, 'fallback')
     expect(fallback.def.conditions).toEqual([])
     expect(fallback.def.automations).toEqual([])
-    expect(fallback.def.objective.attemptMark).toBeLessThan(fallback.def.objective.target)
     expect(inBand(DAILY_FORMAT_BY_ID[formatId], fallback.validation.botSeconds)).toBe(true)
   })
 
@@ -149,7 +149,8 @@ describe('calibration (reference bot)', () => {
       const start = Date.parse(`${date}T00:00:00Z`) + 1000
       const after = tickDailyRuns(start + DAILY_FORMAT_BY_ID[formatId].seconds * 1000)(startDailyRun(formatId, start)(purged()))
       expect(after.daily.results[getPeriodId(formatId, start)][formatId].lastOutcome).toBe('expired')
-      expect(getTrialPoints(after, start).earned).toBe(0)
+      expect(after.daily.results[getPeriodId(formatId, start)][formatId].won).toBe(false)
+      expect(after.daily.rewarded).toEqual({})
     }
   })
 
@@ -288,21 +289,11 @@ describe('objectives', () => {
 })
 
 describe('peaks', () => {
-  test('every "own" attempt mark over a range of dates is a whole number below its target', () => {
-    for (const date of isoDates('2026-11-12', 12)) {
-      for (const { id } of DAILY_FORMATS) {
-        const { objective } = generateDailyChallenge(date, id)
-        if (objective.kind !== 'own') continue
-        expect(Number.isInteger(objective.attemptMark)).toBe(true)
-        expect(objective.attemptMark).toBeLessThan(objective.target)
-      }
-    }
-  }, 120000)
 
   test('levels reached before Auto Scale Up resets the ladder inside a step still count', () => {
     let state = startDailyRun('10h', T0)(purged())
     // An objective this step cannot meet, so the run is still there to inspect afterwards.
-    state = withRun(state, '10h', { def: { ...state.daily.runs['10h'].def, objective: { key: 'clock', kind: 'clock', target: 1e6, attemptMark: 1e5, label: '', attemptLabel: '' } } })
+    state = withRun(state, '10h', { def: { ...state.daily.runs['10h'].def, objective: { key: 'clock', kind: 'clock', target: 1e6, label: '' } } })
     const run = state.daily.runs['10h']
     // Every tier sits at 5 completed levels — past any Scale Up requirement — but the tracker has not seen it yet.
     // Release Auto Scale Up first, THEN inject the levels straight into the game: no action runs in between, so
@@ -380,7 +371,7 @@ describe('availability and lifecycle', () => {
   test('forfeit earns nothing; restart only while the originating period is current', () => {
     const started = startDailyRun('1h', T0)(purged())
     expect(forfeitDailyRun('1h')(started).daily.runs['1h']).toBeFalsy()
-    expect(getTrialPoints(forfeitDailyRun('1h')(started), T0).earned).toBe(0)
+    expect(forfeitDailyRun('1h')(started).daily.results).toEqual({})
     const tomorrow = Date.UTC(2026, 10, 16, 0, 0, 1) // next ISO week (T0 is Thu 2026-11-12)
     expect(canRestartDailyRun(started, '1h', T0)).toBe(true)
     expect(canRestartDailyRun(started, '1h', tomorrow)).toBe(false)
@@ -388,20 +379,18 @@ describe('availability and lifecycle', () => {
     expect(restartDailyRun('1h', T0 + 1000)(started).daily.runs['1h'].startedAt).toBe(T0 + 1000)
   })
 
-  test('a run past its limit at the attempt mark counts as attempted, for the participation credit only', () => {
+  test('a run past its limit without a win expires and pays nothing', () => {
     const started = startDailyRun('10m', T0)(purged())
     const { def } = started.daily.runs['10m']
-    const near = withValue(started, '10m', def.objective.attemptMark)
+    const near = withValue(started, '10m', isAmount(def) ? def.objective.target * 0.99 : def.objective.target - 1)
     const after = tickDailyRuns(T0 + 601 * 1000)(near)
-    expect(after.daily.results['2026-11-12']['10m'].lastOutcome).toBe('completed')
-    expect(getTrialPoints(after, T0)).toEqual({ earned: 1, max: 22, byFormat: { '10m': 1, '1h': 0, '10h': 0 } })
-    // Just short of the mark is not an attempt.
-    const short = tickDailyRuns(T0 + 601 * 1000)(withValue(started, '10m', isAmount(def) ? def.objective.attemptMark * 0.99 : def.objective.attemptMark - 1))
-    expect(short.daily.results['2026-11-12']['10m'].lastOutcome).toBe('expired')
+    expect(after.daily.results['2026-11-12']['10m'].lastOutcome).toBe('expired')
+    expect(after.daily.rewarded).toEqual({})
+    expect(after.daily.streak).toBe(0)
   })
 
-  test('points are per period and capped at 22 under unlimited retries', () => {
-    let state = purged()
+  test('each win pays once per period under unlimited retries: booster tiers and a Checkpoint', () => {
+    let state = saving()
     for (let attempt = 0; attempt < 3; attempt++) {
       for (const { id, stepSeconds } of DAILY_FORMATS) {
         state = startDailyRun(id, T0)(state)
@@ -409,25 +398,170 @@ describe('availability and lifecycle', () => {
         state = tickDailyRuns(T0 + stepSeconds * 1000)(state)
       }
     }
-    expect(getTrialPoints(state, T0)).toEqual({ earned: 22, max: 22, byFormat: { '10m': 2, '1h': 5, '10h': 15 } })
+    expect(Object.keys(state.daily.rewarded).sort()).toEqual(['2026-11-12|10m', '2026-11|10h', '2026-W46|1h'])
+    // Nothing is automated yet: the Daily pays a Cell (tier 1), the Weekly one tier higher, the Monthly a checkpoint.
+    expect(state.intro.computeCores).toBe(1)
+    expect(state.intro.computeNodes).toBe(1)
+    expect(state.daily.checkpoints).toBe(1)
+    expect(state.daily.streak).toBe(1)
     expect(state.daily.results['2026-11-12']['10m'].attempts).toBe(3)
-    expect(state.daily.results['2026-W46']['1h'].attempts).toBe(3)
-    expect(state.daily.results['2026-11']['10h'].attempts).toBe(3)
-    // A new day only resets the daily format's points.
-    expect(getTrialPoints(state, T0 + 86400000).earned).toBe(20)
+  })
+})
+
+describe('rewards and streak', () => {
+  const DAY = 86400000
+  const won = { won: true, lastOutcome: 'won', bestSeconds: 300, attempts: 1 }
+  const withResults = (state, results, extra = {}) => ({ ...state, daily: { ...state.daily, results, ...extra } })
+
+  test('booster rewards follow the highest automated Power tier; the Weekly pays one higher', () => {
+    const automated = { ...saving(), intro: { ...saving().intro, [COMPUTE_MERGE_BOUNDARIES[2].autoFlagField]: true } }
+    expect(getRewardTier(automated, '10m')).toBe(3)
+    expect(getRewardTier(automated, '1h')).toBe(4)
+    expect(getRewardTier(purged(), '10m')).toBe(1)
+    const paid = tickDailyRuns(T0)(withResults(automated, { '2026-11-12': { '10m': won }, '2026-W46': { '1h': won } }))
+    expect(paid.intro.computeClusters).toBe(1)
+    expect(paid.intro.computeNetworks).toBe(1)
+  })
+
+  test('a full tier spends the reward as a boost on the spot', () => {
+    const state = withResults(purged(), { '2026-11-12': { '10m': won } })
+    const full = { ...state, intro: { ...state.intro, computeCores: 10 } }
+    const spent = tickDailyRuns(T0)(full)
+    expect(spent.daily.rewarded['2026-11-12|10m']).toBe(true)
+    expect(spent.intro.computeCores).toBe(10)
+    expect(getComputeBoostLanes(spent.intro).length).toBeGreaterThan(0)
+  })
+
+  test('with room, the default asks: the reward waits until claimed as save or spend', () => {
+    const state = withResults(purged(), { '2026-11-12': { '10m': won } })
+    const asking = tickDailyRuns(T0)(state)
+    expect(asking.daily.rewarded).toEqual({})
+    expect(asking.intro.computeCores ?? 0).toBe(0)
+    expect(getPendingRewards(asking)).toEqual([{ key: '2026-11-12|10m', periodId: '2026-11-12', formatId: '10m', tier: 1, full: false }])
+    const saved = claimDailyReward('2026-11-12|10m', 'save', T0)(asking)
+    expect(saved.intro.computeCores).toBe(1)
+    expect(getPendingRewards(saved)).toEqual([])
+    const spent = claimDailyReward('2026-11-12|10m', 'spend', T0)(asking)
+    expect(spent.intro.computeCores ?? 0).toBe(0)
+    expect(getComputeBoostLanes(spent.intro).length).toBeGreaterThan(0)
+    expect(claimDailyReward('2026-11-12|10m', 'save', T0)(saved)).toBe(saved)
+  })
+
+  test('a reward keeps the tier of the day it was won while it waits', () => {
+    const state = withResults(purged(), { '2026-11-12': { '10m': won } })
+    const asking = tickDailyRuns(T0)(state)
+    expect(asking.daily.rewardTiers['2026-11-12|10m']).toBe(1)
+    const stored = { ...asking, daily: { ...asking.daily, rewardTiers: { '2026-11-12|10m': 2 } } }
+    expect(getPendingRewards(stored)[0].tier).toBe(2)
+    expect(tickDailyRuns(T0)(asking)).toBe(asking)
+  })
+
+  test('the Firmware choice settles rewards without asking', () => {
+    const state = withResults(purged(), { '2026-11-12': { '10m': won } })
+    expect(setRewardChoice('bogus')(state)).toBe(state)
+    expect(setRewardChoice('ask')(state)).toBe(state)
+    const save = tickDailyRuns(T0)(setRewardChoice('save')(state))
+    expect(save.intro.computeCores).toBe(1)
+    const spend = tickDailyRuns(T0)(setRewardChoice('spend')(state))
+    expect(spend.intro.computeCores ?? 0).toBe(0)
+    expect(spend.daily.rewarded['2026-11-12|10m']).toBe(true)
+  })
+
+  test('the streak grows per Daily won, loses 10 per missed day (floor 0) and the bonus scales with it', () => {
+    const results = {}
+    for (let day = 0; day < 12; day++) results[new Date(Date.UTC(2026, 10, 1 + day)).toISOString().slice(0, 10)] = { '10m': won }
+    const state = withResults(purged(), results)
+    expect(getDailyStreak(state, Date.UTC(2026, 10, 12, 12)).streak).toBe(12)
+    // Missing 13th and 14th: today (the 14th) is not missed yet, so one miss only.
+    expect(getDailyStreak(state, Date.UTC(2026, 10, 14, 12))).toMatchObject({ streak: 2, repair: { dates: ['2026-11-13'], cost: 1 } })
+    expect(getDailyStreak(state, Date.UTC(2026, 10, 30, 12))).toMatchObject({ streak: 0, repair: null, forfeited: true })
+    const ticked = tickDailyRuns(Date.UTC(2026, 10, 12, 12))(state)
+    expect(getDailyStreakMultiplier(ticked)).toBeCloseTo(1.12, 6)
+    expect(tickDailyRuns(Date.UTC(2026, 10, 12, 12))(ticked)).toBe(ticked)
+  })
+
+  test('a Checkpoint repairs a missed day and is spent', () => {
+    const state = withResults(purged(), { '2026-11-01': { '10m': won }, '2026-11-02': { '10m': won }, '2026-11': { '10h': won } })
+    const now = Date.UTC(2026, 10, 4, 12) // the 3rd is missed, the 4th is today
+    const ticked = tickDailyRuns(now)(state)
+    expect(getCheckpoints(ticked)).toBe(1)
+    expect(getDailyStreak(ticked, now).repair).toEqual({ dates: ['2026-11-03'], cost: 1 })
+    const repaired = repairDailyStreak(now)(ticked)
+    expect(getCheckpoints(repaired)).toBe(0)
+    expect(repaired.daily.repairs['2026-11-03']).toBe(1)
+    expect(getDailyStreak(repaired, now)).toMatchObject({ streak: 2, repair: null })
+    expect(repairDailyStreak(now)(repaired)).toBe(repaired)
+  })
+
+  const dayRange = (from, count, skip = []) => Object.fromEntries(
+    Array.from({ length: count }, (_, n) => new Date(Date.UTC(2026, 9, from + n)).toISOString().slice(0, 10)).filter(id => !skip.includes(id)).map(id => [id, { '10m': won }]),
+  )
+
+  test('10 unbroken Dailies earn a Checkpoint, paid with the Monthly reward; the count then restarts', () => {
+    const results = { ...dayRange(1, 10), '2026-10': { '10h': won } } // Oct 1–10 all won
+    const now = Date.UTC(2026, 9, 12, 12)
+    const state = tickDailyRuns(now)(withResults(purged(), results))
+    expect(getDailyStreak(state, now)).toMatchObject({ run: 0, milestones: 1 })
+    expect(state.daily.streakPaid).toBe(1)
+    expect(getCheckpoints(state)).toBe(2) // the Monthly's own + the streak one
+    // Without a Monthly win the earned checkpoint is not paid yet.
+    const noMonthly = tickDailyRuns(now)(withResults(purged(), dayRange(1, 10)))
+    expect(getCheckpoints(noMonthly)).toBe(0)
+    // Winning a Monthly later pays it.
+    const later = tickDailyRuns(now)({ ...noMonthly, daily: { ...noMonthly.daily, results: { ...noMonthly.daily.results, '2026-10': { '10h': won } } } })
+    expect(getCheckpoints(later)).toBe(2)
+  })
+
+  test('a repaired date still restarts the checkpoint count; a gap closed by a win can no longer be repaired', () => {
+    const results = { ...dayRange(1, 12, ['2026-10-05']), '2026-10': { '10h': won } } // a gap on the 5th, then 7 wins in a row
+    const now = Date.UTC(2026, 9, 13, 12)
+    const unrepaired = tickDailyRuns(now)(withResults(purged(), results))
+    expect(getDailyStreak(unrepaired, now)).toMatchObject({ run: 7, milestones: 0, repair: null })
+    expect(repairDailyStreak(now)(unrepaired)).toBe(unrepaired)
+    const repaired = tickDailyRuns(now)(withResults(purged(), results, { repairs: { '2026-10-05': 1 } }))
+    expect(getDailyStreak(repaired, now)).toMatchObject({ run: 7, milestones: 0, streak: 11 })
+  })
+
+  test('repair is all missed days at once, at 1 + 2 + … + n Checkpoints: a 4-day gap costs 10, or nothing', () => {
+    const results = { '2026-11-01': { '10m': won } } // 2nd–5th missed, today is the 6th
+    const now = Date.UTC(2026, 10, 6, 12)
+    const short = tickDailyRuns(now)(withResults(purged(), results, { streakPaid: 9 }))
+    expect(getDailyStreak(short, now).repair).toEqual({ dates: ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'], cost: 10 })
+    expect(repairDailyStreak(now)(short)).toBe(short)
+    const ready = tickDailyRuns(now)(withResults(purged(), results, { streakPaid: 10 }))
+    const repaired = repairDailyStreak(now)(ready)
+    expect(getCheckpoints(repaired)).toBe(0)
+    expect(Object.values(repaired.daily.repairs).reduce((a, b) => a + b, 0)).toBe(10)
+    expect(getDailyStreak(repaired, now)).toMatchObject({ streak: 1, repair: null })
+  })
+
+  test('10 missed days in a row forfeit the streak for good; the next win starts a new one', () => {
+    const results = { '2026-11-01': { '10m': won }, '2026-11-02': { '10m': won } }
+    expect(getDailyStreak(withResults(purged(), results), Date.UTC(2026, 10, 12, 12))).toMatchObject({ forfeited: false, repair: { cost: 45 } }) // 9 missed
+    const lost = tickDailyRuns(Date.UTC(2026, 10, 13, 12))(withResults(purged(), results, { streakPaid: 99 }))
+    expect(getDailyStreak(lost, Date.UTC(2026, 10, 13, 12))).toMatchObject({ streak: 0, forfeited: true, repair: null })
+    expect(repairDailyStreak(Date.UTC(2026, 10, 13, 12))(lost)).toBe(lost)
+    const fresh = { ...results, '2026-11-13': { '10m': won } }
+    expect(getDailyStreak(withResults(purged(), fresh), Date.UTC(2026, 10, 13, 12))).toMatchObject({ streak: 1, forfeited: false, repair: null })
+  })
+
+  test('a date with a run in progress is pending, not missed', () => {
+    const base = withResults(purged(), { '2026-11-10': { '10m': won } })
+    const started = startDailyRun('10m', Date.UTC(2026, 10, 11, 23, 59, 0))(base)
+    expect(getDailyStreak(started, Date.UTC(2026, 10, 12, 0, 1)).repair).toBeNull()
   })
 })
 
 describe('legacy weekly/monthly runs', () => {
   test('a 1h run begun with a plain date id settles under its start week, not the date', () => {
     const T = Date.UTC(2026, 10, 12, 8)
-    const started = startDailyRun("1h", T)(purged())
+    const started = startDailyRun("1h", T)(saving())
     const legacy = { ...started, daily: { ...started.daily, runs: { '1h': { ...started.daily.runs['1h'], def: { ...started.daily.runs['1h'].def, dateId: '2026-11-12' } } } } }
     const won = withValue(legacy, '1h', legacy.daily.runs['1h'].def.objective.target)
     const after = tickDailyRuns(T + 5000)(won)
     expect(after.daily.results['2026-W46']['1h'].won).toBe(true)
     expect(after.daily.results['2026-11-12']).toBeUndefined()
-    expect(getTrialPoints(after, T).byFormat['1h']).toBe(5)
+    expect(after.daily.rewarded['2026-W46|1h']).toBe(true)
   })
 })
 
@@ -458,7 +592,7 @@ describe('trial periods', () => {
 describe('getDailyAttention', () => {
   const NOW = Date.UTC(2026, 0, 5, 12) // Monday: daily 2026-01-05, weekly 2026-W02, monthly 2026-01
   const base = { purge: { count: 1 }, daily: { runs: {}, results: {} } }
-  const won = { won: true, completed: true }
+  const won = { won: true }
   const withResults = results => ({ ...base, daily: { runs: {}, results } })
   test('high while the Daily is untouched, normal while only Weekly/Monthly remain, false when all won or unavailable', () => {
     expect(getDailyAttention(base, NOW)).toBe('high')

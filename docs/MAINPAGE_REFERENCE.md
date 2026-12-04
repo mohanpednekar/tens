@@ -23,7 +23,9 @@ see "Byte Foundry page" below and docs/ECONOMY_REFERENCE.md's "Byte Foundry" sec
 **Foundry speed control.** From MB onward, tap the Data Stream title to show or hide the slider.
 It starts collapsed. When expanded, it shows the active reciprocal pair and accepts whole-number settings. Moving the slider away from the active value shows the pending
 pair and Save. Reverting or saving hides them. During cooldown, the slider is disabled and shows a
-countdown. The Manual explains the fill-speed trade-off. Achievement requirements are available on
+countdown. From MB onward, each expanded pool has a matching **Pool speed** control below its
+buffer. The pool follows the Data Stream by default. Save sets a local override and **Use Data
+Stream speed** clears it. All speed changes share one cooldown. The Manual explains the fill-speed trade-off. Achievement requirements are available on
 the Achievements page.
 
 **Byte Foundry page** (`src/pages/ByteFoundryPage/index.jsx`). The tap screen — a separate, much
@@ -123,7 +125,7 @@ title "`<symbol>` Pool" (e.g. "KB Pool" — `TIER_DEFINITIONS[poolIndex - 1].sym
 or tier name in the visible text) on the left, the
 buffer balance centered in `BalanceText`, and Bandwidth on the right. Its second line is the same
 `CapacityBonusRow` as the Data Stream (pool capacity, ETA or active Ping bonus). The pool balance
-shows capacity at 99.99% fill or higher. Its speed details and time estimate use the actual fill. While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
+can show capacity during simultaneous replenishment and drain. Its speed details and time estimate use the actual fill. While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
 with a thin bar toward the next disk under the filled amount. Only ONE pool is expanded at a time by default — the
 largest currently visible one (`expandedPoolIndex` local state: `null` follows the largest unlocked
 pool, an explicit `0` means "all collapsed", any other value pins one specific pool) — toggled by a
@@ -291,8 +293,9 @@ called a variable number of times in one render) switches BOTH the Data Stream a
 balance over to the ordinary trimmed formatter (1–2 digits) once its padded text is an integer
 (all-zero decimals) and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS` (5 real seconds,
 wall-clock — independent of the game's own tick rate), reverting instantly on any text change or any
-pointer/key press. Pools at or above 99.99% fill show the capacity immediately, including while
-transfers are active. Capacity always renders in its own unit; the balance shares it unless that
+pointer/key press. The Data Stream and pool labels show capacity if a live tick fills and drains
+the buffer, the remaining gap is within the last displayed place, and both transfers cover that gap.
+Only the label uses this display value. Capacity always renders in its own unit; the balance shares it unless that
 would floor the balance below 1 (a bare "0.xyz" fraction), in which case the balance self-sizes into
 its own finer unit instead (e.g. "30.031 KiB" alongside a "1 MiB" capacity) — only a genuinely
 sub-Byte balance still falls back to a raw bit count, since neither unit ladder defines anything
@@ -724,7 +727,7 @@ chain are one row (they used to be split across Unlocks / Upgrades / Toggles tab
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
   Playtime bonus 100 PP, Overflow mode — locked until Auto Purge's interval ≤ `OVERFLOW_MODE_MAX_INTERVAL_SECONDS`)
-  and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
+  *Trials* (Rewards: Ask / Save / Spend, `components/TrialRewardToggle`, `daily.rewardChoice`; needs Power + Trials) and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
   the name is a button (`"<name> details"`, `aria-expanded`) toggling a full-width description
   (`"<name> description"`); under the name one short, plain value line (`"<name> value"`) — usually
   `now → after` while buyable (e.g. "Time away: up to 4h → 8h"), the current effect once owned/maxed, or a plain
@@ -1103,9 +1106,11 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one card per cadence
+After the cards: a `trial rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `trial checkpoints` row (Checkpoint count, missed-day count, one Repair all button with its price).
+
+**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial streak`: 🔥 n (+x% speed), then the daily reset countdown; the tab button carries a NEW / 🔥n badge, spoken via `aria-describedby`; speed also shown for Checkpoints alone), then one card per cadence
 (`trial <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
-display type (wraps, never truncated), a `★ N pts (M for an attempt)` line (`✓` once won), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
+display type (wraps, never truncated) and a `trial <id> reward` line (`+1 <Power tier>` — hidden until Power is reached — or `+1 Checkpoint`; `✓` once paid), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
 or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open trial <id>`
 (▶ Resume) while running, else `start|replay trial <id>`. No details toggle. `RunView` is unchanged.

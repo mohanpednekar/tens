@@ -716,20 +716,67 @@ describe('Byte Foundry Storage', () => {
     expect(buildButton).not.toHaveTextContent('5/1')
   })
 
-  test.each([
-    [799_900, '99.98 KB'],
-    [799_920, '100 KB'],
-    [799_999, '100 KB'],
-  ])('the 100 KB pool displays %i bits as %s and retains its precise fill status', (bits, balance) => {
-    seedIntroState({ capacity: 8 * 8 * 1024 ** 2, byteCreated: true, poolBuffers: { 1: bits } })
+  test('a near-full pool without live churn shows its measured balance', () => {
+    seedIntroState({ capacity: 8 * 8 * 1024 ** 2, byteCreated: true, poolBuffers: { 1: 799_999 } })
     render(<App />)
 
     const pool = screen.getByRole('region', { name: 'pool 1' })
-    expect(pool.querySelector('p').textContent).toBe(balance)
-    fireEvent.click(within(pool).getByRole('button', { name: /show bandwidth details/ }))
-    const dialog = screen.getByRole('dialog', { name: 'KB Pool bandwidth' })
-    expect(within(dialog).getByText('Staging').nextElementSibling).toHaveTextContent('99.9% full')
-    expect(within(dialog).getByText('Time to full').nextElementSibling).not.toHaveTextContent(/^Full$/)
+    expect(pool.querySelector('p')).toHaveTextContent('99.99 KB')
+  })
+
+  test.each([[1, 'KB', 20], [2, 'MB', 640]])(
+    'pool %i shows capacity in %s while it refills as its Lake drains it',
+    (poolIndex, unit, drain) => {
+      vi.useFakeTimers()
+      const sizes = Array.from({ length: poolIndex * 3 }, (_, index) => DISK_LADDER_BASE_SIZE_BITS * 10 ** index)
+      const disks = Object.fromEntries(sizes.map(size => [size, DISK_ARRAY_LADDER_CAP]))
+      const diskCache = Object.fromEntries(sizes.map(size => [size, size]))
+      const capacity = 8 * 1024 ** (poolIndex + 1) * BITS_PER_BYTE
+      const poolCapacity = sizes.at(-1)
+      seedIntroState({
+        capacity, byteCreated: true, mainGameUnlocked: true,
+        poolBuffers: { [poolIndex]: poolCapacity - drain },
+        disks, disksBuiltTotal: disks, diskCache,
+        dataLakes: { [poolIndex]: { fillBits: 2_000, capacityLevel: 1, boostersUnlocked: true } },
+      }, { purchaseLevels: { tier01: 10, tier02: 10 } })
+      const { unmount } = render(<App />)
+      openStorage()
+
+      const pool = screen.getByRole('region', { name: `pool ${poolIndex}` })
+      expect(pool.querySelector('p')).toHaveTextContent(`99.99 ${unit}`)
+      act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+      act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+      expect(pool.querySelector('p')).toHaveTextContent(`100 ${unit}`)
+
+      fireEvent.click(within(pool).getByRole('button', { name: /show bandwidth details/ }))
+      const dialog = screen.getByRole('dialog', { name: `${unit} Pool bandwidth` })
+      expect(within(dialog).getByText('Staging').nextElementSibling).toHaveTextContent('99.9% full')
+      expect(within(dialog).getByText('Time to full').nextElementSibling).not.toHaveTextContent(/^Full$/)
+
+      unmount()
+      vi.useRealTimers()
+    },
+  )
+
+  test('Data Stream shows capacity when production and pool transfers keep it just below full', () => {
+    vi.useFakeTimers()
+    const capacity = 128 * 1024 * BITS_PER_BYTE
+    seedIntroState({
+      capacity, bits: capacity - 200, byteCreated: true, mainGameUnlocked: true,
+      poolBuffers: { 1: 799_999 },
+    }, { purchaseLevels: { tier01: 10 } })
+    const { unmount } = render(<App />)
+    openStorage()
+    const stream = screen.getByRole('region', { name: 'Data Stream' })
+    expect(stream.querySelector('p')).toHaveTextContent('127.9 KiB')
+
+    act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+    expect(stream.querySelector('p')).toHaveTextContent('128 KiB')
+    expect(within(stream).getByRole('progressbar', { name: /data stream bit balance/i }))
+      .toHaveAttribute('aria-valuenow', String(capacity - 200))
+
+    unmount()
+    vi.useRealTimers()
   })
 
   test('Provision Disk advances to the next pool after the current pool is fully built', () => {
@@ -848,6 +895,28 @@ describe('Byte Foundry Storage', () => {
     else fireEvent.keyUp(slider, { key: interaction })
     fireEvent.click(within(card).getByRole('button', { name: 'Save', exact: true }))
     expect(screen.getByRole('region', { name: 'Foundry speed' })).toHaveTextContent('Active 2× / 0.5×')
+  })
+
+  test('an expanded pool can override the Data Stream speed and shares its cooldown', () => {
+    seedIntroState({ bits: 0, capacity: 8_388_608, byteCreated: true })
+    render(<App />)
+    const kb = screen.getByRole('region', { name: 'pool 1', exact: true })
+    const mb = screen.getByRole('region', { name: 'pool 2', exact: true })
+    expect(within(kb).queryByRole('slider', { name: 'Pool speed' })).not.toBeInTheDocument()
+    expect(within(mb).getByRole('slider', { name: 'Pool speed' })).toHaveAttribute('aria-valuetext', '2× / 0.5×')
+    fireEvent.click(within(kb).getByRole('button', { name: 'expand pool 1' }))
+    expect(within(mb).queryByRole('slider', { name: 'Pool speed' })).not.toBeInTheDocument()
+    const kbSettings = within(kb).getByRole('region', { name: 'Pool speed' })
+    expect(kbSettings).toHaveTextContent('Data Stream · 2× / 0.5×')
+    fireEvent.click(screen.getByRole('button', { name: 'Data Stream', exact: true }))
+    const streamSettings = screen.getByRole('region', { name: 'Foundry speed' })
+    fireEvent.change(within(streamSettings).getByRole('slider'), { target: { value: '1' } })
+    fireEvent.change(within(kbSettings).getByRole('slider'), { target: { value: '1' } })
+    fireEvent.click(within(kbSettings).getByRole('button', { name: 'Save', exact: true }))
+    expect(within(kb).getByRole('region', { name: 'Pool speed' })).toHaveTextContent('Active 1× / 1×')
+    expect(within(streamSettings).getByRole('slider')).toBeDisabled()
+    expect(within(streamSettings).getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+    expect(streamSettings).toHaveTextContent('Active 2× / 0.5×')
   })
 
   test('after a Foundry reset the button presents only the newest unlocked size, disabled while smaller sizes rebuild automatically', () => {

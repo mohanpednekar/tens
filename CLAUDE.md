@@ -27,7 +27,7 @@ through visible subtabs with wraparound.
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige icon
-tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
+tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Trials: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
 second-level tabs). Progress (Milestones and Achievements), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
@@ -439,10 +439,12 @@ Strict three-layer separation:
 ## Foundry buffer summaries
 
 The Data Stream and pool buffers share a two-row summary with the balance centered between
-the title and speed, then capacity and the ETA or active Ping bonus. The balance uses larger
-text while its own Ping bonus is inactive. A pool balance shows capacity from 99.99% fill.
-From MB onward, the Data Stream title toggles the Foundry speed control, collapsed by default, with selections in 1× steps. An expanded pool's
-one-unit Lake buffer uses a filled pill with the balance overlaid.
+the title and speed, then capacity and the ETA or active Ping bonus. Inactive Ping balances
+use larger text. A live fill and drain can show capacity when the remaining gap is within the
+last displayed place and both transfers cover that gap. From MB onward, the Data
+Stream title toggles the Foundry speed control, collapsed by default. Each expanded pool can
+follow the Data Stream or set its own speed. Both controls use 1× steps and the same cooldown.
+An expanded pool's one-unit Lake buffer uses a filled pill with the balance overlaid.
 
 ## Sandbox Mode
 

@@ -34,7 +34,9 @@ const rangeKeys = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Home', 'E
 
 const pair = speed => `${speed}× / ${Number((1 / speed).toFixed(3))}×`
 
-export default function FoundrySpeed({ actions, state, speed, maximum, id, hidden }) {
+export default function FoundrySpeed({
+  state, speed, maximum, id, hidden, label = 'Foundry speed', followsDataStream, onSave, onFollowDataStream,
+}) {
   const [selection, setSelection] = useState(null)
   const [now, setNow] = useState(Date.now)
   const remaining = getFoundrySpeedRemainingSeconds(state, now)
@@ -54,10 +56,10 @@ export default function FoundrySpeed({ actions, state, speed, maximum, id, hidde
   }, [locked])
 
   return (
-    <Settings id={id} hidden={hidden} aria-label="Foundry speed">
+    <Settings id={id} hidden={hidden} aria-label={label}>
       <SettingRow>
-        <label htmlFor={sliderId}>Foundry speed</label>
-        <span>Active {pair(speed)}</span>
+        <label htmlFor={sliderId}>{label}</label>
+        <span>{followsDataStream ? 'Data Stream ·' : 'Active'} {pair(speed)}</span>
       </SettingRow>
       <input id={sliderId} type="range" min={1} max={maximum} step={1} value={sliderValue}
         aria-valuetext={pair(sliderValue)} aria-describedby={locked ? cooldownId : undefined}
@@ -70,7 +72,12 @@ export default function FoundrySpeed({ actions, state, speed, maximum, id, hidde
       {pending && (
         <SettingRow>
           <span>Pending {pair(selection)}</span>
-          <Button variant="primary" onClick={() => actions.saveFoundrySpeed(selection)}>Save</Button>
+          <Button variant="primary" disabled={locked} onClick={() => onSave(selection)}>Save</Button>
+        </SettingRow>
+      )}
+      {!pending && !locked && onFollowDataStream && (
+        <SettingRow>
+          <Button onClick={onFollowDataStream}>Use Data Stream speed</Button>
         </SettingRow>
       )}
       {locked && <span id={cooldownId}>Cooldown {formatOfflineDuration(Math.ceil(remaining))}</span>}

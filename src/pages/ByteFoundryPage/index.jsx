@@ -1,6 +1,6 @@
 import FoundrySpeed from './FoundrySpeed.jsx'
 import {
-  getFoundrySpeed, getIntroPingCharges, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
+  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getIntroPingCharges, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
   getTimedCapacityUpgradeCostBits, isIntroUpgradePacingActive,
 } from 'game/engine'
 import { boostGlow, isDataStreamBoosted, isPoolBoosted } from 'components/BoostBadge'
@@ -12,7 +12,7 @@ import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
-import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked } from 'game/engine'
+import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked } from 'game/engine'
 import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_PING_MAX_CHARGES, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
@@ -596,10 +596,7 @@ const useTrimBalanceWhenSettled = text => {
 // A pool's own Memory balance, as its own tiny component (rather than inline in the pool-card
 // loop below) purely so useTrimBalanceWhenSettled gets its own hook instance per pool — a hook
 // can't be called a variable number of times inside a single component's own render.
-const PoolBalanceText = ({ bits, capacity, poolIndex, bonusActive }) => {
-  // Show capacity while near-full transfers churn through the pool. Consumers and the speed
-  // details continue to use the actual balance.
-  const fullForDisplay = capacity > 0 && bits >= capacity * 0.9999
+const PoolBalanceText = ({ bits, capacity, poolIndex, bonusActive, fullForDisplay }) => {
   const stableText = fullForDisplay ? formatDiskSizeInPoolUnit(capacity, poolIndex) : formatPoolBalanceStable(bits, poolIndex)
   const trimmed = useTrimBalanceWhenSettled(stableText)
   // The balance self-sizes below this pool's own fixed unit (see formatPoolBalance's own doc
@@ -1112,7 +1109,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 ) : <span><LeadIcon>🌊</LeadIcon>Data Stream</span>}
               </SectionTitle>
               <BalanceText $bonusActive={streamTapPercent > 0}>
-                {formatMemoryBalanceValue(intro.bits, intro.capacity, intro.byteCreated, !dataStreamBalanceTrimmed)}
+                {isFoundryBufferChurningAtCapacity(state)
+                  ? formatMemoryCapacityValue(intro.capacity, intro.byteCreated)
+                  : formatMemoryBalanceValue(intro.bits, intro.capacity, intro.byteCreated, !dataStreamBalanceTrimmed)}
               </BalanceText>
               {dataStreamRateText && (
                 <SpeedButton
@@ -1284,8 +1283,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         </ActionsRow>
         )}
         {canAdjustFoundrySpeed && (
-          <FoundrySpeed key={`${visiblePoolCount}:${foundrySpeed}`} actions={actions} state={state}
-            speed={foundrySpeed} maximum={visiblePoolCount} id={foundrySpeedId} hidden={!dataStreamExpanded} />
+          <FoundrySpeed key={`${visiblePoolCount}:${foundrySpeed}`} state={state}
+            speed={foundrySpeed} maximum={visiblePoolCount} id={foundrySpeedId} hidden={!dataStreamExpanded}
+            onSave={actions.saveFoundrySpeed} />
         )}
       </DataStreamCard>
 
@@ -1308,7 +1308,10 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         // speeds its consumers (getPoolTapMultiplier), not this fill.
         const poolMultiplierPercent = getPoolMultiplierPercent(state, poolIndex)
         const poolTapBonusPercent = getPoolTapBonusPercent(state, poolIndex)
-        const poolTimeLeftText = formatBufferTimeToFull(poolBufferBits, poolBufferCapacity, poolFillRate * getComputeBoostPoolMultiplier(intro, poolIndex), foundrySpeed)
+        const poolFoundrySpeed = getPoolFoundrySpeed(intro, poolIndex, visiblePoolCount)
+        const poolSpeedOverride = getPoolFoundrySpeedOverride(intro, poolIndex)
+        const poolSpeedId = `${foundrySpeedId}-pool-${poolIndex}`
+        const poolTimeLeftText = formatBufferTimeToFull(poolBufferBits, poolBufferCapacity, poolFillRate * getComputeBoostPoolMultiplier(intro, poolIndex), poolFoundrySpeed)
         // tickDataLakePoolDrain (engine.js) feeds the lake straight from this pool's buffer whenever
         // isDataLakePoolDrainAvailable (listed in the speed details below).
         const lakeDraining = isDataLakePoolDrainAvailable(state, poolIndex)
@@ -1357,6 +1360,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                     <TitleToggle
                       type="button"
                       aria-expanded={isExpanded}
+                      aria-controls={isExpanded && canAdjustFoundrySpeed ? poolSpeedId : undefined}
                       aria-label={`${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
                       onClick={() => setExpandedPoolIndex(isExpanded ? 0 : poolIndex)}
                     >
@@ -1369,6 +1373,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                     capacity={poolBufferCapacity}
                     poolIndex={poolIndex}
                     bonusActive={poolTapBonusPercent > 0}
+                    fullForDisplay={poolBufferFull || isFoundryBufferChurningAtCapacity(state, poolIndex)}
                   />
                   <SpeedButton
                     ref={speedDetailsOpen ? speedDetailsAnchorRef : undefined}
@@ -1417,6 +1422,19 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
               <PoolLakeHeader>
                 <DataLakePanel actions={actions} state={state} bare section="header" tierIndex={poolIndex} />
               </PoolLakeHeader>
+            )}
+            {isExpanded && canAdjustFoundrySpeed && (
+              <FoundrySpeed
+                key={`${visiblePoolCount}:${poolFoundrySpeed}:${poolSpeedOverride}`}
+                id={poolSpeedId}
+                label="Pool speed"
+                state={state}
+                speed={poolFoundrySpeed}
+                maximum={visiblePoolCount}
+                followsDataStream={poolSpeedOverride === null}
+                onSave={speed => actions.savePoolFoundrySpeed(poolIndex, speed)}
+                onFollowDataStream={poolSpeedOverride === null ? undefined : () => actions.savePoolFoundrySpeed(poolIndex, null)}
+              />
             )}
             {isExpanded && (
               <PoolBody>

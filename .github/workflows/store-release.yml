@@ -8,6 +8,9 @@ name: Store release
 # - Manual dispatch: pick platforms, Play track/status/rollout, and the iOS action.
 # - Tag push (v*, pushed by release.yml after a version-bump PR merges): only when the repo variable
 #   STORE_AUTO_RELEASE is 'true' — ships to the Play internal track and TestFlight with the listing.
+# - Pre-1.0 is TestFlight only (maintainer decision, 2026-12-03): while package.json's version is 0.x.y,
+#   the ios job skips every App Store-only step (store images, release notes, listing upload) unless the
+#   dispatch is `ios_action: submit`. They turn back on by themselves at 1.0.0.
 #   Production promotion and App Review submission stay manual dispatches (a human decision).
 # - Android is PARKED (maintainer decision, 2026-12): the android job runs only when the repo variable
 #   STORE_ANDROID_ENABLED is 'true', on both triggers. Until then it is skipped, so the workflow's
@@ -236,6 +239,19 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
 
+      - name: App Store listing only from 1.0
+        id: listing
+        # Nothing goes to the App Store before 1.0 (see top): a 0.x.y testflight run uploads the build
+        # only. `submit` is a deliberate manual dispatch and keeps its upload_listing choice.
+        run: |
+          version=$(node -p "require('./package.json').version")
+          upload="$UPLOAD_LISTING"
+          if [ "$upload" = true ] && [ "${version%%.*}" = 0 ] && [ "$IOS_ACTION" != submit ]; then
+            upload=false
+            echo "::notice::v$version is pre-1.0 (TestFlight only): App Store listing, store images and release notes skipped"
+          fi
+          echo "upload=$upload" >> "$GITHUB_OUTPUT"
+
       - name: Build web assets and sync the iOS project
         if: env.IOS_ACTION == 'testflight'
         run: |
@@ -244,10 +260,11 @@ jobs:
           yarn ios:configure
 
       - name: Release notes from CHANGELOG.md
+        if: steps.listing.outputs.upload == 'true'
         run: yarn store:notes
 
       - name: Generate store images
-        if: env.UPLOAD_LISTING == 'true'
+        if: steps.listing.outputs.upload == 'true'
         run: |
           npx playwright install chromium
           yarn store:assets
@@ -261,7 +278,7 @@ jobs:
         run: bundle exec fastlane ios beta
 
       - name: Upload the App Store listing
-        if: env.UPLOAD_LISTING == 'true' && env.IOS_ACTION != 'submit'
+        if: steps.listing.outputs.upload == 'true' && env.IOS_ACTION != 'submit'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

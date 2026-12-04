@@ -7,14 +7,18 @@ import {
   canRestartDailyRun,
   getMsUntilNextPeriod,
   getPeriodId,
-  getTrialPoints,
+  DAILY_REWARDS,
+  getDailyStreak,
+  getPendingRewards,
+  getRewardTier,
   getRunProgress,
   generateDailyChallenge,
   isDailyAutomationOn,
 } from 'game/dailyChallenges'
-import { formatAmount } from 'game/engine'
+import { formatAmount, getDailyStreakMultiplier, isComputeCoreConversionUnlocked } from 'game/engine'
+import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
 import MainPage from 'pages/MainPage'
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
 const Heading = styled.h2`
@@ -30,6 +34,15 @@ const DailyHeader = styled.p`
   font-size: ${props => props.theme.type.scale.xs.size};
   margin: 0.1rem 0 0.5rem;
   text-align: center;
+`
+
+const RewardRow = styled(DailyHeader).attrs({ as: 'div' })`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  justify-content: center;
+  margin: 0.6rem 0 0;
 `
 
 const FORMAT_ACCENT = { '10m': 'good', '1h': 'info', '10h': 'violet' }
@@ -290,7 +303,7 @@ export const getChallengeTraits = def => [
   def.headStart?.overclock > 0 && { text: `Overclock ${def.headStart.overclock}`, tone: 'start' },
 ].filter(Boolean)
 
-const OUTCOME_LABELS = { won: '✓ Won', completed: 'Attempted (no win)', expired: 'Expired' }
+const OUTCOME_LABELS = { won: '✓ Won', expired: 'Expired' }
 
 // A run is played on the Factory page itself: the same component the main game uses, fed the run's own game state
 // and actions that route to that run. Only the progress is separate.
@@ -327,7 +340,6 @@ const RunView = ({ format, run, actions, onBack }) => {
         <Meta>
           {objective.label} · now {formatAmount(reached)} · {formatDuration(run.def.limitSeconds - run.simSeconds)} left
         </Meta>
-        {objective.attemptLabel && <Meta aria-label="trial run attempt mark">Counts as attempted from: {objective.attemptLabel}</Meta>}
         {describeDailyChallenge(run.def) && <Meta aria-label="trial run conditions">{describeDailyChallenge(run.def)}</Meta>}
         <Bar $percent={percent}><span /></Bar>
         <AutomationSwitches onToggle={(key, enabled) => play('automation', { key, enabled })} run={run} />
@@ -347,7 +359,14 @@ const DailyTab = ({ state, actions }) => {
     return () => window.clearInterval(id)
   }, [])
 
-  const points = getTrialPoints(state, now)
+  const { streak, repair, run: streakRun } = getDailyStreak(state, now)
+  const pendingRewards = isComputeCoreConversionUnlocked(state) ? getPendingRewards(state) : []
+  const checkpoints = state.daily.checkpoints ?? 0
+  const powerRevealed = isComputeCoreConversionUnlocked(state)
+  const rewardText = formatId => {
+    if (DAILY_REWARDS[formatId] === 'checkpoint') return '+1 Checkpoint'
+    return powerRevealed ? `+1 ${COMPUTE_TIER_SINGULAR_LABELS[getRewardTier(state, formatId) - 1]}` : null
+  }
   const openRun = openFormat ? state.daily.runs[openFormat] : null
 
   if (openRun) {
@@ -361,7 +380,7 @@ const DailyTab = ({ state, actions }) => {
   return (
     <div aria-label="trials page">
       <DailyHeader>
-        <span aria-label="trial points">{points.earned >= points.max ? '🎉 ' : ''}★ {points.earned}/{points.max} pts</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
+        <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
       </DailyHeader>
       <CardList>
         {DAILY_FORMATS.map(format => {
@@ -382,7 +401,9 @@ const DailyTab = ({ state, actions }) => {
                 <Muted>resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>
               </CardHead>
               <Objective>{def.objective.label}</Objective>
-              <Muted>{result?.won ? '✓ ' : ''}★ {format.points.win} pts ({format.points.attempt} for an attempt)</Muted>
+              {rewardText(format.id) && (
+                <Muted aria-label={`trial ${format.id} reward`}>{state.daily.rewarded?.[`${period}|${format.id}`] ? '✓ ' : ''}{rewardText(format.id)}</Muted>
+              )}
               {(traits.length > 0 || manual) && (
                 <div aria-label={`trial ${format.id} conditions`}>
                   <TraitList>
@@ -413,7 +434,7 @@ const DailyTab = ({ state, actions }) => {
                     </>
                   ) : result ? (
                     <>
-                      <strong>{OUTCOME_LABELS[result.lastOutcome]}</strong>
+                      <strong>{OUTCOME_LABELS[result.lastOutcome] ?? OUTCOME_LABELS.expired}</strong>
                       {result.bestSeconds != null && ` · best ${formatDuration(result.bestSeconds)}`}
                     </>
                   ) : 'Not played yet'}
@@ -443,6 +464,28 @@ const DailyTab = ({ state, actions }) => {
           )
         })}
       </CardList>
+      {pendingRewards.length > 0 && (
+        <RewardRow aria-label="trial rewards to claim">
+          {pendingRewards.map(reward => (
+            <React.Fragment key={reward.key}>
+              <span>🎁 +1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
+              <Button aria-label={`save reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Save</Button>
+              <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
+            </React.Fragment>
+          ))}
+        </RewardRow>
+      )}
+      {(checkpoints > 0 || repair) && (
+        <RewardRow aria-label="trial checkpoints">
+          <span>{checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}</span>
+          {repair && (
+            <>
+              <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
+              <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost} onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · {repair.cost}</Button>
+            </>
+          )}
+        </RewardRow>
+      )}
       <ConfirmDialog
         confirmLabel={pending?.kind === 'restart' ? 'Restart' : 'Forfeit'}
         onCancel={() => setPending(null)}
