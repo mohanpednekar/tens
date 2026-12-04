@@ -114,32 +114,13 @@ const Level = styled.span`
   gap: 0.1rem;
 `
 
-// The series as a labelled stepper, shown whether or not the row is expanded: one node per level (earned filled,
-// next ringed in the accent, later hollow) over a track filled up to the last earned node, a short label under each.
+// The series as flat segments, shown whether or not the row is expanded: one segment per level (earned in the good
+// colour, next in the accent, later muted) with a short label under each.
 const Stepper = styled.span`
   display: grid;
+  gap: 3px;
   grid-template-columns: repeat(${props => props.$count}, minmax(0, 1fr));
   margin: 0.35rem 0 0.15rem;
-  position: relative;
-
-  &::before,
-  &::after {
-    content: '';
-    height: 2px;
-    left: calc(50% / ${props => props.$count});
-    position: absolute;
-    top: 4px;
-  }
-
-  &::before {
-    background: ${props => props.theme.color.border};
-    right: calc(50% / ${props => props.$count});
-  }
-
-  &::after {
-    background: ${props => props.theme.color.good};
-    width: calc((100% - 100% / ${props => props.$count}) * ${props => props.$fill});
-  }
 `
 
 const Step = styled.span`
@@ -151,14 +132,10 @@ const Step = styled.span`
 `
 
 const StepNode = styled.span`
-  background: ${props => (props.$state === 'earned' ? props.theme.color.good : props.theme.color.surface)};
-  border: 2px solid ${props => (props.$state === 'earned' ? props.theme.color.good : props.$state === 'next' ? props.theme.color.accent : props.theme.color.border)};
-  border-radius: 50%;
-  box-sizing: border-box;
-  height: 10px;
-  position: relative;
-  width: 10px;
-  z-index: 1;
+  align-self: stretch;
+  background: ${props => (props.$state === 'earned' ? props.theme.color.good : props.$state === 'next' ? props.theme.color.accent : props.theme.color.surfaceSunken)};
+  border-radius: 3px;
+  height: 6px;
 `
 
 const StepLabel = styled.span`
@@ -307,7 +284,7 @@ const AchievementsPage = ({ game }) => {
                           </NameButton>
                           <Badge $color={done ? theme.color.good : theme.color.textMuted}>{done ? '✅ ' : reached === 0 ? '🔒 ' : ''}Lv {reached}/{total}</Badge>
                         </SeriesHeader>
-                        <Stepper $count={total} $fill={total > 1 ? Math.max(0, reached - 1) / (total - 1) : 0} aria-label={`${entry.name} levels ${reached} of ${total}`} role="img">
+                        <Stepper $count={total} aria-label={`${entry.name} levels ${reached} of ${total}`} role="img">
                           {entry.levels.map((def, i) => {
                             const stepState = isAchievementEarned(state, def.id) ? 'earned' : def === next ? 'next' : 'later'
                             return (
