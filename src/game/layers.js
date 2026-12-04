@@ -253,7 +253,8 @@ const describeReclamationReward = ({ arrayStepGain, lakeSpeed, syncedBitrate }) 
     shorts.push('One Upgrade does both')
     fulls.push('Bitrate always matches Capacity: there is no separate Upgrade Bitrate, and every Upgrade raises both')
   }
-  return { shortBonus: shorts.join(', '), bonus: fulls.join('. ') }
+  // Disk step replaces the previous level's value (it does not stack), so a later Disk step level supersedes it on the page.
+  return { shortBonus: shorts.join(', '), bonus: fulls.join('. '), rewardReplaces: arrayStepGain ? 'diskStep' : null }
 }
 // Buy max mode is unlocked by an achievement: BUY_MAX_RUSH_CLICKS clicks on the same button (any screen) within
 // BUY_MAX_RUSH_WINDOW_MS, nothing else clicked between (see engine.js's isBuyMaxUnlocked/recordRapidClick).
@@ -376,7 +377,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', condition: { kind: 'counter', key: 'reformats', min: 1 } },
   { id: 'kernelPanic', details: 'Measured in time actually played, not time away.', name: 'Kernel panic', group: 'reboot', trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
   { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
-].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, short: null, shortBonus: null, reveal: undefined, ...def }))
+].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
 export const ACHIEVEMENT_SERIES = [

@@ -238,10 +238,13 @@ const LevelDetails = styled.span`
 `
 
 // Progress rides at the end of the requirement line: "· 3/10" (or "· Best: 6/10").
-// A reward's kind is its short text without numbers ("Disk step 2%" and "Disk step 3%" are one kind). In a series, a
-// past step's reward is not repeated when a later step has the same kind — the later one supersedes it.
-const rewardKind = def => (getAchievementShortReward(def) ?? '').replace(/[\d.,]+/g, '#')
-const isRewardSuperseded = (levels, index) => levels.slice(index + 1).some(later => rewardKind(later) === rewardKind(levels[index]))
+// A series level's reward that a later level replaces (`rewardReplaces`, e.g. Disk step 2% → 3%) is not repeated once
+// that later level is earned. Stacking rewards (e.g. Lake speed +5% twice) are never superseded.
+const isRewardSuperseded = (state, levels, index) => Boolean(levels[index].rewardReplaces)
+  && levels.slice(index + 1).some(later => later.rewardReplaces === levels[index].rewardReplaces && isAchievementEarned(state, later.id))
+// Identical rewards in force are counted, not repeated: "Lake speed +5% ×2".
+const countRewards = texts => [...texts.reduce((counts, text) => counts.set(text, (counts.get(text) ?? 0) + 1), new Map())]
+  .map(([text, count]) => (count > 1 ? `${text} ×${count}` : text))
 
 const withProgress = (text, progress, progressLabel) => {
   if (!progress) return text
@@ -479,7 +482,7 @@ const AchievementsPage = ({ game }) => {
                   const sharedText = sharedBonus && (entry.levels.every(def => getAchievementReward(def) === getAchievementReward(sharedBonus)) ? getAchievementReward(sharedBonus) : getAchievementShortReward(sharedBonus))
                   // Once done, the rewards in force: each level's unless a later level supersedes it.
                   const doneRewards = done
-                    ? (sharedBonus ? [`Each level: ${getAchievementShortReward(sharedBonus)}`] : entry.levels.filter((_, i) => !isRewardSuperseded(entry.levels, i)).map(getAchievementShortReward)).filter(Boolean)
+                    ? (sharedBonus ? [`Each level: ${getAchievementShortReward(sharedBonus)}`] : countRewards(entry.levels.filter((_, i) => !isRewardSuperseded(state, entry.levels, i)).map(getAchievementShortReward).filter(Boolean)))
                     : []
                   return (
                     <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key} style={{ alignItems: 'flex-start' }}>
@@ -510,7 +513,7 @@ const AchievementsPage = ({ game }) => {
                           const lvlOpen = !!openRows[def.id]
                           const status = !revealed ? 'hidden' : lvlEarned ? 'earned' : 'open'
                           const progress = lvlEarned ? null : formatProgress(state, def, false)
-                          const showReward = !sharedBonus && (lvlOpen || !isRewardSuperseded(entry.levels, i))
+                          const showReward = !sharedBonus && (lvlOpen || !isRewardSuperseded(state, entry.levels, i))
                           return (
                             <Level aria-label={`${entry.name} level ${i + 1} ${!revealed ? 'not yet revealed' : lvlEarned ? 'earned' : 'not yet earned'}`} key={def.id}>
                               <LevelLine>

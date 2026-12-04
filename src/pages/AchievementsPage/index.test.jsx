@@ -199,8 +199,8 @@ describe('Progress achievements subtab', () => {
     const { unmount } = renderOpen(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
     openSeries('Reclamation')
     // Siblings share one structure: status, number, name, then the requirement (before) or reward (after).
-    // Level 1's Disk step reward is superseded by level 2's, so it is not repeated.
-    expect(screen.getByLabelText('Reclamation level 1 earned').textContent).toBe('✓1. Flush with success')
+    // Level 1's reward is in force (level 2, which replaces it, is not earned yet).
+    expect(screen.getByLabelText('Reclamation level 1 earned').textContent).toBe('✓1. Flush with success🎁Disk step 2%')
     expect(screen.getByLabelText('Reclamation level 2 not yet earned').textContent).toBe('○2. Garbage, collected◎Flush 3 pools · 0/3')
     expect(screen.getByLabelText('Reclamation level 5 not yet revealed').textContent).toBe('🔒5. The Great Flushening')
     expect(screen.getByLabelText('Reclamation achievement level 1 of 5')).toBeTruthy()
@@ -217,9 +217,10 @@ describe('Progress achievements subtab', () => {
     renderOpen(<AchievementsPage game={gameInMain({ reclaim1: true, reclaim2: true, reclaim3: true, reclaim4: true })} />)
     openSeries('Reclamation')
     expect(screen.getByLabelText('Reclamation level 5 not yet earned').textContent).toBe('○5. The Great Flushening◎Flush every pool · 0/10')
-    // A past step shows its reward only when no later step has the same kind: 2 (Disk step) and 4 (Lake speed) do, 1 and 3 do not.
+    // A replaced reward is not repeated once the level replacing it is earned (Disk step 2% → 3%); stacking ones stay (Lake speed).
+    expect(screen.getByLabelText('Reclamation level 1 earned').textContent).toBe('✓1. Flush with success')
     expect(screen.getByLabelText('Reclamation level 2 earned').textContent).toBe('✓2. Garbage, collected🎁Disk step 3%')
-    expect(screen.getByLabelText('Reclamation level 3 earned').textContent).toBe("✓3. Marie Kondo'd")
+    expect(screen.getByLabelText('Reclamation level 3 earned').textContent).toBe("✓3. Marie Kondo'd🎁Lake speed +5%")
     expect(screen.getByLabelText('Reclamation level 4 earned').textContent).toBe('✓4. Swamp drained🎁Lake speed +5%')
   })
 
@@ -238,7 +239,7 @@ describe('Progress achievements subtab', () => {
     expect(screen.getByLabelText('All 5 levels, Reclamation details')).toBeTruthy()
     expect(within(screen.getByLabelText('Foundry achievement group')).queryByText(/^Next:/)).toBeNull()
     // Done: the rewards in force.
-    expect(screen.getByLabelText('Reclamation reward').textContent).toBe('🎁Disk step 3%, Lake speed +5%, One Upgrade does both')
+    expect(screen.getByLabelText('Reclamation reward').textContent).toBe('🎁Disk step 3%, Lake speed +5% ×2, One Upgrade does both')
   })
 
   it('states a bonus shared by every level once', () => {
