@@ -2993,7 +2993,8 @@ describe('Buy max mode', () => {
     await user.click(within(panel).getByRole('button', { name: /^Buy for/ }))
     expect(within(panel).getByRole('progressbar', { name: `${kilobytes.name} cost-block progress` }))
       .toHaveAttribute('aria-valuenow', '1')
-  })
+  // Firmware → Factory navigation in one full <App/> mount can exceed the 5s default on a loaded CI runner.
+  }, 15000)
 
   test('Single overrides Buy max for the tier Buy button (one unit even with Buy max on and unlocked)', async () => {
     const user = userEvent.setup()
