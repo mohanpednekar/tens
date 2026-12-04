@@ -685,8 +685,15 @@ const mergeState = rawSaved => {
     },
     daily: {
       runs: { ...(saved.daily?.runs ?? {}) },
-      results: { ...(saved.daily?.results ?? {}) },
-      // Saves from before Trial rewards existed (no `rewarded` map) keep their old wins unpaid-for: only booster wins are marked paid.
+      results: saved.daily && !saved.daily.rewarded
+        ? Object.fromEntries(Object.entries(saved.daily.results ?? {}).map(([periodId, byFormat]) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(periodId) || !byFormat?.['10h']) return [periodId, byFormat]
+          const { '10h': _legacyMonthly, ...rest } = byFormat
+          return [periodId, rest]
+        }))
+        : { ...(saved.daily?.results ?? {}) },
+      // Saves from before Trial rewards existed (no `rewarded` map) get no retroactive pay: old Daily/Weekly wins are marked paid.
+      // (Date-keyed 10 h results from the pre-cadence era are dropped in `results` below, so they can't each pay a Checkpoint.)
       rewarded: saved.daily && !saved.daily.rewarded
         ? Object.fromEntries(Object.entries(saved.daily.results ?? {}).flatMap(([periodId, byFormat]) =>
           ['10m', '1h'].filter(formatId => byFormat?.[formatId]?.won).map(formatId => [`${periodId}|${formatId}`, true])))

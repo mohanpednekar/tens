@@ -225,7 +225,7 @@ const computeInitialGame = () => {
           const capSeconds = getMaxOfflineSeconds(stateRef.current)
           const effectiveSeconds = getOfflineEffectiveSeconds(gapSeconds, capSeconds)
           if (effectiveSeconds > 0) {
-            setState(applyOfflineProgress(gapSeconds, autobuyerBatch))
+            setState(prev => applyOfflineProgress(gapSeconds, autobuyerBatch)(tickDailyRuns(Date.now())(prev)))
             if (gapSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS) {
               setOfflineProgress({ elapsedRealSeconds: gapSeconds, effectiveSeconds, capSeconds })
             }
