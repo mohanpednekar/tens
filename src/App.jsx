@@ -23,7 +23,7 @@ import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
@@ -100,6 +100,9 @@ function App() {
   // cycle goes straight to Factory with no replay of the gate.
   const [page, setPage] = useState('game')
   const [utilityPage, setUtilityPage] = useState(null)
+  const { setTrialObscured } = game.actions
+  // A modal utility page makes the split panes inert without unmounting their contents.
+  useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
   const [layout, setLayout] = useState(loadLayoutPreference)
   const [panesFit, setPanesFit] = useState(false)
   const viewport = useViewportLayout()

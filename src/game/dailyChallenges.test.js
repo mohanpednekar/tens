@@ -26,10 +26,13 @@ import {
   getRunProgress,
   getUtcDateId,
   isDailyAutomationOn,
+  isDailyRunPaused,
   isDailyChallengesAvailable,
   playDailyRun,
   restartDailyRun,
   startDailyRun,
+  setDailyAutoPause,
+  syncDailyViewing,
   tickDailyRuns,
 } from './dailyChallenges'
 import { createInitialGameState, getComputeBoostLanes, getDailyStreakMultiplier } from './engine'
@@ -405,6 +408,80 @@ describe('availability and lifecycle', () => {
     expect(state.daily.checkpoints).toBe(1)
     expect(state.daily.streak).toBe(1)
     expect(state.daily.results['2026-11-12']['10m'].attempts).toBe(3)
+  })
+})
+
+describe('Trial Auto-pause', () => {
+  test('defaults off, so a run continues outside the Trial', () => {
+    const started = startDailyRun('10m', T0)(purged())
+    const away = syncDailyViewing(null, T0 + 15000, { fromLastTick: true })(started)
+    expect(away.daily.autoPause).toBe(false)
+    expect(away.daily.runs['10m'].simSeconds).toBe(15)
+    expect(isDailyRunPaused(away.daily.runs['10m'], '10m', T0 + 15000)).toBe(false)
+  })
+
+  test('pauses every other format while viewing one, preserving the partial step when returning', () => {
+    let state = startDailyRun('1h', T0)(startDailyRun('10m', T0)(purged()))
+    state = setDailyAutoPause(true, '10m', T0 + 1500)(state)
+    expect(isDailyRunPaused(state.daily.runs['1h'], '1h', T0 + 1500)).toBe(true)
+    expect(isDailyRunPaused(state.daily.runs['10m'], '10m', T0 + 1500)).toBe(false)
+    state = syncDailyViewing(null, T0 + 2500)(state)
+    const hidden = tickDailyRuns(T0 + 60000)(state)
+    expect(hidden.daily.runs['10m'].simSeconds).toBe(2)
+    expect(hidden.daily.runs['1h'].simSeconds).toBe(0)
+    expect(playDailyRun('10m', 'buyTier', 'tier01', T0 + 60000)(hidden)).toBe(hidden)
+    const returned = syncDailyViewing('10m', T0 + 60000)(hidden)
+    expect(isDailyRunPaused(returned.daily.runs['10m'], '10m', T0 + 60000)).toBe(false)
+    expect(tickDailyRuns(T0 + 60499)(returned).daily.runs['10m'].simSeconds).toBe(2)
+    expect(tickDailyRuns(T0 + 60500)(returned).daily.runs['10m'].simSeconds).toBe(3)
+  })
+
+  test('restarting a paused Trial from the list leaves the fresh run paused', () => {
+    const started = startDailyRun('10m', T0)(purged())
+    const paused = setDailyAutoPause(true, null, T0 + 5000)(started)
+    const restarted = restartDailyRun('10m', T0 + 90000)(paused)
+    const run = restarted.daily.runs['10m']
+    expect(run).toMatchObject({ simSeconds: 0, startedAt: T0 + 90000, pausedAt: T0 + 90000 })
+    expect(isDailyRunPaused(run, '10m', T0 + 100000)).toBe(true)
+  })
+
+  test('turning the toggle off resumes from now, not from the time it was paused', () => {
+    const started = startDailyRun('10m', T0)(purged())
+    const paused = setDailyAutoPause(true, null, T0 + 5000)(started)
+    const unpaused = setDailyAutoPause(false, null, T0 + 90000)(paused)
+    expect(unpaused.daily.runs['10m'].simSeconds).toBe(5)
+    expect(tickDailyRuns(T0 + 92000)(unpaused).daily.runs['10m'].simSeconds).toBe(7)
+  })
+
+  test.each(DAILY_FORMATS)('$cadence unpauses exactly at reset and cannot pause or restart again', ({ id, stepSeconds }) => {
+    const reset = T0 + getMsUntilNextPeriod(id, T0)
+    const step = stepSeconds * 1000
+    const start = reset - 2 * step
+    const leaving = start + step + step / 4
+    const started = startDailyRun(id, start)(purged())
+    const paused = setDailyAutoPause(true, null, leaving)(started)
+    expect(tickDailyRuns(reset - 1)(paused).daily.runs[id].simSeconds).toBe(stepSeconds)
+    const atReset = tickDailyRuns(reset)(paused)
+    expect(atReset.daily.runs[id]).toMatchObject({ simSeconds: stepSeconds, pausedAt: null, pauseLocked: true })
+    expect(tickDailyRuns(reset + 3 * step / 4 - 1)(atReset).daily.runs[id].simSeconds).toBe(stepSeconds)
+    const next = syncDailyViewing(null, reset + 3 * step / 4, { fromLastTick: true })(atReset)
+    expect(next.daily.runs[id].simSeconds).toBe(2 * stepSeconds)
+    expect(canRestartDailyRun(next, id, reset + step)).toBe(false)
+    expect(isDailyRunPaused(syncDailyViewing(null, reset - 1000)(next).daily.runs[id], id, reset - 1000)).toBe(false)
+    const newRun = startDailyRun(id, reset + step)(forfeitDailyRun(id)(next))
+    expect(newRun.daily.runs[id].def.dateId).toBe(getPeriodId(id, reset + step))
+  })
+
+  test('a cold load of an opted-in run counts away time only after the old period reset', () => {
+    const midnight = T0 + getMsUntilNextPeriod('10m', T0)
+    const start = midnight - 120000
+    const started = startDailyRun('10m', start)(setDailyAutoPause(true, '10m', start)(purged()))
+    const lastSave = tickDailyRuns(start + 2000)(started)
+    const loaded = syncDailyViewing(null, midnight + 10000, { fromLastTick: true })(lastSave)
+    expect(loaded.daily.runs['10m']).toMatchObject({ simSeconds: 12, pausedAt: null, pauseLocked: true })
+    const expired = tickDailyRuns(midnight + 600000)(loaded)
+    expect(expired.daily.runs['10m']).toBeNull()
+    expect(expired.daily.results[getPeriodId('10m', start)]['10m'].lastOutcome).toBe('expired')
   })
 })
 
