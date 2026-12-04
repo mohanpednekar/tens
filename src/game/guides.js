@@ -35,6 +35,14 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
+    id: 'poolSpeed', introducedIn: 'next', updatedIn: 'next',
+    page: 'foundry', manualSection: 'storage section', priority: 65,
+    trigger: { kind: 'foundrySpeedUnlocked', min: 2 },
+    steps: [
+      step('Pool speed', 'Open a pool to set its own speed or let it follow the Data Stream. Higher speeds fill the first part faster and the last part slower.', '⚡'),
+    ],
+  },
+  {
     id: 'factory', introducedIn: '0.1.0', updatedIn: '0.41.0',
     page: 'game', manualSection: 'overview section', priority: 100,
     trigger: { kind: 'factoryUnlocked' },

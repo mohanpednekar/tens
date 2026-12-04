@@ -67,6 +67,12 @@ Claude to run it (`store-release` skill).
 
 - **Tag push** `v*` (pushed by `release.yml` after the automatic `release/next` release PR merges) — when repository
   variable `STORE_AUTO_RELEASE` is `true`: Play **internal** track + **TestFlight**, listing included.
+- **Pre-1.0 is TestFlight only** (maintainer decision, 2026-12-03): nothing goes to the App Store before
+  1.0. While `package.json`'s version is `0.x.y`, the iOS job uploads the build to TestFlight and skips
+  the App Store-only steps (store images, release notes, App Store listing upload), on tag pushes and
+  `testflight` dispatches alike. Only `ios_action: submit` keeps its `upload_listing` choice. The steps
+  come back by themselves at `1.0.0`; App Store Connect setup below that only App Review needs (review
+  contact, App Privacy, age rating) can wait until then.
 - **Manual dispatch** — platforms, Play track (`internal`/`alpha` = closed/`beta` = open/`production`/
   `none`), status (`draft` until first publish), staged rollout fraction, iOS action (`testflight`/
   `submit`/`none`), listing on/off. Uploads the signed AAB as an artifact (not in promote mode).

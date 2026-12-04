@@ -190,9 +190,9 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
 **Hard rules (full text and the rest of the Foundry mechanics: `docs/FOUNDRY_MECHANICS_REFERENCE.md`):**
 - **Foundry fill speed** (`foundryFillCurve.js`): 1× through KB, then selectable in 1× steps up to the live pool count.
   The selected speed and its reciprocal are the empty and full endpoints of the log-linear primary fill.
-  From MB onward, tap the Data Stream title to reveal the slider. Save appears only when the
-  selection differs from the active choice. Saving starts a
-  10-hour cooldown, reducible by three achievements earned through ordinary Staging fills, disk
+  From MB onward, tap the Data Stream title to reveal the slider. An expanded pool can set a local
+  speed or follow the Data Stream. Both use the same 10-hour base cooldown, reducible by three
+  achievements earned through ordinary Staging fills, disk
   funding, and slider changes. Before Compile, each Ping adds one bit. During first-run upgrades,
   Ping spends a charge to advance the running job by up to five seconds. Capacity and Bitrate use
   first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
@@ -345,7 +345,7 @@ services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP
                           `getMonetizationService()`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
                           `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
-                          switches pages via local `page` useState (Manual/Settings/Milestones/Stats/Achievements are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
+                          switches pages via local `page` useState (Manual/Settings/Milestones/Stats/Achievements/Challenges are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
                           `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.
                           `showingFoundry = !GATE_EXEMPT_PAGES.has(page) && (!intro.mainGameUnlocked ||
                           page === 'foundry')`; `intro.mainGameUnlocked` is a permanent latch, so the gate exists

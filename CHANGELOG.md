@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Optional error reporting through Sentry. It stays off unless a build sets a Sentry DSN, and those reports omit IP addresses, cookies and URL query strings.
+- From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.
 
 - **Trial reward choice** — a booster reward from a Daily or Weekly Trial is spent as a boost at once when its Power tier is full; otherwise you choose Save or Spend, or set a default (Ask / Save / Spend) on Firmware → Prestige → Trials.
 - **Checkpoints from streaks** — every 10 unbroken Dailies won earns a Checkpoint, paid with the Monthly reward; any missed date (even repaired) restarts the count.
@@ -16,16 +18,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - **Trials pay rewards instead of points** — the point system and the "attempted" mark are gone (a lost run just expires; Trial definitions regenerate, `DAILY_GENERATOR_VERSION` 11). A Daily win grants one unit of your highest automated Power tier, a Weekly win one unit of the next tier up, and a Monthly win a Checkpoint. Trial wins from before this update are not paid retroactively for Daily/Weekly rewards, and a reward left waiting keeps the tier it was won at.
+- Challenges page now loads as its own lazy chunk, trimming the initial bundle by ~23 kB (gzip ~7 kB).
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Restore compact two-row Data Stream and pool buffers and the filled Lake buffer bar. From MB onward, tap the Data Stream title to show the Foundry speed slider and choose a whole-number speed.
 
 ### Security
 
+
+## [0.48.2] - 2026-12-03
+
+### Fixed
+- Restore compact two-row Data Stream and pool buffers and the filled Lake buffer bar. From MB onward, tap the Data Stream title to show the Foundry speed slider and choose a whole-number speed.
 
 ## [0.48.1] - 2026-12-02
 

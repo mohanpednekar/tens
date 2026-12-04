@@ -452,6 +452,7 @@ export const createInitialGameState = () => ({
     // from this, never stored (see getIntroProductionRate).
     capacity: INTRO_STARTING_CAPACITY,
     foundrySpeedSelection: null, // null follows the maximum as new pools go live
+    poolFoundrySpeedSelections: {}, // absent entries follow the Data Stream
     foundrySpeedSavedAtMs: null,
     foundrySpeedFills: {},
     foundrySpeedFillTimes: {},
@@ -1488,6 +1489,7 @@ const buildEraIntroReset = (state, initial) => {
     ...initial.intro,
     byteCreated,
     foundrySpeedSelection: state.intro?.foundrySpeedSelection ?? null,
+    poolFoundrySpeedSelections: state.intro?.poolFoundrySpeedSelections ?? {},
     foundrySpeedSavedAtMs: state.intro?.foundrySpeedSavedAtMs ?? null,
     bits: 0,
     // PERMANENT, like computeMergePageUnlocked below — once the main game has ever been revealed,
@@ -3505,29 +3507,60 @@ export const getFoundrySpeedRemainingSeconds = (state, nowMs) => {
   return Math.min(cooldown, Math.max(0, cooldown - (nowMs - saved) / 1000))
 }
 
-export const saveFoundrySpeed = (speed, nowMs) => state => {
-  const maximum = getFoundrySpeedMaximum(state.intro)
-  if (!Number.isInteger(speed) || !Number.isFinite(nowMs) || maximum < 2 ||
-    speed < 1 || speed > maximum || getFoundrySpeedRemainingSeconds(state, nowMs) > 0) return state
-  if (speed === getFoundrySpeed(state.intro, maximum)) return state
+export const getPoolFoundrySpeedOverride = (intro, poolIndex) => {
+  const speed = intro?.poolFoundrySpeedSelections?.[poolIndex]
+  return Number.isInteger(speed) && speed >= 1 && speed <= getStoragePoolCount() ? speed : null
+}
+
+export const getPoolFoundrySpeed = (intro, poolIndex, maximum = getFoundrySpeedMaximum(intro)) => {
+  const override = getPoolFoundrySpeedOverride(intro, poolIndex)
+  return override === null ? getFoundrySpeed(intro, maximum) : Math.min(maximum, override)
+}
+
+const canSaveFoundrySpeed = (state, nowMs, maximum) =>
+  maximum >= 2 && Number.isFinite(nowMs) && getFoundrySpeedRemainingSeconds(state, nowMs) === 0
+
+const isSelectableFoundrySpeed = (speed, maximum) =>
+  Number.isInteger(speed) && speed >= 1 && speed <= maximum
+
+const applyFoundrySpeedSelection = (state, intro, nowMs, maximum) => {
   const foundrySpeedFills = {}
-  if (speed === 1 && getFoundrySpeed(state.intro, maximum) === maximum && isAchievementEarned(state, 'foundrySlowWins')) {
-    for (const [pool, fill] of Object.entries(state.intro.foundrySpeedFills ?? {})) {
+  const canTrackHandoff = isAchievementEarned(state, 'foundrySlowWins')
+  for (const [pool, fill] of Object.entries(state.intro.foundrySpeedFills ?? {})) {
+    const previous = getPoolFoundrySpeed(state.intro, pool, maximum)
+    const next = getPoolFoundrySpeed(intro, pool, maximum)
+    if (previous === next) {
+      foundrySpeedFills[pool] = fill
+    } else if (canTrackHandoff && next === 1 && previous === maximum &&
+      Number(pool) >= 4 && fill.speed === maximum && fill.early) {
       const fraction = getPoolBufferFillFraction(state, Number(pool))
-      if (Number(pool) >= 4 && fill.speed === maximum && fill.early && fraction >= 0.4 && fraction <= 0.6) {
-        foundrySpeedFills[pool] = { ...fill, switched: true }
-      }
+      if (fraction >= 0.4 && fraction <= 0.6) foundrySpeedFills[pool] = { ...fill, switched: true }
     }
   }
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      foundrySpeedSelection: speed === maximum ? null : speed,
-      foundrySpeedSavedAtMs: nowMs,
-      foundrySpeedFills,
-    },
-  }
+  return { ...state, intro: { ...intro, foundrySpeedSavedAtMs: nowMs, foundrySpeedFills } }
+}
+
+export const saveFoundrySpeed = (speed, nowMs) => state => {
+  const maximum = getFoundrySpeedMaximum(state.intro)
+  if (!canSaveFoundrySpeed(state, nowMs, maximum) || !isSelectableFoundrySpeed(speed, maximum) ||
+    speed === getFoundrySpeed(state.intro, maximum)) return state
+  const intro = { ...state.intro, foundrySpeedSelection: speed === maximum ? null : speed }
+  return applyFoundrySpeedSelection(state, intro, nowMs, maximum)
+}
+
+export const savePoolFoundrySpeed = (poolIndex, speed, nowMs) => state => {
+  const maximum = getFoundrySpeedMaximum(state.intro)
+  if (!canSaveFoundrySpeed(state, nowMs, maximum) ||
+    !Number.isInteger(poolIndex) || poolIndex < 1 || poolIndex > maximum ||
+    (speed !== null && !isSelectableFoundrySpeed(speed, maximum))) return state
+
+  const override = getPoolFoundrySpeedOverride(state.intro, poolIndex)
+  if (speed === override || (speed !== null && speed === getPoolFoundrySpeed(state.intro, poolIndex, maximum))) return state
+
+  const poolFoundrySpeedSelections = { ...state.intro.poolFoundrySpeedSelections }
+  if (speed === null) delete poolFoundrySpeedSelections[poolIndex]
+  else poolFoundrySpeedSelections[poolIndex] = speed
+  return applyFoundrySpeedSelection(state, { ...state.intro, poolFoundrySpeedSelections }, nowMs, maximum)
 }
 
 // Observe ordinary staging between fixed marks. Time includes live delays and
@@ -3798,7 +3831,7 @@ export const getPoolBufferFillFraction = (state, poolIndex) => {
 
 // The pool's fill-based multiplier percent, before any tap bonus.
 export const getPoolBaseMultiplierPercent = (state, poolIndex) =>
-  getFillMultiplierPercent(getPoolBufferFillFraction(state, poolIndex), getFoundrySpeed(state.intro))
+  getFillMultiplierPercent(getPoolBufferFillFraction(state, poolIndex), getPoolFoundrySpeed(state.intro, poolIndex))
 
 export const getPoolTapBonusPercent = (state, poolIndex) =>
   state.intro?.poolTapBonusPercents?.[poolIndex] ?? 0
@@ -3931,7 +3964,6 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
   if (unlockedCount < 1) return state
 
   let bits = state.intro.bits
-  const speed = getFoundrySpeed(state.intro, unlockedCount)
   const poolBuffers = { ...(state.intro.poolBuffers ?? {}) }
   const dataLakes = { ...state.intro.dataLakes }
   let changed = false
@@ -3944,6 +3976,7 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
     const fillRate = getPoolAvailableFillRate(state, poolIndex)
     if (fillRate <= 0 || (bits <= 0 && !previousFills?.[poolIndex])) continue
 
+    const speed = getPoolFoundrySpeed(state.intro, poolIndex, unlockedCount)
     const current = poolBuffers[poolIndex] ?? 0
     const bufferCap = getPoolBufferCapacity(state, poolIndex)
     const room = Math.max(0, bufferCap - current)
@@ -8255,6 +8288,7 @@ const resetByteFoundryCore = state => {
       mainGameUnlocked: keepMainUnlocked,
       foundryResetCaps,
       foundrySpeedSelection: prev.foundrySpeedSelection ?? null,
+      poolFoundrySpeedSelections: prev.poolFoundrySpeedSelections ?? {},
       foundrySpeedSavedAtMs: prev.foundrySpeedSavedAtMs ?? null,
       foundrySpeedFillTimes: prev.foundrySpeedFillTimes ?? {},
       // Unlocked disk sizes (and so the speed exponent) survive a Foundry reset.
@@ -8375,6 +8409,7 @@ const resetFactoryCycle = (state, awardPurge) => {
       byteCreated: state.intro?.byteCreated ?? initial.intro.byteCreated,
       // Factory resets preserve the live Staging buffers and their fill measurements.
       foundrySpeedSelection: state.intro?.foundrySpeedSelection ?? null,
+      poolFoundrySpeedSelections: state.intro?.poolFoundrySpeedSelections ?? {},
       foundrySpeedSavedAtMs: state.intro?.foundrySpeedSavedAtMs ?? null,
       foundrySpeedFills: state.intro?.foundrySpeedFills ?? {},
       foundrySpeedFillTimes: state.intro?.foundrySpeedFillTimes ?? {},
