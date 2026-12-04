@@ -45,13 +45,15 @@ const Header = styled.header`
   width: 100%;
 `
 
+const compactBufferSummary = '@container game-pane (max-width: 440px)'
+
 // The surface-colored halo keeps the value legible where the fill edge crosses it.
 const BalanceText = styled.p`
-  grid-column: 2;
+  grid-area: 1 / 2;
   min-width: 0;
   margin: 0;
   font-family: ${props => props.theme.font.display};
-  font-size: ${props => props.$bonusActive ? props.theme.type.scale.md.size : '1.25rem'};
+  font-size: ${props => props.$bonusActive ? props.theme.type.scale.md.size : props.theme.type.scale.xl.size};
   line-height: 1;
   font-weight: 700;
   text-align: center;
@@ -60,10 +62,12 @@ const BalanceText = styled.p`
   text-overflow: ellipsis;
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
 
+  ${compactBufferSummary} {
+    ${props => !props.$bonusActive && css`grid-row: 2;`}
+  }
+
   @container game-pane (max-width: 360px) {
-    font-size: ${props => props.$bonusActive
-      ? props.theme.type.scale.sm.size
-      : `clamp(0.85rem, calc(5cqi - 0.15rem), ${props.theme.type.scale.md.size})`};
+    ${props => props.$bonusActive && css`font-size: ${props.theme.type.scale.sm.size};`}
   }
 `
 
@@ -424,18 +428,43 @@ const TitleToggle = styled.button`
   }
 `
 
-// Equal outside columns keep the balance centered. Their minimums reserve room for the title
-// and speed in narrow panes.
-const TitleRow = styled.div`
+// Equal side columns center the balance. In a narrow idle summary the title and speed
+// can extend into the empty space on the first line, leaving the second line for the balance.
+const BufferSummary = styled.div`
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
-  min-height: 1.25rem;
+  grid-template-rows: minmax(1.25rem, auto) auto;
   align-items: center;
-  gap: ${props => props.theme.space.xs};
+  column-gap: ${props => props.theme.space.xs};
+  row-gap: 0.15rem;
   width: 100%;
 
+  > h3 {
+    grid-area: 1 / 1;
+  }
+
+  > button {
+    grid-area: 1 / 3;
+  }
+
+  ${compactBufferSummary} {
+    ${props => !props.$bonusActive && css`
+      grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+
+      > h3 {
+        grid-column: 1 / 3;
+        justify-self: start;
+      }
+
+      > button {
+        grid-column: 2 / 4;
+        justify-self: end;
+      }
+    `}
+  }
+
   @container game-pane (max-width: 360px) {
-    gap: 0.125rem;
+    column-gap: 0.125rem;
   }
 `
 
@@ -613,12 +642,31 @@ const BAR_HEIGHT = 8
 // Three columns (side text | bar | side text) so the bar is truly centered whatever the side widths.
 const SubRow = styled.div`
   display: grid;
+  grid-area: 2 / 1 / 3 / -1;
   grid-template-columns: 1fr 40% 1fr;
   align-items: center;
   gap: ${props => props.theme.space.sm};
   width: 100%;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
+
+  ${compactBufferSummary} {
+    ${props => !props.$hasBonus && css`
+      display: contents;
+
+      > span {
+        grid-row: 2;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.1;
+      }
+
+      > :first-child {
+        grid-column: 1;
+      }
+    `}
+  }
 `
 
 const CapacityText = styled.span`
@@ -640,6 +688,7 @@ const BonusText = styled.span`
 const TimeText = styled.span`
   grid-column: 3;
   justify-self: end;
+  text-align: right;
   color: ${props => props.theme.color.textMuted};
   white-space: nowrap;
 `
@@ -685,7 +734,7 @@ const CapacityBonusRow = ({ capacityText, bonusPercent = 0, ariaLabel, timeLeftT
   const clampedBonus = Math.min(FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, Math.max(0, bonusPercent))
   const hasBonus = clampedBonus > 0
   return (
-    <SubRow>
+    <SubRow $hasBonus={hasBonus}>
       <CapacityText><LeadIcon>📦</LeadIcon>{capacityText}</CapacityText>
       {hasBonus && (
         <BarTrack
@@ -1095,7 +1144,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
             />
           )}
           <PoolTileContent>
-            <TitleRow>
+            <BufferSummary $bonusActive={streamTapPercent > 0}>
               <SectionTitle>
                 {canAdjustFoundrySpeed ? (
                   <TitleToggle
@@ -1136,13 +1185,13 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                   rows={streamSpeedDetailRows}
                 />
               )}
-            </TitleRow>
-            <CapacityBonusRow
-              capacityText={formatMemoryCapacityValue(intro.capacity, intro.byteCreated)}
-              bonusPercent={streamTapPercent}
-              timeLeftText={dataStreamTimeLeftText}
-              ariaLabel="data stream fill-based bitrate multiplier"
-            />
+              <CapacityBonusRow
+                capacityText={formatMemoryCapacityValue(intro.capacity, intro.byteCreated)}
+                bonusPercent={streamTapPercent}
+                timeLeftText={dataStreamTimeLeftText}
+                ariaLabel="data stream fill-based bitrate multiplier"
+              />
+            </BufferSummary>
             <VisuallyHidden
               role="progressbar"
               aria-label="data stream bit balance"
@@ -1355,7 +1404,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 aria-label={`ping pool ${poolIndex} staging`}
               />
               <PoolTileContent>
-                <TitleRow>
+                <BufferSummary $bonusActive={poolTapBonusPercent > 0}>
                   <SectionTitle>
                     <TitleToggle
                       type="button"
@@ -1401,14 +1450,14 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                           : 'Limited by the Data Stream\'s own bitrate.'}
                     />
                   )}
-                </TitleRow>
-                <CapacityBonusRow
-                  capacityText={formatDiskSizeInPoolUnit(poolBufferCapacity, poolIndex)}
-                  bonusPercent={poolTapBonusPercent}
-                  timeLeftText={poolTimeLeftText}
-                  bufferNoun="staging"
-                  ariaLabel={`pool ${poolIndex} fill-based bandwidth multiplier`}
-                />
+                  <CapacityBonusRow
+                    capacityText={formatDiskSizeInPoolUnit(poolBufferCapacity, poolIndex)}
+                    bonusPercent={poolTapBonusPercent}
+                    timeLeftText={poolTimeLeftText}
+                    bufferNoun="staging"
+                    ariaLabel={`pool ${poolIndex} fill-based bandwidth multiplier`}
+                  />
+                </BufferSummary>
                 <VisuallyHidden
                   role="progressbar"
                   aria-label={`pool ${poolIndex} staging`}
