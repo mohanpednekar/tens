@@ -402,7 +402,7 @@ const AchievementsPage = ({ game }) => {
                         </span>
                         {entry.condensed.filter(def => openRows[def.id]).map(def => <Detail key={def.id}>{def.name}: {def.trigger}</Detail>)}
                       </Text>
-                      <Badge $color={theme.color.good}>done</Badge>
+                      <Badge $color={theme.color.good} aria-label="done" style={{ fontSize: '1rem', fontWeight: 700 }}>✓</Badge>
                     </Row>
                   )
                 }
@@ -528,7 +528,7 @@ const AchievementsPage = ({ game }) => {
                         </Detail>
                       )}
                     </Text>
-                    {earned && <Badge $color={theme.color.good}>done</Badge>}
+                    {earned && <Badge $color={theme.color.good} aria-label="done" style={{ fontSize: '1rem', fontWeight: 700 }}>✓</Badge>}
                     {summary && !summaryBelow && (
                       <Badge $color={theme.color.textMuted} aria-label={`${def.name} summary`} style={{ textAlign: 'right', whiteSpace: 'normal' }}>
                         {summary}
