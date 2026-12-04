@@ -40,8 +40,10 @@ describe('AchievementsPage', () => {
     // 7 first-session stars + 1 completion bonus (10%, rounded up) + 1 level power star
     expect(screen.getByLabelText(/^total stars 9 of /)).toBeTruthy()
     // Section shows only its completion bonus once complete (no per-section star counts)
-    expect(screen.getByText(/7\/7 · ⭐ \+1/)).toBeTruthy()
-    expect(screen.queryByText(/⭐ \d+\/\d+/, { selector: 'span' })).toBeNull()
+    expect(screen.getByText('7/7 · +1 star')).toBeTruthy()
+    expect(screen.queryByText(/stars? \d+\/\d+/, { selector: 'span' })).toBeNull()
+    // Header: "<earned>/<max> stars · +N%" on one line.
+    expect(screen.getByLabelText(/^total stars 9 of \d+, including 1 bonus$/).textContent).toMatch(/^9\/\d+ stars$/)
   })
 
   it('collapses the tier purchases into one leveled row', () => {
@@ -76,9 +78,10 @@ describe('AchievementsPage', () => {
       unmount()
       renderWithTheme(<AchievementsPage game={gameWith({ testSecret: true })} />)
       openGroup('First session')
-      expect(screen.getByLabelText('Hidden Name achievement earned')).toBeTruthy()
+      // Earned with no reward: folded into the group's one-line list of finished achievements.
+      expect(screen.getByLabelText('First session finished achievements').textContent).toContain('Hidden Name')
       fireEvent.click(screen.getByLabelText('Hidden Name details'))
-      expect(screen.getByText('Hidden trigger')).toBeTruthy()
+      expect(screen.getByText(/Hidden trigger/)).toBeTruthy()
     } finally {
       ACHIEVEMENT_DEFINITIONS.length = 0
       ACHIEVEMENT_DEFINITIONS.push(...original)
@@ -107,7 +110,8 @@ describe('Progress achievements subtab', () => {
     expect(screen.queryByText(/⭐ 1 star/)).toBeNull()
     // Binary achievement: lock until earned
     expect(screen.getByLabelText('Kibi, not Kilo achievement not yet earned').textContent).toContain('0/10')
-    expect(screen.getByLabelText('It compiles, ship it achievement not yet earned').textContent).toContain('🔒')
+    // Unearned: the short requirement sits on the right of the name.
+    expect(screen.getByLabelText('It compiles, ship it summary').textContent).toBe('Compile')
   })
 
   it('shows the real bonus reward before and after earning (full text for short series)', () => {

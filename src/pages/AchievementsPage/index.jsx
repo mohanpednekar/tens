@@ -21,9 +21,12 @@ const RootDiv = styled.main`
   font-variant-numeric: tabular-nums;
 `
 
+// One line: title left, stars and their production bonus right; the star bar spans the width below.
 const Header = styled.header`
   color: ${props => props.theme.color.text};
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
 
   h1 {
     margin: 0;
@@ -32,16 +35,17 @@ const Header = styled.header`
   }
 `
 
-const TotalStars = styled.div`
-  color: ${props => props.theme.color.text};
-  font-size: 1.1rem;
-  margin-top: 0.25rem;
+const HeaderLine = styled.div`
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  justify-content: space-between;
 `
 
-const StarBonus = styled.div`
-  color: ${props => props.theme.color.textMuted ?? props.theme.color.text};
+const StarSummary = styled.span`
+  color: ${props => props.theme.color.textMuted};
   font-size: 0.9rem;
-  margin-top: 0.15rem;
 `
 
 const List = styled.div`
@@ -127,6 +131,7 @@ const Segments = styled.span`
 `
 
 const HeadingEnd = styled.span`
+  flex-shrink: 0;
   align-items: center;
   display: flex;
   gap: 0.5rem;
@@ -139,18 +144,12 @@ const Segment = styled.span`
 `
 
 const SeriesHeader = styled.span`
-  align-items: flex-start;
+  align-items: center;
   display: flex;
   gap: 0.5rem;
   justify-content: space-between;
 `
 
-const GroupSubtitle = styled.span`
-  text-transform: none;
-  letter-spacing: 0;
-  color: ${props => props.theme.color.text};
-  font-weight: 600;
-`
 
 const UpNextItem = styled.div`
   display: flex;
@@ -223,6 +222,9 @@ const getUpNext = (state, members) => members
   .sort((a, b) => b.current / b.target - a.current / a.target)
   .slice(0, UP_NEXT_COUNT)
 
+// Earned single achievements without a reward have nothing more to say, so they fold into one line.
+const isCondensed = (state, entry) => !entry.levels && isAchievementEarned(state, entry.def.id) && !getAchievementReward(entry.def)
+
 const SeriesSegments = ({ entry, state, compact }) => {
   const next = entry.levels.find(def => !isAchievementEarned(state, def.id))
   const reached = entry.levels.filter(def => isAchievementEarned(state, def.id)).length
@@ -260,10 +262,15 @@ const AchievementsPage = ({ game }) => {
   return (
     <RootDiv>
       <Header>
-        <h1>Achievements</h1>
-        <TotalStars aria-label={`total stars ${totalStars} of ${maxStars}`}>⭐ {totalStars}/{maxStars}{bonusStars > 0 ? ` (incl. ${bonusStars} bonus)` : ''}</TotalStars>
-        <ProgressTrack $percent={maxStars > 0 ? Math.round((totalStars / maxStars) * 100) : 0} $tone="warn" aria-hidden="true" style={{ display: 'block', margin: '0.45rem auto 0', maxWidth: '20rem' }} />
-        <StarBonus aria-label="star production bonus">+{Math.round((getAchievementProductionMultiplier(state) - 1) * 100)}% production</StarBonus>
+        <HeaderLine>
+          <h1>Achievements</h1>
+          <StarSummary>
+            <span aria-label={`total stars ${totalStars} of ${maxStars}${bonusStars > 0 ? `, including ${bonusStars} bonus` : ''}`}>{totalStars}/{maxStars} stars</span>
+            {' · '}
+            <span aria-label="star production bonus">+{Math.round((getAchievementProductionMultiplier(state) - 1) * 100)}%</span>
+          </StarSummary>
+        </HeaderLine>
+        <ProgressTrack $percent={maxStars > 0 ? Math.round((totalStars / maxStars) * 100) : 0} $tone="warn" aria-hidden="true" />
       </Header>
 
       {upNext.length > 0 && (
@@ -294,12 +301,13 @@ const AchievementsPage = ({ game }) => {
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
               <GroupHeading>
                 <NameButton
+                  style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                   aria-expanded={open}
                   aria-label={`${group.name} group toggle`}
                   onClick={() => (merged ? toggle(setOpenRows, merged.key) : toggle(setOpenGroups, group.id))}
                   type="button"
                 >
-                  {open ? '▾' : '▸'} {group.name}{latest && (merged || !open) ? <> · <GroupSubtitle>{latest.name}</GroupSubtitle></> : null}
+                  {open ? '▾' : '▸'} {group.name}{latest && (merged || !open) ? ` · ${latest.name}` : null}
                 </NameButton>
                 <HeadingEnd>
                 {merged && !open && <SeriesSegments compact entry={merged} state={state} />}
@@ -307,11 +315,35 @@ const AchievementsPage = ({ game }) => {
                   $color={isComplete ? theme.color.good : theme.color.textMuted}
                   aria-label={`${group.name} ${earnedCount} of ${group.members.length} earned${isComplete ? ', group complete' : ''}`}
                 >
-                  {isComplete ? '✅ ' : ''}{earnedCount}/{group.members.length}{isComplete && stars.bonus > 0 ? ` · ⭐ +${stars.bonus}` : ''}
+                  {earnedCount}/{group.members.length}{isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}
                 </Badge>
                 </HeadingEnd>
               </GroupHeading>
-              {(merged || openGroups[group.id]) && entries.map(entry => {
+              {(merged || openGroups[group.id]) && [
+                ...entries.filter(entry => !isCondensed(state, entry)),
+                ...(entries.some(entry => isCondensed(state, entry)) ? [{ key: 'condensed', condensed: entries.filter(entry => isCondensed(state, entry)).map(entry => entry.def) }] : []),
+              ].map(entry => {
+                if (entry.condensed) {
+                  // Finished achievements with no reward fold into one line; each name still opens its requirement.
+                  return (
+                    <Row aria-label={`${group.name} finished achievements`} key={entry.key} style={{ alignItems: 'flex-start' }}>
+                      <Text $earned style={{ flex: 1 }}>
+                        <span>
+                          {entry.condensed.map((def, i) => (
+                            <span key={def.id}>
+                              {i > 0 && <Detail> · </Detail>}
+                              <NameButton aria-expanded={!!openRows[def.id]} aria-label={`${def.name} details`} onClick={() => toggle(setOpenRows, def.id)} type="button">
+                                <Detail as="span" style={{ fontSize: 'inherit' }}>{def.name}</Detail>
+                              </NameButton>
+                            </span>
+                          ))}
+                        </span>
+                        {entry.condensed.filter(def => openRows[def.id]).map(def => <Detail key={def.id}>{def.name}: {def.trigger}</Detail>)}
+                      </Text>
+                      <Badge $color={theme.color.good}>done</Badge>
+                    </Row>
+                  )
+                }
                 if (entry.levels) {
                   const reached = entry.levels.filter(def => isAchievementEarned(state, def.id)).length
                   const total = entry.levels.length
@@ -344,7 +376,7 @@ const AchievementsPage = ({ game }) => {
                           </NameButton>
                           <HeadingEnd>
                             {!openRows[entry.key] && <SeriesSegments compact entry={entry} state={state} />}
-                            <Badge $color={done ? theme.color.good : theme.color.textMuted}>{done ? '✅ ' : reached === 0 ? '🔒 ' : ''}Lv {reached}/{total}</Badge>
+                            {!done && <Badge $color={theme.color.textMuted}>{reached}/{total}</Badge>}
                           </HeadingEnd>
                         </SeriesHeader>}
                         {openRows[entry.key] && <SeriesSegments entry={entry} state={state} />}
@@ -412,10 +444,8 @@ const AchievementsPage = ({ game }) => {
                       )}
                       {/* Revealed rows always say something: the requirement until earned, then the reward (the requirement when there is none). */}
                       {/* A title that already says it (selfExplanatory) skips the requirement line; a reward line still shows. */}
-                      {!masked && !spoiler && !openRows[def.id] && (earned ? getAchievementShortReward(def) : !def.selfExplanatory) && (
-                        <Detail aria-label={`${def.name} summary`}>
-                          {earned ? `Reward earned: ${getAchievementShortReward(def)}` : `${getAchievementShortRequirement(def)}${def.progressLabel && progressText ? ` · ${def.progressLabel}: ${progressText}` : ''}`}
-                        </Detail>
+                      {!masked && !spoiler && !openRows[def.id] && earned && getAchievementShortReward(def) && (
+                        <Detail aria-label={`${def.name} summary`}>Reward earned: {getAchievementShortReward(def)}</Detail>
                       )}
                       {!masked && !spoiler && openRows[def.id] && <Detail>{def.trigger}{def.progressLabel && progressText && !earned ? ` · ${def.progressLabel}: ${progressText}` : ''}</Detail>}
                       {!masked && !spoiler && openRows[def.id] && getAchievementReward(def) && (
@@ -424,7 +454,12 @@ const AchievementsPage = ({ game }) => {
                         </Detail>
                       )}
                     </Text>
-                    <Badge $color={earned ? theme.color.good : theme.color.textMuted}>{progressText && !earned && !def.progressLabel ? `${progressText} ` : ''}{earned ? '✅' : '🔒'}</Badge>
+                    {earned && <Badge $color={theme.color.good}>done</Badge>}
+                    {!earned && !masked && !spoiler && !openRows[def.id] && (!def.selfExplanatory || progressText) && (
+                      <Badge $color={theme.color.textMuted} aria-label={`${def.name} summary`} style={{ textAlign: 'right', whiteSpace: 'normal' }}>
+                        {def.selfExplanatory ? progressText : `${getAchievementShortRequirement(def)}${progressText ? (def.progressLabel ? ` · ${def.progressLabel}: ${progressText}` : ` (${progressText})`) : ''}`}
+                      </Badge>
+                    )}
                   </Row>
                 )
               })}
