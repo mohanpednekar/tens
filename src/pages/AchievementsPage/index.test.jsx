@@ -142,6 +142,8 @@ describe('Progress achievements subtab', () => {
     expect(screen.getByLabelText('Reclamation achievement level 1 of 5')).toBeTruthy()
     // The series title is the latest earned level's witty name.
     expect(screen.getByLabelText('Reclamation details').textContent).toBe('Flush with success')
+    // One dot per level, shown while collapsed too.
+    expect(screen.getByLabelText('Reclamation levels 1 of 5').children).toHaveLength(5)
     expect(screen.getByText(/^Disk step 2%: Disk-size steps without a Flush Pool upgrade close 2% of the gap/)).toBeTruthy()
     // Rewards of still-hidden levels are not explained yet.
     expect(screen.queryByText(/^One Upgrade does both:/)).toBeNull()
@@ -190,6 +192,7 @@ describe('Progress achievements subtab', () => {
     expect(screen.getByLabelText('Level power achievement level 0 of 10').textContent).toContain('🔒')
     // Nothing earned: the first level's name is the title, so Next does not repeat it.
     expect(screen.getByLabelText('Level power details').textContent).toBe('High five')
+    expect(screen.getByLabelText('Level power levels 0 of 10').children).toHaveLength(10)
     expect(screen.getByText('Next: KB level 5 (0/5)')).toBeTruthy()
     expect(screen.getByLabelText('Level power next reward').textContent).toBe('Reward: +0.05 per-level multiplier')
   })

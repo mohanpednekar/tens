@@ -114,6 +114,24 @@ const Level = styled.span`
   gap: 0.1rem;
 `
 
+// One dot per series level, shown whether or not the row is expanded: earned, next (outlined), later.
+const Dots = styled.span`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0.15rem 0;
+`
+
+const Dot = styled.span`
+  border: 1.5px solid ${props => (props.$state === 'earned' ? props.theme.color.good : props.$state === 'next' ? props.theme.color.accent : props.theme.color.textMuted)};
+  opacity: ${props => (props.$state === 'later' ? 0.55 : 1)};
+  background: ${props => (props.$state === 'earned' ? props.theme.color.good : 'transparent')};
+  border-radius: 50%;
+  box-sizing: border-box;
+  height: 8px;
+  width: 8px;
+`
+
 const Badge = styled.span`
   color: ${props => props.$color};
   font-size: 0.82em;
@@ -225,6 +243,11 @@ const AchievementsPage = ({ game }) => {
                         >
                           <strong>{titleDef.name}</strong>
                         </NameButton>
+                        <Dots aria-label={`${entry.name} levels ${reached} of ${total}`} role="img">
+                          {entry.levels.map(def => (
+                            <Dot $state={isAchievementEarned(state, def.id) ? 'earned' : def === next ? 'next' : 'later'} key={def.id} />
+                          ))}
+                        </Dots>
                         {!openRows[entry.key] && next && !nextRevealed && next !== titleDef && <Detail>Next: {next.name}</Detail>}
                         {!openRows[entry.key] && next && nextRevealed && <Detail>Next: {nextName}{getAchievementShortRequirement(next)}{formatProgress(state, next, false) ? ` (${formatProgress(state, next, false)})` : ''}</Detail>}
                         {!openRows[entry.key] && next && nextRevealed && getAchievementShortReward(next) && <Detail aria-label={`${entry.name} next reward`}>Reward: {getAchievementShortReward(next)}</Detail>}
