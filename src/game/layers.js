@@ -224,7 +224,7 @@ export const ACHIEVEMENT_GROUPS = [
   { id: 'latePurge', name: 'Late Purge layer', boostArea: 'purgePoints', reveal: { kind: 'lifetimePurges', min: 1 } },
   { id: 'reboot', name: 'Reboot', boostArea: 'kernels', reveal: { kind: 'rebootReached' } },
   // Secrets: listed only once one is earned.
-  { id: 'secrets', name: 'Secrets', boostArea: null, reveal: { kind: 'secretsEarned', min: 1 } },
+  { id: 'secrets', name: 'Dark web', boostArea: null, reveal: { kind: 'secretsEarned', min: 1 } },
 ]
 // `condition` is evaluated by engine.js `isAchievementConditionMet` against CURRENT state ("at least"
 // thresholds, so a save past a trigger earns it on load). Mandatory per definition (test-enforced): `group`, the witty
@@ -283,10 +283,13 @@ export const INTRO_PING_MAX_CHARGES = 2
 export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
 export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
 // Achievement rewards (#1349 PR 1). Hello, World → Ping of Death replace the fade rate; It compiles adds a charge;
-// Oh, it's still a clicker game! raises the per-Ping bonus.
+// Press any key (Ping ×PRESS_ANY_KEY_PINGS) raises the per-Ping bonus.
 export const PING_DECAY_ACHIEVEMENT_RATES = [0.9, 0.5]
 export const INTRO_PING_ACHIEVEMENT_MAX_CHARGES = 3
-export const STILL_CLICKER_TAP_BONUS_PERCENT = 10
+export const PING_ACHIEVEMENT_TAP_BONUS_PERCENT = 10
+export const PRESS_ANY_KEY_PINGS = 1024
+// Broadband: lifetime Foundry Reformats (its reward lands with #1349 PR 5).
+export const BROADBAND_REFORMATS = 5
 // Each effect kind: its base value and how earned values combine ('min' / 'max' keep the best; replacing series
 // use 'min' or 'max' in the improving direction). Trial runs (state.runLevers) and the feature off read the base.
 export const ACHIEVEMENT_EFFECT_KINDS = {
@@ -311,6 +314,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
   { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Ping charges +1', bonus: `Hold ${INTRO_PING_ACHIEVEMENT_MAX_CHARGES} Ping charges (was ${INTRO_PING_MAX_CHARGES})`, effect: { kind: 'pingCharges', value: INTRO_PING_ACHIEVEMENT_MAX_CHARGES }, condition: { kind: 'byteCreated' } },
   { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', shortBonus: 'Ping bonus lasts 2× as long', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[1]}%/s (was ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[1] }, condition: { kind: 'counter', key: 'pings', min: 256 } },
+  { id: 'pressAnyKey', name: 'Press any key', group: 'firstSession', trigger: `Ping ${PRESS_ANY_KEY_PINGS} times`, short: `Ping ×${PRESS_ANY_KEY_PINGS}`, shortBonus: `Each Ping +${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}%`, bonus: `Each Ping adds ${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}% bonus (was ${FILL_MULTIPLIER_TAP_BONUS_PERCENT}%)`, effect: { kind: 'pingTap', value: PING_ACHIEVEMENT_TAP_BONUS_PERCENT }, condition: { kind: 'counter', key: 'pings', min: PRESS_ANY_KEY_PINGS } },
   ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
     id: `bitrateGain${i + 1}`,
     name: ['Baud to the bone', 'Bit by bit', 'Full throttle'][i],
@@ -381,13 +385,10 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'coldFusion', name: 'Cold fusion', group: 'power', trigger: 'Build your first Fusion', short: 'First Fusion', condition: { kind: 'computeEntityBuilt', fromIndex: 9 } },
   // First Purge and after (#1051). Lifetime Purge counts survive Reboot (`purge.count` does not).
   { id: 'justGoogolIt', name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
-  {
-    id: 'remindMeLater', name: 'Remind me later', group: 'firstPurge',
-    trigger: 'Leave a Purge pending for over 1 hour',
-    short: 'Purge pending >1 h',
-    details: 'Only time with the game open and visible counts. After DeGoogoled, the timer restarts when the projected payout grows by 10% or more from the start of the wait. Pause Auto-Purge if it claims the Purge too soon.',
-    condition: { kind: 'purgeWait' },
-  },
+  // Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are secrets (Dark web); the
+  // rewards planned for them moved to Hibernate, DevOps, Press any key and Broadband (#1349).
+  { id: 'remindMeLater', name: 'Remind me later', group: 'secrets', secret: true, trigger: 'Leave a Purge pending for over 1 hour of play', short: 'Purge pending >1 h', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'purgeWait' } },
+  { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away until your Sleep mode cap is full', short: 'Max out a Sleep mode nap', condition: { kind: 'counter', key: 'fullSleeps', min: 1 } },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
   { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', condition: { kind: 'autobuyers', mode: 'any' } },
@@ -403,8 +404,8 @@ export const ACHIEVEMENT_DEFINITIONS = [
   },
   { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16', condition: { kind: 'lifetimePurges', min: 16 } },
   { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', condition: { kind: 'autobuyers', mode: 'all' } },
-  { id: 'noHands', details: 'Autobuyer purchases are fine; any manual tier Buy during the cycle spoils it. Scale Up and Overclock keep the cycle going.', name: 'Look ma, no hands', group: 'firstPurge', trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
-  { id: 'stillClicker', details: 'Every tier autobuyer must already be unlocked when you Ping.', name: "Oh, it's still a clicker game!", group: 'firstPurge', trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: `Each Ping +${STILL_CLICKER_TAP_BONUS_PERCENT}%`, bonus: `Each Ping adds ${STILL_CLICKER_TAP_BONUS_PERCENT}% bonus (was ${FILL_MULTIPLIER_TAP_BONUS_PERCENT}%)`, effect: { kind: 'pingTap', value: STILL_CLICKER_TAP_BONUS_PERCENT }, condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
+  { id: 'noHands', name: 'Look ma, no hands', group: 'secrets', secret: true, trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
+  { id: 'stillClicker', name: "Oh, it's still a clicker game!", group: 'secrets', secret: true, trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
   // Late Purge layer (#1051).
   { id: 'lossless', name: 'Lossless', group: 'latePurge', trigger: 'Buy your first Compression level', short: 'Compression 1', condition: { kind: 'doublePpLevel', min: 1 } },
   { id: 'middleOut', name: 'Middle-out', group: 'latePurge', trigger: `Reach Compression level ${MIDDLE_OUT_COMPRESSION_LEVEL}`, short: `Compression ${MIDDLE_OUT_COMPRESSION_LEVEL}`, condition: { kind: 'doublePpLevel', min: MIDDLE_OUT_COMPRESSION_LEVEL } },
@@ -412,11 +413,13 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'whileTrue', name: 'while (true)', group: 'latePurge', trigger: 'Run Auto-Purge at a 1 second interval', short: 'Auto-Purge 1 s', condition: { kind: 'fastAutoPurge' } },
   { id: 'notABug', name: "It's not a bug, it's a feature", group: 'latePurge', trigger: 'Pass 1 Googol Bytes in Overflow mode', short: 'Googol in Overflow', reveal: { kind: 'fastAutoPurge' }, condition: { kind: 'overflowPastGoogol' } },
   { id: 'bit64', name: '64-bit upgrade', group: 'latePurge', trigger: 'Purge at least 64 times', short: 'Purge ×64', condition: { kind: 'lifetimePurges', min: 64 } },
+  { id: 'devOps', name: 'DevOps', group: 'latePurge', trigger: 'Unlock every global automation', short: 'Unlock every automation', condition: { kind: 'allGlobalAutomations' } },
   { id: 'someoneElsesComputer', name: "The cloud is just someone else's computer", group: 'latePurge', trigger: 'Buy your first Supercloud', short: 'First Supercloud', reveal: { kind: 'computeFlopsPageUnlocked' }, condition: { kind: 'superCloudOwned' } },
   // Reboot (#1051).
   { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', condition: { kind: 'eraCount', min: 1 } },
   { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', condition: { kind: 'counter', key: 'reformats', min: 1 } },
-  { id: 'kernelPanic', details: 'Measured in time actually played, not time away.', name: 'Kernel panic', group: 'reboot', trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
+  { id: 'broadband', name: 'Broadband', group: 'reboot', trigger: `Reformat the Byte Foundry ${BROADBAND_REFORMATS} times`, short: `Reformat Foundry ×${BROADBAND_REFORMATS}`, condition: { kind: 'counter', key: 'reformats', min: BROADBAND_REFORMATS } },
+  { id: 'kernelPanic', name: 'Kernel panic', group: 'secrets', secret: true, trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
   // Secrets: earned by curiosity; shown as ??? until earned; no reward but bragging rights (SECRET_ACHIEVEMENT_REWARD). RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
   { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
   { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
@@ -435,7 +438,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
 export const ACHIEVEMENT_SERIES = [
-  { id: 'ping', name: 'Ping', members: ['helloWorld', 'pingOfDeath'] },
+  { id: 'ping', name: 'Ping', members: ['helloWorld', 'pingOfDeath', 'pressAnyKey'] },
   { id: 'bitrateGain', name: 'Bitrate gain', members: BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((_, i) => `bitrateGain${i + 1}`) },
   { id: 'poolReset', name: 'Reclamation', members: RECLAMATION_POOL_THRESHOLDS.map((_, i) => `reclaim${i + 1}`) },
   { id: 'tierBought', name: 'First purchase', members: TIER_DEFINITIONS.map((_, i) => `tier${String(i + 1).padStart(2, '0')}Bought`) },

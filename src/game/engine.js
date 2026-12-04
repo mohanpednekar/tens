@@ -1604,6 +1604,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'rebootReached': return (state.era?.count ?? 0) > 0 || isEraEligible(state) || isOverflowModeUnlocked(state)
     // Display-reveal helpers: earned achievements survive every reset but a full Reset, so they latch progress.
     case 'achievementEarned': return isAchievementEarned(state, condition.id)
+    case 'allGlobalAutomations': return Boolean(state.autoGlobalTickspeed && state.autoXpTickspeed && state.autoScaleUp && state.autoOverclock) && (state.autoPurge ?? null) !== null
     case 'tierOwnedAbove': return TIER_DEFINITIONS.some(tier => (state.owned?.[tier.id] ?? 0) > condition.min)
     case 'secretsEarned': return ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && isAchievementEarned(state, def.id)).length >= condition.min
     // Saves that bought Buy max with PP before it became an achievement are credited with it.
@@ -2898,7 +2899,8 @@ export const applyOfflineProgress = (elapsedRealSeconds, autobuyerBatchSize = 1)
   for (let i = 0; i < effectiveSeconds; i++) {
     result = tickGame(1, autobuyerBatchSize, { isActivePlay: false })(result)
   }
-  return result
+  // Hibernate: an absence that filled the Sleep mode cap.
+  return elapsedRealSeconds >= getMaxOfflineSeconds(state) ? bumpAchievementCounter(result, 'fullSleeps', 1, 'max') : result
 }
 
 // Rewarded-video top-up for a reduced-speed offline catch-up: the simulated seconds still owed to
