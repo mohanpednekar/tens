@@ -1,10 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { generateDailyChallenge, getUtcDateId, startDailyRun } from 'game/dailyChallenges'
+import { generateDailyChallenge, setDailyAutoPause, startDailyRun } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
-import { describeDailyChallenge, describeManual, formatReset, getChallengeTraits } from './DailyTab'
+import { describeManual, formatReset, getChallengeTraits } from './DailyTab'
 import ChallengesPage from './index'
 
 const base = () => ({
@@ -56,29 +56,56 @@ describe('Challenges Trials tab', () => {
     expect(screen.queryByRole('tab', { name: 'open trials' })).toBeNull()
   })
 
-  it('lists three cards and starts a run through the action', () => {
+  it('lists three compact cards and only starts a run from its details', () => {
     const game = makeGame(base())
     wrap(<ChallengesPage game={game} />)
     fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
     for (const id of ['10m', '1h', '10h']) expect(screen.getByLabelText(`trial ${id}`)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'start trial 1h' }))
+    expect(screen.queryByRole('button', { name: 'start trial 1h' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'open trial 1h' }))
+    expect(game.actions.dailyStart).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Weekly Trial' })).getByRole('button', { name: 'start trial 1h' }))
     expect(game.actions.dailyStart).toHaveBeenCalledWith('1h')
   })
 
-  it('shows each challenge\'s modified conditions, on the card and inside the run', () => {
-    const def = generateDailyChallenge(getUtcDateId(Date.now()), '10m')
+  it('keeps full conditions in the same details sheet before and inside a run', () => {
+    const started = startDailyRun('10m', Date.now())(base())
+    const def = started.daily.runs['10m'].def
     expect(def.conditions.length).toBeGreaterThan(0)
-    wrap(<ChallengesPage game={makeGame(startDailyRun('1h', Date.now())(base()))} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
-    expect(screen.getByLabelText('trial 10m conditions').textContent).toContain(def.conditions[0])
-    fireEvent.click(screen.getByRole('button', { name: 'open trial 1h' }))
-    expect(screen.getByLabelText('trial run conditions')).toBeTruthy()
+    const { rerender } = wrap(<ChallengesPage game={makeGame(base())} />)
+    expect(screen.queryByLabelText('trial 10m conditions')).toBeNull()
+    const open = screen.getByRole('button', { name: 'open trial 10m' })
+    open.focus()
+    fireEvent.click(open)
+    const before = screen.getByRole('dialog', { name: 'Daily Trial' })
+    expect(within(before).getByText(def.objective.label)).toBeTruthy()
+    expect(within(before).getByLabelText('trial 10m conditions')).toHaveTextContent(def.conditions[0])
+    fireEvent(before, new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(open).toHaveFocus()
+
+    rerender(<ThemeProvider mode="dark"><ChallengesPage game={makeGame(started)} /></ThemeProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'trial 10m details' }))
+    expect(screen.getByLabelText('trial 10m conditions')).toHaveTextContent(def.conditions[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Close Trial details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue trial 10m' }))
+    const inRun = screen.getByLabelText('trial run 10m')
+    expect(within(inRun).queryByText(def.conditions[0])).toBeNull()
+    fireEvent.click(within(inRun).getByRole('button', { name: 'trial 10m details' }))
+    expect(screen.getByLabelText('trial 10m conditions')).toHaveTextContent(def.conditions[0])
+    expect(screen.queryByRole('button', { name: 'start trial 10m' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close Trial details' }))
+    expect(screen.getByLabelText('trial run 10m')).toBeTruthy()
   })
 
-  it('describes the head start in words', () => {
-    expect(describeDailyChallenge({ conditions: ['Costs ×5'], startBytes: 5000, headStart: { scaleUps: 1, overclock: 5 } })).toBe('Costs ×5 · starts with 5,000 B · 1 Scale Up · Overclock 5')
-    expect(describeDailyChallenge({ conditions: [], startBytes: 20000, headStart: { scaleUps: 0, overclock: 0 } })).toBe('starts with 2e4 B')
-    expect(describeDailyChallenge({ conditions: [], automations: generateDailyChallenge('2026-11-12', '10h').automations })).toBe('')
+  it('does not pass the details dialog cancellation to an enclosing overlay', () => {
+    const onCancel = vi.fn()
+    wrap(<dialog open onCancel={onCancel}><ChallengesPage game={makeGame(base())} /></dialog>)
+    fireEvent.click(screen.getByRole('button', { name: 'open trial 10m' }))
+    const sheet = screen.getByRole('dialog', { name: 'Daily Trial' })
+    fireEvent(sheet, new Event('cancel', { cancelable: true, bubbles: true }))
+    expect(screen.queryByRole('dialog', { name: 'Daily Trial' })).toBeNull()
+    expect(onCancel).not.toHaveBeenCalled()
   })
 
   it('turns a definition into rule and head-start chips', () => {
@@ -91,17 +118,27 @@ describe('Challenges Trials tab', () => {
     expect(getChallengeTraits({ conditions: [], startBytes: 0, headStart: { scaleUps: 3, overclock: 0 } })).toEqual([{ text: '3 Scale Ups', tone: 'start' }])
   })
 
-  it('shows each reward, an unplayed status, and a won mark', () => {
+  it('shows each reset and available reward up front without repeating the unplayed status', () => {
     wrap(<ChallengesPage game={makeGame(base())} />)
     expect(screen.getByLabelText('trial 10h reward').textContent).toBe('+1 Checkpoint')
-    expect(screen.getByLabelText('trial 10m').textContent).toContain('Not played yet')
+    expect(screen.getByLabelText('trial 10m reset')).toHaveTextContent('Resets in 12h 0m')
+    expect(screen.getByLabelText('trial 1h reset')).toHaveTextContent('Resets in 1d 12h')
+    expect(screen.getByLabelText('trial 10h reset')).toHaveTextContent('Resets in 16d 12h')
+    expect(screen.getByLabelText('trial 10m')).not.toHaveTextContent(/not played/i)
   })
 
-  it('marks a won trial', () => {
+  it('shows a result on the tile and keeps the reward and Replay in Details', () => {
     const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
-    wrap(<ChallengesPage game={makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': true } } })} />)
-    expect(screen.getByLabelText('trial 10m').textContent).toMatch(/✓ Won · best 5m 0s/)
-    expect(screen.getByLabelText('trial 10h reward').textContent).toMatch(/^✓ /)
+    const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': true } } })
+    wrap(<ChallengesPage game={game} />)
+    expect(screen.getByLabelText('trial 10m')).toHaveTextContent('✓ Won · best 5m 0s')
+    expect(screen.getByLabelText('trial 10m reset')).toHaveTextContent(/^Resets in/)
+    expect(screen.queryByLabelText('trial 10h reward')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'trial 10h details' }))
+    const sheet = within(screen.getByRole('dialog', { name: 'Monthly Trial' }))
+    expect(sheet.getByText('✓ +1 Checkpoint')).toBeTruthy()
+    fireEvent.click(sheet.getByRole('button', { name: 'replay trial 10h' }))
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
   })
 
   it('lists what stays manual, and offers a switch per automation the run has', () => {
@@ -109,7 +146,7 @@ describe('Challenges Trials tab', () => {
     const game = makeGame(startDailyRun('10h', Date.now())(base()))
     wrap(<ChallengesPage game={game} />)
     fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
-    fireEvent.click(screen.getByRole('button', { name: 'open trial 10h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue trial 10h' }))
     expect(screen.getByRole('group', { name: 'Auto-buy switches' })).toBeTruthy()
     // The reset automations start paused in the 10-hour run: releasing them is the player's call.
     fireEvent.click(screen.getByRole('button', { name: 'Auto Overclock: paused' }))
@@ -118,7 +155,7 @@ describe('Challenges Trials tab', () => {
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'speedUp', enabled: false })
   })
 
-  it('shows a running row with Resume, Restart / Forfeit, and confirm-guards Forfeit', () => {
+  it('shows live progress and Resume, with Restart and confirm-guarded Forfeit only in Details', () => {
     const started = startDailyRun('10m', Date.now())(base())
     // Fund the run's game (below the Purge threshold) so the first Buy button is enabled whatever the day's seeded head start is.
     const run = started.daily.runs['10m']
@@ -128,19 +165,65 @@ describe('Challenges Trials tab', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'open trials' }))
     expect(screen.queryByRole('button', { name: 'forfeit trial 1h' })).toBeNull()
     expect(screen.getByRole('progressbar', { name: 'trial 10m progress' })).toHaveAttribute('aria-valuenow')
-    expect(screen.getByLabelText('trial 10m').textContent).toMatch(/left · \d+%/)
+    expect(screen.getByLabelText('trial 10m').textContent).toMatch(/\d+% · .*left/)
+    expect(screen.getByLabelText('trial 10m reset')).toHaveTextContent(/^Resets in/)
+    expect(screen.queryByRole('button', { name: 'restart trial 10m' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'trial 10m details' }))
     expect(screen.getByRole('button', { name: 'restart trial 10m' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'forfeit trial 10m' }))
     expect(game.actions.dailyForfeit).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Forfeit' }))
     expect(game.actions.dailyForfeit).toHaveBeenCalledWith('10m')
-    fireEvent.click(screen.getByRole('button', { name: 'open trial 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue trial 10m' }))
     expect(screen.getByLabelText('trial run 10m')).toBeTruthy()
     // The run is played on the Factory page itself, with its actions routed to the run and its pinned bar on the run's target.
     expect(screen.getByLabelText('goal progress').textContent).toContain(state.daily.runs['10m'].def.objective.label)
     expect(screen.queryByLabelText('purge progress')).toBeNull()
     fireEvent.click(screen.getAllByRole('button', { name: /^Buy.* for .*completed levels/ })[0])
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10m', 'buyTier', 'tier01')
+  })
+
+  it('uses Resume only for a paused run and exposes the Auto-pause toggle', () => {
+    const started = startDailyRun('10m', Date.now())(base())
+    const paused = setDailyAutoPause(true, null, Date.now())(started)
+    const game = makeGame(paused)
+    wrap(<ChallengesPage game={game} />)
+    expect(screen.getByLabelText('trial 10m')).toHaveTextContent('Paused')
+    expect(screen.queryByRole('button', { name: 'continue trial 10m' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'resume trial 10m' })).toBeTruthy()
+    const toggle = screen.getByRole('button', { name: 'Auto-pause Trials' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(toggle)
+    expect(game.actions.setTrialAutoPause).toHaveBeenCalledWith(false)
+    fireEvent.click(screen.getByRole('button', { name: 'resume trial 10m' }))
+    expect(game.actions.setTrialViewing).toHaveBeenCalledWith('10m', true)
+  })
+
+  it('rejects a Restart confirmation after the period rolls over, while retaining Forfeit', () => {
+    vi.setSystemTime(new Date('2026-11-14T23:59:58Z'))
+    const game = makeGame(startDailyRun('10m', Date.now())(base()))
+    wrap(<ChallengesPage game={game} />)
+    fireEvent.click(screen.getByRole('button', { name: 'trial 10m details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'restart trial 10m' }))
+    vi.setSystemTime(new Date('2026-11-15T00:00:01Z'))
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+    expect(game.actions.dailyRestart).not.toHaveBeenCalled()
+    expect(within(screen.getByRole('dialog', { name: 'Daily Trial' })).getByRole('status')).toHaveTextContent('finish the Trial or forfeit it')
+    expect(screen.queryByRole('button', { name: 'restart trial 10m' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'forfeit trial 10m' })).toBeTruthy()
+  })
+
+  it('keeps a sheet open with the recorded outcome when its live Trial ends', () => {
+    const started = startDailyRun('10m', Date.now())(base())
+    const { rerender } = wrap(<ChallengesPage game={makeGame(started)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'continue trial 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'trial 10m details' }))
+    const finished = { ...started, daily: { ...started.daily, runs: {}, results: { '2026-11-14': { '10m': { lastOutcome: 'expired' } } } } }
+    rerender(<ThemeProvider mode="dark"><ChallengesPage game={makeGame(finished)} /></ThemeProvider>)
+    const sheet = within(screen.getByRole('dialog', { name: 'Daily Trial' }))
+    expect(sheet.getByText('Expired')).toBeTruthy()
+    expect(sheet.queryByRole('button', { name: 'forfeit trial 10m' })).toBeNull()
+    expect(sheet.getByRole('button', { name: 'replay trial 10m' })).toBeTruthy()
   })
 })
 

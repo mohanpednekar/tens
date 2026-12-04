@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Trial Auto-pause** — opt in to pause a Trial when you leave it. Resume a paused run or Continue one still running. At its reset, an unfinished Trial starts running again and cannot pause; finish or forfeit it to play the new one.
 - Optional error reporting through Sentry. It stays off unless a build sets a Sentry DSN, and those reports omit IP addresses, cookies and URL query strings.
 - From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.
 
@@ -16,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Checkpoint. Right after a miss you can repair all the missed days at once with Checkpoints (1 + 2 + … + n, so 4 days cost 10) or not at all, until you win the next Daily. Missing 10 days in a row forfeits the streak for good and a new one starts.
 
 ### Changed
+- **Compact Trial tiles** — Each tile keeps its reset countdown visible. Open shows the objective, conditions and reward before you start. Details are available from the list or inside a running Trial; tiles switch to live progress or the completed result.
 - **Achievement titles** — leveled achievement rows are titled with their latest witty achievement name, and each level and the Next line name their achievement. A segmented bar shows each series at a glance — a short strip beside the title, full width once expanded; groups that are a single series (Level power, Overclock step, Foundry) show it right under their heading, and every group heading shows its latest earned name.
 - **Flat achievement groups** — groups are no longer boxed: each is a section headed by its name, latest earned achievement and count. Groups in progress open by default; untouched and finished ones start collapsed (finished ones under a full progress bar) — tap the heading to see every achievement. Finished achievements stay in their place and are marked with a ✓; each requirement sits on a shorter, muted line under the bold name (tap the name for the full text), and the header fits on one line.
 - **Up next** — the Achievements page opens with the three unfinished achievements you are closest to, with progress bars, and a star progress bar under the total.
