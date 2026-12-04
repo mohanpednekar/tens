@@ -82,7 +82,7 @@ describe('AchievementsPage', () => {
     expect(within(screen.getByLabelText('Level power achievement group')).getAllByLabelText(/achievement level/)).toHaveLength(1)
     expect(screen.getByLabelText('Level power achievement level 2 of 10')).toBeTruthy()
     // The heading names the group's latest earned witty name.
-    expect(screen.getByLabelText('Level power latest Five alive').textContent).toBe('Five alive · ')
+    expect(screen.getByLabelText('Level power latest Five alive').textContent).toBe('Five alive')
     expect(screen.getByLabelText('Overclock step achievement level 1 of 3')).toBeTruthy()
   })
 
@@ -227,6 +227,10 @@ describe('Progress achievements subtab', () => {
     // A labelled progress keeps its label (Best) in Up next too.
     expect(within(card).getByText('Best: 6/10')).toBeTruthy()
     unmount()
+    // Under one whole step (e.g. a fraction of a second of a timer) is not progress yet: no 0/x item.
+    const { unmount: unmountFraction } = renderOpen(<AchievementsPage game={gameInMain({}, { achievements: { earned: {}, counters: { pings: 0, maxRapidClicks: 0.5 } } })} />)
+    expect(screen.queryByLabelText('up next')).toBeNull()
+    unmountFraction()
     // Nothing in progress: no card.
     renderOpen(<AchievementsPage game={gameInMain({})} />)
     expect(screen.queryByLabelText('up next')).toBeNull()

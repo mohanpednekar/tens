@@ -88,18 +88,32 @@ const UpNextHeading = styled.h2`
 `
 
 // The heading's right side: the latest earned witty name and the n/m count, in running-text case.
+// Only the latest name gives way (ellipsis) when space is short; the count and chevron always show in full.
 const GroupMeta = styled.span`
+  align-items: baseline;
   color: ${props => props.theme.color.textMuted};
+  display: flex;
   font-family: ${props => props.theme.font.body};
   font-size: 0.82rem;
   font-weight: 400;
+  justify-content: flex-end;
   letter-spacing: 0;
   min-width: 0;
-  overflow: hidden;
-  text-align: right;
-  text-overflow: ellipsis;
   text-transform: none;
   white-space: nowrap;
+
+  & > * {
+    flex-shrink: 0;
+  }
+`
+
+const LatestName = styled.span`
+  && {
+    flex-shrink: 1;
+  }
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 `
 
 // Only the name toggles a disclosure (convention); no link styling.
@@ -352,9 +366,10 @@ const AchievementsPage = ({ game }) => {
                   onClick={() => setOpenGroups(prev => ({ ...prev, [group.id]: !open }))}
                   type="button"
                 >
-                <span>{group.name}</span>
+                <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{group.name}</span>
                 <GroupMeta>
-                  {latest && <span aria-label={`${group.name} latest ${latest.name}`}>{latest.name} · </span>}
+                  {latest && <LatestName aria-label={`${group.name} latest ${latest.name}`}>{latest.name}</LatestName>}
+                  {latest && <span>&nbsp;·&nbsp;</span>}
                   <Badge
                     $color={isComplete ? theme.color.good : theme.color.textMuted}
                     aria-label={`${group.name} ${earnedCount} of ${group.members.length} earned${isComplete ? ', group complete' : ''}`}
