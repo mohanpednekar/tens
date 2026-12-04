@@ -100,7 +100,7 @@ describe('Progress achievements subtab', () => {
     const state = { ...createInitialGameState(), achievements: { earned: { helloWorld: true }, counters: { pings: 100 } } }
     renderWithTheme(<AchievementsPage game={{ state }} />)
     openGroup('First session')
-    expect(screen.getByText(/Next: Ping ×256 \(100\/256\)/)).toBeTruthy()
+    expect(screen.getByText(/Next: Ping of Death · Ping ×256 \(100\/256\)/)).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Ping details'))
     // No bonus => no reward line (stars are score, not a reward)
     expect(screen.queryByLabelText(/Ping level \d reward/)).toBeNull()
@@ -126,8 +126,8 @@ describe('Progress achievements subtab', () => {
     renderWithTheme(<AchievementsPage game={gameInMain({ tier01Bought: true })} />)
     openGroup('Tier ladder')
     fireEvent.click(screen.getByLabelText('First purchase details'))
-    expect(screen.getByLabelText('First purchase level 1 earned').textContent).toMatch(/^✅ 1\. Buy /)
-    expect(screen.getByLabelText('First purchase level 2 not yet earned').textContent).toMatch(/^🔒 2\. Buy /)
+    expect(screen.getByLabelText('First purchase level 1 earned').textContent).toMatch(/^✅ 1\. Kilo-what\? · Buy /)
+    expect(screen.getByLabelText('First purchase level 2 not yet earned').textContent).toMatch(/^🔒 2\. Mega bite · Buy /)
     // Later steps stay spoilers until the step before them is earned.
     expect(screen.getByLabelText('First purchase level 3 not yet revealed').textContent).toBe('🔒 3. Giga-what now')
   })
@@ -136,10 +136,12 @@ describe('Progress achievements subtab', () => {
     const { unmount } = renderWithTheme(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
     openGroup('Foundry')
     fireEvent.click(screen.getByLabelText('Reclamation details'))
-    expect(screen.getByLabelText('Reclamation level 1 earned').textContent).toBe('✅ 1. Flush a pool · Disk step 2%')
-    expect(screen.getByLabelText('Reclamation level 2 not yet earned').textContent).toBe('🔒 2. Flush 3 pools (0/3) · Disk step 3%')
+    expect(screen.getByLabelText('Reclamation level 1 earned').textContent).toBe('✅ 1. Flush with success · Flush a pool · Disk step 2%')
+    expect(screen.getByLabelText('Reclamation level 2 not yet earned').textContent).toBe('🔒 2. Garbage, collected · Flush 3 pools (0/3) · Disk step 3%')
     expect(screen.getByLabelText('Reclamation level 5 not yet revealed').textContent).toBe('🔒 5. The Great Flushening')
     expect(screen.getByLabelText('Reclamation achievement level 1 of 5')).toBeTruthy()
+    // The series title is the latest earned level's witty name.
+    expect(screen.getByLabelText('Reclamation details').textContent).toBe('Flush with success')
     expect(screen.getByText(/^Disk step 2%: Disk-size steps without a Flush Pool upgrade close 2% of the gap/)).toBeTruthy()
     // Rewards of still-hidden levels are not explained yet.
     expect(screen.queryByText(/^One Upgrade does both:/)).toBeNull()
@@ -147,7 +149,7 @@ describe('Progress achievements subtab', () => {
     renderWithTheme(<AchievementsPage game={gameInMain({ reclaim1: true, reclaim2: true, reclaim3: true, reclaim4: true })} />)
     openGroup('Foundry')
     fireEvent.click(screen.getByLabelText('Reclamation details'))
-    expect(screen.getByLabelText('Reclamation level 5 not yet earned').textContent).toBe('🔒 5. Flush every pool (0/10) · One Upgrade does both')
+    expect(screen.getByLabelText('Reclamation level 5 not yet earned').textContent).toBe('🔒 5. The Great Flushening · Flush every pool (0/10) · One Upgrade does both')
     expect(screen.getByText("Lake speed +5%: Every Data Lake fills at +5% more of its pool's Bandwidth")).toBeTruthy()
     expect(screen.getByText(/^One Upgrade does both: Bitrate always matches Capacity/)).toBeTruthy()
   })
@@ -155,13 +157,14 @@ describe('Progress achievements subtab', () => {
   it('collapsed series show the next requirement and reward until every level is done', () => {
     const { unmount } = renderWithTheme(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
     openGroup('Foundry')
-    expect(screen.getByText('Next: Flush 3 pools (0/3)')).toBeTruthy()
+    expect(screen.getByText('Next: Garbage, collected · Flush 3 pools (0/3)')).toBeTruthy()
     expect(screen.getByLabelText('Reclamation next reward').textContent).toBe('Reward: Disk step 3%')
     unmount()
     const all = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'foundry').map(def => [def.id, true]))
     renderWithTheme(<AchievementsPage game={gameWith(all)} />)
     openGroup('Foundry')
     expect(screen.getByLabelText('Reclamation achievement level 5 of 5')).toBeTruthy()
+    expect(screen.getByLabelText('Reclamation details').textContent).toBe('The Great Flushening')
     expect(screen.queryByText(/^Next:/)).toBeNull()
     expect(screen.queryByLabelText('Reclamation next reward')).toBeNull()
   })
@@ -178,14 +181,16 @@ describe('Progress achievements subtab', () => {
     const state = { ...createInitialGameState(), achievements: { earned: { helloWorld: true }, counters: { pings: 300 } } }
     renderWithTheme(<AchievementsPage game={{ state }} />)
     openGroup('First session')
-    expect(screen.getByText(/Next: Ping ×256 \(256\/256\)/)).toBeTruthy()
+    expect(screen.getByText(/Next: Ping of Death · Ping ×256 \(256\/256\)/)).toBeTruthy()
   })
 
   it('shows a lock on series with no level reached and on unearned levels', () => {
     renderWithTheme(<AchievementsPage game={gameInMain({})} />)
     openGroup('Level power')
     expect(screen.getByLabelText('Level power achievement level 0 of 10').textContent).toContain('🔒')
-    expect(screen.getByText(/Next: KB level 5/)).toBeTruthy()
+    // Nothing earned: the first level's name is the title, so Next does not repeat it.
+    expect(screen.getByLabelText('Level power details').textContent).toBe('High five')
+    expect(screen.getByText('Next: KB level 5 (0/5)')).toBeTruthy()
     expect(screen.getByLabelText('Level power next reward').textContent).toBe('Reward: +0.05 per-level multiplier')
   })
 

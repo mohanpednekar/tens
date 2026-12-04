@@ -203,6 +203,9 @@ const AchievementsPage = ({ game }) => {
                   const done = reached === total
                   const next = entry.levels.find(def => !isAchievementEarned(state, def.id))
                   const nextRevealed = isAchievementRevealed(state, next)
+                  // The row's title is a witty achievement name: the latest earned level's, else the first level's.
+                  const titleDef = [...entry.levels].reverse().find(def => isAchievementEarned(state, def.id)) ?? entry.levels[0]
+                  const nextName = next && next !== titleDef ? `${next.name} · ` : ''
                   // Levels still behind the spoiler gate are listed by name only — never their requirement or reward.
                   const revealedLevels = entry.levels.filter(def => isAchievementRevealed(state, def))
                   // One identical bonus on every level (e.g. Level power) is stated once, not per level.
@@ -220,10 +223,10 @@ const AchievementsPage = ({ game }) => {
                           onClick={() => toggle(setOpenRows, entry.key)}
                           type="button"
                         >
-                          <strong>{entry.name}</strong>
+                          <strong>{titleDef.name}</strong>
                         </NameButton>
-                        {!openRows[entry.key] && next && !nextRevealed && <Detail>Next: {next.name}</Detail>}
-                        {!openRows[entry.key] && next && nextRevealed && <Detail>Next: {getAchievementShortRequirement(next)}{formatProgress(state, next, false) ? ` (${formatProgress(state, next, false)})` : ''}</Detail>}
+                        {!openRows[entry.key] && next && !nextRevealed && next !== titleDef && <Detail>Next: {next.name}</Detail>}
+                        {!openRows[entry.key] && next && nextRevealed && <Detail>Next: {nextName}{getAchievementShortRequirement(next)}{formatProgress(state, next, false) ? ` (${formatProgress(state, next, false)})` : ''}</Detail>}
                         {!openRows[entry.key] && next && nextRevealed && getAchievementShortReward(next) && <Detail aria-label={`${entry.name} next reward`}>Reward: {getAchievementShortReward(next)}</Detail>}
                         {openRows[entry.key] && sharedBonus && <Detail>Reward each level: {sharedBonus}</Detail>}
                         {openRows[entry.key] && compact && !sharedBonus && distinctRewards.map(([short, full]) => <Detail key={short}>{short}: {full}</Detail>)}
@@ -241,14 +244,14 @@ const AchievementsPage = ({ game }) => {
                             const shortReward = sharedBonus ? null : getAchievementShortReward(def)
                             return (
                               <Detail aria-label={`${entry.name} level ${i + 1} ${lvlEarned ? 'earned' : 'not yet earned'}`} key={def.id}>
-                                {lvlEarned ? '✅' : '🔒'} {i + 1}. {getAchievementShortRequirement(def)}{lvlProgress && !lvlEarned ? ` (${lvlProgress})` : ''}{shortReward ? ` · ${shortReward}` : ''}
+                                {lvlEarned ? '✅' : '🔒'} {i + 1}. {def.name} · {getAchievementShortRequirement(def)}{lvlProgress && !lvlEarned ? ` (${lvlProgress})` : ''}{shortReward ? ` · ${shortReward}` : ''}
                               </Detail>
                             )
                           }
                           return (
                             <Level key={def.id}>
                               <Detail aria-label={`${entry.name} level ${i + 1} ${lvlEarned ? 'earned' : 'not yet earned'}`}>
-                                {lvlEarned ? '✅' : '🔒'} {i + 1}. {getAchievementShortRequirement(def)}{lvlProgress && !lvlEarned ? ` (${lvlProgress})` : ''}
+                                {lvlEarned ? '✅' : '🔒'} {i + 1}. {def.name} · {getAchievementShortRequirement(def)}{lvlProgress && !lvlEarned ? ` (${lvlProgress})` : ''}
                               </Detail>
                               {!sharedBonus && getAchievementReward(def) && (
                                 <Detail aria-label={`${entry.name} level ${i + 1} reward ${lvlEarned ? 'earned' : 'pending'}`}>

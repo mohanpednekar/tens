@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Checkpoint. Right after a miss you can repair all the missed days at once with Checkpoints (1 + 2 + … + n, so 4 days cost 10) or not at all, until you win the next Daily. Missing 10 days in a row forfeits the streak for good and a new one starts.
 
 ### Changed
+- **Achievement titles** — leveled achievement rows are titled with their latest witty achievement name, and each level and the Next line name their achievement.
 - **Slower start on new saves** — Bitrate now starts at 1 bit/s for the first Byte; three new Capacity achievements (10 B, 100 B, 1000 B) each double it, reaching the previous pace by 1 KiB. Existing saves keep their current pace (they simply earn the three new achievements, and their stars).
 - **Whole bits only** — the Data Stream credits whole bits; the fraction carries to the next tick while Bitrate is under 100 bit/s and is dropped from 100 bit/s on.
 - **Trials pay rewards instead of points** — the point system and the "attempted" mark are gone (a lost run just expires; Trial definitions regenerate, `DAILY_GENERATOR_VERSION` 11). A Daily win grants one unit of your highest automated Power tier, a Weekly win one unit of the next tier up, and a Monthly win a Checkpoint. Trial wins from before this update are not paid retroactively for Daily/Weekly rewards, and a reward left waiting keeps the tier it was won at.
