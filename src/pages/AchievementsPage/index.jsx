@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
+import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import styled, { useTheme } from 'styled-components'
 
 // Achievements screen (page id 'achievements') — a pure renderer of the registry in `game/layers`
@@ -221,6 +222,14 @@ const LevelLine = styled.span`
   justify-content: space-between;
 `
 
+// A tiny ⓘ after a name whose achievement has fine print (`details`): opens that entry in the Manual.
+const InfoButton = styled(NameButton)`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.85em;
+  font-weight: 400;
+  margin-left: 0.35em;
+`
+
 const Muted = styled.span`
   color: ${props => props.theme.color.textMuted};
 `
@@ -368,7 +377,7 @@ const SeriesSegments = ({ entry, state, compact }) => {
   )
 }
 
-const AchievementsPage = ({ game }) => {
+const AchievementsPage = ({ game, onOpenManual }) => {
   const { state } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
@@ -377,6 +386,8 @@ const AchievementsPage = ({ game }) => {
   const [openRows, setOpenRows] = useState({})
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
   const theme = useTheme()
+  // ⓘ only once the Manual's Achievements topic is revealed — it must have somewhere to land.
+  const manualOpen = Boolean(onOpenManual) && isAchievementConditionMet(state, MANUAL_SECTION_REVEALS['achievements section'])
   const completed = new Set(getCompletedAchievementGroups(state))
   const groups = ACHIEVEMENT_GROUPS.map(group => ({
     ...group,
@@ -522,6 +533,9 @@ const AchievementsPage = ({ game }) => {
                                 {revealed ? (
                                   <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggle(setOpenRows, def.id)} type="button">{i + 1}. {def.name}</NameButton>
                                 ) : `${i + 1}. ${def.name}`}
+                                {revealed && def.details && manualOpen && (
+                                  <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>
+                                )}
                                 {revealed && !lvlOpen && (!lvlEarned || !getAchievementShortReward(def)) && <Muted><InlineSym aria-label="requirement" role="img">◎</InlineSym>{withProgress(getAchievementShortRequirement(def), progress, def.progressLabel)}</Muted>}
                                 {revealed && !lvlOpen && lvlEarned && showReward && getAchievementShortReward(def) && <Good><InlineSym aria-label="reward" role="img">🎁</InlineSym>{getAchievementShortReward(def)}</Good>}
                               </Detail>
@@ -560,14 +574,17 @@ const AchievementsPage = ({ game }) => {
                       {masked || spoiler ? (
                         <strong>{label}</strong>
                       ) : (
-                        <NameButton
-                          aria-expanded={full}
-                          aria-label={`${def.name} details`}
-                          onClick={() => toggle(setOpenRows, def.id)}
-                          type="button"
-                        >
-                          <strong>{label}</strong>
-                        </NameButton>
+                        <span>
+                          <NameButton
+                            aria-expanded={full}
+                            aria-label={`${def.name} details`}
+                            onClick={() => toggle(setOpenRows, def.id)}
+                            type="button"
+                          >
+                            <strong>{label}</strong>
+                          </NameButton>
+                          {def.details && manualOpen && <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>}
+                        </span>
                       )}
                       {requirement && <Line full={full} kind="requirement" label={`${def.name} requirement`}>{requirement}</Line>}
                       {showReward && <Line earned={earned} full={full} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}

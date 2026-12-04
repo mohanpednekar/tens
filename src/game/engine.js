@@ -1701,10 +1701,11 @@ export const getCompletedAchievementGroups = state =>
   }).map(group => group.id)
 
 // Stars: 1 per earned achievement (each level of a leveled row counts), plus a completion bonus per fully
-// earned group of 10% of the group's stars (rounded up, `ACHIEVEMENT_GROUP_BONUS_RATE`). Derived, never stored.
+// earned group of 10% of the group's stars (rounded up, `ACHIEVEMENT_GROUP_BONUS_RATE`). Secret achievements
+// earn no stars (bragging rights only). Derived, never stored.
 const ACHIEVEMENT_GROUP_BONUS_RATE = 0.1
 export const getAchievementGroupStars = (state, groupId) => {
-  const members = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === groupId && !def.platformDependent)
+  const members = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === groupId && !def.platformDependent && !def.secret)
   const earned = members.filter(def => isAchievementEarned(state, def.id)).length
   const complete = members.length > 0 && earned === members.length
   const bonusTotal = Math.ceil(members.length * ACHIEVEMENT_GROUP_BONUS_RATE)
@@ -9139,6 +9140,8 @@ export const recordRapidClick = (rush, key, nowMs) => {
 export const resetRapidClicks = () => ({ key: null, times: [] })
 // Records the longest same-button run inside the window (the achievement's "best"); reaching BUY_MAX_RUSH_CLICKS earns it.
 export const withRapidClickBest = count => state => bumpAchievementCounter(state, 'maxRapidClicks', count, 'max')
+// RTFM (secret): an achievement's ⓘ opened its Manual entry.
+export const withManualLinkOpened = state => bumpAchievementCounter(state, 'manualLinks', 1, 'max')
 
 // Manual tier Buys mark the cycle and may credit Jump the Queue. Automation uses the raw purchases.
 export const withManualPurchaseMark = (action, tierId, autobuyerBatchSize) => state => {

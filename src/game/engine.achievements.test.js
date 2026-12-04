@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, test } from 'vitest'
 import {
   getIntroProductionRate, getAchievementProductionMultiplier, getAchievementStars,
+  getAchievementGroupStars,
   getAchievementProgress,
   getAchievementReward,
+  withManualLinkOpened,
   getAchievementLongRequirement,
   getAchievementShortRequirement,
   getAchievementShortReward,
@@ -156,8 +158,8 @@ describe('detectAchievements', () => {
     const next = detectAchievements(lateGame())
     // Reclamation achievements require actual Compact Pool history; being far into Factory
     // progression does not earn rewards for Storage pool resets the player never performed.
-    expect(earnedIds(next)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => !['foundry', 'foundrySpeed'].includes(d.group)).length)
-    expect(getCompletedAchievementGroups(next)).toEqual(ACHIEVEMENT_GROUPS.filter(g => !['foundry', 'foundrySpeed'].includes(g.id)).map(g => g.id))
+    expect(earnedIds(next)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => !['foundry', 'foundrySpeed', 'secrets'].includes(d.group)).length)
+    expect(getCompletedAchievementGroups(next)).toEqual(ACHIEVEMENT_GROUPS.filter(g => !['foundry', 'foundrySpeed', 'secrets'].includes(g.id)).map(g => g.id))
     expect(detectAchievements(next)).toBe(next)
   })
 
@@ -165,8 +167,8 @@ describe('detectAchievements', () => {
     const previous = lateGame()
     const poolExponentBonuses = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [index + 1, 2]))
     const awarded = detectAchievements({ ...previous, intro: { ...previous.intro, poolExponentBonuses } })
-    expect(earnedIds(awarded)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => d.group !== 'foundrySpeed').length)
-    expect(getCompletedAchievementGroups(awarded)).toEqual(ACHIEVEMENT_GROUPS.filter(g => g.id !== 'foundrySpeed').map(g => g.id))
+    expect(earnedIds(awarded)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => !['foundrySpeed', 'secrets'].includes(d.group)).length)
+    expect(getCompletedAchievementGroups(awarded)).toEqual(ACHIEVEMENT_GROUPS.filter(g => !['foundrySpeed', 'secrets'].includes(g.id)).map(g => g.id))
   })
 
   it('earns retroactively on a tick', () => {
@@ -366,6 +368,17 @@ describe('Overclock step achievements', () => {
     delete early.accelerateBoughtThisCycle
     localStorage.setItem('tens_game_state', JSON.stringify(early))
     expect(loadGameState().accelerateBoughtThisCycle).toBe(false)
+  })
+})
+
+describe('withManualLinkOpened', () => {
+  it('records the RTFM secret once an achievement ⓘ opens the Manual', () => {
+    const state = { ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } }
+    expect(isAchievementEarned(detectAchievements(state), 'rtfm')).toBe(false)
+    expect(isAchievementEarned(detectAchievements(withManualLinkOpened(state)), 'rtfm')).toBe(true)
+    const earned = detectAchievements(withManualLinkOpened(state))
+    expect(getAchievementStars(earned)).toBe(getAchievementStars(detectAchievements(state)))
+    expect(getAchievementGroupStars(earned, 'secrets')).toMatchObject({ earned: 0, bonus: 0, total: 0 })
   })
 })
 

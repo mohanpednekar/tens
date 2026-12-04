@@ -179,7 +179,17 @@ function App() {
     setPage(secondary)
   }
 
+  // An achievement's ⓘ opens its Manual entry (Achievements topic, scrolled to the entry) and records the RTFM secret.
+  // Any other navigation clears the focus, so a later Manual visit starts with every topic collapsed again.
+  const [manualFocus, setManualFocus] = useState(null)
+  const openManualEntry = achievementId => {
+    game.actions.openManualLink()
+    navigate('info')
+    setManualFocus({ section: 'achievements section', anchor: `manual-${achievementId}`, nonce: Date.now() })
+  }
+
   const navigate = destination => {
+    setManualFocus(null)
     const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
     if (panesFit && target === secondary && mainGameUnlocked) {
@@ -329,7 +339,7 @@ function App() {
         content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} showOfflineProgress={primary} />
         break
       case 'info':
-        content = <InfoPage game={game} onGuideReplay={requestGuideReplay} replayableGuides={replayableGuides} />
+        content = <InfoPage focus={manualFocus} game={game} onGuideReplay={requestGuideReplay} replayableGuides={replayableGuides} />
         break
       case 'boosters':
         content = <ComputePage game={game} />
@@ -351,7 +361,7 @@ function App() {
         break
       case 'achievements':
         // Keyed by the state epoch: a slot switch, import or reset starts fresh group defaults.
-        content = <AchievementsPage game={game} key={guideEpoch} />
+        content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} />
         break
       case 'dev':
         content = <DevModePage game={game} onGuidePreview={id => requestGuideReplay(id, true)} onResetGuides={resetGuideProgress} />
