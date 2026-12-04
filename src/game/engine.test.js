@@ -1042,15 +1042,15 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
     it('tickIntroProduction uses the selected curve at an empty MB Buffer', () => {
       const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8_388_608 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits).toBeCloseTo(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2))
+      expect(after.intro.bits).toBe(Math.floor(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2)))
       expect(after.intro.bits).toBeGreaterThan(getIntroProductionRate(state.intro) * 0.01)
     })
 
     it('tickIntroProduction delivers exactly the displayed rate at a half-full Buffer (100%)', () => {
       const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 500_000, capacity: 1_000_000 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits - state.intro.bits).toBeCloseTo(
-        getFillCurveDelta(500_000, 1_000_000, getIntroProductionRate(state.intro), 0.01),
+      expect(after.intro.bits - state.intro.bits).toBe(
+        Math.floor(getFillCurveDelta(500_000, 1_000_000, getIntroProductionRate(state.intro), 0.01)),
       )
     })
 
@@ -1070,12 +1070,33 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       let fine = start
       for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
       const coarse = tickIntroProduction(1)(start)
-      expect(coarse.intro.bits).toBeCloseTo(fine.intro.bits, 6)
-      expect(coarse.intro.bits).toBeCloseTo(
+      // Whole bits are credited; the fraction carries below 1 KiB, so bits + carry matches.
+      expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(fine.intro.bits + fine.intro.bitsRemainder, 6)
+      expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(
         getFillCurveDelta(0, 256, getIntroProductionRate(start.intro), 1),
         6,
       )
     })
+  })
+})
+
+describe('tickIntroProduction whole bits', () => {
+  it('credits whole bits only and carries the fraction below 1 KiB', () => {
+    let state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 64, speedCapacity: 16 })
+    const rate = getIntroProductionRate(state.intro)
+    expect(rate).toBeLessThan(2)
+    for (let i = 0; i < 40; i += 1) {
+      state = tickIntroProduction(0.1)(state)
+      expect(Number.isInteger(state.intro.bits)).toBe(true)
+    }
+    expect(state.intro.bits + state.intro.bitsRemainder).toBeGreaterThan(Math.floor(rate * 4 * 0.9))
+  })
+
+  it('discards the fraction from 1 KiB on', () => {
+    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, bitsRemainder: 0.9, bitrateGainLevel: 3 })
+    const after = tickIntroProduction(0.1)(state)
+    expect(Number.isInteger(after.intro.bits)).toBe(true)
+    expect(after.intro.bitsRemainder).toBe(0)
   })
 })
 
@@ -1089,8 +1110,8 @@ describe('getDataStreamDeliveredRate', () => {
     const delivered = getDataStreamDeliveredRate(state.intro)
     expect(delivered).toBeCloseTo(getIntroProductionRate(state.intro) * getComputeBoostMultiplier(state.intro))
     const unmultiplied = getIntroProductionRate(state.intro) * getComputeBoostMultiplier(state.intro)
-    expect(tickIntroProduction(0.01)(state).intro.bits).toBeCloseTo(
-      Math.min(1000, getFillCurveDelta(0, 1000, unmultiplied, 0.01)),
+    expect(tickIntroProduction(0.01)(state).intro.bits).toBe(
+      Math.min(1000, Math.floor(getFillCurveDelta(0, 1000, unmultiplied, 0.01))),
     )
   })
 })
@@ -2893,10 +2914,10 @@ describe('tickIntroProduction', () => {
   })
 
   it('keeps producing after mainGameUnlocked — nothing about passive production ever freezes', () => {
-    const state = withIntro(createInitialGameState(), { byteCreated: true, mainGameUnlocked: true, bits: 500_000, capacity: 1_000_000, speedCapacity: 8 })
-    const after = tickIntroProduction(0.01)(state)
+    const state = withIntro(createInitialGameState(), { byteCreated: true, mainGameUnlocked: true, bits: 500_000, capacity: 1_000_000, speedCapacity: 1024 })
+    const after = tickIntroProduction(0.1)(state)
     expect(after.intro.bits).toBeGreaterThan(state.intro.bits)
-    expect(after.intro.bits - state.intro.bits).toBeCloseTo(getIntroProductionRate(state.intro) * 0.01, 5)
+    expect(after.intro.bits - state.intro.bits).toBe(Math.floor(getIntroProductionRate(state.intro) * 0.1))
   })
 
   it('returns the same state reference for a true zero-delta tick, not just an equal-valued one', () => {
@@ -2907,7 +2928,7 @@ describe('tickIntroProduction', () => {
   it('delivers continuously — a fractional second banks a fractional share of the rate, with no separate accumulator', () => {
     const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: 100000 })
     const after = tickIntroProduction(0.4)(state)
-    expect(after.intro.bits).toBeCloseTo(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4))
+    expect(after.intro.bits).toBe(Math.floor(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4)))
     expect(after.intro.productionAccumulator).toBeUndefined()
   })
 

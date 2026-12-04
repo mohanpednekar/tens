@@ -495,6 +495,8 @@ export const createInitialGameState = () => ({
     poolExponentBonuses: {},
     // Count of earned Bitrate-gain achievements (0-3), re-synced every detectAchievements pass; Bitrate = Bytes^exp × 2^level bits/s.
     bitrateGainLevel: 0,
+    // Fractional Data Stream bits carried to the next tick below 1 KiB (whole bits only are credited); discarded from 1 KiB on.
+    bitsRemainder: 0,
     // PERMANENT — { [capacityBits]: count } of currently-FULL Disks of that size (see
     // tickDiskAutoFill/pullDiskForCurrentLevel below) — "never lost," survives Prestige/Scale
     // Up/Overclock exactly like the Byte generator itself (a full disk's contents ride through a
@@ -4932,13 +4934,15 @@ export const tickIntroProduction = elapsedSeconds => state => {
 
   if (bitsToAdd <= 0) return state
 
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      bits: Math.min(state.intro.capacity, state.intro.bits + bitsToAdd),
-    },
-  }
+  // Only whole bits are credited. Below 1 KiB the fraction carries to the next tick; from 1 KiB on it is discarded.
+  const carries = state.intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
+  const total = bitsToAdd + (carries ? state.intro.bitsRemainder ?? 0 : 0)
+  const whole = Math.floor(total + TICK_ACCUMULATION_EPSILON)
+  const bits = Math.min(state.intro.capacity, state.intro.bits + whole)
+  const bitsRemainder = carries && bits < state.intro.capacity ? Math.max(0, total - whole) : 0
+  if (whole === 0 && bitsRemainder === (state.intro.bitsRemainder ?? 0)) return state
+
+  return { ...state, intro: { ...state.intro, bits, bitsRemainder } }
 }
 
 // Auto-convert convenience — fires every tick, converting one unit at a time (at
