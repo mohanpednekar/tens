@@ -3,6 +3,7 @@ import {
   getIntroProductionRate, getAchievementProductionMultiplier, getAchievementStars,
   getAchievementProgress,
   getAchievementReward,
+  getAchievementLongRequirement,
   getAchievementShortRequirement,
   getAchievementShortReward,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
@@ -397,6 +398,9 @@ describe('getAchievementProgress / getAchievementReward', () => {
   it('rewards are the bonus text, or none (stars are score, not a reward)', () => {
     expect(getAchievementReward({ bonus: null })).toBeNull()
     expect(getAchievementReward({ bonus: 'does X' })).toBe('does X')
+    expect(getAchievementReward({ bonus: null, shortBonus: 'X' })).toBe('X')
+    expect(getAchievementLongRequirement({ short: 'S', trigger: 'Long' })).toBe('Long')
+    expect(getAchievementLongRequirement({ short: 'S', trigger: null })).toBe('S')
   })
 })
 
