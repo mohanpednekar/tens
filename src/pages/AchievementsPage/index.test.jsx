@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'styled-components'
 import ProgressTabs from 'components/AppMenu'
 import { createInitialGameState } from 'game/engine'
@@ -178,12 +178,12 @@ describe('Progress achievements subtab', () => {
     // Every level gives the same kind of reward, so it is stated once; tapping a level shows its own full reward.
     expect(screen.getByLabelText('Overclock step reward each level').textContent).toBe('🎁Each level: Overclock step −1')
     fireEvent.click(screen.getByLabelText('Patient Overclock details'))
-    expect(screen.getByLabelText('Patient Overclock reward pending').textContent).toMatch(/^🎁Each later Overclock needs 1 fewer/)
+    expect(screen.getByLabelText('Patient Overclock reward pending').textContent).toMatch(/^🎁Overclock step \+4 → \+3$/)
     unmount()
     renderOpen(<AchievementsPage game={gameInMain({ overclockStep1: true }, { purchased: { tier10: 1 } })} />)
     openSeries('Overclock step')
     fireEvent.click(screen.getByLabelText('Patient Overclock details'))
-    expect(screen.getByLabelText('Patient Overclock reward earned').textContent).toMatch(/^🎁Each later Overclock needs 1 fewer/)
+    expect(screen.getByLabelText('Patient Overclock reward earned').textContent).toMatch(/^🎁Overclock step \+4 → \+3$/)
   })
 
   it('long series list one short line per level', () => {
@@ -210,7 +210,7 @@ describe('Progress achievements subtab', () => {
     expect(screen.getByLabelText('Reclamation levels 1 of 5').children).toHaveLength(5)
     // Tapping a level shows its full requirement and reward.
     fireEvent.click(screen.getByLabelText('Flush with success details'))
-    expect(screen.getByLabelText('Flush with success reward earned').textContent).toMatch(/^🎁Disk-size steps without a Flush Pool upgrade close 2% of the gap/)
+    expect(screen.getByLabelText('Flush with success reward earned').textContent).toMatch(/^🎁Disk steps close 2% of the gap/)
     // Rewards of still-hidden levels are not shown.
     expect(screen.queryByText(/One Upgrade does both|Bitrate always matches Capacity/)).toBeNull()
     unmount()
@@ -245,7 +245,7 @@ describe('Progress achievements subtab', () => {
   it('states a bonus shared by every level once', () => {
     renderOpen(<AchievementsPage game={gameInMain({})} />)
     openSeries('Level power')
-    expect(screen.getByText(/Each level: The per-level production multiplier/)).toBeTruthy()
+    expect(screen.getByText(/Each level: Per-level multiplier \+0\.05/)).toBeTruthy()
     expect(screen.queryByLabelText(/Level power level 1 reward/)).toBeNull()
   })
 
@@ -312,7 +312,7 @@ describe('Progress achievements subtab', () => {
     // Same column as the name.
     expect(summary.parentElement.textContent).toMatch(/^Sprint and Spend/)
     fireEvent.click(screen.getByLabelText('Sprint and Spend details'))
-    expect(screen.getByText(/^In live staging, fill from 10% to 25%/)).toBeTruthy()
+    expect(screen.getByText(/^Max speed from 10% to 25%, then fund a disk$/)).toBeTruthy()
   })
 
   it('every row uses the same anatomy: requirement before completion, reward after, a lock while not revealed', () => {
@@ -325,11 +325,21 @@ describe('Progress achievements subtab', () => {
     // Expanded: the long requirement and the full reward.
     fireEvent.click(screen.getByLabelText('Click fast, buy max details'))
     expect(within(pending).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['requirement', 'reward'])
-    expect(screen.getByLabelText('Click fast, buy max reward pending').textContent).toMatch(/^🎁Unlocks Buy max mode/)
+    expect(screen.getByLabelText('Click fast, buy max reward pending').textContent).toMatch(/^🎁Unlocks Buy max \(Firmware → Prestige\)$/)
     unmount()
     renderOpen(<AchievementsPage game={gameWith({ quettaSpent: true, tier10Bought: true }, { purchased: { tier10: 1 } })} />)
     const earned = screen.getByLabelText('Quetta broke achievement earned')
     expect(within(earned).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['reward', 'done'])
+  })
+
+  it('an achievement with fine print has a tiny ⓘ that opens its Manual entry; others have none', () => {
+    const onOpenManual = vi.fn()
+    renderOpen(<AchievementsPage game={gameInMain({}, { achievements: { earned: {}, counters: { pings: 0, maxRapidClicks: 6 } } })} onOpenManual={onOpenManual} />)
+    fireEvent.click(screen.getByLabelText('Click fast, buy max in the Manual'))
+    expect(onOpenManual).toHaveBeenCalledWith('buyMaxRush')
+    expect(screen.queryByLabelText('Warranty void in the Manual')).toBeNull()
+    // Short texts: every requirement and reward fits one line (roughly 48 characters); nuance lives in the Manual.
+    expect(ACHIEVEMENT_DEFINITIONS.flatMap(def => ['trigger', 'short', 'bonus', 'shortBonus'].filter(key => def[key]?.length > 48).map(key => `${def.id}.${key}`))).toEqual([])
   })
 
   it('every achievement defines a group, witty name, short requirement and reward (long requirement optional)', () => {
@@ -343,7 +353,7 @@ describe('Progress achievements subtab', () => {
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'remindMeLater',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'hex10', 'cronJob', 'noHands',
       'stillClicker', 'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',
-      'bit64', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'kernelPanic', 'popcorn',
+      'bit64', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'kernelPanic', 'rtfm', 'popcorn',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
   })

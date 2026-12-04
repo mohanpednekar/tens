@@ -9139,6 +9139,8 @@ export const recordRapidClick = (rush, key, nowMs) => {
 export const resetRapidClicks = () => ({ key: null, times: [] })
 // Records the longest same-button run inside the window (the achievement's "best"); reaching BUY_MAX_RUSH_CLICKS earns it.
 export const withRapidClickBest = count => state => bumpAchievementCounter(state, 'maxRapidClicks', count, 'max')
+// RTFM (secret): an achievement's ⓘ opened its Manual entry.
+export const withManualLinkOpened = state => bumpAchievementCounter(state, 'manualLinks', 1, 'max')
 
 // Manual tier Buys mark the cycle and may credit Jump the Queue. Automation uses the raw purchases.
 export const withManualPurchaseMark = (action, tierId, autobuyerBatchSize) => state => {

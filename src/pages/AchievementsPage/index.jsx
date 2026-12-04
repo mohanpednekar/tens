@@ -221,6 +221,14 @@ const LevelLine = styled.span`
   justify-content: space-between;
 `
 
+// A tiny ⓘ after a name whose achievement has fine print (`details`): opens that entry in the Manual.
+const InfoButton = styled(NameButton)`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.85em;
+  font-weight: 400;
+  margin-left: 0.35em;
+`
+
 const Muted = styled.span`
   color: ${props => props.theme.color.textMuted};
 `
@@ -368,7 +376,7 @@ const SeriesSegments = ({ entry, state, compact }) => {
   )
 }
 
-const AchievementsPage = ({ game }) => {
+const AchievementsPage = ({ game, onOpenManual }) => {
   const { state } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
@@ -522,6 +530,9 @@ const AchievementsPage = ({ game }) => {
                                 {revealed ? (
                                   <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggle(setOpenRows, def.id)} type="button">{i + 1}. {def.name}</NameButton>
                                 ) : `${i + 1}. ${def.name}`}
+                                {revealed && def.details && onOpenManual && (
+                                  <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>
+                                )}
                                 {revealed && !lvlOpen && (!lvlEarned || !getAchievementShortReward(def)) && <Muted><InlineSym aria-label="requirement" role="img">◎</InlineSym>{withProgress(getAchievementShortRequirement(def), progress, def.progressLabel)}</Muted>}
                                 {revealed && !lvlOpen && lvlEarned && showReward && getAchievementShortReward(def) && <Good><InlineSym aria-label="reward" role="img">🎁</InlineSym>{getAchievementShortReward(def)}</Good>}
                               </Detail>
@@ -560,14 +571,17 @@ const AchievementsPage = ({ game }) => {
                       {masked || spoiler ? (
                         <strong>{label}</strong>
                       ) : (
-                        <NameButton
-                          aria-expanded={full}
-                          aria-label={`${def.name} details`}
-                          onClick={() => toggle(setOpenRows, def.id)}
-                          type="button"
-                        >
-                          <strong>{label}</strong>
-                        </NameButton>
+                        <span>
+                          <NameButton
+                            aria-expanded={full}
+                            aria-label={`${def.name} details`}
+                            onClick={() => toggle(setOpenRows, def.id)}
+                            type="button"
+                          >
+                            <strong>{label}</strong>
+                          </NameButton>
+                          {def.details && onOpenManual && <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>}
+                        </span>
                       )}
                       {requirement && <Line full={full} kind="requirement" label={`${def.name} requirement`}>{requirement}</Line>}
                       {showReward && <Line earned={earned} full={full} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
