@@ -371,6 +371,39 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
 })
 
+const secretToast = name => within(screen.getByRole('status', { name: 'achievement notifications' })).findByText(name, {}, { timeout: 5000 })
+
+test('Dark mode enjoyer: 10 theme switches in one session toast the secret', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  render(<App />)
+  await openSettings(user)
+  for (let i = 0; i < 10; i++) await user.click(screen.getByRole('button', { name: i % 2 ? /use dark theme/i : /use light theme/i }))
+  expect(await secretToast('Dark mode enjoyer')).toBeInTheDocument()
+}, 15000)
+
+test('Web crawler: visiting every menu page in one session toasts the secret', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  render(<App />)
+  for (const name of [/^open byte foundry$/i, /^open progress$/i, /^open stats$/i, /^open manual$/i, /^open settings$/i]) {
+    expect(screen.queryByText('Web crawler')).toBeNull()
+    await user.click(screen.getByRole('button', { name }))
+  }
+  expect(await secretToast('Web crawler')).toBeInTheDocument()
+}, 15000)
+
+test('Night owl: playing between 2 and 4 AM toasts the secret', async () => {
+  const hours = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(3)
+  try {
+    seedMainGameState()
+    render(<App />)
+    expect(await secretToast('Night owl')).toBeInTheDocument()
+  } finally {
+    hours.mockRestore()
+  }
+})
+
 test('an achievement ⓘ opens its Manual entry once; a later Manual visit starts collapsed', async () => {
   const user = userEvent.setup()
   seedMainGameState({ intro: { mainGameUnlocked: true, capacity: 8 * 1024 * 1024 }, achievements: { earned: {}, counters: { pings: 0, maxRapidClicks: 6 } } })

@@ -5,6 +5,8 @@ import {
   getAchievementProgress,
   getAchievementReward,
   withManualLinkOpened,
+  withSecretCounter,
+  isAchievementConditionMet,
   getAchievementLongRequirement,
   getAchievementShortRequirement,
   getAchievementShortReward,
@@ -13,7 +15,7 @@ import {
   activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_LONG_ABSENCE_SECONDS, SECRET_ONION_LAYERS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -368,6 +370,33 @@ describe('Overclock step achievements', () => {
     delete early.accelerateBoughtThisCycle
     localStorage.setItem('tens_game_state', JSON.stringify(early))
     expect(loadGameState().accelerateBoughtThisCycle).toBe(false)
+  })
+})
+
+describe('secret achievements', () => {
+  const base = () => ({ ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } })
+  it('Dark mode enjoyer needs 10 theme switches in one session (a session max, never summed)', () => {
+    expect(isAchievementEarned(withSecretCounter('themeSwitches', 9)(base()), 'darkModeEnjoyer')).toBe(false)
+    const state = withSecretCounter('themeSwitches', 10)(withSecretCounter('themeSwitches', 9)(base()))
+    expect(isAchievementEarned(state, 'darkModeEnjoyer')).toBe(true)
+    expect(withSecretCounter('themeSwitches', 3)(state).achievements.counters.themeSwitches).toBe(10)
+  })
+  it.each([['nightOwl', 'nightOwl'], ['webCrawler', 'webCrawler']])('%s is earned from its UI counter', (key, id) => {
+    expect(isAchievementEarned(withSecretCounter(key)(base()), id)).toBe(true)
+  })
+  it('404 Not Found needs an absence longer than a day', () => {
+    expect(isAchievementEarned(applyOfflineProgress(3600)(base()), 'notFound')).toBe(false)
+    expect(isAchievementEarned(applyOfflineProgress(SECRET_LONG_ABSENCE_SECONDS + 1)(base()), 'notFound')).toBe(true)
+  })
+  it('Onion routing counts earned secrets; the Secrets group shows once any secret is earned', () => {
+    const secrets = ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.id !== 'onionRouting').map(def => def.id)
+    const withEarned = ids => ({ ...base(), achievements: { counters: {}, earned: Object.fromEntries(ids.map(id => [id, true])) } })
+    expect(isAchievementConditionMet(withEarned([]), { kind: 'secretsEarned', min: 1 })).toBe(false)
+    expect(isAchievementConditionMet(withEarned(secrets.slice(0, 1)), { kind: 'secretsEarned', min: 1 })).toBe(true)
+    expect(isAchievementConditionMet(withEarned(secrets), { kind: 'secretsEarned', min: secrets.length })).toBe(true)
+    expect(isAchievementConditionMet(withEarned(secrets.slice(1)), { kind: 'secretsEarned', min: secrets.length })).toBe(false)
+    expect(ACHIEVEMENT_GROUPS.find(g => g.id === 'secrets').reveal).toEqual({ kind: 'secretsEarned', min: 1 })
+    expect(ACHIEVEMENT_DEFINITIONS.find(def => def.id === 'onionRouting').condition).toEqual({ kind: 'secretsEarned', min: SECRET_ONION_LAYERS })
   })
 })
 

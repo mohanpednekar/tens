@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - **ⓘ on achievements** — achievements with fine print show a tiny ⓘ that opens their entry in the Manual. Requirement and reward texts are now one short line each.
-- **A secret achievement** — for the curious. Secrets reward nothing but bragging rights.
+- **Secret achievements** — six of them, for the curious, each announced in an incognito-style card. Secrets reward nothing but bragging rights.
 - **Trial Auto-pause** — opt in to pause a Trial when you leave it. Resume a paused run or Continue one still running. At its reset, an unfinished Trial starts running again and cannot pause; finish or forfeit it to play the new one.
 - Optional error reporting through Sentry. It stays off unless a build sets a Sentry DSN, and those reports omit IP addresses, cookies and URL query strings.
 - From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.

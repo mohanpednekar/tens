@@ -224,7 +224,7 @@ export const ACHIEVEMENT_GROUPS = [
   { id: 'latePurge', name: 'Late Purge layer', boostArea: 'purgePoints', reveal: { kind: 'lifetimePurges', min: 1 } },
   { id: 'reboot', name: 'Reboot', boostArea: 'kernels', reveal: { kind: 'rebootReached' } },
   // Secrets: listed only once one is earned.
-  { id: 'secrets', name: 'Secrets', boostArea: null, reveal: { kind: 'achievementEarned', id: 'rtfm' } },
+  { id: 'secrets', name: 'Secrets', boostArea: null, reveal: { kind: 'secretsEarned', min: 1 } },
 ]
 // `condition` is evaluated by engine.js `isAchievementConditionMet` against CURRENT state ("at least"
 // thresholds, so a save past a trigger earns it on load). Mandatory per definition (test-enforced): `group`, the witty
@@ -279,6 +279,12 @@ export const INTRO_BITS_CARRY_RATE_LIMIT = 100
 export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
 // Secret achievements carry no gameplay reward, only bragging rights.
 export const SECRET_ACHIEVEMENT_REWARD = 'Bragging rights 😎'
+// Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to), absence
+// length for 404 Not Found, and how many other secrets Onion routing needs.
+export const SECRET_THEME_SWITCHES = 10
+export const SECRET_NIGHT_OWL_HOURS = [2, 4]
+export const SECRET_LONG_ABSENCE_SECONDS = 24 * 60 * 60
+export const SECRET_ONION_LAYERS = 10
 export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', condition: { kind: 'counter', key: 'pings', min: 1 } },
   { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', condition: { kind: 'byteCreated' } },
@@ -391,6 +397,12 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'kernelPanic', details: 'Measured in time actually played, not time away.', name: 'Kernel panic', group: 'reboot', trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
   // Secrets: earned by curiosity; shown as ??? until earned; no reward but bragging rights (SECRET_ACHIEVEMENT_REWARD). RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
   { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
+  { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
+  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, trigger: 'Come back after more than a day away', short: 'Return after 24 h away', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'longAbsences', min: 1 } },
+  { id: 'nightOwl', name: 'Night owl', group: 'secrets', secret: true, trigger: `Play between ${SECRET_NIGHT_OWL_HOURS[0]} and ${SECRET_NIGHT_OWL_HOURS[1]} AM`, short: `Play at ${SECRET_NIGHT_OWL_HOURS[0]}–${SECRET_NIGHT_OWL_HOURS[1]} AM`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'nightOwl', min: 1 } },
+  { id: 'webCrawler', name: 'Web crawler', group: 'secrets', secret: true, trigger: 'Visit every page in the menu in one session', short: 'Visit every page in a session', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'webCrawler', min: 1 } },
+  // Onion routing: earned from the other secrets (detected the pass after the 10th lands).
+  { id: 'onionRouting', name: 'Onion routing', group: 'secrets', secret: true, trigger: `Earn ${SECRET_ONION_LAYERS} other secret achievements`, short: `Peel ${SECRET_ONION_LAYERS} secret layers`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'secretsEarned', min: SECRET_ONION_LAYERS } },
   { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
 ].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:

@@ -7,7 +7,7 @@ import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
 import Button, { ButtonContent } from 'components/Button'
 import ProgressTabs, { isProgressPage } from 'components/AppMenu'
-import { ACHIEVEMENTS_FEATURE } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
 import AppNav from 'components/AppNav'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
@@ -153,6 +153,23 @@ function App() {
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
   const currentNavPage = isProgressPage(currentPage) ? 'progress' : currentPage
+  // Web crawler (secret): every menu destination (Dev Mode aside) visited this session.
+  const navIds = ['foundry', showBoosters && 'boosters', showComputeFlops && 'compute', showTiers && 'game', showPerks && 'perks',
+    showChallenges && 'challenges', 'progress', 'stats', 'info', 'settings'].filter(Boolean)
+  const visitedNav = useRef(new Set())
+  const { recordSecret } = game.actions
+  const allNavVisited = (visitedNav.current.add(currentNavPage), navIds.every(id => visitedNav.current.has(id)))
+  useEffect(() => { if (allNavVisited) recordSecret('webCrawler') }, [allNavVisited, recordSecret])
+  // Night owl (secret): play during the local-time night window, checked each minute.
+  useEffect(() => {
+    const check = () => {
+      const hour = new Date().getHours()
+      if (hour >= SECRET_NIGHT_OWL_HOURS[0] && hour < SECRET_NIGHT_OWL_HOURS[1] && document.visibilityState !== 'hidden') recordSecret('nightOwl')
+    }
+    check()
+    const timer = setInterval(check, 60000)
+    return () => clearInterval(timer)
+  }, [recordSecret])
   const companion = options => getCompanionPage(currentPage, {
     available,
     gated: !mainGameUnlocked,
@@ -281,7 +298,13 @@ function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [themePreference])
 
+  // Dark mode enjoyer (secret): theme switches this session.
+  const themeSwitches = useRef(0)
   const handleThemePreferenceChange = preference => {
+    if (preference !== themePreference) {
+      themeSwitches.current += 1
+      game.actions.recordSecret('themeSwitches', themeSwitches.current)
+    }
     saveThemePreference(preference)
     setThemePreference(preference)
     setThemeMode(resolveThemeMode(preference))

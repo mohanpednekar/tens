@@ -1,11 +1,13 @@
 import { getAchievementShortReward } from 'game/engine'
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS_FEATURE } from 'game/layers'
 import { useEffect, useRef, useState } from 'react'
-import styled from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 // UI chrome timings (not economy constants): each toast is visible 5 s; consecutive toasts start 0.25 s apart.
 export const ACHIEVEMENT_TOAST_VISIBLE_MS = 5000
 export const ACHIEVEMENT_TOAST_STAGGER_MS = 250
+// Secret achievements stay up longer, in an incognito-style card (same dark palette in both themes).
+export const SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS = 8000
 // Cap on simultaneously shown toasts (fits a short phone viewport); the rest wait pending until a slot frees.
 export const ACHIEVEMENT_TOAST_MAX_VISIBLE = 5
 
@@ -33,17 +35,40 @@ const Toast = styled.div`
   padding: ${props => props.theme.space.sm} ${props => props.theme.space.lg};
   text-align: center;
   width: 100%;
+  ${props => props.$secret && secretToast}
+`
+
+// Incognito card: a private-window palette fixed across themes, a dashed violet edge, and the name
+// "decrypting" from a blur (static under reduced motion).
+const INCOGNITO = { background: 'linear-gradient(135deg, #120e1c 0%, #1e1631 100%)', edge: '#b39bff', text: '#ece8ff', muted: '#a89fc4' }
+const decrypt = keyframes`
+  from { filter: blur(6px); letter-spacing: 0.3em; opacity: 0.2; }
+  to { filter: blur(0); letter-spacing: 0.02em; opacity: 1; }
+`
+const secretToast = css`
+  background: ${INCOGNITO.background};
+  border: 1px dashed ${INCOGNITO.edge};
+  box-shadow: 0 0 0 3px rgba(179, 155, 255, 0.18), 0 10px 28px rgba(0, 0, 0, 0.55);
+  color: ${INCOGNITO.text};
+  font-family: ${props => props.theme.font.mono};
+  padding: ${props => props.theme.space.md} ${props => props.theme.space.lg};
+`
+const SecretName = styled.div`
+  animation: ${decrypt} 0.9s ease-out both;
+  font-size: 1.05rem;
+  font-weight: 600;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
 `
 
 const ToastTitle = styled.div`
-  color: ${props => props.theme.color.warn};
+  color: ${props => (props.$secret ? INCOGNITO.edge : props.theme.color.warn)};
   font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 `
 
 const ToastReward = styled.div`
-  color: ${props => props.theme.color.textMuted};
+  color: ${props => (props.$secret ? INCOGNITO.muted : props.theme.color.textMuted)};
   font-size: 0.8rem;
   margin-top: ${props => props.theme.space.xs};
 `
@@ -88,7 +113,7 @@ const createScheduler = onChange => {
     const id = queue.shift()
     const now = Date.now()
     seq += 1
-    const entry = { key: `${id}-${seq}`, id, hideAt: now + ACHIEVEMENT_TOAST_VISIBLE_MS }
+    const entry = { key: `${id}-${seq}`, id, hideAt: now + (ACHIEVEMENT_BY_ID[id]?.secret ? SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS : ACHIEVEMENT_TOAST_VISIBLE_MS) }
     visible = [...visible, entry]
     lastStartAt = now
     publish()
@@ -156,13 +181,17 @@ function AchievementToasts({ state, baseline }) {
   // One persistent live region (announces reliably); toasts are appended inside it, announced one by one.
   return (
     <Stack aria-atomic="false" aria-label="achievement notifications" aria-live="polite" aria-relevant="additions" role="status">
-      {visible.map(({ key, id }) => (
-        <Toast data-achievement-toast key={key}>
-          <ToastTitle>Achievement unlocked</ToastTitle>
-          {ACHIEVEMENT_BY_ID[id].name}
-          {getAchievementShortReward(ACHIEVEMENT_BY_ID[id]) && <ToastReward>{getAchievementShortReward(ACHIEVEMENT_BY_ID[id])}</ToastReward>}
-        </Toast>
-      ))}
+      {visible.map(({ key, id }) => {
+        const def = ACHIEVEMENT_BY_ID[id]
+        const reward = getAchievementShortReward(def)
+        return (
+          <Toast $secret={def.secret} data-achievement-toast data-secret={def.secret ? 'true' : undefined} key={key}>
+            <ToastTitle $secret={def.secret}>{def.secret ? '🕵️ Secret unlocked' : 'Achievement unlocked'}</ToastTitle>
+            {def.secret ? <SecretName>{def.name}</SecretName> : def.name}
+            {reward && <ToastReward $secret={def.secret}>{reward}</ToastReward>}
+          </Toast>
+        )
+      })}
     </Stack>
   )
 }
