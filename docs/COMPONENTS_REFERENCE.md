@@ -30,7 +30,7 @@ larger pulsing green dot).
 ## `AppMenu/index.jsx`
 
 Renders the in-page Achievements (default, first) and Milestones tablist and panel used by Progress.
-Selecting the Progress bottom tab opens Milestones. Reselecting it cycles the views. When
+Selecting the Progress bottom tab opens Achievements. Reselecting it switches to Milestones and back. When
 Achievements is disabled, Progress opens Milestones without a tablist.
 
 ## `Button/index.jsx`
