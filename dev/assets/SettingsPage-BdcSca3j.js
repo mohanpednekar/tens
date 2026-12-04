@@ -1,4 +1,4 @@
-import{a as e,n as t,t as n}from"./ConfirmDialog-D36lE8JB.js";import{a as r,i,l as a,n as o}from"./index-BHku4BAo.js";import{r as s,t as c}from"./react-DvXU6kJ2.js";import{i as l,r as u,s as d}from"./_virtual_tens-features-ClvTc8KC.js";import{$i as f,Fs as p,Rs as m,Vn as h,ft as g,li as _,nt as v,pa as y,st as ee,t as b,zs as x}from"./StatCard-BCrcrpGj.js";var S=s(c(),1),C=`https://mohanpednekar.github.io/tens/`,w=`${C}privacy.html`,T=`${C}terms.html`,E=x(b)`
+import{a as e,n as t,t as n}from"./ConfirmDialog-D36lE8JB.js";import{a as r,i,l as a,n as o}from"./index-BAgFEcDo.js";import{r as s,t as c}from"./react-DvXU6kJ2.js";import{i as l,r as u,s as d}from"./_virtual_tens-features-ClvTc8KC.js";import{$i as f,Fs as p,Rs as m,Vn as h,ft as g,li as _,nt as v,pa as y,st as ee,t as b,zs as x}from"./StatCard-BCrcrpGj.js";var S=s(c(),1),C=`https://mohanpednekar.github.io/tens/`,w=`${C}privacy.html`,T=`${C}terms.html`,E=x(b)`
   gap: 0.5rem;
 
   h2 {
