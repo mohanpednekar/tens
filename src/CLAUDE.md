@@ -118,7 +118,7 @@ earning an achievement through a challenge's modified rules is a valid strategy,
 be trivial in a challenge but extremely hard/impossible in the normal game — never mention or hint at this in
 any player-facing text (trigger/bonus strings, Manual, toasts, changelog). Full mechanics (series, groups, row
 anatomy, Reclamation/Bitrate gain/Level power/Overclock step rewards, secrets and their counters, effect kinds,
-toasts): `docs/ECONOMY_REFERENCE.md` "Achievements" — read it before touching achievement code or UI.
+toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — read it before touching achievement code or UI.
 
 ### Guide screens (#1228)
 
@@ -141,7 +141,7 @@ time must land in 5–9 min / 30–50 min / 5–8 h or the candidate is discarde
 main save; an untouched run does not reach the target; bump `DAILY_GENERATOR_VERSION` whenever generator data, the
 reference bot, or engine behavior it simulates changes (an engine diff can silently invalidate every definition).
 Behind `DAILY_CHALLENGES_FEATURE` + first Purge; sweep: `scripts/simulate-daily-challenges.mjs`. Full mechanics
-(rewards, streak/repair/Checkpoints, speed bonus, UI, deferred work): `docs/ECONOMY_REFERENCE.md` "Daily
+(rewards, streak/repair/Checkpoints, speed bonus, UI, old-save load fixes, deferred work): `docs/ECONOMY_REFERENCE.md` "Daily
 challenges" — read it before touching Trial code or UI.
 
 **Trial Auto-pause:** optional per-save `daily.autoPause` (off by default). Only the visible in-Trial Factory receives play time when it is on, until the originating UTC reset. `syncDailyViewing` records `run.pausedAt`, and shifts the run clock forward by the exact paused time so partial simulation steps survive. Reload, app background and the other save in Sandbox are outside the Trial. At reset a paused run resumes from the reset instant, even on offline catch-up, and `run.pauseLocked` disallows further pausing or restarting. Forfeiting an old run immediately frees its cadence for the new period. `setDailyAutoPause` changes the setting without replaying paused time. The generator and reward rules are unchanged.
