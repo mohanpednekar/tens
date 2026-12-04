@@ -166,9 +166,11 @@ const Text = styled.span`
   opacity: ${props => (props.$earned ? 1 : 0.8)};
 `
 
+// Descriptions sit on their own muted line under the name; in the default (collapsed) view they are cut to one line.
 const Detail = styled.span`
   color: ${props => props.theme.color.textMuted};
   font-size: 0.82em;
+  ${props => props.$oneLine && 'display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;'}
 `
 
 const Level = styled.span`
@@ -441,9 +443,8 @@ const AchievementsPage = ({ game }) => {
                               onClick={() => toggle(setOpenRows, entry.key)}
                               type="button"
                             >
-                              {merged ? toggleText : <strong>{toggleText}</strong>}
+                              <strong>{toggleText}</strong>
                             </NameButton>
-                            {merged && !open && nextRequirement && <Detail> · {nextRequirement}</Detail>}
                           </span>
                           <HeadingEnd>
                             {!open && <SeriesSegments compact entry={entry} state={state} />}
@@ -451,9 +452,10 @@ const AchievementsPage = ({ game }) => {
                           </HeadingEnd>
                         </SeriesHeader>
                         {open && <SeriesSegments entry={entry} state={state} />}
-                        {!merged && !open && next && !nextRevealed && next !== titleDef && <Detail>Next: {next.name}</Detail>}
-                        {!merged && !open && nextRequirement && <Detail>Next: {nextName}{nextRequirement}</Detail>}
-                        {!open && nextRequirement && getAchievementShortReward(next) && <Detail aria-label={`${entry.name} next reward`}>Reward: {getAchievementShortReward(next)}</Detail>}
+                        {merged && !open && nextRequirement && <Detail $oneLine>{nextRequirement}</Detail>}
+                        {!merged && !open && next && !nextRevealed && next !== titleDef && <Detail $oneLine>Next: {next.name}</Detail>}
+                        {!merged && !open && nextRequirement && <Detail $oneLine>Next: {nextName}{nextRequirement}</Detail>}
+                        {!open && nextRequirement && getAchievementShortReward(next) && <Detail $oneLine aria-label={`${entry.name} next reward`}>Reward: {getAchievementShortReward(next)}</Detail>}
                         {open && sharedBonus && <Detail>Reward each level: {sharedBonus}</Detail>}
                         {open && compact && !sharedBonus && distinctRewards.map(([short, full]) => <Detail key={short}>{short}: {full}</Detail>)}
                         {open && entry.levels.map((def, i) => {
@@ -498,14 +500,13 @@ const AchievementsPage = ({ game }) => {
                 const spoiler = !masked && !isAchievementRevealed(state, def)
                 const progressText = masked || spoiler ? null : formatProgress(state, def, earned)
                 const label = masked ? '???' : def.name
-                // The unearned summary sits at the right of the name, unless it is the full trigger (no short text): then it gets its own line.
+                // The unearned summary sits on its own line under the name, cut to one line (the full trigger shows once the name is tapped).
                 const summary = !earned && !masked && !spoiler && !openRows[def.id] && (!def.selfExplanatory || progressText)
                   ? (def.selfExplanatory ? progressText : `${getAchievementShortRequirement(def)}${progressText ? (def.progressLabel ? ` · ${def.progressLabel}: ${progressText}` : ` (${progressText})`) : ''}`)
                   : null
-                const summaryBelow = summary && !def.short && !def.selfExplanatory
                 return (
                   <Row aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`} key={def.id}>
-                    <Text $earned={earned}>
+                    <Text $earned={earned} style={{ flex: 1, minWidth: 0 }}>
                       {masked || spoiler ? (
                         <strong>{label}</strong>
                       ) : (
@@ -521,9 +522,9 @@ const AchievementsPage = ({ game }) => {
                       {/* Revealed rows always say something: the requirement until earned, then the reward (the requirement when there is none). */}
                       {/* A title that already says it (selfExplanatory) skips the requirement line; a reward line still shows. */}
                       {!masked && !spoiler && !openRows[def.id] && earned && getAchievementShortReward(def) && (
-                        <Detail aria-label={`${def.name} summary`}>Reward earned: {getAchievementShortReward(def)}</Detail>
+                        <Detail $oneLine aria-label={`${def.name} summary`}>Reward earned: {getAchievementShortReward(def)}</Detail>
                       )}
-                      {summaryBelow && <Detail aria-label={`${def.name} summary`}>{summary}</Detail>}
+                      {summary && <Detail $oneLine aria-label={`${def.name} summary`}>{summary}</Detail>}
                       {!masked && !spoiler && openRows[def.id] && <Detail>{def.trigger}{def.progressLabel && progressText && !earned ? ` · ${def.progressLabel}: ${progressText}` : ''}</Detail>}
                       {!masked && !spoiler && openRows[def.id] && getAchievementReward(def) && (
                         <Detail aria-label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>
@@ -532,11 +533,6 @@ const AchievementsPage = ({ game }) => {
                       )}
                     </Text>
                     {earned && <Badge $color={theme.color.good} aria-label="done" style={{ fontSize: '1rem', fontWeight: 700 }}>✓</Badge>}
-                    {summary && !summaryBelow && (
-                      <Badge $color={theme.color.textMuted} aria-label={`${def.name} summary`} style={{ textAlign: 'right', whiteSpace: 'normal' }}>
-                        {summary}
-                      </Badge>
-                    )}
                   </Row>
                 )
               })}

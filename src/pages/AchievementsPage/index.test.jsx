@@ -189,7 +189,7 @@ describe('Progress achievements subtab', () => {
   it('collapsed series show the next requirement and reward until every level is done', () => {
     const { unmount } = renderOpen(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
     // Merged group: the series row shows its Next line while the row itself is not expanded.
-    expect(screen.getByLabelText('Reclamation achievement level 1 of 5').textContent).toMatch(/^Next: Garbage, collected · Flush 3 pools \(0\/3\)Reward/)
+    expect(screen.getByLabelText('Reclamation achievement level 1 of 5').textContent).toMatch(/^Next: Garbage, collectedFlush 3 pools \(0\/3\)Reward/)
     expect(screen.getByLabelText('Reclamation next reward').textContent).toBe('Reward: Disk step 3%')
     unmount()
     const all = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'foundry').map(def => [def.id, true]))
@@ -222,7 +222,7 @@ describe('Progress achievements subtab', () => {
     expect(screen.getByLabelText('Level power levels 0 of 10').children).toHaveLength(10)
     expect(screen.queryByLabelText(/^Level power latest/)).toBeNull()
     expect(screen.getByLabelText('Next: High five, Level power details').textContent).toBe('Next: High five')
-    expect(screen.getByText('· KB level 5 (0/5)')).toBeTruthy()
+    expect(screen.getByText('KB level 5 (0/5)')).toBeTruthy()
     expect(screen.getByLabelText('Level power next reward').textContent).toBe('Reward: +0.05 per-level multiplier')
   })
 
@@ -275,8 +275,8 @@ describe('Progress achievements subtab', () => {
 
   it('shows no (0/1) on level-1 one-shot steps', () => {
     renderOpen(<AchievementsPage game={gameInMain({})} />)
-    // A merged series' Next line is its toggle plus the requirement beside it.
-    expect(screen.getByLabelText('Reclamation achievement level 0 of 5').textContent).toMatch(/^Next: Flush with success · Flush a pool(Reward|$)/)
+    // A merged series' Next toggle has the requirement on the line under it.
+    expect(screen.getByLabelText('Reclamation achievement level 0 of 5').textContent).toMatch(/^Next: Flush with successFlush a pool(Reward|$)/)
     expect(screen.getByText('Next: Accelerate 1')).toBeTruthy()
   })
 
