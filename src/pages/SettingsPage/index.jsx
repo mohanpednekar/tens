@@ -627,7 +627,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           </SettingsItem>
         )}
         {taskManagerRevealed && (
-          <SettingsItem icon="📈" label="Task Manager" onOpen={() => game.actions.recordSecret?.('taskManagerOpened')} value={supporter ? null : '🔒'}>
+          <SettingsItem icon="📈" label="Task Manager" onOpen={() => game.actions.recordEasterEgg?.('taskManagerOpened')} value={supporter ? null : '🔒'}>
             <Section aria-label="task manager section">
               <h2>Task Manager</h2>
               {!supporter ? (
@@ -673,7 +673,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           </Section>
         </SettingsItem>
         <SettingsItem icon="⚖" label="Legal">
-          <LegalSection onTermsSkimmed={() => game.actions.recordSecret?.('termsSkimmed')} />
+          <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
         </SettingsItem>
       </SettingsGroup>
 

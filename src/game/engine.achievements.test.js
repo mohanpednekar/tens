@@ -5,7 +5,7 @@ import {
   getAchievementProgress,
   getAchievementReward,
   withManualLinkOpened,
-  withSecretCounter,
+  withEasterEggCounter,
   isAchievementConditionMet,
   getAchievementLongRequirement,
   getAchievementShortRequirement,
@@ -376,13 +376,13 @@ describe('Overclock step achievements', () => {
 describe('secret achievements', () => {
   const base = () => ({ ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } })
   it('Dark mode enjoyer needs 10 theme switches in one session (a session max, never summed)', () => {
-    expect(isAchievementEarned(withSecretCounter('themeSwitches', 9)(base()), 'darkModeEnjoyer')).toBe(false)
-    const state = withSecretCounter('themeSwitches', 10)(withSecretCounter('themeSwitches', 9)(base()))
+    expect(isAchievementEarned(withEasterEggCounter('themeSwitches', 9)(base()), 'darkModeEnjoyer')).toBe(false)
+    const state = withEasterEggCounter('themeSwitches', 10)(withEasterEggCounter('themeSwitches', 9)(base()))
     expect(isAchievementEarned(state, 'darkModeEnjoyer')).toBe(true)
-    expect(withSecretCounter('themeSwitches', 3)(state).achievements.counters.themeSwitches).toBe(10)
+    expect(withEasterEggCounter('themeSwitches', 3)(state).achievements.counters.themeSwitches).toBe(10)
   })
   it.each([['nightOwl', 'nightOwl'], ['webCrawler', 'webCrawler'], ['taskManagerOpened', 'ctrlAltDel'], ['termsSkimmed', 'agreeToTerms'], ['confirmCancels', 'areYouSure']])('%s is earned from its UI counter', (key, id) => {
-    expect(isAchievementEarned(withSecretCounter(key)(base()), id)).toBe(true)
+    expect(isAchievementEarned(withEasterEggCounter(key)(base()), id)).toBe(true)
   })
   it('404 Not Found needs more than 404 of any tier owned (granted on load too)', () => {
     const owning = count => detectAchievements({ ...base(), owned: { ...base().owned, tier03: count } })
@@ -390,8 +390,8 @@ describe('secret achievements', () => {
     expect(isAchievementEarned(owning(SECRET_NOT_FOUND_OWNED + 1), 'notFound')).toBe(true)
   })
   it('402 Payment Required needs 10 unaffordable Buy taps in one session', () => {
-    expect(isAchievementEarned(withSecretCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS - 1)(base()), 'paymentRequired')).toBe(false)
-    expect(isAchievementEarned(withSecretCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS)(base()), 'paymentRequired')).toBe(true)
+    expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS - 1)(base()), 'paymentRequired')).toBe(false)
+    expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS)(base()), 'paymentRequired')).toBe(true)
   })
   it('Onion routing is reachable: at least 10 other secrets exist', () => {
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.id !== 'onionRouting').length).toBeGreaterThanOrEqual(SECRET_ONION_LAYERS)

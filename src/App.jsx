@@ -165,7 +165,7 @@ function App() {
   const currentNavPage = isProgressPage(currentPage) ? 'progress' : currentPage
   // Session-scoped secret tallies (theme switches, unaffordable Buy taps, menu pages visited) restart whenever the loaded
   // state is replaced wholesale (slot switch, import, reset, Sandbox, Dev Mode) so one save's session never completes another's.
-  const { recordSecret } = game.actions
+  const { recordEasterEgg } = game.actions
   const themeSwitches = useRef(0)
   const unaffordableTaps = useRef(0)
   const visitedNav = useRef(new Set())
@@ -182,7 +182,7 @@ function App() {
     visitedNav.current.add(isProgressPage(destination) ? 'progress' : destination)
     if (!visitedNav.current.done && navIds.every(id => visitedNav.current.has(id))) {
       visitedNav.current.done = true
-      recordSecret('webCrawler')
+      recordEasterEgg('webCrawler')
     }
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -192,12 +192,12 @@ function App() {
   useEffect(() => {
     if (typeof navigator !== 'undefined' && navigator.webdriver) return undefined
     const check = () => {
-      if (isLocalHourIn(SECRET_NIGHT_OWL_HOURS) && document.visibilityState !== 'hidden') recordSecret('nightOwl')
+      if (isLocalHourIn(SECRET_NIGHT_OWL_HOURS) && document.visibilityState !== 'hidden') recordEasterEgg('nightOwl')
     }
     check()
     const timer = setInterval(check, 60000)
     return () => clearInterval(timer)
-  }, [recordSecret])
+  }, [recordEasterEgg])
   const companion = options => getCompanionPage(currentPage, {
     available,
     gated: !mainGameUnlocked,
@@ -325,16 +325,16 @@ function App() {
       if (!button?.disabled) return
       if (!/^buy\b/i.test((button.getAttribute('aria-label') ?? button.textContent ?? '').trim())) return
       unaffordableTaps.current += 1
-      recordSecret('unaffordableTaps', unaffordableTaps.current)
+      recordEasterEgg('unaffordableTaps', unaffordableTaps.current)
     }
-    const onConfirmCancelled = () => recordSecret('confirmCancels')
+    const onConfirmCancelled = () => recordEasterEgg('confirmCancels')
     document.addEventListener('pointerdown', onPointerDown, true)
     window.addEventListener(CONFIRM_CANCELLED_EVENT, onConfirmCancelled)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true)
       window.removeEventListener(CONFIRM_CANCELLED_EVENT, onConfirmCancelled)
     }
-  }, [recordSecret])
+  }, [recordEasterEgg])
 
   // Follow OS theme changes while preference is System (default).
   useEffect(() => {
@@ -350,8 +350,8 @@ function App() {
   const handleThemePreferenceChange = preference => {
     if (preference !== themePreference) {
       themeSwitches.current += 1
-      recordSecret('themeSwitches', themeSwitches.current)
-      if (resolveThemeMode(preference) === 'light' && isLocalHourIn(SECRET_FLASHBANG_HOURS)) recordSecret('flashbang')
+      recordEasterEgg('themeSwitches', themeSwitches.current)
+      if (resolveThemeMode(preference) === 'light' && isLocalHourIn(SECRET_FLASHBANG_HOURS)) recordEasterEgg('flashbang')
     }
     saveThemePreference(preference)
     setThemePreference(preference)

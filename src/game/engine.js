@@ -9147,7 +9147,7 @@ export const withManualLinkOpened = state => bumpAchievementCounter(state, 'manu
 // Secret achievements fed from the UI shell (theme switches / unaffordable Buy taps this session, night-time play, every
 // page visited, Task Manager opened, Terms skimmed, a confirmation cancelled):
 // raises a lifetime counter to at least `value`.
-export const withSecretCounter = (key, value = 1) => state => bumpAchievementCounter(state, key, value, 'max')
+export const withEasterEggCounter = (key, value = 1) => state => bumpAchievementCounter(state, key, value, 'max')
 
 // Manual tier Buys mark the cycle and may credit Jump the Queue. Automation uses the raw purchases.
 export const withManualPurchaseMark = (action, tierId, autobuyerBatchSize) => state => {
