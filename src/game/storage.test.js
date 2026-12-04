@@ -1450,3 +1450,22 @@ describe('kernelsEarned legacy seeding', () => {
     expect(loadGameState().achievements.counters.kernelsEarned).toBe(500)
   })
 })
+
+describe('daily Trial state on load', () => {
+  beforeEach(() => localStorage.clear())
+  it('fills the new keys and does not pay old booster wins retroactively', () => {
+    const won = { won: true }
+    localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: { '2026-11-01': { '10m': won, '1h': won, '10h': won } } } }))
+    const { daily } = loadGameState()
+    expect(daily).toMatchObject({ streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', repairs: {}, rewardTiers: {} })
+    expect(daily.rewarded).toEqual({ '2026-11-01|10m': true, '2026-11-01|1h': true })
+  })
+
+  it('drops date-keyed legacy 10 h wins so each cannot pay a Checkpoint', () => {
+    const won = { won: true }
+    localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: { '2026-11-10': { '10h': won }, '2026-11-11': { '10h': won }, '2026-11': { '10h': won } } } }))
+    const { daily } = loadGameState()
+    expect(daily.results['2026-11-10']['10h']).toBeUndefined()
+    expect(daily.results['2026-11']['10h']).toEqual(won)
+  })
+})

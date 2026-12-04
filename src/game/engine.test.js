@@ -13372,3 +13372,14 @@ describe('tickGame wiring: Auto Purge conditions, Auto Hyperscaler, Reboot round
     expect(after.eons.balance).toBe(100)
   })
 })
+
+describe('Trial streak speed bonus in tickGame', () => {
+  it('scales production by the streak and Checkpoints snapshot', () => {
+    const base = withOwned(createInitialGameState(), tensTier.id, 100)
+    const gained = daily => bytesOf(tickGame(1)({ ...base, daily: { ...base.daily, ...daily } })) - bytesOf(base)
+    const plain = gained({})
+    expect(plain).toBeGreaterThan(0)
+    expect(gained({ streak: 100 }) / plain).toBeCloseTo(2, 3)
+    expect(gained({ checkpoints: 5 }) / plain).toBeCloseTo(1.1, 3)
+  })
+})

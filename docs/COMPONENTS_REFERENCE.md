@@ -205,6 +205,10 @@ Automation row.
 Eco) is full width, one equal-width button per option with a text label beside its icon (`🔋 Eco`) — never a row of
 small icon-only squares — and the selected option is identified by styling alone (no tick): `prestige` variant plus a tinted fill, 2px border and bold label.
 
+## `TrialRewardToggle/index.jsx`
+
+`{ value, onChange }`: full-width segmented Ask / Save / Spend (`aria-label` `trial rewards: <id>`, `aria-pressed`), Firmware → Prestige → Trials; chooses what a booster Trial reward does when its tier has room.
+
 ## `BuyModeToggle/index.jsx`
 
 `{ game }` — segmented two-button choice (`role="group"` `aria-label="buy mode"`; buttons `aria-label="buy level mode"` /

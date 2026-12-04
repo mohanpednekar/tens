@@ -725,7 +725,7 @@ chain are one row (they used to be split across Unlocks / Upgrades / Toggles tab
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
   Playtime bonus 100 PP, Overflow mode — locked until Auto Purge's interval ≤ `OVERFLOW_MODE_MAX_INTERVAL_SECONDS`)
-  and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
+  *Trials* (Rewards: Ask / Save / Spend, `components/TrialRewardToggle`, `daily.rewardChoice`; needs Power + Trials) and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
   the name is a button (`"<name> details"`, `aria-expanded`) toggling a full-width description
   (`"<name> description"`); under the name one short, plain value line (`"<name> value"`) — usually
   `now → after` while buyable (e.g. "Time away: up to 4h → 8h"), the current effect once owned/maxed, or a plain
@@ -1104,9 +1104,11 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one card per cadence
+After the cards: a `trial rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `trial checkpoints` row (Checkpoint count, missed-day count, one Repair all button with its price).
+
+**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial streak`: 🔥 n (+x% speed), then the daily reset countdown; the tab button carries a NEW / 🔥n badge, spoken via `aria-describedby`; speed also shown for Checkpoints alone), then one card per cadence
 (`trial <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
-display type (wraps, never truncated), a `★ N pts (M for an attempt)` line (`✓` once won), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
+display type (wraps, never truncated) and a `trial <id> reward` line (`+1 <Power tier>` — hidden until Power is reached — or `+1 Checkpoint`; `✓` once paid), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
 or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open trial <id>`
 (▶ Resume) while running, else `start|replay trial <id>`. No details toggle. `RunView` is unchanged.

@@ -179,6 +179,15 @@ export const DAILY_CHALLENGES_FEATURE = { enabled: true }
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 // Each Achievement star adds this much to the production multiplier, additively (1 + stars × 0.01, not compounding).
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
+
+// Trial streak (epic #1062): +1 per Daily Trial won, -DAILY_STREAK_MISS_PENALTY per missed Daily (floored at 0); a Streak
+// Checkpoint pays to repair a whole run of missed days at once (1 + 2 + … + n), only until the next Daily is won; DAILY_STREAK_FORFEIT_DAYS
+// missed in a row forfeit the streak. Main-game speed = 1 + per-day x streak + per-checkpoint x unspent checkpoints.
+export const DAILY_STREAK_BONUS_PER_DAY = 0.01
+export const DAILY_CHECKPOINT_BONUS = 0.02
+export const DAILY_STREAK_MISS_PENALTY = 10
+export const DAILY_STREAK_FORFEIT_DAYS = 10 // missed Dailies in a row that forfeit the streak for good
+export const DAILY_STREAK_CHECKPOINT_RUN = 10 // unbroken Dailies won for one Checkpoint
 // 'Remind me later': Purge available and left unclaimed for this many continuous seconds of play.
 export const REMIND_ME_LATER_SECONDS = 3600
 export const REMIND_ME_LATER_PP_GROWTH = 0.1
@@ -735,6 +744,9 @@ export const COMPUTE_BOOST_PRESETS = {
 // it; the funding tier's index instead sets how many Factory tiers it applies to (engine.js's
 // getComputeBoostCoveredTierCount).
 // Plural labels for COMPUTE_BOOST_TIER_FIELDS (same order), for Foundry Bandwidth-via-compute copy.
+export const COMPUTE_TIER_SINGULAR_LABELS = [
+  'Cell', 'Battery', 'Pack', 'Bank', 'Generator', 'Turbine', 'Plant', 'Grid', 'Reactor', 'Fusion',
+]
 export const COMPUTE_TIER_LABELS = [
   'Cells', 'Batteries', 'Packs', 'Banks', 'Generators',
   'Turbines', 'Plants', 'Grids', 'Reactors', 'Fusions',
