@@ -66,7 +66,7 @@ const Group = styled.section`
 
 const GroupHeading = styled.h2`
   align-items: baseline;
-  border-bottom: 1px solid ${props => props.theme.color.border};
+  border-bottom: ${props => (props.$open ? `1px solid ${props.theme.color.border}` : '0')};
   color: ${props => props.theme.color.text};
   display: flex;
   font-family: ${props => props.theme.font.display};
@@ -144,9 +144,11 @@ const HeadingButton = styled(NameButton)`
 `
 
 const Chevron = styled.span`
-  color: ${props => props.theme.color.textFaint};
+  color: ${props => props.theme.color.textMuted};
   display: inline-block;
-  margin-left: 0.35rem;
+  font-size: 1rem;
+  line-height: 1;
+  margin-left: 0.4rem;
   transform: rotate(${props => (props.$open ? '90deg' : '0deg')});
   transition: transform ${props => props.theme.motion.duration.base} ${props => props.theme.motion.easing.standard};
 `
@@ -361,7 +363,7 @@ const AchievementsPage = ({ game }) => {
           const countText = `${earnedCount}/${group.members.length}${isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}`
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
-              <GroupHeading>
+              <GroupHeading $open={open}>
                 <HeadingButton
                   aria-expanded={open}
                   aria-label={`${group.name}${latest ? ` · ${latest.name}` : ''} · ${countText} group`}
@@ -383,6 +385,8 @@ const AchievementsPage = ({ game }) => {
                 </GroupMeta>
                 </HeadingButton>
               </GroupHeading>
+              {/* A collapsed group shows its progress as a bar in place of the hairline, so each group stands out at a glance. */}
+              {!open && <ProgressTrack $percent={Math.round((earnedCount / group.members.length) * 100)} $tone="good" aria-hidden="true" style={{ height: 4 }} />}
               {/* Rows keep definition order; an earned row stays in place, marked ✓. */}
               {open && entries.map(entry => {
                 if (entry.levels) {
