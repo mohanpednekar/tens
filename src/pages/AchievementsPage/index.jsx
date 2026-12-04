@@ -66,7 +66,7 @@ const Group = styled.section`
 
 const GroupHeading = styled.h2`
   align-items: baseline;
-  border-bottom: ${props => (props.$open ? `1px solid ${props.theme.color.border}` : '0')};
+  border-bottom: ${props => (props.$rule ? `1px solid ${props.theme.color.border}` : '0')};
   color: ${props => props.theme.color.text};
   display: flex;
   font-family: ${props => props.theme.font.display};
@@ -363,7 +363,7 @@ const AchievementsPage = ({ game }) => {
           const countText = `${earnedCount}/${group.members.length}${isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}`
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
-              <GroupHeading $open={open}>
+              <GroupHeading $rule={open || earnedCount === 0}>
                 <HeadingButton
                   aria-expanded={open}
                   aria-label={`${group.name}${latest ? ` · ${latest.name}` : ''} · ${countText} group`}
@@ -386,7 +386,7 @@ const AchievementsPage = ({ game }) => {
                 </HeadingButton>
               </GroupHeading>
               {/* A collapsed group shows its progress as a bar in place of the hairline, so each group stands out at a glance. */}
-              {!open && <ProgressTrack $percent={Math.round((earnedCount / group.members.length) * 100)} $tone="good" aria-hidden="true" style={{ height: 4 }} />}
+              {!open && earnedCount > 0 && <ProgressTrack $percent={Math.round((earnedCount / group.members.length) * 100)} $tone="good" aria-hidden="true" style={{ height: 4 }} />}
               {/* Rows keep definition order; an earned row stays in place, marked ✓. */}
               {open && entries.map(entry => {
                 if (entry.levels) {
