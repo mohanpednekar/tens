@@ -724,11 +724,13 @@ describe('createInitialGameState', () => {
 // ─── Byte Foundry intro ────────────────────────────────────────────────────────
 
 describe('getIntroProductionRate / getDataStreamSpeedBytesPerSecond', () => {
-  it('derives Speed from Capacity — 1 B/s (8 bits/sec) at the starting 1-Byte capacity', () => {
+  it('derives Speed from Capacity — 1 bit/s on a brand-new save, 8 bits/s (1 B/s) at full gain', () => {
     const { intro } = createInitialGameState()
     expect(intro.capacity).toBe(8)
     expect(getDataStreamSpeedBytesPerSecond(intro.capacity)).toBe(1)
-    expect(getIntroProductionRate(intro)).toBe(8)
+    expect(getIntroProductionRate(intro)).toBe(1)
+    expect(getIntroProductionRate({ ...intro, bitrateGainLevel: 3 })).toBe(8)
+    expect(getIntroProductionRate({ ...intro, bitrateGainLevel: undefined })).toBe(8)
   })
 
   it.each([
@@ -763,7 +765,7 @@ describe('tapIntroBit', () => {
   it('credits a second of base production on a rebuild below the Storage threshold', () => {
     // 512-Byte capacity (4,096 bits) derives a 512^DATA_STREAM_SPEED_EXPONENT B/s Speed (about 108 B/s =
     // 861 bits/sec at 0.75) — still below the Storage-pool reveal threshold, so the tap credits bits directly.
-    const state = withIntro(createInitialGameState(), { capacity: 4096, byteCreated: true, mainGameUnlocked: true })
+    const state = withIntro(createInitialGameState(), { capacity: 4096, byteCreated: true, mainGameUnlocked: true, bitrateGainLevel: 3 })
     const after = tapIntroBit(state)
     expect(after.intro.bits).toBe(Math.floor(getIntroProductionRate(state.intro)))
     expect(after.intro.bits).toBeCloseTo(Math.floor(512 ** DATA_STREAM_SPEED_EXPONENT * BITS_PER_BYTE), 0)
@@ -787,7 +789,7 @@ describe('tapIntroBit', () => {
   })
 
   it('keeps working after mainGameUnlocked — nothing about tapping ever freezes', () => {
-    const state = withIntro(createInitialGameState(), { mainGameUnlocked: true, byteCreated: true, bits: 0, capacity: 8 })
+    const state = withIntro(createInitialGameState(), { mainGameUnlocked: true, byteCreated: true, bits: 0, capacity: 8, bitrateGainLevel: 3 })
     const after = tapIntroBit(state)
     expect(after.intro.bits).toBe(8)
   })
@@ -1040,15 +1042,15 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
     it('tickIntroProduction uses the selected curve at an empty MB Buffer', () => {
       const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8_388_608 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits).toBeCloseTo(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2))
+      expect(after.intro.bits).toBe(Math.floor(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2)))
       expect(after.intro.bits).toBeGreaterThan(getIntroProductionRate(state.intro) * 0.01)
     })
 
     it('tickIntroProduction delivers exactly the displayed rate at a half-full Buffer (100%)', () => {
       const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 500_000, capacity: 1_000_000 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits - state.intro.bits).toBeCloseTo(
-        getFillCurveDelta(500_000, 1_000_000, getIntroProductionRate(state.intro), 0.01),
+      expect(after.intro.bits - state.intro.bits).toBe(
+        Math.floor(getFillCurveDelta(500_000, 1_000_000, getIntroProductionRate(state.intro), 0.01)),
       )
     })
 
@@ -1068,12 +1070,51 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       let fine = start
       for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
       const coarse = tickIntroProduction(1)(start)
-      expect(coarse.intro.bits).toBeCloseTo(fine.intro.bits, 6)
-      expect(coarse.intro.bits).toBeCloseTo(
+      // Whole bits are credited; the fraction carries below 100 bits/s, so bits + carry matches.
+      expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(fine.intro.bits + fine.intro.bitsRemainder, 6)
+      expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(
         getFillCurveDelta(0, 256, getIntroProductionRate(start.intro), 1),
         6,
       )
     })
+  })
+})
+
+describe('tickIntroProduction whole bits', () => {
+  it('credits whole bits only and carries the fraction below 100 bits/s', () => {
+    let state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 64, speedCapacity: 16 })
+    const rate = getIntroProductionRate(state.intro)
+    expect(rate).toBeLessThan(2)
+    for (let i = 0; i < 40; i += 1) {
+      state = tickIntroProduction(0.1)(state)
+      expect(Number.isInteger(state.intro.bits)).toBe(true)
+    }
+    expect(state.intro.bits + state.intro.bitsRemainder).toBeGreaterThan(Math.floor(rate * 4 * 0.9))
+  })
+
+  it('discards the fraction from 100 bits/s on', () => {
+    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8192, bitsRemainder: 0.9, bitrateGainLevel: 3 })
+    const after = tickIntroProduction(0.1)(state)
+    expect(Number.isInteger(after.intro.bits)).toBe(true)
+    expect(after.intro.bitsRemainder).toBe(0)
+  })
+
+  it('a 1 s tick matches ten 0.1 s ticks at 100+ bits/s (fraction dropped per live-tick slice)', () => {
+    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8192, bitrateGainLevel: 3 })
+    let fine = start
+    for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
+    const coarse = tickIntroProduction(1)(start)
+    expect(coarse.intro.bits).toBeGreaterThanOrEqual(fine.intro.bits)
+    expect(coarse.intro.bits - fine.intro.bits).toBeLessThanOrEqual(10)
+    expect(coarse.intro.bitsRemainder).toBe(0)
+  })
+
+  it('carries at a Bitrate under 100 bits/s even past 1 KiB', () => {
+    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
+    expect(getIntroProductionRate(state.intro)).toBe(8)
+    const after = tickIntroProduction(0.1)(state)
+    expect(after.intro.bitsRemainder).toBeCloseTo(0.8)
+    expect(tickIntroProduction(0.1)(after).intro.bits).toBe(1)
   })
 })
 
@@ -1087,8 +1128,8 @@ describe('getDataStreamDeliveredRate', () => {
     const delivered = getDataStreamDeliveredRate(state.intro)
     expect(delivered).toBeCloseTo(getIntroProductionRate(state.intro) * getComputeBoostMultiplier(state.intro))
     const unmultiplied = getIntroProductionRate(state.intro) * getComputeBoostMultiplier(state.intro)
-    expect(tickIntroProduction(0.01)(state).intro.bits).toBeCloseTo(
-      Math.min(1000, getFillCurveDelta(0, 1000, unmultiplied, 0.01)),
+    expect(tickIntroProduction(0.01)(state).intro.bits).toBe(
+      Math.min(1000, Math.floor(getFillCurveDelta(0, 1000, unmultiplied, 0.01))),
     )
   })
 })
@@ -2280,6 +2321,16 @@ describe('eraseAllComputeTokens', () => {
   })
 })
 
+describe('Bitrate gain across resets', () => {
+  it('survives Reformat, Purge and Reboot', () => {
+    const initial = createInitialGameState()
+    const state = { ...initial, intro: { ...initial.intro, bitrateGainLevel: 2, byteCreated: true, mainGameUnlocked: true } }
+    expect(resetByteFoundry(state).intro.bitrateGainLevel).toBe(2)
+    expect(purgeGame({ ...state, resources: { ...state.resources, [MONEY_ID]: PURGE_THRESHOLD } }).intro.bitrateGainLevel).toBe(2)
+    expect(eraGame({ ...state, purge: { ...state.purge, points: ERA_ELIGIBILITY_PP } }).intro.bitrateGainLevel).toBe(2)
+  })
+})
+
 describe('resetByteFoundry', () => {
   it('wipes Capacity/upgrades/Disks/Compute to scratch and records convenience caps', () => {
     const initial = createInitialGameState()
@@ -2891,10 +2942,10 @@ describe('tickIntroProduction', () => {
   })
 
   it('keeps producing after mainGameUnlocked — nothing about passive production ever freezes', () => {
-    const state = withIntro(createInitialGameState(), { byteCreated: true, mainGameUnlocked: true, bits: 500_000, capacity: 1_000_000, speedCapacity: 8 })
-    const after = tickIntroProduction(0.01)(state)
+    const state = withIntro(createInitialGameState(), { byteCreated: true, mainGameUnlocked: true, bits: 500_000, capacity: 1_000_000, speedCapacity: 1024 })
+    const after = tickIntroProduction(0.1)(state)
     expect(after.intro.bits).toBeGreaterThan(state.intro.bits)
-    expect(after.intro.bits - state.intro.bits).toBeCloseTo(getIntroProductionRate(state.intro) * 0.01, 5)
+    expect(after.intro.bits - state.intro.bits).toBe(Math.floor(getIntroProductionRate(state.intro) * 0.1))
   })
 
   it('returns the same state reference for a true zero-delta tick, not just an equal-valued one', () => {
@@ -2905,7 +2956,8 @@ describe('tickIntroProduction', () => {
   it('delivers continuously — a fractional second banks a fractional share of the rate, with no separate accumulator', () => {
     const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: 100000 })
     const after = tickIntroProduction(0.4)(state)
-    expect(after.intro.bits).toBeCloseTo(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4))
+    // 0.4 s = four live-tick slices, each floored (rate is >= 100 bits/s here)
+    expect(after.intro.bits).toBe(4 * Math.floor(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4) / 4))
     expect(after.intro.productionAccumulator).toBeUndefined()
   })
 
@@ -9274,7 +9326,7 @@ describe('scaleUpGame', () => {
       disks: { 8000: 2 }, disksBuiltTotal: { 8000: 5 }, diskCache: { 8000: 4000 }, diskBuild: null,
       computeCores: 3, computeNodes: 1,
       computeClusters: 2, computeNetworks: 1, computeGrids: 0, computeMergePageUnlocked: true,
-      computeBoostType: 'burst', computeBoostStacks: 2, computeBoostRemainingSeconds: 5,
+      computeBoostType: 'burst', computeBoostStacks: 2, computeBoostRemainingSeconds: 5, bitrateGainLevel: 3,
     }
     const state = withIntro(eligibleState(), seededIntro)
     const after = scaleUpGame(state)
@@ -9566,7 +9618,7 @@ describe('overclockGame', () => {
       disks: { 8000: 2 }, disksBuiltTotal: { 8000: 5 }, diskCache: { 8000: 4000 }, diskBuild: null,
       computeCores: 3, computeNodes: 1,
       computeClusters: 2, computeNetworks: 1, computeGrids: 0, computeMergePageUnlocked: true,
-      computeBoostType: 'burst', computeBoostStacks: 2, computeBoostRemainingSeconds: 5,
+      computeBoostType: 'burst', computeBoostStacks: 2, computeBoostRemainingSeconds: 5, bitrateGainLevel: 3,
     }
     const state = withIntro(eligibleState(), seededIntro)
     const after = overclockGame(state)
@@ -12003,7 +12055,7 @@ describe('Upgrade Bitrate (separate from Capacity)', () => {
   }
 
   it('is not armable until Speed trails Capacity, and Capacity upgrades leave Speed alone', () => {
-    const state = base()
+    const state = withIntro(base(), { bitrateGainLevel: 3 })
     expect(isSpeedUpgradeArmable(state)).toBe(false)
     const doubled = upgradePoolCapacity({ ...state, intro: { ...state.intro, bits: 64 } })
     expect(doubled.intro.capacity).toBe(128)

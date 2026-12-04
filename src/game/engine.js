@@ -1,11 +1,11 @@
 import {
   INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
-  INTRO_BITRATE_UPGRADE_SECONDS, INTRO_PING_MAX_CHARGES, INTRO_PING_RECHARGE_SECONDS,
+  BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITS_CARRY_RATE_LIMIT, INTRO_BITRATE_UPGRADE_SECONDS, INTRO_PING_MAX_CHARGES, INTRO_PING_RECHARGE_SECONDS,
   INTRO_PING_ADVANCE_SECONDS,
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, RESOURCE_SYMBOL, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS } from './layers.js'
+import { TICK_RATE_MS, KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, RESOURCE_SYMBOL, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { getActiveChallenge, isChallengeCompleted, mergeRunPeaks, getChallengeProductionMultiplier, getChallengeTier, getEffectiveTierCount, getEffectiveLastTier, getPurgeGoalBits, isChallengeLive, hasChallengeEffect, getChallengeEffectTier, getChallengeLever, getEffectiveTickspeedLevel, isSpeedUpgradeChallengeGated } from './engine/challenges.js'
 export { getActiveChallenge, isChallengeCompleted, mergeRunPeaks, getChallengeProductionMultiplier, getChallengeTier, getEffectiveTierCount, getEffectiveLastTier, getPurgeGoalBits, getLiveChallengeForAutomation } from './engine/challenges.js'
@@ -493,6 +493,10 @@ export const createInitialGameState = () => ({
     // Compact Pool achievements. It is separate from dataLakes[*].resetCount, which Reformat
     // and Reboot clear. Only full save Reset removes these earned Bitrate upgrades.
     poolExponentBonuses: {},
+    // Count of earned Bitrate-gain achievements (0-3), re-synced every detectAchievements pass; Bitrate = Bytes^exp × 2^level bits/s.
+    bitrateGainLevel: 0,
+    // Fractional Data Stream bits carried to the next tick while the rate is under INTRO_BITS_CARRY_RATE_LIMIT (whole bits only are credited).
+    bitsRemainder: 0,
     // PERMANENT — { [capacityBits]: count } of currently-FULL Disks of that size (see
     // tickDiskAutoFill/pullDiskForCurrentLevel below) — "never lost," survives Prestige/Scale
     // Up/Overclock exactly like the Byte generator itself (a full disk's contents ride through a
@@ -1498,6 +1502,8 @@ const buildEraIntroReset = (state, initial) => {
     mainGameUnlocked: state.intro?.mainGameUnlocked ?? initial.intro.mainGameUnlocked,
     // Achieved pool exponent boosts survive the much larger Reboot, like achievements themselves.
     poolExponentBonuses: { ...(state.intro?.poolExponentBonuses ?? {}) },
+    // Earned Bitrate gain survives every reset (a missing value keeps meaning full pace).
+    bitrateGainLevel: state.intro?.bitrateGainLevel,
     foundryResetCaps: {},
     chargerUnlockProgress: { ...(state.intro?.chargerUnlockProgress ?? {}) },
     autoMergeCoresIntoNode: state.intro?.autoMergeCoresIntoNode ?? initial.intro.autoMergeCoresIntoNode,
@@ -1568,6 +1574,7 @@ export const isAchievementConditionMet = (state, condition) => {
   switch (condition.kind) {
     case 'purgeWait': return (state.purge?.remindMeLaterWait?.seconds ?? 0) > REMIND_ME_LATER_SECONDS
     case 'counter': return (state.achievements?.counters?.[condition.key] ?? 0) >= condition.min
+    case 'introCapacity': return (state.intro?.capacity ?? 0) >= condition.minBits
     case 'always': return true
     case 'byteCreated': return Boolean(state.intro?.byteCreated)
     case 'factoryUnlocked': return Boolean(state.intro?.mainGameUnlocked)
@@ -1676,10 +1683,12 @@ export const isAchievementRevealed = (state, def) => {
 export const detectAchievements = state => {
   if (!ACHIEVEMENTS_FEATURE.enabled) return state
   const newly = ACHIEVEMENT_DEFINITIONS.filter(def => !isAchievementEarned(state, def.id) && isAchievementConditionMet(state, def.condition))
-  if (newly.length === 0) return state
   const earned = { ...state.achievements?.earned }
   for (const def of newly) earned[def.id] = true
-  return { ...state, achievements: { counters: { pings: 0 }, ...state.achievements, earned } }
+  const gainLevel = Math.max(Number(state.intro?.bitrateGainLevel) || 0, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.filter((_, i) => earned[`bitrateGain${i + 1}`]).length)
+  const intro = state.intro && Number.isFinite(state.intro.bitrateGainLevel) && state.intro.bitrateGainLevel !== gainLevel ? { ...state.intro, bitrateGainLevel: gainLevel } : state.intro
+  if (newly.length === 0) return intro === state.intro ? state : { ...state, intro }
+  return { ...state, intro, achievements: { counters: { pings: 0 }, ...state.achievements, earned } }
 }
 
 // A group is complete only when every achievement registered in it is earned.
@@ -3216,8 +3225,18 @@ export const isBitrateSyncedToCapacity = intro =>
 export const getSpeedBasisBits = intro =>
   isBitrateSyncedToCapacity(intro) ? intro.capacity ?? 0 : intro.speedCapacity ?? intro.capacity ?? 0
 
+// Gain level = the achievement-synced `bitrateGainLevel`, or the thresholds the current Capacity already meets (identical to the
+// achievements' own conditions, so it only covers the tick before detectAchievements syncs). A missing level means full pace.
+export const getBitrateGainBits = intro => {
+  const thresholds = BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS
+  const stored = Math.floor(Number(intro?.bitrateGainLevel))
+  if (!Number.isFinite(stored)) return 2 ** thresholds.length
+  const reached = thresholds.filter(bits => (intro?.capacity ?? 0) >= bits).length
+  return 2 ** Math.min(thresholds.length, Math.max(0, stored, reached))
+}
+
 export const getIntroProductionRate = intro =>
-  getDataStreamSpeedBytesPerSecond(getSpeedBasisBits(intro), getDataStreamSpeedExponent(intro)) * BITS_PER_BYTE
+  getDataStreamSpeedBytesPerSecond(getSpeedBasisBits(intro), getDataStreamSpeedExponent(intro)) * getBitrateGainBits(intro)
 
 // The Data Stream Buffer's own fill fraction (0..1) — intro.bits over intro.capacity.
 export const getDataStreamFillFraction = intro =>
@@ -3256,7 +3275,7 @@ export const getTimedCapacityUpgradeCostBits = intro => {
   const referenceBasis = Math.max(INTRO_STARTING_CAPACITY, intro.capacity / INTRO_CAPACITY_DOUBLING_STEP)
   const steps = Math.log2(referenceBasis / INTRO_STARTING_CAPACITY)
   const seconds = INTRO_CAPACITY_UPGRADE_BASE_SECONDS + steps * INTRO_CAPACITY_UPGRADE_STEP_SECONDS
-  return Math.ceil(seconds * getDataStreamSpeedBytesPerSecond(referenceBasis) * BITS_PER_BYTE)
+  return Math.ceil(seconds * getDataStreamSpeedBytesPerSecond(referenceBasis) * getBitrateGainBits(intro))
 }
 
 export const getTimedBitrateUpgradeCostBits = intro => isIntroUpgradePacingActive(intro)
@@ -4917,13 +4936,17 @@ export const tickIntroProduction = elapsedSeconds => state => {
 
   if (bitsToAdd <= 0) return state
 
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      bits: Math.min(state.intro.capacity, state.intro.bits + bitsToAdd),
-    },
-  }
+  // Only whole bits are credited. Below INTRO_BITS_CARRY_RATE_LIMIT bits/s the fraction carries to the next tick. From it on the
+  // fraction is dropped per live-tick-sized slice (a longer offline tick floors each 0.1 s share), so game speed doesn't depend on tick length.
+  const carries = unmultipliedRate < INTRO_BITS_CARRY_RATE_LIMIT
+  const slices = carries ? 1 : Math.max(1, Math.round(elapsedSeconds / (TICK_RATE_MS / 1000)))
+  const total = bitsToAdd + (carries ? state.intro.bitsRemainder ?? 0 : 0)
+  const whole = carries ? Math.floor(total + TICK_ACCUMULATION_EPSILON) : slices * Math.floor(bitsToAdd / slices + TICK_ACCUMULATION_EPSILON)
+  const bits = Math.min(state.intro.capacity, state.intro.bits + whole)
+  const bitsRemainder = carries && bits < state.intro.capacity ? Math.max(0, total - whole) : 0
+  if (whole === 0 && bitsRemainder === (state.intro.bitsRemainder ?? 0)) return state
+
+  return { ...state, intro: { ...state.intro, bits, bitsRemainder } }
 }
 
 // Auto-convert convenience — fires every tick, converting one unit at a time (at
@@ -8294,6 +8317,7 @@ const resetByteFoundryCore = state => {
       // Unlocked disk sizes (and so the speed exponent) survive a Foundry reset.
       unlockedDiskSteps: getUnlockedDiskSteps(prev),
       poolExponentBonuses: { ...(prev.poolExponentBonuses ?? {}) },
+      bitrateGainLevel: prev.bitrateGainLevel,
     },
   }
 }
@@ -8421,6 +8445,7 @@ const resetFactoryCycle = (state, awardPurge) => {
       // The two earned Compact Pool exponent upgrades per pool persist through Purge and
       // every Factory-cycle reset, just like the earned achievement badges.
       poolExponentBonuses: { ...(state.intro?.poolExponentBonuses ?? {}) },
+      bitrateGainLevel: state.intro ? state.intro.bitrateGainLevel : initial.intro.bitrateGainLevel,
       // Disks (full or empty), each array's own cache, any in-progress build, and the cumulative
       // build ladder are just as permanent as the Byte generator itself above — "never lost," not
       // part of this cycle's reset. A disk already FULL when Prestige fires stays full, its

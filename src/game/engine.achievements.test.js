@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, test } from 'vitest'
 import {
-  getAchievementProductionMultiplier, getAchievementStars,
+  getIntroProductionRate, getAchievementProductionMultiplier, getAchievementStars,
   getAchievementProgress,
   getAchievementReward,
   getAchievementShortRequirement,
@@ -36,7 +36,7 @@ const lateGame = () => {
     automationIntervalLevels: { ...initial.automationIntervalLevels, purge: 100 },
     autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 1])),
     computeFlops: { ...initial.computeFlops, owned: { ...initial.computeFlops.owned, flop10: 1 } },
-    intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true, computeNodes: 1, computeMegacomputers: 1 },
+    intro: { ...initial.intro, capacity: 8192, byteCreated: true, mainGameUnlocked: true, computeNodes: 1, computeMegacomputers: 1 },
     purchased: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 5])),
     purchaseLevels: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 11])),
     globalTickspeedMultiplier: 40,
@@ -121,6 +121,24 @@ describe('Quetta broke', () => {
 })
 
 describe('detectAchievements', () => {
+  it('Bitrate gain achievements double a new save\'s Bitrate on crossing 10 / 100 / 1000 B Capacity, never lowering it', () => {
+    const rateAt = capacity => {
+      const state = createInitialGameState()
+      const next = detectAchievements({ ...state, intro: { ...state.intro, capacity, speedCapacity: capacity } })
+      return { next, rate: getIntroProductionRate(next.intro) }
+    }
+    expect(createInitialGameState().intro.bitrateGainLevel).toBe(0)
+    expect(rateAt(8).rate).toBe(1)
+    expect(rateAt(64).rate).toBeCloseTo(2.83, 2)
+    expect(rateAt(128).rate).toBeCloseTo(8)
+    expect(rateAt(1024).rate).toBeCloseTo(45.25, 1)
+    const full = rateAt(8192)
+    expect(full.next.intro.bitrateGainLevel).toBe(3)
+    expect(full.rate).toBeCloseTo(256)
+    const reformatted = detectAchievements({ ...full.next, intro: { ...full.next.intro, capacity: 8, speedCapacity: 8 } })
+    expect(getIntroProductionRate(reformatted.intro)).toBe(8)
+  })
+
   it('credits the Buy-max achievement to saves that bought Buy max with PP', () => {
     const next = detectAchievements({ ...createInitialGameState(), buyMaxUnlocked: true })
     expect(next.achievements.earned.buyMaxRush).toBe(true)
