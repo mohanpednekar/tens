@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import StatCard from 'components/StatCard'
-import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
+import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
 import styled, { useTheme } from 'styled-components'
 
@@ -214,7 +214,35 @@ const Level = styled.span`
   margin-top: 0.3rem;
 `
 
+const LevelLine = styled.span`
+  align-items: baseline;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+`
+
+const Muted = styled.span`
+  color: ${props => props.theme.color.textMuted};
+`
+
+const Good = styled.span`
+  color: ${props => props.theme.color.good};
+`
+
+// A level's expanded full text, indented under its name (past the status column).
+const LevelDetails = styled.span`
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-left: 1.5em;
+`
+
 // Progress rides at the end of the requirement line: "· 3/10" (or "· Best: 6/10").
+// A reward's kind is its short text without numbers ("Disk step 2%" and "Disk step 3%" are one kind). In a series, a
+// past step's reward is not repeated when a later step has the same kind — the later one supersedes it.
+const rewardKind = def => (getAchievementShortReward(def) ?? '').replace(/[\d.,]+/g, '#')
+const isRewardSuperseded = (levels, index) => levels.slice(index + 1).some(later => rewardKind(later) === rewardKind(levels[index]))
+
 const withProgress = (text, progress, progressLabel) => {
   if (!progress) return text
   const value = `${progressLabel ? `${progressLabel}: ` : ''}${progress}`
@@ -382,7 +410,7 @@ const AchievementsPage = ({ game }) => {
             <UpNextItem aria-label={`${def.name} up next ${current} of ${target}`} key={def.id}>
               <UpNextTitle><strong>{def.name}</strong><Badge $color={theme.color.textMuted}>{def.progressLabel ? `${def.progressLabel}: ` : ''}{current}/{target}</Badge></UpNextTitle>
               <ProgressTrack $percent={Math.round((current / target) * 100)} />
-              <Detail $oneLine aria-label={`${def.name} up next details`}><Sym aria-label="requirement" role="img">◎</Sym>{getAchievementShortRequirement(def)}{getAchievementShortReward(def) && <><InlineSym aria-label="reward" role="img">🎁</InlineSym>{getAchievementShortReward(def)}</>}</Detail>
+              <Line kind="requirement" label={`${def.name} up next details`}>{getAchievementShortRequirement(def)}</Line>
             </UpNextItem>
           ))}
         </UpNextCard>
@@ -440,20 +468,19 @@ const AchievementsPage = ({ game }) => {
                   const open = !!openRows[entry.key]
                   // A merged series has no title of its own (the heading names the group), so its name button reads the Next step.
                   const toggleText = merged ? (next ? `Next: ${next.name}` : `All ${total} levels`) : titleDef.name
-                  // Collapsed requirement line: the next step (its name unless the title or toggle already says it), its short requirement and progress.
+                  // Collapsed, before the series is done: the next step's short requirement (its name unless the title already says it).
                   const nextLabel = !merged && next && next !== titleDef ? `Next: ${next.name}` : !merged && next ? 'Next' : ''
                   const nextRequirement = next && nextRevealed ? withProgress(getAchievementShortRequirement(next), formatProgress(state, next, false)) : ''
                   const requirementLine = next && (nextRequirement || nextLabel !== 'Next')
                     ? [nextLabel, nextRequirement].filter(Boolean).join(nextLabel === 'Next' ? ': ' : ' · ')
                     : null
-                  // Levels still behind the spoiler gate are listed by name only — never their requirement or reward.
-                  const revealedLevels = entry.levels.filter(def => isAchievementRevealed(state, def))
-                  // One identical bonus on every level (e.g. Level power) is stated once, not per level.
-                  const sharedBonus = revealedLevels.length > 0 && entry.levels.every(def => def.bonus === entry.levels[0].bonus) ? entry.levels[0].bonus : null
-                  // Long series (> 4 levels, e.g. First purchase) list one short line per level instead of repeating full text.
-                  const compact = entry.levels.length > 4
-                  // Compact lines carry only the short reward, so each distinct short → full explanation is stated once.
-                  const distinctRewards = [...new Map(revealedLevels.filter(def => def.shortBonus && def.bonus).map(def => [def.shortBonus, def.bonus]))]
+                  // One identical reward on every level (e.g. Level power) is stated once, not per level.
+                  const sharedBonus = getAchievementShortReward(entry.levels[0]) && entry.levels.every(def => getAchievementShortReward(def) === getAchievementShortReward(entry.levels[0])) ? entry.levels[0] : null
+                  const sharedText = sharedBonus && (entry.levels.every(def => getAchievementReward(def) === getAchievementReward(sharedBonus)) ? getAchievementReward(sharedBonus) : getAchievementShortReward(sharedBonus))
+                  // Once done, the rewards in force: each level's unless a later level supersedes it.
+                  const doneRewards = done
+                    ? (sharedBonus ? [`Each level: ${getAchievementShortReward(sharedBonus)}`] : entry.levels.filter((_, i) => !isRewardSuperseded(entry.levels, i)).map(getAchievementShortReward)).filter(Boolean)
+                    : []
                   return (
                     <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key} style={{ alignItems: 'flex-start' }}>
                       <Text $earned={reached > 0} style={{ flex: 1, minWidth: 0 }}>
@@ -475,41 +502,37 @@ const AchievementsPage = ({ game }) => {
                         </SeriesHeader>
                         {open && <SeriesSegments entry={entry} state={state} />}
                         {!open && requirementLine && <Line kind="requirement" label={`${entry.name} next requirement`}>{requirementLine}</Line>}
-                        {!open && nextRequirement && getAchievementShortReward(next) && <Line kind="reward" label={`${entry.name} next reward`}>{getAchievementShortReward(next)}</Line>}
+                        {!open && doneRewards.length > 0 && <Line earned kind="reward" label={`${entry.name} reward`}>{doneRewards.join(', ')}</Line>}
+                        {/* Every level is a mini-row with the same anatomy as a single achievement; only its status differs. */}
                         {open && entry.levels.map((def, i) => {
                           const lvlEarned = isAchievementEarned(state, def.id)
-                          if (!isAchievementRevealed(state, def)) {
-                            return (
-                              <Detail aria-label={`${entry.name} level ${i + 1} not yet revealed`} key={def.id} style={{ marginTop: '0.3rem' }}>
-                                <Status state="hidden" />{i + 1}. {def.name}
-                              </Detail>
-                            )
-                          }
-                          const lvlRequirement = withProgress(getAchievementShortRequirement(def), lvlEarned ? null : formatProgress(state, def, false))
-                          if (compact) {
-                            const shortReward = sharedBonus ? null : getAchievementShortReward(def)
-                            return (
-                              <Detail aria-label={`${entry.name} level ${i + 1} ${lvlEarned ? 'earned' : 'not yet earned'}`} key={def.id} style={{ marginTop: '0.3rem' }}>
-                                <Status state={lvlEarned ? 'earned' : 'open'} />{i + 1}. {def.name}<InlineSym aria-label="requirement" role="img">◎</InlineSym>{lvlRequirement}{shortReward && <><InlineSym aria-label="reward" role="img">🎁</InlineSym>{shortReward}</>}
-                              </Detail>
-                            )
-                          }
+                          const revealed = isAchievementRevealed(state, def)
+                          const lvlOpen = !!openRows[def.id]
+                          const status = !revealed ? 'hidden' : lvlEarned ? 'earned' : 'open'
+                          const progress = lvlEarned ? null : formatProgress(state, def, false)
+                          const showReward = !sharedBonus && (lvlOpen || !isRewardSuperseded(entry.levels, i))
                           return (
-                            <Level key={def.id}>
-                              <Detail aria-label={`${entry.name} level ${i + 1} ${lvlEarned ? 'earned' : 'not yet earned'}`} style={{ color: theme.color.text }}>
-                                <Status state={lvlEarned ? 'earned' : 'open'} />{i + 1}. {def.name}
+                            <Level aria-label={`${entry.name} level ${i + 1} ${!revealed ? 'not yet revealed' : lvlEarned ? 'earned' : 'not yet earned'}`} key={def.id}>
+                              <LevelLine>
+                              <Detail $oneLine style={{ color: theme.color.text, minWidth: 0 }}>
+                                <Status state={status} />
+                                {revealed ? (
+                                  <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggle(setOpenRows, def.id)} type="button">{i + 1}. {def.name}</NameButton>
+                                ) : `${i + 1}. ${def.name}`}
+                                {revealed && !lvlOpen && (!lvlEarned || !getAchievementShortReward(def)) && <Muted><InlineSym aria-label="requirement" role="img">◎</InlineSym>{withProgress(getAchievementShortRequirement(def), progress, def.progressLabel)}</Muted>}
+                                {revealed && !lvlOpen && lvlEarned && showReward && getAchievementShortReward(def) && <Good><InlineSym aria-label="reward" role="img">🎁</InlineSym>{getAchievementShortReward(def)}</Good>}
                               </Detail>
-                              <span style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', paddingLeft: '1.5em' }}>
-                                <Line full kind="requirement" label={`${entry.name} level ${i + 1} requirement`}>{lvlRequirement}</Line>
-                                {!sharedBonus && getAchievementReward(def) && (
-                                  <Line full earned={lvlEarned} kind="reward" label={`${entry.name} level ${i + 1} reward ${lvlEarned ? 'earned' : 'pending'}`}>{getAchievementReward(def)}</Line>
-                                )}
-                              </span>
+                              </LevelLine>
+                              {revealed && lvlOpen && (
+                                <LevelDetails>
+                                  <Line full kind="requirement" label={`${def.name} requirement`}>{withProgress(getAchievementLongRequirement(def), progress, def.progressLabel)}</Line>
+                                  {getAchievementReward(def) && <Line earned={lvlEarned} full kind="reward" label={`${def.name} reward ${lvlEarned ? 'earned' : 'pending'}`}>{getAchievementReward(def)}</Line>}
+                                </LevelDetails>
+                              )}
                             </Level>
                           )
                         })}
-                        {open && sharedBonus && <Line full kind="reward" style={{ marginTop: '0.3rem' }} earned={reached > 0} label={`${entry.name} reward each level`}>Each level: {sharedBonus}</Line>}
-                        {open && compact && !sharedBonus && distinctRewards.map(([short, full]) => <Line full key={short} style={{ marginTop: '0.3rem' }} kind="reward">{short}: {full}</Line>)}
+                        {open && sharedBonus && <Line earned={reached > 0} full kind="reward" label={`${entry.name} reward each level`} style={{ marginTop: '0.3rem' }}>Each level: {sharedText}</Line>}
                       </Text>
                     </Row>
                   )
@@ -522,10 +545,12 @@ const AchievementsPage = ({ game }) => {
                 const full = !!openRows[def.id]
                 const progressText = masked || spoiler || earned ? null : formatProgress(state, def, false)
                 const label = masked ? '???' : def.name
-                // A title that already says it (selfExplanatory) skips the requirement text in the default view; progress still shows.
-                const requirementText = def.selfExplanatory && !full ? '' : full ? def.trigger : getAchievementShortRequirement(def)
-                const requirement = masked || spoiler ? '' : withProgress(requirementText, progressText, def.progressLabel)
                 const reward = masked || spoiler ? null : full ? getAchievementReward(def) : getAchievementShortReward(def)
+                // Before completion the requirement shows; after it the reward does (the requirement too if there is no reward). Expanded shows both, in full.
+                const requirement = masked || spoiler || (earned && !full && reward)
+                  ? ''
+                  : withProgress(full ? getAchievementLongRequirement(def) : getAchievementShortRequirement(def), progressText, def.progressLabel)
+                const showReward = reward && (earned || full)
                 return (
                   <Row aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`} key={def.id} style={{ alignItems: 'flex-start' }}>
                     <Text $earned={earned} style={{ flex: 1, minWidth: 0 }}>
@@ -542,10 +567,12 @@ const AchievementsPage = ({ game }) => {
                         </NameButton>
                       )}
                       {requirement && <Line full={full} kind="requirement" label={`${def.name} requirement`}>{requirement}</Line>}
-                      {reward && <Line earned={earned} full={full} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
+                      {showReward && <Line earned={earned} full={full} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
                     </Text>
-                    {earned && <Badge $color={theme.color.good} aria-label="done" role="img" style={{ fontSize: '1rem', fontWeight: 700 }}>✓</Badge>}
-                    {spoiler && <Badge $color={theme.color.textMuted} aria-label="not yet revealed" role="img">🔒</Badge>}
+                    <HeadingEnd style={{ alignSelf: 'baseline' }}>
+                      {earned && <Badge $color={theme.color.good} aria-label="done" role="img" style={{ fontSize: '1rem', fontWeight: 700 }}>✓</Badge>}
+                      {spoiler && <Badge $color={theme.color.textMuted} aria-label="not yet revealed" role="img">🔒</Badge>}
+                    </HeadingEnd>
                   </Row>
                 )
               })}
