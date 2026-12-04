@@ -51,23 +51,55 @@ const StarSummary = styled.span`
 const List = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 1.1rem;
 `
 
-const Group = styled(StatCard)`
+const UpNextCard = styled(StatCard)`
   gap: 0.4rem;
 `
 
-const GroupHeading = styled.h2`
-  align-items: center;
-  color: ${props => props.theme.color.textMuted};
+// Groups are flat sections (no card, no toggle): a small-caps heading over a hairline, every row always shown.
+const Group = styled.section`
   display: flex;
+  flex-direction: column;
+`
+
+const GroupHeading = styled.h2`
+  align-items: baseline;
+  border-bottom: 1px solid ${props => props.theme.color.border};
+  color: ${props => props.theme.color.text};
+  display: flex;
+  font-family: ${props => props.theme.font.display};
   font-size: 0.85rem;
   gap: 0.5rem;
   justify-content: space-between;
+  letter-spacing: 0.06em;
+  margin: 0 0 0.15rem;
+  padding-bottom: 0.3rem;
+  text-transform: uppercase;
+`
+
+const UpNextHeading = styled.h2`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.85rem;
   letter-spacing: 0.04em;
   margin: 0;
   text-transform: uppercase;
+`
+
+// The heading's right side: the latest earned witty name and the n/m count, in running-text case.
+const GroupMeta = styled.span`
+  color: ${props => props.theme.color.textMuted};
+  font-family: ${props => props.theme.font.body};
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
 `
 
 // Only the name toggles a disclosure (convention); no link styling.
@@ -93,11 +125,7 @@ const Row = styled.div`
   display: flex;
   gap: 0.5rem;
   justify-content: space-between;
-  padding: 0.4rem 0;
-
-  & + & {
-    border-top: 1px solid ${props => props.theme.color.border};
-  }
+  padding: 0.35rem 0;
 `
 
 const Text = styled.span`
@@ -217,7 +245,7 @@ const UP_NEXT_COUNT = 3
 const getUpNext = (state, members) => members
   .filter(def => !def.secret && !isAchievementEarned(state, def.id) && isAchievementRevealed(state, def))
   .map(def => ({ def, progress: getAchievementProgress(state, def.condition) }))
-  .filter(({ progress }) => progress && progress.target > 1 && progress.current > 0)
+  .filter(({ progress }) => progress && progress.target > 1 && Math.floor(progress.current) > 0)
   .map(({ def, progress }) => ({ def, current: Math.min(Math.floor(progress.current), progress.target), target: progress.target }))
   .sort((a, b) => b.current / b.target - a.current / a.target)
   .slice(0, UP_NEXT_COUNT)
@@ -239,8 +267,7 @@ const SeriesSegments = ({ entry, state, compact }) => {
 
 const AchievementsPage = ({ game }) => {
   const { state } = game
-  // Groups start collapsed; each row's description is its own disclosure.
-  const [openGroups, setOpenGroups] = useState({})
+  // Every row is always listed; each row's details are its own disclosure (tap the name).
   const [openRows, setOpenRows] = useState({})
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
   const theme = useTheme()
@@ -274,16 +301,16 @@ const AchievementsPage = ({ game }) => {
       </Header>
 
       {upNext.length > 0 && (
-        <Group aria-label="up next">
-          <GroupHeading as="h2">Up next</GroupHeading>
+        <UpNextCard aria-label="up next">
+          <UpNextHeading>Up next</UpNextHeading>
           {upNext.map(({ def, current, target }) => (
             <UpNextItem aria-label={`${def.name} up next ${current} of ${target}`} key={def.id}>
-              <UpNextTitle><strong>{def.name}</strong><Badge $color={theme.color.textMuted}>{current}/{target}</Badge></UpNextTitle>
+              <UpNextTitle><strong>{def.name}</strong><Badge $color={theme.color.textMuted}>{def.progressLabel ? `${def.progressLabel}: ` : ''}{current}/{target}</Badge></UpNextTitle>
               <ProgressTrack $percent={Math.round((current / target) * 100)} />
               <Detail>{getAchievementShortRequirement(def)}{getAchievementShortReward(def) ? ` · ${getAchievementShortReward(def)}` : ''}</Detail>
             </UpNextItem>
           ))}
-        </Group>
+        </UpNextCard>
       )}
 
       <List aria-label="achievements page">
@@ -292,35 +319,26 @@ const AchievementsPage = ({ game }) => {
           const isComplete = completed.has(group.id)
           const stars = getAchievementGroupStars(state, group.id)
           const entries = buildEntries(group.members)
-          // A group that is one series (e.g. Level power) merges with it: the heading toggles the series' levels.
+          // A group that is one series (e.g. Level power) merges with it: the section's one row is that series.
           const merged = entries.length === 1 && entries[0].levels ? entries[0] : null
-          const open = merged ? !!openRows[merged.key] : !!openGroups[group.id]
-          // The group's latest earned witty name (definition order) rides beside its heading.
+          // The group's latest earned witty name (definition order) rides at the right of its heading.
           const latest = [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
-          const subtitle = latest && (merged || !open) ? ` · ${latest.name}` : ''
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
               <GroupHeading>
-                <NameButton
-                  style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                  aria-expanded={open}
-                  aria-label={`${group.name}${subtitle} group toggle`}
-                  onClick={() => (merged ? toggle(setOpenRows, merged.key) : toggle(setOpenGroups, group.id))}
-                  type="button"
-                >
-                  {open ? '▾' : '▸'} {group.name}{subtitle}
-                </NameButton>
-                <HeadingEnd>
-                {merged && !open && <SeriesSegments compact entry={merged} state={state} />}
-                <Badge
-                  $color={isComplete ? theme.color.good : theme.color.textMuted}
-                  aria-label={`${group.name} ${earnedCount} of ${group.members.length} earned${isComplete ? ', group complete' : ''}`}
-                >
-                  {earnedCount}/{group.members.length}{isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}
-                </Badge>
-                </HeadingEnd>
+                <span>{group.name}</span>
+                <GroupMeta>
+                  {latest && <span aria-label={`${group.name} latest ${latest.name}`}>{latest.name} · </span>}
+                  <Badge
+                    $color={isComplete ? theme.color.good : theme.color.textMuted}
+                    aria-label={`${group.name} ${earnedCount} of ${group.members.length} earned${isComplete ? ', group complete' : ''}`}
+                    style={{ fontSize: 'inherit' }}
+                  >
+                    {earnedCount}/{group.members.length}{isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}
+                  </Badge>
+                </GroupMeta>
               </GroupHeading>
-              {(merged || openGroups[group.id]) && [
+              {[
                 ...entries.filter(entry => !isCondensed(state, entry)),
                 ...(entries.some(entry => isCondensed(state, entry)) ? [{ key: 'condensed', condensed: entries.filter(entry => isCondensed(state, entry)).map(entry => entry.def) }] : []),
               ].map(entry => {
@@ -353,8 +371,11 @@ const AchievementsPage = ({ game }) => {
                   const nextRevealed = isAchievementRevealed(state, next)
                   // The row's title is a witty achievement name: the latest earned level's, else the first level's.
                   const titleDef = [...entry.levels].reverse().find(def => isAchievementEarned(state, def.id)) ?? entry.levels[0]
-                  // A merged group's heading shows the latest earned name only, so its Next line always names the next step.
-                  const nextName = next && (merged || next !== titleDef) ? `${next.name} · ` : ''
+                  const nextName = next && next !== titleDef ? `${next.name} · ` : ''
+                  const nextRequirement = next && nextRevealed ? `${getAchievementShortRequirement(next)}${formatProgress(state, next, false) ? ` (${formatProgress(state, next, false)})` : ''}` : null
+                  const open = !!openRows[entry.key]
+                  // A merged series has no title of its own (the heading names the group), so its name button reads the Next step.
+                  const toggleText = merged ? (next ? `Next: ${next.name}` : `All ${total} levels`) : titleDef.name
                   // Levels still behind the spoiler gate are listed by name only — never their requirement or reward.
                   const revealedLevels = entry.levels.filter(def => isAchievementRevealed(state, def))
                   // One identical bonus on every level (e.g. Level power) is stated once, not per level.
@@ -364,29 +385,32 @@ const AchievementsPage = ({ game }) => {
                   // Compact lines carry only the short reward, so each distinct short → full explanation is stated once.
                   const distinctRewards = [...new Map(revealedLevels.filter(def => def.shortBonus && def.bonus).map(def => [def.shortBonus, def.bonus]))]
                   return (
-                    <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key} style={{ alignItems: 'flex-start', ...(merged ? { paddingTop: 0 } : null) }}>
-                      <Text $earned={reached > 0} style={{ flex: 1 }}>
-                        {!merged && <SeriesHeader>
-                          <NameButton
-                            aria-expanded={!!openRows[entry.key]}
-                            aria-label={`${titleDef.name}, ${entry.name} details`}
-                            onClick={() => toggle(setOpenRows, entry.key)}
-                            type="button"
-                          >
-                            <strong>{titleDef.name}</strong>
-                          </NameButton>
+                    <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key} style={{ alignItems: 'flex-start' }}>
+                      <Text $earned={reached > 0} style={{ flex: 1, minWidth: 0 }}>
+                        <SeriesHeader>
+                          <span style={{ minWidth: 0 }}>
+                            <NameButton
+                              aria-expanded={open}
+                              aria-label={`${toggleText}, ${entry.name} details`}
+                              onClick={() => toggle(setOpenRows, entry.key)}
+                              type="button"
+                            >
+                              {merged ? toggleText : <strong>{toggleText}</strong>}
+                            </NameButton>
+                            {merged && !open && nextRequirement && <Detail> · {nextRequirement}</Detail>}
+                          </span>
                           <HeadingEnd>
-                            {!openRows[entry.key] && <SeriesSegments compact entry={entry} state={state} />}
-                            {!done && <Badge $color={theme.color.textMuted}>{reached}/{total}</Badge>}
+                            {!open && <SeriesSegments compact entry={entry} state={state} />}
+                            {!merged && !done && <Badge $color={theme.color.textMuted}>{reached}/{total}</Badge>}
                           </HeadingEnd>
-                        </SeriesHeader>}
-                        {openRows[entry.key] && <SeriesSegments entry={entry} state={state} />}
-                        {!openRows[entry.key] && next && !nextRevealed && (merged || next !== titleDef) && <Detail>Next: {next.name}</Detail>}
-                        {!openRows[entry.key] && next && nextRevealed && <Detail>Next: {nextName}{getAchievementShortRequirement(next)}{formatProgress(state, next, false) ? ` (${formatProgress(state, next, false)})` : ''}</Detail>}
-                        {!openRows[entry.key] && next && nextRevealed && getAchievementShortReward(next) && <Detail aria-label={`${entry.name} next reward`}>Reward: {getAchievementShortReward(next)}</Detail>}
-                        {openRows[entry.key] && sharedBonus && <Detail>Reward each level: {sharedBonus}</Detail>}
-                        {openRows[entry.key] && compact && !sharedBonus && distinctRewards.map(([short, full]) => <Detail key={short}>{short}: {full}</Detail>)}
-                        {openRows[entry.key] && entry.levels.map((def, i) => {
+                        </SeriesHeader>
+                        {open && <SeriesSegments entry={entry} state={state} />}
+                        {!merged && !open && next && !nextRevealed && next !== titleDef && <Detail>Next: {next.name}</Detail>}
+                        {!merged && !open && nextRequirement && <Detail>Next: {nextName}{nextRequirement}</Detail>}
+                        {!open && nextRequirement && getAchievementShortReward(next) && <Detail aria-label={`${entry.name} next reward`}>Reward: {getAchievementShortReward(next)}</Detail>}
+                        {open && sharedBonus && <Detail>Reward each level: {sharedBonus}</Detail>}
+                        {open && compact && !sharedBonus && distinctRewards.map(([short, full]) => <Detail key={short}>{short}: {full}</Detail>)}
+                        {open && entry.levels.map((def, i) => {
                           const lvlEarned = isAchievementEarned(state, def.id)
                           if (!isAchievementRevealed(state, def)) {
                             return (
@@ -428,6 +452,11 @@ const AchievementsPage = ({ game }) => {
                 const spoiler = !masked && !isAchievementRevealed(state, def)
                 const progressText = masked || spoiler ? null : formatProgress(state, def, earned)
                 const label = masked ? '???' : def.name
+                // The unearned summary sits at the right of the name, unless it is the full trigger (no short text): then it gets its own line.
+                const summary = !earned && !masked && !spoiler && !openRows[def.id] && (!def.selfExplanatory || progressText)
+                  ? (def.selfExplanatory ? progressText : `${getAchievementShortRequirement(def)}${progressText ? (def.progressLabel ? ` · ${def.progressLabel}: ${progressText}` : ` (${progressText})`) : ''}`)
+                  : null
+                const summaryBelow = summary && !def.short && !def.selfExplanatory
                 return (
                   <Row aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`} key={def.id}>
                     <Text $earned={earned}>
@@ -448,6 +477,7 @@ const AchievementsPage = ({ game }) => {
                       {!masked && !spoiler && !openRows[def.id] && earned && getAchievementShortReward(def) && (
                         <Detail aria-label={`${def.name} summary`}>Reward earned: {getAchievementShortReward(def)}</Detail>
                       )}
+                      {summaryBelow && <Detail aria-label={`${def.name} summary`}>{summary}</Detail>}
                       {!masked && !spoiler && openRows[def.id] && <Detail>{def.trigger}{def.progressLabel && progressText && !earned ? ` · ${def.progressLabel}: ${progressText}` : ''}</Detail>}
                       {!masked && !spoiler && openRows[def.id] && getAchievementReward(def) && (
                         <Detail aria-label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>
@@ -456,9 +486,9 @@ const AchievementsPage = ({ game }) => {
                       )}
                     </Text>
                     {earned && <Badge $color={theme.color.good}>done</Badge>}
-                    {!earned && !masked && !spoiler && !openRows[def.id] && (!def.selfExplanatory || progressText) && (
+                    {summary && !summaryBelow && (
                       <Badge $color={theme.color.textMuted} aria-label={`${def.name} summary`} style={{ textAlign: 'right', whiteSpace: 'normal' }}>
-                        {def.selfExplanatory ? progressText : `${getAchievementShortRequirement(def)}${progressText ? (def.progressLabel ? ` · ${def.progressLabel}: ${progressText}` : ` (${progressText})`) : ''}`}
+                        {summary}
                       </Badge>
                     )}
                   </Row>
