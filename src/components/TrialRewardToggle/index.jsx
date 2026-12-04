@@ -12,6 +12,7 @@ const Row = styled.div`
 
 const ChoiceButton = styled(Button)`
   min-width: 0;
+  padding-inline: 0.4rem;
   white-space: nowrap;
   width: 100%;
 

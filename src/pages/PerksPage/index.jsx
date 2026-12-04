@@ -1317,7 +1317,7 @@ const PerksPage = ({ game, ref }) => {
             ariaLabel="trial reward choice row"
             details="What a booster reward from a Daily or Weekly Trial does when its tier has room: Ask each time, Save it as a unit, or Spend it at once as a boost on your Auto Boost preset. A full tier always spends it."
             icon="🎁"
-            name="Trial rewards"
+            name="Rewards"
           >
             <TrialRewardToggle onChange={actions.setTrialRewardChoice} value={getRewardChoice(state)} />
           </UpgradeRow>
