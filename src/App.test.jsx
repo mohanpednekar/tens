@@ -3301,8 +3301,9 @@ test('the first Capacity upgrade takes 10 seconds and Ping immediately advances 
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
   expect(ping).toBeEnabled()
   fireEvent.click(ping)
-  expect(ping).toBeDisabled()
-  expect(ping).toHaveTextContent('0/2')
+  // Compile has earned It compiles, ship it by now: a third charge, so one Ping leaves one charge of three.
+  expect(ping).toBeEnabled()
+  expect(ping).toHaveTextContent('1/3')
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   act(() => { vi.advanceTimersByTime(4_900) })

@@ -8,8 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Ping achievement rewards** — Hello, World and Ping of Death make the Ping bonus fade slower, It compiles, ship it adds a third Ping charge, and the new Press any key (Ping ×1024) doubles each Ping's bonus. Trials ignore achievement rewards.
+- **Hibernate, Broadband and DevOps achievements** — fill your Sleep mode cap with one absence, Reformat the Foundry 5 times, and unlock every global automation. Their rewards come in later updates.
 - **ⓘ on achievements** — achievements with fine print show a tiny ⓘ that opens their entry in the Manual. Requirement and reward texts are now one short line each.
-- **Secret achievements** — eleven of them, for the curious, each announced in an incognito-style card. Secrets reward nothing but bragging rights.
+- **Secret achievements** in a **Dark web** section — fifteen of them, for the curious, each announced in an incognito-style card. Secrets reward nothing but bragging rights.
 - **Trial Auto-pause** — opt in to pause a Trial when you leave it. Resume a paused run or Continue one still running. At its reset, an unfinished Trial starts running again and cannot pause; finish or forfeit it to play the new one.
 - Optional error reporting through Sentry. It stays off unless a build sets a Sentry DSN, and those reports omit IP addresses, cookies and URL query strings.
 - From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.
@@ -19,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Checkpoint. Right after a miss you can repair all the missed days at once with Checkpoints (1 + 2 + … + n, so 4 days cost 10) or not at all, until you win the next Daily. Missing 10 days in a row forfeits the streak for good and a new one starts.
 
 ### Changed
+- **Breaking:** Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are now secret achievements: they no longer give a star, and their planned rewards moved to Hibernate, DevOps, Press any key and Broadband.
 - **Compact Trial tiles** — Each tile keeps its reset countdown visible. Open shows the objective, conditions and reward before you start. Details are available from the list or inside a running Trial; tiles switch to live progress or the completed result.
 - **Achievement titles** — leveled achievement rows are titled with their latest witty achievement name, and each level and the Next line name their achievement. A segmented bar shows each series at a glance — a short strip beside the title, full width once expanded; groups that are a single series (Level power, Overclock step, Foundry) show it right under their heading, and every group heading shows its latest earned name.
 - **Flat achievement groups** — groups are no longer boxed: each is a section headed by its name, latest earned achievement and count. Groups in progress open by default; untouched and finished ones start collapsed (finished ones under a full progress bar) — tap the heading to see every achievement. Finished achievements stay in their place and are marked with a ✓; each requirement sits on a shorter, muted line under the bold name (tap the name for the full text), and the header fits on one line.

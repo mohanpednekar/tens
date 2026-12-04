@@ -97,9 +97,9 @@ describe('AchievementToasts', () => {
 
   it('shows no reward line for an achievement without a bonus', () => {
     const { rerender, unmount } = render(ui(mk([])))
-    rerender(ui(mk(['helloWorld'])))
+    rerender(ui(mk(['kibiNotKilo'])))
     act(() => { vi.advanceTimersByTime(300) })
-    expect(screen.getByRole('status', { name: 'achievement notifications' }).textContent).toBe('Achievement unlockedHello, World')
+    expect(screen.getByRole('status', { name: 'achievement notifications' }).textContent).toBe('Achievement unlockedKibi, not Kilo')
     unmount()
   })
 

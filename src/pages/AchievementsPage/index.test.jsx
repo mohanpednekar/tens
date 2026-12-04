@@ -73,9 +73,9 @@ describe('AchievementsPage', () => {
 
   it('lists groups with earned counts and marks earned vs unearned', () => {
     renderOpen(<AchievementsPage game={gameWith({ helloWorld: true })} />)
-    expect(screen.getByLabelText('First session 1 of 7 earned')).toBeTruthy()
+    expect(screen.getByLabelText('First session 1 of 8 earned')).toBeTruthy()
     expect(screen.queryByLabelText('Hello, World achievement earned')).toBeNull()
-    expect(screen.getByLabelText('Ping achievement level 1 of 2')).toBeTruthy()
+    expect(screen.getByLabelText('Ping achievement level 1 of 3')).toBeTruthy()
     fireEvent.click(screen.getByLabelText(/Ping details$/))
     expect(screen.getByLabelText('Ping level 1 earned')).toBeTruthy()
     expect(screen.getByLabelText('Ping level 2 not yet earned')).toBeTruthy()
@@ -85,13 +85,13 @@ describe('AchievementsPage', () => {
     const first = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'firstSession')
     const earned = Object.fromEntries(first.map(def => [def.id, true]))
     renderOpen(<AchievementsPage game={gameWith({ ...earned, levelPower1: true })} />)
-    // 7 first-session stars + 1 completion bonus (10%, rounded up) + 1 level power star
-    expect(screen.getByLabelText(/^total stars 9 of /)).toBeTruthy()
+    // 8 first-session stars + 1 completion bonus (10%, rounded up) + 1 level power star
+    expect(screen.getByLabelText(/^total stars 10 of /)).toBeTruthy()
     // Section shows only its completion bonus once complete (no per-section star counts)
-    expect(screen.getByText('7/7 · +1 star')).toBeTruthy()
+    expect(screen.getByText('8/8 · +1 star')).toBeTruthy()
     expect(screen.queryByText(/stars? \d+\/\d+/, { selector: 'span' })).toBeNull()
     // Header: "<earned>/<max> stars · +N%" on one line.
-    expect(screen.getByLabelText(/^total stars 9 of \d+, including 1 bonus$/).textContent).toMatch(/^9\/\d+ stars$/)
+    expect(screen.getByLabelText(/^total stars 10 of \d+, including 1 bonus$/).textContent).toMatch(/^10\/\d+ stars$/)
   })
 
   it('collapses the tier purchases into one leveled row', () => {
@@ -358,13 +358,13 @@ describe('Progress achievements subtab', () => {
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.shortBonus !== SECRET_ACHIEVEMENT_REWARD).map(def => def.id)).toEqual([])
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
-      'helloWorld', 'itCompiles', 'pingOfDeath', 'kibiNotKilo', 'tier01Bought', 'tier02Bought',
+      'kibiNotKilo', 'tier01Bought', 'tier02Bought',
       'tier03Bought', 'tier04Bought', 'tier05Bought', 'tier06Bought', 'tier07Bought', 'tier08Bought',
       'tier09Bought', 'tier10Bought', 'tickTock', 'megahertzMyth', 'warrantyVoid', 'powerUser',
-      'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'remindMeLater',
-      'startAllOver', 'tenTypes', 'scriptKiddie', 'hex10', 'cronJob', 'noHands',
-      'stillClicker', 'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',
-      'bit64', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'kernelPanic', 'popcorn',
+      'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'hibernate',
+      'startAllOver', 'tenTypes', 'scriptKiddie', 'hex10', 'cronJob',
+      'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',
+      'bit64', 'devOps', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'broadband', 'popcorn',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
   })
@@ -406,7 +406,7 @@ describe('Progress achievements subtab', () => {
 
   it('a revealed row shows its requirement until earned, then its reward, without expanding', () => {
     const { unmount } = renderOpen(<AchievementsPage game={gameWith({}, { era: { count: 1 } })} />)
-    expect(screen.getByLabelText('Kernel panic requirement').textContent).toBe('◎Reboot ×2 in 1 h')
+    expect(screen.getByLabelText('Broadband requirement').textContent).toBe('◎Reformat Foundry ×5 · 0/5')
     unmount()
     renderOpen(<AchievementsPage game={gameWith({ quettaSpent: true, tier10Bought: true }, { purchased: { tier10: 1 } })} />)
     expect(screen.queryByLabelText('Quetta broke requirement')).toBeNull()
