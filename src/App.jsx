@@ -68,6 +68,8 @@ const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 // it lives under Foundry as continuous sections — so it is not gate-exempt on its own. 'dev' is
 // exempt for the same reason Settings/Milestones are — Dev Mode has to be reachable precisely
 // when you want to seed past the gate. It is available only in dev builds outside Sandbox.
+// Progress opens on Achievements; Milestones is the secondary subtab.
+const PROGRESS_DEFAULT_PAGE = ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones'
 const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'stats', 'settings', 'dev'])
 
 const SandboxBar = styled.aside`
@@ -192,7 +194,7 @@ function App() {
 
   const selectNavPage = nextPage => {
     if (nextPage === 'progress') {
-      navigate(showingProgress && page === 'milestones' && ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
+      navigate(!ACHIEVEMENTS_FEATURE.enabled || (showingProgress && page === 'achievements') ? 'milestones' : 'achievements')
       return
     }
     if (nextPage === currentNavPage && pageTabs.current) {
@@ -423,8 +425,8 @@ function App() {
               attention={navAttention}
               currentPage={currentNavPage}
               onNavigate={selectNavPage}
-              onPin={splitAllowed ? id => pinPage(id === 'progress' ? 'milestones' : id) : undefined}
-              canPin={id => canPin(id === 'progress' ? 'milestones' : id)}
+              onPin={splitAllowed ? id => pinPage(id === 'progress' ? PROGRESS_DEFAULT_PAGE : id) : undefined}
+              canPin={id => canPin(id === 'progress' ? PROGRESS_DEFAULT_PAGE : id)}
               rail={rail}
               railLabels={railLabels}
               showBoosters={showBoosters}

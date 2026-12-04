@@ -28,7 +28,7 @@ describe('AchievementsPage', () => {
     expect(screen.queryByLabelText('Hello, World achievement earned')).toBeNull()
     openGroup('First session')
     expect(screen.getByLabelText('Ping achievement level 1 of 2')).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('Ping details'))
+    fireEvent.click(screen.getByLabelText(/Ping details$/))
     expect(screen.getByLabelText('Ping level 1 earned')).toBeTruthy()
     expect(screen.getByLabelText('Ping level 2 not yet earned')).toBeTruthy()
   })
@@ -101,7 +101,7 @@ describe('Progress achievements subtab', () => {
     renderWithTheme(<AchievementsPage game={{ state }} />)
     openGroup('First session')
     expect(screen.getByText(/Next: Ping of Death · Ping ×256 \(100\/256\)/)).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('Ping details'))
+    fireEvent.click(screen.getByLabelText(/Ping details$/))
     // No bonus => no reward line (stars are score, not a reward)
     expect(screen.queryByLabelText(/Ping level \d reward/)).toBeNull()
     expect(screen.queryByText(/⭐ 1 star/)).toBeNull()
@@ -113,19 +113,19 @@ describe('Progress achievements subtab', () => {
   it('shows the real bonus reward before and after earning (full text for short series)', () => {
     const { unmount } = renderWithTheme(<AchievementsPage game={gameInMain({}, { purchased: { tier10: 1 } })} />)
     openGroup('Overclock step')
-    fireEvent.click(screen.getByLabelText('Overclock step details'))
+    fireEvent.click(screen.getByLabelText(/Overclock step details$/))
     expect(screen.getByLabelText('Overclock step level 1 reward pending').textContent).toMatch(/^Reward: Each later Overclock needs 1 fewer/)
     unmount()
     renderWithTheme(<AchievementsPage game={gameInMain({ overclockStep1: true }, { purchased: { tier10: 1 } })} />)
     openGroup('Overclock step')
-    fireEvent.click(screen.getByLabelText('Overclock step details'))
+    fireEvent.click(screen.getByLabelText(/Overclock step details$/))
     expect(screen.getByLabelText('Overclock step level 1 reward earned').textContent).toMatch(/^Reward earned: Each later Overclock needs 1 fewer/)
   })
 
   it('long series list one short line per level', () => {
     renderWithTheme(<AchievementsPage game={gameInMain({ tier01Bought: true })} />)
     openGroup('Tier ladder')
-    fireEvent.click(screen.getByLabelText('First purchase details'))
+    fireEvent.click(screen.getByLabelText(/First purchase details$/))
     expect(screen.getByLabelText('First purchase level 1 earned').textContent).toMatch(/^✅ 1\. Kilo-what\? · Buy /)
     expect(screen.getByLabelText('First purchase level 2 not yet earned').textContent).toMatch(/^🔒 2\. Mega bite · Buy /)
     // Later steps stay spoilers until the step before them is earned.
@@ -135,13 +135,15 @@ describe('Progress achievements subtab', () => {
   it('Reclamation is a five-level series by pools compacted, each level listing its own short reward', () => {
     const { unmount } = renderWithTheme(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
     openGroup('Foundry')
-    fireEvent.click(screen.getByLabelText('Reclamation details'))
+    fireEvent.click(screen.getByLabelText(/Reclamation details$/))
     expect(screen.getByLabelText('Reclamation level 1 earned').textContent).toBe('✅ 1. Flush with success · Flush a pool · Disk step 2%')
     expect(screen.getByLabelText('Reclamation level 2 not yet earned').textContent).toBe('🔒 2. Garbage, collected · Flush 3 pools (0/3) · Disk step 3%')
     expect(screen.getByLabelText('Reclamation level 5 not yet revealed').textContent).toBe('🔒 5. The Great Flushening')
     expect(screen.getByLabelText('Reclamation achievement level 1 of 5')).toBeTruthy()
     // The series title is the latest earned level's witty name.
-    expect(screen.getByLabelText('Reclamation details').textContent).toBe('Flush with success')
+    expect(screen.getByLabelText(/Reclamation details$/).textContent).toBe('Flush with success')
+    // The visible title is part of the toggle's accessible name.
+    expect(screen.getByLabelText('Flush with success, Reclamation details')).toBeTruthy()
     // One dot per level, shown while collapsed too.
     expect(screen.getByLabelText('Reclamation levels 1 of 5').children).toHaveLength(5)
     expect(screen.getByText(/^Disk step 2%: Disk-size steps without a Flush Pool upgrade close 2% of the gap/)).toBeTruthy()
@@ -150,7 +152,7 @@ describe('Progress achievements subtab', () => {
     unmount()
     renderWithTheme(<AchievementsPage game={gameInMain({ reclaim1: true, reclaim2: true, reclaim3: true, reclaim4: true })} />)
     openGroup('Foundry')
-    fireEvent.click(screen.getByLabelText('Reclamation details'))
+    fireEvent.click(screen.getByLabelText(/Reclamation details$/))
     expect(screen.getByLabelText('Reclamation level 5 not yet earned').textContent).toBe('🔒 5. The Great Flushening · Flush every pool (0/10) · One Upgrade does both')
     expect(screen.getByText("Lake speed +5%: Every Data Lake fills at +5% more of its pool's Bandwidth")).toBeTruthy()
     expect(screen.getByText(/^One Upgrade does both: Bitrate always matches Capacity/)).toBeTruthy()
@@ -166,7 +168,7 @@ describe('Progress achievements subtab', () => {
     renderWithTheme(<AchievementsPage game={gameWith(all)} />)
     openGroup('Foundry')
     expect(screen.getByLabelText('Reclamation achievement level 5 of 5')).toBeTruthy()
-    expect(screen.getByLabelText('Reclamation details').textContent).toBe('The Great Flushening')
+    expect(screen.getByLabelText(/Reclamation details$/).textContent).toBe('The Great Flushening')
     expect(screen.queryByText(/^Next:/)).toBeNull()
     expect(screen.queryByLabelText('Reclamation next reward')).toBeNull()
   })
@@ -174,7 +176,7 @@ describe('Progress achievements subtab', () => {
   it('states a bonus shared by every level once', () => {
     renderWithTheme(<AchievementsPage game={gameInMain({})} />)
     openGroup('Level power')
-    fireEvent.click(screen.getByLabelText('Level power details'))
+    fireEvent.click(screen.getByLabelText(/Level power details$/))
     expect(screen.getByText(/Reward each level: The per-level production multiplier/)).toBeTruthy()
     expect(screen.queryByLabelText(/Level power level 1 reward/)).toBeNull()
   })
@@ -191,7 +193,7 @@ describe('Progress achievements subtab', () => {
     openGroup('Level power')
     expect(screen.getByLabelText('Level power achievement level 0 of 10').textContent).toContain('🔒')
     // Nothing earned: the first level's name is the title, so Next does not repeat it.
-    expect(screen.getByLabelText('Level power details').textContent).toBe('High five')
+    expect(screen.getByLabelText(/Level power details$/).textContent).toBe('High five')
     expect(screen.getByLabelText('Level power levels 0 of 10').children).toHaveLength(10)
     expect(screen.getByText('Next: KB level 5 (0/5)')).toBeTruthy()
     expect(screen.getByLabelText('Level power next reward').textContent).toBe('Reward: +0.05 per-level multiplier')
@@ -208,7 +210,7 @@ describe('Progress achievements subtab', () => {
   it('a compact series with no rewards shows no reward explanations', () => {
     renderWithTheme(<AchievementsPage game={gameWith({}, mainGame(createInitialGameState()))} />)
     openGroup('Tier ladder')
-    fireEvent.click(screen.getByLabelText('First purchase details'))
+    fireEvent.click(screen.getByLabelText(/First purchase details$/))
     expect(screen.queryByText(/↑:/)).toBeNull()
   })
 

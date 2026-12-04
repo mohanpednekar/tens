@@ -115,21 +115,53 @@ const Level = styled.span`
 `
 
 // One dot per series level, shown whether or not the row is expanded: earned, next (outlined), later.
+// A full-width timeline: dots spread evenly over a track, filled up to the last earned level.
 const Dots = styled.span`
+  align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0.15rem 0;
+  justify-content: space-between;
+  margin: 0.3rem 0 0.2rem;
+  position: relative;
+
+  &::before {
+    background: ${props => props.theme.color.border};
+    content: '';
+    height: 2px;
+    left: 4px;
+    position: absolute;
+    right: 4px;
+  }
+
+  &::after {
+    background: ${props => props.theme.color.good};
+    content: '';
+    height: 2px;
+    left: 4px;
+    position: absolute;
+    width: calc((100% - 8px) * ${props => props.$fill});
+  }
+`
+
+const SeriesHeader = styled.span`
+  align-items: flex-start;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
 `
 
 const Dot = styled.span`
-  border: 1.5px solid ${props => (props.$state === 'earned' ? props.theme.color.good : props.$state === 'next' ? props.theme.color.accent : props.theme.color.textMuted)};
-  opacity: ${props => (props.$state === 'later' ? 0.55 : 1)};
+  border: 2px solid ${props => (props.$state === 'earned' ? props.theme.color.good : props.$state === 'next' ? props.theme.color.accent : props.theme.color.border)};
   background: ${props => (props.$state === 'earned' ? props.theme.color.good : 'transparent')};
   border-radius: 50%;
   box-sizing: border-box;
-  height: 8px;
-  width: 8px;
+  height: 10px;
+  position: relative;
+  width: 10px;
+  z-index: 1;
+
+  &:not([data-earned]) {
+    background: ${props => props.theme.color.surface};
+  }
 `
 
 const Badge = styled.span`
@@ -234,19 +266,23 @@ const AchievementsPage = ({ game }) => {
                   const distinctRewards = [...new Map(revealedLevels.filter(def => def.shortBonus && def.bonus).map(def => [def.shortBonus, def.bonus]))]
                   return (
                     <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key} style={{ alignItems: 'flex-start' }}>
-                      <Text $earned={reached > 0}>
-                        <NameButton
-                          aria-expanded={!!openRows[entry.key]}
-                          aria-label={`${entry.name} details`}
-                          onClick={() => toggle(setOpenRows, entry.key)}
-                          type="button"
-                        >
-                          <strong>{titleDef.name}</strong>
-                        </NameButton>
-                        <Dots aria-label={`${entry.name} levels ${reached} of ${total}`} role="img">
-                          {entry.levels.map(def => (
-                            <Dot $state={isAchievementEarned(state, def.id) ? 'earned' : def === next ? 'next' : 'later'} key={def.id} />
-                          ))}
+                      <Text $earned={reached > 0} style={{ flex: 1 }}>
+                        <SeriesHeader>
+                          <NameButton
+                            aria-expanded={!!openRows[entry.key]}
+                            aria-label={`${titleDef.name}, ${entry.name} details`}
+                            onClick={() => toggle(setOpenRows, entry.key)}
+                            type="button"
+                          >
+                            <strong>{titleDef.name}</strong>
+                          </NameButton>
+                          <Badge $color={done ? theme.color.good : theme.color.textMuted}>{done ? '✅ ' : reached === 0 ? '🔒 ' : ''}Lv {reached}/{total}</Badge>
+                        </SeriesHeader>
+                        <Dots $fill={total > 1 ? Math.max(0, reached - 1) / (total - 1) : 0} aria-label={`${entry.name} levels ${reached} of ${total}`} role="img">
+                          {entry.levels.map(def => {
+                            const dotEarned = isAchievementEarned(state, def.id)
+                            return <Dot $state={dotEarned ? 'earned' : def === next ? 'next' : 'later'} data-earned={dotEarned || undefined} key={def.id} />
+                          })}
                         </Dots>
                         {!openRows[entry.key] && next && !nextRevealed && next !== titleDef && <Detail>Next: {next.name}</Detail>}
                         {!openRows[entry.key] && next && nextRevealed && <Detail>Next: {nextName}{getAchievementShortRequirement(next)}{formatProgress(state, next, false) ? ` (${formatProgress(state, next, false)})` : ''}</Detail>}
@@ -285,7 +321,6 @@ const AchievementsPage = ({ game }) => {
                           )
                         })}
                       </Text>
-                      <Badge $color={done ? theme.color.good : theme.color.textMuted}>{done ? '✅ ' : reached === 0 ? '🔒 ' : ''}Lv {reached}/{total}</Badge>
                     </Row>
                   )
                 }
