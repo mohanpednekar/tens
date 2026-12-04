@@ -394,7 +394,11 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
       aria-labelledby={titleId}
       aria-modal="true"
       data-guide-blocker
-      onCancel={event => { event.preventDefault(); dismiss() }}
+      onCancel={event => {
+        event.preventDefault()
+        event.stopPropagation()
+        dismiss()
+      }}
       onClick={event => {
         if (event.target !== event.currentTarget) return
         const box = event.currentTarget.getBoundingClientRect()

@@ -98,6 +98,16 @@ describe('Challenges Trials tab', () => {
     expect(screen.getByLabelText('trial run 10m')).toBeTruthy()
   })
 
+  it('does not pass the details dialog cancellation to an enclosing overlay', () => {
+    const onCancel = vi.fn()
+    wrap(<dialog open onCancel={onCancel}><ChallengesPage game={makeGame(base())} /></dialog>)
+    fireEvent.click(screen.getByRole('button', { name: 'open trial 10m' }))
+    const sheet = screen.getByRole('dialog', { name: 'Daily Trial' })
+    fireEvent(sheet, new Event('cancel', { cancelable: true, bubbles: true }))
+    expect(screen.queryByRole('dialog', { name: 'Daily Trial' })).toBeNull()
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
   it('turns a definition into rule and head-start chips', () => {
     expect(getChallengeTraits({ conditions: ['Costs ×5'], startBytes: 5000, headStart: { scaleUps: 1, overclock: 5 } })).toEqual([
       { text: 'Costs ×5', tone: 'rule' },
