@@ -765,7 +765,7 @@ describe('tapIntroBit', () => {
   it('credits a second of base production on a rebuild below the Storage threshold', () => {
     // 512-Byte capacity (4,096 bits) derives a 512^DATA_STREAM_SPEED_EXPONENT B/s Speed (about 108 B/s =
     // 861 bits/sec at 0.75) — still below the Storage-pool reveal threshold, so the tap credits bits directly.
-    const state = withIntro(createInitialGameState(), { capacity: 4096, byteCreated: true, mainGameUnlocked: true })
+    const state = withIntro(createInitialGameState(), { capacity: 4096, byteCreated: true, mainGameUnlocked: true, bitrateGainLevel: 3 })
     const after = tapIntroBit(state)
     expect(after.intro.bits).toBe(Math.floor(getIntroProductionRate(state.intro)))
     expect(after.intro.bits).toBeCloseTo(Math.floor(512 ** DATA_STREAM_SPEED_EXPONENT * BITS_PER_BYTE), 0)
@@ -12005,7 +12005,7 @@ describe('Upgrade Bitrate (separate from Capacity)', () => {
   }
 
   it('is not armable until Speed trails Capacity, and Capacity upgrades leave Speed alone', () => {
-    const state = base()
+    const state = withIntro(base(), { bitrateGainLevel: 3 })
     expect(isSpeedUpgradeArmable(state)).toBe(false)
     const doubled = upgradePoolCapacity({ ...state, intro: { ...state.intro, bits: 64 } })
     expect(doubled.intro.capacity).toBe(128)

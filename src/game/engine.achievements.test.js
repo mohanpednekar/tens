@@ -121,7 +121,7 @@ describe('Quetta broke', () => {
 })
 
 describe('detectAchievements', () => {
-  it('Bitrate gain achievements double a new save\'s Bitrate at 4 B / 32 B / 256 B Capacity, never lowering it', () => {
+  it('Bitrate gain achievements double a new save\'s Bitrate on crossing 10 / 100 / 1000 B Capacity, never lowering it', () => {
     const rateAt = capacity => {
       const state = createInitialGameState()
       const next = detectAchievements({ ...state, intro: { ...state.intro, capacity, speedCapacity: capacity } })
@@ -129,11 +129,12 @@ describe('detectAchievements', () => {
     }
     expect(createInitialGameState().intro.bitrateGainLevel).toBe(0)
     expect(rateAt(8).rate).toBe(1)
-    expect(rateAt(32).rate).toBeCloseTo(4)
-    expect(rateAt(256).rate).toBeCloseTo(22.63, 1)
-    const full = rateAt(2048)
+    expect(rateAt(64).rate).toBeCloseTo(2.83, 2)
+    expect(rateAt(128).rate).toBeCloseTo(8)
+    expect(rateAt(1024).rate).toBeCloseTo(45.25, 1)
+    const full = rateAt(8192)
     expect(full.next.intro.bitrateGainLevel).toBe(3)
-    expect(full.rate).toBeCloseTo(128)
+    expect(full.rate).toBeCloseTo(256)
     const reformatted = detectAchievements({ ...full.next, intro: { ...full.next.intro, capacity: 8, speedCapacity: 8 } })
     expect(getIntroProductionRate(reformatted.intro)).toBe(8)
   })
