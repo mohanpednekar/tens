@@ -281,11 +281,11 @@ export const ACHIEVEMENT_DEFINITIONS = [
   })),
   { id: 'kibiNotKilo', name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Capacity', short: '1 KiB Capacity', condition: { kind: 'storageUnlocked' } },
   ...[
-    ['foundrySprint', 'Sprint and Spend', 'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.', '1 hour'],
-    ['foundrySlowWins', 'Slow Wins', 'After Sprint and Spend, beat a maximum-speed fill from 10% to full at 1× in the same pool, with matching capacity and fill rate.', '10 minutes'],
-    ['foundryHandoff', 'Perfect Handoff', 'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then save 1× near halfway and beat any fixed speed to full.', '1 minute'],
-  ].map(([id, name, trigger, duration]) => ({
-    id, name, trigger, group: 'foundrySpeed', bonus: `Foundry speed cooldown: ${duration}`,
+    ['foundrySprint', 'Sprint and Spend', 'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.', 'Sprint to 25%, then fund a disk', '1 hour'],
+    ['foundrySlowWins', 'Slow Wins', 'After Sprint and Spend, beat a maximum-speed fill from 10% to full at 1× in the same pool, with matching capacity and fill rate.', 'Beat max speed at 1×', '10 minutes'],
+    ['foundryHandoff', 'Perfect Handoff', 'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then save 1× near halfway and beat any fixed speed to full.', 'Max to 1× handoff in a TB+ pool', '1 minute'],
+  ].map(([id, name, trigger, short, duration]) => ({
+    id, name, trigger, short, group: 'foundrySpeed', bonus: `Foundry speed cooldown: ${duration}`,
     condition: { kind: 'counter', key: id, min: 1 },
     ...(id === 'foundryHandoff' ? {
       reveal: { kind: 'foundrySpeedUnlocked', min: 4 },

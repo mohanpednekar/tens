@@ -291,13 +291,19 @@ describe('Progress achievements subtab', () => {
     }
   })
 
-  it('a long requirement with no short text sits under the name, not beside it', () => {
+  it('a requirement sits under the name in its short form; tapping the name shows the full text', () => {
     const initial = createInitialGameState()
     renderOpen(<AchievementsPage game={gameWith({}, { intro: { ...initial.intro, mainGameUnlocked: true, capacity: 8 * 1024 * 1024 } })} />)
     const summary = screen.getByLabelText('Sprint and Spend summary')
-    expect(summary.textContent).toMatch(/^In live staging, fill from 10% to 25%/)
+    expect(summary.textContent).toBe('Sprint to 25%, then fund a disk')
     // Same column as the name.
     expect(summary.parentElement.textContent).toMatch(/^Sprint and Spend/)
+    fireEvent.click(screen.getByLabelText('Sprint and Spend details'))
+    expect(screen.getByText(/^In live staging, fill from 10% to 25%/)).toBeTruthy()
+  })
+
+  it('every achievement has short requirement text for the one-line view', () => {
+    expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.short && !def.selfExplanatory).map(def => def.id)).toEqual([])
   })
 
   it('shows no (0/1) on level-1 one-shot steps', () => {
