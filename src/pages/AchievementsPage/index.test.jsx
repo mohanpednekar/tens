@@ -24,7 +24,7 @@ afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
 describe('AchievementsPage', () => {
   it('lists groups with earned counts and marks earned vs unearned', () => {
     renderWithTheme(<AchievementsPage game={gameWith({ helloWorld: true })} />)
-    expect(screen.getByLabelText('First session 1 of 4 earned')).toBeTruthy()
+    expect(screen.getByLabelText('First session 1 of 7 earned')).toBeTruthy()
     expect(screen.queryByLabelText('Hello, World achievement earned')).toBeNull()
     openGroup('First session')
     expect(screen.getByLabelText('Ping achievement level 1 of 2')).toBeTruthy()
@@ -37,10 +37,10 @@ describe('AchievementsPage', () => {
     const first = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'firstSession')
     const earned = Object.fromEntries(first.map(def => [def.id, true]))
     renderWithTheme(<AchievementsPage game={gameWith({ ...earned, levelPower1: true })} />)
-    // 4 first-session stars + 1 completion bonus (10%, rounded up) + 1 level power star
-    expect(screen.getByLabelText(/^total stars 6 of /)).toBeTruthy()
+    // 7 first-session stars + 1 completion bonus (10%, rounded up) + 1 level power star
+    expect(screen.getByLabelText(/^total stars 9 of /)).toBeTruthy()
     // Section shows only its completion bonus once complete (no per-section star counts)
-    expect(screen.getByText(/4\/4 · ⭐ \+1/)).toBeTruthy()
+    expect(screen.getByText(/7\/7 · ⭐ \+1/)).toBeTruthy()
     expect(screen.queryByText(/⭐ \d+\/\d+/, { selector: 'span' })).toBeNull()
   })
 

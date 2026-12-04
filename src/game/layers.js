@@ -259,10 +259,24 @@ const describeReclamationReward = ({ arrayStepGain, lakeSpeed, syncedBitrate }) 
 export const BUY_MAX_ACHIEVEMENT_ID = 'buyMaxRush'
 export const BUY_MAX_RUSH_CLICKS = 10
 export const BUY_MAX_RUSH_WINDOW_MS = 1000
+// Bitrate scale: Speed = (basis in Bytes) ^ exponent × 2^gainLevel bits/s. A fresh save starts at gain level 0 — 1 bit/s for the
+// first combined Byte — and each Bitrate-gain achievement (capacity thresholds below, all under 1 KiB) doubles it, reaching the
+// full 8 bits (1 Byte) per root-Byte by 1 KiB, i.e. the sqrt(Bytes) B/s pacing the rest of the game is built on.
+export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [4, 32, 256].map(bytes => bytes * BITS_PER_BYTE)
 export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', condition: { kind: 'counter', key: 'pings', min: 1 } },
   { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', condition: { kind: 'byteCreated' } },
   { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', condition: { kind: 'counter', key: 'pings', min: 256 } },
+  ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
+    id: `bitrateGain${i + 1}`,
+    name: ['Baud to the bone', 'Bit by bit', 'Full throttle'][i],
+    group: 'firstSession',
+    trigger: `Reach ${bits / BITS_PER_BYTE} B Capacity`,
+    short: `${bits / BITS_PER_BYTE} B Capacity`,
+    shortBonus: 'Bitrate ×2',
+    bonus: i === 2 ? 'Bitrate ×2 (full pace: Bitrate = √Capacity in B/s)' : 'Bitrate ×2',
+    condition: { kind: 'introCapacity', minBits: bits },
+  })),
   { id: 'kibiNotKilo', name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Capacity', short: '1 KiB Capacity', condition: { kind: 'storageUnlocked' } },
   ...[
     ['foundrySprint', 'Sprint and Spend', 'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.', '1 hour'],
@@ -364,6 +378,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
 export const ACHIEVEMENT_SERIES = [
   { id: 'ping', name: 'Ping', members: ['helloWorld', 'pingOfDeath'] },
+  { id: 'bitrateGain', name: 'Bitrate gain', members: BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((_, i) => `bitrateGain${i + 1}`) },
   { id: 'poolReset', name: 'Reclamation', members: RECLAMATION_POOL_THRESHOLDS.map((_, i) => `reclaim${i + 1}`) },
   { id: 'tierBought', name: 'First purchase', members: TIER_DEFINITIONS.map((_, i) => `tier${String(i + 1).padStart(2, '0')}Bought`) },
   { id: 'accelerate', name: 'Accelerate', members: ['tickTock', 'megahertzMyth'] },

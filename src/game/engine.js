@@ -1,6 +1,6 @@
 import {
   INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
-  INTRO_BITRATE_UPGRADE_SECONDS, INTRO_PING_MAX_CHARGES, INTRO_PING_RECHARGE_SECONDS,
+  BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITRATE_UPGRADE_SECONDS, INTRO_PING_MAX_CHARGES, INTRO_PING_RECHARGE_SECONDS,
   INTRO_PING_ADVANCE_SECONDS,
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
@@ -493,6 +493,8 @@ export const createInitialGameState = () => ({
     // Compact Pool achievements. It is separate from dataLakes[*].resetCount, which Reformat
     // and Reboot clear. Only full save Reset removes these earned Bitrate upgrades.
     poolExponentBonuses: {},
+    // Count of earned Bitrate-gain achievements (0-3), re-synced every detectAchievements pass; Bitrate = Bytes^exp × 2^level bits/s.
+    bitrateGainLevel: 0,
     // PERMANENT — { [capacityBits]: count } of currently-FULL Disks of that size (see
     // tickDiskAutoFill/pullDiskForCurrentLevel below) — "never lost," survives Prestige/Scale
     // Up/Overclock exactly like the Byte generator itself (a full disk's contents ride through a
@@ -1568,6 +1570,7 @@ export const isAchievementConditionMet = (state, condition) => {
   switch (condition.kind) {
     case 'purgeWait': return (state.purge?.remindMeLaterWait?.seconds ?? 0) > REMIND_ME_LATER_SECONDS
     case 'counter': return (state.achievements?.counters?.[condition.key] ?? 0) >= condition.min
+    case 'introCapacity': return (state.intro?.capacity ?? 0) >= condition.minBits
     case 'always': return true
     case 'byteCreated': return Boolean(state.intro?.byteCreated)
     case 'factoryUnlocked': return Boolean(state.intro?.mainGameUnlocked)
@@ -1676,10 +1679,12 @@ export const isAchievementRevealed = (state, def) => {
 export const detectAchievements = state => {
   if (!ACHIEVEMENTS_FEATURE.enabled) return state
   const newly = ACHIEVEMENT_DEFINITIONS.filter(def => !isAchievementEarned(state, def.id) && isAchievementConditionMet(state, def.condition))
-  if (newly.length === 0) return state
   const earned = { ...state.achievements?.earned }
   for (const def of newly) earned[def.id] = true
-  return { ...state, achievements: { counters: { pings: 0 }, ...state.achievements, earned } }
+  const gainLevel = Math.max(Number(state.intro?.bitrateGainLevel) || 0, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.filter((_, i) => earned[`bitrateGain${i + 1}`]).length)
+  const intro = state.intro && Number.isFinite(state.intro.bitrateGainLevel) && state.intro.bitrateGainLevel !== gainLevel ? { ...state.intro, bitrateGainLevel: gainLevel } : state.intro
+  if (newly.length === 0) return intro === state.intro ? state : { ...state, intro }
+  return { ...state, intro, achievements: { counters: { pings: 0 }, ...state.achievements, earned } }
 }
 
 // A group is complete only when every achievement registered in it is earned.
@@ -3216,8 +3221,18 @@ export const isBitrateSyncedToCapacity = intro =>
 export const getSpeedBasisBits = intro =>
   isBitrateSyncedToCapacity(intro) ? intro.capacity ?? 0 : intro.speedCapacity ?? intro.capacity ?? 0
 
+// Gain level = the achievement-synced `bitrateGainLevel`, or the thresholds the current Capacity already meets (identical to the
+// achievements' own conditions, so it only covers the tick before detectAchievements syncs). A missing level means full pace.
+export const getBitrateGainBits = intro => {
+  const thresholds = BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS
+  const stored = Math.floor(Number(intro?.bitrateGainLevel))
+  if (!Number.isFinite(stored)) return 2 ** thresholds.length
+  const reached = thresholds.filter(bits => (intro?.capacity ?? 0) >= bits).length
+  return 2 ** Math.min(thresholds.length, Math.max(0, stored, reached))
+}
+
 export const getIntroProductionRate = intro =>
-  getDataStreamSpeedBytesPerSecond(getSpeedBasisBits(intro), getDataStreamSpeedExponent(intro)) * BITS_PER_BYTE
+  getDataStreamSpeedBytesPerSecond(getSpeedBasisBits(intro), getDataStreamSpeedExponent(intro)) * getBitrateGainBits(intro)
 
 // The Data Stream Buffer's own fill fraction (0..1) — intro.bits over intro.capacity.
 export const getDataStreamFillFraction = intro =>
@@ -3256,7 +3271,7 @@ export const getTimedCapacityUpgradeCostBits = intro => {
   const referenceBasis = Math.max(INTRO_STARTING_CAPACITY, intro.capacity / INTRO_CAPACITY_DOUBLING_STEP)
   const steps = Math.log2(referenceBasis / INTRO_STARTING_CAPACITY)
   const seconds = INTRO_CAPACITY_UPGRADE_BASE_SECONDS + steps * INTRO_CAPACITY_UPGRADE_STEP_SECONDS
-  return Math.ceil(seconds * getDataStreamSpeedBytesPerSecond(referenceBasis) * BITS_PER_BYTE)
+  return Math.ceil(seconds * getDataStreamSpeedBytesPerSecond(referenceBasis) * getBitrateGainBits(intro))
 }
 
 export const getTimedBitrateUpgradeCostBits = intro => isIntroUpgradePacingActive(intro)

@@ -724,11 +724,13 @@ describe('createInitialGameState', () => {
 // ─── Byte Foundry intro ────────────────────────────────────────────────────────
 
 describe('getIntroProductionRate / getDataStreamSpeedBytesPerSecond', () => {
-  it('derives Speed from Capacity — 1 B/s (8 bits/sec) at the starting 1-Byte capacity', () => {
+  it('derives Speed from Capacity — 1 bit/s on a brand-new save, 8 bits/s (1 B/s) at full gain', () => {
     const { intro } = createInitialGameState()
     expect(intro.capacity).toBe(8)
     expect(getDataStreamSpeedBytesPerSecond(intro.capacity)).toBe(1)
-    expect(getIntroProductionRate(intro)).toBe(8)
+    expect(getIntroProductionRate(intro)).toBe(1)
+    expect(getIntroProductionRate({ ...intro, bitrateGainLevel: 3 })).toBe(8)
+    expect(getIntroProductionRate({ ...intro, bitrateGainLevel: undefined })).toBe(8)
   })
 
   it.each([
@@ -787,7 +789,7 @@ describe('tapIntroBit', () => {
   })
 
   it('keeps working after mainGameUnlocked — nothing about tapping ever freezes', () => {
-    const state = withIntro(createInitialGameState(), { mainGameUnlocked: true, byteCreated: true, bits: 0, capacity: 8 })
+    const state = withIntro(createInitialGameState(), { mainGameUnlocked: true, byteCreated: true, bits: 0, capacity: 8, bitrateGainLevel: 3 })
     const after = tapIntroBit(state)
     expect(after.intro.bits).toBe(8)
   })
@@ -9274,7 +9276,7 @@ describe('scaleUpGame', () => {
       disks: { 8000: 2 }, disksBuiltTotal: { 8000: 5 }, diskCache: { 8000: 4000 }, diskBuild: null,
       computeCores: 3, computeNodes: 1,
       computeClusters: 2, computeNetworks: 1, computeGrids: 0, computeMergePageUnlocked: true,
-      computeBoostType: 'burst', computeBoostStacks: 2, computeBoostRemainingSeconds: 5,
+      computeBoostType: 'burst', computeBoostStacks: 2, computeBoostRemainingSeconds: 5, bitrateGainLevel: 3,
     }
     const state = withIntro(eligibleState(), seededIntro)
     const after = scaleUpGame(state)
@@ -9566,7 +9568,7 @@ describe('overclockGame', () => {
       disks: { 8000: 2 }, disksBuiltTotal: { 8000: 5 }, diskCache: { 8000: 4000 }, diskBuild: null,
       computeCores: 3, computeNodes: 1,
       computeClusters: 2, computeNetworks: 1, computeGrids: 0, computeMergePageUnlocked: true,
-      computeBoostType: 'burst', computeBoostStacks: 2, computeBoostRemainingSeconds: 5,
+      computeBoostType: 'burst', computeBoostStacks: 2, computeBoostRemainingSeconds: 5, bitrateGainLevel: 3,
     }
     const state = withIntro(eligibleState(), seededIntro)
     const after = overclockGame(state)
