@@ -7,6 +7,9 @@ import {
   withManualLinkOpened,
   withEasterEggCounter,
   isAchievementConditionMet,
+  getAchievementEffect,
+  tapPoolBuffer,
+  tickFillMultiplierDecay,
   getAchievementLongRequirement,
   getAchievementShortRequirement,
   getAchievementShortReward,
@@ -15,7 +18,7 @@ import {
   activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_NOT_FOUND_OWNED, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_NOT_FOUND_OWNED, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, INTRO_PING_MAX_CHARGES, INTRO_PING_ACHIEVEMENT_MAX_CHARGES, PING_DECAY_ACHIEVEMENT_RATES, STILL_CLICKER_TAP_BONUS_PERCENT } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -405,6 +408,43 @@ describe('secret achievements', () => {
     expect(isAchievementConditionMet(withEarned(secrets.slice(1)), { kind: 'secretsEarned', min: secrets.length })).toBe(false)
     expect(ACHIEVEMENT_GROUPS.find(g => g.id === 'secrets').reveal).toEqual({ kind: 'secretsEarned', min: 1 })
     expect(ACHIEVEMENT_DEFINITIONS.find(def => def.id === 'onionRouting').condition).toEqual({ kind: 'secretsEarned', min: SECRET_ONION_LAYERS })
+  })
+})
+
+describe('achievement reward effects (getAchievementEffect)', () => {
+  const withEarned = (ids, extra = {}) => ({ ...createInitialGameState(), ...extra, achievements: { counters: {}, earned: Object.fromEntries(ids.map(id => [id, true])) } })
+  test.each([
+    ['pingDecay', [], FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND],
+    ['pingDecay', ['helloWorld'], PING_DECAY_ACHIEVEMENT_RATES[0]],
+    ['pingDecay', ['helloWorld', 'pingOfDeath'], PING_DECAY_ACHIEVEMENT_RATES[1]],
+    ['pingCharges', [], INTRO_PING_MAX_CHARGES],
+    ['pingCharges', ['itCompiles'], INTRO_PING_ACHIEVEMENT_MAX_CHARGES],
+    ['pingTap', [], FILL_MULTIPLIER_TAP_BONUS_PERCENT],
+    ['pingTap', ['stillClicker'], STILL_CLICKER_TAP_BONUS_PERCENT],
+  ])('%s with %j earned is %d', (kind, ids, expected) => {
+    expect(getAchievementEffect(withEarned(ids), kind)).toBe(expected)
+  })
+  it('Trial runs (runLevers) ignore every reward', () => {
+    const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)
+    for (const kind of Object.keys(ACHIEVEMENT_EFFECT_KINDS)) {
+      expect(getAchievementEffect(withEarned(all, { runLevers: {} }), kind)).toBe(ACHIEVEMENT_EFFECT_KINDS[kind].base)
+    }
+  })
+  it('every effect names a known kind and every effect kind has a rewarded definition', () => {
+    const kinds = ACHIEVEMENT_DEFINITIONS.filter(def => def.effect).map(def => def.effect.kind)
+    expect(kinds.every(kind => kind in ACHIEVEMENT_EFFECT_KINDS)).toBe(true)
+    expect(Object.keys(ACHIEVEMENT_EFFECT_KINDS).every(kind => kinds.includes(kind))).toBe(true)
+    expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.effect && !def.shortBonus).map(def => def.id)).toEqual([])
+  })
+  it('a Ping adds the rewarded bonus and the bonus fades at the rewarded rate', () => {
+    const initial = createInitialGameState()
+    const pooled = { ...initial, intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true, capacity: 8 * 1024 * 1024 } }
+    const base = tapPoolBuffer(1)(pooled)
+    const rewarded = tapPoolBuffer(1)({ ...pooled, achievements: { counters: {}, earned: { stillClicker: true, pingOfDeath: true } } })
+    expect(base.intro.poolTapBonusPercents[1]).toBe(FILL_MULTIPLIER_TAP_BONUS_PERCENT)
+    expect(rewarded.intro.poolTapBonusPercents[1]).toBe(STILL_CLICKER_TAP_BONUS_PERCENT)
+    expect(tickFillMultiplierDecay(2)(rewarded).intro.poolTapBonusPercents[1]).toBeCloseTo(STILL_CLICKER_TAP_BONUS_PERCENT - 2 * PING_DECAY_ACHIEVEMENT_RATES[1])
+    expect(tickFillMultiplierDecay(2)(base).intro.poolTapBonusPercents[1]).toBeCloseTo(FILL_MULTIPLIER_TAP_BONUS_PERCENT - 2 * FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND)
   })
 })
 

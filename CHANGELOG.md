@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Ping achievement rewards** — Hello, World and Ping of Death make the Ping bonus fade slower, It compiles, ship it adds a third Ping charge, and Oh, it's still a clicker game! doubles each Ping's bonus. Trials ignore achievement rewards.
 - **ⓘ on achievements** — achievements with fine print show a tiny ⓘ that opens their entry in the Manual. Requirement and reward texts are now one short line each.
 - **Secret achievements** — eleven of them, for the curious, each announced in an incognito-style card. Secrets reward nothing but bragging rights.
 - **Trial Auto-pause** — opt in to pause a Trial when you leave it. Resume a paused run or Continue one still running. At its reset, an unfinished Trial starts running again and cannot pause; finish or forfeit it to play the new one.

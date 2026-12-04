@@ -277,6 +277,23 @@ export const BUY_MAX_RUSH_WINDOW_MS = 1000
 // Data Stream bits are credited whole; below this rate (bits/s) the fraction carries to the next tick, from it on the fraction is dropped.
 export const INTRO_BITS_CARRY_RATE_LIMIT = 100
 export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
+// Base Ping values that achievement rewards change (read the live value through getAchievementEffect in engine.js):
+// charges the first-run upgrade Ping holds, the bonus one Ping adds and its fade per second.
+export const INTRO_PING_MAX_CHARGES = 2
+export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
+export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
+// Achievement rewards (#1349 PR 1). Hello, World → Ping of Death replace the fade rate; It compiles adds a charge;
+// Oh, it's still a clicker game! raises the per-Ping bonus.
+export const PING_DECAY_ACHIEVEMENT_RATES = [0.9, 0.5]
+export const INTRO_PING_ACHIEVEMENT_MAX_CHARGES = 3
+export const STILL_CLICKER_TAP_BONUS_PERCENT = 10
+// Each effect kind: its base value and how earned values combine ('min' / 'max' keep the best; replacing series
+// use 'min' or 'max' in the improving direction). Trial runs (state.runLevers) and the feature off read the base.
+export const ACHIEVEMENT_EFFECT_KINDS = {
+  pingDecay: { base: FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, combine: 'min' },
+  pingCharges: { base: INTRO_PING_MAX_CHARGES, combine: 'max' },
+  pingTap: { base: FILL_MULTIPLIER_TAP_BONUS_PERCENT, combine: 'max' },
+}
 // Secret achievements carry no gameplay reward, only bragging rights.
 export const SECRET_ACHIEVEMENT_REWARD = 'Bragging rights 😎'
 // Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
@@ -291,9 +308,9 @@ export const SECRET_TERMS_SKIM_MS = 3000
 export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
 export const ACHIEVEMENT_DEFINITIONS = [
-  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', condition: { kind: 'counter', key: 'pings', min: 1 } },
-  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', condition: { kind: 'byteCreated' } },
-  { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', condition: { kind: 'counter', key: 'pings', min: 256 } },
+  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
+  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Ping charges +1', bonus: `Hold ${INTRO_PING_ACHIEVEMENT_MAX_CHARGES} Ping charges (was ${INTRO_PING_MAX_CHARGES})`, effect: { kind: 'pingCharges', value: INTRO_PING_ACHIEVEMENT_MAX_CHARGES }, condition: { kind: 'byteCreated' } },
+  { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', shortBonus: 'Ping bonus lasts 2× as long', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[1]}%/s (was ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[1] }, condition: { kind: 'counter', key: 'pings', min: 256 } },
   ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
     id: `bitrateGain${i + 1}`,
     name: ['Baud to the bone', 'Bit by bit', 'Full throttle'][i],
@@ -387,7 +404,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16', condition: { kind: 'lifetimePurges', min: 16 } },
   { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', condition: { kind: 'autobuyers', mode: 'all' } },
   { id: 'noHands', details: 'Autobuyer purchases are fine; any manual tier Buy during the cycle spoils it. Scale Up and Overclock keep the cycle going.', name: 'Look ma, no hands', group: 'firstPurge', trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
-  { id: 'stillClicker', details: 'Every tier autobuyer must already be unlocked when you Ping.', name: "Oh, it's still a clicker game!", group: 'firstPurge', trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
+  { id: 'stillClicker', details: 'Every tier autobuyer must already be unlocked when you Ping.', name: "Oh, it's still a clicker game!", group: 'firstPurge', trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: `Each Ping +${STILL_CLICKER_TAP_BONUS_PERCENT}%`, bonus: `Each Ping adds ${STILL_CLICKER_TAP_BONUS_PERCENT}% bonus (was ${FILL_MULTIPLIER_TAP_BONUS_PERCENT}%)`, effect: { kind: 'pingTap', value: STILL_CLICKER_TAP_BONUS_PERCENT }, condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
   // Late Purge layer (#1051).
   { id: 'lossless', name: 'Lossless', group: 'latePurge', trigger: 'Buy your first Compression level', short: 'Compression 1', condition: { kind: 'doublePpLevel', min: 1 } },
   { id: 'middleOut', name: 'Middle-out', group: 'latePurge', trigger: `Reach Compression level ${MIDDLE_OUT_COMPRESSION_LEVEL}`, short: `Compression ${MIDDLE_OUT_COMPRESSION_LEVEL}`, condition: { kind: 'doublePpLevel', min: MIDDLE_OUT_COMPRESSION_LEVEL } },
@@ -414,7 +431,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   // Onion routing: earned from the other secrets (detected the pass after the 10th lands).
   { id: 'onionRouting', name: 'Onion routing', group: 'secrets', secret: true, trigger: `Earn ${SECRET_ONION_LAYERS} other secret achievements`, short: `Peel ${SECRET_ONION_LAYERS} secret layers`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'secretsEarned', min: SECRET_ONION_LAYERS } },
   { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
-].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, short: null, shortBonus: null, reveal: undefined, ...def }))
+].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, effect: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
 export const ACHIEVEMENT_SERIES = [
@@ -454,7 +471,7 @@ export const INTRO_STARTING_CAPACITY = 8
 export const INTRO_CAPACITY_UPGRADE_BASE_SECONDS = 10
 export const INTRO_CAPACITY_UPGRADE_STEP_SECONDS = 3.5
 export const INTRO_BITRATE_UPGRADE_SECONDS = 6
-export const INTRO_PING_MAX_CHARGES = 2
+// INTRO_PING_MAX_CHARGES is defined with the achievement reward constants (It compiles, ship it raises it).
 export const INTRO_PING_RECHARGE_SECONDS = 15
 export const INTRO_PING_ADVANCE_SECONDS = 5
 // Step between adjacent levels on the shared binary Capacity ladder (1 Byte → 2 → 4 → …). Used to
@@ -558,8 +575,8 @@ export const INTRO_CONVERSION_UNLOCK_CAPACITY = INTRO_BITS_PER_KILOBYTE_CONVERSI
 // endpoints once the second pool is live. Pings grant a separate bonus, added by tapIntroBit
 // after the KB pool is live or by tapPoolBuffer. The bonus speeds that buffer's consumers:
 // Data Stream upgrades or pool provisioning, disk/cache work, merges and the lake.
-export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
-export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
+// FILL_MULTIPLIER_TAP_BONUS_PERCENT / FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND are defined with the achievement
+// reward constants, which change them (getAchievementEffect).
 // Hard ceiling on the manual tap bonus ITSELF (stored separately from the fill-based value — see
 // dataStreamTapBonusPercent/poolTapBonusPercents in engine.js and the dedicated bonus bar on
 // ByteFoundryPage). Clamped to 0..this; a tap at the cap is a no-op.

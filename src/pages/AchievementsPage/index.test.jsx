@@ -358,12 +358,12 @@ describe('Progress achievements subtab', () => {
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.shortBonus !== SECRET_ACHIEVEMENT_REWARD).map(def => def.id)).toEqual([])
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
-      'helloWorld', 'itCompiles', 'pingOfDeath', 'kibiNotKilo', 'tier01Bought', 'tier02Bought',
+      'kibiNotKilo', 'tier01Bought', 'tier02Bought',
       'tier03Bought', 'tier04Bought', 'tier05Bought', 'tier06Bought', 'tier07Bought', 'tier08Bought',
       'tier09Bought', 'tier10Bought', 'tickTock', 'megahertzMyth', 'warrantyVoid', 'powerUser',
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'remindMeLater',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'hex10', 'cronJob', 'noHands',
-      'stillClicker', 'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',
+      'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',
       'bit64', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'kernelPanic', 'popcorn',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)

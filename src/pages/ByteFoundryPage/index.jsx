@@ -13,7 +13,7 @@ import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
 import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked } from 'game/engine'
-import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_PING_MAX_CHARGES, TIER_DEFINITIONS } from 'game/layers'
+import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 
@@ -882,10 +882,10 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const capacityUpgradeCost = getTimedCapacityUpgradeCostBits(intro)
   const speedUpgradeCost = getTimedBitrateUpgradeCostBits(intro)
   const hasIntroPingCharges = isIntroUpgradePacingActive(intro)
-  const { available: pingCharges, nextChargeSeconds } = getIntroPingCharges(intro)
+  const { available: pingCharges, max: pingMaxCharges, nextChargeSeconds } = getIntroPingCharges(state)
   const pingStatus = nextChargeSeconds > 0
-    ? `${pingCharges}/${INTRO_PING_MAX_CHARGES} · ${Math.ceil(nextChargeSeconds)}s`
-    : `${pingCharges}/${INTRO_PING_MAX_CHARGES}`
+    ? `${pingCharges}/${pingMaxCharges} · ${Math.ceil(nextChargeSeconds)}s`
+    : `${pingCharges}/${pingMaxCharges}`
   // Capacity doubles on its own button; Speed (derived from its own basis, which trails Capacity)
   // grows ×2^exponent per upgrade (see getDataStreamSpeedBytesPerSecond / getDataStreamSpeedExponent).
   const nextCapacity = intro.capacity * INTRO_CAPACITY_DOUBLING_STEP
@@ -1501,7 +1501,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         <TapArea
           aria-label={hasIntroPingCharges ? 'ping to advance upgrade' : 'ping to generate a bit'}
           aria-description={hasIntroPingCharges
-            ? `${pingCharges} of ${INTRO_PING_MAX_CHARGES} charges${nextChargeSeconds > 0
+            ? `${pingCharges} of ${pingMaxCharges} charges${nextChargeSeconds > 0
               ? `, next charge in ${Math.ceil(nextChargeSeconds)} seconds` : ''}${upgradeRunning
               ? '' : '. Start an upgrade to use Ping'}`
             : undefined}

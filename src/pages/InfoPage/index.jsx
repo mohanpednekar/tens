@@ -1,7 +1,7 @@
 import Button from 'components/Button'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
-import { getFoundrySpeedMaximum } from 'game/engine'
+import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
 import { useEffect, useState } from 'react'
 import StatCard from 'components/StatCard'
 import {
@@ -33,9 +33,7 @@ import {
   EON_AMPLIFIER_AWARD_BASE,
   ERA_ELIGIBILITY_PP,
   ACHIEVEMENT_STAR_PRODUCTION_BONUS,
-  FILL_MULTIPLIER_TAP_BONUS_PERCENT,
   FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
-  FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND,
   INTRO_BYTE_COMBINE_COST,
   INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
   DISK_ARRAY_LADDER_CAP,
@@ -348,8 +346,8 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
             <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each
             pool’s Bandwidth show what’s being delivered into the buffer at its current fill level.
             Pinging the Data Stream (once Storage appears) or a pool’s Staging tile adds a +
-            {FILL_MULTIPLIER_TAP_BONUS_PERCENT}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
-            which fades by {FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}% per second and shows as a
+            {getAchievementEffect(state, 'pingTap')}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
+            which fades by {getAchievementEffect(state, 'pingDecay')}% per second and shows as a
             thin bar and “+x% 👆”. Pings speed what the buffer feeds. On the Data Stream, that’s
             Upgrade Capacity / Bitrate; on a pool, disk provisioning, disk fills and merges, rebuilds and
             the Data Lake.
