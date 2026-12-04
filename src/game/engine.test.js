@@ -1070,7 +1070,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       let fine = start
       for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
       const coarse = tickIntroProduction(1)(start)
-      // Whole bits are credited; the fraction carries below 1 KiB, so bits + carry matches.
+      // Whole bits are credited; the fraction carries below 100 bits/s, so bits + carry matches.
       expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(fine.intro.bits + fine.intro.bitsRemainder, 6)
       expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(
         getFillCurveDelta(0, 256, getIntroProductionRate(start.intro), 1),
@@ -1097,6 +1097,16 @@ describe('tickIntroProduction whole bits', () => {
     const after = tickIntroProduction(0.1)(state)
     expect(Number.isInteger(after.intro.bits)).toBe(true)
     expect(after.intro.bitsRemainder).toBe(0)
+  })
+
+  it('a 1 s tick matches ten 0.1 s ticks at 100+ bits/s (fraction dropped per live-tick slice)', () => {
+    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8192, bitrateGainLevel: 3 })
+    let fine = start
+    for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
+    const coarse = tickIntroProduction(1)(start)
+    expect(coarse.intro.bits).toBeGreaterThanOrEqual(fine.intro.bits)
+    expect(coarse.intro.bits - fine.intro.bits).toBeLessThanOrEqual(10)
+    expect(coarse.intro.bitsRemainder).toBe(0)
   })
 
   it('carries at a Bitrate under 100 bits/s even past 1 KiB', () => {
@@ -2311,6 +2321,16 @@ describe('eraseAllComputeTokens', () => {
   })
 })
 
+describe('Bitrate gain across resets', () => {
+  it('survives Reformat, Purge and Reboot', () => {
+    const initial = createInitialGameState()
+    const state = { ...initial, intro: { ...initial.intro, bitrateGainLevel: 2, byteCreated: true, mainGameUnlocked: true } }
+    expect(resetByteFoundry(state).intro.bitrateGainLevel).toBe(2)
+    expect(purgeGame({ ...state, resources: { ...state.resources, [MONEY_ID]: PURGE_THRESHOLD } }).intro.bitrateGainLevel).toBe(2)
+    expect(eraGame({ ...state, purge: { ...state.purge, points: ERA_ELIGIBILITY_PP } }).intro.bitrateGainLevel).toBe(2)
+  })
+})
+
 describe('resetByteFoundry', () => {
   it('wipes Capacity/upgrades/Disks/Compute to scratch and records convenience caps', () => {
     const initial = createInitialGameState()
@@ -2936,7 +2956,8 @@ describe('tickIntroProduction', () => {
   it('delivers continuously — a fractional second banks a fractional share of the rate, with no separate accumulator', () => {
     const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: 100000 })
     const after = tickIntroProduction(0.4)(state)
-    expect(after.intro.bits).toBe(Math.floor(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4)))
+    // 0.4 s = four live-tick slices, each floored (rate is >= 100 bits/s here)
+    expect(after.intro.bits).toBe(4 * Math.floor(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4) / 4))
     expect(after.intro.productionAccumulator).toBeUndefined()
   })
 

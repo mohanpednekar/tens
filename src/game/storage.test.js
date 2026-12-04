@@ -14,6 +14,15 @@ afterEach(() => {
 })
 
 describe('loadGameState', () => {
+  it('loads a save written before bitrateGainLevel existed at full Bitrate gain, and keeps a stored level', () => {
+    const fresh = createInitialGameState()
+    const { bitrateGainLevel: _omit, ...legacyIntro } = fresh.intro
+    saveGameState({ ...fresh, intro: legacyIntro })
+    expect(loadGameState().intro.bitrateGainLevel).toBe(3)
+    saveGameState({ ...fresh, intro: { ...legacyIntro, bitrateGainLevel: 1 } })
+    expect(loadGameState().intro.bitrateGainLevel).toBe(1)
+  })
+
   it('returns null when nothing is saved', () => {
     expect(loadGameState()).toBeNull()
   })
