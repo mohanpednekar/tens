@@ -318,7 +318,7 @@ game/
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
   AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings; Factory omitted
                           during the Foundry gate; attention dots via navAttention.js
-  AppMenu               ← Progress subtabs — Achievements (default) / Milestones
+  AppMenu               ← Progress subtabs — Achievements (default) / Milestones / Dark web (once a secret is earned)
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
                           disk → `actions.expediteDiskFill(size)`; shared by ByteFoundryPage and StoragePage (why standalone:

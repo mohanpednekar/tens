@@ -29,8 +29,10 @@ larger pulsing green dot).
 
 ## `AppMenu/index.jsx`
 
-Renders the in-page Achievements (default, first) and Milestones tablist and panel used by Progress.
-Selecting the Progress bottom tab opens Achievements. Reselecting it switches to Milestones and back. When
+Renders the in-page Achievements (default, first), Milestones and Dark web tablist and panel used by Progress.
+Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is
+earned). Selecting the Progress bottom tab opens Achievements; reselecting it cycles the visible tabs with
+wraparound, and arrow keys move over the visible tabs only. When
 Achievements is disabled, Progress opens Milestones without a tablist.
 
 ## `Button/index.jsx`
