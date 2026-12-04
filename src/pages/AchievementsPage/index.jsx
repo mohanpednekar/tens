@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import StatCard from 'components/StatCard'
-import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
+import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getAchievementStepLabel, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
 import styled, { useTheme } from 'styled-components'
 
@@ -114,32 +114,61 @@ const Level = styled.span`
   gap: 0.1rem;
 `
 
-// One dot per series level, shown whether or not the row is expanded: earned, next (outlined), later.
-// A full-width timeline: dots spread evenly over a track, filled up to the last earned level.
-const Dots = styled.span`
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-  margin: 0.3rem 0 0.2rem;
+// The series as a labelled stepper, shown whether or not the row is expanded: one node per level (earned filled,
+// next ringed in the accent, later hollow) over a track filled up to the last earned node, a short label under each.
+const Stepper = styled.span`
+  display: grid;
+  grid-template-columns: repeat(${props => props.$count}, minmax(0, 1fr));
+  margin: 0.35rem 0 0.15rem;
   position: relative;
+
+  &::before,
+  &::after {
+    content: '';
+    height: 2px;
+    left: calc(50% / ${props => props.$count});
+    position: absolute;
+    top: 4px;
+  }
 
   &::before {
     background: ${props => props.theme.color.border};
-    content: '';
-    height: 2px;
-    left: 4px;
-    position: absolute;
-    right: 4px;
+    right: calc(50% / ${props => props.$count});
   }
 
   &::after {
     background: ${props => props.theme.color.good};
-    content: '';
-    height: 2px;
-    left: 4px;
-    position: absolute;
-    width: calc((100% - 8px) * ${props => props.$fill});
+    width: calc((100% - 100% / ${props => props.$count}) * ${props => props.$fill});
   }
+`
+
+const Step = styled.span`
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+`
+
+const StepNode = styled.span`
+  background: ${props => (props.$state === 'earned' ? props.theme.color.good : props.theme.color.surface)};
+  border: 2px solid ${props => (props.$state === 'earned' ? props.theme.color.good : props.$state === 'next' ? props.theme.color.accent : props.theme.color.border)};
+  border-radius: 50%;
+  box-sizing: border-box;
+  height: 10px;
+  position: relative;
+  width: 10px;
+  z-index: 1;
+`
+
+const StepLabel = styled.span`
+  color: ${props => (props.$state === 'next' ? props.theme.color.text : props.theme.color.textMuted)};
+  font-size: 0.72em;
+  font-weight: ${props => (props.$state === 'next' ? 600 : 400)};
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `
 
 const SeriesHeader = styled.span`
@@ -278,12 +307,17 @@ const AchievementsPage = ({ game }) => {
                           </NameButton>
                           <Badge $color={done ? theme.color.good : theme.color.textMuted}>{done ? '✅ ' : reached === 0 ? '🔒 ' : ''}Lv {reached}/{total}</Badge>
                         </SeriesHeader>
-                        <Dots $fill={total > 1 ? Math.max(0, reached - 1) / (total - 1) : 0} aria-label={`${entry.name} levels ${reached} of ${total}`} role="img">
-                          {entry.levels.map(def => {
-                            const dotEarned = isAchievementEarned(state, def.id)
-                            return <Dot $state={dotEarned ? 'earned' : def === next ? 'next' : 'later'} data-earned={dotEarned || undefined} key={def.id} />
+                        <Stepper $count={total} $fill={total > 1 ? Math.max(0, reached - 1) / (total - 1) : 0} aria-label={`${entry.name} levels ${reached} of ${total}`} role="img">
+                          {entry.levels.map((def, i) => {
+                            const stepState = isAchievementEarned(state, def.id) ? 'earned' : def === next ? 'next' : 'later'
+                            return (
+                              <Step key={def.id}>
+                                <StepNode $state={stepState} />
+                                <StepLabel $state={stepState}>{getAchievementStepLabel(state, def, i + 1)}</StepLabel>
+                              </Step>
+                            )
                           })}
-                        </Dots>
+                        </Stepper>
                         {!openRows[entry.key] && next && !nextRevealed && next !== titleDef && <Detail>Next: {next.name}</Detail>}
                         {!openRows[entry.key] && next && nextRevealed && <Detail>Next: {nextName}{getAchievementShortRequirement(next)}{formatProgress(state, next, false) ? ` (${formatProgress(state, next, false)})` : ''}</Detail>}
                         {!openRows[entry.key] && next && nextRevealed && getAchievementShortReward(next) && <Detail aria-label={`${entry.name} next reward`}>Reward: {getAchievementShortReward(next)}</Detail>}
