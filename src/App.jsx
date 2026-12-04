@@ -19,7 +19,7 @@ import ComputePage from 'pages/ComputePage'
 import DevModePage from 'pages/DevModePage'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
-import { getActiveChallenge, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
+import { getActiveChallenge, isAchievementConditionMet, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
@@ -80,7 +80,7 @@ const isLocalHourIn = ([from, to]) => {
 }
 
 const progressDefaultPage = () => (ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
-const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'stats', 'settings', 'dev'])
+const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'darkweb', 'stats', 'settings', 'dev'])
 
 const SandboxBar = styled.aside`
   align-items: center;
@@ -143,6 +143,8 @@ function App() {
 
   const showingProgress = isProgressPage(page)
   const showDev = import.meta.env.DEV && !game.sandboxActive
+  // Progress → Dark web lists the secret achievements once one is earned.
+  const showDarkWeb = ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
 
   const showBoosters = isComputeCoreConversionUnlocked(game.state)
   const showComputeFlops = isComputeFlopsPageRevealed(game.state)
@@ -159,6 +161,7 @@ function App() {
     !showChallenges && 'challenges',
     !showDev && 'dev',
     !ACHIEVEMENTS_FEATURE.enabled && 'achievements',
+    !showDarkWeb && 'darkweb',
   ])
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
@@ -253,7 +256,9 @@ function App() {
 
   const selectNavPage = nextPage => {
     if (nextPage === 'progress') {
-      navigate(showingProgress && page === 'achievements' ? 'milestones' : progressDefaultPage())
+      // Reselecting Progress cycles its visible subtabs with wraparound.
+      const cycle = ['achievements', 'milestones', 'darkweb'].filter(id => available.has(id))
+      navigate(showingProgress && cycle.includes(page) ? cycle[(cycle.indexOf(page) + 1) % cycle.length] : progressDefaultPage())
       return
     }
     if (nextPage === currentNavPage && pageTabs.current) {
@@ -434,6 +439,9 @@ function App() {
         // Keyed by the state epoch: a slot switch, import or reset starts fresh group defaults.
         content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} />
         break
+      case 'darkweb':
+        content = <AchievementsPage darkWeb game={game} key={guideEpoch} onOpenManual={openManualEntry} />
+        break
       case 'dev':
         content = <DevModePage game={game} onGuidePreview={id => requestGuideReplay(id, true)} onResetGuides={resetGuideProgress} />
         break
@@ -461,7 +469,7 @@ function App() {
 
     const view = <Suspense fallback={null}>{content}</Suspense>
     return primary && isProgressPage(id) ? (
-      <ProgressTabs currentPage={id} onNavigate={navigate}>{view}</ProgressTabs>
+      <ProgressTabs currentPage={id} onNavigate={navigate} showDarkWeb={showDarkWeb}>{view}</ProgressTabs>
     ) : view
   }
 

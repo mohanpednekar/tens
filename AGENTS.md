@@ -112,7 +112,7 @@ src/
     InfoPage/index.jsx     ← Manual; evergreen mechanic explanations as collapsed topics, revealed by progress
     PerksPage/index.jsx    ← Firmware: Automation / Prestige icon tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
     ChallengesPage/        ← page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory
-    AchievementsPage/      ← page id `'achievements'`; via Progress
+    AchievementsPage/      ← page id `'achievements'` (and `'darkweb'`, the secrets-only view); via Progress
     MilestonesPage/index.jsx ← Milestones timeline / Reboot status; via Progress
     StatsPage/index.jsx    ← page id `'stats'`; pure renderer of `game/stats.js` selectors; via AppNav
     SettingsPage/index.jsx ← Supporter (web) / Test Supporter (active Dev Mode) / Cloud save / Store / saves / System log / Reboot / Task Manager /

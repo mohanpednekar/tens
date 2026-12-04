@@ -377,7 +377,8 @@ const SeriesSegments = ({ entry, state, compact }) => {
   )
 }
 
-const AchievementsPage = ({ game, onOpenManual }) => {
+// `darkWeb`: Progress → Dark web lists only the secret group; the Achievements tab lists every other group.
+const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
   const { state } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
@@ -393,11 +394,13 @@ const AchievementsPage = ({ game, onOpenManual }) => {
     ...group,
     // Platform-dependent achievements are hidden — no platform can earn them yet.
     members: ACHIEVEMENT_DEFINITIONS.filter(def => def.group === group.id && !def.platformDependent),
-  })).filter(group => group.members.length > 0)
+  })).filter(group => group.members.length > 0 && (group.id === 'secrets') === darkWeb)
     // Spoilers: a group whose layer is not reached yet (and none of its achievements is revealed or earned) is not listed at all — not even its name,
     // its achievement names or its share of the star total.
     .filter(group => !group.reveal || isAchievementConditionMet(state, group.reveal) || group.members.some(def => isAchievementRevealed(state, def)))
 
+  const secretsTotal = darkWeb ? groups.reduce((sum, group) => sum + group.members.length, 0) : 0
+  const secretsEarned = darkWeb ? groups.reduce((sum, group) => sum + group.members.filter(def => isAchievementEarned(state, def.id)).length, 0) : 0
   const upNext = getUpNext(state, groups.flatMap(group => group.members))
   const totalStars = getAchievementStars(state)
   const bonusStars = groups.reduce((sum, group) => sum + getAchievementGroupStars(state, group.id).bonus, 0)
@@ -405,6 +408,17 @@ const AchievementsPage = ({ game, onOpenManual }) => {
 
   return (
     <RootDiv>
+      {darkWeb ? (
+        <Header>
+          <HeaderLine>
+            <h1>Dark web</h1>
+            <StarSummary aria-label={`secrets ${secretsEarned} of ${secretsTotal}`}>
+              {secretsEarned}/{secretsTotal} secrets
+            </StarSummary>
+          </HeaderLine>
+          <ProgressTrack $percent={secretsTotal > 0 ? Math.round((secretsEarned / secretsTotal) * 100) : 0} $tone="warn" aria-hidden="true" />
+        </Header>
+      ) : (
       <Header>
         <HeaderLine>
           <h1>Achievements</h1>
@@ -416,6 +430,7 @@ const AchievementsPage = ({ game, onOpenManual }) => {
         </HeaderLine>
         <ProgressTrack $percent={maxStars > 0 ? Math.round((totalStars / maxStars) * 100) : 0} $tone="warn" aria-hidden="true" />
       </Header>
+      )}
 
       {upNext.length > 0 && (
         <UpNextCard aria-label="up next">
@@ -441,10 +456,12 @@ const AchievementsPage = ({ game, onOpenManual }) => {
           // The group's latest earned witty name (definition order) rides at the right of its heading.
           const latest = [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
           defaultOpen.current[group.id] ??= earnedCount > 0 && !isComplete
-          const open = openGroups[group.id] ?? defaultOpen.current[group.id]
+          // The Dark web tab holds one group under the page's own title: no heading, always open.
+          const open = darkWeb || (openGroups[group.id] ?? defaultOpen.current[group.id])
           const countText = `${earnedCount}/${group.members.length}${isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}`
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
+              {!darkWeb && (
               <GroupHeading $rule={open || earnedCount === 0}>
                 <HeadingButton
                   aria-expanded={open}
@@ -467,6 +484,7 @@ const AchievementsPage = ({ game, onOpenManual }) => {
                 </GroupMeta>
                 </HeadingButton>
               </GroupHeading>
+              )}
               {/* A collapsed group shows its progress as a bar in place of the hairline, so each group stands out at a glance. */}
               {!open && earnedCount > 0 && <ProgressTrack $percent={Math.round((earnedCount / group.members.length) * 100)} $tone="good" aria-hidden="true" style={{ height: 4 }} />}
               {/* Rows keep definition order; an earned row stays in place, marked ✓. */}
