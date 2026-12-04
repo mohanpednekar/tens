@@ -309,7 +309,7 @@ test('AppNav exposes accessibly-labeled Foundry and the direct utility destinati
   expect(within(nav).queryByRole('button', { name: /open more menu/i })).not.toBeInTheDocument()
 })
 
-test('reselecting Progress cycles Milestones and Achievements while keeping Progress selected', async () => {
+test('Progress opens on Achievements and reselecting it cycles to Milestones while keeping Progress selected', async () => {
   const user = userEvent.setup()
   render(<App />)
 
@@ -318,20 +318,22 @@ test('reselecting Progress cycles Milestones and Achievements while keeping Prog
   const tabs = screen.getByRole('tablist', { name: 'progress views' })
   const milestones = within(tabs).getByRole('tab', { name: 'open milestones' })
   const achievements = within(tabs).getByRole('tab', { name: 'open achievements' })
-  expect(milestones).toHaveAttribute('aria-selected', 'true')
+  // Achievements is the default subtab and listed first.
+  expect(within(tabs).getAllByRole('tab')[0]).toBe(achievements)
+  expect(achievements).toHaveAttribute('aria-selected', 'true')
   expect(progress).toHaveAttribute('aria-current', 'page')
 
   await user.click(progress)
-  expect(achievements).toHaveAttribute('aria-selected', 'true')
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
   expect(progress).toHaveAttribute('aria-current', 'page')
   await user.click(progress)
-  expect(milestones).toHaveAttribute('aria-selected', 'true')
-
-  await user.click(achievements)
   expect(achievements).toHaveAttribute('aria-selected', 'true')
+
+  await user.click(milestones)
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
   await user.keyboard('{ArrowRight}')
-  expect(milestones).toHaveAttribute('aria-selected', 'true')
-  expect(milestones).toHaveFocus()
+  expect(achievements).toHaveAttribute('aria-selected', 'true')
+  expect(achievements).toHaveFocus()
 })
 
 test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
@@ -344,6 +346,7 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.queryByRole('button', { name: /reset game/i })).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(await screen.findByRole('heading', { level: 1, name: /^milestones$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/milestones category/i)).toBeInTheDocument()
 
@@ -2606,6 +2609,7 @@ test('no PP tabs or PP-based controls appear before the player has ever purged, 
   expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
   // Chapters (Milestones) stays reachable pre-prestige via AppNav → Progress.
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
@@ -2786,6 +2790,7 @@ test('Milestones is reachable via Progress both before and after the first prest
   expect(screen.queryByRole('tab', { name: /open automation/i })).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
@@ -2814,6 +2819,7 @@ test('Firmware → Automation lists every tier\'s autobuyer/tier-tickspeed-autob
 
   // Milestones no longer repeats these — it keeps only Chapters / Reboot.
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(screen.queryByLabelText(/autobuyer unlock milestones category$/i)).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/^tier tickspeed autobuyer milestones category$/i)).not.toBeInTheDocument()
 })

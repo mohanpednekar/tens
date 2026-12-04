@@ -68,6 +68,8 @@ const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 // it lives under Foundry as continuous sections — so it is not gate-exempt on its own. 'dev' is
 // exempt for the same reason Settings/Milestones are — Dev Mode has to be reachable precisely
 // when you want to seed past the gate. It is available only in dev builds outside Sandbox.
+// Progress opens on Achievements; Milestones is the secondary subtab.
+const progressDefaultPage = () => (ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
 const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'stats', 'settings', 'dev'])
 
 const SandboxBar = styled.aside`
@@ -192,7 +194,7 @@ function App() {
 
   const selectNavPage = nextPage => {
     if (nextPage === 'progress') {
-      navigate(showingProgress && page === 'milestones' && ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
+      navigate(showingProgress && page === 'achievements' ? 'milestones' : progressDefaultPage())
       return
     }
     if (nextPage === currentNavPage && pageTabs.current) {
@@ -345,7 +347,8 @@ function App() {
         content = <StatsPage game={game} />
         break
       case 'achievements':
-        content = <AchievementsPage game={game} />
+        // Keyed by the state epoch: a slot switch, import or reset starts fresh group defaults.
+        content = <AchievementsPage game={game} key={guideEpoch} />
         break
       case 'dev':
         content = <DevModePage game={game} onGuidePreview={id => requestGuideReplay(id, true)} onResetGuides={resetGuideProgress} />
@@ -423,8 +426,8 @@ function App() {
               attention={navAttention}
               currentPage={currentNavPage}
               onNavigate={selectNavPage}
-              onPin={splitAllowed ? id => pinPage(id === 'progress' ? 'milestones' : id) : undefined}
-              canPin={id => canPin(id === 'progress' ? 'milestones' : id)}
+              onPin={splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
+              canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
               rail={rail}
               railLabels={railLabels}
               showBoosters={showBoosters}

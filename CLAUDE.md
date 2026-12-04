@@ -30,7 +30,7 @@ until Storage's own capacity threshold is reached — never again after that, pe
 tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Trials: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
-second-level tabs). Progress (Milestones and Achievements), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
+second-level tabs). Progress (Achievements, the default subtab, then Milestones), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
 The **Dev Mode** destination (`DevModePage`) appears in dev builds (`import.meta.env.DEV`) outside Sandbox — see "Dev Mode".
 
 ## Tech stack

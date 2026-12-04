@@ -2487,6 +2487,7 @@ test.each([
   })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^the first kilobyte milestone reached$/i)).toHaveTextContent('The first Kilobyte')
@@ -2506,6 +2507,7 @@ test('Chapters track Compute, DeGoogol, and Era milestones', async () => {
   })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(screen.getByLabelText(/^open compute milestone reached$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^degoogoled milestone reached$/i)).toBeInTheDocument()
@@ -2579,6 +2581,7 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
   expect(saved.era.count).toBe(1)
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(screen.getByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))

@@ -720,7 +720,7 @@ const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
           <li>
             The first claim needs {overclockFirstRequirement} completed levels — a minimum; you can
             keep climbing first. Each later claim needs {OVERCLOCK_REQUIREMENT_STEP} more completed levels
-            than the previous claim was taken at (fewer with the Overclock step achievements).
+            than the previous claim was taken at (fewer with <strong>Patient Overclock</strong>, <strong>Overclock fast</strong> and <strong>Beyond Googol</strong>).
           </li>
           <li>
             Nothing is banked — each claim replaces the previous one, so only the completed level

@@ -22,8 +22,8 @@ const Panel = styled.div`
 `
 
 const PROGRESS_TABS = [
-  { id: 'milestones', label: 'Milestones' },
   { id: 'achievements', label: 'Achievements' },
+  { id: 'milestones', label: 'Milestones' },
 ]
 
 export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
