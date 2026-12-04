@@ -1604,6 +1604,8 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'rebootReached': return (state.era?.count ?? 0) > 0 || isEraEligible(state) || isOverflowModeUnlocked(state)
     // Display-reveal helpers: earned achievements survive every reset but a full Reset, so they latch progress.
     case 'achievementEarned': return isAchievementEarned(state, condition.id)
+    case 'tierOwnedAbove': return TIER_DEFINITIONS.some(tier => (state.owned?.[tier.id] ?? 0) > condition.min)
+    case 'secretsEarned': return ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && isAchievementEarned(state, def.id)).length >= condition.min
     // Saves that bought Buy max with PP before it became an achievement are credited with it.
     case 'legacyBuyMax': return Boolean(state.buyMaxUnlocked)
     case 'anyOf': return (condition.conditions ?? []).some(inner => isAchievementConditionMet(state, inner))
@@ -9142,6 +9144,10 @@ export const resetRapidClicks = () => ({ key: null, times: [] })
 export const withRapidClickBest = count => state => bumpAchievementCounter(state, 'maxRapidClicks', count, 'max')
 // RTFM (secret): an achievement's ⓘ opened its Manual entry.
 export const withManualLinkOpened = state => bumpAchievementCounter(state, 'manualLinks', 1, 'max')
+// Secret achievements fed from the UI shell (theme switches / unaffordable Buy taps this session, night-time play, every
+// page visited, Task Manager opened, Terms skimmed, a confirmation cancelled):
+// raises a lifetime counter to at least `value`.
+export const withEasterEggCounter = (key, value = 1) => state => bumpAchievementCounter(state, key, value, 'max')
 
 // Manual tier Buys mark the cycle and may credit Jump the Queue. Automation uses the raw purchases.
 export const withManualPurchaseMark = (action, tierId, autobuyerBatchSize) => state => {

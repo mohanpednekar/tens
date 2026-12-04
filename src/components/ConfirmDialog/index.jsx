@@ -3,6 +3,28 @@ import StatCard from 'components/StatCard'
 import { useEffect, useId, useRef } from 'react'
 import styled from 'styled-components'
 
+// Every cancelled confirmation (this dialog, or a native `window.confirm` answered No — see `trackNativeConfirm`)
+// fires this window event; App records it for the "Are you sure? [y/N]" secret achievement.
+export const CONFIRM_CANCELLED_EVENT = 'tens:confirm-cancelled'
+const announceCancel = () => window.dispatchEvent(new Event(CONFIRM_CANCELLED_EVENT))
+const cancelConfirm = onCancel => {
+  announceCancel()
+  onCancel?.()
+}
+// Wraps `window.confirm` once so a No answer is announced too. Idempotent; tests that spy on `window.confirm`
+// replace the wrapper for their duration.
+export const trackNativeConfirm = () => {
+  if (typeof window === 'undefined' || window.confirm.tensTracked) return
+  const native = window.confirm.bind(window)
+  const tracked = message => {
+    const result = native(message)
+    if (!result) announceCancel()
+    return result
+  }
+  tracked.tensTracked = true
+  window.confirm = tracked
+}
+
 // Modal overlay matching OfflineProgressNotice / Prestige FullScreenOverlay — in-game chrome,
 // not a native window.confirm. Dims and blocks the page until the player confirms or cancels.
 const Overlay = styled.div`
@@ -94,7 +116,7 @@ const ConfirmDialog = ({
     const onKeyDown = event => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onCancelRef.current()
+        cancelConfirm(onCancelRef.current)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -110,7 +132,7 @@ const ConfirmDialog = ({
       aria-labelledby={titleId}
       aria-label={ariaLabel ?? title}
       onClick={event => {
-        if (event.target === event.currentTarget) onCancel()
+        if (event.target === event.currentTarget) cancelConfirm(onCancel)
       }}
     >
       <Card $raised>
@@ -122,7 +144,7 @@ const ConfirmDialog = ({
             type="button"
             variant="neutral"
             aria-label={cancelLabel}
-            onClick={onCancel}
+            onClick={() => cancelConfirm(onCancel)}
           >
             {cancelLabel}
           </Button>

@@ -43,6 +43,7 @@ import { COST_ICON } from 'components/icons'
 import { isDevModeActive, loadGameState } from 'game/storage'
 import { SANDBOX_RETURN_WINDOW_MS } from 'game/sandboxStorage'
 import App, { loadWithReload, RELOAD_FLAG } from './App'
+import { trackNativeConfirm } from 'components/ConfirmDialog'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
 
@@ -369,6 +370,97 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
 
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+})
+
+const secretToast = name => within(screen.getByRole('status', { name: 'achievement notifications' })).findByText(name, {}, { timeout: 5000 })
+
+test('Dark mode enjoyer: 10 theme switches in one session toast the secret', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  render(<App />)
+  await openSettings(user)
+  for (let i = 0; i < 10; i++) await user.click(screen.getByRole('button', { name: i % 2 ? /use dark theme/i : /use light theme/i }))
+  expect(await secretToast('Dark mode enjoyer')).toBeInTheDocument()
+}, 15000)
+
+test('Web crawler: visiting every menu page in one session toasts the secret', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  render(<App />)
+  for (const name of [/^open byte foundry$/i, /^open progress$/i, /^open stats$/i, /^open manual$/i, /^open settings$/i]) {
+    expect(screen.queryByText('Web crawler')).toBeNull()
+    await user.click(screen.getByRole('button', { name }))
+  }
+  expect(await secretToast('Web crawler')).toBeInTheDocument()
+}, 15000)
+
+test('402 Payment Required: 10 taps on an unaffordable Buy in one session toast the secret', async () => {
+  seedMainGameState({ resources: { base: 0 } })
+  render(<App />)
+  const buy = within(screen.getByLabelText(`${TIER_DEFINITIONS[0].name} layer`)).getByRole('button', { name: /^Buy for/ })
+  expect(buy).toBeDisabled()
+  for (let i = 0; i < 10; i++) fireEvent.pointerDown(buy)
+  expect(await secretToast('402 Payment Required')).toBeInTheDocument()
+})
+
+test('Are you sure? [y/N]: answering No to a confirmation toasts the secret', async () => {
+  const user = userEvent.setup()
+  const nativeConfirm = vi.fn(() => false)
+  const original = window.confirm
+  window.confirm = nativeConfirm
+  try {
+    trackNativeConfirm()
+    seedMainGameState()
+    render(<App />)
+    await openSettings(user)
+    await user.click(screen.getByRole('button', { name: /^reset game$/i }))
+    expect(nativeConfirm).toHaveBeenCalled()
+    expect(await secretToast('Are you sure? [y/N]')).toBeInTheDocument()
+  } finally {
+    window.confirm = original
+  }
+})
+
+test('Ctrl+Alt+Del and the Terms skim toast their secrets from Settings', async () => {
+  const user = userEvent.setup()
+  let visibility = 'visible'
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+  seedMainGameState()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open settings/i }))
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
+  await user.click(screen.getByRole('button', { name: 'Task Manager settings' }))
+  expect(await secretToast('Ctrl+Alt+Del')).toBeInTheDocument()
+  for (const toggle of screen.queryAllByRole('button', { name: / settings$/i, expanded: false })) fireEvent.click(toggle)
+  fireEvent.click(screen.getByRole('link', { name: 'Terms of Use' }))
+  visibility = 'hidden'
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  visibility = 'visible'
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  expect(await secretToast('I have read and agree to the Terms')).toBeInTheDocument()
+}, 15000)
+
+test('Flashbang: switching to the light theme at night toasts the secret', async () => {
+  const user = userEvent.setup()
+  Date.prototype.getHours.mockReturnValue(23)
+  seedMainGameState({ achievements: { earned: {}, counters: { nightOwl: 1 } } })
+  render(<App />)
+  await openSettings(user)
+  await user.click(screen.getByRole('button', { name: /use dark theme/i }))
+  expect(screen.queryByText('Flashbang')).toBeNull()
+  await user.click(screen.getByRole('button', { name: /use light theme/i }))
+  expect(await secretToast('Flashbang')).toBeInTheDocument()
+}, 15000)
+
+test('Night owl: playing between 2 and 4 AM toasts the secret', async () => {
+  const hours = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(3)
+  try {
+    seedMainGameState()
+    render(<App />)
+    expect(await secretToast('Night owl')).toBeInTheDocument()
+  } finally {
+    hours.mockRestore()
+  }
 })
 
 test('an achievement ⓘ opens its Manual entry once; a later Manual visit starts collapsed', async () => {
