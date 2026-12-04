@@ -118,10 +118,13 @@ describe('Challenges Trials tab', () => {
     expect(getChallengeTraits({ conditions: [], startBytes: 0, headStart: { scaleUps: 3, overclock: 0 } })).toEqual([{ text: '3 Scale Ups', tone: 'start' }])
   })
 
-  it('shows an available reward without repeating reset and play status on the tile', () => {
+  it('shows each reset and available reward up front without repeating the unplayed status', () => {
     wrap(<ChallengesPage game={makeGame(base())} />)
     expect(screen.getByLabelText('trial 10h reward').textContent).toBe('+1 Checkpoint')
-    expect(screen.getByLabelText('trial 10m')).not.toHaveTextContent(/reset|not played/i)
+    expect(screen.getByLabelText('trial 10m reset')).toHaveTextContent('Resets in 12h 0m')
+    expect(screen.getByLabelText('trial 1h reset')).toHaveTextContent('Resets in 1d 12h')
+    expect(screen.getByLabelText('trial 10h reset')).toHaveTextContent('Resets in 16d 12h')
+    expect(screen.getByLabelText('trial 10m')).not.toHaveTextContent(/not played/i)
   })
 
   it('shows a result on the tile and keeps the reward and Replay in Details', () => {
@@ -129,6 +132,7 @@ describe('Challenges Trials tab', () => {
     const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': true } } })
     wrap(<ChallengesPage game={game} />)
     expect(screen.getByLabelText('trial 10m')).toHaveTextContent('✓ Won · best 5m 0s')
+    expect(screen.getByLabelText('trial 10m reset')).toHaveTextContent(/^Resets in/)
     expect(screen.queryByLabelText('trial 10h reward')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'trial 10h details' }))
     const sheet = within(screen.getByRole('dialog', { name: 'Monthly Trial' }))
@@ -162,6 +166,7 @@ describe('Challenges Trials tab', () => {
     expect(screen.queryByRole('button', { name: 'forfeit trial 1h' })).toBeNull()
     expect(screen.getByRole('progressbar', { name: 'trial 10m progress' })).toHaveAttribute('aria-valuenow')
     expect(screen.getByLabelText('trial 10m').textContent).toMatch(/\d+% · .*left/)
+    expect(screen.getByLabelText('trial 10m reset')).toHaveTextContent(/^Resets in/)
     expect(screen.queryByRole('button', { name: 'restart trial 10m' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'trial 10m details' }))
     expect(screen.getByRole('button', { name: 'restart trial 10m' })).toBeTruthy()

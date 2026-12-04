@@ -114,6 +114,9 @@ test('open, start and revisit Trial details on a phone', async ({ page }) => {
 
   const open = page.getByRole('button', { name: 'open trial 10m' })
   const details = page.getByRole('dialog', { name: 'Daily Trial' })
+  for (const id of ['10m', '1h', '10h']) {
+    await expect(page.getByLabel(`trial ${id} reset`, { exact: true })).toBeVisible()
+  }
   await expect(page.getByRole('button', { name: 'start trial 10m' })).toHaveCount(0)
   await open.click()
   await expect(details.getByRole('heading', { name: 'Objective' })).toBeVisible()
@@ -124,7 +127,9 @@ test('open, start and revisit Trial details on a phone', async ({ page }) => {
   await expect(open).toBeFocused()
 
   await open.click()
-  await details.getByRole('button', { name: 'start trial 10m' }).click()
+  const start = details.getByRole('button', { name: 'start trial 10m' })
+  await expect(start).toHaveText('🏁 Start')
+  await start.click()
   const active = page.getByLabel('trial run 10m', { exact: true })
   await expect(active).toBeVisible()
   await active.getByRole('button', { name: 'trial 10m details' }).click()
@@ -135,6 +140,11 @@ test('open, start and revisit Trial details on a phone', async ({ page }) => {
   await page.getByRole('button', { name: 'trial 10m details' }).click()
   await expect(details.getByRole('heading', { name: 'This run' })).toBeVisible()
   await details.getByRole('button', { name: 'Close Trial details' }).click()
-  await page.getByRole('button', { name: 'resume trial 10m' }).click()
+  await page.setViewportSize({ width: 320, height: 700 })
+  await expect(page.getByLabel('trial 10m reset', { exact: true })).toBeInViewport()
+  const resume = page.getByRole('button', { name: 'resume trial 10m' })
+  await expect(resume).toHaveText('▶ Resume')
+  await expect(resume).toBeInViewport()
+  await resume.click()
   await expect(active).toBeVisible()
 })
