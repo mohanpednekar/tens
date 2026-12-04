@@ -1655,8 +1655,6 @@ export const getAchievementProgress = (state, condition) => {
 export const getAchievementReward = def => def.bonus ?? null
 // Very short forms for collapsed rows and toasts (fall back to the long text).
 export const getAchievementShortRequirement = def => def.short ?? def.trigger
-// A series step's label on its stepper node (e.g. 'KB', '256', 'All'): '?' while the step is a spoiler, the level number when it has no label.
-export const getAchievementStepLabel = (state, def, level) => (!isAchievementRevealed(state, def) ? '?' : def.stepLabel ?? String(level))
 export const getAchievementShortReward = def => def.shortBonus ?? def.bonus ?? null
 
 // Seconds between last-tier credits at `completedLevels`: base period / (1 + log10(levels)), floored at

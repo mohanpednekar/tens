@@ -266,13 +266,12 @@ export const BUY_MAX_RUSH_WINDOW_MS = 1000
 export const INTRO_BITS_CARRY_RATE_LIMIT = 100
 export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
 export const ACHIEVEMENT_DEFINITIONS = [
-  { id: 'helloWorld', name: 'Hello, World', stepLabel: '1', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', condition: { kind: 'counter', key: 'pings', min: 1 } },
+  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', condition: { kind: 'counter', key: 'pings', min: 1 } },
   { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', condition: { kind: 'byteCreated' } },
-  { id: 'pingOfDeath', stepLabel: '256', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', condition: { kind: 'counter', key: 'pings', min: 256 } },
+  { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', condition: { kind: 'counter', key: 'pings', min: 256 } },
   ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
     id: `bitrateGain${i + 1}`,
     name: ['Baud to the bone', 'Bit by bit', 'Full throttle'][i],
-    stepLabel: `${bits / BITS_PER_BYTE} B`,
     group: 'firstSession',
     trigger: `Reach ${bits / BITS_PER_BYTE} B Capacity`,
     short: `${bits / BITS_PER_BYTE} B Capacity`,
@@ -299,7 +298,6 @@ export const ACHIEVEMENT_DEFINITIONS = [
   ...RECLAMATION_POOL_THRESHOLDS.map((pools, i) => ({
     id: `reclaim${i + 1}`,
     name: ['Flush with success', 'Garbage, collected', "Marie Kondo'd", 'Swamp drained', 'The Great Flushening'][i],
-    stepLabel: i === RECLAMATION_POOL_THRESHOLDS.length - 1 ? 'All' : String(pools),
     group: 'foundry',
     trigger: pools === 1 ? 'Flush a Storage pool for the first time' : i === RECLAMATION_POOL_THRESHOLDS.length - 1 ? 'Flush every Storage pool at least once' : `Flush ${pools} different Storage pools`,
     short: pools === 1 ? 'Flush a pool' : i === RECLAMATION_POOL_THRESHOLDS.length - 1 ? 'Flush every pool' : `Flush ${pools} pools`,
@@ -309,20 +307,18 @@ export const ACHIEVEMENT_DEFINITIONS = [
   ...TIER_DEFINITIONS.map((tier, index) => ({
     id: `tier${String(index + 1).padStart(2, '0')}Bought`,
     name: TIER_ACHIEVEMENT_NAMES[index],
-    stepLabel: tier.symbol,
     group: 'tierLadder',
     trigger: `Buy your first ${tier.name}`,
     short: `Buy ${tier.symbol}`,
     condition: { kind: 'tierPurchased', tierId: tier.id },
   })),
   { id: 'quettaSpent', details: 'You must click Restage yourself; Auto Restage does not count.', name: 'Quetta broke', group: 'tierLadder', trigger: 'Restage while holding 0 Quettabytes', short: 'Restage at 0 QB', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, shortBonus: 'QB credited without balance', bonus: 'Quettabytes are credited regardless of balance: 1 every 10 s at 1 completed level, every 5 s at 10, every 3.33 s at 100', condition: { kind: 'counter', key: 'emptyRestages', min: 1 } },
-  { id: 'tickTock', name: 'Tick tock', stepLabel: '1', group: 'earlyFactory', trigger: 'Buy your first Accelerate level', short: 'Accelerate 1', condition: { kind: 'clockSpeedLevel', min: 1 } },
-  { id: 'megahertzMyth', name: 'Megahertz myth', stepLabel: '10', group: 'earlyFactory', trigger: 'Reach Accelerate level 10', short: 'Accelerate 10', condition: { kind: 'clockSpeedLevel', min: 10 } },
+  { id: 'tickTock', name: 'Tick tock', group: 'earlyFactory', trigger: 'Buy your first Accelerate level', short: 'Accelerate 1', condition: { kind: 'clockSpeedLevel', min: 1 } },
+  { id: 'megahertzMyth', name: 'Megahertz myth', group: 'earlyFactory', trigger: 'Reach Accelerate level 10', short: 'Accelerate 10', condition: { kind: 'clockSpeedLevel', min: 10 } },
   { id: 'warrantyVoid', name: 'Warranty void', group: 'earlyFactory', trigger: 'Overclock for the first time', short: 'Overclock', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, condition: { kind: 'overclocked' } },
   { id: BUY_MAX_ACHIEVEMENT_ID, details: 'Any button on any screen works, as long as all ten clicks are on the same one. Automation does not count, and clicking a different button in between starts the count over.', name: 'Click fast, buy max', group: 'earlyFactory', trigger: `Click the same button ${BUY_MAX_RUSH_CLICKS} times within 1 second`, short: `Click ×${BUY_MAX_RUSH_CLICKS} in 1 s`, shortBonus: 'Unlocks Buy max', bonus: 'Unlocks Buy max mode on Firmware → Prestige: each purchase buys every affordable level', progressLabel: 'Best', condition: { kind: 'anyOf', conditions: [{ kind: 'counter', key: 'maxRapidClicks', min: BUY_MAX_RUSH_CLICKS }, { kind: 'legacyBuyMax' }] } },
   ...LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS.map((tierNumber, i) => ({
     id: `levelPower${i + 1}`,
-    stepLabel: TIER_DEFINITIONS[tierNumber - 1].symbol,
     name: ['High five', 'Five alive', 'Take five', 'The Fifth Element', 'Jackson 5', 'Six pack', 'Lucky seven', 'Eight is enough', 'Cloud nine', 'Perfect ten'][i],
     group: 'levelPower',
     trigger: `Complete ${getLevelPowerAchievementLevel(tierNumber)} levels on ${TIER_DEFINITIONS[tierNumber - 1].name}`,
@@ -331,9 +327,9 @@ export const ACHIEVEMENT_DEFINITIONS = [
     bonus: `The per-level production multiplier rises by ${LEVEL_POWER_ACHIEVEMENT_BONUS} (×1.0 → ×1.5 with all ten)`,
     condition: { kind: 'tierLevel', tierId: TIER_DEFINITIONS[tierNumber - 1].id, min: getLevelPowerAchievementLevel(tierNumber) + 1 },
   })),
-  { id: 'overclockStep1', name: 'Patient Overclock', stepLabel: `${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, group: 'overclockStep', short: `First Overclock at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `Claim the first Overclock of a Purge at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+ completed last-tier levels`, bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level than the one before (+4 → +3)', condition: { kind: 'counter', key: 'maxFirstOverclock', min: PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL } },
-  { id: 'overclockStep2', name: 'Overclock fast', stepLabel: 'Fast', group: 'overclockStep', short: '2 Overclocks/Purge, no Accelerate', shortBonus: 'Overclock step −1', trigger: 'After Patient Overclock, claim two Overclocks in one Purge without buying any Accelerate', bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level (+3 → +2)', condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
-  { id: 'overclockStep3', name: 'Beyond Googol', stepLabel: `${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, group: 'overclockStep', short: `DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `After Overclock fast and DeGoogol, claim an Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+ completed last-tier levels`, bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level (+2 → +1)', condition: { kind: 'counter', key: 'overflowDeepOverclock', min: 1 } },
+  { id: 'overclockStep1', name: 'Patient Overclock', group: 'overclockStep', short: `First Overclock at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `Claim the first Overclock of a Purge at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+ completed last-tier levels`, bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level than the one before (+4 → +3)', condition: { kind: 'counter', key: 'maxFirstOverclock', min: PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL } },
+  { id: 'overclockStep2', name: 'Overclock fast', group: 'overclockStep', short: '2 Overclocks/Purge, no Accelerate', shortBonus: 'Overclock step −1', trigger: 'After Patient Overclock, claim two Overclocks in one Purge without buying any Accelerate', bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level (+3 → +2)', condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
+  { id: 'overclockStep3', name: 'Beyond Googol', group: 'overclockStep', short: `DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `After Overclock fast and DeGoogol, claim an Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+ completed last-tier levels`, bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level (+2 → +1)', condition: { kind: 'counter', key: 'overflowDeepOverclock', min: 1 } },
   // Power group (#1051). Stack Overflow / Turbo button are recorded by activateComputeBoost.
   { id: 'powerUser', selfExplanatory: true, name: 'Power user', group: 'power', trigger: 'Unlock the Power page', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },
   { id: 'batteriesIncluded', selfExplanatory: true, name: 'Batteries included', group: 'power', trigger: 'Build your first Battery', short: 'First Battery', condition: { kind: 'computeEntityBuilt', fromIndex: 1 } },
@@ -379,7 +375,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', condition: { kind: 'counter', key: 'reformats', min: 1 } },
   { id: 'kernelPanic', details: 'Measured in time actually played, not time away.', name: 'Kernel panic', group: 'reboot', trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
   { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
-].map(def => ({ stepLabel: null, secret: false, platformDependent: false, selfExplanatory: false, progressLabel: null, details: null, bonus: null, short: null, shortBonus: null, reveal: undefined, ...def }))
+].map(def => ({ secret: false, platformDependent: false, selfExplanatory: false, progressLabel: null, details: null, bonus: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
 export const ACHIEVEMENT_SERIES = [
