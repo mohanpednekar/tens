@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.49.0] - 2026-12-04
+
+### Added
 - **Ping achievement rewards** — Hello, World and Ping of Death make the Ping bonus fade slower, It compiles, ship it adds a third Ping charge, and the new Press any key (Ping ×1024) doubles each Ping's bonus. Trials ignore achievement rewards.
 - **Hibernate, Broadband and DevOps achievements** — fill your Sleep mode cap with one absence, Reformat the Foundry 5 times, and unlock every global automation. Their rewards come in later updates.
 - **ⓘ on achievements** — achievements with fine print show a tiny ⓘ that opens their entry in the Manual. Requirement and reward texts are now one short line each.
@@ -34,16 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Trials pay rewards instead of points** — the point system and the "attempted" mark are gone (a lost run just expires; Trial definitions regenerate, `DAILY_GENERATOR_VERSION` 11). A Daily win grants one unit of your highest automated Power tier, a Weekly win one unit of the next tier up, and a Monthly win a Checkpoint. Trial wins from before this update are not paid retroactively for Daily/Weekly rewards, and a reward left waiting keeps the tier it was won at.
 - Challenges page now loads as its own lazy chunk, trimming the initial bundle by ~23 kB (gzip ~7 kB).
 
-### Deprecated
-
-### Removed
-
 ### Fixed
-
 - Restore the large Foundry balances while their Ping bonuses are inactive. On narrow screens, the large balance fits on the second row. Show capacity when overlapping transfers keep a buffer within its last displayed place.
-
-### Security
-
 
 ## [0.48.2] - 2026-12-03
 
