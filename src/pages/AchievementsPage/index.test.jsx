@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'styled-components'
 import ProgressTabs from 'components/AppMenu'
 import { createInitialGameState } from 'game/engine'
-import { ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_STAR_PRODUCTION_BONUS } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, SECRET_ACHIEVEMENT_REWARD, ACHIEVEMENT_STAR_PRODUCTION_BONUS } from 'game/layers'
 import InfoPage from 'pages/InfoPage'
 import { buildTheme } from 'theme/tokens'
 import AchievementsPage from '.'
@@ -345,6 +345,8 @@ describe('Progress achievements subtab', () => {
   it('every achievement defines a group, witty name, short requirement and reward (long requirement optional)', () => {
     const groupIds = new Set(ACHIEVEMENT_GROUPS.map(group => group.id))
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !groupIds.has(def.group) || !def.name || !def.short).map(def => def.id)).toEqual([])
+    // Secret achievements reward nothing but bragging rights.
+    expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.shortBonus !== SECRET_ACHIEVEMENT_REWARD).map(def => def.id)).toEqual([])
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
       'helloWorld', 'itCompiles', 'pingOfDeath', 'kibiNotKilo', 'tier01Bought', 'tier02Bought',
@@ -353,7 +355,7 @@ describe('Progress achievements subtab', () => {
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'remindMeLater',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'hex10', 'cronJob', 'noHands',
       'stillClicker', 'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',
-      'bit64', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'kernelPanic', 'rtfm', 'popcorn',
+      'bit64', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'kernelPanic', 'popcorn',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
   })
