@@ -260,7 +260,7 @@ const Body = styled.div`
   }
 `
 
-const SettingsItem = ({ icon, label, value, danger = false, inline, children }) => {
+const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, children }) => {
   const [open, setOpen] = useState(false)
   if (inline) {
     return (
@@ -279,7 +279,10 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, children }) 
         $danger={danger}
         aria-expanded={open}
         aria-label={`${label} settings`}
-        onClick={() => setOpen(prev => !prev)}
+        onClick={() => {
+          if (!open) onOpen?.()
+          setOpen(!open)
+        }}
         type="button"
       >
         <IconTile aria-hidden="true">{icon}</IconTile>
@@ -624,7 +627,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           </SettingsItem>
         )}
         {taskManagerRevealed && (
-          <SettingsItem icon="📈" label="Task Manager" value={supporter ? null : '🔒'}>
+          <SettingsItem icon="📈" label="Task Manager" onOpen={() => game.actions.recordEasterEgg?.('taskManagerOpened')} value={supporter ? null : '🔒'}>
             <Section aria-label="task manager section">
               <h2>Task Manager</h2>
               {!supporter ? (
@@ -670,7 +673,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           </Section>
         </SettingsItem>
         <SettingsItem icon="⚖" label="Legal">
-          <LegalSection />
+          <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
         </SettingsItem>
       </SettingsGroup>
 

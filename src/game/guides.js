@@ -35,7 +35,7 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'poolSpeed', introducedIn: 'next', updatedIn: 'next',
+    id: 'poolSpeed', introducedIn: '0.49.0', updatedIn: '0.49.0',
     page: 'foundry', manualSection: 'storage section', priority: 65,
     trigger: { kind: 'foundrySpeedUnlocked', min: 2 },
     steps: [
@@ -123,10 +123,10 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Factory challenges', 'Start a Factory challenge to restart your Factory under a special rule. Beat the goal to unlock speed upgrades for its automation.', '🏁')],
   },
   {
-    id: 'trials', introducedIn: '0.35.0', updatedIn: '0.46.0',
+    id: 'trials', introducedIn: '0.35.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Trial wins now pay rewards and build a streak that speeds up your Factory.' },
     page: 'challenges', manualSection: 'milestones section', priority: 90,
     trigger: { kind: 'dailyChallengesUnlocked' },
-    steps: [step('Trials', 'The Daily, Weekly, and Monthly Trials run alongside your main save. Play their Factory goals for points and personal bests.', '🏆')],
+    steps: [step('Trials', 'The Daily, Weekly, and Monthly Trials run alongside your main save. Win them for rewards, and keep a Daily streak for a speed bonus.', '🏆')],
   },
   {
     id: 'compute', introducedIn: '0.14.0', updatedIn: '0.41.0',
@@ -140,7 +140,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the Sleep mode cap in Firmware to catch up for longer.`, '💤')],
   },
   {
-    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.45.0',
+    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings and an extra charge. A few joke achievements moved to the secret Dark web.' },
     page: 'achievements', manualSection: 'achievements section', priority: 90,
     availability: 'achievements',
     steps: [step('Achievements', 'Earn stars for reaching goals and pick up bonuses from some achievements. New groups appear as you progress.', '⭐')],

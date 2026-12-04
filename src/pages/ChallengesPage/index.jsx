@@ -1,5 +1,5 @@
 import Button, { VisuallyHidden } from 'components/Button'
-import { getDailyAttention, getTrialPoints, isDailyChallengesAvailable } from 'game/dailyChallenges'
+import { getDailyAttention, getDailyStreak, isDailyChallengesAvailable } from 'game/dailyChallenges'
 import { CHALLENGE_DEFINITIONS } from 'game/layers'
 import { useId, useImperativeHandle, useState } from 'react'
 import styled, { css, keyframes, useTheme } from 'styled-components'
@@ -78,7 +78,7 @@ const ChallengesPage = ({ game, ref }) => {
   const trialsAvailable = isDailyChallengesAvailable(state)
   const tabs = CHALLENGE_TABS.filter(item => item.id !== 'trials' || trialsAvailable)
   const trialsAttention = trialsAvailable ? getDailyAttention(state, Date.now()) : false
-  const trialPoints = getTrialPoints(state, Date.now())
+  const trialStreak = trialsAvailable ? getDailyStreak(state, Date.now()).streak : 0
   const activeTab = tabs.some(item => item.id === tab) ? tab : tabs[0].id
 
   useImperativeHandle(ref, () => ({
@@ -113,10 +113,10 @@ const ChallengesPage = ({ game, ref }) => {
             {item.id === 'trials' && (
               <>
                 <DailyBadge $high={trialsAttention === 'high'} aria-hidden="true">
-                  {trialsAttention === 'high' ? 'NEW' : `${trialPoints.earned}/${trialPoints.max}`}
+                  {trialsAttention === 'high' ? 'NEW' : `🔥${trialStreak}`}
                 </DailyBadge>
                 <VisuallyHidden id={statusId}>
-                  {trialsAttention === 'high' ? 'New daily trial available' : `${trialPoints.earned} of ${trialPoints.max} trial points earned`}
+                  {trialsAttention === 'high' ? 'New daily trial available' : `Trial streak ${trialStreak}`}
                 </VisuallyHidden>
               </>
             )}

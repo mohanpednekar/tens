@@ -4,7 +4,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
 import { ThemeProvider } from 'theme'
 import { themes } from 'theme/tokens'
-import { applyAutobuyerMilestones, createInitialGameState, getAutobuyerIntervalMaxLevel, getAutobuyerSpeedUpgradeMaxLevel, getAutomationIntervalMaxLevel, getTierTickspeedIntervalMaxLevel, formatBitsInNearestUnit, formatDiskSize, formatDiskSizeInPoolUnit, formatDiskSizeStable, formatOfflineDuration, expediteDiskFill, getIntroProductionRate, getPoolBufferBits, getPoolBufferCapacity, getPoolAvailableFillRate, getStoragePoolBandwidth, getTierCost } from 'game/engine'
+import { applyAutobuyerMilestones, createInitialGameState, getAutobuyerIntervalMaxLevel, getAutobuyerSpeedUpgradeMaxLevel, getAutomationIntervalMaxLevel, getTierTickspeedIntervalMaxLevel, formatBitsInNearestUnit, formatDiskSize, formatDiskSizeInPoolUnit, formatDiskSizeStable, formatOfflineDuration, expediteDiskFill, getIntroProductionRate, getPoolBufferBits, getPoolAvailableFillRate, getStoragePoolBandwidth, getTierCost } from 'game/engine'
 import {
   BITS_PER_BYTE,
   COMPUTE_BOOST_MAX_STACKS,
@@ -43,6 +43,7 @@ import { COST_ICON } from 'components/icons'
 import { isDevModeActive, loadGameState } from 'game/storage'
 import { SANDBOX_RETURN_WINDOW_MS } from 'game/sandboxStorage'
 import App, { loadWithReload, RELOAD_FLAG } from './App'
+import { trackNativeConfirm } from 'components/ConfirmDialog'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
 
@@ -309,7 +310,7 @@ test('AppNav exposes accessibly-labeled Foundry and the direct utility destinati
   expect(within(nav).queryByRole('button', { name: /open more menu/i })).not.toBeInTheDocument()
 })
 
-test('reselecting Progress cycles Milestones and Achievements while keeping Progress selected', async () => {
+test('Progress opens on Achievements and reselecting it cycles to Milestones while keeping Progress selected', async () => {
   const user = userEvent.setup()
   render(<App />)
 
@@ -318,20 +319,45 @@ test('reselecting Progress cycles Milestones and Achievements while keeping Prog
   const tabs = screen.getByRole('tablist', { name: 'progress views' })
   const milestones = within(tabs).getByRole('tab', { name: 'open milestones' })
   const achievements = within(tabs).getByRole('tab', { name: 'open achievements' })
-  expect(milestones).toHaveAttribute('aria-selected', 'true')
+  // Achievements is the default subtab and listed first.
+  expect(within(tabs).getAllByRole('tab')[0]).toBe(achievements)
+  expect(achievements).toHaveAttribute('aria-selected', 'true')
   expect(progress).toHaveAttribute('aria-current', 'page')
 
   await user.click(progress)
-  expect(achievements).toHaveAttribute('aria-selected', 'true')
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
   expect(progress).toHaveAttribute('aria-current', 'page')
   await user.click(progress)
-  expect(milestones).toHaveAttribute('aria-selected', 'true')
-
-  await user.click(achievements)
   expect(achievements).toHaveAttribute('aria-selected', 'true')
+
+  await user.click(milestones)
+  expect(milestones).toHaveAttribute('aria-selected', 'true')
   await user.keyboard('{ArrowRight}')
-  expect(milestones).toHaveAttribute('aria-selected', 'true')
-  expect(milestones).toHaveFocus()
+  expect(achievements).toHaveAttribute('aria-selected', 'true')
+  expect(achievements).toHaveFocus()
+})
+
+test('Dark web is a third Progress subtab once a secret is earned, and reselecting Progress cycles through it', async () => {
+  const user = userEvent.setup()
+  const { unmount } = render(<App />)
+  await user.click(screen.getByRole('button', { name: 'open progress' }))
+  expect(within(screen.getByRole('tablist', { name: 'progress views' })).queryByRole('tab', { name: 'open darkweb' })).toBeNull()
+  unmount()
+
+  seedMainGameState({ achievements: { earned: { rtfm: true }, counters: { pings: 0, manualLinks: 1 } } })
+  render(<App />)
+  const progress = screen.getByRole('button', { name: 'open progress' })
+  await user.click(progress)
+  const tabs = screen.getByRole('tablist', { name: 'progress views' })
+  expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Achievements', 'Milestones', 'Dark web'])
+  expect(screen.queryByLabelText('Dark web achievement group')).toBeNull()
+  await user.click(progress)
+  await user.click(progress)
+  expect(within(tabs).getByRole('tab', { name: 'open darkweb' })).toHaveAttribute('aria-selected', 'true')
+  expect(await screen.findByLabelText('Dark web achievement group')).toBeInTheDocument()
+  expect(screen.getByLabelText(/^secrets 1 of \d+$/)).toBeInTheDocument()
+  await user.click(progress)
+  expect(within(tabs).getByRole('tab', { name: 'open achievements' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
@@ -344,6 +370,7 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.queryByRole('button', { name: /reset game/i })).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(await screen.findByRole('heading', { level: 1, name: /^milestones$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/milestones category/i)).toBeInTheDocument()
 
@@ -366,6 +393,113 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
 
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+})
+
+const secretToast = name => within(screen.getByRole('status', { name: 'achievement notifications' })).findByText(name, {}, { timeout: 5000 })
+
+test('Dark mode enjoyer: 10 theme switches in one session toast the secret', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  render(<App />)
+  await openSettings(user)
+  for (let i = 0; i < 10; i++) await user.click(screen.getByRole('button', { name: i % 2 ? /use dark theme/i : /use light theme/i }))
+  expect(await secretToast('Dark mode enjoyer')).toBeInTheDocument()
+}, 15000)
+
+test('Web crawler: visiting every menu page in one session toasts the secret', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  render(<App />)
+  for (const name of [/^open byte foundry$/i, /^open progress$/i, /^open stats$/i, /^open manual$/i, /^open settings$/i]) {
+    expect(screen.queryByText('Web crawler')).toBeNull()
+    await user.click(screen.getByRole('button', { name }))
+  }
+  expect(await secretToast('Web crawler')).toBeInTheDocument()
+}, 15000)
+
+test('402 Payment Required: 10 taps on an unaffordable Buy in one session toast the secret', async () => {
+  seedMainGameState({ resources: { base: 0 } })
+  render(<App />)
+  const buy = within(screen.getByLabelText(`${TIER_DEFINITIONS[0].name} layer`)).getByRole('button', { name: /^Buy for/ })
+  expect(buy).toBeDisabled()
+  for (let i = 0; i < 10; i++) fireEvent.pointerDown(buy)
+  expect(await secretToast('402 Payment Required')).toBeInTheDocument()
+})
+
+test('Are you sure? [y/N]: answering No to a confirmation toasts the secret', async () => {
+  const user = userEvent.setup()
+  const nativeConfirm = vi.fn(() => false)
+  const original = window.confirm
+  window.confirm = nativeConfirm
+  try {
+    trackNativeConfirm()
+    seedMainGameState()
+    render(<App />)
+    await openSettings(user)
+    await user.click(screen.getByRole('button', { name: /^reset game$/i }))
+    expect(nativeConfirm).toHaveBeenCalled()
+    expect(await secretToast('Are you sure? [y/N]')).toBeInTheDocument()
+  } finally {
+    window.confirm = original
+  }
+})
+
+test('Ctrl+Alt+Del and the Terms skim toast their secrets from Settings', async () => {
+  const user = userEvent.setup()
+  let visibility = 'visible'
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+  seedMainGameState()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open settings/i }))
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
+  await user.click(screen.getByRole('button', { name: 'Task Manager settings' }))
+  expect(await secretToast('Ctrl+Alt+Del')).toBeInTheDocument()
+  for (const toggle of screen.queryAllByRole('button', { name: / settings$/i, expanded: false })) fireEvent.click(toggle)
+  fireEvent.click(screen.getByRole('link', { name: 'Terms of Use' }))
+  visibility = 'hidden'
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  visibility = 'visible'
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  expect(await secretToast('I have read and agree to the Terms')).toBeInTheDocument()
+}, 15000)
+
+test('Flashbang: switching to the light theme at night toasts the secret', async () => {
+  const user = userEvent.setup()
+  Date.prototype.getHours.mockReturnValue(23)
+  seedMainGameState({ achievements: { earned: {}, counters: { nightOwl: 1 } } })
+  render(<App />)
+  await openSettings(user)
+  await user.click(screen.getByRole('button', { name: /use dark theme/i }))
+  expect(screen.queryByText('Flashbang')).toBeNull()
+  await user.click(screen.getByRole('button', { name: /use light theme/i }))
+  expect(await secretToast('Flashbang')).toBeInTheDocument()
+}, 15000)
+
+test('Night owl: playing between 2 and 4 AM toasts the secret', async () => {
+  const hours = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(3)
+  try {
+    seedMainGameState()
+    render(<App />)
+    expect(await secretToast('Night owl')).toBeInTheDocument()
+  } finally {
+    hours.mockRestore()
+  }
+})
+
+test('an achievement ⓘ opens its Manual entry once; a later Manual visit starts collapsed', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({ intro: { mainGameUnlocked: true, capacity: 8 * 1024 * 1024 }, achievements: { earned: {}, counters: { pings: 0, maxRapidClicks: 6 } } })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await screen.findByRole('heading', { level: 1, name: /^achievements$/i }, { timeout: 10000 })
+  await user.click(screen.getByRole('button', { name: /^Early Factory( · .+)? · \d+\/\d+.* group$/ }))
+  await user.click(screen.getByLabelText('Click fast, buy max in the Manual'))
+  expect(await screen.findByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(document.getElementById('manual-buyMaxRush')).toHaveTextContent(/Click fast, buy max/)
+  await user.click(screen.getByRole('button', { name: /^open settings$/i }))
+  await user.click(screen.getByRole('button', { name: /open manual/i }))
+  await screen.findByRole('heading', { level: 1, name: /tens — manual/i })
+  expect(document.getElementById('manual-buyMaxRush')).toBeNull()
 })
 
 // Attention dots on AppNav — Data Stream full on Foundry; affordable full purchase level on Tiers.
@@ -2606,6 +2740,7 @@ test('no PP tabs or PP-based controls appear before the player has ever purged, 
   expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
   // Chapters (Milestones) stays reachable pre-prestige via AppNav → Progress.
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
@@ -2786,6 +2921,7 @@ test('Milestones is reachable via Progress both before and after the first prest
   expect(screen.queryByRole('tab', { name: /open automation/i })).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
@@ -2814,6 +2950,7 @@ test('Firmware → Automation lists every tier\'s autobuyer/tier-tickspeed-autob
 
   // Milestones no longer repeats these — it keeps only Chapters / Reboot.
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(screen.queryByLabelText(/autobuyer unlock milestones category$/i)).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/^tier tickspeed autobuyer milestones category$/i)).not.toBeInTheDocument()
 })
@@ -3187,8 +3324,9 @@ test('the first Capacity upgrade takes 10 seconds and Ping immediately advances 
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
   expect(ping).toBeEnabled()
   fireEvent.click(ping)
-  expect(ping).toBeDisabled()
-  expect(ping).toHaveTextContent('0/2')
+  // Compile has earned It compiles, ship it by now: a third charge, so one Ping leaves one charge of three.
+  expect(ping).toBeEnabled()
+  expect(ping).toHaveTextContent('1/3')
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   act(() => { vi.advanceTimersByTime(4_900) })
@@ -3589,39 +3727,20 @@ test('Data Stream balance drops its padded trailing zeros once it has been uncha
   vi.useRealTimers()
 })
 
-test('a pool\'s own Memory buffer balance also drops its padded trailing zeros once it has been unchanged for 5 seconds', async () => {
-  vi.useFakeTimers()
-  const firstDiskSize = getTierCost(TIER_DEFINITIONS[0], 1) * BITS_PER_BYTE // 8000 — pool 1's own smallest (read-cache-eligible) size
-  const poolBufferCapacity = getPoolBufferCapacity({ intro: { capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true } }, 1)
+test('a pool\'s own Memory buffer balance also drops its padded trailing zeros once it has been unchanged for 5 seconds', () => {
+  // Advance the display timeout independently of the game tick so the partial balance stays steady.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   seedIntroState({
-    bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true,
-    poolBuffers: { 1: poolBufferCapacity },
-    // Pre-filled to full so pool 1's own eager read-cache pre-fill (tickDiskAutoFill) has nothing
-    // left to draw from the buffer — otherwise it would siphon this buffer back down every tick
-    // (no disk of this size exists yet to flush the cache into, so it would take far longer than
-    // 1 second to fill on its own), making poolBufferFull flicker instead of staying continuously
-    // true.
-    diskCache: { [firstDiskSize]: firstDiskSize },
-    // Already latched, and explicitly navigated to Foundry below, so ByteFoundryPage doesn't get
-    // yanked out from under this test the instant intro.capacity's own storage-unlock threshold
-    // (which this test's capacity already sits at) would otherwise latch this mid-test and switch
-    // the app over to MainPage (see latchMainGameUnlocked/App.jsx's showingFoundry).
-    mainGameUnlocked: true,
-  }, {
-    // tier01 past level 1 so the now-full cache above isn't immediately drained right back out by
-    // tickDiskLevelOneCachePull's own level-1 fallback (which would otherwise spend the whole cache
-    // to grant a free purchase block, emptying it and restarting the same siphon-from-buffer cycle
-    // this seed is trying to avoid).
-    purchaseLevels: { [TIER_DEFINITIONS[0].id]: 2 },
+    capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true,
+    poolBuffers: { 1: 8_000 },
   })
   const { unmount } = render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const pool1 = screen.getByRole('region', { name: 'pool 1' })
   const balanceText = () => pool1.querySelector('p')
   expect(balanceText()).toHaveTextContent('1.000 KB')
 
-  await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+  act(() => { vi.advanceTimersByTime(5100) })
   expect(balanceText()).toHaveTextContent('1 KB')
 
   unmount()

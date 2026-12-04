@@ -179,6 +179,15 @@ export const DAILY_CHALLENGES_FEATURE = { enabled: true }
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 // Each Achievement star adds this much to the production multiplier, additively (1 + stars × 0.01, not compounding).
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
+
+// Trial streak (epic #1062): +1 per Daily Trial won, -DAILY_STREAK_MISS_PENALTY per missed Daily (floored at 0); a Streak
+// Checkpoint pays to repair a whole run of missed days at once (1 + 2 + … + n), only until the next Daily is won; DAILY_STREAK_FORFEIT_DAYS
+// missed in a row forfeit the streak. Main-game speed = 1 + per-day x streak + per-checkpoint x unspent checkpoints.
+export const DAILY_STREAK_BONUS_PER_DAY = 0.01
+export const DAILY_CHECKPOINT_BONUS = 0.02
+export const DAILY_STREAK_MISS_PENALTY = 10
+export const DAILY_STREAK_FORFEIT_DAYS = 10 // missed Dailies in a row that forfeit the streak for good
+export const DAILY_STREAK_CHECKPOINT_RUN = 10 // unbroken Dailies won for one Checkpoint
 // 'Remind me later': Purge available and left unclaimed for this many continuous seconds of play.
 export const REMIND_ME_LATER_SECONDS = 3600
 export const REMIND_ME_LATER_PP_GROWTH = 0.1
@@ -214,9 +223,12 @@ export const ACHIEVEMENT_GROUPS = [
   { id: 'firstPurge', name: 'First Purge and after', boostArea: 'purgePoints', reveal: { kind: 'googolReached' } },
   { id: 'latePurge', name: 'Late Purge layer', boostArea: 'purgePoints', reveal: { kind: 'lifetimePurges', min: 1 } },
   { id: 'reboot', name: 'Reboot', boostArea: 'kernels', reveal: { kind: 'rebootReached' } },
+  // Secrets: listed only once one is earned.
+  { id: 'secrets', name: 'Dark web', boostArea: null, reveal: { kind: 'secretsEarned', min: 1 } },
 ]
 // `condition` is evaluated by engine.js `isAchievementConditionMet` against CURRENT state ("at least"
-// thresholds, so a save past a trigger earns it on load). `bonus` is a placeholder (#1052).
+// thresholds, so a save past a trigger earns it on load). Mandatory per definition (test-enforced): `group`, the witty
+// `name`, `short` (requirement) and `shortBonus` (reward; `bonus` adds the full text). `trigger` (long requirement) is optional.
 const TIER_ACHIEVEMENT_NAMES = ['Kilo-what?', 'Mega bite', 'Giga-what now', 'Tera-fying', 'Peta-fied', 'Exa-ggerated', 'Zetta slow', 'Yotta be kidding me', 'Ronna-way process', 'Quetta while']
 // Distinct pools that must have been compacted for each Reclamation level (the last is every pool).
 export const RECLAMATION_POOL_THRESHOLDS = [1, 3, 6, 8, TIER_DEFINITIONS.length] // last = every pool (one Data Lake / Storage pool per tier)
@@ -233,39 +245,99 @@ const describeReclamationReward = ({ arrayStepGain, lakeSpeed, syncedBitrate }) 
   const fulls = []
   if (arrayStepGain) {
     shorts.push(`Disk step ${formatReclamationPercent(arrayStepGain)}`)
-    fulls.push(`Disk-size steps without a Flush Pool upgrade close ${formatReclamationPercent(arrayStepGain)} of the gap to 1.0 (was 1%)`)
+    fulls.push(`Disk steps close ${formatReclamationPercent(arrayStepGain)} of the gap (was 1%)`)
   }
   if (lakeSpeed) {
     shorts.push(`Lake speed +${formatReclamationPercent(lakeSpeed)}`)
-    fulls.push(`Every Data Lake fills at +${formatReclamationPercent(lakeSpeed)} more of its pool's Bandwidth`)
+    fulls.push(`Every Data Lake +${formatReclamationPercent(lakeSpeed)} of pool Bandwidth`)
   }
   if (syncedBitrate) {
     shorts.push('One Upgrade does both')
-    fulls.push('Bitrate always matches Capacity: there is no separate Upgrade Bitrate, and every Upgrade raises both')
+    fulls.push('Bitrate always matches Capacity')
   }
-  return { shortBonus: shorts.join(', '), bonus: fulls.join('. ') }
+  // Disk step replaces the previous level's value (it does not stack), so a later Disk step level supersedes it on the page.
+  return {
+    shortBonus: shorts.join(', '),
+    bonus: fulls.join('. '),
+    rewardReplaces: arrayStepGain ? 'diskStep' : null,
+    details: [
+      arrayStepGain && 'Disk steps are the size steps inside a pool that have no Flush Pool upgrade yet; each closes part of its gap to 1.0.',
+      syncedBitrate && 'There is no separate Upgrade Bitrate; every Upgrade raises both.',
+    ].filter(Boolean).join(' ') || null,
+  }
 }
 // Buy max mode is unlocked by an achievement: BUY_MAX_RUSH_CLICKS clicks on the same button (any screen) within
 // BUY_MAX_RUSH_WINDOW_MS, nothing else clicked between (see engine.js's isBuyMaxUnlocked/recordRapidClick).
 export const BUY_MAX_ACHIEVEMENT_ID = 'buyMaxRush'
 export const BUY_MAX_RUSH_CLICKS = 10
 export const BUY_MAX_RUSH_WINDOW_MS = 1000
+// Bitrate scale: Speed = (basis in Bytes) ^ exponent × 2^gainLevel bits/s. A fresh save starts at gain level 0 — 1 bit/s for the
+// first combined Byte — and each Bitrate-gain achievement (Capacity crossing 10 / 100 / 1000 B — the doublings at 16 B, 128 B and 1 KiB) doubles it, reaching the
+// full 8 bits (1 Byte) per root-Byte by 1 KiB, i.e. the sqrt(Bytes) B/s pacing the rest of the game is built on.
+// Data Stream bits are credited whole; below this rate (bits/s) the fraction carries to the next tick, from it on the fraction is dropped.
+export const INTRO_BITS_CARRY_RATE_LIMIT = 100
+export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
+// Base Ping values that achievement rewards change (read the live value through getAchievementEffect in engine.js):
+// charges the first-run upgrade Ping holds, the bonus one Ping adds and its fade per second.
+export const INTRO_PING_MAX_CHARGES = 2
+export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
+export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
+// Achievement rewards (#1349 PR 1). Hello, World → Ping of Death replace the fade rate; It compiles adds a charge;
+// Press any key (Ping ×PRESS_ANY_KEY_PINGS) raises the per-Ping bonus.
+export const PING_DECAY_ACHIEVEMENT_RATES = [0.9, 0.5]
+export const INTRO_PING_ACHIEVEMENT_MAX_CHARGES = 3
+export const PING_ACHIEVEMENT_TAP_BONUS_PERCENT = 10
+export const PRESS_ANY_KEY_PINGS = 1024
+// Broadband: lifetime Foundry Reformats (its reward lands with #1349 PR 5).
+export const BROADBAND_REFORMATS = 5
+// Each effect kind: its base value and how earned values combine ('min' / 'max' keep the best; replacing series
+// use 'min' or 'max' in the improving direction). Trial runs (state.runLevers) and the feature off read the base.
+export const ACHIEVEMENT_EFFECT_KINDS = {
+  pingDecay: { base: FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, combine: 'min' },
+  pingCharges: { base: INTRO_PING_MAX_CHARGES, combine: 'max' },
+  pingTap: { base: FILL_MULTIPLIER_TAP_BONUS_PERCENT, combine: 'max' },
+}
+// Secret achievements carry no gameplay reward, only bragging rights.
+export const SECRET_ACHIEVEMENT_REWARD = 'Bragging rights 😎'
+// Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
+// carry no reward, so Night owl may read the device clock — epic #1046), the owned count 404 Not Found must pass,
+// the Terms round trip, unaffordable Buy taps in one session, and how many other secrets Onion routing needs.
+export const SECRET_THEME_SWITCHES = 10
+export const SECRET_NIGHT_OWL_HOURS = [2, 4]
+// Flashbang: switching to the light theme between 22:00 and 06:00 local time.
+export const SECRET_FLASHBANG_HOURS = [22, 6]
+export const SECRET_NOT_FOUND_OWNED = 404
+export const SECRET_TERMS_SKIM_MS = 3000
+export const SECRET_PAYMENT_REQUIRED_TAPS = 10
+export const SECRET_ONION_LAYERS = 10
 export const ACHIEVEMENT_DEFINITIONS = [
-  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', condition: { kind: 'counter', key: 'pings', min: 1 } },
-  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', condition: { kind: 'byteCreated' } },
-  { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', condition: { kind: 'counter', key: 'pings', min: 256 } },
+  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
+  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Ping charges +1', bonus: `Hold ${INTRO_PING_ACHIEVEMENT_MAX_CHARGES} Ping charges (was ${INTRO_PING_MAX_CHARGES})`, effect: { kind: 'pingCharges', value: INTRO_PING_ACHIEVEMENT_MAX_CHARGES }, condition: { kind: 'byteCreated' } },
+  { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', shortBonus: 'Ping bonus lasts 2× as long', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[1]}%/s (was ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[1] }, condition: { kind: 'counter', key: 'pings', min: 256 } },
+  { id: 'pressAnyKey', name: 'Press any key', group: 'firstSession', trigger: `Ping ${PRESS_ANY_KEY_PINGS} times`, short: `Ping ×${PRESS_ANY_KEY_PINGS}`, shortBonus: `Each Ping +${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}%`, bonus: `Each Ping adds ${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}% bonus (was ${FILL_MULTIPLIER_TAP_BONUS_PERCENT}%)`, effect: { kind: 'pingTap', value: PING_ACHIEVEMENT_TAP_BONUS_PERCENT }, condition: { kind: 'counter', key: 'pings', min: PRESS_ANY_KEY_PINGS } },
+  ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
+    id: `bitrateGain${i + 1}`,
+    name: ['Baud to the bone', 'Bit by bit', 'Full throttle'][i],
+    group: 'firstSession',
+    trigger: `Reach ${bits / BITS_PER_BYTE} B Capacity`,
+    short: `${bits / BITS_PER_BYTE} B Capacity`,
+    shortBonus: 'Bitrate ×2',
+    bonus: i === 2 ? 'Bitrate ×2 (full pace)' : 'Bitrate ×2',
+    ...(i === 2 ? { details: 'Full pace: Bitrate = √Capacity in B/s.' } : {}),
+    condition: { kind: 'introCapacity', minBits: bits },
+  })),
   { id: 'kibiNotKilo', name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Capacity', short: '1 KiB Capacity', condition: { kind: 'storageUnlocked' } },
   ...[
-    ['foundrySprint', 'Sprint and Spend', 'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.', '1 hour'],
-    ['foundrySlowWins', 'Slow Wins', 'After Sprint and Spend, beat a maximum-speed fill from 10% to full at 1× in the same pool, with matching capacity and fill rate.', '10 minutes'],
-    ['foundryHandoff', 'Perfect Handoff', 'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then save 1× near halfway and beat any fixed speed to full.', '1 minute'],
-  ].map(([id, name, trigger, duration]) => ({
-    id, name, trigger, group: 'foundrySpeed', bonus: `Foundry speed cooldown: ${duration}`,
+    ['foundrySprint', 'Sprint and Spend', 'Max speed from 10% to 25%, then fund a disk', 'Sprint to 25%, then fund a disk', '1 hour',
+      'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.'],
+    ['foundrySlowWins', 'Slow Wins', 'Beat a max-speed fill at 1× in one pool', 'Beat max speed at 1×', '10 minutes',
+      'After Sprint and Spend, beat a maximum-speed fill from 10% to full at 1× in the same pool, with matching capacity and fill rate.'],
+    ['foundryHandoff', 'Perfect Handoff', 'Max to 25%, then 1× to full in a TB+ pool', 'Max to 1× handoff in a TB+ pool', '1 minute',
+      'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then save 1× near halfway and beat any fixed speed to full. Save 1× at 40–60% staging. From the 10% mark, reach 25% within 10% of the pool’s base fill time and finish within 87%. Base fill time is capacity divided by the unscaled fill rate.'],
+  ].map(([id, name, trigger, short, duration, details]) => ({
+    id, name, trigger, short, details, group: 'foundrySpeed', shortBonus: `Speed cooldown ${duration}`, bonus: `Foundry speed cooldown: ${duration}`,
     condition: { kind: 'counter', key: id, min: 1 },
-    ...(id === 'foundryHandoff' ? {
-      reveal: { kind: 'foundrySpeedUnlocked', min: 4 },
-      details: 'Save 1× at 40–60% staging. From the 10% mark, reach 25% within 10% of the pool’s base fill time and finish within 87%. Base fill time is capacity divided by the unscaled fill rate.',
-    } : {}),
+    ...(id === 'foundryHandoff' ? { reveal: { kind: 'foundrySpeedUnlocked', min: 4 } } : {}),
   })),
   // Reclamation: a short series by how many different Storage pools have been compacted at least once.
   // Levels 1-2 raise the within-pool disk-size step, levels 3-4 speed every Data Lake; level 5 (the grand reward) syncs Bitrate to Capacity (one Upgrade does both). The per-pool Bitrate exponent upgrades are separate: they come
@@ -287,11 +359,11 @@ export const ACHIEVEMENT_DEFINITIONS = [
     short: `Buy ${tier.symbol}`,
     condition: { kind: 'tierPurchased', tierId: tier.id },
   })),
-  { id: 'quettaSpent', details: 'You must click Restage yourself; Auto Restage does not count.', name: 'Quetta broke', group: 'tierLadder', trigger: 'Restage while holding 0 Quettabytes', short: 'Restage at 0 QB', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, shortBonus: 'QB credited without balance', bonus: 'Quettabytes are credited regardless of balance: 1 every 10 s at 1 completed level, every 5 s at 10, every 3.33 s at 100', condition: { kind: 'counter', key: 'emptyRestages', min: 1 } },
+  { id: 'quettaSpent', details: 'You must click Restage yourself; Auto Restage does not count. Afterwards Quettabytes arrive 1 every 10 s at 1 completed level, every 5 s at 10, every 3.33 s at 100.', name: 'Quetta broke', group: 'tierLadder', trigger: 'Restage while holding 0 Quettabytes', short: 'Restage at 0 QB', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, shortBonus: 'QB credited without balance', bonus: 'Quettabytes credited regardless of balance', condition: { kind: 'counter', key: 'emptyRestages', min: 1 } },
   { id: 'tickTock', name: 'Tick tock', group: 'earlyFactory', trigger: 'Buy your first Accelerate level', short: 'Accelerate 1', condition: { kind: 'clockSpeedLevel', min: 1 } },
   { id: 'megahertzMyth', name: 'Megahertz myth', group: 'earlyFactory', trigger: 'Reach Accelerate level 10', short: 'Accelerate 10', condition: { kind: 'clockSpeedLevel', min: 10 } },
   { id: 'warrantyVoid', name: 'Warranty void', group: 'earlyFactory', trigger: 'Overclock for the first time', short: 'Overclock', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, condition: { kind: 'overclocked' } },
-  { id: BUY_MAX_ACHIEVEMENT_ID, details: 'Any button on any screen works, as long as all ten clicks are on the same one. Automation does not count, and clicking a different button in between starts the count over.', name: 'Click fast, buy max', group: 'earlyFactory', trigger: `Click the same button ${BUY_MAX_RUSH_CLICKS} times within 1 second`, short: `Click ×${BUY_MAX_RUSH_CLICKS} in 1 s`, shortBonus: 'Unlocks Buy max', bonus: 'Unlocks Buy max mode on Firmware → Prestige: each purchase buys every affordable level', progressLabel: 'Best', condition: { kind: 'anyOf', conditions: [{ kind: 'counter', key: 'maxRapidClicks', min: BUY_MAX_RUSH_CLICKS }, { kind: 'legacyBuyMax' }] } },
+  { id: BUY_MAX_ACHIEVEMENT_ID, details: 'Any button on any screen works, as long as all ten clicks are on the same one. Automation does not count, and clicking a different button in between starts the count over. Buy max makes each purchase buy every affordable level.', name: 'Click fast, buy max', group: 'earlyFactory', trigger: `Click one button ${BUY_MAX_RUSH_CLICKS}× within 1 second`, short: `Click ×${BUY_MAX_RUSH_CLICKS} in 1 s`, shortBonus: 'Unlocks Buy max', bonus: 'Unlocks Buy max (Firmware → Prestige)', progressLabel: 'Best', condition: { kind: 'anyOf', conditions: [{ kind: 'counter', key: 'maxRapidClicks', min: BUY_MAX_RUSH_CLICKS }, { kind: 'legacyBuyMax' }] } },
   ...LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS.map((tierNumber, i) => ({
     id: `levelPower${i + 1}`,
     name: ['High five', 'Five alive', 'Take five', 'The Fifth Element', 'Jackson 5', 'Six pack', 'Lucky seven', 'Eight is enough', 'Cloud nine', 'Perfect ten'][i],
@@ -299,27 +371,24 @@ export const ACHIEVEMENT_DEFINITIONS = [
     trigger: `Complete ${getLevelPowerAchievementLevel(tierNumber)} levels on ${TIER_DEFINITIONS[tierNumber - 1].name}`,
     short: `${TIER_DEFINITIONS[tierNumber - 1].symbol} level ${getLevelPowerAchievementLevel(tierNumber)}`,
     shortBonus: `+${LEVEL_POWER_ACHIEVEMENT_BONUS} per-level multiplier`,
-    bonus: `The per-level production multiplier rises by ${LEVEL_POWER_ACHIEVEMENT_BONUS} (×1.0 → ×1.5 with all ten)`,
+    bonus: `Per-level multiplier +${LEVEL_POWER_ACHIEVEMENT_BONUS} (×1.5 with all ten)`,
     condition: { kind: 'tierLevel', tierId: TIER_DEFINITIONS[tierNumber - 1].id, min: getLevelPowerAchievementLevel(tierNumber) + 1 },
   })),
-  { id: 'overclockStep1', name: 'Patient Overclock', group: 'overclockStep', short: `First Overclock at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `Claim the first Overclock of a Purge at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+ completed last-tier levels`, bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level than the one before (+4 → +3)', condition: { kind: 'counter', key: 'maxFirstOverclock', min: PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL } },
-  { id: 'overclockStep2', name: 'Overclock fast', group: 'overclockStep', short: '2 Overclocks/Purge, no Accelerate', shortBonus: 'Overclock step −1', trigger: 'After Patient Overclock, claim two Overclocks in one Purge without buying any Accelerate', bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level (+3 → +2)', condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
-  { id: 'overclockStep3', name: 'Beyond Googol', group: 'overclockStep', short: `DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `After Overclock fast and DeGoogol, claim an Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+ completed last-tier levels`, bonus: 'Each later Overclock needs 1 fewer extra completed last-tier level (+2 → +1)', condition: { kind: 'counter', key: 'overflowDeepOverclock', min: 1 } },
+  { id: 'overclockStep1', name: 'Patient Overclock', group: 'overclockStep', short: `First Overclock at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `First Overclock of a Purge at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+ levels`, bonus: 'Overclock step +4 → +3', details: 'Levels are completed last-tier levels. The Overclock step is how many more completed levels each later Overclock needs than the one before.', condition: { kind: 'counter', key: 'maxFirstOverclock', min: PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL } },
+  { id: 'overclockStep2', name: 'Overclock fast', group: 'overclockStep', short: '2 Overclocks/Purge, no Accelerate', shortBonus: 'Overclock step −1', trigger: '2 Overclocks in one Purge, no Accelerate', bonus: 'Overclock step +3 → +2', details: 'Counts only after Patient Overclock, and only if you buy no Accelerate that Purge.', condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
+  { id: 'overclockStep3', name: 'Beyond Googol', group: 'overclockStep', short: `DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `After DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+ levels`, bonus: 'Overclock step +2 → +1', details: 'Counts only after Overclock fast. Levels are completed last-tier levels.', condition: { kind: 'counter', key: 'overflowDeepOverclock', min: 1 } },
   // Power group (#1051). Stack Overflow / Turbo button are recorded by activateComputeBoost.
-  { id: 'powerUser', selfExplanatory: true, name: 'Power user', group: 'power', trigger: 'Unlock the Power page', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },
-  { id: 'batteriesIncluded', selfExplanatory: true, name: 'Batteries included', group: 'power', trigger: 'Build your first Battery', short: 'First Battery', condition: { kind: 'computeEntityBuilt', fromIndex: 1 } },
-  { id: 'turboButton', selfExplanatory: true, name: 'Turbo button', group: 'power', trigger: 'Activate your first Turbo Boost', short: 'First Turbo', condition: { kind: 'counter', key: 'turboBoosts', min: 1 } },
+  { id: 'powerUser', name: 'Power user', group: 'power', trigger: 'Unlock the Power page', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },
+  { id: 'batteriesIncluded', name: 'Batteries included', group: 'power', trigger: 'Build your first Battery', short: 'First Battery', condition: { kind: 'computeEntityBuilt', fromIndex: 1 } },
+  { id: 'turboButton', name: 'Turbo button', group: 'power', trigger: 'Activate your first Turbo Boost', short: 'First Turbo', condition: { kind: 'counter', key: 'turboBoosts', min: 1 } },
   { id: 'stackOverflow', name: 'Stack Overflow', group: 'power', trigger: 'Stack a Boost to its maximum', short: 'Max Boost stack', condition: { kind: 'counter', key: 'maxBoostStack', min: 1 } },
   { id: 'coldFusion', name: 'Cold fusion', group: 'power', trigger: 'Build your first Fusion', short: 'First Fusion', condition: { kind: 'computeEntityBuilt', fromIndex: 9 } },
   // First Purge and after (#1051). Lifetime Purge counts survive Reboot (`purge.count` does not).
-  { id: 'justGoogolIt', selfExplanatory: true, name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
-  {
-    id: 'remindMeLater', name: 'Remind me later', group: 'firstPurge',
-    trigger: 'Leave a Purge pending for over 1 hour. After DeGoogoled, its payout must grow by less than 10%',
-    short: 'Purge pending >1 h',
-    details: 'Only time with the game open and visible counts. After DeGoogoled, the timer restarts when the projected payout grows by 10% or more from the start of the wait. Pause Auto-Purge if it claims the Purge too soon.',
-    condition: { kind: 'purgeWait' },
-  },
+  { id: 'justGoogolIt', name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
+  // Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are secrets (Dark web); the
+  // rewards planned for them moved to Hibernate, DevOps, Press any key and Broadband (#1349).
+  { id: 'remindMeLater', name: 'Remind me later', group: 'secrets', secret: true, trigger: 'Leave a Purge pending for over 1 hour of play', short: 'Purge pending >1 h', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'purgeWait' } },
+  { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away until your Sleep mode cap is full', short: 'Max out a Sleep mode nap', condition: { kind: 'counter', key: 'fullSleeps', min: 1 } },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
   { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', condition: { kind: 'autobuyers', mode: 'any' } },
@@ -327,16 +396,16 @@ export const ACHIEVEMENT_DEFINITIONS = [
     id: 'jumpTheQueue', name: 'Jump the Queue', group: 'firstPurge',
     reveal: { kind: 'autobuyers', mode: 'any' },
     short: 'Start 3 tiers ahead of autobuyers',
-    trigger: 'Manually start 3 different tiers ahead of an affordable lower-tier autobuyer',
-    details: 'Your chosen tier must have zero owned units and an unlocked autobuyer. A lower tier must own units and have an enabled autobuyer that can afford its next purchase from the same Bits balance before you buy. The current Buy mode decides whether it needs one unit or the rest of a level. Each tier counts once, across resets.',
+    trigger: 'Start 3 tiers ahead of a lower autobuyer',
+    details: 'Your chosen tier must have zero owned units and an unlocked autobuyer. A lower tier must own units and have an enabled autobuyer that can afford its next purchase from the same Bits balance before you buy. The current Buy mode decides whether it needs one unit or the rest of a level. Each tier counts once, across resets. Afterwards tier autobuyers prioritize tiers with zero owned units, in KB → QB order within each group.',
     shortBonus: 'Autobuyers start empty tiers first',
-    bonus: 'Tier autobuyers prioritize tiers with zero owned units, in KB → QB order within each group',
+    bonus: 'Autobuyers fill empty tiers first',
     condition: { kind: 'queueJumpTiers', min: 3 },
   },
   { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16', condition: { kind: 'lifetimePurges', min: 16 } },
   { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', condition: { kind: 'autobuyers', mode: 'all' } },
-  { id: 'noHands', details: 'Autobuyer purchases are fine; any manual tier Buy during the cycle spoils it. Scale Up and Overclock keep the cycle going.', name: 'Look ma, no hands', group: 'firstPurge', trigger: 'Purge in a cycle with no manual tier purchase', short: 'Hands-free Purge', condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
-  { id: 'stillClicker', details: 'Every tier autobuyer must already be unlocked when you Ping.', name: "Oh, it's still a clicker game!", group: 'firstPurge', trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
+  { id: 'noHands', name: 'Look ma, no hands', group: 'secrets', secret: true, trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
+  { id: 'stillClicker', name: "Oh, it's still a clicker game!", group: 'secrets', secret: true, trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
   // Late Purge layer (#1051).
   { id: 'lossless', name: 'Lossless', group: 'latePurge', trigger: 'Buy your first Compression level', short: 'Compression 1', condition: { kind: 'doublePpLevel', min: 1 } },
   { id: 'middleOut', name: 'Middle-out', group: 'latePurge', trigger: `Reach Compression level ${MIDDLE_OUT_COMPRESSION_LEVEL}`, short: `Compression ${MIDDLE_OUT_COMPRESSION_LEVEL}`, condition: { kind: 'doublePpLevel', min: MIDDLE_OUT_COMPRESSION_LEVEL } },
@@ -344,17 +413,33 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'whileTrue', name: 'while (true)', group: 'latePurge', trigger: 'Run Auto-Purge at a 1 second interval', short: 'Auto-Purge 1 s', condition: { kind: 'fastAutoPurge' } },
   { id: 'notABug', name: "It's not a bug, it's a feature", group: 'latePurge', trigger: 'Pass 1 Googol Bytes in Overflow mode', short: 'Googol in Overflow', reveal: { kind: 'fastAutoPurge' }, condition: { kind: 'overflowPastGoogol' } },
   { id: 'bit64', name: '64-bit upgrade', group: 'latePurge', trigger: 'Purge at least 64 times', short: 'Purge ×64', condition: { kind: 'lifetimePurges', min: 64 } },
+  { id: 'devOps', name: 'DevOps', group: 'latePurge', trigger: 'Unlock every global automation', short: 'Unlock every automation', condition: { kind: 'allGlobalAutomations' } },
   { id: 'someoneElsesComputer', name: "The cloud is just someone else's computer", group: 'latePurge', trigger: 'Buy your first Supercloud', short: 'First Supercloud', reveal: { kind: 'computeFlopsPageUnlocked' }, condition: { kind: 'superCloudOwned' } },
   // Reboot (#1051).
   { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', condition: { kind: 'eraCount', min: 1 } },
   { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', condition: { kind: 'counter', key: 'reformats', min: 1 } },
-  { id: 'kernelPanic', details: 'Measured in time actually played, not time away.', name: 'Kernel panic', group: 'reboot', trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
+  { id: 'broadband', name: 'Broadband', group: 'reboot', trigger: `Reformat the Byte Foundry ${BROADBAND_REFORMATS} times`, short: `Reformat Foundry ×${BROADBAND_REFORMATS}`, condition: { kind: 'counter', key: 'reformats', min: BROADBAND_REFORMATS } },
+  { id: 'kernelPanic', name: 'Kernel panic', group: 'secrets', secret: true, trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
+  // Secrets: earned by curiosity; shown as ??? until earned; no reward but bragging rights (SECRET_ACHIEVEMENT_REWARD). RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
+  { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
+  { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
+  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, trigger: `Own more than ${SECRET_NOT_FOUND_OWNED} of a tier`, short: `Own over ${SECRET_NOT_FOUND_OWNED} of a tier`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'tierOwnedAbove', min: SECRET_NOT_FOUND_OWNED } },
+  { id: 'ctrlAltDel', name: 'Ctrl+Alt+Del', group: 'secrets', secret: true, short: 'Open the Task Manager', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'taskManagerOpened', min: 1 } },
+  { id: 'agreeToTerms', name: 'I have read and agree to the Terms', group: 'secrets', secret: true, trigger: `Open the Terms and return within ${SECRET_TERMS_SKIM_MS / 1000} s`, short: `Skim the Terms in ${SECRET_TERMS_SKIM_MS / 1000} s`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'termsSkimmed', min: 1 } },
+  { id: 'areYouSure', name: 'Are you sure? [y/N]', group: 'secrets', secret: true, short: 'Cancel a confirmation', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'confirmCancels', min: 1 } },
+  { id: 'paymentRequired', name: '402 Payment Required', group: 'secrets', secret: true, trigger: `Tap an unaffordable Buy ${SECRET_PAYMENT_REQUIRED_TAPS} times in a session`, short: `Tap ${SECRET_PAYMENT_REQUIRED_TAPS}× on a Buy you can't afford`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'unaffordableTaps', min: SECRET_PAYMENT_REQUIRED_TAPS } },
+  { id: 'nightOwl', name: 'Night owl', group: 'secrets', secret: true, trigger: `Play between ${SECRET_NIGHT_OWL_HOURS[0]} and ${SECRET_NIGHT_OWL_HOURS[1]} AM`, short: `Play at ${SECRET_NIGHT_OWL_HOURS[0]}–${SECRET_NIGHT_OWL_HOURS[1]} AM`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'nightOwl', min: 1 } },
+  { id: 'flashbang', name: 'Flashbang', group: 'secrets', secret: true, trigger: `Switch to the light theme between ${SECRET_FLASHBANG_HOURS[0]}:00 and ${SECRET_FLASHBANG_HOURS[1]}:00`, short: 'Go light theme at night', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'flashbang', min: 1 } },
+  { id: 'webCrawler', name: 'Web crawler', group: 'secrets', secret: true, trigger: 'Visit every page in the menu in one session', short: 'Visit every page in a session', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'webCrawler', min: 1 } },
+  // Onion routing: earned from the other secrets (detected the pass after the 10th lands).
+  { id: 'onionRouting', name: 'Onion routing', group: 'secrets', secret: true, trigger: `Earn ${SECRET_ONION_LAYERS} other secret achievements`, short: `Peel ${SECRET_ONION_LAYERS} secret layers`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'secretsEarned', min: SECRET_ONION_LAYERS } },
   { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
-].map(def => ({ secret: false, platformDependent: false, selfExplanatory: false, progressLabel: null, details: null, bonus: null, short: null, shortBonus: null, reveal: undefined, ...def }))
+].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, effect: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
 export const ACHIEVEMENT_SERIES = [
-  { id: 'ping', name: 'Ping', members: ['helloWorld', 'pingOfDeath'] },
+  { id: 'ping', name: 'Ping', members: ['helloWorld', 'pingOfDeath', 'pressAnyKey'] },
+  { id: 'bitrateGain', name: 'Bitrate gain', members: BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((_, i) => `bitrateGain${i + 1}`) },
   { id: 'poolReset', name: 'Reclamation', members: RECLAMATION_POOL_THRESHOLDS.map((_, i) => `reclaim${i + 1}`) },
   { id: 'tierBought', name: 'First purchase', members: TIER_DEFINITIONS.map((_, i) => `tier${String(i + 1).padStart(2, '0')}Bought`) },
   { id: 'accelerate', name: 'Accelerate', members: ['tickTock', 'megahertzMyth'] },
@@ -389,7 +474,7 @@ export const INTRO_STARTING_CAPACITY = 8
 export const INTRO_CAPACITY_UPGRADE_BASE_SECONDS = 10
 export const INTRO_CAPACITY_UPGRADE_STEP_SECONDS = 3.5
 export const INTRO_BITRATE_UPGRADE_SECONDS = 6
-export const INTRO_PING_MAX_CHARGES = 2
+// INTRO_PING_MAX_CHARGES is defined with the achievement reward constants (It compiles, ship it raises it).
 export const INTRO_PING_RECHARGE_SECONDS = 15
 export const INTRO_PING_ADVANCE_SECONDS = 5
 // Step between adjacent levels on the shared binary Capacity ladder (1 Byte → 2 → 4 → …). Used to
@@ -493,8 +578,8 @@ export const INTRO_CONVERSION_UNLOCK_CAPACITY = INTRO_BITS_PER_KILOBYTE_CONVERSI
 // endpoints once the second pool is live. Pings grant a separate bonus, added by tapIntroBit
 // after the KB pool is live or by tapPoolBuffer. The bonus speeds that buffer's consumers:
 // Data Stream upgrades or pool provisioning, disk/cache work, merges and the lake.
-export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
-export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
+// FILL_MULTIPLIER_TAP_BONUS_PERCENT / FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND are defined with the achievement
+// reward constants, which change them (getAchievementEffect).
 // Hard ceiling on the manual tap bonus ITSELF (stored separately from the fill-based value — see
 // dataStreamTapBonusPercent/poolTapBonusPercents in engine.js and the dedicated bonus bar on
 // ByteFoundryPage). Clamped to 0..this; a tap at the cap is a no-op.
@@ -735,6 +820,9 @@ export const COMPUTE_BOOST_PRESETS = {
 // it; the funding tier's index instead sets how many Factory tiers it applies to (engine.js's
 // getComputeBoostCoveredTierCount).
 // Plural labels for COMPUTE_BOOST_TIER_FIELDS (same order), for Foundry Bandwidth-via-compute copy.
+export const COMPUTE_TIER_SINGULAR_LABELS = [
+  'Cell', 'Battery', 'Pack', 'Bank', 'Generator', 'Turbine', 'Plant', 'Grid', 'Reactor', 'Fusion',
+]
 export const COMPUTE_TIER_LABELS = [
   'Cells', 'Batteries', 'Packs', 'Banks', 'Generators',
   'Turbines', 'Plants', 'Grids', 'Reactors', 'Fusions',

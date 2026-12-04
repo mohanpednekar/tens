@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   buyTickspeedMultiplier, buyTierQuantity, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getChallengeProductionMultiplier, getScaleUpStepMultiplier, overclockGame, getChallengeTier, isTierTickspeedBlockedByChallenge, createInitialGameState, enterChallenge, getBitRotCorruption, getEffectiveTierCount,
   getEffectiveTierTickSpeedSeconds, getTickspeedMultiplierCost, getTickspeedMultiplierSpend, getTierCost, getTierTickspeedRequirement, getTierTickspeedSpend, getTierScaleUpMultiplier,
-  applyOfflineProgress, isTierUnlocked, scaleUpGame, tickDiskLevelOneCachePull, tickDiskPull, tickGame,
+  applyOfflineProgress, detectAchievements, isTierUnlocked, scaleUpGame, tickDiskLevelOneCachePull, tickDiskPull, tickGame,
 } from './engine'
 import { ADDRESS_SPACE_TIER_COUNT, HALF_DUPLEX_PRODUCTION_MULTIPLIER, BIT_ROT_DISK_RELIEF, BIT_ROT_GRACE_SECONDS, DISK_LADDER_BASE_SIZE_BITS, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS, WRITE_LOCK_HALT_SECONDS } from './layers'
 
@@ -187,8 +187,10 @@ describe('tier autobuyer challenges', () => {
 describe('review regressions', () => {
   it('F19: a segment is produced at its starting phase, so tick size does not change the result', () => {
     const seed = state => ({ owned: { ...state.owned, [T(8)]: 100 }, tickspeedLevels: { ...state.tickspeedLevels, [T(8)]: 20 } })
-    const one = tickGame(30)(runOf('F19', seed))
-    let stepped = runOf('F19', seed)
+    // Achievements earned up front: a 0.1 s stepper would otherwise get their stars from its first tick.
+    const start = detectAchievements(runOf('F19', seed))
+    const one = tickGame(30)(start)
+    let stepped = start
     for (let i = 0; i < 300; i++) stepped = tickGame(0.1)(stepped)
     expect(Math.abs(one.owned[T(7)] - stepped.owned[T(7)]) / stepped.owned[T(7)]).toBeLessThan(0.1)
   })

@@ -7,7 +7,8 @@ import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
 import Button, { ButtonContent } from 'components/Button'
 import ProgressTabs, { isProgressPage } from 'components/AppMenu'
-import { ACHIEVEMENTS_FEATURE } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
+import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
@@ -18,12 +19,12 @@ import ComputePage from 'pages/ComputePage'
 import DevModePage from 'pages/DevModePage'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
-import { getActiveChallenge, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
+import { getActiveChallenge, isAchievementConditionMet, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
@@ -68,7 +69,18 @@ const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 // it lives under Foundry as continuous sections — so it is not gate-exempt on its own. 'dev' is
 // exempt for the same reason Settings/Milestones are — Dev Mode has to be reachable precisely
 // when you want to seed past the gate. It is available only in dev builds outside Sandbox.
-const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'stats', 'settings', 'dev'])
+// Progress opens on Achievements; Milestones is the secondary subtab.
+// "Are you sure? [y/N]" (secret): announce native confirmations answered No.
+trackNativeConfirm()
+
+// Local hour in a [from, to) window that may wrap past midnight (e.g. [22, 6)).
+const isLocalHourIn = ([from, to]) => {
+  const hour = new Date().getHours()
+  return from <= to ? hour >= from && hour < to : hour >= from || hour < to
+}
+
+const progressDefaultPage = () => (ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
+const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'darkweb', 'stats', 'settings', 'dev'])
 
 const SandboxBar = styled.aside`
   align-items: center;
@@ -98,6 +110,9 @@ function App() {
   // cycle goes straight to Factory with no replay of the gate.
   const [page, setPage] = useState('game')
   const [utilityPage, setUtilityPage] = useState(null)
+  const { setTrialObscured } = game.actions
+  // A modal utility page makes the split panes inert without unmounting their contents.
+  useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
   const [layout, setLayout] = useState(loadLayoutPreference)
   const [panesFit, setPanesFit] = useState(false)
   const viewport = useViewportLayout()
@@ -128,6 +143,8 @@ function App() {
 
   const showingProgress = isProgressPage(page)
   const showDev = import.meta.env.DEV && !game.sandboxActive
+  // Progress → Dark web lists the secret achievements once one is earned.
+  const showDarkWeb = ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
 
   const showBoosters = isComputeCoreConversionUnlocked(game.state)
   const showComputeFlops = isComputeFlopsPageRevealed(game.state)
@@ -144,10 +161,46 @@ function App() {
     !showChallenges && 'challenges',
     !showDev && 'dev',
     !ACHIEVEMENTS_FEATURE.enabled && 'achievements',
+    !showDarkWeb && 'darkweb',
   ])
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
   const currentNavPage = isProgressPage(currentPage) ? 'progress' : currentPage
+  // Session-scoped secret tallies (theme switches, unaffordable Buy taps, menu pages visited) restart whenever the loaded
+  // state is replaced wholesale (slot switch, import, reset, Sandbox, Dev Mode) so one save's session never completes another's.
+  const { recordEasterEgg } = game.actions
+  const themeSwitches = useRef(0)
+  const unaffordableTaps = useRef(0)
+  const visitedNav = useRef(new Set())
+  const sessionEpoch = `${game.achievementBaseline.epoch}:${game.sandboxActive}`
+  useEffect(() => {
+    themeSwitches.current = 0
+    unaffordableTaps.current = 0
+    visitedNav.current = new Set()
+  }, [sessionEpoch])
+  // Web crawler (secret): every menu destination (Dev Mode aside) visited this session, as a page or a utility sheet.
+  const navIds = ['foundry', showBoosters && 'boosters', showComputeFlops && 'compute', showTiers && 'game', showPerks && 'perks',
+    showChallenges && 'challenges', 'progress', 'stats', 'info', 'settings'].filter(Boolean)
+  const markVisited = destination => {
+    visitedNav.current.add(isProgressPage(destination) ? 'progress' : destination)
+    if (!visitedNav.current.done && navIds.every(id => visitedNav.current.has(id))) {
+      visitedNav.current.done = true
+      recordEasterEgg('webCrawler')
+    }
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { markVisited(currentNavPage) }, [currentNavPage, sessionEpoch, navIds.length])
+  // Night owl (secret): play during the local-time night window, checked each minute. Automated browsers
+  // (screenshots, e2e) never earn it, so their captures don't depend on the wall clock.
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return undefined
+    const check = () => {
+      if (isLocalHourIn(SECRET_NIGHT_OWL_HOURS) && document.visibilityState !== 'hidden') recordEasterEgg('nightOwl')
+    }
+    check()
+    const timer = setInterval(check, 60000)
+    return () => clearInterval(timer)
+  }, [recordEasterEgg])
   const companion = options => getCompanionPage(currentPage, {
     available,
     gated: !mainGameUnlocked,
@@ -174,9 +227,20 @@ function App() {
     setPage(secondary)
   }
 
+  // An achievement's ⓘ opens its Manual entry (Achievements topic, scrolled to the entry) and records the RTFM secret.
+  // Any other navigation clears the focus, so a later Manual visit starts with every topic collapsed again.
+  const [manualFocus, setManualFocus] = useState(null)
+  const openManualEntry = achievementId => {
+    game.actions.openManualLink()
+    navigate('info')
+    setManualFocus({ section: 'achievements section', anchor: `manual-${achievementId}`, nonce: Date.now() })
+  }
+
   const navigate = destination => {
+    setManualFocus(null)
     const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
+    markVisited(target)
     if (panesFit && target === secondary && mainGameUnlocked) {
       swapPanes()
       return
@@ -192,7 +256,9 @@ function App() {
 
   const selectNavPage = nextPage => {
     if (nextPage === 'progress') {
-      navigate(showingProgress && page === 'milestones' && ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
+      // Reselecting Progress cycles its visible subtabs with wraparound.
+      const cycle = ['achievements', 'milestones', 'darkweb'].filter(id => available.has(id))
+      navigate(showingProgress && cycle.includes(page) ? cycle[(cycle.indexOf(page) + 1) % cycle.length] : progressDefaultPage())
       return
     }
     if (nextPage === currentNavPage && pageTabs.current) {
@@ -256,6 +322,25 @@ function App() {
     }
   }, [recordButtonClick])
 
+  // 402 Payment Required (secret): taps this session on a disabled (unaffordable) Buy button — disabled buttons get no
+  // click, so pointerdown is counted. Are you sure? [y/N] (secret): any cancelled confirmation.
+  useEffect(() => {
+    const onPointerDown = event => {
+      const button = event.target?.closest?.('button')
+      if (!button?.disabled) return
+      if (!/^buy\b/i.test((button.getAttribute('aria-label') ?? button.textContent ?? '').trim())) return
+      unaffordableTaps.current += 1
+      recordEasterEgg('unaffordableTaps', unaffordableTaps.current)
+    }
+    const onConfirmCancelled = () => recordEasterEgg('confirmCancels')
+    document.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener(CONFIRM_CANCELLED_EVENT, onConfirmCancelled)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener(CONFIRM_CANCELLED_EVENT, onConfirmCancelled)
+    }
+  }, [recordEasterEgg])
+
   // Follow OS theme changes while preference is System (default).
   useEffect(() => {
     if (themePreference !== 'system') return undefined
@@ -266,7 +351,13 @@ function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [themePreference])
 
+  // Dark mode enjoyer (secret): theme switches this session. Flashbang (secret): light theme chosen at night.
   const handleThemePreferenceChange = preference => {
+    if (preference !== themePreference) {
+      themeSwitches.current += 1
+      recordEasterEgg('themeSwitches', themeSwitches.current)
+      if (resolveThemeMode(preference) === 'light' && isLocalHourIn(SECRET_FLASHBANG_HOURS)) recordEasterEgg('flashbang')
+    }
     saveThemePreference(preference)
     setThemePreference(preference)
     setThemeMode(resolveThemeMode(preference))
@@ -324,7 +415,7 @@ function App() {
         content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} showOfflineProgress={primary} />
         break
       case 'info':
-        content = <InfoPage game={game} onGuideReplay={requestGuideReplay} replayableGuides={replayableGuides} />
+        content = <InfoPage focus={manualFocus} game={game} onGuideReplay={requestGuideReplay} replayableGuides={replayableGuides} />
         break
       case 'boosters':
         content = <ComputePage game={game} />
@@ -345,7 +436,11 @@ function App() {
         content = <StatsPage game={game} />
         break
       case 'achievements':
-        content = <AchievementsPage game={game} />
+        // Keyed by the state epoch: a slot switch, import or reset starts fresh group defaults.
+        content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} />
+        break
+      case 'darkweb':
+        content = <AchievementsPage darkWeb game={game} key={guideEpoch} onOpenManual={openManualEntry} />
         break
       case 'dev':
         content = <DevModePage game={game} onGuidePreview={id => requestGuideReplay(id, true)} onResetGuides={resetGuideProgress} />
@@ -374,7 +469,7 @@ function App() {
 
     const view = <Suspense fallback={null}>{content}</Suspense>
     return primary && isProgressPage(id) ? (
-      <ProgressTabs currentPage={id} onNavigate={navigate}>{view}</ProgressTabs>
+      <ProgressTabs currentPage={id} onNavigate={navigate} showDarkWeb={showDarkWeb}>{view}</ProgressTabs>
     ) : view
   }
 
@@ -423,8 +518,8 @@ function App() {
               attention={navAttention}
               currentPage={currentNavPage}
               onNavigate={selectNavPage}
-              onPin={splitAllowed ? id => pinPage(id === 'progress' ? 'milestones' : id) : undefined}
-              canPin={id => canPin(id === 'progress' ? 'milestones' : id)}
+              onPin={splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
+              canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
               rail={rail}
               railLabels={railLabels}
               showBoosters={showBoosters}

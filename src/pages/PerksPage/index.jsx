@@ -3,6 +3,8 @@ import BuyModeToggle from 'components/BuyModeToggle'
 import Button, { ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import AutoBoostPresetPicker from 'components/AutoBoostPresetPicker'
 import StatCard from 'components/StatCard'
+import TrialRewardToggle from 'components/TrialRewardToggle'
+import { getRewardChoice } from 'game/dailyChallenges'
 import { ChallengeStartDialog } from 'pages/ChallengesPage/FactoryTab'
 import { getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
 import Switch from 'components/Switch'
@@ -49,6 +51,8 @@ import {
   getHyperscalerEonCost,
   isEonUpgradeMaxed,
   getAutoPurgeSettings,
+  isComputeCoreConversionUnlocked,
+  isDailyChallengesAvailable,
 } from 'game/engine'
 import {
   AUTO_HYPERSCALER_EON_COST,
@@ -1306,6 +1310,19 @@ const PerksPage = ({ game, ref }) => {
         </UpgradeRow>
         )}
       </Category>
+      {isComputeCoreConversionUnlocked(state) && isDailyChallengesAvailable(state) && (
+        <Category aria-label="trial rewards category">
+          <CategoryHeading>Trials</CategoryHeading>
+          <UpgradeRow
+            ariaLabel="trial reward choice row"
+            details="What a booster reward from a Daily or Weekly Trial does when its tier has room: Ask each time, Save it as a unit, or Spend it at once as a boost on your Auto Boost preset. A full tier always spends it."
+            icon="🎁"
+            name="Rewards"
+          >
+            <TrialRewardToggle onChange={actions.setTrialRewardChoice} value={getRewardChoice(state)} />
+          </UpgradeRow>
+        </Category>
+      )}
     </List>
   )
 

@@ -18,7 +18,7 @@
 // The reference bot plays every step in the 10-minute and 1-hour runs; in the 10-hour run it only acts at
 // check-ins `checkInSeconds` apart, where it holds or releases the Scale Up / Overclock automations.
 // It always wins in [limit / 2, botCeilingSeconds] — a candidate outside that band is discarded and regenerated —
-// and a run nobody touches reaches neither the target nor the lower attempt mark that counts a run as attempted.
+// and a run nobody touches does not reach the target.
 // Nothing here reads the player's main save: a definition and its starting state depend only on (period, format,
 // version), so every player gets the same challenge.
 // Server time, fetched definitions, rewards, weekly/monthly milestones and streaks are later slices. Every
@@ -31,7 +31,11 @@ import {
   isDailyChallengesAvailable,
   createInitialGameState,
   formatAmount,
+  getHighestAutomatedComputeTier,
   getOverclockLevel,
+  getComputeEntityFieldRoom,
+  grantComputeEntity,
+  spendComputeEntity,
   mergeRunPeaks,
   overclockGame,
   scaleUpGame,
@@ -43,11 +47,11 @@ import {
   setTierTickspeedAutobuyerEnabled,
   tickGame,
 } from './engine.js'
-import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from './layers'
+import { BITS_PER_BYTE, COMPUTE_BOOST_TIER_FIELDS, DAILY_STREAK_FORFEIT_DAYS, DAILY_STREAK_MISS_PENALTY, DAILY_STREAK_CHECKPOINT_RUN, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order
 // automations run in within a tick) changes; a run on another version is dropped.
-export const DAILY_GENERATOR_VERSION = 10
+export const DAILY_GENERATOR_VERSION = 11
 // Candidates per (date, format) before the fixed known-good fallback (no modifiers, no head start) is used.
 export const DAILY_MAX_GENERATION_ATTEMPTS = 8
 // Candidates whose bot's balance reaches past this are rejected: a run must stay well clear of the 1 Googol Bytes freeze.
@@ -57,8 +61,7 @@ const BOT_MAX_PASSES = 20
 const BUY_ALL = Number.MAX_SAFE_INTEGER
 
 // `cadence`: how often a fresh definition is issued (daily = per UTC date, weekly = per ISO week, monthly = per UTC
-// month; `dateId` on a definition/result holds that period id). `points`: Trial points for a win / a finished-but-lost
-// attempt in a period. `stepSeconds`: a run advances in whole steps of this size, live and in the reference simulation alike, so the
+// month; `dateId` on a definition/result holds that period id). Wins pay the rewards in `DAILY_REWARDS` (no points). `stepSeconds`: a run advances in whole steps of this size, live and in the reference simulation alike, so the
 // calibration is exact. `botCeilingSeconds` (internal, never shown to players): the reference bot must win by
 // then, and no sooner than half the limit. `warmupSeconds`: seeded head-start range. `startExponent`: range of the
 // power of ten in the seeded starting balance (DAILY_START_MANTISSAS value × 10^n Bytes, re-granted by every
@@ -67,9 +70,9 @@ const BUY_ALL = Number.MAX_SAFE_INTEGER
 // at the start and every that many seconds (otherwise it acts every step). `startPaused`: automations the run
 // has but that start switched off — releasing them is the player's decision.
 export const DAILY_FORMATS = [
-  { id: '10m', cadence: 'daily', cadenceLabel: 'Daily', points: { win: 2, attempt: 1 }, label: '10 minutes', seconds: 600, stepSeconds: 1, botCeilingSeconds: 540, style: 'Hands-on: every second counts', warmupSeconds: [14400, 21600], startExponent: [3, 9], modifierCount: [1, 2], automations: 'mix', checkInSeconds: null },
-  { id: '1h', cadence: 'weekly', cadenceLabel: 'Weekly', points: { win: 5, attempt: 1 }, label: '1 hour', seconds: 3600, stepSeconds: 5, botCeilingSeconds: 3000, style: 'Steady: check in now and then', warmupSeconds: [7200, 14400], startExponent: [3, 9], modifierCount: [1, 2], automations: 'buying', checkInSeconds: null },
-  { id: '10h', cadence: 'monthly', cadenceLabel: 'Monthly', points: { win: 15, attempt: 1 }, label: '10 hours', seconds: 36000, stepSeconds: 120, botCeilingSeconds: 28800, style: 'Passive: a few well-timed decisions', warmupSeconds: [0, 3600], startExponent: [3, 8], modifierCount: [1, 2], automations: 'all', startPaused: ['scaleUp', 'restage', 'overclock'], checkInSeconds: 12600 },
+  { id: '10m', cadence: 'daily', cadenceLabel: 'Daily', label: '10 minutes', seconds: 600, stepSeconds: 1, botCeilingSeconds: 540, style: 'Hands-on: every second counts', warmupSeconds: [14400, 21600], startExponent: [3, 9], modifierCount: [1, 2], automations: 'mix', checkInSeconds: null },
+  { id: '1h', cadence: 'weekly', cadenceLabel: 'Weekly', label: '1 hour', seconds: 3600, stepSeconds: 5, botCeilingSeconds: 3000, style: 'Steady: check in now and then', warmupSeconds: [7200, 14400], startExponent: [3, 9], modifierCount: [1, 2], automations: 'buying', checkInSeconds: null },
+  { id: '10h', cadence: 'monthly', cadenceLabel: 'Monthly', label: '10 hours', seconds: 36000, stepSeconds: 120, botCeilingSeconds: 28800, style: 'Passive: a few well-timed decisions', warmupSeconds: [0, 3600], startExponent: [3, 8], modifierCount: [1, 2], automations: 'all', startPaused: ['scaleUp', 'restage', 'overclock'], checkInSeconds: 12600 },
 ]
 export const DAILY_START_MANTISSAS = [1, 2, 5]
 export const DAILY_FORMAT_BY_ID = Object.fromEntries(DAILY_FORMATS.map(format => [format.id, format]))
@@ -374,24 +377,6 @@ const calculateTarget = (objective, atHalf, atTarget, untouched) => {
   return null
 }
 
-// The attempt mark: a slightly lower target that makes a run count as attempted. It lies strictly between what an
-// untouched run reaches by the limit and the target, so starting a run and leaving never earns it. Null when there
-// is no room for one.
-const calculateAttemptMark = (objective, target, untouched) => {
-  if (!objective.amount) {
-    const mark = Math.max(untouched + 1, target - Math.max(1, Math.round(target * 0.2)))
-    return mark < target ? mark : null
-  }
-  // Owned units only come whole, so their mark is rounded up to a whole unit (a balance can be any amount).
-  const attainable = mark => (objective.wholeUnits ? Math.ceil(mark) : mark)
-  for (const divisor of [10, 4, 2]) {
-    const mark = attainable(floorToSignificant(target / divisor, 1))
-    if (mark > untouched && mark < target) return mark
-  }
-  const between = attainable(floorToSignificant(Math.sqrt(Math.max(1, untouched) * target), 2))
-  return between > untouched && between < target ? between : null
-}
-
 // Objectives in a seeded weighted order (each drawn without replacement, by weight).
 const drawObjectiveOrder = (rng, objectives) => {
   const left = [...objectives]
@@ -458,7 +443,7 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
   for (const key of (fallback ? [] : format.startPaused ?? [])) startGame = settleGame(startGame, AUTOMATION_BY_KEY[key].set(false)(startGame), def)
   startGame = startPeaks(startGame)
 
-  // A run nobody touches (automations only, as they start): the target and the attempt mark must lie beyond what
+  // A run nobody touches (automations only, as they start): the target must lie beyond what
   // it reaches by the limit, and it must stay clear of the Purge freeze.
   const untouchedSeries = [START(startGame).metrics]
   for (let tracked = START(startGame), step = 0; step < stepsLimit; step++) {
@@ -469,15 +454,13 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
   const untouched = untouchedSeries[stepsLimit]
   // The fallback takes the first viable objective in the fixed list order (no seed involved).
   const options = fallback ? OBJECTIVES : drawObjectiveOrder(rng, OBJECTIVES)
-  // `{ objective, target, attemptMark, botSeconds }` when the objective is viable on this play of the bot and the
+  // `{ objective, target, botSeconds }` when the objective is viable on this play of the bot and the
   // bot's winning time is inside the calibration band; otherwise null (the caller moves on, or discards).
   const assess = (objective, series) => {
     const target = calculateTarget(objective, series[stepsHalf][objective.key], series[targetStep][objective.key], untouched[objective.key])
     if (target === null) return null
-    const attemptMark = calculateAttemptMark(objective, target, untouched[objective.key])
-    if (attemptMark === null) return null
     const botSeconds = series.findIndex(metrics => metrics[objective.key] >= target) * format.stepSeconds
-    return botSeconds >= format.seconds / 2 && botSeconds <= format.botCeilingSeconds ? { objective, target, attemptMark, botSeconds } : null
+    return botSeconds >= format.seconds / 2 && botSeconds <= format.botCeilingSeconds ? { objective, target, botSeconds } : null
   }
   let chosen = null
   if (checkIn) {
@@ -503,7 +486,7 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
     }
   }
   if (!chosen) return null
-  const { objective, target, attemptMark, botSeconds, plan } = chosen
+  const { objective, target, botSeconds, plan } = chosen
 
   return {
     def: {
@@ -513,8 +496,6 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
         kind: objective.kind,
         target,
         label: objective.describe(target, objective.tier),
-        attemptMark, // reaching this much counts the run as attempted (participation), even without a win
-        attemptLabel: objective.describe(attemptMark, objective.tier),
       },
       headStart: describeHeadStart(startGame),
     },
@@ -571,7 +552,7 @@ const setRun = (state, formatId, run) => ({
   daily: { ...state.daily, runs: { ...state.daily.runs, [formatId]: run } },
 })
 
-// Settles a run when its target is reached (won) or its limit passed (completed past its attempt mark, else expired).
+// Settles a run when its target is reached (won) or its limit passed (expired).
 const settleRun = (state, formatId, finishedMs) => {
   const run = state.daily.runs[formatId]
   if (!run) return state
@@ -579,22 +560,19 @@ const settleRun = (state, formatId, finishedMs) => {
   const timedOut = run.simSeconds >= run.def.limitSeconds
   if (!won && !timedOut) return state
 
-  // Attempted: the run reached its attempt mark (always beyond what an untouched run gets to).
-  const completed = won || getRunValue(run) >= run.def.objective.attemptMark
   // A weekly/monthly run begun before the cadence change carries a plain date id: file it under the period it started in.
   const periodId = DATE_ID_PATTERN.test(run.def.dateId) && DAILY_FORMAT_BY_ID[formatId].cadence !== 'daily'
     ? getPeriodId(formatId, run.startedAt)
     : run.def.dateId
-  const previous = state.daily.results[periodId]?.[formatId] ?? { won: false, completed: false, bestSeconds: null, attempts: 0 }
+  const previous = state.daily.results[periodId]?.[formatId] ?? { won: false, bestSeconds: null, attempts: 0 }
   const bestSeconds = won
     ? (previous.bestSeconds === null ? run.simSeconds : Math.min(previous.bestSeconds, run.simSeconds))
     : previous.bestSeconds
   const result = {
     won: previous.won || won,
-    completed: previous.completed || completed,
     bestSeconds,
     attempts: previous.attempts + 1,
-    lastOutcome: won ? 'won' : completed ? 'completed' : 'expired',
+    lastOutcome: won ? 'won' : 'expired',
     lastFinishedAt: finishedMs,
   }
   const next = setRun(state, formatId, null)
@@ -624,35 +602,68 @@ export const startDailyRun = (formatId, nowMs) => state => {
 export const forfeitDailyRun = formatId => state =>
   state.daily.runs[formatId] ? setRun(state, formatId, null) : state
 
+// The originating UTC reset does not move when the player pauses or reopens the run.
+const getRunResetAt = (run, formatId) => Number.isFinite(run.startedAt)
+  ? run.startedAt + getMsUntilNextPeriod(formatId, run.startedAt)
+  : Infinity
+
+export const isDailyRunPaused = (run, formatId, nowMs) =>
+  !!run && Number.isFinite(run.pausedAt) && !run.pauseLocked && nowMs < getRunResetAt(run, formatId)
+
+const resumeRunClock = (run, resumeAt) => ({
+  ...run,
+  // Move the clock origin by the length of the pause, not to resumeAt: an unfinished
+  // simulation step (up to two minutes in Monthly) must survive a pause intact.
+  lastTickAt: run.lastTickAt + Math.max(0, resumeAt - run.pausedAt),
+  pausedAt: null,
+})
+
 // Restart is allowed only while the run's originating period is still current (checked at commit time);
 // otherwise the same state reference comes back and the run is untouched.
 export const canRestartDailyRun = (state, formatId, nowMs) => {
   const run = state.daily.runs[formatId]
-  return Boolean(run) && run.def.dateId === getPeriodId(formatId, nowMs)
+  return Boolean(run) && !run.pauseLocked && run.def.dateId === getPeriodId(formatId, nowMs)
 }
 
 export const restartDailyRun = (formatId, nowMs) => state => {
   if (!canRestartDailyRun(state, formatId, nowMs)) return state
-  return startDailyRun(formatId, nowMs)(forfeitDailyRun(formatId)(state))
+  const wasPaused = state.daily.autoPause && isDailyRunPaused(state.daily.runs[formatId], formatId, nowMs)
+  const next = startDailyRun(formatId, nowMs)(forfeitDailyRun(formatId)(state))
+  const fresh = next.daily.runs[formatId]
+  // Restart from the list does not enter the run: a paused run restarts already paused.
+  return wasPaused && fresh ? setRun(next, formatId, { ...fresh, pausedAt: nowMs }) : next
 }
 
 // Advances every active run by the whole steps of real time since its last tick (never past its limit), then
 // settles it. Time short of a whole step is carried over to the next call.
-export const tickDailyRuns = nowMs => state => {
+export const tickDailyRuns = nowMs => state => reconcileDaily(nowMs)(advanceDailyRuns(nowMs)(state))
+
+const advanceDailyRuns = nowMs => state => {
   let next = state
   for (const format of DAILY_FORMATS) {
-    const run = next.daily?.runs?.[format.id]
-    if (!run) continue
+    const original = next.daily?.runs?.[format.id]
+    if (!original) continue
+    let run = original
     if (run.def.generatorVersion !== DAILY_GENERATOR_VERSION) {
       next = setRun(next, format.id, null) // a run from another generator can't be played by this one
       continue
     }
+    const resetAt = getRunResetAt(run, format.id)
+    if (Number.isFinite(run.pausedAt)) {
+      if (next.daily.autoPause && isDailyRunPaused(run, format.id, nowMs)) continue
+      run = resumeRunClock(run, Math.min(nowMs, resetAt))
+    }
+    if (nowMs >= resetAt && !run.pauseLocked) run = { ...run, pauseLocked: true }
+
     const { stepSeconds, limitSeconds } = run.def
     const stepsLeft = Math.max(0, Math.round((limitSeconds - run.simSeconds) / stepSeconds))
     const stepsDue = Math.min(stepsLeft, Math.max(0, Math.floor((nowMs - run.lastTickAt) / 1000 / stepSeconds)))
     // A device clock that went backwards restarts the wait from now.
     const lastTickAt = nowMs < run.lastTickAt ? nowMs : run.lastTickAt + stepsDue * stepSeconds * 1000
-    if (stepsDue === 0 && lastTickAt === run.lastTickAt && stepsLeft > 0) continue
+    if (stepsDue === 0 && lastTickAt === run.lastTickAt && stepsLeft > 0) {
+      if (run !== original) next = setRun(next, format.id, run)
+      continue
+    }
     let tracked = { game: run.game, metrics: run.metrics }
     let stepsDone = 0
     while (stepsDone < stepsDue) {
@@ -670,6 +681,35 @@ export const tickDailyRuns = nowMs => state => {
   return next
 }
 
+// A mounted, visible Factory run is the only one the player is inside. For an explicit
+// navigation/visibility event, finish the elapsed time up to the event before changing presence.
+// On load or after a suspended interval, absence starts at the last saved tick instead.
+export const syncDailyViewing = (viewedFormatId, nowMs, { fromLastTick = false } = {}) => state => {
+  if (!state.daily?.autoPause) return tickDailyRuns(nowMs)(state)
+  let next = fromLastTick ? state : tickDailyRuns(nowMs)(state)
+  for (const { id } of DAILY_FORMATS) {
+    const run = next.daily.runs[id]
+    if (!run) continue
+    const resetAt = getRunResetAt(run, id)
+    if (id === viewedFormatId && Number.isFinite(run.pausedAt)) {
+      next = setRun(next, id, resumeRunClock(run, Math.min(nowMs, resetAt)))
+    } else if (id !== viewedFormatId && !run.pauseLocked && !Number.isFinite(run.pausedAt)) {
+      const pauseAt = fromLastTick ? Math.min(run.lastTickAt, nowMs) : nowMs
+      if (pauseAt < resetAt) next = setRun(next, id, { ...run, pausedAt: pauseAt })
+    }
+  }
+  return tickDailyRuns(nowMs)(next)
+}
+
+export const setDailyAutoPause = (enabled, viewedFormatId, nowMs) => state => {
+  if (Boolean(state.daily.autoPause) === enabled) return state
+  const current = tickDailyRuns(nowMs)(state)
+  return syncDailyViewing(viewedFormatId, nowMs)({
+    ...current,
+    daily: { ...current.daily, autoPause: enabled },
+  })
+}
+
 // Applies one Factory action (`RUN_ACTIONS` name + argument) to a run's own game, then settles the run if that
 // action met its objective (a level bought, an Overclock claimed).
 export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
@@ -678,26 +718,165 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   // speed up a gap that already ended the run.
   const caught = tickDailyRuns(nowMs)(state)
   const run = caught.daily.runs[formatId]
-  if (!run) return caught
+  if (!run || isDailyRunPaused(run, formatId, nowMs)) return caught
   const before = { game: run.game, metrics: run.metrics }
   const tracked = trackAction(before, run.def, actionName, arg)
-  return tracked === before ? caught : settleRun(setRun(caught, formatId, { ...run, ...tracked }), formatId, nowMs)
+  return tracked === before ? caught : reconcileDaily(nowMs)(settleRun(setRun(caught, formatId, { ...run, ...tracked }), formatId, nowMs))
 }
 
-// Trial points for the CURRENT period of every format: a win earns the format's `points.win`, a finished run that
-// reached its attempt mark without winning earns `points.attempt`. `max` = every format won.
-export const getTrialPoints = (state, nowMs) => {
-  const byFormat = {}
-  let earned = 0
-  let max = 0
-  for (const format of DAILY_FORMATS) {
-    const result = state.daily?.results?.[getPeriodId(format.id, nowMs)]?.[format.id]
-    const points = result?.won ? format.points.win : result?.completed ? format.points.attempt : 0
-    byFormat[format.id] = points
-    earned += points
-    max += format.points.win
+// --- Rewards, streak and Checkpoints -------------------------------------------------------------------------------
+// A win pays once per (period, format): Daily → one unit of the highest automated Power tier, Weekly → one unit of the
+// next tier up, Monthly → one Checkpoint. Everything but the Power units is derived from `daily.results`; the paid
+// set lives in `daily.rewarded` so a spent unit is never granted again.
+export const DAILY_REWARDS = { '10m': 'booster', '1h': 'nextBooster', '10h': 'checkpoint' }
+
+const DAY_MS = 86400000
+const dayIdToMs = dayId => Date.parse(`${dayId}T00:00:00Z`)
+const msToDayId = ms => new Date(ms).toISOString().slice(0, 10)
+
+// Power tier (1-based) a booster reward pays: the highest automated tier (tier 1 when none yet), the Weekly one tier higher.
+export const getRewardTier = (state, formatId) => {
+  const top = Math.max(1, getHighestAutomatedComputeTier(state))
+  return formatId === '1h' ? Math.min(COMPUTE_BOOST_TIER_FIELDS.length, top + 1) : top
+}
+
+const rewardKey = (periodId, formatId) => `${periodId}|${formatId}`
+
+// Streak snapshot for `nowMs`: +1 per Daily won, -DAILY_STREAK_MISS_PENALTY per ended, unwon, unrepaired Daily (floor 0),
+// counted from the first Daily won. A date still holding a run in progress is pending, never missed. `run` counts the
+// unbroken Dailies won toward the next Checkpoint: DAILY_STREAK_CHECKPOINT_RUN in a row earns one (`milestones` counts
+// them) and restarts the count, as does ANY missed date, repaired or not.
+// `repair` is the offer open right now, or null: the run of consecutive missed days since the last Daily won, repairable
+// only all at once (`dates`, oldest first) for the triangular price 1 + 2 + … + n Checkpoints (`cost`), and only while no
+// Daily has been won since. DAILY_STREAK_FORFEIT_DAYS missed days in a row forfeit the streak for good: no repair, and
+// the next win starts a new streak (`forfeited`).
+export const getDailyStreak = (state, nowMs) => {
+  const results = state.daily?.results ?? {}
+  const repairs = state.daily?.repairs ?? {}
+  const wonDates = Object.keys(results).filter(id => DATE_ID_PATTERN.test(id) && results[id]?.['10m']?.won).sort()
+  if (wonDates.length === 0) return { streak: 0, repair: null, forfeited: false, run: 0, milestones: 0 }
+  const today = getPeriodId('10m', nowMs)
+  const pendingDate = state.daily?.runs?.['10m']?.def?.dateId
+  const firstMs = dayIdToMs(wonDates[0])
+  const todayMs = dayIdToMs(today)
+  let streak = 0
+  let run = 0
+  let milestones = 0
+  let gap = [] // the current run of unrepaired missed days
+  let forfeited = false
+  for (let ms = firstMs; ms <= todayMs; ms += DAY_MS) {
+    const id = msToDayId(ms)
+    if (results[id]?.['10m']?.won) {
+      streak += 1
+      run += 1
+      gap = []
+      forfeited = false
+      if (run >= DAILY_STREAK_CHECKPOINT_RUN) { milestones += 1; run = 0 }
+    } else if (id === today || id === pendingDate) {
+      continue
+    } else {
+      run = 0
+      if (repairs[id]) { gap = []; continue }
+      if (forfeited) continue
+      gap.push(id)
+      streak = Math.max(0, streak - DAILY_STREAK_MISS_PENALTY)
+      if (gap.length >= DAILY_STREAK_FORFEIT_DAYS) { forfeited = true; streak = 0; gap = [] }
+    }
   }
-  return { earned, max, byFormat }
+  const repair = gap.length > 0 ? { dates: gap, cost: (gap.length * (gap.length + 1)) / 2 } : null
+  return { streak, repair, forfeited, run, milestones }
+}
+
+// Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus what repairs cost (`repairs[dateId]` holds each date's share of its gap's price).
+export const getCheckpoints = state => {
+  const monthly = Object.keys(state.daily?.rewarded ?? {}).filter(key => key.endsWith('|10h')).length
+  const spent = Object.values(state.daily?.repairs ?? {}).reduce((sum, cost) => sum + (Number.isFinite(cost) ? cost : 1), 0)
+  return Math.max(0, monthly + (state.daily?.streakPaid ?? 0) - spent)
+}
+
+export const REWARD_CHOICES = ['ask', 'save', 'spend']
+export const getRewardChoice = state => (REWARD_CHOICES.includes(state.daily?.rewardChoice) ? state.daily.rewardChoice : 'ask')
+// Firmware preference for a booster reward whose tier has room: ask each time, always save it, or always spend it.
+export const setRewardChoice = choice => state =>
+  !REWARD_CHOICES.includes(choice) || !state.daily || getRewardChoice(state) === choice ? state : { ...state, daily: { ...state.daily, rewardChoice: choice } }
+
+// Won booster rewards not yet paid: `{ key, periodId, formatId, tier, full }`. A reward is only left waiting while it asks
+// (Firmware preference 'ask' with room), or while a boost can't start for it.
+export const getPendingRewards = state => {
+  const pending = []
+  for (const [periodId, byFormat] of Object.entries(state.daily?.results ?? {})) {
+    for (const format of DAILY_FORMATS) {
+      const key = rewardKey(periodId, format.id)
+      if (DAILY_REWARDS[format.id] === 'checkpoint' || !byFormat?.[format.id]?.won || state.daily?.rewarded?.[key]) continue
+      const tier = state.daily?.rewardTiers?.[key] ?? getRewardTier(state, format.id)
+      pending.push({ key, periodId, formatId: format.id, tier, full: getComputeEntityFieldRoom(state, tier) < 1 })
+    }
+  }
+  return pending
+}
+
+const payBoosterReward = (state, tier, mode) => {
+  return mode === 'spend' ? spendComputeEntity(tier)(state) : grantComputeEntity(tier)(state)
+}
+
+// Pays every unpaid win and refreshes the streak/checkpoint snapshots the main game's speed bonus reads. Returns the same
+// reference when nothing changed. A booster reward whose tier is full is spent on the spot; with room it follows the
+// Firmware choice (ask = it stays pending until `claimDailyReward`). A reward that can't be paid yet pays on a later tick.
+// Streak-earned checkpoints are paid together with a Monthly reward.
+const reconcileDaily = nowMs => state => {
+  if (!state.daily) return state
+  const choice = getRewardChoice(state)
+  let next = state
+  let rewarded = state.daily.rewarded ?? {}
+  const initialTiers = state.daily.rewardTiers ?? {}
+  let rewardTiers = initialTiers
+  let monthlyPaid = false
+  for (const [periodId, byFormat] of Object.entries(state.daily.results ?? {})) {
+    for (const format of DAILY_FORMATS) {
+      const key = rewardKey(periodId, format.id)
+      if (!byFormat?.[format.id]?.won || rewarded[key]) continue
+      if (DAILY_REWARDS[format.id] === 'checkpoint') {
+        monthlyPaid = true
+      } else {
+        // The tier is fixed the first time a win is seen, so a reward left waiting never pays a later, higher tier.
+        const tier = rewardTiers[key] ?? getRewardTier(next, format.id)
+        if (rewardTiers[key] === undefined) rewardTiers = { ...rewardTiers, [key]: tier }
+        const full = getComputeEntityFieldRoom(next, tier) < 1
+        const mode = full ? 'spend' : choice === 'ask' ? null : choice
+        if (!mode) continue
+        const paid = payBoosterReward(next, tier, mode)
+        if (paid === next) continue
+        next = paid
+      }
+      rewarded = { ...rewarded, [key]: true }
+    }
+  }
+  const paid = rewarded === state.daily.rewarded && rewardTiers === initialTiers
+    ? next : { ...next, daily: { ...next.daily, rewarded, rewardTiers } }
+  const { streak, milestones } = getDailyStreak(paid, nowMs)
+  const streakPaid = monthlyPaid ? Math.max(paid.daily.streakPaid ?? 0, milestones) : paid.daily.streakPaid ?? 0
+  const checkpoints = getCheckpoints({ daily: { ...paid.daily, streakPaid } })
+  if (paid === state && streak === state.daily.streak && checkpoints === state.daily.checkpoints && streakPaid === (state.daily.streakPaid ?? 0)) return state
+  return { ...paid, daily: { ...paid.daily, streak, checkpoints, streakPaid } }
+}
+
+// Settles one pending booster reward by the player's choice: 'save' stores the unit (needs room), 'spend' uses it now.
+export const claimDailyReward = (key, mode, nowMs) => state => {
+  const entry = getPendingRewards(state).find(item => item.key === key)
+  if (!entry || !['save', 'spend'].includes(mode)) return state
+  const paid = payBoosterReward(state, entry.tier, mode)
+  if (paid === state) return state
+  return reconcileDaily(nowMs)({ ...paid, daily: { ...paid.daily, rewarded: { ...(paid.daily.rewarded ?? {}), [key]: true } } })
+}
+
+// Repairs the whole open gap (`getDailyStreak` `repair`) at its full price, or does nothing: never part of a gap. The
+// dates then count as neutral for the streak.
+export const repairDailyStreak = nowMs => state => {
+  const { repair } = getDailyStreak(state, nowMs)
+  if (!repair || getCheckpoints(state) < repair.cost) return state
+  const repairs = { ...(state.daily.repairs ?? {}) }
+  repair.dates.forEach((dateId, index) => { repairs[dateId] = index + 1 })
+  return reconcileDaily(nowMs)({ ...state, daily: { ...state.daily, repairs } })
 }
 
 // Nav/tab cue over the current period of each format: 'high' while the Daily one is untouched (no run, no result),

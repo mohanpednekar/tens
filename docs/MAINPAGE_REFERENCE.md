@@ -53,14 +53,15 @@ that structure.
 `DataStreamCard` would double-box the same region) — containing everything for that section (title,
 Speed, combined balance/capacity, and bars) as one control, so the whole thing reads (and, once
 interactive, taps) as one piece rather than a separate header sitting above a boxed balance tile.
-Its first line is a `TitleRow`: a "Data Stream" `SectionTitle` at top-left, the combined balance in the
-middle, and live Speed at top-right. In panes narrower than 400px, the Data Stream and pool balances each wrap
-onto their own centered row beneath the title and speed. Disk status/count is not shown. An earlier
+Its `BufferSummary` keeps the Data Stream title on the left and live Speed on the right of the
+first line. The centered balance uses 28 px at the default text size while Ping is inactive and
+moves to the second line in narrow panes. During Ping, the compact balance sits between the
+title and Speed. An earlier
 iteration rendered this header row as a separate element ABOVE the `FillableStatCard` instead of
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
 `progressFill` gradient directly via its `$progress` prop (`= bits / capacity`), so the tile fills
-toward Capacity and shows the balance centered on the title and speed row (`BalanceText`, using
+toward Capacity and shows a centered balance (`BalanceText`, using
 `formatMemoryBalanceValue`; see "Numbers are formatted"
 below — `useTrimBalanceWhenSettled` switches it to the ordinary trimmed form once its padded text is an
 integer and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS`, 5 real seconds) — scaled into the same binary unit `capacity` picks (raw bits before the Byte generator
@@ -120,11 +121,12 @@ NOT one continuous card shared across pools or with Data Stream. A pool's own ti
 balance/capacity, and bars all render in ONE `PoolTile` (a `FillableStatCard` div) whose tap target is a
 transparent stretched `PoolTapButton` (`aria-label="ping pool {n} staging"`, calling
 `actions.tapPoolBuffer(poolIndex)`, never disabled) behind
-the `PoolTileContent` readouts (`pointer-events: none`) — a `TitleRow` is the content's first line:
+the `PoolTileContent` readouts (`pointer-events: none`). The shared `BufferSummary` puts the
 title "`<symbol>` Pool" (e.g. "KB Pool" — `TIER_DEFINITIONS[poolIndex - 1].symbol`, no index number
 or tier name in the visible text) on the left, the
-buffer balance centered in `BalanceText`, and Bandwidth on the right. Its second line is the same
-`CapacityBonusRow` as the Data Stream (pool capacity, ETA or active Ping bonus). While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
+Bandwidth on the right, and the balance centered in `BalanceText`. The pool uses the same
+responsive placement and second-line `CapacityBonusRow` as the Data Stream. The pool balance
+can show capacity during simultaneous replenishment and drain. Its speed details and time estimate use the actual fill. While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
 with a thin bar toward the next disk under the filled amount. Only ONE pool is expanded at a time by default — the
 largest currently visible one (`expandedPoolIndex` local state: `null` follows the largest unlocked
 pool, an explicit `0` means "all collapsed", any other value pins one specific pool) — toggled by a
@@ -292,8 +294,10 @@ called a variable number of times in one render) switches BOTH the Data Stream a
 balance over to the ordinary trimmed formatter (1–2 digits) once its padded text is an integer
 (all-zero decimals) and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS` (5 real seconds,
 wall-clock — independent of the game's own tick rate), reverting instantly on any text change or any
-pointer/key press. The hold-off is deliberate: a transiently integer balance never flickers into the
-trimmed form. Capacity always renders in its own unit; the balance shares it unless that
+pointer/key press. The Data Stream and pool labels show capacity if a live tick fills and drains
+the buffer and the remaining gap is within the last place in its capacity unit. The tick either moves
+enough in both directions to cover the gap or leaves the measured balance almost unchanged. Only
+the label uses this display value. Capacity always renders in its own unit; the balance shares it unless that
 would floor the balance below 1 (a bare "0.xyz" fraction), in which case the balance self-sizes into
 its own finer unit instead (e.g. "30.031 KiB" alongside a "1 MiB" capacity) — only a genuinely
 sub-Byte balance still falls back to a raw bit count, since neither unit ladder defines anything
@@ -725,7 +729,7 @@ chain are one row (they used to be split across Unlocks / Upgrades / Toggles tab
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
   Playtime bonus 100 PP, Overflow mode — locked until Auto Purge's interval ≤ `OVERFLOW_MODE_MAX_INTERVAL_SECONDS`)
-  and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
+  *Trials* (Rewards: Ask / Save / Spend, `components/TrialRewardToggle`, `daily.rewardChoice`; needs Power + Trials) and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
   the name is a button (`"<name> details"`, `aria-expanded`) toggling a full-width description
   (`"<name> description"`); under the name one short, plain value line (`"<name> value"`) — usually
   `now → after` while buyable (e.g. "Time away: up to 4h → 8h"), the current effect once owned/maxed, or a plain
@@ -1104,9 +1108,11 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial points`: ★ earned/max pts, 🎉 at max, then the daily reset countdown; the tab button carries a NEW / `earned/max` badge, spoken via `aria-describedby`), then one card per cadence
+After the cards: a `trial rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `trial checkpoints` row (Checkpoint count, missed-day count, one Repair all button with its price).
+
+**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial streak`: 🔥 n (+x% speed), then the daily reset countdown; the tab button carries a NEW / 🔥n badge, spoken via `aria-describedby`; speed also shown for Checkpoints alone), then one card per cadence
 (`trial <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
-display type (wraps, never truncated), a `★ N pts (M for an attempt)` line (`✓` once won), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
+display type (wraps, never truncated) and a `trial <id> reward` line (`+1 <Power tier>` — hidden until Power is reached — or `+1 Checkpoint`; `✓` once paid), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
 or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open trial <id>`
 (▶ Resume) while running, else `start|replay trial <id>`. No details toggle. `RunView` is unchanged.

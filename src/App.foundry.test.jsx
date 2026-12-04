@@ -716,6 +716,95 @@ describe('Byte Foundry Storage', () => {
     expect(buildButton).not.toHaveTextContent('5/1')
   })
 
+  test('a near-full pool without live churn shows its measured balance', () => {
+    seedIntroState({ capacity: 8 * 8 * 1024 ** 2, byteCreated: true, poolBuffers: { 1: 799_999 } })
+    render(<App />)
+
+    const pool = screen.getByRole('region', { name: 'pool 1' })
+    expect(pool.querySelector('p')).toHaveTextContent('99.99 KB')
+  })
+
+  test.each([[1, 'KB', 20], [2, 'MB', 640]])(
+    'pool %i shows capacity in %s while it refills as its Lake drains it',
+    (poolIndex, unit, drain) => {
+      vi.useFakeTimers()
+      const sizes = Array.from({ length: poolIndex * 3 }, (_, index) => DISK_LADDER_BASE_SIZE_BITS * 10 ** index)
+      const disks = Object.fromEntries(sizes.map(size => [size, DISK_ARRAY_LADDER_CAP]))
+      const diskCache = Object.fromEntries(sizes.map(size => [size, size]))
+      const capacity = 8 * 1024 ** (poolIndex + 1) * BITS_PER_BYTE
+      const poolCapacity = sizes.at(-1)
+      seedIntroState({
+        capacity, byteCreated: true, mainGameUnlocked: true,
+        poolBuffers: { [poolIndex]: poolCapacity - drain },
+        disks, disksBuiltTotal: disks, diskCache,
+        dataLakes: { [poolIndex]: { fillBits: 2_000, capacityLevel: 1, boostersUnlocked: true } },
+      }, { purchaseLevels: { tier01: 10, tier02: 10 } })
+      const { unmount } = render(<App />)
+      openStorage()
+
+      const pool = screen.getByRole('region', { name: `pool ${poolIndex}` })
+      expect(pool.querySelector('p')).toHaveTextContent(`99.99 ${unit}`)
+      act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+      act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+      expect(pool.querySelector('p')).toHaveTextContent(`100 ${unit}`)
+
+      fireEvent.click(within(pool).getByRole('button', { name: /show bandwidth details/ }))
+      const dialog = screen.getByRole('dialog', { name: `${unit} Pool bandwidth` })
+      expect(within(dialog).getByText('Staging').nextElementSibling).toHaveTextContent('99.9% full')
+      expect(within(dialog).getByText('Time to full').nextElementSibling).not.toHaveTextContent(/^Full$/)
+
+      unmount()
+      vi.useRealTimers()
+    },
+  )
+
+  test('Data Stream shows capacity when production and pool transfers keep it just below full', () => {
+    vi.useFakeTimers()
+    const capacity = 128 * 1024 * BITS_PER_BYTE
+    seedIntroState({
+      capacity, bits: capacity - 200, byteCreated: true, mainGameUnlocked: true,
+      poolBuffers: { 1: 799_999 },
+    }, { purchaseLevels: { tier01: 10 } })
+    const { unmount } = render(<App />)
+    openStorage()
+    const stream = screen.getByRole('region', { name: 'Data Stream' })
+    expect(stream.querySelector('p')).toHaveTextContent('127.9 KiB')
+
+    act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+    expect(stream.querySelector('p')).toHaveTextContent('128 KiB')
+    expect(within(stream).getByRole('progressbar', { name: /data stream bit balance/i }))
+      .toHaveAttribute('aria-valuenow', String(capacity - 200))
+
+    unmount()
+    vi.useRealTimers()
+  })
+
+  test('Data Stream shows capacity during steady churn even when a tick cannot refill the gap', () => {
+    vi.useFakeTimers()
+    const capacity = 16 * 1024 * BITS_PER_BYTE
+    const bits = capacity - 74
+    seedIntroState({
+      capacity, bits, speedCapacity: capacity / 2, byteCreated: true, mainGameUnlocked: true,
+    }, { purchaseLevels: { tier01: 10 } })
+    const { unmount } = render(<App />)
+    openStorage()
+    const stream = screen.getByRole('region', { name: 'Data Stream' })
+    expect(stream.querySelector('p')).toHaveTextContent('15.99 KiB')
+
+    // Production adds 72 bits per tick and pool 1 draws just over 72 back out.
+    for (let tick = 0; tick < 2; tick += 1) {
+      act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+      expect(stream.querySelector('p')).toHaveTextContent('16 KiB')
+      const raw = Number(within(stream).getByRole('progressbar', { name: /data stream bit balance/i })
+        .getAttribute('aria-valuenow'))
+      expect(raw).toBeLessThan(bits)
+      expect(raw).toBeGreaterThan(bits - 2)
+    }
+
+    unmount()
+    vi.useRealTimers()
+  })
+
   test('Provision Disk advances to the next pool after the current pool is fully built', () => {
     // Completing all three pool-1 arrays derives pool 2 and advances the common operation to 1 MB.
     const size10kb = currentBankSize * 10
@@ -2398,6 +2487,7 @@ test.each([
   })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^the first kilobyte milestone reached$/i)).toHaveTextContent('The first Kilobyte')
@@ -2417,6 +2507,7 @@ test('Chapters track Compute, DeGoogol, and Era milestones', async () => {
   })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(screen.getByLabelText(/^open compute milestone reached$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^degoogoled milestone reached$/i)).toBeInTheDocument()
@@ -2490,6 +2581,7 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
   expect(saved.era.count).toBe(1)
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   expect(screen.getByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
@@ -2901,7 +2993,8 @@ describe('Buy max mode', () => {
     await user.click(within(panel).getByRole('button', { name: /^Buy for/ }))
     expect(within(panel).getByRole('progressbar', { name: `${kilobytes.name} cost-block progress` }))
       .toHaveAttribute('aria-valuenow', '1')
-  })
+  // Firmware → Factory navigation in one full <App/> mount can exceed the 5s default on a loaded CI runner.
+  }, 15000)
 
   test('Single overrides Buy max for the tier Buy button (one unit even with Buy max on and unlocked)', async () => {
     const user = userEvent.setup()

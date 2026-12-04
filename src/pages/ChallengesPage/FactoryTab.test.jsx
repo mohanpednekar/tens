@@ -3,7 +3,7 @@ import { ThemeProvider } from 'theme'
 import { describe, expect, it, vi } from 'vitest'
 import ChallengeBanner from 'components/ChallengeBanner'
 import { createInitialGameState, enterChallenge, getAutobuyerSpeedUpgradeMaxLevel, getTierTickspeedIntervalMaxLevel } from 'game/engine'
-import { CHALLENGE_DEFINITIONS, TIER_DEFINITIONS } from 'game/layers'
+import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, TIER_DEFINITIONS } from 'game/layers'
 import ChallengesPage from './index'
 import PerksPage from 'pages/PerksPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
@@ -150,5 +150,33 @@ describe('Compute (Flops) rows (#1138)', () => {
     expect(row.textContent).toContain('Cores · KFlops')
     fireEvent.keyDown(symbol, { key: 'Enter' })
     expect(row.textContent).not.toContain('Cores · KFlops')
+  })
+})
+
+describe('Firmware: Trial rewards choice', () => {
+  const trialState = () => ({
+    ...createInitialGameState(),
+    purge: { ...createInitialGameState().purge, count: 1 },
+    intro: { ...createInitialGameState().intro, capacity: 1e30 },
+  })
+
+  it('shows the Ask / Save / Spend choice on Prestige and calls the action', () => {
+    DAILY_CHALLENGES_FEATURE.enabled = true
+    try {
+      const game = makeGame(trialState())
+      wrap(<PerksPage game={game} />)
+      fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
+      expect(screen.getByRole('button', { name: 'trial rewards: ask' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'trial rewards: spend' }))
+      expect(game.actions.setTrialRewardChoice).toHaveBeenCalledWith('spend')
+    } finally {
+      DAILY_CHALLENGES_FEATURE.enabled = false
+    }
+  })
+
+  it('is hidden while Trials are off', () => {
+    wrap(<PerksPage game={makeGame(trialState())} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
+    expect(screen.queryByRole('group', { name: 'trial reward choice' })).toBeNull()
   })
 })

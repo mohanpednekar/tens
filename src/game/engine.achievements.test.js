@@ -1,21 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, test } from 'vitest'
 import {
-  getAchievementProductionMultiplier, getAchievementStars,
+  getIntroProductionRate, getAchievementProductionMultiplier, getAchievementStars,
+  getAchievementGroupStars,
   getAchievementProgress,
   getAchievementReward,
+  withManualLinkOpened,
+  withEasterEggCounter,
+  isAchievementConditionMet,
+  getAchievementEffect,
+  tapPoolBuffer,
+  tickFillMultiplierDecay,
+  getAchievementLongRequirement,
   getAchievementShortRequirement,
   getAchievementShortReward,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
   getLevelMultiplierBase, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
-  activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
+  activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_NOT_FOUND_OWNED, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, INTRO_PING_MAX_CHARGES, INTRO_PING_ACHIEVEMENT_MAX_CHARGES, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
 
 const earnedIds = state => Object.keys(state.achievements.earned)
+const nonSecretEarnedIds = state => earnedIds(state).filter(id => !ACHIEVEMENT_DEFINITIONS.find(d => d.id === id).secret)
 const lateGame = () => {
   const initial = createInitialGameState()
   return {
@@ -24,7 +33,7 @@ const lateGame = () => {
       earned: {},
       counters: {
         pings: 10000, emptyRestages: 1, maxFirstOverclock: 6, acceleratelessOverclocks: 1, overflowDeepOverclock: 1,
-        reformats: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1,
+        reformats: 5, fullSleeps: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1,
         handsFreePurges: 1, automatedPings: 1, purges: 64, maxRapidClicks: 10, queueJumpTierMask: 0b1110,
       },
     },
@@ -33,10 +42,11 @@ const lateGame = () => {
     era: { count: 1 },
     prestigeDoublePpLevel: 10,
     autoPurge: 5,
+    autoGlobalTickspeed: true, autoXpTickspeed: true, autoScaleUp: true, autoOverclock: true,
     automationIntervalLevels: { ...initial.automationIntervalLevels, purge: 100 },
     autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 1])),
     computeFlops: { ...initial.computeFlops, owned: { ...initial.computeFlops.owned, flop10: 1 } },
-    intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true, computeNodes: 1, computeMegacomputers: 1 },
+    intro: { ...initial.intro, capacity: 8192, byteCreated: true, mainGameUnlocked: true, computeNodes: 1, computeMegacomputers: 1 },
     purchased: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 5])),
     purchaseLevels: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 11])),
     globalTickspeedMultiplier: 40,
@@ -121,6 +131,24 @@ describe('Quetta broke', () => {
 })
 
 describe('detectAchievements', () => {
+  it('Bitrate gain achievements double a new save\'s Bitrate on crossing 10 / 100 / 1000 B Capacity, never lowering it', () => {
+    const rateAt = capacity => {
+      const state = createInitialGameState()
+      const next = detectAchievements({ ...state, intro: { ...state.intro, capacity, speedCapacity: capacity } })
+      return { next, rate: getIntroProductionRate(next.intro) }
+    }
+    expect(createInitialGameState().intro.bitrateGainLevel).toBe(0)
+    expect(rateAt(8).rate).toBe(1)
+    expect(rateAt(64).rate).toBeCloseTo(2.83, 2)
+    expect(rateAt(128).rate).toBeCloseTo(8)
+    expect(rateAt(1024).rate).toBeCloseTo(45.25, 1)
+    const full = rateAt(8192)
+    expect(full.next.intro.bitrateGainLevel).toBe(3)
+    expect(full.rate).toBeCloseTo(256)
+    const reformatted = detectAchievements({ ...full.next, intro: { ...full.next.intro, capacity: 8, speedCapacity: 8 } })
+    expect(getIntroProductionRate(reformatted.intro)).toBe(8)
+  })
+
   it('credits the Buy-max achievement to saves that bought Buy max with PP', () => {
     const next = detectAchievements({ ...createInitialGameState(), buyMaxUnlocked: true })
     expect(next.achievements.earned.buyMaxRush).toBe(true)
@@ -137,8 +165,9 @@ describe('detectAchievements', () => {
     const next = detectAchievements(lateGame())
     // Reclamation achievements require actual Compact Pool history; being far into Factory
     // progression does not earn rewards for Storage pool resets the player never performed.
-    expect(earnedIds(next)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => !['foundry', 'foundrySpeed'].includes(d.group)).length)
-    expect(getCompletedAchievementGroups(next)).toEqual(ACHIEVEMENT_GROUPS.filter(g => !['foundry', 'foundrySpeed'].includes(g.id)).map(g => g.id))
+    // Secrets whose triggers the late game happens to meet (Kernel panic, Look ma, no hands, …) are earned too but not counted.
+    expect(nonSecretEarnedIds(next)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => !['foundry', 'foundrySpeed', 'secrets'].includes(d.group)).length)
+    expect(getCompletedAchievementGroups(next)).toEqual(ACHIEVEMENT_GROUPS.filter(g => !['foundry', 'foundrySpeed', 'secrets'].includes(g.id)).map(g => g.id))
     expect(detectAchievements(next)).toBe(next)
   })
 
@@ -146,8 +175,8 @@ describe('detectAchievements', () => {
     const previous = lateGame()
     const poolExponentBonuses = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [index + 1, 2]))
     const awarded = detectAchievements({ ...previous, intro: { ...previous.intro, poolExponentBonuses } })
-    expect(earnedIds(awarded)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => d.group !== 'foundrySpeed').length)
-    expect(getCompletedAchievementGroups(awarded)).toEqual(ACHIEVEMENT_GROUPS.filter(g => g.id !== 'foundrySpeed').map(g => g.id))
+    expect(nonSecretEarnedIds(awarded)).toHaveLength(ACHIEVEMENT_DEFINITIONS.filter(d => !['foundrySpeed', 'secrets'].includes(d.group)).length)
+    expect(getCompletedAchievementGroups(awarded)).toEqual(ACHIEVEMENT_GROUPS.filter(g => !['foundrySpeed', 'secrets'].includes(g.id)).map(g => g.id))
   })
 
   it('earns retroactively on a tick', () => {
@@ -350,6 +379,89 @@ describe('Overclock step achievements', () => {
   })
 })
 
+describe('secret achievements', () => {
+  const base = () => ({ ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } })
+  it('Dark mode enjoyer needs 10 theme switches in one session (a session max, never summed)', () => {
+    expect(isAchievementEarned(withEasterEggCounter('themeSwitches', 9)(base()), 'darkModeEnjoyer')).toBe(false)
+    const state = withEasterEggCounter('themeSwitches', 10)(withEasterEggCounter('themeSwitches', 9)(base()))
+    expect(isAchievementEarned(state, 'darkModeEnjoyer')).toBe(true)
+    expect(withEasterEggCounter('themeSwitches', 3)(state).achievements.counters.themeSwitches).toBe(10)
+  })
+  it.each([['nightOwl', 'nightOwl'], ['webCrawler', 'webCrawler'], ['taskManagerOpened', 'ctrlAltDel'], ['termsSkimmed', 'agreeToTerms'], ['confirmCancels', 'areYouSure']])('%s is earned from its UI counter', (key, id) => {
+    expect(isAchievementEarned(withEasterEggCounter(key)(base()), id)).toBe(true)
+  })
+  it('404 Not Found needs more than 404 of any tier owned (granted on load too)', () => {
+    const owning = count => detectAchievements({ ...base(), owned: { ...base().owned, tier03: count } })
+    expect(isAchievementEarned(owning(SECRET_NOT_FOUND_OWNED), 'notFound')).toBe(false)
+    expect(isAchievementEarned(owning(SECRET_NOT_FOUND_OWNED + 1), 'notFound')).toBe(true)
+  })
+  it('402 Payment Required needs 10 unaffordable Buy taps in one session', () => {
+    expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS - 1)(base()), 'paymentRequired')).toBe(false)
+    expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS)(base()), 'paymentRequired')).toBe(true)
+  })
+  it('Onion routing is reachable: at least 10 other secrets exist', () => {
+    expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.id !== 'onionRouting').length).toBeGreaterThanOrEqual(SECRET_ONION_LAYERS)
+  })
+  it('Onion routing counts earned secrets; the Secrets group shows once any secret is earned', () => {
+    const secrets = ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.id !== 'onionRouting').map(def => def.id)
+    const withEarned = ids => ({ ...base(), achievements: { counters: {}, earned: Object.fromEntries(ids.map(id => [id, true])) } })
+    expect(isAchievementConditionMet(withEarned([]), { kind: 'secretsEarned', min: 1 })).toBe(false)
+    expect(isAchievementConditionMet(withEarned(secrets.slice(0, 1)), { kind: 'secretsEarned', min: 1 })).toBe(true)
+    expect(isAchievementConditionMet(withEarned(secrets), { kind: 'secretsEarned', min: secrets.length })).toBe(true)
+    expect(isAchievementConditionMet(withEarned(secrets.slice(1)), { kind: 'secretsEarned', min: secrets.length })).toBe(false)
+    expect(ACHIEVEMENT_GROUPS.find(g => g.id === 'secrets').reveal).toEqual({ kind: 'secretsEarned', min: 1 })
+    expect(ACHIEVEMENT_DEFINITIONS.find(def => def.id === 'onionRouting').condition).toEqual({ kind: 'secretsEarned', min: SECRET_ONION_LAYERS })
+  })
+})
+
+describe('achievement reward effects (getAchievementEffect)', () => {
+  const withEarned = (ids, extra = {}) => ({ ...createInitialGameState(), ...extra, achievements: { counters: {}, earned: Object.fromEntries(ids.map(id => [id, true])) } })
+  test.each([
+    ['pingDecay', [], FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND],
+    ['pingDecay', ['helloWorld'], PING_DECAY_ACHIEVEMENT_RATES[0]],
+    ['pingDecay', ['helloWorld', 'pingOfDeath'], PING_DECAY_ACHIEVEMENT_RATES[1]],
+    ['pingCharges', [], INTRO_PING_MAX_CHARGES],
+    ['pingCharges', ['itCompiles'], INTRO_PING_ACHIEVEMENT_MAX_CHARGES],
+    ['pingTap', [], FILL_MULTIPLIER_TAP_BONUS_PERCENT],
+    ['pingTap', ['pressAnyKey'], PING_ACHIEVEMENT_TAP_BONUS_PERCENT],
+  ])('%s with %j earned is %d', (kind, ids, expected) => {
+    expect(getAchievementEffect(withEarned(ids), kind)).toBe(expected)
+  })
+  it('Trial runs (runLevers) ignore every reward', () => {
+    const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)
+    for (const kind of Object.keys(ACHIEVEMENT_EFFECT_KINDS)) {
+      expect(getAchievementEffect(withEarned(all, { runLevers: {} }), kind)).toBe(ACHIEVEMENT_EFFECT_KINDS[kind].base)
+    }
+  })
+  it('every effect names a known kind and every effect kind has a rewarded definition', () => {
+    const kinds = ACHIEVEMENT_DEFINITIONS.filter(def => def.effect).map(def => def.effect.kind)
+    expect(kinds.every(kind => kind in ACHIEVEMENT_EFFECT_KINDS)).toBe(true)
+    expect(Object.keys(ACHIEVEMENT_EFFECT_KINDS).every(kind => kinds.includes(kind))).toBe(true)
+    expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.effect && !def.shortBonus).map(def => def.id)).toEqual([])
+  })
+  it('a Ping adds the rewarded bonus and the bonus fades at the rewarded rate', () => {
+    const initial = createInitialGameState()
+    const pooled = { ...initial, intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true, capacity: 8 * 1024 * 1024 } }
+    const base = tapPoolBuffer(1)(pooled)
+    const rewarded = tapPoolBuffer(1)({ ...pooled, achievements: { counters: {}, earned: { pressAnyKey: true, pingOfDeath: true } } })
+    expect(base.intro.poolTapBonusPercents[1]).toBe(FILL_MULTIPLIER_TAP_BONUS_PERCENT)
+    expect(rewarded.intro.poolTapBonusPercents[1]).toBe(PING_ACHIEVEMENT_TAP_BONUS_PERCENT)
+    expect(tickFillMultiplierDecay(2)(rewarded).intro.poolTapBonusPercents[1]).toBeCloseTo(PING_ACHIEVEMENT_TAP_BONUS_PERCENT - 2 * PING_DECAY_ACHIEVEMENT_RATES[1])
+    expect(tickFillMultiplierDecay(2)(base).intro.poolTapBonusPercents[1]).toBeCloseTo(FILL_MULTIPLIER_TAP_BONUS_PERCENT - 2 * FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND)
+  })
+})
+
+describe('withManualLinkOpened', () => {
+  it('records the RTFM secret once an achievement ⓘ opens the Manual', () => {
+    const state = { ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } }
+    expect(isAchievementEarned(detectAchievements(state), 'rtfm')).toBe(false)
+    expect(isAchievementEarned(detectAchievements(withManualLinkOpened(state)), 'rtfm')).toBe(true)
+    const earned = detectAchievements(withManualLinkOpened(state))
+    expect(getAchievementStars(earned)).toBe(getAchievementStars(detectAchievements(state)))
+    expect(getAchievementGroupStars(earned, 'secrets')).toMatchObject({ earned: 0, bonus: 0, total: 0 })
+  })
+})
+
 describe('getAchievementProgress / getAchievementReward', () => {
   it('reports current/target for numeric conditions and null for one-shot events', () => {
     const state = { ...createInitialGameState(), globalTickspeedMultiplier: 4, purchaseLevels: { tier01: 6 }, achievements: { earned: {}, counters: { pings: 10 } } }
@@ -379,6 +491,9 @@ describe('getAchievementProgress / getAchievementReward', () => {
   it('rewards are the bonus text, or none (stars are score, not a reward)', () => {
     expect(getAchievementReward({ bonus: null })).toBeNull()
     expect(getAchievementReward({ bonus: 'does X' })).toBe('does X')
+    expect(getAchievementReward({ bonus: null, shortBonus: 'X' })).toBe('X')
+    expect(getAchievementLongRequirement({ short: 'S', trigger: 'Long' })).toBe('Long')
+    expect(getAchievementLongRequirement({ short: 'S', trigger: null })).toBe('S')
   })
 })
 
@@ -706,5 +821,34 @@ describe('isAchievementRevealed (spoiler gate)', () => {
     expect(isAchievementRevealed(afterReformat, def('coldFusion'))).toBe(true)
     // Overflow mode (a permanent latch) keeps Reboot revealed after unspent PP drops below the threshold.
     expect(isAchievementRevealed({ ...main, purge: { ...main.purge, unboundedUnlocked: true } }, def('offAndOn'))).toBe(true)
+  })
+})
+
+describe('reward carriers for the achievements that became secrets (#1349)', () => {
+  it('Hibernate: earned only by an absence that fills the Sleep mode cap', () => {
+    const initial = createInitialGameState()
+    const cap = getMaxOfflineSeconds(initial)
+    expect(isAchievementEarned(applyOfflineProgress(cap - 1)(initial), 'hibernate')).toBe(false)
+    expect(isAchievementEarned(applyOfflineProgress(cap)(initial), 'hibernate')).toBe(true)
+  })
+
+  it('Broadband: earned at the fifth lifetime Reformat', () => {
+    const at = reformats => detectAchievements({ ...createInitialGameState(), achievements: { earned: {}, counters: { pings: 0, reformats } } })
+    expect(isAchievementEarned(at(BROADBAND_REFORMATS - 1), 'broadband')).toBe(false)
+    expect(isAchievementEarned(at(BROADBAND_REFORMATS), 'broadband')).toBe(true)
+  })
+
+  it('DevOps: earned once every global automation is unlocked, Auto-Purge last', () => {
+    const flags = { autoGlobalTickspeed: true, autoXpTickspeed: true, autoScaleUp: true, autoOverclock: true }
+    const allButPurge = { ...createInitialGameState(), ...flags, autoPurge: null }
+    expect(isAchievementConditionMet(allButPurge, { kind: 'allGlobalAutomations' })).toBe(false)
+    expect(isAchievementConditionMet({ ...allButPurge, autoScaleUp: false, autoPurge: 1 }, { kind: 'allGlobalAutomations' })).toBe(false)
+    expect(isAchievementEarned(detectAchievements({ ...allButPurge, autoPurge: 1 }), 'devOps')).toBe(true)
+  })
+
+  it('Press any key: the third Ping step, earned at its Ping count', () => {
+    const at = pings => detectAchievements({ ...createInitialGameState(), achievements: { earned: { helloWorld: true, pingOfDeath: true }, counters: { pings } } })
+    expect(isAchievementEarned(at(PRESS_ANY_KEY_PINGS - 1), 'pressAnyKey')).toBe(false)
+    expect(isAchievementEarned(at(PRESS_ANY_KEY_PINGS), 'pressAnyKey')).toBe(true)
   })
 })

@@ -12,8 +12,8 @@ import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
-import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked } from 'game/engine'
-import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_PING_MAX_CHARGES, TIER_DEFINITIONS } from 'game/layers'
+import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked } from 'game/engine'
+import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 
@@ -45,13 +45,15 @@ const Header = styled.header`
   width: 100%;
 `
 
+const compactBufferSummary = '@container game-pane (max-width: 440px)'
+
 // The surface-colored halo keeps the value legible where the fill edge crosses it.
 const BalanceText = styled.p`
-  grid-column: 2;
+  grid-area: 1 / 2;
   min-width: 0;
   margin: 0;
   font-family: ${props => props.theme.font.display};
-  font-size: ${props => props.theme.type.scale.md.size};
+  font-size: ${props => props.$bonusActive ? props.theme.type.scale.md.size : props.theme.type.scale.xl.size};
   line-height: 1;
   font-weight: 700;
   text-align: center;
@@ -60,8 +62,12 @@ const BalanceText = styled.p`
   text-overflow: ellipsis;
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
 
+  ${compactBufferSummary} {
+    ${props => !props.$bonusActive && css`grid-row: 2;`}
+  }
+
   @container game-pane (max-width: 360px) {
-    font-size: ${props => props.theme.type.scale.sm.size};
+    ${props => props.$bonusActive && css`font-size: ${props.theme.type.scale.sm.size};`}
   }
 `
 
@@ -422,14 +428,44 @@ const TitleToggle = styled.button`
   }
 `
 
-// Equal outside columns keep the balance centered. Their minimums reserve room for the title
-// and speed in narrow panes.
-const TitleRow = styled.div`
+// Equal side columns center the balance. In a narrow idle summary the title and speed
+// can extend into the empty space on the first line, leaving the second line for the balance.
+const BufferSummary = styled.div`
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  grid-template-rows: minmax(1.25rem, auto) auto;
   align-items: center;
-  gap: ${props => props.theme.space.xs};
+  column-gap: ${props => props.theme.space.xs};
+  row-gap: 0.15rem;
   width: 100%;
+
+  > h3 {
+    grid-area: 1 / 1;
+  }
+
+  > button {
+    grid-area: 1 / 3;
+  }
+
+  ${compactBufferSummary} {
+    ${props => !props.$bonusActive && css`
+      grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+
+      > h3 {
+        grid-column: 1 / 3;
+        justify-self: start;
+      }
+
+      > button {
+        grid-column: 2 / 4;
+        justify-self: end;
+      }
+    `}
+  }
+
+  @container game-pane (max-width: 360px) {
+    column-gap: 0.125rem;
+  }
 `
 
 const SectionTitle = styled.h3`
@@ -589,14 +625,14 @@ const useTrimBalanceWhenSettled = text => {
 // A pool's own Memory balance, as its own tiny component (rather than inline in the pool-card
 // loop below) purely so useTrimBalanceWhenSettled gets its own hook instance per pool — a hook
 // can't be called a variable number of times inside a single component's own render.
-const PoolBalanceText = ({ bits, poolIndex }) => {
-  const stableText = formatPoolBalanceStable(bits, poolIndex)
+const PoolBalanceText = ({ bits, capacity, poolIndex, bonusActive, fullForDisplay }) => {
+  const stableText = fullForDisplay ? formatDiskSizeInPoolUnit(capacity, poolIndex) : formatPoolBalanceStable(bits, poolIndex)
   const trimmed = useTrimBalanceWhenSettled(stableText)
   // The balance self-sizes below this pool's own fixed unit (see formatPoolBalance's own doc
   // comment in engine.js) — capacity itself stays fixed to the pool's own unit (never auto-
   // converting up to the next one), per formatDiskSizeInPoolUnit's own doc comment.
-  const balance = trimmed ? formatPoolBalance(bits, poolIndex) : formatPoolBalanceStable(bits, poolIndex)
-  return <BalanceText>{balance}</BalanceText>
+  const balance = trimmed && !fullForDisplay ? formatPoolBalance(bits, poolIndex) : stableText
+  return <BalanceText $bonusActive={bonusActive}>{balance}</BalanceText>
 }
 
 const clampPercent = value => Math.min(100, Math.max(0, value))
@@ -606,12 +642,31 @@ const BAR_HEIGHT = 8
 // Three columns (side text | bar | side text) so the bar is truly centered whatever the side widths.
 const SubRow = styled.div`
   display: grid;
+  grid-area: 2 / 1 / 3 / -1;
   grid-template-columns: 1fr 40% 1fr;
   align-items: center;
   gap: ${props => props.theme.space.sm};
   width: 100%;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
+
+  ${compactBufferSummary} {
+    ${props => !props.$hasBonus && css`
+      display: contents;
+
+      > span {
+        grid-row: 2;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.1;
+      }
+
+      > :first-child {
+        grid-column: 1;
+      }
+    `}
+  }
 `
 
 const CapacityText = styled.span`
@@ -633,6 +688,7 @@ const BonusText = styled.span`
 const TimeText = styled.span`
   grid-column: 3;
   justify-self: end;
+  text-align: right;
   color: ${props => props.theme.color.textMuted};
   white-space: nowrap;
 `
@@ -678,7 +734,7 @@ const CapacityBonusRow = ({ capacityText, bonusPercent = 0, ariaLabel, timeLeftT
   const clampedBonus = Math.min(FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, Math.max(0, bonusPercent))
   const hasBonus = clampedBonus > 0
   return (
-    <SubRow>
+    <SubRow $hasBonus={hasBonus}>
       <CapacityText><LeadIcon>📦</LeadIcon>{capacityText}</CapacityText>
       {hasBonus && (
         <BarTrack
@@ -762,11 +818,12 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // × fill multiplier), not the theoretical base Speed.
   const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro))
   const dataStreamMultiplierPercent = getDataStreamMultiplierPercent(intro)
+  const streamTapPercent = intro.dataStreamTapBonusPercent ?? 0
   const dataStreamTimeLeftText = formatBufferTimeToFull(intro.bits, intro.capacity, productionRate * boostMultiplier, foundrySpeed)
   // Matches tapIntroBit's own post-reveal no-op guard (engine.js) — only relevant once Storage
   // pools are revealed (visiblePoolCount >= 1), the same condition that switches the tap itself
   // from a direct bit credit into a multiplier-bonus tap.
-  const dataStreamMultiplierCapped = visiblePoolCount >= 1 && (intro.dataStreamTapBonusPercent ?? 0) >= FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT
+  const dataStreamMultiplierCapped = visiblePoolCount >= 1 && streamTapPercent >= FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT
   // Every size ever reached (plus the ladder's current offer) — continuous Storage section on
   // this same screen, ascending via getDiskSizesToShow.
 
@@ -825,10 +882,10 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const capacityUpgradeCost = getTimedCapacityUpgradeCostBits(intro)
   const speedUpgradeCost = getTimedBitrateUpgradeCostBits(intro)
   const hasIntroPingCharges = isIntroUpgradePacingActive(intro)
-  const { available: pingCharges, nextChargeSeconds } = getIntroPingCharges(intro)
+  const { available: pingCharges, max: pingMaxCharges, nextChargeSeconds } = getIntroPingCharges(state)
   const pingStatus = nextChargeSeconds > 0
-    ? `${pingCharges}/${INTRO_PING_MAX_CHARGES} · ${Math.ceil(nextChargeSeconds)}s`
-    : `${pingCharges}/${INTRO_PING_MAX_CHARGES}`
+    ? `${pingCharges}/${pingMaxCharges} · ${Math.ceil(nextChargeSeconds)}s`
+    : `${pingCharges}/${pingMaxCharges}`
   // Capacity doubles on its own button; Speed (derived from its own basis, which trails Capacity)
   // grows ×2^exponent per upgrade (see getDataStreamSpeedBytesPerSecond / getDataStreamSpeedExponent).
   const nextCapacity = intro.capacity * INTRO_CAPACITY_DOUBLING_STEP
@@ -1023,7 +1080,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   let streamSpeedDetailRows = null
   if (streamSpeedDetailsOpen) {
     const streamBasePercent = getDataStreamBaseMultiplierPercent(intro)
-    const streamTapPercent = intro.dataStreamTapBonusPercent ?? 0
     let poolsBandwidth = 0
     for (let index = 1; index <= visiblePoolCount; index += 1) poolsBandwidth += getStoragePoolBandwidth(state, index)
     streamSpeedDetailRows = [
@@ -1088,7 +1144,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
             />
           )}
           <PoolTileContent>
-            <TitleRow>
+            <BufferSummary $bonusActive={streamTapPercent > 0}>
               <SectionTitle>
                 {canAdjustFoundrySpeed ? (
                   <TitleToggle
@@ -1101,8 +1157,10 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                   </TitleToggle>
                 ) : <span><LeadIcon>🌊</LeadIcon>Data Stream</span>}
               </SectionTitle>
-              <BalanceText>
-                {formatMemoryBalanceValue(intro.bits, intro.capacity, intro.byteCreated, !dataStreamBalanceTrimmed)}
+              <BalanceText $bonusActive={streamTapPercent > 0}>
+                {isFoundryBufferChurningAtCapacity(state)
+                  ? formatMemoryCapacityValue(intro.capacity, intro.byteCreated)
+                  : formatMemoryBalanceValue(intro.bits, intro.capacity, intro.byteCreated, !dataStreamBalanceTrimmed)}
               </BalanceText>
               {dataStreamRateText && (
                 <SpeedButton
@@ -1127,13 +1185,13 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                   rows={streamSpeedDetailRows}
                 />
               )}
-            </TitleRow>
-            <CapacityBonusRow
-              capacityText={formatMemoryCapacityValue(intro.capacity, intro.byteCreated)}
-              bonusPercent={intro.dataStreamTapBonusPercent ?? 0}
-              timeLeftText={dataStreamTimeLeftText}
-              ariaLabel="data stream fill-based bitrate multiplier"
-            />
+              <CapacityBonusRow
+                capacityText={formatMemoryCapacityValue(intro.capacity, intro.byteCreated)}
+                bonusPercent={streamTapPercent}
+                timeLeftText={dataStreamTimeLeftText}
+                ariaLabel="data stream fill-based bitrate multiplier"
+              />
+            </BufferSummary>
             <VisuallyHidden
               role="progressbar"
               aria-label="data stream bit balance"
@@ -1346,7 +1404,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 aria-label={`ping pool ${poolIndex} staging`}
               />
               <PoolTileContent>
-                <TitleRow>
+                <BufferSummary $bonusActive={poolTapBonusPercent > 0}>
                   <SectionTitle>
                     <TitleToggle
                       type="button"
@@ -1359,7 +1417,13 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                       <span>Pool</span>
                     </TitleToggle>
                   </SectionTitle>
-                  <PoolBalanceText bits={poolBufferBits} poolIndex={poolIndex} />
+                  <PoolBalanceText
+                    bits={poolBufferBits}
+                    capacity={poolBufferCapacity}
+                    poolIndex={poolIndex}
+                    bonusActive={poolTapBonusPercent > 0}
+                    fullForDisplay={poolBufferFull || isFoundryBufferChurningAtCapacity(state, poolIndex)}
+                  />
                   <SpeedButton
                     ref={speedDetailsOpen ? speedDetailsAnchorRef : undefined}
                     $color={getSpeedColor(poolMultiplierPercent)}
@@ -1386,14 +1450,14 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                           : 'Limited by the Data Stream\'s own bitrate.'}
                     />
                   )}
-                </TitleRow>
-                <CapacityBonusRow
-                  capacityText={formatDiskSizeInPoolUnit(poolBufferCapacity, poolIndex)}
-                  bonusPercent={poolTapBonusPercent}
-                  timeLeftText={poolTimeLeftText}
-                  bufferNoun="staging"
-                  ariaLabel={`pool ${poolIndex} fill-based bandwidth multiplier`}
-                />
+                  <CapacityBonusRow
+                    capacityText={formatDiskSizeInPoolUnit(poolBufferCapacity, poolIndex)}
+                    bonusPercent={poolTapBonusPercent}
+                    timeLeftText={poolTimeLeftText}
+                    bufferNoun="staging"
+                    ariaLabel={`pool ${poolIndex} fill-based bandwidth multiplier`}
+                  />
+                </BufferSummary>
                 <VisuallyHidden
                   role="progressbar"
                   aria-label={`pool ${poolIndex} staging`}
@@ -1437,7 +1501,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         <TapArea
           aria-label={hasIntroPingCharges ? 'ping to advance upgrade' : 'ping to generate a bit'}
           aria-description={hasIntroPingCharges
-            ? `${pingCharges} of ${INTRO_PING_MAX_CHARGES} charges${nextChargeSeconds > 0
+            ? `${pingCharges} of ${pingMaxCharges} charges${nextChargeSeconds > 0
               ? `, next charge in ${Math.ceil(nextChargeSeconds)} seconds` : ''}${upgradeRunning
               ? '' : '. Start an upgrade to use Ping'}`
             : undefined}

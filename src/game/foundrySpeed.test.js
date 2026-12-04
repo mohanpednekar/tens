@@ -35,16 +35,19 @@ describe('Foundry speed progression', () => {
     const compiled = combineIntroByte({ ...initial, intro: { ...initial.intro, bits: 8 } })
     expect(tapIntroBit(compiled)).toBe(compiled)
     const pinged = tapIntroBit(queueIntroCapacityUpgrade(compiled))
-    expect(getRunningUpgradeDraw(pinged.intro)).toMatchObject({ cost: 80, progress: 40 })
+    expect(getRunningUpgradeDraw(pinged.intro)).toMatchObject({ cost: 10, progress: 5 })
     expect(pinged.intro.bits).toBe(0)
-    expect(tapIntroBit(pinged)).toBe(pinged)
-    const partway = tickGame(7)(pinged)
+    // Compile earned It compiles, ship it: a third charge, so a second Ping still lands.
+    expect(getIntroPingCharges(pinged)).toMatchObject({ available: 1, max: 3 })
+    const twice = tapIntroBit(pinged)
+    expect(tapIntroBit(twice)).toBe(twice)
+    const partway = tickGame(7)(twice)
     saveGameState(partway)
     try {
       const loaded = loadGameState()
-      expect(getIntroPingCharges(loaded.intro)).toEqual({ available: 0, nextChargeSeconds: 8 })
-      const resumed = applyOfflineProgress(23)(loaded)
-      expect(getIntroPingCharges(resumed.intro)).toEqual({ available: 2, nextChargeSeconds: 0 })
+      expect(getIntroPingCharges(loaded)).toEqual({ available: 0, max: 3, nextChargeSeconds: 8 })
+      const resumed = applyOfflineProgress(38)(loaded)
+      expect(getIntroPingCharges(resumed)).toEqual({ available: 3, max: 3, nextChargeSeconds: 0 })
     } finally {
       localStorage.clear()
     }

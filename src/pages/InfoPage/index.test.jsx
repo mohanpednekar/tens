@@ -94,6 +94,12 @@ describe('InfoPage (Manual) Achievements topic', () => {
     // Later-layer achievements stay hidden (no spoilers).
     expect(section).not.toHaveTextContent(/Kernel panic|Remind me later/)
   })
+
+  test('an achievement ⓘ opens the topic at that entry', () => {
+    const initial = createInitialGameState()
+    render(<ThemeProvider theme={buildTheme('dark')}><InfoPage focus={{ section: 'achievements section', anchor: 'manual-buyMaxRush', nonce: 1 }} game={{ state: { ...initial, intro: { ...initial.intro, mainGameUnlocked: true } } }} /></ThemeProvider>)
+    expect(document.getElementById('manual-buyMaxRush')).toHaveTextContent(/Click fast, buy max/)
+  })
 })
 
 describe('InfoPage (Manual) spoiler gating inside revealed topics', () => {

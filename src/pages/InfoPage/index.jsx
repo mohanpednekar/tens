@@ -1,8 +1,8 @@
 import Button from 'components/Button'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
-import { getFoundrySpeedMaximum } from 'game/engine'
-import { useState } from 'react'
+import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
+import { useEffect, useState } from 'react'
 import StatCard from 'components/StatCard'
 import {
   formatAmount,
@@ -33,9 +33,7 @@ import {
   EON_AMPLIFIER_AWARD_BASE,
   ERA_ELIGIBILITY_PP,
   ACHIEVEMENT_STAR_PRODUCTION_BONUS,
-  FILL_MULTIPLIER_TAP_BONUS_PERCENT,
   FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
-  FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND,
   INTRO_BYTE_COMBINE_COST,
   INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
   DISK_ARRAY_LADDER_CAP,
@@ -73,7 +71,7 @@ import styled from 'styled-components'
 
 // Everything on this page is static, evergreen prose about how the game's mechanics work. The only
 // game state read is progress, for progressive reveal: a section appears once its mechanic is reached
-// (`MANUAL_SECTION_REVEALS`, the achievement condition grammar), and every section starts collapsed —
+// (`MANUAL_SECTION_REVEALS`, the achievement condition grammar), and every section starts collapsed (unless an achievement's ⓘ opened the page at its entry — `focus`) —
 // its heading is the only toggle — so the page reads as a short index. It exists so MainPage (the actual game) doesn't have to carry this
 // explanatory text inline; see CLAUDE.md's Architecture section for the split. The handful of
 // numbers below (milestone/requirement thresholds) are derived from the same engine.js/layers.js
@@ -220,9 +218,16 @@ const ManualSection = ({ label, title, revealed, open, onToggle, children, guide
   )
 }
 
-const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
+const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) => {
   const state = game?.state ?? {}
-  const [openSections, setOpenSections] = useState({})
+  // Opened from an achievement's ⓘ: that topic starts open and scrolls to the entry.
+  const [openSections, setOpenSections] = useState(() => (focus ? { [focus.section]: true } : {}))
+  useEffect(() => {
+    if (!focus) return
+    setOpenSections(prev => ({ ...prev, [focus.section]: true }))
+    const id = window.requestAnimationFrame(() => document.getElementById(focus.anchor)?.scrollIntoView?.({ block: 'center' }))
+    return () => window.cancelAnimationFrame(id)
+  }, [focus])
   // Bullets inside an always-visible topic that mention a later mechanic wait for that mechanic too.
   const shown = condition => isAchievementConditionMet(state, condition)
   // Spoiler gates for bullets that sit in an earlier topic: later layers are never named until reached.
@@ -341,8 +346,8 @@ const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
             <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each
             pool’s Bandwidth show what’s being delivered into the buffer at its current fill level.
             Pinging the Data Stream (once Storage appears) or a pool’s Staging tile adds a +
-            {FILL_MULTIPLIER_TAP_BONUS_PERCENT}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
-            which fades by {FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}% per second and shows as a
+            {getAchievementEffect(state, 'pingTap')}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
+            which fades by {getAchievementEffect(state, 'pingDecay')}% per second and shows as a
             thin bar and “+x% 👆”. Pings speed what the buffer feeds. On the Data Stream, that’s
             Upgrade Capacity / Bitrate; on a pool, disk provisioning, disk fills and merges, rebuilds and
             the Data Lake.
@@ -720,7 +725,7 @@ const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
           <li>
             The first claim needs {overclockFirstRequirement} completed levels — a minimum; you can
             keep climbing first. Each later claim needs {OVERCLOCK_REQUIREMENT_STEP} more completed levels
-            than the previous claim was taken at (fewer with the Overclock step achievements).
+            than the previous claim was taken at (fewer with <strong>Patient Overclock</strong>, <strong>Overclock fast</strong> and <strong>Beyond Googol</strong>).
           </li>
           <li>
             Nothing is banked — each claim replaces the previous one, so only the completed level
@@ -883,8 +888,8 @@ const InfoPage = ({ game, onGuideReplay, replayableGuides = [] }) => {
           <li>Achievements survive every reset except a full Reset.</li>
           <li>The Achievements screen (Progress → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>
           {ACHIEVEMENT_DEFINITIONS.filter(def => def.details && !def.secret && isAchievementRevealed(state, def)).map(def => (
-            <li key={def.id}>
-              <strong>{def.name}:</strong> {def.trigger}. {def.details}
+            <li id={`manual-${def.id}`} key={def.id}>
+              <strong>{def.name}:</strong> {def.trigger ?? def.short}. {def.details}
             </li>
           ))}
         </ul>

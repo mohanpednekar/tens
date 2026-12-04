@@ -28,6 +28,20 @@ describe('AchievementToasts', () => {
     unmount()
   })
 
+  it('announces a secret in the incognito card for 8 s', () => {
+    const { rerender, unmount } = render(ui(mk([])))
+    rerender(ui(mk(['rtfm'])))
+    const region = screen.getByRole('status', { name: 'achievement notifications' })
+    expect(within(region).getByText('🕵️ Secret unlocked')).toBeInTheDocument()
+    expect(within(region).getByText('RTFM').closest('[data-achievement-toast]')).toHaveAttribute('data-secret', 'true')
+    expect(within(region).getByText('Bragging rights 😎')).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(7999) })
+    expect(within(region).queryByText('RTFM')).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(within(region).queryByText('RTFM')).toBeNull()
+    unmount()
+  })
+
   it('announces achievements earned offline versus the pre-catch-up baseline', () => {
     const { unmount } = render(ui(mk(['helloWorld'])))
     act(() => { vi.advanceTimersByTime(1) })
@@ -83,9 +97,9 @@ describe('AchievementToasts', () => {
 
   it('shows no reward line for an achievement without a bonus', () => {
     const { rerender, unmount } = render(ui(mk([])))
-    rerender(ui(mk(['helloWorld'])))
+    rerender(ui(mk(['kibiNotKilo'])))
     act(() => { vi.advanceTimersByTime(300) })
-    expect(screen.getByRole('status', { name: 'achievement notifications' }).textContent).toBe('Achievement unlockedHello, World')
+    expect(screen.getByRole('status', { name: 'achievement notifications' }).textContent).toBe('Achievement unlockedKibi, not Kilo')
     unmount()
   })
 

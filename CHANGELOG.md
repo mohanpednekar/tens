@@ -8,12 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Optional error reporting through Sentry. It stays off unless a build sets a Sentry DSN, and those reports omit IP addresses, cookies and URL query strings.
-- From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.
 
 ### Changed
-
-- Challenges page now loads as its own lazy chunk, trimming the initial bundle by ~23 kB (gzip ~7 kB).
 
 ### Deprecated
 
@@ -23,6 +19,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.49.0] - 2026-12-04
+
+### Added
+- **Ping achievement rewards** — Hello, World and Ping of Death make the Ping bonus fade slower, It compiles, ship it adds a third Ping charge, and the new Press any key (Ping ×1024) doubles each Ping's bonus. Trials ignore achievement rewards.
+- **Hibernate, Broadband and DevOps achievements** — fill your Sleep mode cap with one absence, Reformat the Foundry 5 times, and unlock every global automation. Their rewards come in later updates.
+- **ⓘ on achievements** — achievements with fine print show a tiny ⓘ that opens their entry in the Manual. Requirement and reward texts are now one short line each.
+- **Secret achievements** in a **Dark web** section — fifteen of them, for the curious, each announced in an incognito-style card. Secrets reward nothing but bragging rights.
+- **Trial Auto-pause** — opt in to pause a Trial when you leave it. Resume a paused run or Continue one still running. At its reset, an unfinished Trial starts running again and cannot pause; finish or forfeit it to play the new one.
+- Optional error reporting through Sentry. It stays off unless a build sets a Sentry DSN, and those reports omit IP addresses, cookies and URL query strings.
+- From MB onward, expand any pool to set its own buffer fill speed or follow the Data Stream.
+
+- **Trial reward choice** — a booster reward from a Daily or Weekly Trial is spent as a boost at once when its Power tier is full; otherwise you choose Save or Spend, or set a default (Ask / Save / Spend) on Firmware → Prestige → Trials.
+- **Checkpoints from streaks** — every 10 unbroken Dailies won earns a Checkpoint, paid with the Monthly reward; any missed date (even repaired) restarts the count.
+- **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Checkpoint. Right after a miss you can repair all the missed days at once with Checkpoints (1 + 2 + … + n, so 4 days cost 10) or not at all, until you win the next Daily. Missing 10 days in a row forfeits the streak for good and a new one starts.
+
+### Changed
+- The Dark web secrets have their own Progress tab after Milestones. It appears once you earn your first secret.
+- **Breaking:** Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are now secret achievements: they no longer give a star, and their planned rewards moved to Hibernate, DevOps, Press any key and Broadband.
+- **Compact Trial tiles** — Each tile keeps its reset countdown visible. Open shows the objective, conditions and reward before you start. Details are available from the list or inside a running Trial; tiles switch to live progress or the completed result.
+- **Achievement titles** — leveled achievement rows are titled with their latest witty achievement name, and each level and the Next line name their achievement. A segmented bar shows each series at a glance — a short strip beside the title, full width once expanded; groups that are a single series (Level power, Overclock step, Foundry) show it right under their heading, and every group heading shows its latest earned name.
+- **Flat achievement groups** — groups are no longer boxed: each is a section headed by its name, latest earned achievement and count. Groups in progress open by default; untouched and finished ones start collapsed (finished ones under a full progress bar) — tap the heading to see every achievement. Finished achievements stay in their place and are marked with a ✓; each requirement sits on a shorter, muted line under the bold name (tap the name for the full text), and the header fits on one line.
+- **Achievement rows share one layout** — every achievement reads the same way: its name, then ◎ what it takes (with progress) until you earn it, and 🎁 what it gave once you have. Tap a name for the full requirement and reward. Locked ones show 🔒; a series lists each level the same way, marked ✓, ○ or 🔒, without repeating rewards a later level replaces.
+- **Up next** — the Achievements page opens with the three unfinished achievements you are closest to, with progress bars, and a star progress bar under the total.
+- **Progress opens on Achievements** — Milestones is now the second tab; tapping Progress again switches between them.
+- **Slower start on new saves** — Bitrate now starts at 1 bit/s for the first Byte; three new Capacity achievements (10 B, 100 B, 1000 B) each double it, reaching the previous pace by 1 KiB. Existing saves keep their current pace (they simply earn the three new achievements, and their stars).
+- **Whole bits only** — the Data Stream credits whole bits; the fraction carries to the next tick while Bitrate is under 100 bit/s and is dropped from 100 bit/s on.
+- **Trials pay rewards instead of points** — the point system and the "attempted" mark are gone (a lost run just expires; Trial definitions regenerate, `DAILY_GENERATOR_VERSION` 11). A Daily win grants one unit of your highest automated Power tier, a Weekly win one unit of the next tier up, and a Monthly win a Checkpoint. Trial wins from before this update are not paid retroactively for Daily/Weekly rewards, and a reward left waiting keeps the tier it was won at.
+- Challenges page now loads as its own lazy chunk, trimming the initial bundle by ~23 kB (gzip ~7 kB).
+
+### Fixed
+- Restore the large Foundry balances while their Ping bonuses are inactive. On narrow screens, the large balance fits on the second row. Show capacity when overlapping transfers keep a buffer within its last displayed place.
 
 ## [0.48.2] - 2026-12-03
 

@@ -29,8 +29,10 @@ larger pulsing green dot).
 
 ## `AppMenu/index.jsx`
 
-Renders the in-page Milestones and Achievements tablist and panel used by Progress.
-Selecting the Progress bottom tab opens Milestones. Reselecting it cycles the views. When
+Renders the in-page Achievements (default, first), Milestones and Dark web tablist and panel used by Progress.
+Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is
+earned). Selecting the Progress bottom tab opens Achievements; reselecting it cycles the visible tabs with
+wraparound, and arrow keys move over the visible tabs only. When
 Achievements is disabled, Progress opens Milestones without a tablist.
 
 ## `Button/index.jsx`
@@ -205,6 +207,10 @@ Automation row.
 Eco) is full width, one equal-width button per option with a text label beside its icon (`🔋 Eco`) — never a row of
 small icon-only squares — and the selected option is identified by styling alone (no tick): `prestige` variant plus a tinted fill, 2px border and bold label.
 
+## `TrialRewardToggle/index.jsx`
+
+`{ value, onChange }`: full-width segmented Ask / Save / Spend (`aria-label` `trial rewards: <id>`, `aria-pressed`), Firmware → Prestige → Trials; chooses what a booster Trial reward does when its tier has room.
+
 ## `BuyModeToggle/index.jsx`
 
 `{ game }` — segmented two-button choice (`role="group"` `aria-label="buy mode"`; buttons `aria-label="buy level mode"` /
@@ -270,7 +276,7 @@ they already receive.
 
 ## `AchievementToasts/index.jsx`
 
-Props `{ state, baseline }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays 5 s (`ACHIEVEMENT_TOAST_VISIBLE_MS`), counted from when it starts. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast also shows the achievement's very short reward (`getAchievementShortReward`) when it has one.
+Props `{ state, baseline }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays 5 s (`ACHIEVEMENT_TOAST_VISIBLE_MS`), counted from when it starts. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast also shows the achievement's very short reward (`getAchievementShortReward`) when it has one. A secret achievement's toast is an incognito card instead (`$secret`, `data-secret`): fixed dark private-window palette in both themes, dashed violet edge, mono font, title `🕵️ Secret unlocked`, the name "decrypting" from a blur (static under `prefers-reduced-motion`), shown `SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS` (8 s).
 
 ## `IncompatibleSaveNotice/index.jsx`
 
