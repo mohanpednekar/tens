@@ -371,6 +371,22 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
 })
 
+test('an achievement ⓘ opens its Manual entry once; a later Manual visit starts collapsed', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({ intro: { mainGameUnlocked: true, capacity: 8 * 1024 * 1024 }, achievements: { earned: {}, counters: { pings: 0, maxRapidClicks: 6 } } })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
+  await screen.findByRole('heading', { level: 1, name: /^achievements$/i }, { timeout: 10000 })
+  await user.click(screen.getByRole('button', { name: /^Early Factory( · .+)? · \d+\/\d+.* group$/ }))
+  await user.click(screen.getByLabelText('Click fast, buy max in the Manual'))
+  expect(await screen.findByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(document.getElementById('manual-buyMaxRush')).toHaveTextContent(/Click fast, buy max/)
+  await user.click(screen.getByRole('button', { name: /^open settings$/i }))
+  await user.click(screen.getByRole('button', { name: /open manual/i }))
+  await screen.findByRole('heading', { level: 1, name: /tens — manual/i })
+  expect(document.getElementById('manual-buyMaxRush')).toBeNull()
+})
+
 // Attention dots on AppNav — Data Stream full on Foundry; affordable full purchase level on Tiers.
 test('AppNav Foundry attention dot lights when Data Stream is full while on Factory', () => {
   // Seed bits at the cap so the stream is actually full; load normalization preserves the

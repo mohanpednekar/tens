@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
+import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import styled, { useTheme } from 'styled-components'
 
 // Achievements screen (page id 'achievements') — a pure renderer of the registry in `game/layers`
@@ -385,6 +386,8 @@ const AchievementsPage = ({ game, onOpenManual }) => {
   const [openRows, setOpenRows] = useState({})
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
   const theme = useTheme()
+  // ⓘ only once the Manual's Achievements topic is revealed — it must have somewhere to land.
+  const manualOpen = Boolean(onOpenManual) && isAchievementConditionMet(state, MANUAL_SECTION_REVEALS['achievements section'])
   const completed = new Set(getCompletedAchievementGroups(state))
   const groups = ACHIEVEMENT_GROUPS.map(group => ({
     ...group,
@@ -530,7 +533,7 @@ const AchievementsPage = ({ game, onOpenManual }) => {
                                 {revealed ? (
                                   <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggle(setOpenRows, def.id)} type="button">{i + 1}. {def.name}</NameButton>
                                 ) : `${i + 1}. ${def.name}`}
-                                {revealed && def.details && onOpenManual && (
+                                {revealed && def.details && manualOpen && (
                                   <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>
                                 )}
                                 {revealed && !lvlOpen && (!lvlEarned || !getAchievementShortReward(def)) && <Muted><InlineSym aria-label="requirement" role="img">◎</InlineSym>{withProgress(getAchievementShortRequirement(def), progress, def.progressLabel)}</Muted>}
@@ -580,7 +583,7 @@ const AchievementsPage = ({ game, onOpenManual }) => {
                           >
                             <strong>{label}</strong>
                           </NameButton>
-                          {def.details && onOpenManual && <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>}
+                          {def.details && manualOpen && <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>}
                         </span>
                       )}
                       {requirement && <Line full={full} kind="requirement" label={`${def.name} requirement`}>{requirement}</Line>}

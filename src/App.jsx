@@ -179,7 +179,17 @@ function App() {
     setPage(secondary)
   }
 
+  // An achievement's ⓘ opens its Manual entry (Achievements topic, scrolled to the entry) and records the RTFM secret.
+  // Any other navigation clears the focus, so a later Manual visit starts with every topic collapsed again.
+  const [manualFocus, setManualFocus] = useState(null)
+  const openManualEntry = achievementId => {
+    game.actions.openManualLink()
+    navigate('info')
+    setManualFocus({ section: 'achievements section', anchor: `manual-${achievementId}`, nonce: Date.now() })
+  }
+
   const navigate = destination => {
+    setManualFocus(null)
     const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
     if (panesFit && target === secondary && mainGameUnlocked) {
@@ -193,14 +203,6 @@ function App() {
     setUtilityPage(null)
     if (target === 'foundry') setFoundryFocusNonce(n => n + 1)
     setPage(target)
-  }
-
-  // An achievement's ⓘ opens its Manual entry (Achievements topic, scrolled to the entry) and records the RTFM secret.
-  const [manualFocus, setManualFocus] = useState(null)
-  const openManualEntry = achievementId => {
-    game.actions.openManualLink()
-    setManualFocus({ section: 'achievements section', anchor: `manual-${achievementId}`, nonce: Date.now() })
-    navigate('info')
   }
 
   const selectNavPage = nextPage => {

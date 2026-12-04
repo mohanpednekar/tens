@@ -338,6 +338,15 @@ describe('Progress achievements subtab', () => {
     fireEvent.click(screen.getByLabelText('Click fast, buy max in the Manual'))
     expect(onOpenManual).toHaveBeenCalledWith('buyMaxRush')
     expect(screen.queryByLabelText('Warranty void in the Manual')).toBeNull()
+  })
+
+  it('shows no ⓘ before the Manual has an Achievements topic to open', () => {
+    const initial = createInitialGameState()
+    // First-cycle Foundry gate, 512 B: Full throttle (with fine print) is revealed, but the Manual topic is not yet.
+    renderOpen(<AchievementsPage game={gameWith({ bitrateGain1: true, bitrateGain2: true }, { intro: { ...initial.intro, capacity: 512 * 8 } })} onOpenManual={() => {}} />)
+    fireEvent.click(screen.getByLabelText(/Bitrate gain details$/))
+    expect(screen.getByLabelText('Full throttle details')).toBeTruthy()
+    expect(screen.queryByLabelText('Full throttle in the Manual')).toBeNull()
     // Short texts: every requirement and reward fits one line (roughly 48 characters); nuance lives in the Manual.
     expect(ACHIEVEMENT_DEFINITIONS.flatMap(def => ['trigger', 'short', 'bonus', 'shortBonus'].filter(key => def[key]?.length > 48).map(key => `${def.id}.${key}`))).toEqual([])
   })

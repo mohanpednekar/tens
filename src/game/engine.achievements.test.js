@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, test } from 'vitest'
 import {
   getIntroProductionRate, getAchievementProductionMultiplier, getAchievementStars,
+  getAchievementGroupStars,
   getAchievementProgress,
   getAchievementReward,
   withManualLinkOpened,
@@ -375,6 +376,9 @@ describe('withManualLinkOpened', () => {
     const state = { ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } }
     expect(isAchievementEarned(detectAchievements(state), 'rtfm')).toBe(false)
     expect(isAchievementEarned(detectAchievements(withManualLinkOpened(state)), 'rtfm')).toBe(true)
+    const earned = detectAchievements(withManualLinkOpened(state))
+    expect(getAchievementStars(earned)).toBe(getAchievementStars(detectAchievements(state)))
+    expect(getAchievementGroupStars(earned, 'secrets')).toMatchObject({ earned: 0, bonus: 0, total: 0 })
   })
 })
 
