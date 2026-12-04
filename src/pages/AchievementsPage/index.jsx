@@ -114,13 +114,22 @@ const Level = styled.span`
   gap: 0.1rem;
 `
 
-// The series as flat segments, shown whether or not the row is expanded: one per level (earned in the good colour,
-// next in the accent, later muted).
+// The series as flat segments: one per level (earned in the good colour, next in the accent, later muted). Collapsed,
+// a short strip sits at the right of the title line; expanded, the bar spans the full row width under it.
+const COMPACT_SEGMENT_PX = count => (count > 5 ? 10 : 14)
 const Segments = styled.span`
-  display: grid;
+  align-self: ${props => (props.$compact ? 'center' : 'stretch')};
+  display: ${props => (props.$compact ? 'inline-grid' : 'grid')};
+  flex-shrink: 0;
   gap: 3px;
-  grid-template-columns: repeat(${props => props.$count}, minmax(0, 1fr));
-  margin: 0.3rem 0 0.15rem;
+  grid-template-columns: repeat(${props => props.$count}, ${props => (props.$compact ? `${COMPACT_SEGMENT_PX(props.$count)}px` : 'minmax(0, 1fr)')});
+  margin: ${props => (props.$compact ? '0' : '0.3rem 0 0.15rem')};
+`
+
+const HeadingEnd = styled.span`
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
 `
 
 const Segment = styled.span`
@@ -214,6 +223,18 @@ const getUpNext = (state, members) => members
   .sort((a, b) => b.current / b.target - a.current / a.target)
   .slice(0, UP_NEXT_COUNT)
 
+const SeriesSegments = ({ entry, state, compact }) => {
+  const next = entry.levels.find(def => !isAchievementEarned(state, def.id))
+  const reached = entry.levels.filter(def => isAchievementEarned(state, def.id)).length
+  return (
+    <Segments $compact={compact} $count={entry.levels.length} aria-label={`${entry.name} levels ${reached} of ${entry.levels.length}`} role="img">
+      {entry.levels.map(def => (
+        <Segment $state={isAchievementEarned(state, def.id) ? 'earned' : def === next ? 'next' : 'later'} key={def.id} />
+      ))}
+    </Segments>
+  )
+}
+
 const AchievementsPage = ({ game }) => {
   const { state } = game
   // Groups start collapsed; each row's description is its own disclosure.
@@ -280,12 +301,15 @@ const AchievementsPage = ({ game }) => {
                 >
                   {open ? '▾' : '▸'} {group.name}{latest && (merged || !open) ? <> · <GroupSubtitle>{latest.name}</GroupSubtitle></> : null}
                 </NameButton>
+                <HeadingEnd>
+                {merged && !open && <SeriesSegments compact entry={merged} state={state} />}
                 <Badge
                   $color={isComplete ? theme.color.good : theme.color.textMuted}
                   aria-label={`${group.name} ${earnedCount} of ${group.members.length} earned${isComplete ? ', group complete' : ''}`}
                 >
                   {isComplete ? '✅ ' : ''}{earnedCount}/{group.members.length}{isComplete && stars.bonus > 0 ? ` · ⭐ +${stars.bonus}` : ''}
                 </Badge>
+                </HeadingEnd>
               </GroupHeading>
               {(merged || openGroups[group.id]) && entries.map(entry => {
                 if (entry.levels) {
@@ -318,13 +342,12 @@ const AchievementsPage = ({ game }) => {
                           >
                             <strong>{titleDef.name}</strong>
                           </NameButton>
-                          <Badge $color={done ? theme.color.good : theme.color.textMuted}>{done ? '✅ ' : reached === 0 ? '🔒 ' : ''}Lv {reached}/{total}</Badge>
+                          <HeadingEnd>
+                            {!openRows[entry.key] && <SeriesSegments compact entry={entry} state={state} />}
+                            <Badge $color={done ? theme.color.good : theme.color.textMuted}>{done ? '✅ ' : reached === 0 ? '🔒 ' : ''}Lv {reached}/{total}</Badge>
+                          </HeadingEnd>
                         </SeriesHeader>}
-                        <Segments $count={total} aria-label={`${entry.name} levels ${reached} of ${total}`} role="img">
-                          {entry.levels.map(def => (
-                            <Segment $state={isAchievementEarned(state, def.id) ? 'earned' : def === next ? 'next' : 'later'} key={def.id} />
-                          ))}
-                        </Segments>
+                        {openRows[entry.key] && <SeriesSegments entry={entry} state={state} />}
                         {!openRows[entry.key] && next && !nextRevealed && (merged || next !== titleDef) && <Detail>Next: {next.name}</Detail>}
                         {!openRows[entry.key] && next && nextRevealed && <Detail>Next: {nextName}{getAchievementShortRequirement(next)}{formatProgress(state, next, false) ? ` (${formatProgress(state, next, false)})` : ''}</Detail>}
                         {!openRows[entry.key] && next && nextRevealed && getAchievementShortReward(next) && <Detail aria-label={`${entry.name} next reward`}>Reward: {getAchievementShortReward(next)}</Detail>}
