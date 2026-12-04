@@ -180,6 +180,19 @@ back to every visible-with-activity lake
 wrapped in one shared `StatCard` (`bare = false`) — retained for reuse/tests; no current caller uses
 this mode.
 
+### Foundry buffer summaries
+
+The Data Stream and pool buffers share a two-row summary. The title and speed stay on the
+first row, with capacity and the ETA or active Ping bonus on the second row. Each balance
+uses 28 px at the default text size while its own Ping bonus is inactive. In narrow panes the
+large balance sits in the center of the second row. During Ping, the compact balance is
+centered on the first row. A live fill and drain can show capacity when the remaining gap is within the
+last displayed place in the capacity unit and either both transfers cover that gap or the balance
+is steady. From MB onward, the Data
+Stream title toggles the Foundry speed control, collapsed by default. Each expanded pool can
+follow the Data Stream or set its own speed. Both controls use 1× steps and the same cooldown.
+An expanded pool's one-unit Lake buffer uses a filled pill with the balance overlaid.
+
 ## `BoostBadge/index.jsx`
 
 Glow helpers for anything an active Compute Boost multiplies (no badge — the glow is self-explanatory; `BoostTimerBar` states what is boosted) — the Data Stream (`tickIntroProduction`) and the

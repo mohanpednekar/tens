@@ -438,16 +438,8 @@ Strict three-layer separation:
 
 ## Foundry buffer summaries
 
-The Data Stream and pool buffers share a two-row summary. The title and speed stay on the
-first row, with capacity and the ETA or active Ping bonus on the second row. Each balance
-uses 28 px at the default text size while its own Ping bonus is inactive. In narrow panes the
-large balance sits in the center of the second row. During Ping, the compact balance is
-centered on the first row. A live fill and drain can show capacity when the remaining gap is within the
-last displayed place in the capacity unit and either both transfers cover that gap or the balance
-is steady. From MB onward, the Data
-Stream title toggles the Foundry speed control, collapsed by default. Each expanded pool can
-follow the Data Stream or set its own speed. Both controls use 1× steps and the same cooldown.
-An expanded pool's one-unit Lake buffer uses a filled pill with the balance overlaid.
+Shared two-row Data Stream / pool buffer summary layout (balance size, Ping, capacity display, speed
+control): `docs/COMPONENTS_REFERENCE.md` "Foundry buffer summaries" — read it before changing those cards.
 
 ## Sandbox Mode
 
@@ -494,11 +486,9 @@ mode activated in #140). Fonts (`font.display` = Space Grotesk, `font.body` = In
 `clearGameState` don't clear it. Per-file breakdown: `docs/THEMING_REFERENCE.md` — read it before touching
 `src/theme/*`.
 
-**Layout classes (#1153, epic #1152):** `theme/layout.js` — pure `getLayoutClass({width,height})`
-(`compact`/`medium`/`expanded`/`wide`; height < 500 → compact) and `isSplitEligible`, thresholds in
-`tokens.js` `breakpoints` (also `theme.breakpoints`), `media.atLeast/below` helpers; `App.jsx` reads
-`useViewportLayout()` and applies the saved layout preference via `AppLayout`. Size-only, never
-platform-based.
+**Layout classes (#1153, epic #1152):** size-only, never platform-based — `theme/layout.js`
+`getLayoutClass`/`isSplitEligible`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`
+and applies the saved layout preference via `AppLayout`. Detail: `docs/THEMING_REFERENCE.md` "Layout classes".
 
 ## PWA support
 
