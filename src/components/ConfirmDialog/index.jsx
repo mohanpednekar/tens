@@ -132,7 +132,7 @@ const ConfirmDialog = ({
       aria-labelledby={titleId}
       aria-label={ariaLabel ?? title}
       onClick={event => {
-        if (event.target === event.currentTarget) onCancel()
+        if (event.target === event.currentTarget) cancelConfirm(onCancel)
       }}
     >
       <Card $raised>
