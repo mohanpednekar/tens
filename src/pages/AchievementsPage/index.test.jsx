@@ -59,6 +59,18 @@ describe('AchievementsPage', () => {
     expect(screen.getByRole('button', { name: groupButton('Level power') }).getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('starts fresh group defaults for a new save epoch (App keys the page by it)', () => {
+    const all = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'foundry').map(def => [def.id, true]))
+    const page = (game, epoch) => <ThemeProvider theme={buildTheme('dark')}><AchievementsPage game={game} key={epoch} /></ThemeProvider>
+    const { rerender } = render(page(gameInMain({ reclaim1: true }), 0))
+    expect(screen.getByRole('button', { name: groupButton('Foundry') }).getAttribute('aria-expanded')).toBe('true')
+    // Same epoch: the default holds. New epoch (slot switch, import, reset): recomputed for the new save.
+    rerender(page(gameInMain(all), 0))
+    expect(screen.getByRole('button', { name: groupButton('Foundry') }).getAttribute('aria-expanded')).toBe('true')
+    rerender(page(gameInMain(all), 1))
+    expect(screen.getByRole('button', { name: groupButton('Foundry') }).getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('lists groups with earned counts and marks earned vs unearned', () => {
     renderOpen(<AchievementsPage game={gameWith({ helloWorld: true })} />)
     expect(screen.getByLabelText('First session 1 of 7 earned')).toBeTruthy()
