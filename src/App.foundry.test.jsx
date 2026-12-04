@@ -779,6 +779,32 @@ describe('Byte Foundry Storage', () => {
     vi.useRealTimers()
   })
 
+  test('Data Stream shows capacity during steady churn even when a tick cannot refill the gap', () => {
+    vi.useFakeTimers()
+    const capacity = 16 * 1024 * BITS_PER_BYTE
+    const bits = capacity - 74
+    seedIntroState({
+      capacity, bits, speedCapacity: capacity / 2, byteCreated: true, mainGameUnlocked: true,
+    }, { purchaseLevels: { tier01: 10 } })
+    const { unmount } = render(<App />)
+    openStorage()
+    const stream = screen.getByRole('region', { name: 'Data Stream' })
+    expect(stream.querySelector('p')).toHaveTextContent('15.99 KiB')
+
+    // Production adds 72 bits per tick and pool 1 draws just over 72 back out.
+    for (let tick = 0; tick < 2; tick += 1) {
+      act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+      expect(stream.querySelector('p')).toHaveTextContent('16 KiB')
+      const raw = Number(within(stream).getByRole('progressbar', { name: /data stream bit balance/i })
+        .getAttribute('aria-valuenow'))
+      expect(raw).toBeLessThan(bits)
+      expect(raw).toBeGreaterThan(bits - 2)
+    }
+
+    unmount()
+    vi.useRealTimers()
+  })
+
   test('Provision Disk advances to the next pool after the current pool is fully built', () => {
     // Completing all three pool-1 arrays derives pool 2 and advances the common operation to 1 MB.
     const size10kb = currentBankSize * 10

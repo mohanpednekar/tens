@@ -5165,7 +5165,9 @@ const observeFoundryBufferChurn = (start, produced, beforePoolRefill, afterPoolR
       ? readFoundryBuffer(afterPoolRefill, poolIndex).bits - readFoundryBuffer(beforePoolRefill, poolIndex).bits
       : produced.intro.bits - before.bits
     const outflow = before.bits - bits + refill
-    if (!(refill >= empty && outflow >= empty)) continue
+    if (!(refill > 0 && outflow > 0)) continue
+    const steady = Math.abs(bits - before.bits) <= Math.max(1, capacity * Number.EPSILON)
+    if (!steady && empty > Math.min(refill, outflow)) continue
 
     // Measure the gap in the last displayed place just below capacity. The raw balance can
     // use a different unit at a boundary, such as 999.9 B immediately below 1 KB.

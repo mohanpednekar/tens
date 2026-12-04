@@ -294,8 +294,9 @@ balance over to the ordinary trimmed formatter (1–2 digits) once its padded te
 (all-zero decimals) and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS` (5 real seconds,
 wall-clock — independent of the game's own tick rate), reverting instantly on any text change or any
 pointer/key press. The Data Stream and pool labels show capacity if a live tick fills and drains
-the buffer, the remaining gap is within the last displayed place, and both transfers cover that gap.
-Only the label uses this display value. Capacity always renders in its own unit; the balance shares it unless that
+the buffer and the remaining gap is within the last place in its capacity unit. The tick either moves
+enough in both directions to cover the gap or leaves the measured balance almost unchanged. Only
+the label uses this display value. Capacity always renders in its own unit; the balance shares it unless that
 would floor the balance below 1 (a bare "0.xyz" fraction), in which case the balance self-sizes into
 its own finer unit instead (e.g. "30.031 KiB" alongside a "1 MiB" capacity) — only a genuinely
 sub-Byte balance still falls back to a raw bit count, since neither unit ladder defines anything

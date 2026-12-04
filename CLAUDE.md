@@ -441,7 +441,8 @@ Strict three-layer separation:
 The Data Stream and pool buffers share a two-row summary with the balance centered between
 the title and speed, then capacity and the ETA or active Ping bonus. Inactive Ping balances
 use larger text. A live fill and drain can show capacity when the remaining gap is within the
-last displayed place and both transfers cover that gap. From MB onward, the Data
+last displayed place in the capacity unit and either both transfers cover that gap or the balance
+is steady. From MB onward, the Data
 Stream title toggles the Foundry speed control, collapsed by default. Each expanded pool can
 follow the Data Stream or set its own speed. Both controls use 1× steps and the same cooldown.
 An expanded pool's one-unit Lake buffer uses a filled pill with the balance overlaid.
