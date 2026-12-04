@@ -283,7 +283,6 @@ const getUpNext = (state, members) => members
   .sort((a, b) => b.current / b.target - a.current / a.target)
   .slice(0, UP_NEXT_COUNT)
 
-
 const SeriesSegments = ({ entry, state, compact }) => {
   const next = entry.levels.find(def => !isAchievementEarned(state, def.id))
   const reached = entry.levels.filter(def => isAchievementEarned(state, def.id)).length

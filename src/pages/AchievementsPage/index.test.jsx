@@ -110,6 +110,16 @@ describe('AchievementsPage', () => {
     expect(screen.getByLabelText('Overclock step achievement level 1 of 3')).toBeTruthy()
   })
 
+  it('keeps an earned row in its definition place (not moved down), marked with a ✓', () => {
+    renderOpen(<AchievementsPage game={gameWith({ helloWorld: true, itCompiles: true })} />)
+    const labels = within(screen.getByLabelText('First session achievement group'))
+      .getAllByLabelText(/ achievement (level|earned|not yet earned)/).map(row => row.getAttribute('aria-label'))
+    // It compiles (earned) still sits between the Ping series and Kibi, not Kilo (unearned), as in the registry.
+    expect(labels.indexOf('It compiles, ship it achievement earned')).toBeLessThan(labels.indexOf('Kibi, not Kilo achievement not yet earned'))
+    expect(labels.indexOf('It compiles, ship it achievement earned')).toBeGreaterThan(labels.findIndex(label => label.startsWith('Ping achievement level')))
+    expect(within(screen.getByLabelText('It compiles, ship it achievement earned')).getByRole('img', { name: 'done' })).toBeTruthy()
+  })
+
   it('masks secret achievements until earned and hides platform-dependent ones', () => {
     const original = [...ACHIEVEMENT_DEFINITIONS]
     ACHIEVEMENT_DEFINITIONS.push(
