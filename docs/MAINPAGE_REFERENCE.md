@@ -53,14 +53,15 @@ that structure.
 `DataStreamCard` would double-box the same region) — containing everything for that section (title,
 Speed, combined balance/capacity, and bars) as one control, so the whole thing reads (and, once
 interactive, taps) as one piece rather than a separate header sitting above a boxed balance tile.
-Its first line is a `TitleRow` with the Data Stream title on the left, balance in the middle,
-and live Speed on the right. The balance appears larger while the tile's Ping bonus is inactive.
-Narrow panes use smaller text to fit the three values on one line. An earlier
+Its `BufferSummary` keeps the Data Stream title on the left and live Speed on the right of the
+first line. The centered balance uses 28 px at the default text size while Ping is inactive and
+moves to the second line in narrow panes. During Ping, the compact balance sits between the
+title and Speed. An earlier
 iteration rendered this header row as a separate element ABOVE the `FillableStatCard` instead of
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
 `progressFill` gradient directly via its `$progress` prop (`= bits / capacity`), so the tile fills
-toward Capacity and shows the balance centered on the title and speed row (`BalanceText`, using
+toward Capacity and shows a centered balance (`BalanceText`, using
 `formatMemoryBalanceValue`; see "Numbers are formatted"
 below — `useTrimBalanceWhenSettled` switches it to the ordinary trimmed form once its padded text is an
 integer and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS`, 5 real seconds) — scaled into the same binary unit `capacity` picks (raw bits before the Byte generator
@@ -120,11 +121,11 @@ NOT one continuous card shared across pools or with Data Stream. A pool's own ti
 balance/capacity, and bars all render in ONE `PoolTile` (a `FillableStatCard` div) whose tap target is a
 transparent stretched `PoolTapButton` (`aria-label="ping pool {n} staging"`, calling
 `actions.tapPoolBuffer(poolIndex)`, never disabled) behind
-the `PoolTileContent` readouts (`pointer-events: none`) — a `TitleRow` is the content's first line:
+the `PoolTileContent` readouts (`pointer-events: none`). The shared `BufferSummary` puts the
 title "`<symbol>` Pool" (e.g. "KB Pool" — `TIER_DEFINITIONS[poolIndex - 1].symbol`, no index number
 or tier name in the visible text) on the left, the
-buffer balance centered in `BalanceText`, and Bandwidth on the right. Its second line is the same
-`CapacityBonusRow` as the Data Stream (pool capacity, ETA or active Ping bonus). The pool balance
+Bandwidth on the right, and the balance centered in `BalanceText`. The pool uses the same
+responsive placement and second-line `CapacityBonusRow` as the Data Stream. The pool balance
 can show capacity during simultaneous replenishment and drain. Its speed details and time estimate use the actual fill. While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
 with a thin bar toward the next disk under the filled amount. Only ONE pool is expanded at a time by default — the
 largest currently visible one (`expandedPoolIndex` local state: `null` follows the largest unlocked
