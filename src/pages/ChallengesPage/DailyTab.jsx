@@ -380,7 +380,7 @@ const DailyTab = ({ state, actions }) => {
   return (
     <div aria-label="trials page">
       <DailyHeader>
-        <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
+        <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span> · daily resets in {formatReset(getMsUntilNextPeriod('10m', now) / 1000)}
       </DailyHeader>
       <CardList>
         {DAILY_FORMATS.map(format => {

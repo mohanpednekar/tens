@@ -447,6 +447,15 @@ describe('rewards and streak', () => {
     expect(claimDailyReward('2026-11-12|10m', 'save', T0)(saved)).toBe(saved)
   })
 
+  test('a reward keeps the tier of the day it was won while it waits', () => {
+    const state = withResults(purged(), { '2026-11-12': { '10m': won } })
+    const asking = tickDailyRuns(T0)(state)
+    expect(asking.daily.rewardTiers['2026-11-12|10m']).toBe(1)
+    const stored = { ...asking, daily: { ...asking.daily, rewardTiers: { '2026-11-12|10m': 2 } } }
+    expect(getPendingRewards(stored)[0].tier).toBe(2)
+    expect(tickDailyRuns(T0)(asking)).toBe(asking)
+  })
+
   test('the Firmware choice settles rewards without asking', () => {
     const state = withResults(purged(), { '2026-11-12': { '10m': won } })
     expect(setRewardChoice('bogus')(state)).toBe(state)

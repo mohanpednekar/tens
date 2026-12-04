@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **Trials pay rewards instead of points** — the point system and the "attempted" mark are gone (a lost run just expires; Trial definitions regenerate, `DAILY_GENERATOR_VERSION` 11). A Daily win grants one unit of your highest automated Power tier, a Weekly win one unit of the next tier up, and a Monthly win a Checkpoint.
+- **Trials pay rewards instead of points** — the point system and the "attempted" mark are gone (a lost run just expires; Trial definitions regenerate, `DAILY_GENERATOR_VERSION` 11). A Daily win grants one unit of your highest automated Power tier, a Weekly win one unit of the next tier up, and a Monthly win a Checkpoint. Trial wins from before this update are not paid retroactively for Daily/Weekly rewards, and a reward left waiting keeps the tier it was won at.
 
 ### Deprecated
 

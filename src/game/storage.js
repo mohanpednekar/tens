@@ -686,7 +686,12 @@ const mergeState = rawSaved => {
     daily: {
       runs: { ...(saved.daily?.runs ?? {}) },
       results: { ...(saved.daily?.results ?? {}) },
-      rewarded: { ...(saved.daily?.rewarded ?? {}) },
+      // Saves from before Trial rewards existed (no `rewarded` map) keep their old wins unpaid-for: only booster wins are marked paid.
+      rewarded: saved.daily && !saved.daily.rewarded
+        ? Object.fromEntries(Object.entries(saved.daily.results ?? {}).flatMap(([periodId, byFormat]) =>
+          ['10m', '1h'].filter(formatId => byFormat?.[formatId]?.won).map(formatId => [`${periodId}|${formatId}`, true])))
+        : { ...(saved.daily?.rewarded ?? {}) },
+      rewardTiers: { ...(saved.daily?.rewardTiers ?? {}) },
       repairs: { ...(saved.daily?.repairs ?? {}) },
       streak: saved.daily?.streak ?? 0,
       checkpoints: saved.daily?.checkpoints ?? 0,

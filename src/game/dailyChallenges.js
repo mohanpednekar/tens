@@ -748,15 +748,14 @@ export const getPendingRewards = state => {
     for (const format of DAILY_FORMATS) {
       const key = rewardKey(periodId, format.id)
       if (DAILY_REWARDS[format.id] === 'checkpoint' || !byFormat?.[format.id]?.won || state.daily?.rewarded?.[key]) continue
-      const tier = getRewardTier(state, format.id)
+      const tier = state.daily?.rewardTiers?.[key] ?? getRewardTier(state, format.id)
       pending.push({ key, periodId, formatId: format.id, tier, full: getComputeEntityFieldRoom(state, tier) < 1 })
     }
   }
   return pending
 }
 
-const payBoosterReward = (state, formatId, mode) => {
-  const tier = getRewardTier(state, formatId)
+const payBoosterReward = (state, tier, mode) => {
   return mode === 'spend' ? spendComputeEntity(tier)(state) : grantComputeEntity(tier)(state)
 }
 
@@ -769,6 +768,8 @@ const reconcileDaily = nowMs => state => {
   const choice = getRewardChoice(state)
   let next = state
   let rewarded = state.daily.rewarded ?? {}
+  const initialTiers = state.daily.rewardTiers ?? {}
+  let rewardTiers = initialTiers
   let monthlyPaid = false
   for (const [periodId, byFormat] of Object.entries(state.daily.results ?? {})) {
     for (const format of DAILY_FORMATS) {
@@ -777,17 +778,21 @@ const reconcileDaily = nowMs => state => {
       if (DAILY_REWARDS[format.id] === 'checkpoint') {
         monthlyPaid = true
       } else {
-        const full = getComputeEntityFieldRoom(next, getRewardTier(next, format.id)) < 1
+        // The tier is fixed the first time a win is seen, so a reward left waiting never pays a later, higher tier.
+        const tier = rewardTiers[key] ?? getRewardTier(next, format.id)
+        if (rewardTiers[key] === undefined) rewardTiers = { ...rewardTiers, [key]: tier }
+        const full = getComputeEntityFieldRoom(next, tier) < 1
         const mode = full ? 'spend' : choice === 'ask' ? null : choice
         if (!mode) continue
-        const paid = payBoosterReward(next, format.id, mode)
+        const paid = payBoosterReward(next, tier, mode)
         if (paid === next) continue
         next = paid
       }
       rewarded = { ...rewarded, [key]: true }
     }
   }
-  const paid = rewarded === state.daily.rewarded ? next : { ...next, daily: { ...next.daily, rewarded } }
+  const paid = rewarded === state.daily.rewarded && rewardTiers === initialTiers
+    ? next : { ...next, daily: { ...next.daily, rewarded, rewardTiers } }
   const { streak, milestones } = getDailyStreak(paid, nowMs)
   const streakPaid = monthlyPaid ? Math.max(paid.daily.streakPaid ?? 0, milestones) : paid.daily.streakPaid ?? 0
   const checkpoints = getCheckpoints({ daily: { ...paid.daily, streakPaid } })
@@ -799,7 +804,7 @@ const reconcileDaily = nowMs => state => {
 export const claimDailyReward = (key, mode, nowMs) => state => {
   const entry = getPendingRewards(state).find(item => item.key === key)
   if (!entry || !['save', 'spend'].includes(mode)) return state
-  const paid = payBoosterReward(state, entry.formatId, mode)
+  const paid = payBoosterReward(state, entry.tier, mode)
   if (paid === state) return state
   return reconcileDaily(nowMs)({ ...paid, daily: { ...paid.daily, rewarded: { ...(paid.daily.rewarded ?? {}), [key]: true } } })
 }

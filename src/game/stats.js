@@ -190,6 +190,7 @@ export const getStatsSections = state => {
       { id: 'stars', label: 'Star bonus', value: percent(factors.stars) },
       ...(state.prestigeSpeedBonusUnlocked ? [{ id: 'purgeBonus', label: 'Purge bonus', value: times(factors.purge) }] : []),
       ...(state.playtimeBonusUnlocked ? [{ id: 'playtimeBonus', label: 'Playtime bonus', value: percent(factors.playtime) }] : []),
+      ...(factors.streak > 1 ? [{ id: 'trialStreak', label: 'Trial bonus', value: percent(factors.streak) }] : []),
       { id: 'total', label: 'Bonus multiplier', value: times(factors.total), wide: true },
     ],
   })
