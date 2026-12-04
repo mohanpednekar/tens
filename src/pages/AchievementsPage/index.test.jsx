@@ -124,8 +124,11 @@ describe('AchievementsPage', () => {
       expect(screen.queryByLabelText('Platform Name details')).toBeNull()
       unmount()
       renderOpen(<AchievementsPage game={gameWith({ testSecret: true })} />)
-      // Earned with no reward: folded into the group's one-line list of finished achievements.
-      expect(screen.getByLabelText('First session finished achievements').textContent).toContain('Hidden Name')
+      // Earned: the row stays in its place in the group, marked with a ✓.
+      const row = screen.getByLabelText('Hidden Name achievement earned')
+      expect(within(row).getByRole('img', { name: 'done' }).textContent).toBe('✓')
+      const rows = within(screen.getByLabelText('First session achievement group')).getAllByLabelText(/ achievement (level|earned|not yet earned)/)
+      expect(rows[rows.length - 1]).toBe(row)
       fireEvent.click(screen.getByLabelText('Hidden Name details'))
       expect(screen.getByText(/Hidden trigger/)).toBeTruthy()
     } finally {
