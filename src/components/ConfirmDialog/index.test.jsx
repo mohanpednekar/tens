@@ -12,8 +12,11 @@ describe('ConfirmDialog cancel announcements', () => {
     const announced = vi.fn()
     window.addEventListener(CONFIRM_CANCELLED_EVENT, announced)
     render(<ThemeProvider mode="dark"><ConfirmDialog onCancel={onCancel} onConfirm={() => {}} open title="Sure?">Body</ConfirmDialog></ThemeProvider>)
-    cancel()
-    window.removeEventListener(CONFIRM_CANCELLED_EVENT, announced)
+    try {
+      cancel()
+    } finally {
+      window.removeEventListener(CONFIRM_CANCELLED_EVENT, announced)
+    }
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(announced).toHaveBeenCalledTimes(1)
   })
