@@ -1,6 +1,6 @@
 import {
   INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
-  BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITRATE_UPGRADE_SECONDS, INTRO_PING_MAX_CHARGES, INTRO_PING_RECHARGE_SECONDS,
+  BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITS_CARRY_RATE_LIMIT, INTRO_BITRATE_UPGRADE_SECONDS, INTRO_PING_MAX_CHARGES, INTRO_PING_RECHARGE_SECONDS,
   INTRO_PING_ADVANCE_SECONDS,
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
@@ -495,7 +495,7 @@ export const createInitialGameState = () => ({
     poolExponentBonuses: {},
     // Count of earned Bitrate-gain achievements (0-3), re-synced every detectAchievements pass; Bitrate = Bytes^exp × 2^level bits/s.
     bitrateGainLevel: 0,
-    // Fractional Data Stream bits carried to the next tick below 1 KiB (whole bits only are credited); discarded from 1 KiB on.
+    // Fractional Data Stream bits carried to the next tick while the rate is under INTRO_BITS_CARRY_RATE_LIMIT (whole bits only are credited).
     bitsRemainder: 0,
     // PERMANENT — { [capacityBits]: count } of currently-FULL Disks of that size (see
     // tickDiskAutoFill/pullDiskForCurrentLevel below) — "never lost," survives Prestige/Scale
@@ -4934,8 +4934,8 @@ export const tickIntroProduction = elapsedSeconds => state => {
 
   if (bitsToAdd <= 0) return state
 
-  // Only whole bits are credited. Below 1 KiB the fraction carries to the next tick; from 1 KiB on it is discarded.
-  const carries = state.intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
+  // Only whole bits are credited. Below INTRO_BITS_CARRY_RATE_LIMIT bits/s the fraction carries to the next tick; from it on it is discarded.
+  const carries = unmultipliedRate < INTRO_BITS_CARRY_RATE_LIMIT
   const total = bitsToAdd + (carries ? state.intro.bitsRemainder ?? 0 : 0)
   const whole = Math.floor(total + TICK_ACCUMULATION_EPSILON)
   const bits = Math.min(state.intro.capacity, state.intro.bits + whole)

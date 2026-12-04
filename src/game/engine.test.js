@@ -1081,7 +1081,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
 })
 
 describe('tickIntroProduction whole bits', () => {
-  it('credits whole bits only and carries the fraction below 1 KiB', () => {
+  it('credits whole bits only and carries the fraction below 100 bits/s', () => {
     let state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 64, speedCapacity: 16 })
     const rate = getIntroProductionRate(state.intro)
     expect(rate).toBeLessThan(2)
@@ -1092,11 +1092,19 @@ describe('tickIntroProduction whole bits', () => {
     expect(state.intro.bits + state.intro.bitsRemainder).toBeGreaterThan(Math.floor(rate * 4 * 0.9))
   })
 
-  it('discards the fraction from 1 KiB on', () => {
-    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, bitsRemainder: 0.9, bitrateGainLevel: 3 })
+  it('discards the fraction from 100 bits/s on', () => {
+    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8192, bitsRemainder: 0.9, bitrateGainLevel: 3 })
     const after = tickIntroProduction(0.1)(state)
     expect(Number.isInteger(after.intro.bits)).toBe(true)
     expect(after.intro.bitsRemainder).toBe(0)
+  })
+
+  it('carries at a Bitrate under 100 bits/s even past 1 KiB', () => {
+    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
+    expect(getIntroProductionRate(state.intro)).toBe(8)
+    const after = tickIntroProduction(0.1)(state)
+    expect(after.intro.bitsRemainder).toBeCloseTo(0.8)
+    expect(tickIntroProduction(0.1)(after).intro.bits).toBe(1)
   })
 })
 

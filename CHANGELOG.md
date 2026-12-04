@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - **Slower start on new saves** — Bitrate now starts at 1 bit/s for the first Byte; three new Capacity achievements (10 B, 100 B, 1000 B) each double it, reaching the previous pace by 1 KiB. Existing saves are unchanged.
-- **Whole bits only** — the Data Stream credits whole bits; below 1 KiB the fraction carries to the next tick, from 1 KiB on it is dropped.
+- **Whole bits only** — the Data Stream credits whole bits; the fraction carries to the next tick while Bitrate is under 100 bit/s and is dropped from 100 bit/s on.
 - **Trials pay rewards instead of points** — the point system and the "attempted" mark are gone (a lost run just expires; Trial definitions regenerate, `DAILY_GENERATOR_VERSION` 11). A Daily win grants one unit of your highest automated Power tier, a Weekly win one unit of the next tier up, and a Monthly win a Checkpoint. Trial wins from before this update are not paid retroactively for Daily/Weekly rewards, and a reward left waiting keeps the tier it was won at.
 - Challenges page now loads as its own lazy chunk, trimming the initial bundle by ~23 kB (gzip ~7 kB).
 
