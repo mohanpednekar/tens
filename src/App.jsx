@@ -347,7 +347,8 @@ function App() {
         content = <StatsPage game={game} />
         break
       case 'achievements':
-        content = <AchievementsPage game={game} />
+        // Keyed by the state epoch: a slot switch, import or reset starts fresh group defaults.
+        content = <AchievementsPage game={game} key={guideEpoch} />
         break
       case 'dev':
         content = <DevModePage game={game} onGuidePreview={id => requestGuideReplay(id, true)} onResetGuides={resetGuideProgress} />

@@ -45,7 +45,9 @@ describe('AchievementsPage', () => {
     expect(heading('Foundry').getAttribute('aria-label')).toBe('Foundry · Flush with success · 1/5 group')
     fireEvent.click(heading('Foundry'))
     expect(screen.queryByLabelText('Reclamation achievement level 1 of 5')).toBeNull()
-
+    // Finished rows carry a ✓ announced as "done".
+    fireEvent.click(heading('First session'))
+    expect(within(screen.getByLabelText('First session achievement group')).getAllByRole('img', { name: 'done' })[0].textContent).toBe('✓')
   })
 
   it('keeps each group default open state when an achievement is earned while the page is shown', () => {
