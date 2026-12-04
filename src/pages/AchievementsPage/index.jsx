@@ -120,6 +120,23 @@ const NameButton = styled.button`
   }
 `
 
+// The whole heading is the group's disclosure: no box, no button chrome — a small chevron at the end turns when open.
+const HeadingButton = styled(NameButton)`
+  align-items: baseline;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  width: 100%;
+`
+
+const Chevron = styled.span`
+  color: ${props => props.theme.color.textFaint};
+  display: inline-block;
+  margin-left: 0.35rem;
+  transform: rotate(${props => (props.$open ? '90deg' : '0deg')});
+  transition: transform ${props => props.theme.motion.duration.base} ${props => props.theme.motion.easing.standard};
+`
+
 const Row = styled.div`
   align-items: center;
   display: flex;
@@ -267,7 +284,8 @@ const SeriesSegments = ({ entry, state, compact }) => {
 
 const AchievementsPage = ({ game }) => {
   const { state } = game
-  // Every row is always listed; each row's details are its own disclosure (tap the name).
+  // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
+  const [openGroups, setOpenGroups] = useState({})
   const [openRows, setOpenRows] = useState({})
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
   const theme = useTheme()
@@ -323,9 +341,17 @@ const AchievementsPage = ({ game }) => {
           const merged = entries.length === 1 && entries[0].levels ? entries[0] : null
           // The group's latest earned witty name (definition order) rides at the right of its heading.
           const latest = [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
+          const open = openGroups[group.id] ?? (earnedCount > 0 && !isComplete)
+          const countText = `${earnedCount}/${group.members.length}${isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}`
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
               <GroupHeading>
+                <HeadingButton
+                  aria-expanded={open}
+                  aria-label={`${group.name}${latest ? ` · ${latest.name}` : ''} · ${countText} group`}
+                  onClick={() => setOpenGroups(prev => ({ ...prev, [group.id]: !open }))}
+                  type="button"
+                >
                 <span>{group.name}</span>
                 <GroupMeta>
                   {latest && <span aria-label={`${group.name} latest ${latest.name}`}>{latest.name} · </span>}
@@ -334,11 +360,13 @@ const AchievementsPage = ({ game }) => {
                     aria-label={`${group.name} ${earnedCount} of ${group.members.length} earned${isComplete ? ', group complete' : ''}`}
                     style={{ fontSize: 'inherit' }}
                   >
-                    {earnedCount}/{group.members.length}{isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}
+                    {countText}
                   </Badge>
+                  <Chevron $open={open} aria-hidden="true">›</Chevron>
                 </GroupMeta>
+                </HeadingButton>
               </GroupHeading>
-              {[
+              {open && [
                 ...entries.filter(entry => !isCondensed(state, entry)),
                 ...(entries.some(entry => isCondensed(state, entry)) ? [{ key: 'condensed', condensed: entries.filter(entry => isCondensed(state, entry)).map(entry => entry.def) }] : []),
               ].map(entry => {
