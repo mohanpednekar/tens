@@ -53,9 +53,9 @@ that structure.
 `DataStreamCard` would double-box the same region) — containing everything for that section (title,
 Speed, combined balance/capacity, and bars) as one control, so the whole thing reads (and, once
 interactive, taps) as one piece rather than a separate header sitting above a boxed balance tile.
-Its first line is a `TitleRow`: a "Data Stream" `SectionTitle` at top-left, the combined balance in the
-middle, and live Speed at top-right. In panes narrower than 400px, the Data Stream and pool balances each wrap
-onto their own centered row beneath the title and speed. Disk status/count is not shown. An earlier
+Its first line is a `TitleRow` with the Data Stream title on the left, balance in the middle,
+and live Speed on the right. The balance appears larger while the tile's Ping bonus is inactive.
+Narrow panes use smaller text to fit the three values on one line. An earlier
 iteration rendered this header row as a separate element ABOVE the `FillableStatCard` instead of
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
@@ -124,7 +124,8 @@ the `PoolTileContent` readouts (`pointer-events: none`) — a `TitleRow` is the 
 title "`<symbol>` Pool" (e.g. "KB Pool" — `TIER_DEFINITIONS[poolIndex - 1].symbol`, no index number
 or tier name in the visible text) on the left, the
 buffer balance centered in `BalanceText`, and Bandwidth on the right. Its second line is the same
-`CapacityBonusRow` as the Data Stream (pool capacity, ETA or active Ping bonus). While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
+`CapacityBonusRow` as the Data Stream (pool capacity, ETA or active Ping bonus). The pool balance
+can show capacity during simultaneous replenishment and drain. Its speed details and time estimate use the actual fill. While `isDataLakePoolDrainAvailable` the lake drains the buffer directly; the tile stays tappable (the tap bonus is granted regardless). The lake's title/action row also shows on a collapsed pool (`DataLakePanel section="header"`),
 with a thin bar toward the next disk under the filled amount. Only ONE pool is expanded at a time by default — the
 largest currently visible one (`expandedPoolIndex` local state: `null` follows the largest unlocked
 pool, an explicit `0` means "all collapsed", any other value pins one specific pool) — toggled by a
@@ -292,8 +293,10 @@ called a variable number of times in one render) switches BOTH the Data Stream a
 balance over to the ordinary trimmed formatter (1–2 digits) once its padded text is an integer
 (all-zero decimals) and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS` (5 real seconds,
 wall-clock — independent of the game's own tick rate), reverting instantly on any text change or any
-pointer/key press. The hold-off is deliberate: a transiently integer balance never flickers into the
-trimmed form. Capacity always renders in its own unit; the balance shares it unless that
+pointer/key press. The Data Stream and pool labels show capacity if a live tick fills and drains
+the buffer and the remaining gap is within the last place in its capacity unit. The tick either moves
+enough in both directions to cover the gap or leaves the measured balance almost unchanged. Only
+the label uses this display value. Capacity always renders in its own unit; the balance shares it unless that
 would floor the balance below 1 (a bare "0.xyz" fraction), in which case the balance self-sizes into
 its own finer unit instead (e.g. "30.031 KiB" alongside a "1 MiB" capacity) — only a genuinely
 sub-Byte balance still falls back to a raw bit count, since neither unit ladder defines anything

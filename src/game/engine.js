@@ -2119,12 +2119,12 @@ const applyChallengeStepEffects = (elapsedSeconds, state) => {
 
 // One tick inside an active challenge: split at challenge-time boundaries (so one long tick matches many short
 // ones), and at 1 s for Bit Rot, advancing the clock and applying the rule effects around each ordinary tick.
-const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority) => {
+const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority, observeFoundryBuffers) => {
   let current = state
   let remaining = elapsedSeconds
   for (let guard = 0; remaining > 1e-12 && guard < 20000; guard++) {
     const challenge = getActiveChallenge(current)
-    if (!challenge) return tickGameCore(remaining, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority)(current)
+    if (!challenge) return tickGameCore(remaining, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(current)
     const boundary = CHALLENGE_BOUNDARIES[challenge.effect]
     const t = clampNonNegative(current.challenges.activeSeconds)
     let step = challenge.effect === 'bitRot' ? Math.min(remaining, 1) : remaining
@@ -2140,7 +2140,7 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAu
     // are not applied early); the clock advances afterwards. The Write Lock halt counts down first.
     const halt = clampNonNegative(current.challenges.run?.haltSeconds)
     const counted = halt > 0 ? withChallengeRun(current, { haltSeconds: Math.max(0, halt - step) }) : current
-    const afterCore = (next => (getActiveChallenge(next) ? tickChallengeClock(step)(next) : next))(tickGameCore(step, autobuyerBatchSize, halt, zeroOwnedAutobuyerPriority)(counted))
+    const afterCore = (next => (getActiveChallenge(next) ? tickChallengeClock(step)(next) : next))(tickGameCore(step, autobuyerBatchSize, halt, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(counted))
     // A completion inside the tick (Auto Purge) recorded the segment's START time; the segment itself counts too.
     const completedInStep = !getActiveChallenge(afterCore) && afterCore.challenges.completed?.[challenge.id]
       ? { ...afterCore, challenges: { ...afterCore.challenges, bestSeconds: { ...afterCore.challenges.bestSeconds, [challenge.id]: Math.min(current.challenges.bestSeconds?.[challenge.id] ?? Infinity, t + step) } } }
@@ -2389,7 +2389,7 @@ const runGlobalIntervalAutomation = (state, elapsedSeconds, key, attempt) => {
 // Buy mode "Single" (see useIncrementalGame's buyUnitMode): passed as autobuyerBatchSize, each autobuyer attempt buys ONE unit
 // instead of finishing a whole level — same interval, so a block of PURCHASE_BLOCK units takes that many times longer.
 export const AUTOBUYER_UNIT_BATCH = 'unit'
-const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority) => state => {
+const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers) => state => {
   // The Byte Foundry intro runs first, every tick: passive production, then any in-progress disk
   // array build counts down (tickProvisionDisk — unconditional, bypasses nothing), then Storage's own
   // auto-fill (Memory -> each array's cache -> empty disks) gets first claim on the resulting
@@ -2419,7 +2419,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // itself, so tickIntroProduction/tickPoolBufferFill below both read this tick's already-decayed
   // multiplier rather than lagging a tick behind.
   const stateAfterFillMultiplierDecay = tickFillMultiplierDecay(elapsedSeconds)(stateAfterPingRecharge)
-  const stateAfterProvision = tickPoolResetReprovision(tickProvisionDisk(elapsedSeconds)(tickSpeedUpgradeDrain(elapsedSeconds)(tickCapacityUpgradeDrain(elapsedSeconds)(tickIntroProduction(elapsedSeconds)(stateAfterFillMultiplierDecay)))))
+  const stateAfterProduction = tickIntroProduction(elapsedSeconds)(stateAfterFillMultiplierDecay)
+  const stateAfterProvision = tickPoolResetReprovision(tickProvisionDisk(elapsedSeconds)(tickSpeedUpgradeDrain(elapsedSeconds)(tickCapacityUpgradeDrain(elapsedSeconds)(stateAfterProduction))))
   // First pass advances in-flight read-cache flushes and refills the read cache, so write caches
   // (which draw the pool buffer after the read cache's claim) run second. The last pass uses 0
   // elapsed so flush countdowns are not applied twice per tickGame — it only starts new flushes
@@ -2450,8 +2451,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // throughput, never competing with the main-game-unlock gate or a Capacity doubling in flight.
   // One tick's lag before a topped-up buffer is visible to that same tick's own cache fill
   // (tickDiskAutoFill, which already ran earlier this tick) is imperceptible at TICK_RATE_MS.
-  const stateAfterPoolBufferFill =
-    tickDataLakePoolDrain(elapsedSeconds, stateAfterIntro)(tickPoolBufferFill(elapsedSeconds)(stateAfterIntro))
+  const stateAfterPoolRefill = tickPoolBufferFill(elapsedSeconds)(stateAfterIntro)
+  const stateAfterPoolBufferFill = tickDataLakePoolDrain(elapsedSeconds, stateAfterIntro)(stateAfterPoolRefill)
   // Advances every lake's own one-shot autoConvertActive automation, now that this tick's own
   // overflow fill above has had its chance to fund it — see tickDataLakeAutoConvert/buyBooster.
   const stateAfterDataLakeBuy = tickDataLakeAutoConvert(stateAfterPoolBufferFill)
@@ -2486,8 +2487,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // isDiskPullEligible's disk-vs-cache ordering) — the only path any level past 1 ever had into a
   // built disk or cache is via a fresh, zero-progress start; a level with partial progress waits
   // for the tier's next level instead of being topped off.
-  const tickStorage = state => {
-    const afterPull = tickDiskPull(state)
+  const tickStorage = beforeStorage => {
+    const afterPull = tickDiskPull(beforeStorage)
     const afterCache = tickDiskLevelOneCachePull(afterPull)
     // A queued Provision Disk build (see queueDiskBuild) takes its turn here, once this tick's own
     // disk pull/cache pull have had first claim on the forced-priority state.
@@ -2497,7 +2498,10 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // doesn't add any newly-fillable slot itself (its size stays IO-locked until the build
     // finishes), but re-running this is harmless and keeps the same "refresh after any Storage
     // change" shape the pull branch already uses.
-    return afterQueuedBuild === state ? state : tickDiskAutoFill(0)(afterQueuedBuild)
+    const afterStorage = afterQueuedBuild === beforeStorage ? beforeStorage : tickDiskAutoFill(0)(afterQueuedBuild)
+    return observeFoundryBuffers
+      ? observeFoundryBufferChurn(state, stateAfterProduction, stateAfterIntro, stateAfterPoolRefill, afterStorage)
+      : afterStorage
   }
 
   // Once at/above PURGE_THRESHOLD, everything freezes — no passive production, no autobuyer
@@ -2836,10 +2840,11 @@ const trackPurgeWait = (elapsedSeconds, before, after) => {
 }
 
 // Ordinary tick, or — inside a live challenge — the challenge-aware stepper (clock, boundaries, rule effects).
-export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false, isActivePlay = true } = {}) => state => {
+export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false, isActivePlay = true, observeFoundryBuffers = false } = {}) => initialState => {
+  const state = observeFoundryBuffers ? initialState : clearFoundryBufferObservation(initialState)
   const stepped = getActiveChallenge(state) && elapsedSeconds > 0
-    ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority)
-    : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority)(state)
+    ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority, observeFoundryBuffers)
+    : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(state)
   const next = detectAchievements(isActivePlay ? trackPurgeWait(elapsedSeconds, state, stepped) : clearPurgeWait(stepped))
   // Auto-Purge's cycle clock only advances when the game step runs production or automation.
   // Achievement tracking can advance independently while the Factory is frozen.
@@ -5132,6 +5137,55 @@ const getPoolFixedUnit = poolIndex => ({
   divisor: BITS_PER_BYTE * (SI_BYTE_UNIT_SCALE ** poolIndex),
 })
 export const formatDiskSizeInPoolUnit = (bits, poolIndex) => formatMemoryAmount(bits, getPoolFixedUnit(poolIndex))
+
+// Only live ticks annotate the display. A symbol keeps this observation out of saves and exports.
+const foundryBufferObservation = Symbol('foundry buffer observation')
+
+const clearFoundryBufferObservation = state => {
+  if (!(foundryBufferObservation in state)) return state
+  const { [foundryBufferObservation]: observation, ...rest } = state
+  return rest
+}
+
+const readFoundryBuffer = (state, poolIndex) => poolIndex
+  ? { bits: getPoolBufferBits(state, poolIndex), capacity: getPoolBufferCapacity(state, poolIndex) }
+  : { bits: state.intro.bits, capacity: state.intro.capacity }
+
+const observeFoundryBufferChurn = (start, produced, beforePoolRefill, afterPoolRefill, end) => {
+  const observations = {}
+  const poolCount = isStorageUnlocked(end) ? getVisibleStoragePoolCount(end) : 0
+  for (let poolIndex = 0; poolIndex <= poolCount; poolIndex += 1) {
+    const before = readFoundryBuffer(start, poolIndex)
+    const after = readFoundryBuffer(end, poolIndex)
+    const { bits, capacity } = after
+    const empty = capacity - bits
+    if (before.capacity !== capacity || !(empty > 0)) continue
+
+    const refill = poolIndex
+      ? readFoundryBuffer(afterPoolRefill, poolIndex).bits - readFoundryBuffer(beforePoolRefill, poolIndex).bits
+      : produced.intro.bits - before.bits
+    const outflow = before.bits - bits + refill
+    if (!(refill > 0 && outflow > 0)) continue
+    const steady = Math.abs(bits - before.bits) <= Math.max(1, capacity * Number.EPSILON)
+    if (!steady && empty > Math.min(refill, outflow)) continue
+
+    // Measure the gap in the last displayed place just below capacity. The raw balance can
+    // use a different unit at a boundary, such as 999.9 B immediately below 1 KB.
+    const unit = poolIndex ? getPoolFixedUnit(poolIndex) : getMemoryUnit(capacity, end.intro.byteCreated)
+    const place = unit ? unit.divisor / 10 ** getMemoryAmountDecimals((capacity / unit.divisor) * (1 - Number.EPSILON)) : 1
+    if (empty <= place) observations[poolIndex] = after
+  }
+
+  if (Object.keys(observations).length === 0) return clearFoundryBufferObservation(end)
+  return { ...end, [foundryBufferObservation]: observations }
+}
+
+export const isFoundryBufferChurningAtCapacity = (state, poolIndex = 0) => {
+  const observation = state[foundryBufferObservation]?.[poolIndex]
+  if (!observation) return false
+  const { bits, capacity } = readFoundryBuffer(state, poolIndex)
+  return bits === observation.bits && capacity === observation.capacity
+}
 
 // A pool's own buffer BALANCE spends most of its life below that pool's fixed unit (e.g. a MB
 // Pool buffer still filling toward its 1 MB capacity) — reusing formatDiskSizeInPoolUnit's fixed

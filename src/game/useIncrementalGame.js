@@ -243,7 +243,7 @@ const computeInitialGame = () => {
           tickBackgroundGame(tickGame(elapsed, backgroundBatch, { isActivePlay: false }))
         }
         setState(prev => {
-          const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay })(prev)
+          const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay, observeFoundryBuffers: true })(prev)
           return isActivePlay ? addActivePlaySeconds(elapsed)(next) : next
         })
         lastTickRealTime = Date.now()

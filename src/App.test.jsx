@@ -4,7 +4,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
 import { ThemeProvider } from 'theme'
 import { themes } from 'theme/tokens'
-import { applyAutobuyerMilestones, createInitialGameState, getAutobuyerIntervalMaxLevel, getAutobuyerSpeedUpgradeMaxLevel, getAutomationIntervalMaxLevel, getTierTickspeedIntervalMaxLevel, formatBitsInNearestUnit, formatDiskSize, formatDiskSizeInPoolUnit, formatDiskSizeStable, formatOfflineDuration, expediteDiskFill, getIntroProductionRate, getPoolBufferBits, getPoolBufferCapacity, getPoolAvailableFillRate, getStoragePoolBandwidth, getTierCost } from 'game/engine'
+import { applyAutobuyerMilestones, createInitialGameState, getAutobuyerIntervalMaxLevel, getAutobuyerSpeedUpgradeMaxLevel, getAutomationIntervalMaxLevel, getTierTickspeedIntervalMaxLevel, formatBitsInNearestUnit, formatDiskSize, formatDiskSizeInPoolUnit, formatDiskSizeStable, formatOfflineDuration, expediteDiskFill, getIntroProductionRate, getPoolBufferBits, getPoolAvailableFillRate, getStoragePoolBandwidth, getTierCost } from 'game/engine'
 import {
   BITS_PER_BYTE,
   COMPUTE_BOOST_MAX_STACKS,
@@ -3589,39 +3589,20 @@ test('Data Stream balance drops its padded trailing zeros once it has been uncha
   vi.useRealTimers()
 })
 
-test('a pool\'s own Memory buffer balance also drops its padded trailing zeros once it has been unchanged for 5 seconds', async () => {
-  vi.useFakeTimers()
-  const firstDiskSize = getTierCost(TIER_DEFINITIONS[0], 1) * BITS_PER_BYTE // 8000 — pool 1's own smallest (read-cache-eligible) size
-  const poolBufferCapacity = getPoolBufferCapacity({ intro: { capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true } }, 1)
+test('a pool\'s own Memory buffer balance also drops its padded trailing zeros once it has been unchanged for 5 seconds', () => {
+  // Advance the display timeout independently of the game tick so the partial balance stays steady.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   seedIntroState({
-    bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true,
-    poolBuffers: { 1: poolBufferCapacity },
-    // Pre-filled to full so pool 1's own eager read-cache pre-fill (tickDiskAutoFill) has nothing
-    // left to draw from the buffer — otherwise it would siphon this buffer back down every tick
-    // (no disk of this size exists yet to flush the cache into, so it would take far longer than
-    // 1 second to fill on its own), making poolBufferFull flicker instead of staying continuously
-    // true.
-    diskCache: { [firstDiskSize]: firstDiskSize },
-    // Already latched, and explicitly navigated to Foundry below, so ByteFoundryPage doesn't get
-    // yanked out from under this test the instant intro.capacity's own storage-unlock threshold
-    // (which this test's capacity already sits at) would otherwise latch this mid-test and switch
-    // the app over to MainPage (see latchMainGameUnlocked/App.jsx's showingFoundry).
-    mainGameUnlocked: true,
-  }, {
-    // tier01 past level 1 so the now-full cache above isn't immediately drained right back out by
-    // tickDiskLevelOneCachePull's own level-1 fallback (which would otherwise spend the whole cache
-    // to grant a free purchase block, emptying it and restarting the same siphon-from-buffer cycle
-    // this seed is trying to avoid).
-    purchaseLevels: { [TIER_DEFINITIONS[0].id]: 2 },
+    capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true,
+    poolBuffers: { 1: 8_000 },
   })
   const { unmount } = render(<App />)
-  fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const pool1 = screen.getByRole('region', { name: 'pool 1' })
   const balanceText = () => pool1.querySelector('p')
   expect(balanceText()).toHaveTextContent('1.000 KB')
 
-  await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+  act(() => { vi.advanceTimersByTime(5100) })
   expect(balanceText()).toHaveTextContent('1 KB')
 
   unmount()

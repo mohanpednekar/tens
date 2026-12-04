@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Enlarge Foundry balances while their Ping bonuses are inactive. Show capacity when overlapping transfers keep a buffer within its last displayed place.
+
 ### Security
 
 
