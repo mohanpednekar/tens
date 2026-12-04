@@ -45,6 +45,16 @@ describe('AchievementsPage', () => {
     expect(heading('Foundry').getAttribute('aria-label')).toBe('Foundry · Flush with success · 1/5 group')
     fireEvent.click(heading('Foundry'))
     expect(screen.queryByLabelText('Reclamation achievement level 1 of 5')).toBeNull()
+
+  })
+
+  it('keeps each group default open state when an achievement is earned while the page is shown', () => {
+    const { rerender } = renderWithTheme(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
+    const all = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'foundry').map(def => [def.id, true]))
+    rerender(<ThemeProvider theme={buildTheme('dark')}><AchievementsPage game={gameInMain({ ...all, levelPower1: true })} /></ThemeProvider>)
+    // Foundry finished and Level power started meanwhile: neither changes until tapped.
+    expect(screen.getByRole('button', { name: groupButton('Foundry') }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: groupButton('Level power') }).getAttribute('aria-expanded')).toBe('false')
   })
 
   it('lists groups with earned counts and marks earned vs unearned', () => {
@@ -178,7 +188,7 @@ describe('Progress achievements subtab', () => {
 
   it('collapsed series show the next requirement and reward until every level is done', () => {
     const { unmount } = renderOpen(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
-    // Merged group: the row and its Next line show while the group is collapsed.
+    // Merged group: the series row shows its Next line while the row itself is not expanded.
     expect(screen.getByLabelText('Reclamation achievement level 1 of 5').textContent).toMatch(/^Next: Garbage, collected · Flush 3 pools \(0\/3\)Reward/)
     expect(screen.getByLabelText('Reclamation next reward').textContent).toBe('Reward: Disk step 3%')
     unmount()

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
@@ -58,7 +58,7 @@ const UpNextCard = styled(StatCard)`
   gap: 0.4rem;
 `
 
-// Groups are flat sections (no card, no toggle): a small-caps heading over a hairline, every row always shown.
+// Groups are flat sections (no card): a small-caps heading over a hairline; the heading toggles the rows.
 const Group = styled.section`
   display: flex;
   flex-direction: column;
@@ -300,6 +300,8 @@ const AchievementsPage = ({ game }) => {
   const { state } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
+  // Each group's default is fixed when first shown, so earning an achievement never opens or closes a group under the player.
+  const defaultOpen = useRef({})
   const [openRows, setOpenRows] = useState({})
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
   const theme = useTheme()
@@ -355,7 +357,8 @@ const AchievementsPage = ({ game }) => {
           const merged = entries.length === 1 && entries[0].levels ? entries[0] : null
           // The group's latest earned witty name (definition order) rides at the right of its heading.
           const latest = [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
-          const open = openGroups[group.id] ?? (earnedCount > 0 && !isComplete)
+          defaultOpen.current[group.id] ??= earnedCount > 0 && !isComplete
+          const open = openGroups[group.id] ?? defaultOpen.current[group.id]
           const countText = `${earnedCount}/${group.members.length}${isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}`
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
