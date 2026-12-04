@@ -279,11 +279,16 @@ export const INTRO_BITS_CARRY_RATE_LIMIT = 100
 export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
 // Secret achievements carry no gameplay reward, only bragging rights.
 export const SECRET_ACHIEVEMENT_REWARD = 'Bragging rights 😎'
-// Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to), absence
-// length for 404 Not Found, and how many other secrets Onion routing needs.
+// Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
+// carry no reward, so Night owl may read the device clock — epic #1046), the owned count 404 Not Found must pass,
+// the Terms round trip, unaffordable Buy taps in one session, and how many other secrets Onion routing needs.
 export const SECRET_THEME_SWITCHES = 10
 export const SECRET_NIGHT_OWL_HOURS = [2, 4]
-export const SECRET_LONG_ABSENCE_SECONDS = 24 * 60 * 60
+// Flashbang: switching to the light theme between 22:00 and 06:00 local time.
+export const SECRET_FLASHBANG_HOURS = [22, 6]
+export const SECRET_NOT_FOUND_OWNED = 404
+export const SECRET_TERMS_SKIM_MS = 3000
+export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
 export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', condition: { kind: 'counter', key: 'pings', min: 1 } },
@@ -398,8 +403,13 @@ export const ACHIEVEMENT_DEFINITIONS = [
   // Secrets: earned by curiosity; shown as ??? until earned; no reward but bragging rights (SECRET_ACHIEVEMENT_REWARD). RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
   { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
   { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
-  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, trigger: 'Come back after more than a day away', short: 'Return after 24 h away', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'longAbsences', min: 1 } },
+  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, trigger: `Own more than ${SECRET_NOT_FOUND_OWNED} of a tier`, short: `Own over ${SECRET_NOT_FOUND_OWNED} of a tier`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'tierOwnedAbove', min: SECRET_NOT_FOUND_OWNED } },
+  { id: 'ctrlAltDel', name: 'Ctrl+Alt+Del', group: 'secrets', secret: true, short: 'Open the Task Manager', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'taskManagerOpened', min: 1 } },
+  { id: 'agreeToTerms', name: 'I have read and agree to the Terms', group: 'secrets', secret: true, trigger: `Open the Terms and return within ${SECRET_TERMS_SKIM_MS / 1000} s`, short: `Skim the Terms in ${SECRET_TERMS_SKIM_MS / 1000} s`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'termsSkimmed', min: 1 } },
+  { id: 'areYouSure', name: 'Are you sure? [y/N]', group: 'secrets', secret: true, short: 'Cancel a confirmation', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'confirmCancels', min: 1 } },
+  { id: 'paymentRequired', name: '402 Payment Required', group: 'secrets', secret: true, trigger: `Tap an unaffordable Buy ${SECRET_PAYMENT_REQUIRED_TAPS} times in a session`, short: `Tap ${SECRET_PAYMENT_REQUIRED_TAPS}× on a Buy you can't afford`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'unaffordableTaps', min: SECRET_PAYMENT_REQUIRED_TAPS } },
   { id: 'nightOwl', name: 'Night owl', group: 'secrets', secret: true, trigger: `Play between ${SECRET_NIGHT_OWL_HOURS[0]} and ${SECRET_NIGHT_OWL_HOURS[1]} AM`, short: `Play at ${SECRET_NIGHT_OWL_HOURS[0]}–${SECRET_NIGHT_OWL_HOURS[1]} AM`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'nightOwl', min: 1 } },
+  { id: 'flashbang', name: 'Flashbang', group: 'secrets', secret: true, trigger: `Switch to the light theme between ${SECRET_FLASHBANG_HOURS[0]}:00 and ${SECRET_FLASHBANG_HOURS[1]}:00`, short: 'Go light theme at night', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'flashbang', min: 1 } },
   { id: 'webCrawler', name: 'Web crawler', group: 'secrets', secret: true, trigger: 'Visit every page in the menu in one session', short: 'Visit every page in a session', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'webCrawler', min: 1 } },
   // Onion routing: earned from the other secrets (detected the pass after the 10th lands).
   { id: 'onionRouting', name: 'Onion routing', group: 'secrets', secret: true, trigger: `Earn ${SECRET_ONION_LAYERS} other secret achievements`, short: `Peel ${SECRET_ONION_LAYERS} secret layers`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'secretsEarned', min: SECRET_ONION_LAYERS } },

@@ -7,7 +7,8 @@ import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
 import Button, { ButtonContent } from 'components/Button'
 import ProgressTabs, { isProgressPage } from 'components/AppMenu'
-import { ACHIEVEMENTS_FEATURE, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
+import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
@@ -69,6 +70,15 @@ const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 // exempt for the same reason Settings/Milestones are — Dev Mode has to be reachable precisely
 // when you want to seed past the gate. It is available only in dev builds outside Sandbox.
 // Progress opens on Achievements; Milestones is the secondary subtab.
+// "Are you sure? [y/N]" (secret): announce native confirmations answered No.
+trackNativeConfirm()
+
+// Local hour in a [from, to) window that may wrap past midnight (e.g. [22, 6)).
+const isLocalHourIn = ([from, to]) => {
+  const hour = new Date().getHours()
+  return from <= to ? hour >= from && hour < to : hour >= from || hour < to
+}
+
 const progressDefaultPage = () => (ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
 const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'stats', 'settings', 'dev'])
 
@@ -153,18 +163,36 @@ function App() {
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
   const currentNavPage = isProgressPage(currentPage) ? 'progress' : currentPage
-  // Web crawler (secret): every menu destination (Dev Mode aside) visited this session.
+  // Session-scoped secret tallies (theme switches, unaffordable Buy taps, menu pages visited) restart whenever the loaded
+  // state is replaced wholesale (slot switch, import, reset, Sandbox, Dev Mode) so one save's session never completes another's.
+  const { recordSecret } = game.actions
+  const themeSwitches = useRef(0)
+  const unaffordableTaps = useRef(0)
+  const visitedNav = useRef(new Set())
+  const sessionEpoch = `${game.achievementBaseline.epoch}:${game.sandboxActive}`
+  useEffect(() => {
+    themeSwitches.current = 0
+    unaffordableTaps.current = 0
+    visitedNav.current = new Set()
+  }, [sessionEpoch])
+  // Web crawler (secret): every menu destination (Dev Mode aside) visited this session, as a page or a utility sheet.
   const navIds = ['foundry', showBoosters && 'boosters', showComputeFlops && 'compute', showTiers && 'game', showPerks && 'perks',
     showChallenges && 'challenges', 'progress', 'stats', 'info', 'settings'].filter(Boolean)
-  const visitedNav = useRef(new Set())
-  const { recordSecret } = game.actions
-  const allNavVisited = (visitedNav.current.add(currentNavPage), navIds.every(id => visitedNav.current.has(id)))
-  useEffect(() => { if (allNavVisited) recordSecret('webCrawler') }, [allNavVisited, recordSecret])
-  // Night owl (secret): play during the local-time night window, checked each minute.
+  const markVisited = destination => {
+    visitedNav.current.add(isProgressPage(destination) ? 'progress' : destination)
+    if (!visitedNav.current.done && navIds.every(id => visitedNav.current.has(id))) {
+      visitedNav.current.done = true
+      recordSecret('webCrawler')
+    }
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { markVisited(currentNavPage) }, [currentNavPage, sessionEpoch, navIds.length])
+  // Night owl (secret): play during the local-time night window, checked each minute. Automated browsers
+  // (screenshots, e2e) never earn it, so their captures don't depend on the wall clock.
   useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return undefined
     const check = () => {
-      const hour = new Date().getHours()
-      if (hour >= SECRET_NIGHT_OWL_HOURS[0] && hour < SECRET_NIGHT_OWL_HOURS[1] && document.visibilityState !== 'hidden') recordSecret('nightOwl')
+      if (isLocalHourIn(SECRET_NIGHT_OWL_HOURS) && document.visibilityState !== 'hidden') recordSecret('nightOwl')
     }
     check()
     const timer = setInterval(check, 60000)
@@ -209,6 +237,7 @@ function App() {
     setManualFocus(null)
     const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
+    markVisited(target)
     if (panesFit && target === secondary && mainGameUnlocked) {
       swapPanes()
       return
@@ -288,6 +317,25 @@ function App() {
     }
   }, [recordButtonClick])
 
+  // 402 Payment Required (secret): taps this session on a disabled (unaffordable) Buy button — disabled buttons get no
+  // click, so pointerdown is counted. Are you sure? [y/N] (secret): any cancelled confirmation.
+  useEffect(() => {
+    const onPointerDown = event => {
+      const button = event.target?.closest?.('button')
+      if (!button?.disabled) return
+      if (!/^buy\b/i.test((button.getAttribute('aria-label') ?? button.textContent ?? '').trim())) return
+      unaffordableTaps.current += 1
+      recordSecret('unaffordableTaps', unaffordableTaps.current)
+    }
+    const onConfirmCancelled = () => recordSecret('confirmCancels')
+    document.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener(CONFIRM_CANCELLED_EVENT, onConfirmCancelled)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener(CONFIRM_CANCELLED_EVENT, onConfirmCancelled)
+    }
+  }, [recordSecret])
+
   // Follow OS theme changes while preference is System (default).
   useEffect(() => {
     if (themePreference !== 'system') return undefined
@@ -298,12 +346,12 @@ function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [themePreference])
 
-  // Dark mode enjoyer (secret): theme switches this session.
-  const themeSwitches = useRef(0)
+  // Dark mode enjoyer (secret): theme switches this session. Flashbang (secret): light theme chosen at night.
   const handleThemePreferenceChange = preference => {
     if (preference !== themePreference) {
       themeSwitches.current += 1
-      game.actions.recordSecret('themeSwitches', themeSwitches.current)
+      recordSecret('themeSwitches', themeSwitches.current)
+      if (resolveThemeMode(preference) === 'light' && isLocalHourIn(SECRET_FLASHBANG_HOURS)) recordSecret('flashbang')
     }
     saveThemePreference(preference)
     setThemePreference(preference)
