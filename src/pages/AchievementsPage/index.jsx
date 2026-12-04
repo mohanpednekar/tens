@@ -297,17 +297,18 @@ const AchievementsPage = ({ game }) => {
           const open = merged ? !!openRows[merged.key] : !!openGroups[group.id]
           // The group's latest earned witty name (definition order) rides beside its heading.
           const latest = [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
+          const subtitle = latest && (merged || !open) ? ` · ${latest.name}` : ''
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
               <GroupHeading>
                 <NameButton
                   style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                   aria-expanded={open}
-                  aria-label={`${group.name} group toggle`}
+                  aria-label={`${group.name}${subtitle} group toggle`}
                   onClick={() => (merged ? toggle(setOpenRows, merged.key) : toggle(setOpenGroups, group.id))}
                   type="button"
                 >
-                  {open ? '▾' : '▸'} {group.name}{latest && (merged || !open) ? ` · ${latest.name}` : null}
+                  {open ? '▾' : '▸'} {group.name}{subtitle}
                 </NameButton>
                 <HeadingEnd>
                 {merged && !open && <SeriesSegments compact entry={merged} state={state} />}

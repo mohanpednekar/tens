@@ -9,7 +9,9 @@ import { buildTheme } from 'theme/tokens'
 import AchievementsPage from '.'
 
 const renderWithTheme = ui => render(<ThemeProvider theme={buildTheme('dark')}>{ui}</ThemeProvider>)
-const openGroup = name => fireEvent.click(screen.getByLabelText(`${name} group toggle`))
+// A heading's accessible name carries its visible latest-earned subtitle (`<group> · <name> group toggle`).
+const groupToggleLabel = name => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( · .+)? group toggle$`)
+const openGroup = name => fireEvent.click(screen.getByLabelText(groupToggleLabel(name)))
 const gameWith = (earned, patch = {}) => ({ state: { ...createInitialGameState(), achievements: { earned, counters: { pings: 0 } }, ...patch } })
 // A save past the Foundry gate, so the Factory/Foundry groups are no longer spoilers.
 const mainGame = initial => ({ intro: { ...initial.intro, mainGameUnlocked: true } })
@@ -58,7 +60,7 @@ describe('AchievementsPage', () => {
     // Single-series groups merge with their series: the row shows without expanding, under the group heading.
     expect(within(screen.getByLabelText('Level power achievement group')).getAllByLabelText(/achievement level/)).toHaveLength(1)
     expect(screen.getByLabelText('Level power achievement level 2 of 10')).toBeTruthy()
-    expect(screen.getByLabelText('Level power group toggle').textContent).toBe('▸ Level power · Five alive')
+    expect(screen.getByLabelText('Level power · Five alive group toggle').textContent).toBe('▸ Level power · Five alive')
     expect(screen.getByLabelText('Overclock step achievement level 1 of 3')).toBeTruthy()
   })
 
@@ -142,7 +144,7 @@ describe('Progress achievements subtab', () => {
     expect(screen.getByLabelText('Reclamation level 5 not yet revealed').textContent).toBe('🔒 5. The Great Flushening')
     expect(screen.getByLabelText('Reclamation achievement level 1 of 5')).toBeTruthy()
     // The series title is the latest earned level's witty name.
-    expect(screen.getByLabelText('Foundry group toggle').textContent).toBe('▾ Foundry · Flush with success')
+    expect(screen.getByLabelText('Foundry · Flush with success group toggle').textContent).toBe('▾ Foundry · Flush with success')
     // The visible title is part of the toggle's accessible name.
     // One dot per level, shown while collapsed too.
     expect(screen.getByLabelText('Reclamation levels 1 of 5').children).toHaveLength(5)
@@ -166,7 +168,7 @@ describe('Progress achievements subtab', () => {
     const all = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'foundry').map(def => [def.id, true]))
     renderWithTheme(<AchievementsPage game={gameWith(all)} />)
     expect(screen.getByLabelText('Reclamation achievement level 5 of 5')).toBeTruthy()
-    expect(screen.getByLabelText('Foundry group toggle').textContent).toBe('▸ Foundry · The Great Flushening')
+    expect(screen.getByLabelText('Foundry · The Great Flushening group toggle').textContent).toBe('▸ Foundry · The Great Flushening')
     expect(screen.queryByText(/^Next:/)).toBeNull()
     expect(screen.queryByLabelText('Reclamation next reward')).toBeNull()
   })
@@ -209,6 +211,24 @@ describe('Progress achievements subtab', () => {
     expect(screen.queryByLabelText('up next')).toBeNull()
   })
 
+  it('Up next never lists a spoiler-hidden series step or a secret achievement', () => {
+    // Ping of Death has progress, but its previous step (Hello, World) is unearned, so it stays hidden.
+    const counters = { pings: 200, maxRapidClicks: 6 }
+    const { unmount } = renderWithTheme(<AchievementsPage game={gameInMain({}, { achievements: { earned: {}, counters } })} />)
+    expect(within(screen.getByLabelText('up next')).getAllByLabelText(/up next \d+ of \d+$/).map(item => item.getAttribute('aria-label'))).toEqual([
+      'Click fast, buy max up next 6 of 10',
+    ])
+    unmount()
+    const clickFast = ACHIEVEMENT_DEFINITIONS.find(def => def.name === 'Click fast, buy max')
+    clickFast.secret = true
+    try {
+      renderWithTheme(<AchievementsPage game={gameInMain({}, { achievements: { earned: {}, counters } })} />)
+      expect(screen.queryByLabelText('up next')).toBeNull()
+    } finally {
+      clickFast.secret = false
+    }
+  })
+
   it('shows no (0/1) on level-1 one-shot steps', () => {
     renderWithTheme(<AchievementsPage game={gameInMain({})} />)
     expect(screen.getByText('Next: Flush with success · Flush a pool')).toBeTruthy()
@@ -226,7 +246,7 @@ describe('Progress achievements subtab', () => {
   it('groups from layers not reached yet are not listed at all, names included', () => {
     const { unmount } = renderWithTheme(<AchievementsPage game={gameWith({})} />)
     for (const name of ['Reboot', 'Overclock step', 'Power', 'First Purge and after']) {
-      expect(screen.queryByLabelText(`${name} group toggle`)).toBeNull()
+      expect(screen.queryByLabelText(groupToggleLabel(name))).toBeNull()
     }
     expect(screen.queryByText(/Kernel panic|Popcorn/)).toBeNull()
     expect(screen.getByLabelText(/^total stars \d+ of \d+$/).textContent).not.toMatch(/\/(\d{3})/)
