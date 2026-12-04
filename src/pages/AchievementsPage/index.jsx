@@ -283,9 +283,6 @@ const getUpNext = (state, members) => members
   .sort((a, b) => b.current / b.target - a.current / a.target)
   .slice(0, UP_NEXT_COUNT)
 
-// Earned single achievements without a reward have nothing more to say, so they fold into one line.
-const isCondensed = (state, entry) => !entry.levels && isAchievementEarned(state, entry.def.id) && !getAchievementReward(entry.def)
-
 const SeriesSegments = ({ entry, state, compact }) => {
   const next = entry.levels.find(def => !isAchievementEarned(state, def.id))
   const reached = entry.levels.filter(def => isAchievementEarned(state, def.id)).length
@@ -386,31 +383,8 @@ const AchievementsPage = ({ game }) => {
                 </GroupMeta>
                 </HeadingButton>
               </GroupHeading>
-              {open && [
-                ...entries.filter(entry => !isCondensed(state, entry)),
-                ...(entries.some(entry => isCondensed(state, entry)) ? [{ key: 'condensed', condensed: entries.filter(entry => isCondensed(state, entry)).map(entry => entry.def) }] : []),
-              ].map(entry => {
-                if (entry.condensed) {
-                  // Finished achievements with no reward fold into one line; each name still opens its requirement.
-                  return (
-                    <Row aria-label={`${group.name} finished achievements`} key={entry.key} style={{ alignItems: 'flex-start' }}>
-                      <Text $earned style={{ flex: 1 }}>
-                        <span>
-                          {entry.condensed.map((def, i) => (
-                            <span key={def.id}>
-                              {i > 0 && <Detail> · </Detail>}
-                              <NameButton aria-expanded={!!openRows[def.id]} aria-label={`${def.name} details`} onClick={() => toggle(setOpenRows, def.id)} type="button">
-                                <Detail as="span" style={{ fontSize: 'inherit' }}>{def.name}</Detail>
-                              </NameButton>
-                            </span>
-                          ))}
-                        </span>
-                        {entry.condensed.filter(def => openRows[def.id]).map(def => <Detail key={def.id}>{def.name}: {def.trigger}</Detail>)}
-                      </Text>
-                      <Badge $color={theme.color.good} aria-label="done" role="img" style={{ fontSize: '1rem', fontWeight: 700 }}>✓</Badge>
-                    </Row>
-                  )
-                }
+              {/* Rows keep definition order; an earned row stays in place, marked ✓. */}
+              {open && entries.map(entry => {
                 if (entry.levels) {
                   const reached = entry.levels.filter(def => isAchievementEarned(state, def.id)).length
                   const total = entry.levels.length
