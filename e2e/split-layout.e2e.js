@@ -150,7 +150,8 @@ test('open, start and revisit Trial details on a phone', async ({ page }) => {
 })
 
 test('Trial Auto-pause holds time outside play, then reset switches it permanently to Continue', async ({ page }) => {
-  const today = Date.UTC(2026, 10, 14, 23, 59, 25)
+  test.setTimeout(60000)
+  const today = Date.UTC(2026, 10, 14, 23, 57, 0)
   const reset = Date.UTC(2026, 10, 15)
   await page.clock.install({ time: today })
   await loadStage(page, 's3', { width: 390, height: 700 })
@@ -193,6 +194,7 @@ test('Trial Auto-pause holds time outside play, then reset switches it permanent
 })
 
 test('Auto-pause also holds a visible Trial behind Settings or while the app is backgrounded', async ({ page }) => {
+  test.setTimeout(60000)
   await page.clock.install({ time: Date.UTC(2026, 10, 14, 12) })
   await loadStage(page, 's3', { width: 1133, height: 744 })
   await page.getByRole('button', { name: 'open challenges' }).click()

@@ -436,6 +436,15 @@ describe('Trial Auto-pause', () => {
     expect(tickDailyRuns(T0 + 60500)(returned).daily.runs['10m'].simSeconds).toBe(3)
   })
 
+  test('restarting a paused Trial from the list leaves the fresh run paused', () => {
+    const started = startDailyRun('10m', T0)(purged())
+    const paused = setDailyAutoPause(true, null, T0 + 5000)(started)
+    const restarted = restartDailyRun('10m', T0 + 90000)(paused)
+    const run = restarted.daily.runs['10m']
+    expect(run).toMatchObject({ simSeconds: 0, startedAt: T0 + 90000, pausedAt: T0 + 90000 })
+    expect(isDailyRunPaused(run, '10m', T0 + 100000)).toBe(true)
+  })
+
   test('turning the toggle off resumes from now, not from the time it was paused', () => {
     const started = startDailyRun('10m', T0)(purged())
     const paused = setDailyAutoPause(true, null, T0 + 5000)(started)

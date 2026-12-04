@@ -627,7 +627,11 @@ export const canRestartDailyRun = (state, formatId, nowMs) => {
 
 export const restartDailyRun = (formatId, nowMs) => state => {
   if (!canRestartDailyRun(state, formatId, nowMs)) return state
-  return startDailyRun(formatId, nowMs)(forfeitDailyRun(formatId)(state))
+  const wasPaused = state.daily.autoPause && isDailyRunPaused(state.daily.runs[formatId], formatId, nowMs)
+  const next = startDailyRun(formatId, nowMs)(forfeitDailyRun(formatId)(state))
+  const fresh = next.daily.runs[formatId]
+  // Restart from the list does not enter the run: a paused run restarts already paused.
+  return wasPaused && fresh ? setRun(next, formatId, { ...fresh, pausedAt: nowMs }) : next
 }
 
 // Advances every active run by the whole steps of real time since its last tick (never past its limit), then
