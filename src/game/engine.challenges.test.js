@@ -314,6 +314,25 @@ describe('global challenge rules', () => {
   })
 })
 
+describe('F25 with Auto Purge (#1044)', () => {
+  const unbounded = state => ({ ...state, purge: { ...state.purge, unboundedUnlocked: true } })
+  it.each([
+    ['without Overflow mode', s => s],
+    ['with Overflow mode', unbounded],
+  ])('does not Auto Purge between 1 Googol Bytes and the raised goal, but does at it (%s)', (_label, prepare) => {
+    makeLive('F25')
+    const running = prepare({ ...enterChallenge('F25')(withAutomations()), autoPurgeAttemptBudget: 100 })
+    let between = atGoal(running, PURGE_THRESHOLD * 10)
+    for (let i = 0; i < 5; i += 1) between = tickGame(1)({ ...between, autoPurgeAttemptBudget: 100 })
+    expect(between.challenges.completed.F25).toBeFalsy()
+    expect(between.challenges.active).toBe('F25')
+
+    let reached = atGoal(running, SCOPE_CREEP_PURGE_GOAL)
+    for (let i = 0; i < 5; i += 1) reached = tickGame(1)({ ...reached, autoPurgeAttemptBudget: 100 })
+    expect(reached.challenges.completed.F25).toBe(true)
+  })
+})
+
 describe('purge progress under a raised goal', () => {
   it('measures progress against the F25 goal, not 1 Googol Bytes', () => {
     expect(getPurgePercent(PURGE_THRESHOLD)).toBe(100)
