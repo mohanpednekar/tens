@@ -13,7 +13,7 @@ deliberately purely game — live controls, numbers, and status text only. Every
 evergreen *explanation* (what used to live inline here as click-to-expand `InfoDetails` prose)
 now lives on the separate `src/pages/InfoPage/index.jsx` ("Manual"), reachable via AppNav's Manual
 item; see CLAUDE.md's Architecture section for the split. Top-level page switching lives in
-`App.jsx`'s shared `components/AppNav` (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — pages
+`App.jsx`'s shared `components/AppNav` (Foundry → Power → Compute → Factory → Firmware → Arena → Progress → Stats → Manual → Settings) — pages
 themselves take `{ game }` only and carry no Back / open-* navigation props. Storage is not a
 top-level AppNav item (continuous Foundry sections). `MainPage` is only
 ever rendered while the Byte Foundry gate isn't active — i.e. `state.intro.mainGameUnlocked` is
@@ -651,7 +651,7 @@ live inside the selected tier):
   never touches the disclosure. None of these is prose about *how* the mechanic works, only
   *what its current numbers are*.
 - **Page title.** The MainPage heading is a centered `<h1>Byte Factory</h1>` (screen name; AppNav short label **Factory** — not the game name
-  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) live in
+  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Arena → Progress → Stats → Manual → Settings) live in
   `App.jsx`'s shared `AppNav`, not as header buttons here.
 - **Buy button.** Manual Buy always grabs as many units as are currently affordable up to the current
   level's cost-block boundary (`getTierAffordableQuantity`/`buyTierQuantity`, capped against
@@ -685,7 +685,7 @@ automation pause toggle live on the separate **Firmware** page (below). Mileston
 `MilestonesPage` (AppNav → Progress). Full-save Reset lives only under Settings → Danger zone.
 
 **Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open firmware`, 🔧,
-between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
+between Factory and Arena), shown once `isPerksPageRevealed` (first Prestige or
 Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttention().perks` (`hasAffordablePpUpgrade` — no longer part of Factory's
 attention). Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`
 (icon + label, roving tabindex; Automation after a Purge or with a Power automation, Prestige after a Purge or with Buy max, Kernels after a Reboot; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="firmware view"`; full description in
@@ -729,7 +729,7 @@ chain are one row (they used to be split across Unlocks / Upgrades / Toggles tab
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
   Playtime bonus 100 PP, Overflow mode — locked until Auto Purge's interval ≤ `OVERFLOW_MODE_MAX_INTERVAL_SECONDS`)
-  *Trials* (Rewards: Ask / Save / Spend, `components/TrialRewardToggle`, `daily.rewardChoice`; needs Power + Trials) and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
+  *Sprints* (Rewards: Ask / Save / Spend, `components/TrialRewardToggle`, `daily.rewardChoice`; needs Power + Sprints) and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
   the name is a button (`"<name> details"`, `aria-expanded`) toggling a full-width description
   (`"<name> description"`); under the name one short, plain value line (`"<name> value"`) — usually
   `now → after` while buyable (e.g. "Time away: up to 4h → 8h"), the current effect once owned/maxed, or a plain
@@ -1095,7 +1095,7 @@ boost cell = `"<Factory symbol> ×<multiplier, 2dp>"`, right-aligned and muted; 
 per-unit rate and the 4dp multiplier. Buy keeps its aria-label
 (`buy <Name> (<Output>) for <cost> Purge Points`) and uses `variant="success"`.
 
-### Challenges — `ChallengesPage` Trials / Factory tabs (#1139)
+### Arena — `ChallengesPage` Sprints / Factory tabs (#1139; renamed from Challenges / Trials, #1374)
 
 **🏁 Factory** (`FactoryTab.jsx`): a legend (`● done N · ● ready N · ● locked N`, ready counts the
 active one too), then a 5-column grid (`factory challenge tiles`) of one `<button>` tile per live
@@ -1108,14 +1108,14 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-After the cards: a `trial rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `trial checkpoints` row (Checkpoint count, missed-day count, one Repair all button with its price).
+After the cards: a `sprint rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `sprint checkpoints` row (Checkpoint count, missed-day count, one Repair all button with its price).
 
-**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial streak`: 🔥 n (+x% speed), then the daily reset countdown; the tab button carries a NEW / 🔥n badge, spoken via `aria-describedby`; speed also shown for Checkpoints alone), then one card per cadence
-(`trial <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
-display type (wraps, never truncated) and a `trial <id> reward` line (`+1 <Power tier>` — hidden until Power is reached — or `+1 Checkpoint`; `✓` once paid), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
+**🏆 Sprints** (`DailyTab.jsx`, first tab and the page default): a one-line header (`sprint streak`: 🔥 n (+x% speed), then the daily reset countdown; the tab button carries a NEW / 🔥n badge, spoken via `aria-describedby`; speed also shown for Checkpoints alone), then one card per cadence
+(`sprint <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
+display type (wraps, never truncated) and a `sprint <id> reward` line (`+1 <Power tier>` — hidden until Power is reached — or `+1 Checkpoint`; `✓` once paid), `sprint <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
-or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open trial <id>`
-(▶ Resume) while running, else `start|replay trial <id>`. No details toggle. `RunView` is unchanged.
+or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open sprint <id>`
+(▶ Resume) while running, else `start|replay sprint <id>`. No details toggle. `RunView` is unchanged.
 
 ### Firmware → Automation (#1140)
 

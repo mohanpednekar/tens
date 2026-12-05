@@ -169,13 +169,13 @@ export const getStatsSections = state => {
     const completed = [...LIVE_CHALLENGE_IDS].filter(id => state.challenges?.completed?.[id]).length
     const daily = getDailyStats(state)
     sections.push({
-      id: 'challenges', name: 'Challenges', icon: '🏁', tone: 'info',
+      id: 'challenges', name: 'Arena', icon: '🏟️', tone: 'info',
       stats: [
         { id: 'completed', label: 'Completed', value: `${completed}/${LIVE_CHALLENGE_IDS.size}`, progress: ratio(completed, LIVE_CHALLENGE_IDS.size) },
         { id: 'entered', label: 'Runs started', value: count(state.challenges?.enteredCount) },
-        { id: 'dailyWins', label: 'Trial wins', value: count(daily.wins) },
-        { id: 'dailyStreak', label: 'Trial streak', value: count(state.daily?.streak) },
-        { id: 'dailyAttempts', label: 'Trial attempts', value: count(daily.attempts) },
+        { id: 'dailyWins', label: 'Sprint wins', value: count(daily.wins) },
+        { id: 'dailyStreak', label: 'Sprint streak', value: count(state.daily?.streak) },
+        { id: 'dailyAttempts', label: 'Sprint attempts', value: count(daily.attempts) },
       ],
     })
   }
@@ -190,7 +190,7 @@ export const getStatsSections = state => {
       { id: 'stars', label: 'Star bonus', value: percent(factors.stars) },
       ...(state.prestigeSpeedBonusUnlocked ? [{ id: 'purgeBonus', label: 'Purge bonus', value: times(factors.purge) }] : []),
       ...(state.playtimeBonusUnlocked ? [{ id: 'playtimeBonus', label: 'Playtime bonus', value: percent(factors.playtime) }] : []),
-      ...(factors.streak > 1 ? [{ id: 'trialStreak', label: 'Trial bonus', value: percent(factors.streak) }] : []),
+      ...(factors.streak > 1 ? [{ id: 'trialStreak', label: 'Sprint bonus', value: percent(factors.streak) }] : []),
       { id: 'total', label: 'Bonus multiplier', value: times(factors.total), wide: true },
     ],
   })

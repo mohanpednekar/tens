@@ -21,14 +21,14 @@ and report exactly what remains blocked. Respect the requested scope and existin
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
 Compact navigation scrolls horizontally when it overflows. Every screen opens with the shared
-`components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Challenges, or Progress cycles
+`components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Arena, or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
-(Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
+(Foundry → Power → Compute → Factory → Firmware → Arena → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige
-tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Trials: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
+tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Sprints: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
 second-level tabs). Progress (Achievements, the default subtab, then Milestones, then Dark web once a secret is earned), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
@@ -375,7 +375,7 @@ src/                      ← per-file roles: src/CLAUDE.md "Source layout"
   components/             ← shared UI (props/styling: docs/COMPONENTS_REFERENCE.md); AppNav, AppMenu, Button, ...
   pages/                  ← one directory per screen, `<Page>/index.jsx` (roles: src/CLAUDE.md; layout: MAINPAGE_REFERENCE). Page ids:
                             'foundry' (also holds Storage), 'boosters' (Power), 'compute' (Flops), 'game' (Factory),
-                            'perks' (Firmware), 'challenges', 'milestones', 'stats', 'achievements', 'darkweb', 'info', 'settings', 'dev'
+                            'perks' (Firmware), 'challenges' (Arena), 'milestones', 'stats', 'achievements', 'darkweb', 'info', 'settings', 'dev'
   theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/native shell/errorReporting
   App.jsx                 ← root: single `useIncrementalGame()` call, `page` useState switch (not a router), Foundry gate;
                             `AppLayout` renders the optional companion page

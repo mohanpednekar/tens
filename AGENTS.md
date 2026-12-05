@@ -23,7 +23,7 @@ and report exactly what remains blocked. Respect the requested scope and existin
 ## Project
 
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
-shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings**. Storage
+shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Firmware → Arena → Progress → Stats → Manual → Settings**. Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
 item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
@@ -95,7 +95,7 @@ src/
     storage.js             ← localStorage persistence; calls save-migration on every load, then mergeState.
                               Also Dev Mode's own isolated `'dev'` slot (separate from numbered player slots)
   components/
-    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) + Progress page (title + subtabs)
+    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Arena → Progress → Stats → Manual → Settings) + Progress page (title + subtabs)
     PageHeader/            ← every page's header (PageHeader title/subtitle, PageTabs icon + label subtabs)
     Button/, BuyMaxToggle/, Switch/, Money/, ConfirmDialog/, OfflineProgressNotice/, IncompatibleSaveNotice/, StatCard/, DiskArrayRow/, BoostBadge/, SpeedDetailsPopover/, LeadIcon/
                             ← shared styled components; see docs/COMPONENTS_REFERENCE.md
@@ -112,7 +112,7 @@ src/
     MainPage/index.jsx     ← the game (Byte Factory); data-driven from TIER_DEFINITIONS
     InfoPage/index.jsx     ← Manual; evergreen mechanic explanations as collapsed topics, revealed by progress
     PerksPage/index.jsx    ← Firmware: Automation / Prestige tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
-    ChallengesPage/        ← page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory
+    ChallengesPage/        ← Arena; page id `'challenges'`; top tabs 🏆 Sprints (first, default) / 🏁 Factory
     AchievementsPage/      ← page id `'achievements'` (and `'darkweb'`, the secrets-only view); via Progress
     MilestonesPage/index.jsx ← Milestones timeline / Reboot status; via Progress
     StatsPage/index.jsx    ← page id `'stats'`; pure renderer of `game/stats.js` selectors; via AppNav
@@ -148,7 +148,7 @@ persistence), called once in `App.jsx` and shared by every page via a `game` pro
 `InfoPage/index.jsx` is the Manual (evergreen explanations; reads only progress, to reveal topics — `MANUAL_SECTION_REVEALS`);
 `StoragePage`/`ComputePage`/`ComputeFlopsPage`/`MilestonesPage`/`SettingsPage`/`DevModePage` are pure
 renderers. `App.jsx` switches pages via a local `page` `useState` and a shared bottom `AppNav` (Foundry →
-Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings), with `ByteFoundryPage` additionally forced onto screen —
+Power → Compute → Factory → Firmware → Arena → Progress → Stats → Manual → Settings), with `ByteFoundryPage` additionally forced onto screen —
 overriding whatever `page` says, except on gate-exempt utility pages
 (`'info'`/`'boosters'`/`'compute'`/`'milestones'`/`'settings'`/`'dev'`) — whenever
 `intro.mainGameUnlocked` is still false (see "Byte Foundry"). Storage is continuous Foundry sections
@@ -406,7 +406,7 @@ publicly visible but isn't legally reusable without written permission. No `CODE
 
 Data Lakes (#1087): permanent 1-unit buffer (`fillBits`) + ×1/×10/×100/×1000 disks (`depositedUnits`); timed `lakeTransfer`s (`tickDataLakeTransfers`) move the buffer into ×1 disks and consolidate 9 smaller disks of every size + a full buffer into the next; ordinary pool disks fill directly (no write-cache flush). See `docs/ECONOMY_REFERENCE.md` "Hierarchical lake disks".
 
-Challenge mode (epic #1037): state `challenges`, registry `CHALLENGE_DEFINITIONS` and rollout Set `LIVE_CHALLENGE_IDS` (F1–F25 live; UI: Challenges page 🏁 Factory tab + Factory `ChallengeBanner`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits` in `engine.js`; a challenge unlocks at 5× its automation's unlock Purge (tier autobuyer n at Purge n, tier tickspeed n + 10); the three speed-upgrade buyers refuse until a live challenge is completed; definitions may carry run-wide `levers` (production / Accelerate & Scale Up powers / cost multiplier), and F9's corruption falls with unlocked Foundry disk sizes. See `docs/ECONOMY_REFERENCE.md` "Challenge mode".
+Challenge mode (epic #1037): state `challenges`, registry `CHALLENGE_DEFINITIONS` and rollout Set `LIVE_CHALLENGE_IDS` (F1–F25 live; UI: Arena page 🏁 Factory tab + Factory `ChallengeBanner`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits` in `engine.js`; a challenge unlocks at 5× its automation's unlock Purge (tier autobuyer n at Purge n, tier tickspeed n + 10); the three speed-upgrade buyers refuse until a live challenge is completed; definitions may carry run-wide `levers` (production / Accelerate & Scale Up powers / cost multiplier), and F9's corruption falls with unlocked Foundry disk sizes. See `docs/ECONOMY_REFERENCE.md` "Challenge mode".
 
 Guide screens (#1228) use the Manual's reveal grammar and appear as dismissible cards.
 Settings → Display → Guides offers replay, reset, and skip-all. Marks are per save, with

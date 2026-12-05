@@ -54,7 +54,7 @@ export const NAVIGATION = {
   boosters: ['open power'],
   compute: ['open compute'],
   perks: ['open firmware'],
-  challenges: ['open challenges'],
+  challenges: ['open arena'],
   milestones: ['open progress', 'open milestones'],
   achievements: ['open progress', 'open achievements'],
   game: [],

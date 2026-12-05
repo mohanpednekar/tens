@@ -3,7 +3,7 @@ import ConfirmDialog from 'components/ConfirmDialog'
 import { useState } from 'react'
 
 // Exit button for the active challenge with its confirm dialog — shared by the Factory banner (revealed by tapping the
-// banner title) and the Challenges → Factory tab's active row, so both behave identically.
+// banner title) and the Arena → Factory tab's active row, so both behave identically.
 const ChallengeExitButton = ({ challenge, onExit }) => {
   const [confirmOpen, setConfirmOpen] = useState(false)
   return (

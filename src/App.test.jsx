@@ -132,23 +132,23 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   expect(selected()).toHaveAccessibleName(/open automation/i)
 })
 
-test.each([true, false])('reselecting Challenges respects Trials availability (%s)', async dailyEnabled => {
+test.each([true, false])('reselecting Arena respects Sprints availability (%s)', async dailyEnabled => {
   const enabledBeforeTest = DAILY_CHALLENGES_FEATURE.enabled
   DAILY_CHALLENGES_FEATURE.enabled = dailyEnabled
   try {
     seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
     render(<App />)
 
-    const challenges = screen.getByRole('button', { name: /^open challenges$/i })
+    const challenges = screen.getByRole('button', { name: /^open arena$/i })
     const selected = () => screen.getByRole('tab', { selected: true })
     fireEvent.click(challenges)
     // Challenges is a React.lazy chunk: wait for its tabs before reading the selection.
     await screen.findByRole('tab', { selected: true }, { timeout: 10000 })
-    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
+    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open sprints/i : /open factory challenges/i)
     fireEvent.click(challenges)
     expect(selected()).toHaveAccessibleName(/open factory challenges/i)
     fireEvent.click(challenges)
-    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
+    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open sprints/i : /open factory challenges/i)
   } finally {
     DAILY_CHALLENGES_FEATURE.enabled = enabledBeforeTest
   }
@@ -2642,7 +2642,7 @@ test('Firmware appears with an unlocked Buy max before any Purge, showing only w
   expect(screen.queryByLabelText('purge points category')).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
   // Challenges keeps its own reveal (first Purge).
-  expect(screen.queryByRole('button', { name: /^open challenges$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open arena$/i })).not.toBeInTheDocument()
 })
 
 test('Firmware stays hidden before any Purge without Buy max', () => {

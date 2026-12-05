@@ -4,7 +4,7 @@ export const PAGE_LABELS = {
   compute: 'Compute',
   game: 'Factory',
   perks: 'Firmware',
-  challenges: 'Challenges',
+  challenges: 'Arena',
   milestones: 'Milestones',
   achievements: 'Achievements',
   darkweb: 'Dark web',

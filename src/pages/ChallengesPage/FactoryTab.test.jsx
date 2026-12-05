@@ -166,8 +166,8 @@ describe('Firmware: Trial rewards choice', () => {
       const game = makeGame(trialState())
       wrap(<PerksPage game={game} />)
       fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
-      expect(screen.getByRole('button', { name: 'trial rewards: ask' })).toHaveAttribute('aria-pressed', 'true')
-      fireEvent.click(screen.getByRole('button', { name: 'trial rewards: spend' }))
+      expect(screen.getByRole('button', { name: 'sprint rewards: ask' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'sprint rewards: spend' }))
       expect(game.actions.setTrialRewardChoice).toHaveBeenCalledWith('spend')
     } finally {
       DAILY_CHALLENGES_FEATURE.enabled = false
@@ -177,6 +177,6 @@ describe('Firmware: Trial rewards choice', () => {
   it('is hidden while Trials are off', () => {
     wrap(<PerksPage game={makeGame(trialState())} />)
     fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
-    expect(screen.queryByRole('group', { name: 'trial reward choice' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'sprint reward choice' })).toBeNull()
   })
 })

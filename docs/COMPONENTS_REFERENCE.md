@@ -7,13 +7,13 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware, Challenges, or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware, Arena, or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
 
 Destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open firmware`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
+(`open firmware`, once revealed) → **Arena** (`open arena`, page id `challenges`, after the first Purge) →
 **Progress** (`open progress`) → **Stats** (`open stats`) → **Manual** (`open manual`) →
 **Settings** (`open settings`). These four destinations are always available. **Dev Mode** is appended
 in dev builds and hidden in Sandbox. Storage is
@@ -219,7 +219,7 @@ small icon-only squares — and the selected option is identified by styling alo
 
 ## `TrialRewardToggle/index.jsx`
 
-`{ value, onChange }`: full-width segmented Ask / Save / Spend (`aria-label` `trial rewards: <id>`, `aria-pressed`), Firmware → Prestige → Trials; chooses what a booster Trial reward does when its tier has room.
+`{ value, onChange }`: full-width segmented Ask / Save / Spend (`aria-label` `sprint rewards: <id>`, `aria-pressed`), Firmware → Prestige → Sprints; chooses what a booster Sprint reward does when its tier has room.
 
 ## `BuyModeToggle/index.jsx`
 

@@ -40,9 +40,9 @@ const DailyBadge = styled.span`
   }
 `
 
-// Trials first: the recurring Daily / Weekly / Monthly Factory challenges, then the permanent Factory challenges.
+// Sprints first: the recurring Daily / Weekly / Monthly Factory challenges, then the permanent Factory challenges.
 export const CHALLENGE_TABS = [
-  { id: 'trials', icon: '🏆', label: 'Trials', ariaLabel: 'open trials', title: 'Trials — Daily, Weekly and Monthly timed Factory challenges' },
+  { id: 'trials', icon: '🏆', label: 'Sprints', ariaLabel: 'open sprints', title: 'Sprints — Daily, Weekly and Monthly timed Factory challenges' },
   { id: 'factory', icon: '🏁', label: 'Factory', ariaLabel: 'open factory challenges', title: 'Factory — beat a nerfed run to unlock each automation\'s speed upgrades' },
 ]
 
@@ -70,9 +70,9 @@ const ChallengesPage = ({ game, ref }) => {
 
   return (
     <RootDiv>
-      <PageHeader title="Challenges" />
+      <PageHeader title="Arena" />
       <PageTabs
-        label="challenge types"
+        label="arena modes"
         onChange={setTab}
         tabs={tabs.map(item => item.id !== 'trials' ? item : {
           ...item,
@@ -83,7 +83,7 @@ const ChallengesPage = ({ game, ref }) => {
                 {trialsAttention === 'high' ? 'NEW' : `🔥${trialStreak}`}
               </DailyBadge>
               <VisuallyHidden id={statusId}>
-                {trialsAttention === 'high' ? 'New daily trial available' : `Trial streak ${trialStreak}`}
+                {trialsAttention === 'high' ? 'New daily sprint available' : `Sprint streak ${trialStreak}`}
               </VisuallyHidden>
             </>
           ),
