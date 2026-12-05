@@ -53,7 +53,7 @@ export const NAVIGATION = {
   foundry: ['open byte foundry'],
   boosters: ['open power'],
   compute: ['open compute'],
-  perks: ['open firmware'],
+  perks: ['open upgrades'],
   challenges: ['open challenges'],
   arena: ['open arena'],
   milestones: ['open progress', 'open milestones'],

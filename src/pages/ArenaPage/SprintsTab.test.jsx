@@ -17,6 +17,7 @@ const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) 
 // Pin the clock: the run definitions are generated per UTC date, and a date whose 10h definition falls back to the
 // fixed (automation-free) definition would otherwise break these tests on that day.
 beforeEach(() => {
+  localStorage.clear()
   DAILY_CHALLENGES_FEATURE.enabled = true
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-11-14T12:00:00Z'))
@@ -34,7 +35,7 @@ describe('Sprint booster rewards', () => {
   it('offers Save and Spend for an unpaid booster reward and routes the choice', () => {
     const game = makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } } } })
     wrap(<ArenaPage game={game} />)
-    expect(screen.getByLabelText('sprint rewards to claim').textContent).toContain('+1 Cell')
+    expect(screen.getByLabelText('sprint rewards to claim').textContent).toContain('🎁 1 Cell')
     fireEvent.click(screen.getByRole('button', { name: 'save reward 2026-11-14|10m' }))
     expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'save')
     fireEvent.click(screen.getByRole('button', { name: 'spend reward 2026-11-14|10m' }))
@@ -109,9 +110,53 @@ describe('Arena Sprints', () => {
     expect(getChallengeTraits({ conditions: [], startBytes: 0, headStart: { scaleUps: 3, overclock: 0 } })).toEqual([{ text: '3 Scale Ups', tone: 'start' }])
   })
 
+  it('flashes an unopened Sprint\'s Open button until its details are opened this period', () => {
+    const animation = () => getComputedStyle(screen.getByRole('button', { name: 'open sprint 10m' })).animationName
+    const { unmount } = wrap(<ArenaPage game={makeGame(base())} />)
+    expect(animation()).not.toBe('none')
+    expect(animation()).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+    expect(animation()).toBe('none')
+    expect(getComputedStyle(screen.getByRole('button', { name: 'open sprint 1h' })).animationName).not.toBe('none')
+    unmount()
+    const again = wrap(<ArenaPage game={makeGame(base())} />)
+    expect(animation()).toBe('none')
+    again.unmount()
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'))
+    wrap(<ArenaPage game={makeGame(base())} />)
+    expect(animation()).not.toBe('none')
+  })
+
+  it('offers a reattempt on every settled Sprint tile', () => {
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+    const lost = { won: false, lastOutcome: 'lost' }
+    const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': lost } } } })
+    wrap(<ArenaPage game={game} />)
+    expect(screen.queryByRole('button', { name: 'reattempt sprint 10h' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'reattempt sprint 1h' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10m' }))
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('10m')
+  })
+
+  it('asks before replaying the Monthly Sprint from its tile', () => {
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 20000 }
+    const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11': { '10h': won } } } })
+    wrap(<ArenaPage game={game} />)
+    fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10h' }))
+    expect(game.actions.dailyStart).not.toHaveBeenCalled()
+    const dialog = screen.getByRole('dialog', { name: 'Replay Monthly Sprint?' })
+    expect(dialog).toHaveTextContent('Starts a new run lasting 10 hours.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog', { name: 'Replay Monthly Sprint?' })).toBeNull()
+    expect(game.actions.dailyStart).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10h' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Replay Monthly Sprint?' })).getByRole('button', { name: 'Replay' }))
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
+  })
+
   it('shows each reset and available reward up front without repeating the unplayed status', () => {
     wrap(<ArenaPage game={makeGame(base())} />)
-    expect(screen.getByLabelText('sprint 10h reward').textContent).toBe('+1 Checkpoint')
+    expect(screen.getByLabelText('sprint 10h reward').textContent).toBe('🎁 1 Checkpoint')
     expect(screen.getByLabelText('sprint 10m reset')).toHaveTextContent('Resets in 12h 0m')
     expect(screen.getByLabelText('sprint 1h reset')).toHaveTextContent('Resets in 1d 12h')
     expect(screen.getByLabelText('sprint 10h reset')).toHaveTextContent('Resets in 16d 12h')
@@ -127,7 +172,7 @@ describe('Arena Sprints', () => {
     expect(screen.queryByLabelText('sprint 10h reward')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'sprint 10h details' }))
     const sheet = within(screen.getByRole('dialog', { name: 'Monthly Sprint' }))
-    expect(sheet.getByText('✓ +1 Checkpoint')).toBeTruthy()
+    expect(sheet.getByText('✓ 🎁 1 Checkpoint')).toBeTruthy()
     fireEvent.click(sheet.getByRole('button', { name: 'replay sprint 10h' }))
     expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
   })
@@ -226,8 +271,9 @@ describe('Sprints attention cues', () => {
     // System time is Sat 2026-11-14: daily '2026-11-14', weekly ISO '2026-W46', monthly '2026-11'.
     const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } }, checkpoints: 1 } }
     wrap(<ArenaPage game={makeGame(state)} />)
-    expect(screen.getByLabelText('sprint streak').textContent).toContain('🔥 1')
-    expect(screen.getByLabelText('sprint checkpoints').textContent).toContain('1 Checkpoint')
+    expect(screen.getByLabelText('sprint streak').textContent).toBe('🔥 Streak 1 (+1% speed) · Next Checkpoint 1/10')
+    expect(screen.getByLabelText('sprint checkpoint bonus').textContent).toBe('📍 1 Checkpoint (+2% speed)')
+    expect(screen.queryByLabelText('sprint checkpoints')).toBeNull()
   })
 
   it('opens the Arena on Sprints and lists Daily, Weekly and Monthly rows', () => {

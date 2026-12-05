@@ -1381,7 +1381,7 @@ const PerksPage = ({ game, ref }) => {
 
   return (
     <RootDiv>
-      <PageHeader title="Firmware">
+      <PageHeader title="Firmware Upgrades">
         {tab === 'kernels' && showKernels
           ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
           : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
