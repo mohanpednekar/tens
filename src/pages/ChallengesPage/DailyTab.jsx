@@ -18,8 +18,8 @@ import {
   isDailyRunPaused,
 } from 'game/dailyChallenges'
 import { markTrialOpened, readOpenedTrials } from 'game/trialOpenedStorage'
-import { formatAmount, getDailyStreakMultiplier, isComputeCoreConversionUnlocked } from 'game/engine'
-import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
+import { formatAmount, isComputeCoreConversionUnlocked } from 'game/engine'
+import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
 import MainPage from 'pages/MainPage'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
@@ -39,6 +39,10 @@ const DailyHeader = styled.p`
   text-align: center;
 `
 
+const CheckpointLine = styled.span`
+  display: block;
+`
+
 const AutoPause = styled.div`
   align-items: center;
   display: flex;
@@ -54,6 +58,8 @@ const RewardRow = styled(DailyHeader).attrs({ as: 'div' })`
   justify-content: center;
   margin: 0.6rem 0 0;
 `
+
+const formatBonusPercent = fraction => `${Math.round(fraction * 100)}%`
 
 const FORMAT_ACCENT = { '10m': 'good', '1h': 'info', '10h': 'violet' }
 const accentOf = (theme, formatId) => theme.color[FORMAT_ACCENT[formatId]] ?? theme.color.accent
@@ -668,7 +674,10 @@ const DailyTab = ({ state, actions }) => {
       ) : (
         <>
           <DailyHeader>
-              <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 Streak {streak}{streak > 0 || checkpoints > 0 ? ` · +${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed` : ''} · Checkpoint {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
+              <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 Streak {streak}{streak > 0 ? ` (+${formatBonusPercent(streak * DAILY_STREAK_BONUS_PER_DAY)} speed)` : ''} · Next Checkpoint {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
+              {checkpoints > 0 && (
+                <CheckpointLine aria-label="trial checkpoint bonus">📍 {checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'} (+{formatBonusPercent(checkpoints * DAILY_CHECKPOINT_BONUS)} speed)</CheckpointLine>
+              )}
           </DailyHeader>
           <CardList>
             {DAILY_FORMATS.map(format => {
@@ -709,6 +718,19 @@ const DailyTab = ({ state, actions }) => {
                       ) : (
                         <ActionButton $pulse={openedTrials[format.id] !== period} aria-label={`open trial ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
                       )}
+                      {!run && result && (
+                        <ActionButton
+                          aria-label={`reattempt trial ${format.id}`}
+                          onClick={() => {
+                            actions.dailyStart(format.id)
+                            setOpenFormat(format.id)
+                          }}
+                          type="button"
+                          variant="primary"
+                        >
+                          ↻ Replay
+                        </ActionButton>
+                      )}
                       {run && (
                         <ActionButton aria-label={`${verb.toLowerCase()} trial ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
                       )}
@@ -742,15 +764,10 @@ const DailyTab = ({ state, actions }) => {
               ))}
             </RewardRow>
           )}
-          {(checkpoints > 0 || repair) && (
+          {repair && (
             <RewardRow aria-label="trial checkpoints">
-              <span>{checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}</span>
-              {repair && (
-                <>
-                  <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
-                  <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost} onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · {repair.cost}</Button>
-                </>
-              )}
+              <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
+              <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost} onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · 📍 {repair.cost}</Button>
             </RewardRow>
           )}
         </>

@@ -1,6 +1,6 @@
 import { VisuallyHidden } from 'components/Button'
 import PageHeader, { PageTabs } from 'components/PageHeader'
-import { getDailyAttention, getDailyStreak, isDailyChallengesAvailable } from 'game/dailyChallenges'
+import { getDailyAttention, isDailyChallengesAvailable } from 'game/dailyChallenges'
 import { CHALLENGE_DEFINITIONS } from 'game/layers'
 import { useId, useImperativeHandle, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
@@ -55,7 +55,6 @@ const ChallengesPage = ({ game, ref }) => {
   const trialsAvailable = isDailyChallengesAvailable(state)
   const tabs = CHALLENGE_TABS.filter(item => item.id !== 'trials' || trialsAvailable)
   const trialsAttention = trialsAvailable ? getDailyAttention(state, Date.now()) : false
-  const trialStreak = trialsAvailable ? getDailyStreak(state, Date.now()).streak : 0
   const activeTab = tabs.some(item => item.id === tab) ? tab : tabs[0].id
 
   useImperativeHandle(ref, () => ({
@@ -76,17 +75,15 @@ const ChallengesPage = ({ game, ref }) => {
         onChange={setTab}
         tabs={tabs.map(item => item.id !== 'trials' ? item : {
           ...item,
-          describedBy: statusId,
-          adornment: (
-            <>
-              <DailyBadge $high={trialsAttention === 'high'} aria-hidden="true">
-                {trialsAttention === 'high' ? 'NEW' : `🔥 Streak ${trialStreak}`}
-              </DailyBadge>
-              <VisuallyHidden id={statusId}>
-                {trialsAttention === 'high' ? 'New daily trial available' : `Trial streak ${trialStreak}`}
-              </VisuallyHidden>
-            </>
-          ),
+          ...(trialsAttention === 'high' && {
+            describedBy: statusId,
+            adornment: (
+              <>
+                <DailyBadge $high aria-hidden="true">NEW</DailyBadge>
+                <VisuallyHidden id={statusId}>New daily trial available</VisuallyHidden>
+              </>
+            ),
+          }),
         })}
         value={activeTab}
       />
