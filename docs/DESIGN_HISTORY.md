@@ -9896,4 +9896,14 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
 - **Day end.** A run is bounded by its UTC day: at midnight it ends and is scored as it stands, recorded on its own problem with a timestamp inside that day. `tickHackathon` advances the run before settling, so a Sunday-night run counts toward its own week.
 - **Clock trust.** Like Sprints, the Hackathon trusts the device clock, with two high-water marks against setting it back: `settledAt` (a week never settles twice) and `seenDay` (an earlier day's problem never reopens, so lapsed attempts can't be recovered). A finishing attempt's record time is clamped into its own day on both sides, so a correction across midnight can't lose a real result (adversarial review on #1379).
 - **No pause or restart.** Unlike Sprints, an attempt is a spent resource; a run plays in real time (also in the background) until it ends. A run from another generator version is dropped without refunding the attempt (rare, and a refund would need the old definition).
-- **Provisional constants.** `HACKATHON_SKILL_SPAN_DECADES` and `HACKATHON_RIVAL_JITTER` stay provisional until problems can be simulated against real reference times.
+- **Rival spread narrowed 1 → 0.4 decades** (maintainer, 2026-12-05). With one decade, the rivals ran from 3.16× to 0.32× the reference bot's time. Problems are 10-minute runs whose bot wins in 5–9 min (302–504 s, median ~410 s over 14 sample days). That put levels 1–3 at rivals who never finish, and levels 8–10 at a pace (about 3× faster than a greedy every-second bot) that likely isn't humanly reachable. At 0.4 decades rivals take 0.63×–1.58× the bot's time: L5 rivals 1.25–1.00×, L6 1.00–0.80×, L8 0.69–0.64×, L10 0.63×.
+  - Ladder simulation (a player scoring a fixed time ratio on every problem for 30 weeks, from L1):
+    - 1.6× the bot's time: settles at L1–2.
+    - 1.2×: L4–5.
+    - Matching the bot (1.0×): L5–6, the middle of the ladder.
+    - 0.8×: L6–7.
+    - 0.7×: L7–8.
+    - 0.63×: reaches L10, then holds at L8–9.
+    - Playing 5 of 7 days costs about one to three levels.
+    - A player oscillates between two adjacent levels at their skill boundary, which is the rule working as intended.
+  - `HACKATHON_RIVAL_JITTER` (0.02) stays provisional until real players' times exist.

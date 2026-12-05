@@ -109,10 +109,10 @@ describe('stationary distribution and skill bands', () => {
     for (let n = 2; n <= HACKATHON_LEVELS; n++) expect(getLevelSkillBand(n)[0]).toBeCloseTo(getLevelSkillBand(n - 1)[1], 12)
   })
 
-  it('maps skill to a time multiplier of one decade across the range', () => {
+  it('maps skill to a time multiplier of HACKATHON_SKILL_SPAN_DECADES (0.4) across the range', () => {
     expect(getSkillTimeMultiplier(0.5)).toBe(1)
-    expect(getSkillTimeMultiplier(0)).toBeCloseTo(10 ** 0.5)
-    expect(getSkillTimeMultiplier(1)).toBeCloseTo(10 ** -0.5)
+    expect(getSkillTimeMultiplier(0)).toBeCloseTo(10 ** 0.2)
+    expect(getSkillTimeMultiplier(1)).toBeCloseTo(10 ** -0.2)
   })
 })
 
@@ -164,6 +164,20 @@ describe('weeks', () => {
     expect(getWeekId(Date.parse('2026-11-08T23:59:59Z'))).toBe('2026-W45')
     expect(getWeekId(Date.parse('2021-01-03T12:00:00Z'))).toBe('2020-W53')
     expect(getMsUntilNextWeek(NOW)).toBe(Date.parse('2026-11-16T00:00:00Z') - NOW)
+  })
+})
+
+describe('ladder calibration', () => {
+  // A player who matches the reference bot on all seven problems settles in the middle of the ladder (L5–L6).
+  it('settles a reference-bot-equivalent player at levels 5–6', () => {
+    let level = 1
+    const levels = []
+    for (let week = 1; week <= 30; week++) {
+      const weekId = `2027-W${String(week).padStart(2, '0')}`
+      level = getLevelAfterRank(level, getPlayerRank(7 * 100, getRivalPoints(weekId, level)))
+      levels.push(level)
+    }
+    expect(new Set(levels.slice(-10))).toEqual(new Set([5, 6]))
   })
 })
 

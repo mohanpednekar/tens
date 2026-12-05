@@ -78,7 +78,7 @@ export const getLevelSkillBand = level => {
 }
 
 // Time multiplier against the round's reference-bot time for a skill quantile: 10^(span × (½ − q)). With a span of
-// one decade, the median player matches the reference bot and the extremes take ~3.2× and ~0.32× its time.
+// 0.4 decades, the median player matches the reference bot and the extremes take ~1.58× and ~0.63× its time.
 export const getSkillTimeMultiplier = quantile => 10 ** (HACKATHON_SKILL_SPAN_DECADES * (0.5 - quantile))
 
 const hashString = text => {
