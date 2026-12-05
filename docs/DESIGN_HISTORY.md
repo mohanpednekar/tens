@@ -9856,3 +9856,12 @@ layout (title, then full-width icon + label tabs) became the single structure vi
 Progress now owns one "Progress" title; nested subpage titles are SR-only h2s (`NestedPageContext`), but stay
 visible h1s when the page opens in the split layout's companion pane, where no Progress header exists.
 Moving the subtabs to the bottom was considered and rejected: the bottom edge already holds AppNav on compact.
+
+## Arena and the Trials → Sprints rename (#1374)
+
+First slice of the Arena epic (#1374). The timed Daily/Weekly/Monthly runs were renamed from Trials to **Sprints**, a dev-themed name next to Hackathon. They moved out of Challenges into a new **Arena** destination (page id `'arena'`, 🏟️, after Challenges in the nav), which will also hold the Hackathon weekly ladder. Challenges keeps Factory challenges.
+
+- A first draft folded Factory challenges into Arena as well. The maintainer kept them separate because more challenge types are planned, and those belong in Challenges, while Arena is for competitive timed modes.
+- Challenges also drops its "Factory challenges" section heading while Factory is the only type (maintainer), so the tiles sit directly under the page title. The `factory challenge tiles` code names and aria-labels stay.
+- Neither page shows `PageTabs` while it holds a single mode, so the Sprints NEW/🔥 tab badge went away. The Arena nav dot (`navAttention.arena`) and the streak line in the Sprints header carry the same information.
+- Only player-facing text and accessible names changed. State stays `daily` and code identifiers keep `Trial`/`daily`, so saves need no migration.

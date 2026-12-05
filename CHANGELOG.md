@@ -12,10 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Page tabs no longer squeeze long labels: when they don't fit, the tab row scrolls sideways and keeps the selected tab centred.
 - Firmware is now titled Firmware Upgrades, and its navigation button reads Upgrades.
-- Trial rewards are marked with 🎁 instead of a + sign. The Trials page labels the streak and shows its speed bonus, plus the separate speed bonus from unspent Checkpoints; the Trials tab no longer shows the streak.
-- A finished Trial tile now has a Replay button, so you can reattempt it without opening its details.
-- An unopened Trial's Open button now pulses until you open it for the current period.
-- Trial Auto-pause is now chosen per Trial, from each Trial's details, instead of one switch for all three. Saves that had it on keep it on for every Trial.
+- Sprint rewards are marked with 🎁 instead of a + sign. The Sprints page labels the streak and shows its speed bonus, plus the separate speed bonus from unspent Checkpoints.
+- A finished Sprint tile now has a Replay button, so you can reattempt it without opening its details.
+- An unopened Sprint's Open button now pulses until you open it for the current period.
+- Trials are now **Sprints** (Daily, Weekly and Monthly Sprint) and live in the new **Arena** menu destination. Challenges now shows the Factory challenges directly, without a separate Factory section. Progress, rewards and streaks are unchanged.
+- Sprint Auto-pause is now chosen per Sprint, from each Sprint's details, instead of one switch for all three. Saves that had it on keep it on for every Sprint.
 - Every screen now uses the same header: one centered title (no emoji), then its tabs with icon and label. Progress shows a single "Progress" title above its tabs instead of repeating the tab name, and Firmware's tabs are labelled.
 - The Achievements page now matches Settings and Firmware: each section is a card, and every achievement starts with a status tile.
 

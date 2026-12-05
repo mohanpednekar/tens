@@ -55,6 +55,7 @@ export const NAVIGATION = {
   compute: ['open compute'],
   perks: ['open upgrades'],
   challenges: ['open challenges'],
+  arena: ['open arena'],
   milestones: ['open progress', 'open milestones'],
   achievements: ['open progress', 'open achievements'],
   game: [],
