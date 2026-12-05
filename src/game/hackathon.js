@@ -203,7 +203,7 @@ export const normalizeHackathonState = saved => {
     })),
     run: normalizeRun(saved.run),
     lastRun: normalizeLastRun(saved.lastRun),
-    seenDay: typeof saved.seenDay === 'string' && DATE_ID_PATTERN.test(saved.seenDay) ? saved.seenDay : null,
+    seenDay: typeof saved.seenDay === 'string' && DATE_ID_PATTERN.test(saved.seenDay) && weekStartOrNull(Date.parse(`${saved.seenDay}T00:00:00Z`)) !== null ? saved.seenDay : null,
   }
 }
 

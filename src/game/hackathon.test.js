@@ -316,6 +316,10 @@ describe('ladder state', () => {
 })
 
 describe('normalizeHackathonState (corrupt times)', () => {
+  it.each(['2199-01-01', '2019-12-31', '2026-13-45'])('drops seenDay %s outside the saved-time window', seenDay => {
+    expect(normalizeHackathonState({ seenDay }).seenDay).toBeNull()
+  })
+
   it.each([5, -1e300, 1e300, NaN, '2026'])('drops joinedAt %j and the settlement with it', value => {
     expect(normalizeHackathonState({ joinedAt: value, settledAt: value })).toMatchObject({ joinedAt: null, settledAt: null })
   })
