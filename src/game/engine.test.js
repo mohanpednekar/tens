@@ -2331,6 +2331,17 @@ describe('Bitrate gain across resets', () => {
   })
 })
 
+describe('Hackathon ladder across resets', () => {
+  it('survives Reformat, Purge and Reboot', () => {
+    const initial = createInitialGameState()
+    const hackathon = { ...initial.hackathon, level: 4, joinedWeek: '2026-W46', joinedAt: 1, settledAt: 1 }
+    const state = { ...initial, hackathon, intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true } }
+    expect(resetByteFoundry(state).hackathon).toEqual(hackathon)
+    expect(purgeGame({ ...state, resources: { ...state.resources, [MONEY_ID]: PURGE_THRESHOLD } }).hackathon).toEqual(hackathon)
+    expect(eraGame({ ...state, purge: { ...state.purge, points: ERA_ELIGIBILITY_PP } }).hackathon).toEqual(hackathon)
+  })
+})
+
 describe('resetByteFoundry', () => {
   it('wipes Capacity/upgrades/Disks/Compute to scratch and records convenience caps', () => {
     const initial = createInitialGameState()
@@ -9358,6 +9369,17 @@ describe('overclockGame', () => {
   it('does nothing while production is frozen at PURGE_THRESHOLD', () => {
     const state = withMoney(eligibleState(), PURGE_THRESHOLD)
     expect(overclockGame(state)).toBe(state)
+  })
+
+  it('keeps the Hackathon ladder, like Scale Up', () => {
+    const hackathon = { ...createInitialGameState().hackathon, level: 6, joinedWeek: '2026-W46', joinedAt: 1, settledAt: 1 }
+    const after = overclockGame({ ...eligibleState(), hackathon })
+    expect(after.overclockLastClaimCompletedLevels).toBe(5)
+    expect(after.hackathon).toEqual(hackathon)
+    const scaleUpReady = withPurchaseLevel({ ...createInitialGameState(), scaleUpTargetTierIndex: TIER_DEFINITIONS.length - 1 }, lastTier.id, 4)
+    const scaled = scaleUpGame({ ...scaleUpReady, hackathon })
+    expect(scaled.scaleUpCount).toBe(1)
+    expect(scaled.hackathon).toEqual(hackathon)
   })
 
   it('sets the Overclock level to the claim\'s completed-level count on a claim', () => {

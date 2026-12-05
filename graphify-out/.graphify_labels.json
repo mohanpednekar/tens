@@ -1,6 +1,5 @@
 {
   "1": "ByteFoundryPage/index.jsx",
-  "2": "App.test.jsx",
   "4": "layers.js",
   "8": "dailyChallenges.js",
   "15": "AGENTS.md",
@@ -19,7 +18,6 @@
   "44": "steps",
   "45": "steps",
   "46": "dailyChallenges.test.js",
-  "47": "sentinel.md",
   "48": "bump-version.mjs",
   "49": "large-screen-mockups/manifest.mjs",
   "50": "backlog-issue-hygiene.sh",

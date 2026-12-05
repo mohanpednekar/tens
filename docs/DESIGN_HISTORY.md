@@ -9865,3 +9865,25 @@ First slice of the Arena epic (#1374). The timed Daily/Weekly/Monthly runs were 
 - Challenges also drops its "Factory challenges" section heading while Factory is the only type (maintainer), so the tiles sit directly under the page title. The `factory challenge tiles` code names and aria-labels stay.
 - Neither page shows `PageTabs` while it holds a single mode, so the Sprints NEW/🔥 tab badge went away. The Arena nav dot (`navAttention.arena`) and the streak line in the Sprints header carry the same information.
 - Only player-facing text and accessible names changed. State stays `daily` and code identifiers keep `Trial`/`daily`, so saves need no migration.
+
+## Hackathon ladder engine (#1374)
+
+The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem runs.
+
+- **Format.** A first draft had one round per week. The maintainer then set the format: one problem per UTC day (7 per week), 11 − level attempts per problem (10 at L1, 1 at L10), and the best attempt counts. That puts a premium on consistency at the top.
+- **Scoring.** The week ranks on summed points: an attempt scores 100 × reference-bot time / your time.
+  - Points rather than summed times, so a skipped problem costs only its own points instead of the whole week.
+  - The reference time cancels out of the rival comparison, so settlement needs no per-week reference lookup. This also removed a reviewer-found hazard where a missing reference ranked the player first.
+- **No catching up.** A first draft kept released problems open until the week ended. The maintainer ruled each problem playable only on its UTC day, so a day's unused attempts lapse.
+- **Practice.** From level 8, 5 Practice runs per week (lapsing at the weekly reset) never affect progress. It is called Practice, not Sandbox, because Sandbox Mode is already the game's private save fork.
+- **Rival skill model.** Rivals are drawn from each level's band of the stationary distribution, Binomial(9, ½). That distribution is where a random-rank population settles under the up/stay/down rule, so a player's level converges to their percentile.
+- **Time mapping.** Skill maps to time as 10^(½ − q) × the reference: a power-of-ten span with the median player equal to the bot. A logit or normal mapping was rejected because its tails produce absurd times at the L10 band.
+- **Stratified quantiles.** Rival quantiles are spaced evenly rather than sampled. A per-problem 10^(±0.02) (≈ ±4.7%) jitter keeps the board from looking like a staircase.
+- **Narrow end bands.** The L1 and L10 bands are 0.2% wide, so those rivals form a near-uniform wall, matching the top or bottom 0.2%.
+- **Settlement safety.**
+  - Attempts are refused while a past week is unsettled, so the allowance always matches the level.
+  - Corrupt saved week instants are dropped on load.
+  - Catch-up beyond 20 weeks jumps straight to level 1, which is exact.
+  - A `settledAt` ahead of the clock is kept as a high-water mark (nothing settles, attempts stay refused, until the clock passes it), and a week already in `results` is skipped. Resetting it to the current week was rejected: after a rollback it re-settled an already-settled week with its problems deleted, overwriting the result and moving the level twice (Codex review on #1377).
+- **Difficulty by level.** The spec's "harder seeds per level" is deferred: difficulty comes from rival strength. The problem-run slice decides whether definitions also vary by level.
+- **Provisional constants.** `HACKATHON_SKILL_SPAN_DECADES` and `HACKATHON_RIVAL_JITTER` stay provisional until problems can be simulated against real reference times.
