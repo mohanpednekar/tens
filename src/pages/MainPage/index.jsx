@@ -9,9 +9,9 @@ import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCu
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'styled-components'
+import PageHeader from 'components/PageHeader'
 import {
   RootDiv,
-  Header,
   TierList,
   reveal,
   TierLine,
@@ -484,13 +484,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
         </PurgeProgressTrack>
       </PurgeProgressBar>
 
-      {hideScreenTitle ? (
-        <VisuallyHidden as="h1">Byte Factory</VisuallyHidden>
-      ) : (
-        <Header>
-          <h1>Byte Factory</h1>
-        </Header>
-      )}
+      <PageHeader hidden={hideScreenTitle} title="Byte Factory" />
 
       <BoostTimerBar actions={actions} state={state} />
 

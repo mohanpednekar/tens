@@ -22,6 +22,7 @@ import {
   setValueAtPath,
 } from './stateFields'
 import styled from 'styled-components'
+import PageHeader from 'components/PageHeader'
 
 // Dev-only sandbox (see CLAUDE.md → "Dev Mode", docs/DEVMODE_REFERENCE.md). Reached only through
 // App.jsx/AppNav entry points gated behind `import.meta.env.DEV`, so this page's own code is
@@ -41,18 +42,6 @@ const RootDiv = styled.main`
   flex-direction: column;
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
-`
-
-const Header = styled.header`
-  color: ${props => props.theme.color.text};
-  text-align: center;
-
-  h1 {
-    margin: 0 0 0.25rem;
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
 `
 
 const Section = styled(StatCard)`
@@ -571,9 +560,7 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
 
   return (
     <RootDiv>
-      <Header>
-        <h1>Dev Mode</h1>
-      </Header>
+      <PageHeader title="Dev Mode" />
 
       <Section aria-label="dev save section">
         <ToggleRow>

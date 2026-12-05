@@ -5,6 +5,7 @@ import {
 } from 'game/engine'
 import { ERA_ELIGIBILITY_PP } from 'game/layers'
 import styled, { useTheme } from 'styled-components'
+import PageHeader from 'components/PageHeader'
 
 // Standalone Milestones screen (page id 'milestones') — a timeline of story milestones (no version
 // numbers, #1143) plus one Reboot status line (autobuyer unlock milestones live once, on Firmware →
@@ -19,18 +20,6 @@ const RootDiv = styled.main`
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
-`
-
-const Header = styled.header`
-  color: ${props => props.theme.color.text};
-  text-align: center;
-
-  h1 {
-    margin: 0;
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
 `
 
 const Category = styled(StatCard)`
@@ -117,9 +106,7 @@ const MilestonesPage = ({ game }) => {
 
   return (
     <RootDiv>
-      <Header>
-        <h1>Milestones</h1>
-      </Header>
+      <PageHeader title="Milestones" />
 
       <Category aria-label="milestones page">
         <Timeline aria-label="milestones category">

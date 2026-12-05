@@ -80,6 +80,7 @@ import {
 import { hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/navAttention'
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
+import PageHeader, { PageSubtitle, PageTabs } from 'components/PageHeader'
 
 // Firmware (formerly Perks) — its own AppNav destination (page id 'perks', revealed by isPerksPageRevealed), grouped by
 // feature rather than by purchase kind, in two icon tabs:
@@ -98,35 +99,6 @@ const RootDiv = styled.main`
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
-`
-
-const Header = styled.header`
-  color: ${props => props.theme.color.text};
-  text-align: center;
-
-  h1 {
-    margin: 0;
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-`
-
-// Spendable balance, shown where it's spent (mirrors MainPage's sticky PP card label).
-const PpBalance = styled.p`
-  color: ${props => props.theme.color.textMuted};
-  margin: 0.2rem 0 0;
-`
-
-const TabBar = styled.div`
-  display: flex;
-  gap: 0.5rem;
-`
-
-const TabButton = styled(Button)`
-  flex: 1;
-  font-size: 1.15rem;
-  position: relative;
 `
 
 // Affordability cue on the Automation/Prestige tabs — same green as AppNav attention dots.
@@ -642,8 +614,8 @@ const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction =
 }
 
 export const PERKS_TABS = [
-  { id: 'automation', icon: '🤖', ariaLabel: 'open automation', title: 'Automation — unlock, pause/resume and speed up every automation' },
-  { id: 'prestige', icon: '✦', ariaLabel: 'open prestige', title: 'Prestige — Speed bonus, Sleep mode, Compression, playtime bonus, Overflow mode and Buy max' },
+  { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Automation — unlock, pause/resume and speed up every automation' },
+  { id: 'prestige', icon: '✦', label: 'Prestige', ariaLabel: 'open prestige', title: 'Prestige — Speed bonus, Sleep mode, Compression, playtime bonus, Overflow mode and Buy max' },
 ]
 
 const StepperGroup = styled.div`
@@ -664,7 +636,7 @@ const StepperButton = styled(Button)`
   padding: 0;
 `
 
-export const KERNELS_TAB = { id: 'kernels', icon: '⏻', ariaLabel: 'open kernels', title: 'Kernels — spend Kernels earned by Rebooting' }
+export const KERNELS_TAB = { id: 'kernels', icon: '⏻', label: 'Kernels', ariaLabel: 'open kernels', title: 'Kernels — spend Kernels earned by Rebooting' }
 
 const formatInterval = ms => (ms >= 1000 ? `${Math.round(ms) / 1000} s` : `${Math.round(ms * 10) / 10} ms`)
 // Terse inline form for cell heads: `64s`, `2.9s`, `212ms`.
@@ -1409,29 +1381,17 @@ const PerksPage = ({ game, ref }) => {
 
   return (
     <RootDiv>
-      <Header>
-        <h1>Firmware</h1>
+      <PageHeader title="Firmware">
         {tab === 'kernels' && showKernels
-          ? <PpBalance aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PpBalance>
-          : hasPurged && <PpBalance aria-label="purge points display">✦ {formatAmount(points)} PP</PpBalance>}
-      </Header>
-      <TabBar role="tablist" aria-label="firmware view">
-        {tabs.map(item => (
-          <TabButton
-            key={item.id}
-            aria-label={item.ariaLabel}
-            aria-selected={tab === item.id}
-            color={tab === item.id ? theme.color.text : theme.color.textMuted}
-            onClick={() => setTab(item.id)}
-            role="tab"
-            title={item.title}
-            type="button"
-          >
-            <span aria-hidden="true">{item.icon}</span>
-            {tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} />}
-          </TabButton>
-        ))}
-      </TabBar>
+          ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
+          : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+      </PageHeader>
+      <PageTabs
+        label="firmware view"
+        onChange={setTab}
+        tabs={tabs.map(item => ({ ...item, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
+        value={tab}
+      />
       {tab === 'automation' && renderAutomation()}
       {tab === 'prestige' && renderPrestige()}
       {tab === 'kernels' && showKernels && renderKernels()}

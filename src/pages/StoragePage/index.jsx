@@ -1,6 +1,7 @@
 import DiskArrayRow from 'components/DiskArrayRow'
 import { getDiskSizesToShow } from 'game/engine'
 import styled from 'styled-components'
+import PageHeader from 'components/PageHeader'
 
 const RootDiv = styled.div`
   display: flex;
@@ -13,19 +14,6 @@ const RootDiv = styled.div`
   color: ${props => props.theme.color.text};
 `
 
-const Header = styled.header`
-  align-items: center;
-  display: flex;
-  justify-content: center;
-  width: 100%;
-`
-
-const Title = styled.h1`
-  font-family: ${props => props.theme.font.display};
-  font-size: ${props => props.theme.type.scale.xl.size};
-  margin: 0;
-`
-
 // Storage's every-size detail — kept as a thin wrapper for reuse/tests. Primary UI path is now
 // ByteFoundryPage's continuous Memory + Storage sections (Storage is no longer a top-level AppNav
 // destination and no longer a Foundry second-level tab). Starting the next disk's build stays on
@@ -36,9 +24,7 @@ const StoragePage = ({ game }) => {
 
   return (
     <RootDiv>
-      <Header>
-        <Title>🏦 Storage</Title>
-      </Header>
+      <PageHeader title="Storage" />
 
       {diskSizesToShow.map(size => (
         <DiskArrayRow key={size} actions={actions} size={size} state={state} />

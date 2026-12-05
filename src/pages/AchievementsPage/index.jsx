@@ -3,6 +3,7 @@ import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
+import PageHeader from 'components/PageHeader'
 import styled, { ThemeProvider, useTheme } from 'styled-components'
 
 // Achievements screen (page id 'achievements') — a pure renderer of the registry in `game/layers`
@@ -54,25 +55,12 @@ const RootDiv = styled.main`
 `
 
 // Centered like Settings and Firmware: the title, then stars and their production bonus, then the star bar.
-const Header = styled.header`
+const Header = styled.div`
   color: ${props => props.theme.color.text};
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
   text-align: center;
-
-  h1 {
-    margin: 0;
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.5rem;
-  }
-`
-
-const HeaderLine = styled.div`
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
 `
 
 const StarSummary = styled.span`
@@ -457,25 +445,23 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
     <RootDiv>
       {darkWeb ? (
         <Header>
-          <HeaderLine>
-            <h1><span aria-hidden="true">🧅 </span>Dark web</h1>
+          <PageHeader title="Dark web">
             <OnionAddress aria-hidden="true">{DARK_WEB_ADDRESS}</OnionAddress>
             <StarSummary aria-label={`secrets ${secretsEarned} of ${secretsTotal}`}>
               {secretsEarned}/{secretsTotal} leaks
             </StarSummary>
-          </HeaderLine>
+          </PageHeader>
           <ProgressTrack $percent={secretsTotal > 0 ? Math.round((secretsEarned / secretsTotal) * 100) : 0} $tone="warn" aria-hidden="true" />
         </Header>
       ) : (
       <Header>
-        <HeaderLine>
-          <h1>Achievements</h1>
+        <PageHeader title="Achievements">
           <StarSummary>
             <span aria-label={`total stars ${totalStars} of ${maxStars}${bonusStars > 0 ? `, including ${bonusStars} bonus` : ''}`}>{totalStars}/{maxStars} stars</span>
             {' · '}
             <span aria-label="star production bonus">+{Math.round((getAchievementProductionMultiplier(state) - 1) * 100)}%</span>
           </StarSummary>
-        </HeaderLine>
+        </PageHeader>
         <ProgressTrack $percent={maxStars > 0 ? Math.round((totalStars / maxStars) * 100) : 0} $tone="warn" aria-hidden="true" />
       </Header>
       )}

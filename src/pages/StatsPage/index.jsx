@@ -2,6 +2,7 @@ import { useState } from 'react'
 import StatCard from 'components/StatCard'
 import { getStatsOverview, getStatsSections } from 'game/stats'
 import styled from 'styled-components'
+import PageHeader from 'components/PageHeader'
 
 // Stats screen (page id 'stats') — a pure renderer of `game/stats` selectors. Reached directly via AppNav,
 // gate-exempt like Milestones. Hero tiles on top, then one card per reached layer; only a
@@ -15,14 +16,6 @@ const RootDiv = styled.main`
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
-`
-
-const Title = styled.h1`
-  color: ${props => props.theme.color.text};
-  font-family: ${props => props.theme.font.display};
-  font-size: 1.5rem;
-  margin: 0;
-  text-align: center;
 `
 
 const Hero = styled.div`
@@ -145,7 +138,7 @@ const StatsPage = ({ game }) => {
 
   return (
     <RootDiv aria-label="stats page">
-      <Title>Stats</Title>
+      <PageHeader title="Stats" />
       <Hero aria-label="stats overview">
         {overview.map(tile => (
           <HeroTile $raised aria-label={`${tile.label} ${tile.value}`} key={tile.id}>

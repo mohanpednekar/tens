@@ -25,7 +25,7 @@ and report exactly what remains blocked. Respect the requested scope and existin
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
 shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings**. Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
-item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has icon tabs 🤖 Automation / ✦ Prestige (one row per automation:
+item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
 **Dev Mode** (`DevModePage`) has its own destination outside Sandbox in a
 dev build (`import.meta.env.DEV`) — a sandbox for seeding/experimenting with an isolated save, never in the
@@ -110,7 +110,7 @@ src/
     ComputeFlopsPage/index.jsx ← PP Compute (Flops); nav Compute, page id `'compute'`; reveals at 100 PP
     MainPage/index.jsx     ← the game (Byte Factory); data-driven from TIER_DEFINITIONS
     InfoPage/index.jsx     ← Manual; evergreen mechanic explanations as collapsed topics, revealed by progress
-    PerksPage/index.jsx    ← Firmware: Automation / Prestige icon tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
+    PerksPage/index.jsx    ← Firmware: Automation / Prestige tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
     ChallengesPage/        ← page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory
     AchievementsPage/      ← page id `'achievements'` (and `'darkweb'`, the secrets-only view); via Progress
     MilestonesPage/index.jsx ← Milestones timeline / Reboot status; via Progress

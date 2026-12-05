@@ -1677,7 +1677,7 @@ describe('Byte Foundry Compute Boost', () => {
     expect(openButton).toBeEnabled()
     openBoosters()
 
-    expect(screen.getByRole('heading', { level: 1, name: /^⚡ power$/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^power$/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /activate turbo compute boost/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /activate balanced compute boost/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /activate eco compute boost/i })).toBeInTheDocument()
@@ -1733,7 +1733,7 @@ describe('Byte Foundry Compute Boost', () => {
 
     const cells = screen.getByRole('button', { name: /select cells to fund a compute boost/i })
     expect(cells).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('heading', { level: 1, name: /^⚡ power$/i }))
+    fireEvent.click(screen.getByRole('heading', { level: 1, name: /^power$/i }))
     expect(cells).toHaveAttribute('aria-pressed', 'true')
     expect(within(screen.getByLabelText(/^cells tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()
   })
@@ -1780,11 +1780,11 @@ describe('Byte Foundry Compute Boost', () => {
     seedIntroState({ bits: 0, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, byteCreated: true, computeCores: 3 })
     render(<App />)
     openBoosters()
-    expect(screen.getByRole('heading', { level: 1, name: /^⚡ power$/i }).tagName).toBe('H1')
+    expect(screen.getByRole('heading', { level: 1, name: /^power$/i }).tagName).toBe('H1')
 
     fireEvent.click(screen.getByRole('button', { name: /activate turbo compute boost/i }))
 
-    const heading = screen.getByRole('heading', { level: 1, name: /^⚡ power$/i })
+    const heading = screen.getByRole('heading', { level: 1, name: /^power$/i })
     expect(heading.closest('header')).toBeNull()
   })
 
@@ -1902,7 +1902,7 @@ describe('ComputePage merge chain', () => {
     render(<App />)
     openBoosters()
 
-    expect(screen.getByRole('heading', { level: 1, name: /^⚡ power$/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^power$/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/^compute entities$/i)).toHaveTextContent(/cells.*2\/10/i)
     expect(screen.getByLabelText(/^compute entities$/i)).toHaveTextContent(/batteries.*9\/10/i)
     expect(screen.getByLabelText(/^compute entities$/i)).toHaveTextContent(/packs.*3\/10/i)
@@ -2360,13 +2360,13 @@ test('a Prestige firing while on the Manual page does not disrupt the page — m
   fireEvent.click(screen.getByRole('button', { name: /open manual/i }))
   // Fake timers: findBy* can't poll, so flush the lazy Manual chunk inside act instead.
   await act(async () => { await import('pages/InfoPage') })
-  expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
 
   // Auto-Prestige fires in the background — the Manual page stays exactly where it was regardless
   // (App.jsx's routing has no sync effect at all), and mainGameUnlocked (now permanent — see
   // latchMainGameUnlocked in engine.js) is untouched by the Prestige, so there's no gate to defer.
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
-  expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
 
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.intro.mainGameUnlocked).toBe(true)

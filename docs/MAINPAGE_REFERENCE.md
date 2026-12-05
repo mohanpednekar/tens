@@ -339,7 +339,7 @@ disappearing for the rest of the cycle — and stays just as live there as on th
 **Storage page** (`src/pages/StoragePage/index.jsx`). Thin reusable every-size DiskArrayRow wrapper
 kept for reuse/tests — the **primary** UI path is Foundry's continuous Memory + Disk sections
 (see "Byte Foundry" section above). Not a top-level AppNav destination. Takes `{ game }`. A
-  centered title `🏦 Storage` is all the page-chrome it has — **no Provision Disk button and no Memory balance
+  centered `PageHeader` title `Storage` is all the page-chrome it has — **no Provision Disk button and no Memory balance
 readout here**: building the next disk stays on ByteFoundryPage itself (see above).
 
 For every size in `getDiskSizesToShow(state)` (every size ever built or currently held, plus
@@ -403,7 +403,7 @@ before, just with no dedicated progress display.
 
 **Power page** (`src/pages/ComputePage/index.jsx`, page id `'boosters'`). Power's own dedicated
 screen, split out of ByteFoundryPage — reached via AppNav once Power is revealed. Takes `{ game }`.
-A centered title `⚡ Power` is the page chrome (visually replaced by the boost timer bar while a boost runs; a visually hidden h1 stays) (top-level navigation lives in AppNav).
+A centered `PageHeader` title `Power` is the page chrome (visually replaced by the boost timer bar while a boost runs; a visually hidden h1 stays) (top-level navigation lives in AppNav).
 
 The whole page is deliberately terse — every string beyond a single-word entity label lives in a
 `title`/`aria-label` instead of visible text, and every compute-ladder tier fits its own row in one

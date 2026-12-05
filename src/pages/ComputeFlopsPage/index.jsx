@@ -18,6 +18,7 @@ import {
 } from 'game/layers'
 import { useState } from 'react'
 import styled, { css, useTheme } from 'styled-components'
+import PageHeader from 'components/PageHeader'
 
 const RootDiv = styled.main`
   display: flex;
@@ -29,17 +30,6 @@ const RootDiv = styled.main`
   padding: calc(1.25rem + env(safe-area-inset-top)) 1rem calc(1.25rem + env(safe-area-inset-bottom));
   color: ${props => props.theme.color.text};
   font-variant-numeric: tabular-nums;
-`
-
-const Header = styled.header`
-  text-align: center;
-  width: 100%;
-
-  h1 {
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.75rem;
-    margin: 0 0 0.35rem;
-  }
 `
 
 const FlopsHero = styled.p`
@@ -185,12 +175,11 @@ const ComputeFlopsPage = ({ game }) => {
 
   return (
     <RootDiv aria-label="compute flops screen">
-      <Header>
-        <h1>🖥 Compute</h1>
+      <PageHeader title="Compute">
         <FlopsHero aria-label="cumulative flops boost">
           {formatComputeFlopsTotal(totalFlops)}
         </FlopsHero>
-      </Header>
+      </PageHeader>
 
 
       {!revealed && (

@@ -4,6 +4,7 @@ import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoo
 import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP } from 'game/layers'
 import { Fragment, useState } from 'react'
 import styled from 'styled-components'
+import PageHeader from 'components/PageHeader'
 
 const RootDiv = styled.div`
   display: flex;
@@ -15,19 +16,6 @@ const RootDiv = styled.div`
   padding: calc(${props => props.theme.space.xl} + env(safe-area-inset-top))
     ${props => props.theme.space.lg} ${props => props.theme.space.xl};
   color: ${props => props.theme.color.text};
-`
-
-const Header = styled.header`
-  align-items: center;
-  display: flex;
-  justify-content: center;
-  width: 100%;
-`
-
-const Title = styled.h1`
-  font-family: ${props => props.theme.font.display};
-  font-size: ${props => props.theme.type.scale.xl.size};
-  margin: 0;
 `
 
 const StatusText = styled.p`
@@ -553,13 +541,7 @@ const ComputePage = ({ game }) => {
   return (
     <RootDiv>
       {/* Title yields to the boost timer bar at the top (kept as a hidden heading for screen readers). */}
-      {boostActive ? (
-        <VisuallyHidden as="h1">⚡ Power</VisuallyHidden>
-      ) : (
-        <Header>
-          <Title>⚡ Power</Title>
-        </Header>
-      )}
+      <PageHeader hidden={boostActive} title="Power" />
 
       {boostActive && <BoostTimerBar actions={actions} state={state} />}
       {!boostActive && (
