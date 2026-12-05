@@ -158,6 +158,37 @@ describe('useIncrementalGame Hackathon wiring', () => {
     })
   })
 
+  it('never reports from a Sandbox fork or Dev Mode', async () => {
+    syncTime.mockResolvedValue({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    const result = render()
+    await tickSeconds(2)
+    expect(reportHackathon).toHaveBeenCalled()
+    const playOnce = async () => {
+      await act(async () => { await result.current.actions.hackathonStart() })
+      act(() => result.current.actions.hackathonFinish())
+    }
+    reportHackathon.mockClear()
+    await act(async () => { expect(await result.current.changeSandbox('fork')).toEqual({ ok: true }) })
+    expect(result.current.sandboxActive).toBe(true)
+    await playOnce()
+    expect(result.current.state.hackathon.problems['2026-11-14'].attempts).toBe(1)
+    await tickSeconds(1)
+    expect(reportHackathon).not.toHaveBeenCalled()
+    await act(async () => { expect((await result.current.changeSandbox('exit')).ok).toBe(true) })
+    await tickSeconds(1)
+    reportHackathon.mockClear()
+    const real = result.current.state
+    act(() => result.current.toggleDevMode())
+    expect(result.current.devModeActive).toBe(true)
+    act(() => result.current.setDevState(() => ({ ...real, hackathon: { ...real.hackathon, level: 5 } })))
+    expect(result.current.state.hackathon.joinedAt).not.toBeNull()
+    await tickSeconds(1)
+    expect(reportHackathon).not.toHaveBeenCalled()
+    act(() => result.current.toggleDevMode())
+    await tickSeconds(1)
+    expect(reportHackathon).toHaveBeenCalled()
+  })
+
   it('reports nothing to the game centers before a session sync', async () => {
     syncTime.mockResolvedValue({ ok: false, reason: 'offline' })
     render()

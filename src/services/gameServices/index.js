@@ -44,7 +44,8 @@ const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME
 
   return {
     // The current ISO week's points (a weekly board; the best submission of a period stands, and a week's total only
-    // grows) and the current level. Each is sent only when it changed since its last successful submission.
+    // grows) and the current level (a best-score board, so it shows the peak level reached). Each is sent only when
+    // it changed since its last successful submission.
     reportHackathon: async ({ weekId, weekPoints, level }) => {
       const score = toLeaderboardScore(weekPoints)
       const week = score > 0 ? submit('hackathonWeek', `${weekId}:${score}`, score) : Promise.resolve(false)

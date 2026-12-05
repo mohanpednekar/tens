@@ -46,7 +46,11 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   Hackathon points (× 100, integer) and the level once a session time sync exists, from real player slots only (never
   Sandbox or Dev Mode), and each board only when its value changed. Leaderboard ids: `VITE_GAME_CENTER_HACKATHON_WEEK_ID`/
   `_LEVEL_ID` and `VITE_PLAY_GAMES_HACKATHON_WEEK_ID`/`_LEVEL_ID` (`GAME_SERVICES_LEADERBOARDS`; an unset id skips that board).
-  Display only: opponents stay seeded rivals until 1000 weekly Hackathon entrants (epic #1374).
+  Display only: opponents stay seeded rivals until 1000 weekly Hackathon entrants (epic #1374). Both services keep a
+  board's best score, so the level board shows the peak level reached. Board setup: Game Center week board = recurring,
+  starting Monday 00:00 UTC, 7-day duration (the ISO week); Play Games' weekly view resets Sunday (Pacific), so a score
+  posted Sunday after its reset (before the ISO week ends) carries last week's total into the new Play Games week —
+  count weekly entrants for the 1000 threshold from Game Center's occurrence, not Play Games' weekly view.
 - **Error reporting (Sentry, web and native):** on only when the build has a valid `VITE_SENTRY_DSN`
   (`ERROR_REPORTING_ENABLED`, `sentryIngestOrigin`). Then `services/errorReporting` lazy-loads
   `sentryAdapter.js` (`@sentry/react` v11; errors only — no tracing, replay or session pings;

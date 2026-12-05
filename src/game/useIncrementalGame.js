@@ -345,6 +345,7 @@ const computeInitialGame = () => {
         if (last && Math.abs((now - last.now) - (mono - last.mono)) > CLOCK_JUMP_MS) {
           hostOffsetRef.current = null
           lastHostSyncAt.current = -Infinity
+          setHostSynced(false)
         }
         const offset = hostOffsetRef.current
         const hackathon = offset === null ? state => state : tickHackathon(now + offset)
