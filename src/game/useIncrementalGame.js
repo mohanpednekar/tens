@@ -1,7 +1,8 @@
 import { markGuideSeen, resetGuides, setSkipAllGuides } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { finishHackathonRun, playHackathonRun, startHackathonRun, tickHackathon } from './hackathon'
+import { finishHackathonRun, getHackathonNow, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
+import { syncTime } from 'services/timeSync'
 import { claimDailyReward, forfeitDailyRun, isAnyTrialAutoPauseOn, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
@@ -315,9 +316,9 @@ const computeInitialGame = () => {
     useEffect(() => {
       const id = window.setInterval(() => {
         const now = Date.now()
-        // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints'.
-        tickBackgroundGame(state => tickHackathon(now)(syncDailyViewing(null, now, { fromLastTick: true })(state)))
-        setState(state => tickHackathon(now)(syncDailyViewing(getViewedTrial(), now, { fromLastTick: true })(state)))
+        // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints', on host time.
+        tickBackgroundGame(state => tickHackathon(getHackathonNow(state, now))(syncDailyViewing(null, now, { fromLastTick: true })(state)))
+        setState(state => tickHackathon(getHackathonNow(state, now))(syncDailyViewing(getViewedTrial(), now, { fromLastTick: true })(state)))
       }, 1000)
       return () => window.clearInterval(id)
     }, [getViewedTrial, tickBackgroundGame])
@@ -462,9 +463,19 @@ const computeInitialGame = () => {
       dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
       dailyPlay: (formatId, actionName, arg) => setState(playDailyRun(formatId, actionName, arg, Date.now())),
       dailyRepair: () => setState(repairDailyStreak(Date.now())),
-      hackathonStart: ({ practice = false } = {}) => setState(startHackathonRun(Date.now(), { practice })),
-      hackathonPlay: (actionName, arg) => setState(playHackathonRun(actionName, arg, Date.now())),
-      hackathonFinish: () => setState(finishHackathonRun(Date.now())),
+      // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
+      // (`{ ok: false, reason }` when the sync failed and nothing started).
+      hackathonStart: async ({ practice = false } = {}) => {
+        const sync = await syncTime()
+        if (!sync.ok) return sync
+        setState(state => {
+          const now = Date.now() + sync.offsetMs
+          return startHackathonRun(now, { practice })(recordHackathonTimeSync(sync.offsetMs, now)(state))
+        })
+        return sync
+      },
+      hackathonPlay: (actionName, arg) => setState(state => playHackathonRun(actionName, arg, getHackathonNow(state, Date.now()))(state)),
+      hackathonFinish: () => setState(state => finishHackathonRun(getHackathonNow(state, Date.now()))(state)),
       dailyClaimReward: (key, mode) => setState(claimDailyReward(key, mode, Date.now())),
       setTrialRewardChoice: choice => setState(setRewardChoice(choice)),
       scaleUp: () => setState(scaleUpGame),

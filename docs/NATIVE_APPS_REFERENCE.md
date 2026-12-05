@@ -61,6 +61,8 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   optional cloud save (`storage.js` `serializeSaveForExport`/`importSaveJson`) bridges devices.
 
 
+**Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
+
 ## Player Sandbox
 
 Settings → Sandbox makes a point-in-time copy of the active player save. Each unlocked save slot
