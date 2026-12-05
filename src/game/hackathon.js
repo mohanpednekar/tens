@@ -1,4 +1,4 @@
-// Hackathon (epic #1374): a weekly 10-level ladder against seeded rival bots. Pure functions only; time-dependent ones
+// Hackathon (epic #1374): a weekly ladder, levels 0–10 from 0 (seeded rival bots behind HACKATHON_RIVALS, off). Pure functions only; time-dependent ones
 // take `nowMs` and none reads the clock itself. Each week has one problem per UTC day, playable only on its day (no
 // catch-up; unused attempts lapse); each allows HACKATHON_LEVELS + 1 − level attempts and its best attempt counts; the
 // week's score is the sum of the best scores. From HACKATHON_PRACTICE_MIN_LEVEL, HACKATHON_PRACTICE_PER_WEEK Practice
@@ -28,19 +28,21 @@ const WEEK_MS = 7 * 86400000
 const MIN_WEEK_MS = Date.UTC(2020, 0, 1)
 const MAX_WEEK_MS = Date.UTC(2100, 0, 1)
 // Catch-up beyond this many weeks is exact without iterating: the weeks before it would be pruned from `results`, and
-// at least HACKATHON_LEVELS empty weeks follow any played one, so the level is 1 by then.
+// an empty week drops any level to 0, so the level is 0 by then whatever it was.
 const MAX_CATCH_UP_WEEKS = HACKATHON_RESULT_HISTORY_WEEKS + HACKATHON_LEVELS
 const WEEK_ID_PATTERN = /^\d{4}-W\d{2}$/
 const DATE_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export const isHackathonAvailable = state => HACKATHON_FEATURE.enabled && isDailyChallengesAvailable(state)
 
-export const clampLevel = level => Math.min(HACKATHON_LEVELS, Math.max(1, Math.floor(Number.isFinite(level) ? level : 1)))
+// Levels run 0 (where every player starts) to HACKATHON_LEVELS. Rival maths only exists for levels 1+ (`rivalLevel`).
+export const clampLevel = level => Math.min(HACKATHON_LEVELS, Math.max(0, Math.floor(Number.isFinite(level) ? level : 0)))
+const rivalLevel = level => Math.max(1, clampLevel(level))
 
 // Weekly movement for a group of HACKATHON_GROUP_SIZE at level n: the top (100 - 10n) move up, the bottom 10(n - 1)
 // move down and the middle 10 stay (scaled to the group size). Level 1 has no down band; level 10 has no up band.
 export const getMovementBands = level => {
-  const n = clampLevel(level)
+  const n = rivalLevel(level)
   const tenth = HACKATHON_GROUP_SIZE / 10
   const up = n < HACKATHON_LEVELS ? (10 - n) * tenth : 0
   const down = (n - 1) * tenth
@@ -49,7 +51,7 @@ export const getMovementBands = level => {
 
 // The level after a week finished at `rank` (1 = best, HACKATHON_GROUP_SIZE = last) in a level-`level` group.
 export const getLevelAfterRank = (level, rank) => {
-  const n = clampLevel(level)
+  const n = rivalLevel(level)
   const { up, stay } = getMovementBands(n)
   if (rank <= up) return clampLevel(n + 1)
   if (rank <= up + stay) return n
@@ -68,12 +70,12 @@ const binomial = (n, k) => {
 }
 
 // Long-run share of players at each level if ranks were random: Binomial(levels - 1, ½), i.e. C(9, n - 1) / 512.
-export const getStationaryShare = level => binomial(HACKATHON_LEVELS - 1, clampLevel(level) - 1) / 2 ** (HACKATHON_LEVELS - 1)
+export const getStationaryShare = level => binomial(HACKATHON_LEVELS - 1, rivalLevel(level) - 1) / 2 ** (HACKATHON_LEVELS - 1)
 
 // The skill-quantile band [low, high) a level's rivals are drawn from (0 = weakest, 1 = strongest): the cumulative
 // stationary share below the level, then up to and including it.
 export const getLevelSkillBand = level => {
-  const n = clampLevel(level)
+  const n = rivalLevel(level)
   let low = 0
   for (let i = 1; i < n; i++) low += getStationaryShare(i)
   return [low, low + getStationaryShare(n)]
@@ -103,7 +105,7 @@ const createRng = seed => {
   }
 }
 
-// Attempts allowed per problem at a level: 10 at level 1, one fewer per level, 1 at level 10.
+// Attempts allowed per problem at a level: 11 at level 0, one fewer per level, 1 at level 10.
 export const getAttemptsAllowed = level => HACKATHON_LEVELS + 1 - clampLevel(level)
 
 // Comparable time for one attempt: the winning time, or for an unfinished run the time limit divided by the share of
@@ -127,7 +129,7 @@ export const getAttemptPoints = (effectiveSeconds, referenceSeconds) => {
 // of the week at its skill's time multiplier, with a seeded ±HACKATHON_RIVAL_JITTER log-jitter per problem, so the
 // board looks like a field rather than a staircase. Deterministic.
 export const getRivalPoints = (weekId, level) => {
-  const n = clampLevel(level)
+  const n = rivalLevel(level)
   const [low, high] = getLevelSkillBand(n)
   const rng = createRng(hashString(`hackathon|${weekId}|L${n}`))
   const count = HACKATHON_GROUP_SIZE - 1
@@ -175,7 +177,7 @@ export const getMsUntilNextWeek = nowMs => getWeekStartMs(nowMs) + WEEK_MS - now
 // week from the join week up to (not including) the current one is settled exactly once. `level` only changes at
 // settlement, so it is the level held all week.
 
-export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null, clock: { offsetMs: 0, syncedAt: null } })
+export const createInitialHackathonState = () => ({ level: 0, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null, clock: { offsetMs: 0, syncedAt: null } })
 
 const weekStartOrNull = value => (Number.isFinite(value) && value >= MIN_WEEK_MS && value < MAX_WEEK_MS ? getWeekStartMs(value) : null)
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -193,7 +195,7 @@ export const normalizeHackathonState = saved => {
     joinedAt: weekStartOrNull(saved.joinedAt),
     settledAt: weekStartOrNull(saved.joinedAt) === null ? null : weekStartOrNull(saved.settledAt) ?? weekStartOrNull(saved.joinedAt),
     problems: pick(saved.problems, DATE_ID_PATTERN, entry => ({
-      attempts: Math.min(HACKATHON_LEVELS, Math.floor(nonNegative(entry.attempts))),
+      attempts: Math.min(HACKATHON_LEVELS + 1, Math.floor(nonNegative(entry.attempts))),
       bestPoints: nonNegative(entry.bestPoints),
     })),
     practice: isPlainObject(saved.practice) && typeof saved.practice.weekId === 'string' && WEEK_ID_PATTERN.test(saved.practice.weekId)
@@ -305,9 +307,20 @@ export const getWeekPoints = (state, weekId) => Object.entries(getHackathon(stat
 
 const pruneWeeks = map => Object.fromEntries(Object.entries(map).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, HACKATHON_RESULT_HISTORY_WEEKS))
 
-// Settles every finished week since the last settlement, in order (with HACKATHON_RIVALS off: record the points, rank
-// null, level unchanged): rank the week's points (0 when nothing was played)
-// against that week's rivals, record the result and move the level; that week's problems are dropped. Same reference
+// One settled week (maintainer, 2026-12-05): a week with no score drops any level to 0; a scoring week lifts level 0 to
+// 1 (every scorer qualifies) and keeps levels 1+ at 1 or more — moved by rank among the rivals when HACKATHON_RIVALS
+// is on (never below 1), otherwise unchanged. `rank` is null unless rivals ranked the week.
+export const getWeekMove = (level, points, weekId) => {
+  const from = clampLevel(level)
+  if (!(points > 0)) return { rank: null, next: 0 }
+  if (from === 0) return { rank: null, next: 1 }
+  if (!HACKATHON_RIVALS.enabled) return { rank: null, next: from }
+  const rank = getPlayerRank(points, getRivalPoints(weekId, from))
+  return { rank, next: Math.max(1, getLevelAfterRank(from, rank)) }
+}
+
+// Settles every finished week since the last settlement, in order: record the week's points, rank and outcome and move
+// the level (getWeekMove); that week's problems are dropped. Same reference
 // when nothing is due.
 export const settleHackathon = nowMs => state => {
   const hackathon = getHackathon(state)
@@ -320,20 +333,16 @@ export const settleHackathon = nowMs => state => {
   let { level } = hackathon
   if (weekStart < currentStart - MAX_CATCH_UP_WEEKS * WEEK_MS) {
     weekStart = currentStart - MAX_CATCH_UP_WEEKS * WEEK_MS
-    if (HACKATHON_RIVALS.enabled) level = 1
+    level = 0
   }
   const results = { ...hackathon.results }
   for (; weekStart < currentStart; weekStart += WEEK_MS) {
     const weekId = getWeekId(weekStart)
     if (results[weekId]) continue
     const points = getWeekPoints(state, weekId)
-    if (!HACKATHON_RIVALS.enabled) {
-      results[weekId] = { level, rank: null, outcome: 'stay', points }
-      continue
-    }
-    const rank = getPlayerRank(points, getRivalPoints(weekId, level))
-    results[weekId] = { level, rank, outcome: getOutcome(level, rank), points }
-    level = getLevelAfterRank(level, rank)
+    const { rank, next } = getWeekMove(level, points, weekId)
+    results[weekId] = { level, rank, outcome: next > level ? 'up' : next < level ? 'down' : 'stay', points }
+    level = next
   }
   const problems = Object.fromEntries(Object.entries(hackathon.problems).filter(([problemId]) => Date.parse(`${problemId}T00:00:00Z`) >= currentStart))
   return { ...state, hackathon: { ...hackathon, level, settledAt: currentStart, problems, results: pruneWeeks(results) } }

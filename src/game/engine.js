@@ -274,7 +274,7 @@ export const createInitialGameState = () => ({
   // Survives every reset but a full Reset.
   daily: { runs: {}, results: {}, rewarded: {}, rewardTiers: {}, repairs: {}, streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', autoPause: {} },
   // Hackathon ladder (game/hackathon.js `createInitialHackathonState`; literal here to avoid an import cycle).
-  hackathon: { level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null, clock: { offsetMs: 0, syncedAt: null } },
+  hackathon: { level: 0, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null, clock: { offsetMs: 0, syncedAt: null } },
   // Permanent count of Double PP upgrades bought (see buyPrestigeDoublePp) — never reset by
   // Prestige or Scale Up. Each level halves powers-per-PP until 1, then doubles PP-per-power.
   prestigeDoublePpLevel: 0,
