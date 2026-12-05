@@ -2,6 +2,7 @@ import Button from 'components/Button'
 import StatCard from 'components/StatCard'
 import Switch from 'components/Switch'
 import {
+  isTrialAutoPauseOn,
   DAILY_AUTOMATIONS,
   DAILY_FORMATS,
   canRestartDailyRun,
@@ -46,9 +47,10 @@ const TrialPreferences = styled.div`
   margin-bottom: ${props => props.theme.space.sm};
 `
 
-const AutoPause = styled.span`
+const AutoPause = styled.div`
   align-items: center;
-  display: inline-flex;
+  display: flex;
+  justify-content: space-between;
   gap: ${props => props.theme.space.sm};
 `
 
@@ -379,7 +381,7 @@ const TrialResult = ({ result }) => (
 const getRemaining = run => formatDuration(run.def.limitSeconds - run.simSeconds)
 const getPercent = run => Math.round(getRunProgress(run) * 100)
 
-const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, onClose, onStart, onRunAction }) => {
+const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, onAutoPause, onClose, onStart, onRunAction }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const cancelButton = useRef(null)
@@ -475,6 +477,17 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
           {current && <Muted>Resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>}
         </DetailsBlock>
       )}
+      <DetailsBlock>
+        <AutoPause title="Pause when you leave this Trial. After reset, it keeps running.">
+          <DetailsLabel>Auto-pause</DetailsLabel>
+          <Switch
+            $on={autoPause}
+            aria-label={`Auto-pause trial ${format.id}`}
+            aria-pressed={autoPause}
+            onClick={() => onAutoPause(!autoPause)}
+          />
+        </AutoPause>
+      </DetailsBlock>
       {run ? (
         <DetailsBlock>
           <DetailsLabel>This run</DetailsLabel>
@@ -605,10 +618,12 @@ const DailyTab = ({ state, actions }) => {
     const close = () => setDetails(null)
     return (
       <TrialDetails
+        autoPause={isTrialAutoPauseOn(state, format.id)}
         current={current}
         def={run?.def ?? details.def ?? generateDailyChallenge(period, format.id)}
         format={format}
         now={now}
+        onAutoPause={enabled => actions.setTrialAutoPause(format.id, enabled)}
         onClose={close}
         onRunAction={({ kind, startedAt }) => {
           if (!run || run.startedAt !== startedAt) return 'This Trial has already ended.'
@@ -660,15 +675,6 @@ const DailyTab = ({ state, actions }) => {
             <DailyHeader>
               <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
             </DailyHeader>
-            <AutoPause title="Pause when you leave a Trial. After reset, it keeps running.">
-              <Muted>Auto-pause</Muted>
-              <Switch
-                $on={state.daily.autoPause === true}
-                aria-label="Auto-pause Trials"
-                aria-pressed={state.daily.autoPause === true}
-                onClick={() => actions.setTrialAutoPause(!state.daily.autoPause)}
-              />
-            </AutoPause>
           </TrialPreferences>
           <CardList>
             {DAILY_FORMATS.map(format => {

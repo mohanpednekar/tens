@@ -607,6 +607,10 @@ const getRunResetAt = (run, formatId) => Number.isFinite(run.startedAt)
   ? run.startedAt + getMsUntilNextPeriod(formatId, run.startedAt)
   : Infinity
 
+// Auto-pause is chosen per Trial (format): `daily.autoPause` maps a format id to true.
+export const isTrialAutoPauseOn = (state, formatId) => state.daily?.autoPause?.[formatId] === true
+export const isAnyTrialAutoPauseOn = state => DAILY_FORMATS.some(({ id }) => isTrialAutoPauseOn(state, id))
+
 export const isDailyRunPaused = (run, formatId, nowMs) =>
   !!run && Number.isFinite(run.pausedAt) && !run.pauseLocked && nowMs < getRunResetAt(run, formatId)
 
@@ -627,7 +631,7 @@ export const canRestartDailyRun = (state, formatId, nowMs) => {
 
 export const restartDailyRun = (formatId, nowMs) => state => {
   if (!canRestartDailyRun(state, formatId, nowMs)) return state
-  const wasPaused = state.daily.autoPause && isDailyRunPaused(state.daily.runs[formatId], formatId, nowMs)
+  const wasPaused = isTrialAutoPauseOn(state, formatId) && isDailyRunPaused(state.daily.runs[formatId], formatId, nowMs)
   const next = startDailyRun(formatId, nowMs)(forfeitDailyRun(formatId)(state))
   const fresh = next.daily.runs[formatId]
   // Restart from the list does not enter the run: a paused run restarts already paused.
@@ -650,7 +654,7 @@ const advanceDailyRuns = nowMs => state => {
     }
     const resetAt = getRunResetAt(run, format.id)
     if (Number.isFinite(run.pausedAt)) {
-      if (next.daily.autoPause && isDailyRunPaused(run, format.id, nowMs)) continue
+      if (isTrialAutoPauseOn(next, format.id) && isDailyRunPaused(run, format.id, nowMs)) continue
       run = resumeRunClock(run, Math.min(nowMs, resetAt))
     }
     if (nowMs >= resetAt && !run.pauseLocked) run = { ...run, pauseLocked: true }
@@ -685,7 +689,7 @@ const advanceDailyRuns = nowMs => state => {
 // navigation/visibility event, finish the elapsed time up to the event before changing presence.
 // On load or after a suspended interval, absence starts at the last saved tick instead.
 export const syncDailyViewing = (viewedFormatId, nowMs, { fromLastTick = false } = {}) => state => {
-  if (!state.daily?.autoPause) return tickDailyRuns(nowMs)(state)
+  if (!isAnyTrialAutoPauseOn(state)) return tickDailyRuns(nowMs)(state)
   let next = fromLastTick ? state : tickDailyRuns(nowMs)(state)
   for (const { id } of DAILY_FORMATS) {
     const run = next.daily.runs[id]
@@ -693,7 +697,7 @@ export const syncDailyViewing = (viewedFormatId, nowMs, { fromLastTick = false }
     const resetAt = getRunResetAt(run, id)
     if (id === viewedFormatId && Number.isFinite(run.pausedAt)) {
       next = setRun(next, id, resumeRunClock(run, Math.min(nowMs, resetAt)))
-    } else if (id !== viewedFormatId && !run.pauseLocked && !Number.isFinite(run.pausedAt)) {
+    } else if (id !== viewedFormatId && isTrialAutoPauseOn(next, id) && !run.pauseLocked && !Number.isFinite(run.pausedAt)) {
       const pauseAt = fromLastTick ? Math.min(run.lastTickAt, nowMs) : nowMs
       if (pauseAt < resetAt) next = setRun(next, id, { ...run, pausedAt: pauseAt })
     }
@@ -701,12 +705,15 @@ export const syncDailyViewing = (viewedFormatId, nowMs, { fromLastTick = false }
   return tickDailyRuns(nowMs)(next)
 }
 
-export const setDailyAutoPause = (enabled, viewedFormatId, nowMs) => state => {
-  if (Boolean(state.daily.autoPause) === enabled) return state
+export const setDailyAutoPause = (formatId, enabled, viewedFormatId, nowMs) => state => {
+  if (!DAILY_FORMATS.some(({ id }) => id === formatId) || isTrialAutoPauseOn(state, formatId) === enabled) return state
   const current = tickDailyRuns(nowMs)(state)
+  const autoPause = { ...(current.daily.autoPause ?? {}) }
+  if (enabled) autoPause[formatId] = true
+  else delete autoPause[formatId]
   return syncDailyViewing(viewedFormatId, nowMs)({
     ...current,
-    daily: { ...current.daily, autoPause: enabled },
+    daily: { ...current.daily, autoPause },
   })
 }
 

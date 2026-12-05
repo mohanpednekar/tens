@@ -185,16 +185,20 @@ describe('Challenges Trials tab', () => {
 
   it('uses Resume only for a paused run and exposes the Auto-pause toggle', () => {
     const started = startDailyRun('10m', Date.now())(base())
-    const paused = setDailyAutoPause(true, null, Date.now())(started)
+    const paused = setDailyAutoPause('10m', true, null, Date.now())(started)
     const game = makeGame(paused)
     wrap(<ChallengesPage game={game} />)
     expect(screen.getByLabelText('trial 10m')).toHaveTextContent('Paused')
     expect(screen.queryByRole('button', { name: 'continue trial 10m' })).toBeNull()
     expect(screen.getByRole('button', { name: 'resume trial 10m' })).toBeTruthy()
-    const toggle = screen.getByRole('button', { name: 'Auto-pause Trials' })
+    // Auto-pause is per Trial: its Switch lives in that Trial's details, not on the list.
+    expect(screen.queryByRole('button', { name: /^Auto-pause/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'trial 10m details' }))
+    const toggle = screen.getByRole('button', { name: 'Auto-pause trial 10m' })
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(toggle)
-    expect(game.actions.setTrialAutoPause).toHaveBeenCalledWith(false)
+    expect(game.actions.setTrialAutoPause).toHaveBeenCalledWith('10m', false)
+    fireEvent.click(screen.getByRole('button', { name: 'Close Trial details' }))
     fireEvent.click(screen.getByRole('button', { name: 'resume trial 10m' }))
     expect(game.actions.setTrialViewing).toHaveBeenCalledWith('10m', true)
   })

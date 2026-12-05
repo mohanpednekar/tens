@@ -1,6 +1,7 @@
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS } from './layers'
 import { mergeGuides } from './guides.js'
+import { DAILY_FORMATS } from './dailyChallenges.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
 import { IS_NATIVE_BUILD } from 'services/config'
 
@@ -566,6 +567,11 @@ const mergeEonsUpgrades = (fresh, saved) => {
   return merged
 }
 
+// Trial Auto-pause is per format ({ [formatId]: true }); the old single on/off switch turns on every Trial.
+const normalizeTrialAutoPause = saved => Object.fromEntries(DAILY_FORMATS
+  .filter(({ id }) => saved === true || (saved && typeof saved === 'object' && saved[id] === true))
+  .map(({ id }) => [id, true]))
+
 const mergeState = rawSaved => {
   const saved = rawSaved
   const fresh = createInitialGameState()
@@ -704,7 +710,7 @@ const mergeState = rawSaved => {
       checkpoints: saved.daily?.checkpoints ?? 0,
       streakPaid: saved.daily?.streakPaid ?? 0,
       rewardChoice: saved.daily?.rewardChoice ?? 'ask',
-      autoPause: saved.daily?.autoPause === true,
+      autoPause: normalizeTrialAutoPause(saved.daily?.autoPause),
     },
     era: { ...fresh.era, ...(saved.era ?? {}) },
     eons: { ...fresh.eons, ...(saved.eons ?? {}) },
