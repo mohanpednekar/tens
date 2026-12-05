@@ -92,6 +92,25 @@ the `store-release` GitHub environment: add required reviewers there (Settings â
 every store run, tag-triggered or dispatched, waits for your approval, and optionally move the
 store secrets into that environment.
 
+## External TestFlight distribution for tagged releases
+
+After creating the external group in App Store Connect and filling in its TestFlight beta review
+contact and test information, set the GitHub Actions variable `TENS_TESTFLIGHT_EXTERNAL_GROUP` to
+the group's exact name or ID. Leave it unset for upload-only behavior. With `STORE_AUTO_RELEASE=true`,
+each release tag distributes the same version and build number just uploaded, including pre-1.0
+releases. Workflow dispatches still only upload unless you separately run the external lane. This does
+not submit the app for production App Review.
+
+The distribution step waits up to 30 minutes for Apple to finish processing and requests TestFlight
+App Review when needed. Apple's approval is separate. Notifications are off unless
+`TENS_TESTFLIGHT_NOTIFY_EXTERNAL=true`; otherwise use **Notify Testers** in App Store Connect if
+Apple leaves the build in **Ready to Test**. If the distribution step fails after upload, retry the
+exact existing build without rebuilding or re-uploading:
+
+```sh
+TENS_TESTFLIGHT_EXTERNAL_GROUP='your group' bundle exec fastlane ios external_beta version:0.49.0 build_number:6
+```
+
 ## What can never be automated (store policy / no API)
 
 One-time, in the consoles â€” answers to copy are in `docs/STORE_LISTING.md`:

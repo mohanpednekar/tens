@@ -199,6 +199,7 @@ platform :ios do
   lane :beta do
     key = asc_key
     team = ENV.fetch('APPLE_TEAM_ID')
+    version = package_version
     build = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0) + 1
     Dir.mktmpdir do |dir|
       # xcodebuild needs the key as a file to fetch/create signing assets itself (no match repo, no
@@ -215,7 +216,7 @@ platform :ios do
         output_name: 'Tens.ipa',
         clean: true,
         xcargs: "#{auth} DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Automatic " \
-                "MARKETING_VERSION=#{package_version} CURRENT_PROJECT_VERSION=#{build}",
+                "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}",
         # No export_xcargs: gym 2.242 already appends xcargs (incl. the auth flags) to -exportArchive,
         # and xcodebuild rejects a repeated -authenticationKeyPath.
         # gym 2.242 only accepts the legacy name 'app-store' (Xcode maps it to app-store-connect).
@@ -223,6 +224,45 @@ platform :ios do
       )
     end
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+    output_path = ENV['GITHUB_OUTPUT']
+    if output_path && !output_path.empty?
+      File.open(output_path, 'a') { |file| file.write("version=#{version}\nbuild_number=#{build}\n") }
+    end
+  end
+
+  desc 'Add an exact, already-uploaded iOS build to one external TestFlight group.'
+  lane :external_beta do |options|
+    version = options[:version].to_s
+    build_number = options[:build_number].to_s
+    group_identifier = ENV.fetch('TENS_TESTFLIGHT_EXTERNAL_GROUP', '').strip
+    unless version.match?(/\A\d+\.\d+\.\d+\z/) && build_number.match?(/\A[1-9]\d*\z/)
+      UI.user_error!('Both an exact iOS version and numeric build_number are required.')
+    end
+    UI.user_error!('TENS_TESTFLIGHT_EXTERNAL_GROUP is required.') if group_identifier.empty?
+
+    key = asc_key
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.") unless app
+    groups = app.get_beta_groups.select do |group|
+      group.is_internal_group == false && [group.id, group.name].include?(group_identifier)
+    end
+    UI.user_error!('The configured group must match exactly one external TestFlight group.') unless groups.size == 1
+
+    upload_to_testflight(
+      api_key: key,
+      app_identifier: BUNDLE_ID,
+      app_platform: 'ios',
+      distribute_only: true,
+      distribute_external: true,
+      groups: [groups.first.id],
+      app_version: version,
+      build_number: build_number,
+      changelog: "Test Tens #{version} (build #{build_number}). Please report any issues using TestFlight feedback.",
+      skip_waiting_for_build_processing: false,
+      wait_processing_timeout_duration: 1800,
+      submit_beta_review: true,
+      notify_external_testers: flag?(ENV['TENS_TESTFLIGHT_NOTIFY_EXTERNAL'])
+    )
   end
 
   desc 'Push only the App Store listing (text, screenshots, release notes) for the current version.'
