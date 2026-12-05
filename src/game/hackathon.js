@@ -3,8 +3,9 @@
 // catch-up; unused attempts lapse); each allows HACKATHON_LEVELS + 1 − level attempts and its best attempt counts; the
 // week's score is the sum of the best scores. From HACKATHON_PRACTICE_MIN_LEVEL, HACKATHON_PRACTICE_PER_WEEK Practice
 // runs a week (lapsing at the weekly reset) never count toward anything.
-// This module holds the ladder core: movement bands, attempts, the rival field, ranking and weekly settlement.
-// The playable problem runs build on it.
+// This module holds the ladder core (movement bands, attempts, the rival field, ranking, weekly settlement) and the
+// playable problem runs (`tickHackathon`, `startHackathonRun`, `playHackathonRun`, `finishHackathonRun`).
+import { DAILY_GENERATOR_VERSION, advanceTrackedRun, createTrackedRun, generateNamespacedChallenge, getRunProgress, getRunValue, isRunWon, isTrackedRunOver, playTrackedRun } from './dailyChallenges'
 import { isDailyChallengesAvailable } from './engine'
 import {
   HACKATHON_FEATURE,
@@ -13,6 +14,7 @@ import {
   HACKATHON_POINTS_AT_REFERENCE,
   HACKATHON_PRACTICE_MIN_LEVEL,
   HACKATHON_PRACTICE_PER_WEEK,
+  HACKATHON_PROBLEM_FORMAT_ID,
   HACKATHON_PROBLEMS_PER_WEEK,
   HACKATHON_RESULT_HISTORY_WEEKS,
   HACKATHON_RIVAL_JITTER,
@@ -102,11 +104,12 @@ const createRng = seed => {
 // Attempts allowed per problem at a level: 10 at level 1, one fewer per level, 1 at level 10.
 export const getAttemptsAllowed = level => HACKATHON_LEVELS + 1 - clampLevel(level)
 
-// Comparable time for one attempt: the winning time, or for an unfinished run the time it was on pace for
-// (run seconds / progress fraction). No progress at all is Infinity.
-export const getEffectiveSeconds = ({ won, seconds, runSeconds, progress }) => {
+// Comparable time for one attempt: the winning time, or for an unfinished run the time limit divided by the share of
+// the way to the target it got (from its own start). Never extrapolated from the time played, so ending early never
+// beats playing on, and every unfinished run scores below a win. No progress at all is Infinity.
+export const getEffectiveSeconds = ({ won, seconds, limitSeconds, progress }) => {
   if (won && Number.isFinite(seconds) && seconds > 0) return seconds
-  return progress > 0 && Number.isFinite(runSeconds) ? runSeconds / Math.min(progress, 1) : Infinity
+  return progress > 0 && Number.isFinite(limitSeconds) && limitSeconds > 0 ? limitSeconds / Math.min(progress, 1) : Infinity
 }
 
 // One attempt's score: HACKATHON_POINTS_AT_REFERENCE × reference-bot time / effective time (100 = matched the bot).
@@ -161,11 +164,13 @@ export const getMsUntilNextWeek = nowMs => getWeekStartMs(nowMs) + WEEK_MS - now
 
 // --- State --------------------------------------------------------------------------------------------------------
 // `hackathon` = { level, joinedWeek, joinedAt, settledAt, problems: { [dateId]: { attempts, bestPoints } },
-// practice: { weekId, used }, results: { [weekId]: { level, rank, outcome, points } } }. `joinedAt`/`settledAt` are week-start instants (ms); every
+// practice: { weekId, used }, results: { [weekId]: { level, rank, outcome, points } }, run, lastRun }. `run` = the
+// active problem run or null: a tracked run (`createTrackedRun`) + `{ problemId, practice, startValue,
+// referenceSeconds }`; `lastRun` = `{ problemId, practice, won, seconds, points }` of the last one finished, or null. `joinedAt`/`settledAt` are week-start instants (ms); every
 // week from the join week up to (not including) the current one is settled exactly once. `level` only changes at
 // settlement, so it is the level held all week.
 
-export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {} })
+export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null })
 
 const weekStartOrNull = value => (Number.isFinite(value) && value >= MIN_WEEK_MS && value < MAX_WEEK_MS ? getWeekStartMs(value) : null)
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -195,8 +200,21 @@ export const normalizeHackathonState = saved => {
       outcome: ['up', 'stay', 'down'].includes(entry.outcome) ? entry.outcome : 'stay',
       points: nonNegative(entry.points),
     })),
+    run: normalizeRun(saved.run),
+    lastRun: normalizeLastRun(saved.lastRun),
   }
 }
+
+const isFiniteNumber = value => Number.isFinite(value)
+// A saved run is kept only when it is structurally playable; anything else is dropped (a spent attempt stays spent).
+const normalizeRun = run => (isPlainObject(run) && typeof run.problemId === 'string' && DATE_ID_PATTERN.test(run.problemId)
+  && isPlainObject(run.def) && isPlainObject(run.def.objective) && isPlainObject(run.game) && isPlainObject(run.metrics)
+  && [run.startedAt, run.lastTickAt, run.simSeconds, run.referenceSeconds].every(isFiniteNumber)
+  ? { ...run, practice: run.practice === true, startValue: nonNegative(run.startValue) }
+  : null)
+const normalizeLastRun = lastRun => (isPlainObject(lastRun) && typeof lastRun.problemId === 'string' && DATE_ID_PATTERN.test(lastRun.problemId)
+  ? { problemId: lastRun.problemId, practice: lastRun.practice === true, won: lastRun.won === true, seconds: isFiniteNumber(lastRun.seconds) ? lastRun.seconds : null, points: nonNegative(lastRun.points) }
+  : null)
 
 const getHackathon = state => state.hackathon ?? createInitialHackathonState()
 const getDateId = nowMs => new Date(nowMs).toISOString().slice(0, 10)
@@ -292,3 +310,87 @@ export const settleHackathon = nowMs => state => {
   const problems = Object.fromEntries(Object.entries(hackathon.problems).filter(([problemId]) => Date.parse(`${problemId}T00:00:00Z`) >= currentStart))
   return { ...state, hackathon: { ...hackathon, level, settledAt: currentStart, problems, results: pruneWeeks(results) } }
 }
+
+// --- Problem runs ------------------------------------------------------------------------------------------------
+// A problem is a Sprint-format challenge (HACKATHON_PROBLEM_FORMAT_ID) generated per UTC date in the 'hackathon' seed
+// namespace: the same problem at every level (difficulty comes from the rivals). Practice plays the exact same problem.
+// One run at a time. A run ends when it wins, at its time limit, when the player finishes it, or at the end of its UTC
+// day (a problem is only playable on its day); its score is then recorded, timestamped inside that day.
+
+const DAY_MS = 86400000
+const getDayEndMs = problemId => Date.parse(`${problemId}T00:00:00Z`) + DAY_MS
+
+// `{ def, startGame, referenceSeconds }` for a date's problem. Deterministic and memoised by the generator.
+export const getHackathonProblem = problemId => {
+  const { def, startGame, validation } = generateNamespacedChallenge(problemId, HACKATHON_PROBLEM_FORMAT_ID, 'hackathon')
+  return { def, startGame, referenceSeconds: validation.botSeconds }
+}
+
+// Share of the way from the run's own start to its target (its head start is not progress).
+export const getHackathonRunProgress = run => getRunProgress(run, run.startValue)
+
+export const getHackathonRunPoints = run => getAttemptPoints(getEffectiveSeconds({
+  won: isRunWon(run),
+  seconds: run.simSeconds,
+  limitSeconds: run.def.limitSeconds,
+  progress: getHackathonRunProgress(run),
+}), run.referenceSeconds)
+
+const setHackathon = (state, patch) => ({ ...state, hackathon: { ...getHackathon(state), ...patch } })
+
+// Ends the active run: an attempt's points are recorded on its problem (timestamped no later than the end of its
+// day); a Practice run records nothing. `lastRun` keeps the outcome for display.
+const endRun = (state, endMs) => {
+  const { run } = getHackathon(state)
+  if (!run) return state
+  const won = isRunWon(run)
+  const points = getHackathonRunPoints(run)
+  const recorded = run.practice ? state : recordHackathonAttempt(run.problemId, points, Math.min(endMs, getDayEndMs(run.problemId) - 1))(state)
+  return setHackathon(recorded, { run: null, lastRun: { problemId: run.problemId, practice: run.practice, won, seconds: won ? run.simSeconds : null, points } })
+}
+
+// Advances the active run to `nowMs` (or the end of its day), and ends it once it is over. A run from another
+// generator version can't be played: it is dropped (the attempt stays spent).
+const advanceRun = nowMs => state => {
+  const { run } = getHackathon(state)
+  if (!run) return state
+  if (run.def.generatorVersion !== DAILY_GENERATOR_VERSION) return setHackathon(state, { run: null })
+  const dayEnd = getDayEndMs(run.problemId)
+  const advanced = advanceTrackedRun(run, Math.min(nowMs, dayEnd))
+  const next = advanced === run ? state : setHackathon(state, { run: advanced })
+  return isTrackedRunOver(advanced) || nowMs >= dayEnd ? endRun(next, nowMs) : next
+}
+
+// The Hackathon's clock: joins once available, advances (and ends) the active run, then settles finished weeks — in
+// that order, so a run that crosses the weekly reset is recorded before its week settles. Same reference when idle.
+export const tickHackathon = nowMs => state => {
+  if (!isHackathonAvailable(state) && getHackathon(state).joinedAt === null) return state
+  return settleHackathon(nowMs)(advanceRun(nowMs)(joinHackathon(nowMs)(state)))
+}
+
+// Starts a run on today's problem: an attempt (`practice` false) or a Practice run. Same reference when a run is
+// already active or the attempt/Practice run is refused.
+export const startHackathonRun = (nowMs, { practice = false } = {}) => state => {
+  const ticked = tickHackathon(nowMs)(state)
+  if (getHackathon(ticked).run) return ticked
+  const problemId = getTodayProblemId(nowMs)
+  const spent = practice ? startHackathonPractice(nowMs)(ticked) : startHackathonAttempt(problemId, nowMs)(ticked)
+  if (spent === ticked) return ticked
+  const { def, startGame, referenceSeconds } = getHackathonProblem(problemId)
+  const tracked = createTrackedRun(def, startGame, nowMs)
+  return setHackathon(spent, { run: { ...tracked, problemId, practice, startValue: getRunValue(tracked), referenceSeconds } })
+}
+
+// One Factory action in the active run (the Sprint run actions), ending the run if it meets the objective.
+export const playHackathonRun = (actionName, arg, nowMs) => state => {
+  const ticked = tickHackathon(nowMs)(state)
+  const { run } = getHackathon(ticked)
+  if (!run) return ticked
+  const played = playTrackedRun(run, actionName, arg)
+  if (played === run) return ticked
+  const next = setHackathon(ticked, { run: played })
+  return isTrackedRunOver(played) ? endRun(next, nowMs) : next
+}
+
+// Ends the active run now and scores it as it stands.
+export const finishHackathonRun = nowMs => state => endRun(tickHackathon(nowMs)(state), nowMs)

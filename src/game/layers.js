@@ -191,6 +191,8 @@ export const HACKATHON_PRACTICE_PER_WEEK = 5
 export const HACKATHON_SKILL_SPAN_DECADES = 1
 export const HACKATHON_RIVAL_JITTER = 0.02
 export const HACKATHON_RESULT_HISTORY_WEEKS = 10
+// Every problem uses this Sprint format (10 minutes, 1 s steps), seeded in its own namespace; the same problem at every level.
+export const HACKATHON_PROBLEM_FORMAT_ID = '10m'
 // Level power achievements (one per tier): each raises the per-level production multiplier
 // (PURCHASE_MILESTONE_MULTIPLIER_BASE) by this much; all ten reach 1.5 from the 1.0 base.
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
