@@ -55,7 +55,10 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    every topic starts collapsed (heading = toggle) and long topics split into collapsed `ManualSub` sub-topics (formerly MainPage's click-to-expand `InfoDetails` disclosures —
    Overview, Prestige ladder, Byte Foundry, Storage, Power, Compute, Accelerate, Scale Up, Overclock,
    Tier Autobuyers, Milestones, Purge, Sleep mode, Achievements, Reboot). Numbers come from the same `engine.js`/`layers.js`
-   constants as the game, so can't drift. Reads state only for the reveal gates. Header shows the app version (`v{version}` from `package.json` via build-time
+   constants as the game, so can't drift. The grouped index searches unlocked titles and aliases. On
+   supported iOS devices, `useManualAssistant` sends the typed question and approved public subjects to an
+   on-device selector that returns only a choice; the app renders a reviewed tip for an unlocked topic.
+   Save epochs and mode changes invalidate answers; see `docs/MANUAL_ASSISTANT.md`. Header shows the app version (`v{version}` from `package.json` via build-time
    import) — the **only** in-app version surface. Reached via AppNav → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
    milestones live once, on Firmware → Automation — not repeated here). A timeline with no version numbers:
