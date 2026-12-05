@@ -121,6 +121,10 @@ State `daily` (`runs[formatId]`, `results[periodId][formatId]`) survives every r
 
 **Sprint Auto-pause:** optional per Sprint, `daily.autoPause` = `{ [formatId]: true }` (all off by default; a legacy `true` loads as all three — `normalizeTrialAutoPause`; `isTrialAutoPauseOn(state, formatId)`, Switch in that Sprint's details sheet). A Sprint with it on receives play time only while its in-Trial Factory is visible, until the originating UTC reset. `syncDailyViewing` records `run.pausedAt`, and shifts the run clock forward by the exact paused time so partial simulation steps survive. Reload, app background and the other save in Sandbox are outside the Sprint. At reset a paused run resumes from the reset instant, even on offline catch-up, and `run.pauseLocked` disallows further pausing or restarting. Forfeiting an old run immediately frees its cadence for the new period. `setDailyAutoPause(formatId, enabled, viewedFormatId, nowMs)` changes one Sprint's setting without replaying paused time. The generator and reward rules are unchanged.
 
+### Hackathon (epic #1374)
+
+Weekly 10-level ladder against seeded rivals, `src/game/hackathon.js`, behind `HACKATHON_FEATURE` (off) + Sprints availability. Engine slice only so far: movement bands (top (10 − n)×10 up, bottom (n − 1)×10 down, 10 stay), stationary share C(9, n − 1)/512, deterministic rival field per (week, level) scaled from a round's reference-bot time, ranking, and weekly settlement into state `hackathon` (survives every reset but a full Reset; missed week = last place). Rounds, rewards and the Arena tab are not built yet. Formulas: `docs/ECONOMY_REFERENCE.md` "Hackathon ladder".
+
 ### Tiers, Prestige, Reboot (Era ascension)
 
 **Player label ↔ code (issue #988; code identifiers never renamed):** Power = page id `'boosters'`; Cell → Fusion = `computeCores` → `computeMegacomputers` (merge verbs "Charge up"/"Auto-charge"); Cores → Superclouds = `flop01`–`flop10` (outputs KFlops → QFlops); Accelerate = `globalTickspeed*`/`speedUp`; Charger = a tier's 8-slot reserve row (bottom row, `getComputeReserveHeld`); Turbo/Balanced/Eco = presets `burst`/`standard`/`sustain`; Bitrate = Data Stream Speed; Bandwidth = pool speed; Staging = pool buffer; Compile = Combine; Ping = tap; Flush Pool = pool reset; Disk full = Purge-threshold overlay headline; Overflow mode = `isOverflowModeUnlocked`; Firmware = page id `'perks'`/`PerksPage`; Compression = `prestigeDoublePpLevel`; Reboot = `era`/`eraGame` (Era ascension); Kernels = `eons`; Kernel Amplifier = `eonAmplifier*`; Reformat (Byte Foundry) = `resetByteFoundry`; Milestones = page id `'milestones'` (renamed back from Releases, #1143); System log = `prestigeMuseum`; Task Manager = Ops dashboard (`opsSamples`); Backup / Restore = import/export save; Sleep mode = offline progress; Manual = page id `'info'`.
@@ -301,6 +305,7 @@ game/
   navAttention.js       ← pure predicates for AppNav attention dots (high/normal; Factory cues muted while their automation is enabled and <1 s; Storage cues fold into Foundry;
                           Compute Flops affordability → `compute`)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
+  hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement; "Hackathon")
   guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, skipAll, catalog }`
   stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
   challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared

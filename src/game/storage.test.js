@@ -1480,6 +1480,14 @@ describe('daily Trial state on load', () => {
     expect(loadGameState().daily.autoPause).toEqual(expected)
   })
 
+  it('loads the Hackathon ladder, filling a missing slice and repairing bad fields', () => {
+    localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3 }))
+    expect(loadGameState().hackathon).toEqual({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, scores: {}, results: {} })
+    const hackathon = { level: 4, joinedWeek: '2026-W46', joinedAt: 1, settledAt: 2, scores: { '2026-W47': { level: 4, effectiveSeconds: 900 } }, results: { '2026-W46': { level: 3, rank: 12, outcome: 'up', effectiveSeconds: 1000 } } }
+    localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, hackathon: { ...hackathon, level: 99 } }))
+    expect(loadGameState().hackathon).toEqual({ ...hackathon, level: 10 })
+  })
+
   it('drops date-keyed legacy 10 h wins so each cannot pay a Checkpoint', () => {
     const won = { won: true }
     localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: { '2026-11-10': { '10h': won }, '2026-11-11': { '10h': won }, '2026-11': { '10h': won } } } }))

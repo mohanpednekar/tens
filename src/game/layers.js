@@ -174,6 +174,16 @@ export const LIVE_CHALLENGE_IDS = new Set(CHALLENGE_DEFINITIONS.map(def => def.i
 export const ACHIEVEMENTS_FEATURE = { enabled: true }
 // Daily challenges (epic #1062, basic slice): live in every build (maintainer request); mutable so tests can flip it.
 export const DAILY_CHALLENGES_FEATURE = { enabled: true }
+// Hackathon (epic #1374): weekly 10-level ladder against seeded rivals. Off until its rounds and UI ship; mutable so
+// tests can flip it. A group is the player plus HACKATHON_GROUP_SIZE - 1 rivals; at level n the top (100 - 10n)% move
+// up, the bottom 10(n - 1)% move down, the middle 10% stay. Rival times = reference-bot time ×
+// 10^(HACKATHON_SKILL_SPAN_DECADES × (½ − skill quantile)) × a seeded 10^(±HACKATHON_RIVAL_JITTER) (provisional balance).
+export const HACKATHON_FEATURE = { enabled: false }
+export const HACKATHON_LEVELS = 10
+export const HACKATHON_GROUP_SIZE = 100
+export const HACKATHON_SKILL_SPAN_DECADES = 1
+export const HACKATHON_RIVAL_JITTER = 0.02
+export const HACKATHON_RESULT_HISTORY_WEEKS = 10
 // Level power achievements (one per tier): each raises the per-level production multiplier
 // (PURCHASE_MILESTONE_MULTIPLIER_BASE) by this much; all ten reach 1.5 from the 1.0 base.
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05

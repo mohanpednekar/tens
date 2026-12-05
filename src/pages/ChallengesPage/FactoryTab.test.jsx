@@ -76,7 +76,7 @@ describe('Factory challenge banner', () => {
   })
 })
 
-describe('Challenges → Factory tab Exit', () => {
+describe('Challenges page Exit', () => {
   it('opens the active challenge in the detail panel with a confirm-guarded Exit', () => {
     const game = makeGame(enterChallenge('F25')(owned()))
     wrapFactory(<ChallengesPage game={game} />)

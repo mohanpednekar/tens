@@ -2331,6 +2331,17 @@ describe('Bitrate gain across resets', () => {
   })
 })
 
+describe('Hackathon ladder across resets', () => {
+  it('survives Reformat, Purge and Reboot', () => {
+    const initial = createInitialGameState()
+    const hackathon = { ...initial.hackathon, level: 4, joinedWeek: '2026-W46', joinedAt: 1, settledAt: 1 }
+    const state = { ...initial, hackathon, intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true } }
+    expect(resetByteFoundry(state).hackathon).toEqual(hackathon)
+    expect(purgeGame({ ...state, resources: { ...state.resources, [MONEY_ID]: PURGE_THRESHOLD } }).hackathon).toEqual(hackathon)
+    expect(eraGame({ ...state, purge: { ...state.purge, points: ERA_ELIGIBILITY_PP } }).hackathon).toEqual(hackathon)
+  })
+})
+
 describe('resetByteFoundry', () => {
   it('wipes Capacity/upgrades/Disks/Compute to scratch and records convenience caps', () => {
     const initial = createInitialGameState()

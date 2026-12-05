@@ -2,6 +2,7 @@ import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteCh
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS } from './layers'
 import { mergeGuides } from './guides.js'
 import { DAILY_FORMATS } from './dailyChallenges.js'
+import { normalizeHackathonState } from './hackathon.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
 import { IS_NATIVE_BUILD } from 'services/config'
 
@@ -712,6 +713,7 @@ const mergeState = rawSaved => {
       rewardChoice: saved.daily?.rewardChoice ?? 'ask',
       autoPause: normalizeTrialAutoPause(saved.daily?.autoPause),
     },
+    hackathon: normalizeHackathonState(saved.hackathon),
     era: { ...fresh.era, ...(saved.era ?? {}) },
     eons: { ...fresh.eons, ...(saved.eons ?? {}) },
     hyperscalerCount: saved.hyperscalerCount ?? fresh.hyperscalerCount,

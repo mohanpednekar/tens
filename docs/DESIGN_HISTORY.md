@@ -9865,3 +9865,17 @@ First slice of the Arena epic (#1374). The timed Daily/Weekly/Monthly runs were 
 - Challenges also drops its "Factory challenges" section heading while Factory is the only type (maintainer), so the tiles sit directly under the page title. The `factory challenge tiles` code names and aria-labels stay.
 - Neither page shows `PageTabs` while it holds a single mode, so the Sprints NEW/🔥 tab badge went away. The Arena nav dot (`navAttention.arena`) and the streak line in the Sprints header carry the same information.
 - Only player-facing text and accessible names changed. State stays `daily` and code identifiers keep `Trial`/`daily`, so saves need no migration.
+
+## Hackathon ladder engine (#1374)
+
+The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or rounds.
+
+- **Rival skill model.** Rivals are drawn from each level's band of the stationary distribution, Binomial(9, ½). That distribution is where a random-rank population settles under the up/stay/down rule, so a player's level converges to their percentile.
+- **Time mapping.** Skill maps to time as 10^(½ − q) × the reference bot: a power-of-ten span with the median player equal to the bot. A logit or normal mapping was rejected because its tails produce absurd times (a 40-minute reference finished in about 2 minutes) at the L10 band.
+- **Stratified quantiles.** Rival quantiles are spaced evenly through the band rather than sampled, so the cut line does not swing from week to week. A ±2% log-jitter keeps the board from looking like a staircase.
+- **Narrow end bands.** The L1 and L10 bands are only 0.2% wide, so their rivals form a near-uniform wall. This matches being in the top or bottom 0.2%.
+- **Scoring.** An unfinished run scores by pace (run length ÷ progress), so partial play still ranks.
+- **Missed weeks.** A missed week ranks last. This keeps settlement deterministic; a grace or freeze option is a possible follow-up.
+- **Ties.** The player wins ties.
+- **Difficulty by level.** The spec's "harder seeds per level" is deferred: v1 difficulty comes from rival strength alone. The round slice decides whether to also vary the definition per level.
+- **Provisional constants.** `HACKATHON_SKILL_SPAN_DECADES` and `HACKATHON_RIVAL_JITTER` stay provisional until the rounds slice can be simulated against real reference-bot times.

@@ -233,7 +233,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
   const showTopPurgeBar = isFrozen && !isFirstRun
   // PurgeProgressBar is pinned to the bottom (above AppNav). Hide the page title only when
   // something actually occupies the top: challenge banner, purge-available banner, a daily-run
-  // goal (DailyTab already shows its own heading above this page), or an active boost timer.
+  // goal (SprintsTab already shows its own heading above this page), or an active boost timer.
   const hideScreenTitle = Boolean(activeChallenge) || showTopPurgeBar || Boolean(game.goal)
     || getComputeBoostLanes(state.intro ?? {}).length > 0
   const lastTier = getEffectiveLastTier(state)

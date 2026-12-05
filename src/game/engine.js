@@ -273,6 +273,8 @@ export const createInitialGameState = () => ({
   // Daily challenges: isolated Factory-only runs per format + settled results per period id (UTC date / ISO week / UTC month) (see dailyChallenges.js).
   // Survives every reset but a full Reset.
   daily: { runs: {}, results: {}, rewarded: {}, rewardTiers: {}, repairs: {}, streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', autoPause: {} },
+  // Hackathon ladder (game/hackathon.js `createInitialHackathonState`; literal here to avoid an import cycle).
+  hackathon: { level: 1, joinedWeek: null, joinedAt: null, settledAt: null, scores: {}, results: {} },
   // Permanent count of Double PP upgrades bought (see buyPrestigeDoublePp) — never reset by
   // Prestige or Scale Up. Each level halves powers-per-PP until 1, then doubles PP-per-power.
   prestigeDoublePpLevel: 0,
@@ -1822,6 +1824,7 @@ const eraGameCore = state => {
     achievements: state.achievements ?? initial.achievements,
     guides: state.guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
+    hackathon: state.hackathon ?? initial.hackathon,
     era: { count: nextEraCount },
     eons: { balance: clampNonNegative(state.eons?.balance ?? 0) + eonsAwarded },
     hyperscalerCount: clampNonNegative(state.hyperscalerCount ?? 0),
@@ -8491,6 +8494,7 @@ const resetFactoryCycle = (state, awardPurge) => {
     achievements: state.achievements ?? initial.achievements,
     guides: state.guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
+    hackathon: state.hackathon ?? initial.hackathon,
     prestigeMuseum: {
       history: nextHistory,
       pinnedIds: nextPinnedIds,
@@ -8863,6 +8867,7 @@ const scaleUpGameCore = state => {
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,
+    hackathon: state.hackathon ?? initial.hackathon,
     purge: { ...state.purge, xp: initial.purge.xp, highestMilestone: initial.purge.highestMilestone, remindMeLaterWait: null },
     scaleUpCount: (state.scaleUpCount ?? 0) + 1,
     scaleUpTierCounts,
@@ -8982,6 +8987,7 @@ const overclockGameCore = state => {
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,
+    hackathon: state.hackathon ?? initial.hackathon,
     purge: { ...state.purge, xp: initial.purge.xp, highestMilestone: initial.purge.highestMilestone, remindMeLaterWait: null },
     // scaleUpCount/scaleUpTierCounts are deliberately NOT carried over (unlike scaleUpGame's own
     // increments) — both reset through ...initial, wiping Scale Up's per-tier bonuses. This is Overclock's
