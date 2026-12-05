@@ -1159,10 +1159,10 @@
     "@babel/helper-string-parser" "^8.0.8"
     "@babel/helper-validator-identifier" "^8.0.6"
 
-"@capacitor-community/admob@^8.4.2":
-  version "8.4.2"
-  resolved "https://registry.yarnpkg.com/@capacitor-community/admob/-/admob-8.4.2.tgz#e9de13e9fed5c6790d1b51e2e89f4a89e6f9b6f0"
-  integrity sha512-YDCGVyWyiD6iu44uigv6fgngTGLNeguRqJlkxws7pfNzsbnRooDrS60I1IOlmBZQQDpvx/5w49D6+RWWxfPl5Q==
+"@capacitor-community/admob@^8.5.1":
+  version "8.5.1"
+  resolved "https://registry.yarnpkg.com/@capacitor-community/admob/-/admob-8.5.1.tgz#f522293b20902fe75205e65b4a4f9741167662bf"
+  integrity sha512-6wtL37gqdx1EY2eSawDXGU46eTbymDtS2XXtVbnnPnsO7bxdVhLIKG4aMWrvNSZN1len1kU3nH2JwRWyhxL9Pw==
   dependencies:
     "@capacitor/core" "^8.0.0"
     "@rdlabo/capacitor-docgen" "^0.4.1"
