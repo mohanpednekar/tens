@@ -123,7 +123,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Factory challenges', 'Start a Factory challenge to restart your Factory under a special rule. Beat the goal to unlock speed upgrades for its automation.', '🏁')],
   },
   {
-    id: 'trials', introducedIn: '0.35.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Trial wins now pay rewards and build a streak that speeds up your Factory.' },
+    id: 'trials', introducedIn: '0.35.0', updatedIn: 'next', whatsNew: { '0.49.0': 'Trial wins now pay rewards and build a streak that speeds up your Factory.', next: 'Auto-pause is now set per Trial, in its details.' },
     page: 'challenges', manualSection: 'milestones section', priority: 90,
     trigger: { kind: 'dailyChallengesUnlocked' },
     steps: [step('Trials', 'The Daily, Weekly, and Monthly Trials run alongside your main save. Win them for rewards, and keep a Daily streak for a speed bonus.', '🏆')],

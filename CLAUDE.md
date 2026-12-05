@@ -20,13 +20,14 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-Compact navigation scrolls horizontally when it overflows. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Challenges, or Progress cycles
+Compact navigation scrolls horizontally when it overflows. Every screen opens with the shared
+`components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Challenges, or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
 (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
-`MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige icon
+`MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige
 tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Trials: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
@@ -186,7 +187,7 @@ migration missing an old tier id, an unauthorized economy change). It supplement
 **Aesthetic review on every UI change.** Any change to what a player sees (layout, spacing, font size,
 alignment, colors, new/removed elements) needs a visual check before the PR is marked ready: render the real
 screen (Playwright at ~430px wide, both themes; seed `localStorage` as in `docs/TESTING_REFERENCE.md`'s
-"End-to-end testing"; throwaway scripts, not committed), look at the screenshot, and fix anything misaligned,
+"End-to-end testing"; throwaway scripts, not committed; hide achievement toasts — `[aria-label="achievement notifications"]{display:none}` — or wait them out first), look at the screenshot, and fix anything misaligned,
 cramped, off-center, inconsistent with neighbouring components (same font sizes/bar styles for the same kind
 of value), or that changes a component's size unintentionally. Share the screenshots with the user. Passing
 tests don't cover this.

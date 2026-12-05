@@ -25,7 +25,7 @@ and report exactly what remains blocked. Respect the requested scope and existin
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
 shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings**. Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
-item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has icon tabs 🤖 Automation / ✦ Prestige (one row per automation:
+item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
 **Dev Mode** (`DevModePage`) has its own destination outside Sandbox in a
 dev build (`import.meta.env.DEV`) — a sandbox for seeding/experimenting with an isolated save, never in the
@@ -95,7 +95,8 @@ src/
     storage.js             ← localStorage persistence; calls save-migration on every load, then mergeState.
                               Also Dev Mode's own isolated `'dev'` slot (separate from numbered player slots)
   components/
-    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) + Progress subtabs
+    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) + Progress page (title + subtabs)
+    PageHeader/            ← every page's header (PageHeader title/subtitle, PageTabs icon + label subtabs)
     Button/, BuyMaxToggle/, Switch/, Money/, ConfirmDialog/, OfflineProgressNotice/, IncompatibleSaveNotice/, StatCard/, DiskArrayRow/, BoostBadge/, SpeedDetailsPopover/, LeadIcon/
                             ← shared styled components; see docs/COMPONENTS_REFERENCE.md
     DataLakePanel/          ← one Data Lake's own self-contained block (title + disk-square rows
@@ -110,7 +111,7 @@ src/
     ComputeFlopsPage/index.jsx ← PP Compute (Flops); nav Compute, page id `'compute'`; reveals at 100 PP
     MainPage/index.jsx     ← the game (Byte Factory); data-driven from TIER_DEFINITIONS
     InfoPage/index.jsx     ← Manual; evergreen mechanic explanations as collapsed topics, revealed by progress
-    PerksPage/index.jsx    ← Firmware: Automation / Prestige icon tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
+    PerksPage/index.jsx    ← Firmware: Automation / Prestige tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
     ChallengesPage/        ← page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory
     AchievementsPage/      ← page id `'achievements'` (and `'darkweb'`, the secrets-only view); via Progress
     MilestonesPage/index.jsx ← Milestones timeline / Reboot status; via Progress
@@ -328,7 +329,7 @@ instead of orphaning its branch.
 Verification effort scales with how public a PR is — minimal testing before one exists, one full
 check at draft creation, multiple adversarial-review rounds once ready. Full detail: `docs/AUTOMATION.md`'s "PR review & testing cadence".
 
-**Aesthetic review on every UI change:** before marking a PR ready, render the real screen (Playwright, ~430px wide, both themes, seeded `localStorage`; throwaway script), inspect the screenshot, and fix misalignment, cramped spacing, inconsistency with neighbouring components, or unintended size changes; share the screenshots.
+**Aesthetic review on every UI change:** before marking a PR ready, render the real screen (Playwright, ~430px wide, both themes, seeded `localStorage`; throwaway script; hide or wait out achievement toasts first), inspect the screenshot, and fix misalignment, cramped spacing, inconsistency with neighbouring components, or unintended size changes; share the screenshots.
 
 **After the final commit** on a finished PR: run the adversarial `code-reviewer`, post its
 `<!-- adversarial-review sha=… verdict=… -->` marker as a PR comment, and mark the PR ready on

@@ -1,8 +1,9 @@
-import Button, { VisuallyHidden } from 'components/Button'
+import { VisuallyHidden } from 'components/Button'
+import PageHeader, { PageTabs } from 'components/PageHeader'
 import { getDailyAttention, getDailyStreak, isDailyChallengesAvailable } from 'game/dailyChallenges'
 import { CHALLENGE_DEFINITIONS } from 'game/layers'
 import { useId, useImperativeHandle, useState } from 'react'
-import styled, { css, keyframes, useTheme } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 import DailyTab from './DailyTab'
 import FactoryTab, { ChallengeStartDialog } from './FactoryTab'
 
@@ -18,23 +19,6 @@ const RootDiv = styled.main`
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
-`
-
-const Header = styled.header`
-  color: ${props => props.theme.color.text};
-  text-align: center;
-
-  h1 {
-    margin: 0;
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-`
-
-const TabBar = styled.div`
-  display: flex;
-  gap: 0.5rem;
 `
 
 const badgePulse = keyframes`
@@ -56,12 +40,6 @@ const DailyBadge = styled.span`
   }
 `
 
-const TabButton = styled(Button)`
-  flex: 1;
-  font-size: 0.95rem;
-  gap: 0.4rem;
-`
-
 // Trials first: the recurring Daily / Weekly / Monthly Factory challenges, then the permanent Factory challenges.
 export const CHALLENGE_TABS = [
   { id: 'trials', icon: '🏆', label: 'Trials', ariaLabel: 'open trials', title: 'Trials — Daily, Weekly and Monthly timed Factory challenges' },
@@ -70,7 +48,6 @@ export const CHALLENGE_TABS = [
 
 const ChallengesPage = ({ game, ref }) => {
   const { state, actions } = game
-  const theme = useTheme()
   const statusId = useId()
   const [tab, setTab] = useState(null)
   const [pendingChallengeId, setPendingChallengeId] = useState(null)
@@ -93,36 +70,26 @@ const ChallengesPage = ({ game, ref }) => {
 
   return (
     <RootDiv>
-      <Header>
-        <h1>Challenges</h1>
-      </Header>
-      <TabBar role="tablist" aria-label="challenge types">
-        {tabs.map(item => (
-          <TabButton
-            key={item.id}
-            aria-describedby={item.id === 'trials' ? statusId : undefined}
-            aria-label={item.ariaLabel}
-            aria-selected={activeTab === item.id}
-            color={activeTab === item.id ? theme.color.text : theme.color.textMuted}
-            onClick={() => setTab(item.id)}
-            role="tab"
-            title={item.title}
-            type="button"
-          >
-            <span aria-hidden="true">{item.icon}</span> {item.label}
-            {item.id === 'trials' && (
-              <>
-                <DailyBadge $high={trialsAttention === 'high'} aria-hidden="true">
-                  {trialsAttention === 'high' ? 'NEW' : `🔥${trialStreak}`}
-                </DailyBadge>
-                <VisuallyHidden id={statusId}>
-                  {trialsAttention === 'high' ? 'New daily trial available' : `Trial streak ${trialStreak}`}
-                </VisuallyHidden>
-              </>
-            )}
-          </TabButton>
-        ))}
-      </TabBar>
+      <PageHeader title="Challenges" />
+      <PageTabs
+        label="challenge types"
+        onChange={setTab}
+        tabs={tabs.map(item => item.id !== 'trials' ? item : {
+          ...item,
+          describedBy: statusId,
+          adornment: (
+            <>
+              <DailyBadge $high={trialsAttention === 'high'} aria-hidden="true">
+                {trialsAttention === 'high' ? 'NEW' : `🔥${trialStreak}`}
+              </DailyBadge>
+              <VisuallyHidden id={statusId}>
+                {trialsAttention === 'high' ? 'New daily trial available' : `Trial streak ${trialStreak}`}
+              </VisuallyHidden>
+            </>
+          ),
+        })}
+        value={activeTab}
+      />
       {activeTab === 'factory' && <FactoryTab onExit={actions.exitChallenge} onStart={setPendingChallengeId} state={state} />}
       {activeTab === 'trials' && <DailyTab actions={actions} state={state} />}
       <ChallengeStartDialog

@@ -1,7 +1,7 @@
 import { markGuideSeen, resetGuides, setSkipAllGuides } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
+import { claimDailyReward, forfeitDailyRun, isAnyTrialAutoPauseOn, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
@@ -40,10 +40,10 @@ const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 // notify the player about.
 const catchUpTrials = (nowMs, viewedFormatId = null) => state => {
   const away = syncDailyViewing(null, nowMs, { fromLastTick: true })(state)
-  return viewedFormatId && state.daily?.autoPause ? syncDailyViewing(viewedFormatId, nowMs)(away) : away
+  return viewedFormatId && isAnyTrialAutoPauseOn(state) ? syncDailyViewing(viewedFormatId, nowMs)(away) : away
 }
 
-const prepareLoadedTrialClock = state => state.daily?.autoPause ? catchUpTrials(Date.now())(state) : state
+const prepareLoadedTrialClock = state => isAnyTrialAutoPauseOn(state) ? catchUpTrials(Date.now())(state) : state
 
 const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch = BUY_QUANTITY) => {
   const effectiveSeconds = elapsedRealSeconds > 0 ? getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state)) : 0
@@ -455,7 +455,7 @@ const computeInitialGame = () => {
       dailyStart: formatId => setState(startDailyRun(formatId, Date.now())),
       setTrialViewing,
       setTrialObscured,
-      setTrialAutoPause: enabled => setState(setDailyAutoPause(enabled, getViewedTrial(), Date.now())),
+      setTrialAutoPause: (formatId, enabled) => setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
       dailyForfeit: formatId => setState(forfeitDailyRun(formatId)),
       dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
       dailyPlay: (formatId, actionName, arg) => setState(playDailyRun(formatId, actionName, arg, Date.now())),

@@ -68,6 +68,7 @@ import {
 } from 'game/layers'
 import { version } from '../../../package.json'
 import styled from 'styled-components'
+import PageHeader, { PageSubtitle } from 'components/PageHeader'
 
 // Everything on this page is static, evergreen prose about how the game's mechanics work. The only
 // game state read is progress, for progressive reveal: a section appears once its mechanic is reached
@@ -84,25 +85,6 @@ const RootDiv = styled.main`
   flex-direction: column;
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
-`
-
-const Header = styled.header`
-  color: ${props => props.theme.color.text};
-  text-align: center;
-
-  h1 {
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0;
-  }
-`
-
-const VersionText = styled.span`
-  color: ${props => props.theme.color.textMuted};
-  display: block;
-  font-size: 0.7rem;
-  margin-top: 0.15rem;
 `
 
 const Section = styled(StatCard)`
@@ -254,10 +236,9 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
 
   return (
     <RootDiv>
-      <Header>
-        <h1>Tens — Manual</h1>
-        <VersionText>v{version}</VersionText>
-      </Header>
+      <PageHeader title="Manual">
+        <PageSubtitle as="span">v{version}</PageSubtitle>
+      </PageHeader>
 
       <ManualSection {...section('overview section', 'Overview')}>
         <ul>

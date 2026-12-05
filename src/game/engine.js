@@ -272,7 +272,7 @@ export const createInitialGameState = () => ({
   guides: { seen: {}, skipAll: false, catalog: 1 },
   // Daily challenges: isolated Factory-only runs per format + settled results per period id (UTC date / ISO week / UTC month) (see dailyChallenges.js).
   // Survives every reset but a full Reset.
-  daily: { runs: {}, results: {}, rewarded: {}, rewardTiers: {}, repairs: {}, streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', autoPause: false },
+  daily: { runs: {}, results: {}, rewarded: {}, rewardTiers: {}, repairs: {}, streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', autoPause: {} },
   // Permanent count of Double PP upgrades bought (see buyPrestigeDoublePp) — never reset by
   // Prestige or Scale Up. Each level halves powers-per-PP until 1, then doubles PP-per-power.
   prestigeDoublePpLevel: 0,

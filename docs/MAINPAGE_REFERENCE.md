@@ -339,7 +339,7 @@ disappearing for the rest of the cycle — and stays just as live there as on th
 **Storage page** (`src/pages/StoragePage/index.jsx`). Thin reusable every-size DiskArrayRow wrapper
 kept for reuse/tests — the **primary** UI path is Foundry's continuous Memory + Disk sections
 (see "Byte Foundry" section above). Not a top-level AppNav destination. Takes `{ game }`. A
-  centered title `🏦 Storage` is all the page-chrome it has — **no Provision Disk button and no Memory balance
+  centered `PageHeader` title `Storage` is all the page-chrome it has — **no Provision Disk button and no Memory balance
 readout here**: building the next disk stays on ByteFoundryPage itself (see above).
 
 For every size in `getDiskSizesToShow(state)` (every size ever built or currently held, plus
@@ -403,7 +403,7 @@ before, just with no dedicated progress display.
 
 **Power page** (`src/pages/ComputePage/index.jsx`, page id `'boosters'`). Power's own dedicated
 screen, split out of ByteFoundryPage — reached via AppNav once Power is revealed. Takes `{ game }`.
-A centered title `⚡ Power` is the page chrome (visually replaced by the boost timer bar while a boost runs; a visually hidden h1 stays) (top-level navigation lives in AppNav).
+A centered `PageHeader` title `Power` is the page chrome (visually replaced by the boost timer bar while a boost runs; a visually hidden h1 stays) (top-level navigation lives in AppNav).
 
 The whole page is deliberately terse — every string beyond a single-word entity label lives in a
 `title`/`aria-label` instead of visible text, and every compute-ladder tier fits its own row in one
@@ -687,8 +687,8 @@ automation pause toggle live on the separate **Firmware** page (below). Mileston
 **Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open firmware`, 🔧,
 between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
 Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttention().perks` (`hasAffordablePpUpgrade` — no longer part of Factory's
-attention). Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. **Icon-only**
-tabs (Automation after a Purge or with a Power automation, Prestige after a Purge or with Buy max; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="perks view"`; visible text is just the glyph, the full name is in
+attention). Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`
+(icon + label, roving tabindex; Automation after a Purge or with a Power automation, Prestige after a Purge or with Buy max, Kernels after a Reboot; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="firmware view"`; full description in
 `aria-label`/`title`). Entering Firmware opens Automation when it is visible. Reselecting the active
 Firmware destination cycles through its visible tabs in display order, including Kernels when unlocked.
 Rows are grouped **by feature, not by purchase kind** — an automation's unlock, pause toggle and speed

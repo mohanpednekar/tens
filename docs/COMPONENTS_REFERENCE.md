@@ -27,9 +27,19 @@ id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (S
 into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; Daily challenges use `challenges` (`getDailyAttention`: high = today untouched, normal = a format still unwon); high =
 larger pulsing green dot).
 
+## `PageHeader/index.jsx`
+
+The one page-header structure (Challenges' layout). `PageHeader({ title, hidden, children })`: centered
+`font.display` 1.5rem h1 (`PageTitle`), children below (use `PageSubtitle` for a muted line); `hidden` keeps
+the h1 screen-reader-only (Factory/Power while a bar owns the top). Inside `NestedPageContext` (Progress) the
+title renders as an SR-only h2 so it never repeats the parent's. `PageTabs({ label, tabs, value, onChange,
+panelId })`: full-width equal tabs, `{ id, label, icon?, ariaLabel?, title?, adornment?, describedBy?, tabId? }`,
+active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. Used by every page; titles carry no emoji.
+
 ## `AppMenu/index.jsx`
 
-Renders the in-page Achievements (default, first), Milestones and Dark web tablist and panel used by Progress.
+Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
+🚩 Milestones and 🧅 Dark web, and the panel.
 Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is
 earned). Selecting the Progress bottom tab opens Achievements; reselecting it cycles the visible tabs with
 wraparound, and arrow keys move over the visible tabs only. When

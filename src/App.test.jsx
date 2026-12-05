@@ -349,7 +349,7 @@ test('Dark web is a third Progress subtab once a secret is earned, and reselecti
   const progress = screen.getByRole('button', { name: 'open progress' })
   await user.click(progress)
   const tabs = screen.getByRole('tablist', { name: 'progress views' })
-  expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Achievements', 'Milestones', 'Dark web'])
+  expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['⭐Achievements', '🚩Milestones', '🧅Dark web'])
   expect(screen.queryByLabelText('Dark web achievement group')).toBeNull()
   await user.click(progress)
   await user.click(progress)
@@ -371,7 +371,9 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
-  expect(await screen.findByRole('heading', { level: 1, name: /^milestones$/i })).toBeInTheDocument()
+  // Progress owns the visible title; the subtab's own heading stays for screen readers only (no repeat).
+  expect(await screen.findByRole('heading', { level: 1, name: /^progress$/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 2, name: /^milestones$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/milestones category/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open settings/i }))
@@ -392,7 +394,7 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.getByRole('button', { name: /redeem supporter unlock code/i })).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
 })
 
 const secretToast = name => within(screen.getByRole('status', { name: 'achievement notifications' })).findByText(name, {}, { timeout: 5000 })
@@ -491,14 +493,14 @@ test('an achievement ⓘ opens its Manual entry once; a later Manual visit start
   seedMainGameState({ intro: { mainGameUnlocked: true, capacity: 8 * 1024 * 1024 }, achievements: { earned: {}, counters: { pings: 0, maxRapidClicks: 6 } } })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
-  await screen.findByRole('heading', { level: 1, name: /^achievements$/i }, { timeout: 10000 })
+  await screen.findByRole('heading', { level: 2, name: /^achievements$/i }, { timeout: 10000 })
   await user.click(screen.getByRole('button', { name: /^Early Factory( · .+)? · \d+\/\d+.* group$/ }))
   await user.click(screen.getByLabelText('Click fast, buy max in the Manual'))
-  expect(await screen.findByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   expect(document.getElementById('manual-buyMaxRush')).toHaveTextContent(/Click fast, buy max/)
   await user.click(screen.getByRole('button', { name: /^open settings$/i }))
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  await screen.findByRole('heading', { level: 1, name: /tens — manual/i })
+  await screen.findByRole('heading', { level: 1, name: /^manual$/i })
   expect(document.getElementById('manual-buyMaxRush')).toBeNull()
 })
 
@@ -531,7 +533,7 @@ test('AppNav Factory attention dot lights when a full purchase level is affordab
   expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
 })
 
-test('the Byte Factory screen has no second-level tabs; Firmware is its own AppNav page with two icon tabs', async () => {
+test('the Byte Factory screen has no second-level tabs; Firmware is its own AppNav page with two labelled tabs', async () => {
   seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 } })
   render(<App />)
 
@@ -539,11 +541,8 @@ test('the Byte Factory screen has no second-level tabs; Firmware is its own AppN
   await userEvent.setup().click(screen.getByRole('button', { name: /^open firmware$/i }))
   expect(screen.getByRole('heading', { level: 1, name: /firmware/i })).toBeInTheDocument()
   const tablist = screen.getByRole('tablist', { name: /firmware view/i })
-  for (const name of [/open automation/i, /open prestige/i]) {
-    const tab = within(tablist).getByRole('tab', { name })
-    // Icon-only: visible text carries no words.
-    expect(tab.textContent).not.toMatch(/[a-z]/i)
-  }
+  // Icon + label, like Challenges' tabs.
+  expect(within(tablist).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['🤖Automation', '✦Prestige'])
   expect(within(tablist).getByRole('tab', { name: /open automation/i })).toHaveAttribute('aria-selected', 'true')
 })
 test('Firmware → Kernels tab is hidden before a Reboot and lets you buy a hyperscaler after one', async () => {
@@ -646,7 +645,7 @@ test('the Manual nav item opens the Info page and Factory returns, preserving ga
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 1\b/i)
 
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   // Progressive reveal: topics this save has reached are listed collapsed; later ones stay hidden
   // (full coverage in pages/InfoPage/index.test.jsx).
   expect(screen.getByRole('button', { name: /^byte foundry topic$/i })).toHaveAttribute('aria-expanded', 'false')

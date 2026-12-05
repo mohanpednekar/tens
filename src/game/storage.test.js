@@ -1470,6 +1470,16 @@ describe('daily Trial state on load', () => {
     expect(daily.rewarded).toEqual({ '2026-11-01|10m': true, '2026-11-01|1h': true })
   })
 
+  it.each([
+    [undefined, {}],
+    [false, {}],
+    [true, { '10m': true, '1h': true, '10h': true }],
+    [{ '1h': true, '10m': false, bogus: true }, { '1h': true }],
+  ])('loads Auto-pause %j as the per-Trial map %j', (saved, expected) => {
+    localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: {}, autoPause: saved } }))
+    expect(loadGameState().daily.autoPause).toEqual(expected)
+  })
+
   it('drops date-keyed legacy 10 h wins so each cannot pay a Checkpoint', () => {
     const won = { won: true }
     localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: { '2026-11-10': { '10h': won }, '2026-11-11': { '10h': won }, '2026-11': { '10h': won } } } }))

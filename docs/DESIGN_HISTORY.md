@@ -9846,3 +9846,13 @@ keep guide state. A full save reset starts the slot's guides fresh.
 
 The first milestone uses plain cards and existing icons. Spotlights and What's New follow the
 initial release. Custom illustration can be considered separately.
+
+## Shared page header (PageHeader / PageTabs)
+
+Each page hand-rolled its own `<h1>`: sizes drifted (1.5 vs 1.75rem), some titles carried emoji (🔥/🖥/⚡/🏦/🧅)
+and others not, Foundry sat 6px higher, Firmware's tabs were icon-only, and Progress put its tablist *above*
+a subpage title that repeated the selected tab ("Achievements" tab → "Achievements" heading). Challenges'
+layout (title, then full-width icon + label tabs) became the single structure via `components/PageHeader`.
+Progress now owns one "Progress" title; nested subpage titles are SR-only h2s (`NestedPageContext`), but stay
+visible h1s when the page opens in the split layout's companion pane, where no Progress header exists.
+Moving the subtabs to the bottom was considered and rejected: the bottom edge already holds AppNav on compact.

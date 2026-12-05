@@ -15,6 +15,7 @@ import StoreSection from './StoreSection'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import PageHeader from 'components/PageHeader'
 
 // Always-reachable Settings screen (via AppNav). Holds Supporter pack
 // (unlock code / dummy checkout), save slots, System log, Task Manager, and Reset —
@@ -27,18 +28,6 @@ const RootDiv = styled.main`
   flex-direction: column;
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
-`
-
-const Header = styled.header`
-  color: ${props => props.theme.color.text};
-  text-align: center;
-
-  h1 {
-    margin: 0 0 0.25rem;
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
 `
 
 const SlotRow = styled(Row)`
@@ -373,9 +362,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
 
   return (
     <RootDiv>
-      <Header>
-        <h1>Settings</h1>
-      </Header>
+      <PageHeader title="Settings" />
 
       <SettingsGroup label="Game">
         {!sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
