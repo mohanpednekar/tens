@@ -72,15 +72,20 @@ const fadeMask = ({ $fadeStart, $fadeEnd }) => {
   `
 }
 
+// The scroll box clips overflow, so 4px of inner padding (cancelled by a negative margin) keeps
+// the tabs' 2px + 2px-offset focus ring visible.
 const TabBar = styled.div`
+  box-sizing: border-box;
   display: flex;
   gap: 0.5rem;
+  margin: -4px;
+  padding: 4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   position: relative;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
-  width: 100%;
+  width: calc(100% + 8px);
   ${fadeMask}
 
   &::-webkit-scrollbar {
@@ -128,6 +133,8 @@ export const PageTabs = ({ label, tabs, value, onChange, panelId }) => {
     bar.addEventListener('scroll', update, { passive: true })
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     observer?.observe(bar)
+    // Tab contents (badges, dots) can change width without resizing the bar itself.
+    for (const tab of refs.current) if (tab) observer?.observe(tab)
     return () => {
       bar.removeEventListener('scroll', update)
       observer?.disconnect()
