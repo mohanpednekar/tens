@@ -166,11 +166,12 @@ export const getMsUntilNextWeek = nowMs => getWeekStartMs(nowMs) + WEEK_MS - now
 // `hackathon` = { level, joinedWeek, joinedAt, settledAt, problems: { [dateId]: { attempts, bestPoints } },
 // practice: { weekId, used }, results: { [weekId]: { level, rank, outcome, points } }, run, lastRun }. `run` = the
 // active problem run or null: a tracked run (`createTrackedRun`) + `{ problemId, practice, startValue,
-// referenceSeconds }`; `lastRun` = `{ problemId, practice, won, seconds, points }` of the last one finished, or null. `joinedAt`/`settledAt` are week-start instants (ms); every
+// referenceSeconds }`; `lastRun` = `{ problemId, practice, won, seconds, points }` of the last one finished, or null;
+// `seenDay` = the latest UTC date id seen (a problem before it never reopens). `joinedAt`/`settledAt` are week-start instants (ms); every
 // week from the join week up to (not including) the current one is settled exactly once. `level` only changes at
 // settlement, so it is the level held all week.
 
-export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null })
+export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null })
 
 const weekStartOrNull = value => (Number.isFinite(value) && value >= MIN_WEEK_MS && value < MAX_WEEK_MS ? getWeekStartMs(value) : null)
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -202,6 +203,7 @@ export const normalizeHackathonState = saved => {
     })),
     run: normalizeRun(saved.run),
     lastRun: normalizeLastRun(saved.lastRun),
+    seenDay: typeof saved.seenDay === 'string' && DATE_ID_PATTERN.test(saved.seenDay) ? saved.seenDay : null,
   }
 }
 
@@ -209,7 +211,8 @@ const isFiniteNumber = value => Number.isFinite(value)
 // A saved run is kept only when it is structurally playable; anything else is dropped (a spent attempt stays spent).
 const normalizeRun = run => (isPlainObject(run) && typeof run.problemId === 'string' && DATE_ID_PATTERN.test(run.problemId)
   && isPlainObject(run.def) && isPlainObject(run.def.objective) && isPlainObject(run.game) && isPlainObject(run.metrics)
-  && [run.startedAt, run.lastTickAt, run.simSeconds, run.referenceSeconds].every(isFiniteNumber)
+  && [run.startedAt, run.lastTickAt, run.simSeconds, run.referenceSeconds, run.def.objective.target].every(isFiniteNumber)
+  && run.def.stepSeconds > 0 && run.def.limitSeconds > 0
   ? { ...run, practice: run.practice === true, startValue: nonNegative(run.startValue) }
   : null)
 const normalizeLastRun = lastRun => (isPlainObject(lastRun) && typeof lastRun.problemId === 'string' && DATE_ID_PATTERN.test(lastRun.problemId)
@@ -236,10 +239,21 @@ export const getAttemptsLeft = (state, problemId) =>
 
 // Spends one attempt on today's problem. Same reference when unavailable, not joined, a past week is still unsettled
 // (the level, and so the allowance, would be stale), the problem is not today's, or no attempts are left.
+// `seenDay` is the latest UTC day the ladder has seen (a high-water mark, like `settledAt` for weeks): a clock set back
+// can't reopen an earlier day's problem.
+const isBeforeSeenDay = (hackathon, problemId) => hackathon.seenDay !== null && hackathon.seenDay !== undefined && problemId < hackathon.seenDay
+
+const markSeenDay = nowMs => state => {
+  const hackathon = getHackathon(state)
+  const today = getTodayProblemId(nowMs)
+  if (hackathon.joinedAt === null || (hackathon.seenDay && hackathon.seenDay >= today)) return state
+  return { ...state, hackathon: { ...hackathon, seenDay: today } }
+}
+
 export const startHackathonAttempt = (problemId, nowMs) => state => {
   const hackathon = getHackathon(state)
   if (!isHackathonAvailable(state) || hackathon.joinedAt === null || hackathon.settledAt !== getWeekStartMs(nowMs)) return state
-  if (problemId !== getTodayProblemId(nowMs)) return state
+  if (problemId !== getTodayProblemId(nowMs) || isBeforeSeenDay(hackathon, problemId)) return state
   if (getAttemptsLeft(state, problemId) <= 0) return state
   const problem = hackathon.problems[problemId] ?? { attempts: 0, bestPoints: 0 }
   return { ...state, hackathon: { ...hackathon, problems: { ...hackathon.problems, [problemId]: { ...problem, attempts: problem.attempts + 1 } } } }
@@ -269,7 +283,7 @@ export const getPracticeLeft = (state, nowMs) => {
 export const startHackathonPractice = nowMs => state => {
   const hackathon = getHackathon(state)
   if (!isHackathonAvailable(state) || hackathon.joinedAt === null || hackathon.settledAt !== getWeekStartMs(nowMs)) return state
-  if (getPracticeLeft(state, nowMs) <= 0) return state
+  if (getPracticeLeft(state, nowMs) <= 0 || isBeforeSeenDay(hackathon, getTodayProblemId(nowMs))) return state
   const weekId = getWeekId(nowMs)
   const used = hackathon.practice?.weekId === weekId ? hackathon.practice.used : 0
   return { ...state, hackathon: { ...hackathon, practice: { weekId, used: used + 1 } } }
@@ -352,7 +366,10 @@ const endRun = (state, endMs) => {
   if (!run) return state
   const won = isRunWon(run)
   const points = getHackathonRunPoints(run)
-  const recorded = run.practice ? state : recordHackathonAttempt(run.problemId, points, Math.min(endMs, getDayEndMs(run.problemId) - 1))(state)
+  // Clamped into the run's own day on both sides, so a clock set back (or forward) can't lose the record.
+  const dayEnd = getDayEndMs(run.problemId)
+  const recordAt = Math.max(dayEnd - DAY_MS, Math.min(endMs, dayEnd - 1))
+  const recorded = run.practice ? state : recordHackathonAttempt(run.problemId, points, recordAt)(state)
   return setHackathon(recorded, { run: null, lastRun: { problemId: run.problemId, practice: run.practice, won, seconds: won ? run.simSeconds : null, points } })
 }
 
@@ -368,11 +385,11 @@ const advanceRun = nowMs => state => {
   return isTrackedRunOver(advanced) || nowMs >= dayEnd ? endRun(next, nowMs) : next
 }
 
-// The Hackathon's clock: joins once available, advances (and ends) the active run, then settles finished weeks — in
+// The Hackathon's clock: joins once available, marks the day seen, advances (and ends) the active run, then settles finished weeks — in
 // that order, so a run that crosses the weekly reset is recorded before its week settles. Same reference when idle.
 export const tickHackathon = nowMs => state => {
   if (!isHackathonAvailable(state) && getHackathon(state).joinedAt === null) return state
-  return settleHackathon(nowMs)(advanceRun(nowMs)(joinHackathon(nowMs)(state)))
+  return settleHackathon(nowMs)(advanceRun(nowMs)(markSeenDay(nowMs)(joinHackathon(nowMs)(state))))
 }
 
 // Starts a run on today's problem: an attempt (`practice` false) or a Practice run. Same reference when a run is
