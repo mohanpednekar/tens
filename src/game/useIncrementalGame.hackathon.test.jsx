@@ -43,7 +43,8 @@ describe('useIncrementalGame Hackathon wiring', () => {
     hook = null
     vi.useRealTimers()
     syncTime.mockReset()
-    reportHackathon.mockClear()
+    reportHackathon.mockReset()
+    reportHackathon.mockResolvedValue({})
     HACKATHON_FEATURE.enabled = false
   })
 
@@ -187,6 +188,20 @@ describe('useIncrementalGame Hackathon wiring', () => {
     act(() => result.current.toggleDevMode())
     await tickSeconds(1)
     expect(reportHackathon).toHaveBeenCalled()
+  })
+
+  it('retries a failed game-center report each minute without a score change', async () => {
+    syncTime.mockResolvedValue({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    reportHackathon.mockResolvedValue({ week: 'skipped', level: 'failed' })
+    render()
+    await tickSeconds(2)
+    const first = reportHackathon.mock.calls.length
+    expect(first).toBeGreaterThan(0)
+    reportHackathon.mockResolvedValue({ week: 'skipped', level: 'sent' })
+    await tickSeconds(61)
+    expect(reportHackathon.mock.calls.length).toBe(first + 1)
+    await tickSeconds(61)
+    expect(reportHackathon.mock.calls.length).toBe(first + 1)
   })
 
   it('reports nothing to the game centers before a session sync', async () => {

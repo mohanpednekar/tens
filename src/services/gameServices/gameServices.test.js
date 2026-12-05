@@ -15,7 +15,7 @@ const servicesWith = (adapter, leaderboards = boards) => createGameServices({ lo
 
 describe('game services', () => {
   it('is a no-op when the build has no game services', async () => {
-    expect(await reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: false, level: false })
+    expect(await reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: 'skipped', level: 'skipped' })
     expect(await showHackathonLeaderboard()).toBe(false)
   })
 
@@ -28,11 +28,11 @@ describe('game services', () => {
   it('signs in once and submits the week and level only when they change', async () => {
     const adapter = fakeAdapter()
     const services = servicesWith(adapter)
-    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: true, level: true })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: 'sent', level: 'sent' })
     expect(adapter.submitScore).toHaveBeenCalledWith('gc.week', 12000)
     expect(adapter.submitScore).toHaveBeenCalledWith('gc.level', 3)
-    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: false, level: false })
-    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 150.5, level: 3 })).toEqual({ week: true, level: false })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: 'skipped', level: 'skipped' })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 150.5, level: 3 })).toEqual({ week: 'sent', level: 'skipped' })
     expect(adapter.submitScore).toHaveBeenLastCalledWith('gc.week', 15050)
     expect(adapter.signIn).toHaveBeenCalledTimes(1)
   })
@@ -40,18 +40,20 @@ describe('game services', () => {
   it('skips an empty week and a board with no id on this platform', async () => {
     const adapter = fakeAdapter({ platform: 'android' })
     const services = servicesWith(adapter)
-    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 0, level: 2 })).toEqual({ week: false, level: false })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 0, level: 2 })).toEqual({ week: 'skipped', level: 'skipped' })
     expect(adapter.submitScore).not.toHaveBeenCalled()
   })
 
   it('retries sign-in and submission after a failure', async () => {
     const adapter = fakeAdapter({ signIn: vi.fn().mockResolvedValueOnce({ signedIn: false }).mockResolvedValue({ signedIn: true }) })
     const services = servicesWith(adapter)
-    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: false, level: false })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: 'failed', level: 'failed' })
     adapter.submitScore.mockRejectedValueOnce(new Error('network'))
     const second = await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })
-    expect(Object.values(second).filter(Boolean)).toHaveLength(1)
-    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: !second.week, level: !second.level })
+    expect(Object.values(second).sort()).toEqual(['failed', 'sent'])
+    const third = await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })
+    expect(third.week).toBe(second.week === 'failed' ? 'sent' : 'skipped')
+    expect(third.level).toBe(second.level === 'failed' ? 'sent' : 'skipped')
   })
 
   it('opens the weekly board after signing in', async () => {
@@ -63,6 +65,6 @@ describe('game services', () => {
 
   it('survives a plugin that fails to load', async () => {
     const services = createGameServices({ load: () => Promise.reject(new Error('missing')), leaderboards: boards })
-    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: false, level: false })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: 'skipped', level: 'skipped' })
   })
 })

@@ -28,27 +28,28 @@ const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME
     return ok
   }
 
+  // 'sent', 'skipped' (no game services, no board id on this platform, or nothing new) or 'failed' (retry later).
   const submit = async (board, key, score) => {
     const adapter = await getAdapter()
     const leaderboardId = adapter && leaderboards[board]?.[adapter.platform]
-    if (!leaderboardId || submitted.get(board) === key) return false
-    if (!(await ensureSignedIn(adapter))) return false
+    if (!leaderboardId || submitted.get(board) === key) return 'skipped'
+    if (!(await ensureSignedIn(adapter))) return 'failed'
     try {
       await adapter.submitScore(leaderboardId, score)
       submitted.set(board, key)
-      return true
+      return 'sent'
     } catch {
-      return false
+      return 'failed'
     }
   }
 
   return {
     // The current ISO week's points (a weekly board; the best submission of a period stands, and a week's total only
     // grows) and the current level (a best-score board, so it shows the peak level reached). Each is sent only when
-    // it changed since its last successful submission.
+    // it changed since its last successful submission. Resolves `{ week, level }`, each 'sent' | 'skipped' | 'failed'.
     reportHackathon: async ({ weekId, weekPoints, level }) => {
       const score = toLeaderboardScore(weekPoints)
-      const week = score > 0 ? submit('hackathonWeek', `${weekId}:${score}`, score) : Promise.resolve(false)
+      const week = score > 0 ? submit('hackathonWeek', `${weekId}:${score}`, score) : Promise.resolve('skipped')
       const levelSent = submit('hackathonLevel', String(level), level)
       return { week: await week, level: await levelSent }
     },

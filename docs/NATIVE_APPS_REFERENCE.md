@@ -44,7 +44,7 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   plugin (`signIn`, `submitScore({ leaderboardId, score })`, `showLeaderboard({ leaderboardId })`; Game Center on iOS,
   Play Games Services v2 on Android; the native halves are a follow-up). The hook reports the current ISO week's
   Hackathon points (× 100, integer) and the level once a session time sync exists, from real player slots only (never
-  Sandbox or Dev Mode), and each board only when its value changed. Leaderboard ids: `VITE_GAME_CENTER_HACKATHON_WEEK_ID`/
+  Sandbox or Dev Mode), and each board only when its value changed; a failed submission (sign-in or network) retries every 60 s, up to 10 times in a row. Leaderboard ids: `VITE_GAME_CENTER_HACKATHON_WEEK_ID`/
   `_LEVEL_ID` and `VITE_PLAY_GAMES_HACKATHON_WEEK_ID`/`_LEVEL_ID` (`GAME_SERVICES_LEADERBOARDS`; an unset id skips that board).
   Display only: opponents stay seeded rivals until 1000 weekly Hackathon entrants (epic #1374). Both services keep a
   board's best score, so the level board shows the peak level reached. Board setup: Game Center week board = recurring,
