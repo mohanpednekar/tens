@@ -684,7 +684,7 @@ Prestige" while the bonus is locked. Every PP purchase, every free autobuyer mil
 automation pause toggle live on the separate **Firmware** page (below). Milestones / Reboot status live on
 `MilestonesPage` (AppNav → Progress). Full-save Reset lives only under Settings → Danger zone.
 
-**Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open firmware`, 🔧,
+**Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open upgrades`, 🔧,
 between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
 Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttention().perks` (`hasAffordablePpUpgrade` — no longer part of Factory's
 attention). Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`
@@ -1110,14 +1110,14 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-After the cards: a `sprint rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `sprint checkpoints` row (Checkpoint count, missed-day count, one Repair all button with its price).
+After the cards: a `sprint rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `sprint checkpoints` row (missed-day count + one Repair all · 📍 cost button, only while a repair is open).
 
-**🏆 Sprints** (`ArenaPage/SprintsTab.jsx`): a one-line header (`sprint streak`: 🔥 n (+x% speed), then the daily reset countdown; speed also shown for Checkpoints alone), then one card per cadence
+**🏆 Sprints** (`ArenaPage/SprintsTab.jsx`): a header (`sprint streak`: 🔥 Streak n (+x% speed) · Next Checkpoint r/10; then, with any unspent Checkpoints, `sprint checkpoint bonus`: 📍 n Checkpoints (+y% speed)), then one card per cadence
 (`sprint <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
-display type (wraps, never truncated) and a `sprint <id> reward` line (`+1 <Power tier>` — hidden until Power is reached — or `+1 Checkpoint`; `✓` once paid), `sprint <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
+display type (wraps, never truncated) and a `sprint <id> reward` line (`🎁 1 <Power tier>` — hidden until Power is reached — or `🎁 1 Checkpoint`; `✓` once paid; no `+` sign), `sprint <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
 or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open sprint <id>`
-(▶ Resume) while running, else `start|replay sprint <id>`. No details toggle. `RunView` is unchanged.
+(▶ Resume) while running, else `start|replay sprint <id>`. No details toggle. A settled tile (result, no run) also shows `reattempt sprint <id>` (↻ Replay: starts the current period's run and opens it; the Monthly asks first via `ConfirmDialog` "Replay Monthly Sprint?"). An unplayed tile's Open button pulses (`Button` `$pulse`) until its details are opened for the current period — a per-device mark (`game/sprintOpenedStorage.js`, localStorage `tens_sprints_opened` = `{ [formatId]: periodId }`). `RunView` is unchanged.
 
 ### Firmware → Automation (#1140)
 

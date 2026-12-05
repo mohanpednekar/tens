@@ -1,4 +1,5 @@
 import Button from 'components/Button'
+import ConfirmDialog from 'components/ConfirmDialog'
 import StatCard from 'components/StatCard'
 import Switch from 'components/Switch'
 import {
@@ -17,8 +18,9 @@ import {
   isDailyAutomationOn,
   isDailyRunPaused,
 } from 'game/dailyChallenges'
-import { formatAmount, getDailyStreakMultiplier, isComputeCoreConversionUnlocked } from 'game/engine'
-import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
+import { markSprintOpened, readOpenedSprints } from 'game/sprintOpenedStorage'
+import { formatAmount, isComputeCoreConversionUnlocked } from 'game/engine'
+import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
 import MainPage from 'pages/MainPage'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
@@ -38,6 +40,10 @@ const DailyHeader = styled.p`
   text-align: center;
 `
 
+const CheckpointLine = styled.span`
+  display: block;
+`
+
 const AutoPause = styled.div`
   align-items: center;
   display: flex;
@@ -53,6 +59,8 @@ const RewardRow = styled(DailyHeader).attrs({ as: 'div' })`
   justify-content: center;
   margin: 0.6rem 0 0;
 `
+
+const formatBonusPercent = fraction => `${Math.round(fraction * 100)}%`
 
 const FORMAT_ACCENT = { '10m': 'good', '1h': 'info', '10h': 'violet' }
 const accentOf = (theme, formatId) => theme.color[FORMAT_ACCENT[formatId]] ?? theme.color.accent
@@ -587,17 +595,27 @@ const SprintsTab = ({ state, actions }) => {
   const pendingRewards = powerRevealed ? getPendingRewards(state) : []
   const checkpoints = state.daily.checkpoints ?? 0
   const rewardText = (formatId, period) => {
-    if (DAILY_REWARDS[formatId] === 'checkpoint') return '+1 Checkpoint'
+    if (DAILY_REWARDS[formatId] === 'checkpoint') return '🎁 1 Checkpoint'
     if (!powerRevealed) return null
     const tier = state.daily.rewardTiers?.[`${period}|${formatId}`] ?? getRewardTier(state, formatId)
-    return `+1 ${COMPUTE_TIER_SINGULAR_LABELS[tier - 1]}`
+    return `🎁 1 ${COMPUTE_TIER_SINGULAR_LABELS[tier - 1]}`
   }
   const openRun = openFormat ? state.daily.runs[openFormat] : null
   const openTrial = DAILY_FORMATS.find(format => format.id === openFormat)
 
+  const [openedSprints, setOpenedSprints] = useState(readOpenedSprints)
+  // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
+  const [pendingReplay, setPendingReplay] = useState(null)
+  const replay = formatId => {
+    actions.dailyStart(formatId)
+    setOpenFormat(formatId)
+  }
+
   const showDetails = format => {
     const run = state.daily.runs[format.id]
-    setDetails({ format, period: run?.def.dateId ?? getPeriodId(format.id, Date.now()), def: run?.def })
+    const period = run?.def.dateId ?? getPeriodId(format.id, Date.now())
+    setOpenedSprints(markSprintOpened(format.id, period))
+    setDetails({ format, period, def: run?.def })
   }
   const renderDetails = () => {
     if (!details) return null
@@ -663,7 +681,10 @@ const SprintsTab = ({ state, actions }) => {
       ) : (
         <>
           <DailyHeader>
-              <span aria-label="sprint streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
+              <span aria-label="sprint streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 Streak {streak}{streak > 0 ? ` (+${formatBonusPercent(streak * DAILY_STREAK_BONUS_PER_DAY)} speed)` : ''} · Next Checkpoint {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
+              {checkpoints > 0 && (
+                <CheckpointLine aria-label="sprint checkpoint bonus">📍 {checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'} (+{formatBonusPercent(checkpoints * DAILY_CHECKPOINT_BONUS)} speed)</CheckpointLine>
+              )}
           </DailyHeader>
           <CardList>
             {DAILY_FORMATS.map(format => {
@@ -702,7 +723,17 @@ const SprintsTab = ({ state, actions }) => {
                       {hasDetails ? (
                         <SecondaryButton aria-label={`sprint ${format.id} details`} onClick={() => showDetails(format)} type="button" variant="plain">Details</SecondaryButton>
                       ) : (
-                        <ActionButton aria-label={`open sprint ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
+                        <ActionButton $pulse={openedSprints[format.id] !== period} aria-label={`open sprint ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
+                      )}
+                      {!run && result && (
+                        <ActionButton
+                          aria-label={`reattempt sprint ${format.id}`}
+                          onClick={() => (format.cadence === 'monthly' ? setPendingReplay(format) : replay(format.id))}
+                          type="button"
+                          variant="primary"
+                        >
+                          ↻ Replay
+                        </ActionButton>
                       )}
                       {run && (
                         <ActionButton aria-label={`${verb.toLowerCase()} sprint ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
@@ -730,27 +761,34 @@ const SprintsTab = ({ state, actions }) => {
             <RewardRow aria-label="sprint rewards to claim">
               {pendingRewards.map(reward => (
                 <React.Fragment key={reward.key}>
-                  <span>🎁 +1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
+                  <span>🎁 1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
                   <Button aria-label={`save reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Save</Button>
                   <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
                 </React.Fragment>
               ))}
             </RewardRow>
           )}
-          {(checkpoints > 0 || repair) && (
+          {repair && (
             <RewardRow aria-label="sprint checkpoints">
-              <span>{checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}</span>
-              {repair && (
-                <>
-                  <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
-                  <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost} onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · {repair.cost}</Button>
-                </>
-              )}
+              <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
+              <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost} onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · 📍 {repair.cost}</Button>
             </RewardRow>
           )}
         </>
       )}
       {renderDetails()}
+      <ConfirmDialog
+        confirmLabel="Replay"
+        onCancel={() => setPendingReplay(null)}
+        onConfirm={() => {
+          replay(pendingReplay.id)
+          setPendingReplay(null)
+        }}
+        open={Boolean(pendingReplay)}
+        title={pendingReplay ? `Replay ${pendingReplay.cadenceLabel} Sprint?` : ''}
+      >
+        {pendingReplay && `Starts a new run lasting ${pendingReplay.label}.`}
+      </ConfirmDialog>
     </div>
   )
 }

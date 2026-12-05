@@ -127,11 +127,11 @@ const openSettings = async user => {
 
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
-  await user.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   await user.click(screen.getByRole('tab', { name: tab }))
 }
 const openPerksTabSync = tab => {
-  fireEvent.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  fireEvent.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   fireEvent.click(screen.getByRole('tab', { name: tab }))
 }
 const openFactorySync = () => fireEvent.click(screen.getByRole('button', { name: /^open byte factory$/i }))
@@ -2969,7 +2969,7 @@ describe('Buy max mode', () => {
     seedMainGameState({ resources: { base: 1e6 } })
     render(<App />)
     expect(screen.queryByRole('button', { name: /buy max mode/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
   })
 
   test('Buy mode defaults to level; Single makes the tier Buy button buy exactly one unit and persists', async () => {
