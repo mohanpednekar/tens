@@ -8,14 +8,6 @@ import { CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, TIER_DEFINITIONS } from 'gam
 import { useState } from 'react'
 import styled, { css } from 'styled-components'
 
-const Heading = styled.h2`
-  color: ${props => props.theme.color.textMuted};
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
-  margin: 0;
-  text-transform: uppercase;
-`
-
 const Legend = styled.p`
   color: ${props => props.theme.color.textMuted};
   display: flex;
@@ -176,7 +168,6 @@ const ChallengesTab = ({ state, onStart, onExit }) => {
   return (
     <div aria-label="challenges firmware page">
       <StatCard>
-        <Heading>Factory challenges</Heading>
         <Legend aria-label="challenge counts">
           <TileStatus $status="completed">● done {counts.completed ?? 0}</TileStatus>
           <TileStatus $status="available">● ready {(counts.available ?? 0) + (counts.active ?? 0)}</TileStatus>

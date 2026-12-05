@@ -1097,7 +1097,7 @@ per-unit rate and the 4dp multiplier. Buy keeps its aria-label
 
 ### Challenges and Arena — `ChallengesPage` (Factory) and `ArenaPage` (Sprints) (#1139, #1374)
 
-Challenges shows only the Factory challenges below (no tabs until a second challenge type). Arena (page id `'arena'`) shows the Sprints below (no tabs until Hackathon).
+Challenges shows the Factory challenges below directly — no tabs and no "Factory challenges" section heading until a second challenge type arrives. Arena (page id `'arena'`) shows the Sprints below (no tabs until Hackathon).
 
 **🏁 Factory** (`FactoryTab.jsx`): a legend (`● done N · ● ready N · ● locked N`, ready counts the
 active one too), then a 5-column grid (`factory challenge tiles`) of one `<button>` tile per live
