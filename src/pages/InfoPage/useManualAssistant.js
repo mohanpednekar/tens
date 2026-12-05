@@ -11,14 +11,14 @@ export const manualAssistantAvailable = async () => {
   try { return (await native.availability()).available === true } catch { return false }
 }
 
-export const selectManualSubjectOnDevice = async ({ question, options }, { signal }) => {
+export const selectManualSubjectOnDevice = async ({ question, phase, options }, { signal }) => {
   if (manualPlatform() !== 'ios' || !Capacitor.isPluginAvailable('ManualAssistant') || signal.aborted) return null
   const id = String(++selectionId)
   const cancel = () => { native.cancel({ id }).catch(() => {}) }
   signal.addEventListener('abort', cancel, { once: true })
   try {
     if (signal.aborted) return null
-    const { choice } = await native.select({ id, question, options })
+    const { choice } = await native.select({ id, question, phase, options })
     return Number.isSafeInteger(choice) && choice > 0 ? choice : null
   } finally {
     signal.removeEventListener('abort', cancel)
@@ -27,7 +27,7 @@ export const selectManualSubjectOnDevice = async ({ question, options }, { signa
 
 export function useManualAssistant(game) {
   const scope = JSON.stringify([game?.achievementBaseline?.epoch ?? 0, !!game?.sandboxActive, !!game?.devModeActive])
-  const context = useRef({ scope, epoch: 0, state: game?.state })
+  const context = useRef({ scope, epoch: 0, state: game?.state, sandboxActive: !!game?.sandboxActive })
   const request = useRef(null)
   const [available, setAvailable] = useState(false)
   const [mode, setMode] = useState('search')
@@ -42,7 +42,7 @@ export function useManualAssistant(game) {
 
   useLayoutEffect(() => {
     const changed = context.current.scope !== scope
-    context.current = { scope, state: game?.state, epoch: context.current.epoch + Number(changed) }
+    context.current = { scope, state: game?.state, sandboxActive: !!game?.sandboxActive, epoch: context.current.epoch + Number(changed) }
     if (changed) {
       cancel()
       setQuestion('')

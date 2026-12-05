@@ -953,7 +953,7 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
           <ul>
             <li>Progress → Achievements lists goals grouped by theme; each one shows its requirement, and a progress count when the goal builds up over time.</li>
             <li>
-              Every earned achievement is a star, and stars are your score. Each star adds{' '}
+              Achievements that count toward your score earn stars. Each star adds{' '}
               {Math.round(ACHIEVEMENT_STAR_PRODUCTION_BONUS * 1000) / 10}% production, and finishing a whole group earns bonus stars.
             </li>
             <li>Some achievements and completed groups give bonuses.</li>
