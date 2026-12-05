@@ -80,7 +80,7 @@ const ChallengesPage = ({ game, ref }) => {
           adornment: (
             <>
               <DailyBadge $high={trialsAttention === 'high'} aria-hidden="true">
-                {trialsAttention === 'high' ? 'NEW' : `🔥${trialStreak}`}
+                {trialsAttention === 'high' ? 'NEW' : `🔥 Streak ${trialStreak}`}
               </DailyBadge>
               <VisuallyHidden id={statusId}>
                 {trialsAttention === 'high' ? 'New daily trial available' : `Trial streak ${trialStreak}`}

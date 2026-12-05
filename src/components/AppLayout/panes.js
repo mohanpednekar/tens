@@ -3,7 +3,7 @@ export const PAGE_LABELS = {
   boosters: 'Power',
   compute: 'Compute',
   game: 'Factory',
-  perks: 'Firmware',
+  perks: 'Upgrades',
   challenges: 'Challenges',
   milestones: 'Milestones',
   achievements: 'Achievements',

@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Firmware is now titled Firmware Upgrades, and its navigation button reads Upgrades.
+- Trial rewards are marked with 🎁 instead of a + sign, and the Trial streak is labelled "Streak" with its progress toward the next Checkpoint.
+- An unopened Trial's Open button now pulses until you open it for the current period.
 - Trial Auto-pause is now chosen per Trial, from each Trial's details, instead of one switch for all three. Saves that had it on keep it on for every Trial.
 - Every screen now uses the same header: one centered title (no emoji), then its tabs with icon and label. Progress shows a single "Progress" title above its tabs instead of repeating the tab name, and Firmware's tabs are labelled.
 - The Achievements page now matches Settings and Firmware: each section is a card, and every achievement starts with a status tile.

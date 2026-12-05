@@ -17,6 +17,7 @@ import {
   isDailyAutomationOn,
   isDailyRunPaused,
 } from 'game/dailyChallenges'
+import { markTrialOpened, readOpenedTrials } from 'game/trialOpenedStorage'
 import { formatAmount, getDailyStreakMultiplier, isComputeCoreConversionUnlocked } from 'game/engine'
 import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
 import MainPage from 'pages/MainPage'
@@ -587,17 +588,21 @@ const DailyTab = ({ state, actions }) => {
   const pendingRewards = powerRevealed ? getPendingRewards(state) : []
   const checkpoints = state.daily.checkpoints ?? 0
   const rewardText = (formatId, period) => {
-    if (DAILY_REWARDS[formatId] === 'checkpoint') return '+1 Checkpoint'
+    if (DAILY_REWARDS[formatId] === 'checkpoint') return '🎁 1 Checkpoint'
     if (!powerRevealed) return null
     const tier = state.daily.rewardTiers?.[`${period}|${formatId}`] ?? getRewardTier(state, formatId)
-    return `+1 ${COMPUTE_TIER_SINGULAR_LABELS[tier - 1]}`
+    return `🎁 1 ${COMPUTE_TIER_SINGULAR_LABELS[tier - 1]}`
   }
   const openRun = openFormat ? state.daily.runs[openFormat] : null
   const openTrial = DAILY_FORMATS.find(format => format.id === openFormat)
 
+  const [openedTrials, setOpenedTrials] = useState(readOpenedTrials)
+
   const showDetails = format => {
     const run = state.daily.runs[format.id]
-    setDetails({ format, period: run?.def.dateId ?? getPeriodId(format.id, Date.now()), def: run?.def })
+    const period = run?.def.dateId ?? getPeriodId(format.id, Date.now())
+    setOpenedTrials(markTrialOpened(format.id, period))
+    setDetails({ format, period, def: run?.def })
   }
   const renderDetails = () => {
     if (!details) return null
@@ -663,7 +668,7 @@ const DailyTab = ({ state, actions }) => {
       ) : (
         <>
           <DailyHeader>
-              <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
+              <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 Streak {streak}{streak > 0 || checkpoints > 0 ? ` · +${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed` : ''} · Checkpoint {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
           </DailyHeader>
           <CardList>
             {DAILY_FORMATS.map(format => {
@@ -702,7 +707,7 @@ const DailyTab = ({ state, actions }) => {
                       {hasDetails ? (
                         <SecondaryButton aria-label={`trial ${format.id} details`} onClick={() => showDetails(format)} type="button" variant="plain">Details</SecondaryButton>
                       ) : (
-                        <ActionButton aria-label={`open trial ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
+                        <ActionButton $pulse={openedTrials[format.id] !== period} aria-label={`open trial ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
                       )}
                       {run && (
                         <ActionButton aria-label={`${verb.toLowerCase()} trial ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
@@ -730,7 +735,7 @@ const DailyTab = ({ state, actions }) => {
             <RewardRow aria-label="trial rewards to claim">
               {pendingRewards.map(reward => (
                 <React.Fragment key={reward.key}>
-                  <span>🎁 +1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
+                  <span>🎁 1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
                   <Button aria-label={`save reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Save</Button>
                   <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
                 </React.Fragment>

@@ -24,7 +24,7 @@ Compact navigation scrolls horizontally when it overflows. Every screen opens wi
 `components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Challenges, or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
-(Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
+(Foundry → Power → Compute → Factory → Upgrades → Challenges → Progress → Stats → Manual → Settings; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige

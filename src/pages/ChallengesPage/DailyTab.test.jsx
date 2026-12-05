@@ -17,6 +17,7 @@ const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) 
 // Pin the clock: the run definitions are generated per UTC date, and a date whose 10h definition falls back to the
 // fixed (automation-free) definition would otherwise break these tests on that day.
 beforeEach(() => {
+  localStorage.clear()
   DAILY_CHALLENGES_FEATURE.enabled = true
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-11-14T12:00:00Z'))
@@ -34,7 +35,7 @@ describe('Trial booster rewards', () => {
   it('offers Save and Spend for an unpaid booster reward and routes the choice', () => {
     const game = makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } } } })
     wrap(<ChallengesPage game={game} />)
-    expect(screen.getByLabelText('trial rewards to claim').textContent).toContain('+1 Cell')
+    expect(screen.getByLabelText('trial rewards to claim').textContent).toContain('🎁 1 Cell')
     fireEvent.click(screen.getByRole('button', { name: 'save reward 2026-11-14|10m' }))
     expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'save')
     fireEvent.click(screen.getByRole('button', { name: 'spend reward 2026-11-14|10m' }))
@@ -118,9 +119,26 @@ describe('Challenges Trials tab', () => {
     expect(getChallengeTraits({ conditions: [], startBytes: 0, headStart: { scaleUps: 3, overclock: 0 } })).toEqual([{ text: '3 Scale Ups', tone: 'start' }])
   })
 
+  it('flashes an unopened Trial\'s Open button until its details are opened this period', () => {
+    const animation = () => getComputedStyle(screen.getByRole('button', { name: 'open trial 10m' })).animationName
+    const { unmount } = wrap(<ChallengesPage game={makeGame(base())} />)
+    expect(animation()).not.toBe('none')
+    expect(animation()).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'open trial 10m' }))
+    expect(animation()).toBe('none')
+    expect(getComputedStyle(screen.getByRole('button', { name: 'open trial 1h' })).animationName).not.toBe('none')
+    unmount()
+    const again = wrap(<ChallengesPage game={makeGame(base())} />)
+    expect(animation()).toBe('none')
+    again.unmount()
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'))
+    wrap(<ChallengesPage game={makeGame(base())} />)
+    expect(animation()).not.toBe('none')
+  })
+
   it('shows each reset and available reward up front without repeating the unplayed status', () => {
     wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.getByLabelText('trial 10h reward').textContent).toBe('+1 Checkpoint')
+    expect(screen.getByLabelText('trial 10h reward').textContent).toBe('🎁 1 Checkpoint')
     expect(screen.getByLabelText('trial 10m reset')).toHaveTextContent('Resets in 12h 0m')
     expect(screen.getByLabelText('trial 1h reset')).toHaveTextContent('Resets in 1d 12h')
     expect(screen.getByLabelText('trial 10h reset')).toHaveTextContent('Resets in 16d 12h')
@@ -136,7 +154,7 @@ describe('Challenges Trials tab', () => {
     expect(screen.queryByLabelText('trial 10h reward')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'trial 10h details' }))
     const sheet = within(screen.getByRole('dialog', { name: 'Monthly Trial' }))
-    expect(sheet.getByText('✓ +1 Checkpoint')).toBeTruthy()
+    expect(sheet.getByText('✓ 🎁 1 Checkpoint')).toBeTruthy()
     fireEvent.click(sheet.getByRole('button', { name: 'replay trial 10h' }))
     expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
   })
@@ -241,7 +259,7 @@ describe('Trials attention cues', () => {
     const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } }, checkpoints: 1 } }
     wrap(<ChallengesPage game={makeGame(state)} />)
     expect(screen.getByRole('tab', { name: 'open trials' })).toHaveAccessibleDescription('Trial streak 1')
-    expect(screen.getByLabelText('trial streak').textContent).toContain('🔥 1')
+    expect(screen.getByLabelText('trial streak').textContent).toContain('🔥 Streak 1')
     expect(screen.getByLabelText('trial checkpoints').textContent).toContain('1 Checkpoint')
   })
 
