@@ -2,7 +2,7 @@
 
 Ask AI is a Manual lookup, not a general chat or game controller. It has no write actions. Keep
 normal Manual search as the default and show Ask AI only where an on-device selector is available.
-The iOS bridge uses Apple Foundation Models (iOS/iPadOS 26+). Android, web and unavailable model states keep plain Search.
+The iOS bridge (`ios/App/App/ManualAssistantPlugin.swift`, JS name `ManualAssistant`) uses Apple Foundation Models (iOS/iPadOS 26+). Android, web and unavailable model states keep plain Search.
 
 ## Provider and output contract
 
