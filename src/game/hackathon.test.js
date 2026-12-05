@@ -2,28 +2,33 @@ import fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createInitialGameState } from 'game/engine'
 import {
+  getAttemptPoints,
+  getAttemptsAllowed,
+  getAttemptsLeft,
   getEffectiveSeconds,
   getLevelAfterRank,
   getLevelSkillBand,
   getMovementBands,
   getMsUntilNextWeek,
+  getOpenProblemIds,
   getPlayerRank,
-  getRivalTimes,
+  getRivalPoints,
   getSkillTimeMultiplier,
   getStationaryShare,
   getWeekId,
+  getWeekPoints,
   getWeekStartMs,
   joinHackathon,
   normalizeHackathonState,
-  recordHackathonScore,
+  recordHackathonAttempt,
   settleHackathon,
+  startHackathonAttempt,
 } from 'game/hackathon'
 import { HACKATHON_FEATURE, HACKATHON_GROUP_SIZE, HACKATHON_LEVELS } from 'game/layers'
 
 // Sat 2026-11-14 12:00 UTC is in ISO week 2026-W46 (Mon 2026-11-09).
 const NOW = Date.parse('2026-11-14T12:00:00Z')
 const WEEK_MS = 7 * 86400000
-const REF = () => 2400
 
 const purged = () => ({ ...createInitialGameState(), purge: { ...createInitialGameState().purge, count: 1 } })
 
@@ -101,32 +106,42 @@ describe('stationary distribution and skill bands', () => {
   })
 })
 
-describe('rival field', () => {
-  it('is deterministic per (week, level), sorted best first, with group size - 1 rivals', () => {
-    const times = getRivalTimes('2026-W46', 5, 2400)
-    expect(times).toHaveLength(HACKATHON_GROUP_SIZE - 1)
-    expect(getRivalTimes('2026-W46', 5, 2400)).toEqual(times)
-    expect([...times].sort((a, b) => a - b)).toEqual(times)
-    expect(getRivalTimes('2026-W47', 5, 2400)).not.toEqual(times)
+describe('attempts and scoring', () => {
+  it.each([[1, 10], [2, 9], [5, 6], [9, 2], [10, 1]])('level %i allows %i attempts per problem', (level, attempts) => {
+    expect(getAttemptsAllowed(level)).toBe(attempts)
   })
 
-  it('gets faster level by level', () => {
-    const medians = Array.from({ length: HACKATHON_LEVELS }, (_, i) => getRivalTimes('2026-W46', i + 1, 2400)[49])
-    for (let i = 1; i < medians.length; i++) expect(medians[i]).toBeLessThan(medians[i - 1])
-  })
-
-  it('ranks the player, who wins ties, and puts a missing score last', () => {
-    const rivals = [10, 20, 20, 30]
-    expect(getPlayerRank(5, rivals)).toBe(1)
-    expect(getPlayerRank(20, rivals)).toBe(2)
-    expect(getPlayerRank(31, rivals)).toBe(5)
-    expect(getPlayerRank(Infinity, rivals)).toBe(5)
-  })
-
-  it('scores a win by its time and an unfinished run by its pace', () => {
+  it('scores a win by its time and an unfinished run by its pace, 100 at the reference', () => {
     expect(getEffectiveSeconds({ won: true, seconds: 1800, runSeconds: 3600, progress: 1 })).toBe(1800)
     expect(getEffectiveSeconds({ won: false, seconds: null, runSeconds: 3600, progress: 0.5 })).toBe(7200)
     expect(getEffectiveSeconds({ won: false, seconds: null, runSeconds: 3600, progress: 0 })).toBe(Infinity)
+    expect(getAttemptPoints(300, 300)).toBe(100)
+    expect(getAttemptPoints(150, 300)).toBe(200)
+    expect(getAttemptPoints(Infinity, 300)).toBe(0)
+  })
+})
+
+describe('rival field', () => {
+  it('is deterministic per (week, level), sorted best first, with group size - 1 rivals', () => {
+    const points = getRivalPoints('2026-W46', 5)
+    expect(points).toHaveLength(HACKATHON_GROUP_SIZE - 1)
+    expect(getRivalPoints('2026-W46', 5)).toEqual(points)
+    expect([...points].sort((a, b) => b - a)).toEqual(points)
+    expect(getRivalPoints('2026-W47', 5)).not.toEqual(points)
+  })
+
+  it('gets stronger level by level, with the median rival near 7 × 100 points around level 5–6', () => {
+    const medians = Array.from({ length: HACKATHON_LEVELS }, (_, i) => getRivalPoints('2026-W46', i + 1)[49])
+    for (let i = 1; i < medians.length; i++) expect(medians[i]).toBeGreaterThan(medians[i - 1])
+    expect(medians[4]).toBeLessThan(700)
+    expect(medians[5]).toBeGreaterThan(700)
+  })
+
+  it('ranks the player by points, winning ties', () => {
+    const rivals = [300, 200, 200, 100]
+    expect(getPlayerRank(400, rivals)).toBe(1)
+    expect(getPlayerRank(200, rivals)).toBe(2)
+    expect(getPlayerRank(0, rivals)).toBe(5)
   })
 })
 
@@ -141,70 +156,123 @@ describe('weeks', () => {
 })
 
 describe('ladder state', () => {
+  const joined = () => joinHackathon(NOW)(purged())
+
   it('joins once the Hackathon is available, at level 1 in the current week', () => {
     expect(joinHackathon(NOW)(createInitialGameState()).hackathon.joinedAt).toBeNull()
     HACKATHON_FEATURE.enabled = false
     const off = purged()
     expect(joinHackathon(NOW)(off)).toBe(off)
     HACKATHON_FEATURE.enabled = true
-    const joined = joinHackathon(NOW)(purged())
-    expect(joined.hackathon).toMatchObject({ level: 1, joinedWeek: '2026-W46', joinedAt: getWeekStartMs(NOW), settledAt: getWeekStartMs(NOW) })
-    expect(joinHackathon(NOW + WEEK_MS)(joined)).toBe(joined)
+    const state = joined()
+    expect(state.hackathon).toMatchObject({ level: 1, joinedWeek: '2026-W46', joinedAt: getWeekStartMs(NOW), settledAt: getWeekStartMs(NOW) })
+    expect(joinHackathon(NOW + WEEK_MS)(state)).toBe(state)
   })
 
-  it('keeps only the best score of the week', () => {
-    const joined = joinHackathon(NOW)(purged())
-    const first = recordHackathonScore(2000, NOW)(joined)
-    expect(first.hackathon.scores['2026-W46']).toEqual({ level: 1, effectiveSeconds: 2000 })
-    expect(recordHackathonScore(2500, NOW)(first)).toBe(first)
-    expect(recordHackathonScore(1500, NOW)(first).hackathon.scores['2026-W46'].effectiveSeconds).toBe(1500)
+  it('releases one problem per UTC day, Monday first, each open until the week ends', () => {
+    expect(getOpenProblemIds(Date.parse('2026-11-09T00:00:00Z'))).toEqual(['2026-11-09'])
+    expect(getOpenProblemIds(NOW)).toEqual(['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14'])
+    expect(getOpenProblemIds(Date.parse('2026-11-15T23:59:59Z'))).toHaveLength(7)
+  })
+
+  it('spends attempts up to the level allowance, only on open problems', () => {
+    let state = joined()
+    expect(startHackathonAttempt('2026-11-15', NOW)(state)).toBe(state) // tomorrow: not released yet
+    expect(startHackathonAttempt('2026-11-02', NOW)(state)).toBe(state) // last week
+    for (let i = 0; i < 10; i++) state = startHackathonAttempt('2026-11-14', NOW)(state)
+    expect(getAttemptsLeft(state, '2026-11-14')).toBe(0)
+    expect(startHackathonAttempt('2026-11-14', NOW)(state)).toBe(state)
+    const atTen = { ...joined(), hackathon: { ...joined().hackathon, level: 10 } }
+    const once = startHackathonAttempt('2026-11-09', NOW)(atTen)
+    expect(getAttemptsLeft(once, '2026-11-09')).toBe(0)
+    expect(startHackathonAttempt('2026-11-09', NOW)(once)).toBe(once)
+  })
+
+  it('keeps the best attempt per problem and sums the week', () => {
+    const started = startHackathonAttempt('2026-11-10', NOW)(startHackathonAttempt('2026-11-09', NOW)(joined()))
+    expect(recordHackathonAttempt('2026-11-11', 500, NOW)(started)).toBe(started) // no attempt spent
+    const first = recordHackathonAttempt('2026-11-09', 120, NOW)(started)
+    expect(recordHackathonAttempt('2026-11-09', 80, NOW)(first)).toBe(first)
+    const both = recordHackathonAttempt('2026-11-10', 90, NOW)(recordHackathonAttempt('2026-11-09', 150, NOW)(first))
+    expect(both.hackathon.problems['2026-11-09']).toEqual({ attempts: 1, bestPoints: 150 })
+    expect(getWeekPoints(both, '2026-W46')).toBe(240)
   })
 
   it('settles nothing inside the join week', () => {
-    const joined = joinHackathon(NOW)(purged())
-    expect(settleHackathon(NOW + 3600000, REF)(joined)).toBe(joined)
+    const state = joined()
+    expect(settleHackathon(NOW + 3600000)(state)).toBe(state)
   })
 
-  it('promotes a strong week, then treats a missed week as last place', () => {
-    const scored = recordHackathonScore(1, NOW)(joinHackathon(NOW)(purged()))
-    const week2 = settleHackathon(NOW + WEEK_MS, REF)(scored)
+  it('promotes a strong week, then treats an empty week as last place', () => {
+    let state = joined()
+    for (const day of getOpenProblemIds(NOW)) state = recordHackathonAttempt(day, 1000, NOW)(startHackathonAttempt(day, NOW)(state))
+    const week2 = settleHackathon(NOW + WEEK_MS)(state)
     expect(week2.hackathon.level).toBe(2)
-    expect(week2.hackathon.results['2026-W46']).toEqual({ level: 1, rank: 1, outcome: 'up', effectiveSeconds: 1 })
-    expect(week2.hackathon.scores['2026-W46']).toBeUndefined()
-    const week3 = settleHackathon(NOW + 2 * WEEK_MS, REF)(week2)
-    expect(week3.hackathon.results['2026-W47']).toMatchObject({ level: 2, rank: HACKATHON_GROUP_SIZE, outcome: 'down' })
+    expect(week2.hackathon.results['2026-W46']).toEqual({ level: 1, rank: 1, outcome: 'up', points: 6000 })
+    expect(week2.hackathon.problems).toEqual({})
+    const week3 = settleHackathon(NOW + 2 * WEEK_MS)(week2)
+    expect(week3.hackathon.results['2026-W47']).toMatchObject({ level: 2, rank: HACKATHON_GROUP_SIZE, outcome: 'down', points: 0 })
     expect(week3.hackathon.level).toBe(1)
   })
 
+  it('waits for settlement before spending attempts, so the allowance matches the level', () => {
+    const state = joined()
+    expect(startHackathonAttempt('2026-11-16', NOW + 2 * 86400000)(state)).toBe(state) // next week, W46 unsettled
+    const settled = settleHackathon(NOW + 2 * 86400000)(state)
+    expect(getAttemptsLeft(startHackathonAttempt('2026-11-16', NOW + 2 * 86400000)(settled), '2026-11-16')).toBe(9)
+  })
+
+  it('catches up a very long absence in bounded steps, landing on level 1', () => {
+    const state = joined()
+    const atNine = { ...state, hackathon: { ...state.hackathon, level: 9 } }
+    const later = settleHackathon(NOW + 500 * WEEK_MS)(atNine)
+    expect(later.hackathon.level).toBe(1)
+    expect(Object.keys(later.hackathon.results)).toHaveLength(10)
+    expect(later.hackathon.settledAt).toBe(getWeekStartMs(NOW + 500 * WEEK_MS))
+  })
+
+  it('resumes from this week when settlement ran ahead of the clock', () => {
+    const state = joined()
+    const ahead = { ...state, hackathon: { ...state.hackathon, settledAt: getWeekStartMs(NOW) + 3 * WEEK_MS } }
+    expect(settleHackathon(NOW)(ahead).hackathon.settledAt).toBe(getWeekStartMs(NOW))
+  })
+
   it('settles several missed weeks at once, never below level 1', () => {
-    const atThree = { ...joinHackathon(NOW)(purged()) }
-    atThree.hackathon = { ...atThree.hackathon, level: 3 }
-    const later = settleHackathon(NOW + 5 * WEEK_MS, REF)(atThree)
+    const state = joined()
+    const atThree = { ...state, hackathon: { ...state.hackathon, level: 3 } }
+    const later = settleHackathon(NOW + 5 * WEEK_MS)(atThree)
     expect(Object.keys(later.hackathon.results).sort()).toEqual(['2026-W46', '2026-W47', '2026-W48', '2026-W49', '2026-W50'])
     expect(Object.values(later.hackathon.results).map(result => result.outcome).sort()).toEqual(['down', 'down', 'stay', 'stay', 'stay'])
     expect(later.hackathon.level).toBe(1)
     expect(later.hackathon.settledAt).toBe(getWeekStartMs(NOW + 5 * WEEK_MS))
-    expect(settleHackathon(NOW + 5 * WEEK_MS, REF)(later)).toBe(later)
+    expect(settleHackathon(NOW + 5 * WEEK_MS)(later)).toBe(later)
+  })
+})
+
+describe('normalizeHackathonState (corrupt times)', () => {
+  it.each([5, -1e300, 1e300, NaN, '2026'])('drops joinedAt %j and the settlement with it', value => {
+    expect(normalizeHackathonState({ joinedAt: value, settledAt: value })).toMatchObject({ joinedAt: null, settledAt: null })
   })
 })
 
 describe('normalizeHackathonState', () => {
   it('fills a missing slice and repairs bad fields', () => {
-    expect(normalizeHackathonState(undefined)).toEqual({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, scores: {}, results: {} })
+    expect(normalizeHackathonState(undefined)).toEqual({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, results: {} })
     const repaired = normalizeHackathonState({
       level: 42,
       joinedWeek: 'nope',
-      joinedAt: 5,
-      scores: { '2026-W46': { level: 0, effectiveSeconds: 'x' }, bad: { level: 2 } },
-      results: { '2026-W45': { level: 3, rank: 500, outcome: 'sideways', effectiveSeconds: 10 } },
+      joinedAt: Date.parse('2026-11-12T08:00:00Z'),
+      settledAt: -1e300,
+      problems: { '2026-11-09': { attempts: 99, bestPoints: 'x' }, bad: { attempts: 2 } },
+      results: { '2026-W45': { level: 3, rank: 500, outcome: 'sideways', points: -4 } },
     })
     expect(repaired).toEqual({
       level: HACKATHON_LEVELS,
       joinedWeek: null,
-      joinedAt: 5,
-      settledAt: null,
-      scores: { '2026-W46': { level: 1, effectiveSeconds: null } },
-      results: { '2026-W45': { level: 3, rank: HACKATHON_GROUP_SIZE, outcome: 'stay', effectiveSeconds: 10 } },
+      joinedAt: Date.parse('2026-11-09T00:00:00Z'),
+      settledAt: Date.parse('2026-11-09T00:00:00Z'),
+      problems: { '2026-11-09': { attempts: 10, bestPoints: 0 } },
+      results: { '2026-W45': { level: 3, rank: HACKATHON_GROUP_SIZE, outcome: 'stay', points: 0 } },
     })
   })
 })

@@ -1,18 +1,29 @@
 // Hackathon (epic #1374): a weekly 10-level ladder against seeded rival bots. Pure functions only; time-dependent ones
-// take `nowMs` and none reads the clock itself. This module holds the ladder core: movement bands, the rival field,
-// ranking and weekly settlement. Rounds (the playable run each week) build on it.
+// take `nowMs` and none reads the clock itself. Each week has one problem per UTC day; each problem allows
+// HACKATHON_LEVELS + 1 − level attempts and its best attempt counts; the week's score is the sum of the best scores.
+// This module holds the ladder core: movement bands, attempts, the rival field, ranking and weekly settlement.
+// The playable problem runs build on it.
 import { isDailyChallengesAvailable } from './engine'
 import {
   HACKATHON_FEATURE,
   HACKATHON_GROUP_SIZE,
   HACKATHON_LEVELS,
+  HACKATHON_POINTS_AT_REFERENCE,
+  HACKATHON_PROBLEMS_PER_WEEK,
   HACKATHON_RESULT_HISTORY_WEEKS,
   HACKATHON_RIVAL_JITTER,
   HACKATHON_SKILL_SPAN_DECADES,
 } from './layers'
 
 const WEEK_MS = 7 * 86400000
+// Saved week instants outside this range (a corrupt save or a wildly wrong clock) are dropped on load.
+const MIN_WEEK_MS = Date.UTC(2020, 0, 1)
+const MAX_WEEK_MS = Date.UTC(2100, 0, 1)
+// Catch-up beyond this many weeks is exact without iterating: the weeks before it would be pruned from `results`, and
+// at least HACKATHON_LEVELS empty weeks follow any played one, so the level is 1 by then.
+const MAX_CATCH_UP_WEEKS = HACKATHON_RESULT_HISTORY_WEEKS + HACKATHON_LEVELS
 const WEEK_ID_PATTERN = /^\d{4}-W\d{2}$/
+const DATE_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export const isHackathonAvailable = state => HACKATHON_FEATURE.enabled && isDailyChallengesAvailable(state)
 
@@ -84,35 +95,45 @@ const createRng = seed => {
   }
 }
 
-// The HACKATHON_GROUP_SIZE - 1 rivals of a (week, level) group: each an effective time in seconds (lower is better),
-// sorted best first. Quantiles are stratified evenly across the level's skill band, then each time gets a seeded
-// ±HACKATHON_RIVAL_JITTER log-jitter so the board looks like a field rather than a staircase. Deterministic.
-export const getRivalTimes = (weekId, level, referenceSeconds) => {
-  const n = clampLevel(level)
-  const [low, high] = getLevelSkillBand(n)
-  const rng = createRng(hashString(`hackathon|${weekId}|L${n}`))
-  const count = HACKATHON_GROUP_SIZE - 1
-  const times = []
-  for (let i = 0; i < count; i++) {
-    const quantile = low + ((i + 0.5) / count) * (high - low)
-    const jitter = 10 ** (HACKATHON_RIVAL_JITTER * (2 * rng() - 1))
-    times.push(referenceSeconds * getSkillTimeMultiplier(quantile) * jitter)
-  }
-  return times.sort((a, b) => a - b)
-}
+// Attempts allowed per problem at a level: 10 at level 1, one fewer per level, 1 at level 10.
+export const getAttemptsAllowed = level => HACKATHON_LEVELS + 1 - clampLevel(level)
 
-// Comparable score for a round: the winning time, or for an unfinished run the time it was on pace for
-// (run seconds / progress fraction). No progress at all scores Infinity (last).
+// Comparable time for one attempt: the winning time, or for an unfinished run the time it was on pace for
+// (run seconds / progress fraction). No progress at all is Infinity.
 export const getEffectiveSeconds = ({ won, seconds, runSeconds, progress }) => {
   if (won && Number.isFinite(seconds) && seconds > 0) return seconds
   return progress > 0 && Number.isFinite(runSeconds) ? runSeconds / Math.min(progress, 1) : Infinity
 }
 
-// 1-based rank among the rivals; the player wins ties. A missing score ranks last.
-export const getPlayerRank = (effectiveSeconds, rivalTimes) => {
-  if (!Number.isFinite(effectiveSeconds)) return rivalTimes.length + 1
-  return 1 + rivalTimes.filter(time => time < effectiveSeconds).length
+// One attempt's score: HACKATHON_POINTS_AT_REFERENCE × reference-bot time / effective time (100 = matched the bot).
+export const getAttemptPoints = (effectiveSeconds, referenceSeconds) =>
+  Number.isFinite(effectiveSeconds) && effectiveSeconds > 0 && referenceSeconds > 0
+    ? HACKATHON_POINTS_AT_REFERENCE * referenceSeconds / effectiveSeconds
+    : 0
+
+// The HACKATHON_GROUP_SIZE - 1 rivals of a (week, level) group: each a week total of points (higher is better),
+// sorted best first. Skill quantiles are stratified evenly across the level's band; each rival solves every problem
+// of the week at its skill's time multiplier, with a seeded ±HACKATHON_RIVAL_JITTER log-jitter per problem, so the
+// board looks like a field rather than a staircase. Deterministic.
+export const getRivalPoints = (weekId, level) => {
+  const n = clampLevel(level)
+  const [low, high] = getLevelSkillBand(n)
+  const rng = createRng(hashString(`hackathon|${weekId}|L${n}`))
+  const count = HACKATHON_GROUP_SIZE - 1
+  const totals = []
+  for (let i = 0; i < count; i++) {
+    const multiplier = getSkillTimeMultiplier(low + ((i + 0.5) / count) * (high - low))
+    let total = 0
+    for (let day = 0; day < HACKATHON_PROBLEMS_PER_WEEK; day++) {
+      total += HACKATHON_POINTS_AT_REFERENCE / (multiplier * 10 ** (HACKATHON_RIVAL_JITTER * (2 * rng() - 1)))
+    }
+    totals.push(total)
+  }
+  return totals.sort((a, b) => b - a)
 }
+
+// 1-based rank among the rivals by week points; the player wins ties.
+export const getPlayerRank = (points, rivalPoints) => 1 + rivalPoints.filter(total => total > points).length
 
 // --- Weeks (ISO, Monday 00:00 UTC — the Weekly Sprint's boundary) ---------------------------------------------------
 
@@ -133,37 +154,44 @@ export const getWeekId = nowMs => {
 export const getMsUntilNextWeek = nowMs => getWeekStartMs(nowMs) + WEEK_MS - nowMs
 
 // --- State --------------------------------------------------------------------------------------------------------
-// `hackathon` = { level, joinedWeek, joinedAt, settledAt, scores: { [weekId]: { level, effectiveSeconds } },
-// results: { [weekId]: { level, rank, outcome, effectiveSeconds } } }. `joinedAt`/`settledAt` are week-start
-// instants (ms); every week from the join week up to (not including) the current one is settled exactly once.
+// `hackathon` = { level, joinedWeek, joinedAt, settledAt, problems: { [dateId]: { attempts, bestPoints } },
+// results: { [weekId]: { level, rank, outcome, points } } }. `joinedAt`/`settledAt` are week-start instants (ms); every
+// week from the join week up to (not including) the current one is settled exactly once. `level` only changes at
+// settlement, so it is the level held all week.
 
-export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, scores: {}, results: {} })
+export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, results: {} })
 
-const finiteOrNull = value => (Number.isFinite(value) ? value : null)
+const weekStartOrNull = value => (Number.isFinite(value) && value >= MIN_WEEK_MS && value < MAX_WEEK_MS ? getWeekStartMs(value) : null)
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+const nonNegative = value => (Number.isFinite(value) && value > 0 ? value : 0)
 
 export const normalizeHackathonState = saved => {
   const initial = createInitialHackathonState()
   if (!isPlainObject(saved)) return initial
-  const pickWeeks = (map, pick) => Object.fromEntries(Object.entries(isPlainObject(map) ? map : {})
-    .filter(([weekId, entry]) => WEEK_ID_PATTERN.test(weekId) && isPlainObject(entry))
-    .map(([weekId, entry]) => [weekId, pick(entry)]))
+  const pick = (map, pattern, read) => Object.fromEntries(Object.entries(isPlainObject(map) ? map : {})
+    .filter(([id, entry]) => pattern.test(id) && isPlainObject(entry))
+    .map(([id, entry]) => [id, read(entry)]))
   return {
     level: clampLevel(saved.level),
     joinedWeek: typeof saved.joinedWeek === 'string' && WEEK_ID_PATTERN.test(saved.joinedWeek) ? saved.joinedWeek : null,
-    joinedAt: finiteOrNull(saved.joinedAt),
-    settledAt: finiteOrNull(saved.settledAt),
-    scores: pickWeeks(saved.scores, entry => ({ level: clampLevel(entry.level), effectiveSeconds: Number.isFinite(entry.effectiveSeconds) ? entry.effectiveSeconds : null })),
-    results: pickWeeks(saved.results, entry => ({
+    joinedAt: weekStartOrNull(saved.joinedAt),
+    settledAt: weekStartOrNull(saved.joinedAt) === null ? null : weekStartOrNull(saved.settledAt) ?? weekStartOrNull(saved.joinedAt),
+    problems: pick(saved.problems, DATE_ID_PATTERN, entry => ({
+      attempts: Math.min(HACKATHON_LEVELS, Math.floor(nonNegative(entry.attempts))),
+      bestPoints: nonNegative(entry.bestPoints),
+    })),
+    results: pick(saved.results, WEEK_ID_PATTERN, entry => ({
       level: clampLevel(entry.level),
       rank: Math.min(HACKATHON_GROUP_SIZE, Math.max(1, Math.floor(entry.rank) || HACKATHON_GROUP_SIZE)),
       outcome: ['up', 'stay', 'down'].includes(entry.outcome) ? entry.outcome : 'stay',
-      effectiveSeconds: Number.isFinite(entry.effectiveSeconds) ? entry.effectiveSeconds : null,
+      points: nonNegative(entry.points),
     })),
   }
 }
 
 const getHackathon = state => state.hackathon ?? createInitialHackathonState()
+const getDateId = nowMs => new Date(nowMs).toISOString().slice(0, 10)
+const getDateWeekId = dateId => getWeekId(Date.parse(`${dateId}T00:00:00Z`))
 
 // Joins the ladder in the current week (level 1) the first time the Hackathon is available. Same reference otherwise.
 export const joinHackathon = nowMs => state => {
@@ -173,41 +201,66 @@ export const joinHackathon = nowMs => state => {
   return { ...state, hackathon: { ...hackathon, joinedWeek: getWeekId(nowMs), joinedAt: weekStart, settledAt: weekStart } }
 }
 
-// Records a round score for the current week; only a better (lower) effective time replaces the stored one.
-// The level is the one held this week. Same reference when unavailable, not joined, or not an improvement.
-export const recordHackathonScore = (effectiveSeconds, nowMs) => state => {
-  const hackathon = getHackathon(state)
-  if (!isHackathonAvailable(state) || hackathon.joinedAt === null || !(effectiveSeconds > 0)) return state
-  const weekId = getWeekId(nowMs)
-  const previous = hackathon.scores[weekId]?.effectiveSeconds
-  if (Number.isFinite(previous) && previous <= effectiveSeconds) return state
-  return { ...state, hackathon: { ...hackathon, scores: { ...hackathon.scores, [weekId]: { level: hackathon.level, effectiveSeconds } } } }
+// The week's problems released so far (one per UTC day, Monday first), each playable until the week ends.
+export const getOpenProblemIds = nowMs => {
+  const weekStart = getWeekStartMs(nowMs)
+  const days = Math.min(HACKATHON_PROBLEMS_PER_WEEK, Math.floor((nowMs - weekStart) / 86400000) + 1)
+  return Array.from({ length: days }, (_, day) => getDateId(weekStart + day * 86400000))
 }
+
+export const getAttemptsLeft = (state, problemId) =>
+  Math.max(0, getAttemptsAllowed(getHackathon(state).level) - (getHackathon(state).problems[problemId]?.attempts ?? 0))
+
+// Spends one attempt on an open problem of the current week. Same reference when unavailable, not joined, a past week
+// is still unsettled (the level, and so the allowance, would be stale), the problem is not open, or no attempts are left.
+export const startHackathonAttempt = (problemId, nowMs) => state => {
+  const hackathon = getHackathon(state)
+  if (!isHackathonAvailable(state) || hackathon.joinedAt === null || hackathon.settledAt !== getWeekStartMs(nowMs)) return state
+  if (!getOpenProblemIds(nowMs).includes(problemId)) return state
+  if (getAttemptsLeft(state, problemId) <= 0) return state
+  const problem = hackathon.problems[problemId] ?? { attempts: 0, bestPoints: 0 }
+  return { ...state, hackathon: { ...hackathon, problems: { ...hackathon.problems, [problemId]: { ...problem, attempts: problem.attempts + 1 } } } }
+}
+
+// Records an attempt's points on a problem that has a spent attempt this week; only a better score replaces the best.
+export const recordHackathonAttempt = (problemId, points, nowMs) => state => {
+  const hackathon = getHackathon(state)
+  const problem = hackathon.problems[problemId]
+  if (!problem || problem.attempts <= 0 || getDateWeekId(problemId) !== getWeekId(nowMs) || !(points > problem.bestPoints)) return state
+  return { ...state, hackathon: { ...hackathon, problems: { ...hackathon.problems, [problemId]: { ...problem, bestPoints: points } } } }
+}
+
+// The current week's total: the sum of each problem's best score.
+export const getWeekPoints = (state, weekId) => Object.entries(getHackathon(state).problems)
+  .filter(([problemId]) => getDateWeekId(problemId) === weekId)
+  .reduce((total, [, problem]) => total + problem.bestPoints, 0)
 
 const pruneWeeks = map => Object.fromEntries(Object.entries(map).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, HACKATHON_RESULT_HISTORY_WEEKS))
 
-// Settles every finished week since the last settlement, in order: rank the stored score (or none: last place) against
-// that week's rivals, record the result and move the level. `getReferenceSeconds(weekId)` supplies each week's
-// reference-bot time. Same reference when nothing is due.
-export const settleHackathon = (nowMs, getReferenceSeconds) => state => {
+// Settles every finished week since the last settlement, in order: rank the week's points (0 when nothing was played)
+// against that week's rivals, record the result and move the level; that week's problems are dropped. Same reference
+// when nothing is due.
+export const settleHackathon = nowMs => state => {
   const hackathon = getHackathon(state)
   if (hackathon.joinedAt === null) return state
   const currentStart = getWeekStartMs(nowMs)
   let weekStart = hackathon.settledAt ?? hackathon.joinedAt
-  if (weekStart >= currentStart) return state
+  // Settled into the future (the clock was ahead): resume from this week.
+  if (weekStart > currentStart) return { ...state, hackathon: { ...hackathon, settledAt: currentStart } }
+  if (weekStart === currentStart) return state
   let { level } = hackathon
+  if (weekStart < currentStart - MAX_CATCH_UP_WEEKS * WEEK_MS) {
+    weekStart = currentStart - MAX_CATCH_UP_WEEKS * WEEK_MS
+    level = 1
+  }
   const results = { ...hackathon.results }
-  const scores = { ...hackathon.scores }
   for (; weekStart < currentStart; weekStart += WEEK_MS) {
     const weekId = getWeekId(weekStart)
-    const effectiveSeconds = scores[weekId]?.effectiveSeconds ?? null
-    const rank = effectiveSeconds === null
-      ? HACKATHON_GROUP_SIZE
-      : getPlayerRank(effectiveSeconds, getRivalTimes(weekId, level, getReferenceSeconds(weekId)))
-    const outcome = getOutcome(level, rank)
-    results[weekId] = { level, rank, outcome, effectiveSeconds }
-    delete scores[weekId]
+    const points = getWeekPoints(state, weekId)
+    const rank = getPlayerRank(points, getRivalPoints(weekId, level))
+    results[weekId] = { level, rank, outcome: getOutcome(level, rank), points }
     level = getLevelAfterRank(level, rank)
   }
-  return { ...state, hackathon: { ...hackathon, level, settledAt: currentStart, scores, results: pruneWeeks(results) } }
+  const problems = Object.fromEntries(Object.entries(hackathon.problems).filter(([problemId]) => Date.parse(`${problemId}T00:00:00Z`) >= currentStart))
+  return { ...state, hackathon: { ...hackathon, level, settledAt: currentStart, problems, results: pruneWeeks(results) } }
 }

@@ -9371,6 +9371,17 @@ describe('overclockGame', () => {
     expect(overclockGame(state)).toBe(state)
   })
 
+  it('keeps the Hackathon ladder, like Scale Up', () => {
+    const hackathon = { ...createInitialGameState().hackathon, level: 6, joinedWeek: '2026-W46', joinedAt: 1, settledAt: 1 }
+    const after = overclockGame({ ...eligibleState(), hackathon })
+    expect(after).not.toBe(eligibleState())
+    expect(after.hackathon).toEqual(hackathon)
+    const scaleUpReady = withPurchaseLevel({ ...createInitialGameState(), scaleUpTargetTierIndex: TIER_DEFINITIONS.length - 1 }, lastTier.id, 4)
+    const scaled = scaleUpGame({ ...scaleUpReady, hackathon })
+    expect(scaled.scaleUpCount).toBe(1)
+    expect(scaled.hackathon).toEqual(hackathon)
+  })
+
   it('sets the Overclock level to the claim\'s completed-level count on a claim', () => {
     const after = overclockGame(eligibleState())
     expect(after.overclockLastClaimCompletedLevels).toBe(5)
