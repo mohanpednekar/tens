@@ -147,8 +147,8 @@ no side effects. `useIncrementalGame.js` is the only place holding React state (
 persistence), called once in `App.jsx` and shared by every page via a `game` prop.
 `MainPage/index.jsx` is a pure renderer driven entirely by `TIER_DEFINITIONS` and hook state;
 `InfoPage/index.jsx` is the Manual: grouped evergreen topics and search use the same progress gates
-(`MANUAL_SECTION_REVEALS`). On supported iOS devices, an on-device selector can choose an approved
-tip for an unlocked topic. Save and mode changes invalidate pending answers; see `docs/MANUAL_ASSISTANT.md`.
+(`MANUAL_SECTION_REVEALS`). On supported iOS devices, an on-device selector can route paraphrases and choose a reviewed
+excerpt from unlocked Manual topics. Save and mode changes invalidate pending answers; see `docs/MANUAL_ASSISTANT.md`.
 `StoragePage`/`ComputePage`/`ComputeFlopsPage`/`MilestonesPage`/`SettingsPage`/`DevModePage` are pure
 renderers. `App.jsx` switches pages via a local `page` `useState` and a shared bottom `AppNav` (Foundry →
 Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings), with `ByteFoundryPage` additionally forced onto screen —

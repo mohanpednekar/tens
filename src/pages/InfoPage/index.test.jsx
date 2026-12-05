@@ -168,10 +168,14 @@ describe('Manual Search and on-device selection', () => {
     renderManual(createInitialGameState())
     await chooseAI()
     expect(await screen.findByText(/Only one Data Stream upgrade can run at a time/)).toBeInTheDocument()
-    expect(manualNative.select).toHaveBeenCalledExactlyOnceWith({
-      id: expect.any(String),
-      question: 'Why is the Capacity upgrade slow?',
-      options: [{ choice: 1, subject: 'Starting a Capacity or Bitrate upgrade' }],
+    expect(manualNative.select).toHaveBeenCalledTimes(2)
+    expect(manualNative.select).toHaveBeenNthCalledWith(1, {
+      id: expect.any(String), phase: 'topic', question: 'Why is the Capacity upgrade slow?',
+      options: [{ choice: 1, subject: 'Byte Foundry' }, { choice: 2, subject: 'Sleep mode' }, { choice: 3, subject: 'Overview' }],
+    })
+    expect(manualNative.select).toHaveBeenNthCalledWith(2, {
+      id: expect.any(String), phase: 'passage', question: 'Why is the Capacity upgrade slow?',
+      options: expect.arrayContaining([{ choice: 1, subject: expect.stringContaining('Only one Data Stream upgrade') }]),
     })
     expect(screen.queryByText('Never show this')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Source: Byte Foundry' }))

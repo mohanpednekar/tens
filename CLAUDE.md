@@ -436,7 +436,7 @@ Strict three-layer separation:
 3–8. **Page renderers** (`MainPage`, `ByteFoundryPage`, `StoragePage`, `ComputePage`, `ComputeFlopsPage`,
    `InfoPage`, `MilestonesPage`, `SettingsPage`, `DevModePage`) — render the hook's state (mostly
    `{ game }`; engine re-validates, UI mirrors it). The Manual also has grouped topic search and a
-   read-only on-device tip selector where available; see `docs/MANUAL_ASSISTANT.md`. Roles, props and
+   read-only on-device selection across unlocked Manual topics where available; see `docs/MANUAL_ASSISTANT.md`. Roles, props and
    gates: **`src/CLAUDE.md`** "Architecture — page renderers".
 
 ## Foundry buffer summaries

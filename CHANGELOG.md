@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Search unlocked Manual topics. On supported iPhones and iPads, Ask AI picks a short, on-device tip from the same topics.
 
 ### Changed
+- Ask AI can find answers across the unlocked Manual, even when a question uses different words. Answers link to their source.
 - A Dark Web secret has a new unlock condition. Existing unlocks are unchanged.
 - Page tabs no longer squeeze long labels: when they don't fit, the tab row scrolls sideways and keeps the selected tab centred.
 - Firmware is now titled Firmware Upgrades, and its navigation button reads Upgrades.
