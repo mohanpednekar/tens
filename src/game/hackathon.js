@@ -393,10 +393,13 @@ const advanceRun = nowMs => state => {
   return isTrackedRunOver(advanced) || nowMs >= dayEnd ? endRun(next, nowMs) : next
 }
 
+// Whether the Hackathon's clock has anything to do: available, or joined earlier (a lapsed player still settles).
+export const needsHackathonClock = state => isHackathonAvailable(state) || getHackathon(state).joinedAt !== null
+
 // The Hackathon's clock: joins once available, marks the day seen, advances (and ends) the active run, then settles finished weeks — in
 // that order, so a run that crosses the weekly reset is recorded before its week settles. Same reference when idle.
 export const tickHackathon = nowMs => state => {
-  if (!isHackathonAvailable(state) && getHackathon(state).joinedAt === null) return state
+  if (!needsHackathonClock(state)) return state
   return settleHackathon(nowMs)(advanceRun(nowMs)(markSeenDay(nowMs)(joinHackathon(nowMs)(state))))
 }
 
