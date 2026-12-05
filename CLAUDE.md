@@ -482,8 +482,9 @@ check `docs/DESIGN_HISTORY.md` before changing a formula/gate a past iteration m
 
 **Pre-1.0 freedom (maintainer standing rule, 2026-12-05):** until 1.0.0 ships, an approved issue may move,
 rebalance, remove or replace any mechanic, layer or constant, and may reset save progress instead of migrating
-it (a `**Breaking:**` CHANGELOG bullet; an unmigratable save goes through `IncompatibleSaveNotice`). The issue
-still lists each change under Explicit Authorizations for `economy-change-review`. Ends at 1.0.0.
+it (a `**Breaking:**` CHANGELOG bullet; a reset adds a rejection in `save-migration/` so old saves are
+discarded via `IncompatibleSaveNotice` — nothing rejects them automatically). The issue still lists each change
+under Explicit Authorizations for `economy-change-review`.
 
 ## Path aliases
 

@@ -255,7 +255,8 @@ sections. Versioning is automatic (never ask, never bump in a feature PR): `rele
 `release/next` PR with the `yarn bump-version` result; 0.y.z → breaking/Added/Removed = minor, else
 patch; from 1.0.0 ideal semver. Mark breaking bullets `**Breaking:**` (see `CLAUDE.md`'s Changelog convention).
 Until 1.0.0, an approved issue may move, rebalance, remove or replace any mechanic and reset save progress
-instead of migrating it (maintainer standing rule; `CLAUDE.md` "Economy model").
+instead of migrating it, each change still listed under the issue's Explicit Authorizations (maintainer
+standing rule; `CLAUDE.md` "Economy model").
 
 ## Issue tracking conventions
 
