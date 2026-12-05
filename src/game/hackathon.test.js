@@ -168,16 +168,20 @@ describe('weeks', () => {
 })
 
 describe('ladder calibration', () => {
-  // A player who matches the reference bot on all seven problems settles in the middle of the ladder (L5–L6).
-  it('settles a reference-bot-equivalent player at levels 5–6', () => {
+  // A player taking `ratio` × the reference bot's time on all seven problems, for 30 weeks from level 1: the last 10 levels.
+  const settle = ratio => {
     let level = 1
     const levels = []
     for (let week = 1; week <= 30; week++) {
       const weekId = `2027-W${String(week).padStart(2, '0')}`
-      level = getLevelAfterRank(level, getPlayerRank(7 * 100, getRivalPoints(weekId, level)))
+      level = getLevelAfterRank(level, getPlayerRank(7 * 100 / ratio, getRivalPoints(weekId, level)))
       levels.push(level)
     }
-    expect(new Set(levels.slice(-10))).toEqual(new Set([5, 6]))
+    return new Set(levels.slice(-10))
+  }
+
+  it.each([[1.6, [1, 2]], [1.2, [4, 5]], [1, [5, 6]], [0.8, [6, 7]], [0.7, [7, 8]]])('settles a player at %f× the bot\'s time at levels %j', (ratio, levels) => {
+    expect(settle(ratio)).toEqual(new Set(levels))
   })
 })
 

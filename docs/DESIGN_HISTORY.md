@@ -9904,6 +9904,6 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
     - 0.8×: L6–7.
     - 0.7×: L7–8.
     - 0.63×: reaches L10, then holds at L8–9.
-    - Playing 5 of 7 days costs about one to three levels.
+    - Playing 5 of 7 days costs two to four levels: 1.2× falls to L1, 1.0× to L3–4, 0.63× to L6.
     - A player oscillates between two adjacent levels at their skill boundary, which is the rule working as intended.
   - `HACKATHON_RIVAL_JITTER` (0.02) stays provisional until real players' times exist.
