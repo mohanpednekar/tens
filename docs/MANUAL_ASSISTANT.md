@@ -2,7 +2,7 @@
 
 Ask AI is a Manual lookup, not a general chat or game controller. It has no write actions. Keep
 normal Manual search as the default and show Ask AI only where an on-device selector is available.
-This module and its tests do not enable the feature or connect a native model.
+The iOS bridge uses Apple Foundation Models (iOS/iPadOS 26+). Android, web and unavailable model states keep plain Search.
 
 ## Provider and output contract
 
@@ -39,3 +39,11 @@ any model brand. Before shipping a real native or browser adapter, also run the 
 through its real on-device adapter, verify that switching saves invalidates the result in the UI,
 and confirm that ordinary search still works when the model is unavailable. Add any new player-facing
 answer to the regression cases for both relevance and unlock eligibility.
+
+## iOS TestFlight check
+
+Each request uses a fresh on-device session and returns one typed choice. No history, model tools,
+cloud service, or question telemetry is configured. On a compatible device, verify a Capacity
+question and its source; try locked or secret topics; switch saves or leave the Manual mid-request;
+and turn off Apple Intelligence to verify plain Search. Simulator CI verifies the native build,
+not real on-device model behavior. No Siri shortcuts are enabled by this change.
