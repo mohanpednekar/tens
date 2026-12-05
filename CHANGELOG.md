@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Search unlocked Manual topics. On supported iPhones and iPads, Ask AI picks a short, on-device tip from the same topics.
 
 ### Changed
 - A Dark Web secret has a new unlock condition. Existing unlocks are unchanged.
