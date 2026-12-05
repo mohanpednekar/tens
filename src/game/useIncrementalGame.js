@@ -542,10 +542,10 @@ const computeInitialGame = () => {
       // (`{ ok: false, reason }` when the sync failed and nothing started).
       // The request stays with the save it came from: a slot, Sandbox or Dev Mode switch while syncing drops it.
       // Taking part needs a Game Center / Play Games account (`{ ok: false, reason: 'account_required' }` without one);
-      // Dev Mode, a dev-build-only test slot that never reports, is exempt.
+      // Dev Mode in a dev build (a test slot that never reports) is exempt.
       hackathonStart: async ({ practice = false } = {}) => {
         const origin = getSaveIdentity()
-        if (!isDevModeActive() && !(await ensureArenaAccount())) return { ok: false, reason: 'account_required' }
+        if (!(import.meta.env.DEV && isDevModeActive()) && !(await ensureArenaAccount())) return { ok: false, reason: 'account_required' }
         if (getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
         const sync = await syncTime()
         if (!sync.ok) return sync

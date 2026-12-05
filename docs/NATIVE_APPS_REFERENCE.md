@@ -46,8 +46,8 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   Hackathon points (× 100, integer) and the level once a session time sync exists, from real player slots only (never
   Sandbox or Dev Mode), and each board only when its value changed; a failed submission (sign-in or network) retries every 60 s, up to 10 times in a row. Leaderboard ids: `VITE_GAME_CENTER_HACKATHON_WEEK_ID`/
   `_LEVEL_ID` and `VITE_PLAY_GAMES_HACKATHON_WEEK_ID`/`_LEVEL_ID` (`GAME_SERVICES_LEADERBOARDS`; an unset id skips that board).
-  Taking part needs the account: `ensureArenaAccount()` (sign-in, false without game services) gates every
-  `hackathonStart` (`'account_required'`; Dev Mode exempt), so the Hackathon is native-only once enabled; Sprints need none.
+  Taking part needs the account: `ensureArenaAccount()` (sign-in, false without game services or after the 2-minute `SIGN_IN_TIMEOUT_MS`) gates every
+  `hackathonStart` (`'account_required'`; Dev Mode in a dev build exempt), so the Hackathon is native-only once enabled; Sprints need none.
   Computer-generated rivals are switched off (`HACKATHON_RIVALS`, epic #1374), so these boards are where players compare. Both services keep a
   board's best score, so the level board shows the peak level reached. Board setup: Game Center week board = recurring,
   starting Monday 00:00 UTC, 7-day duration (the ISO week); Play Games' weekly view resets Sunday (Pacific), so a score

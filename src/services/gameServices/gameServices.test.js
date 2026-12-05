@@ -73,6 +73,20 @@ describe('game services', () => {
     expect(await servicesWith(fakeAdapter({ showLeaderboard: vi.fn().mockRejectedValue(new Error('x')) })).showHackathonLeaderboard()).toBe(false)
   })
 
+  it('gives up on a sign-in that never settles and asks again next time', async () => {
+    vi.useFakeTimers()
+    try {
+      const adapter = fakeAdapter({ signIn: vi.fn().mockReturnValueOnce(new Promise(() => {})).mockResolvedValue({ signedIn: true }) })
+      const services = createGameServices({ load: () => Promise.resolve(adapter), leaderboards: boards, signInTimeoutMs: 1000 })
+      const pending = services.ensureArenaAccount()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(await pending).toBe(false)
+      expect(await services.ensureArenaAccount()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('survives a plugin that fails to load', async () => {
     const services = createGameServices({ load: () => Promise.reject(new Error('missing')), leaderboards: boards })
     expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: 'skipped', level: 'skipped' })
