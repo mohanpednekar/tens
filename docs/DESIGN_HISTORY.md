@@ -9884,6 +9884,6 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
   - Attempts are refused while a past week is unsettled, so the allowance always matches the level.
   - Corrupt saved week instants are dropped on load.
   - Catch-up beyond 20 weeks jumps straight to level 1, which is exact.
-  - A `settledAt` ahead of the clock resumes from the current week.
+  - A `settledAt` ahead of the clock is kept as a high-water mark (nothing settles, attempts stay refused, until the clock passes it), and a week already in `results` is skipped. Resetting it to the current week was rejected: after a rollback it re-settled an already-settled week with its problems deleted, overwriting the result and moving the level twice (Codex review on #1377).
 - **Difficulty by level.** The spec's "harder seeds per level" is deferred: difficulty comes from rival strength. The problem-run slice decides whether definitions also vary by level.
 - **Provisional constants.** `HACKATHON_SKILL_SPAN_DECADES` and `HACKATHON_RIVAL_JITTER` stay provisional until problems can be simulated against real reference times.

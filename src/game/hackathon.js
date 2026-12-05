@@ -272,9 +272,9 @@ export const settleHackathon = nowMs => state => {
   if (hackathon.joinedAt === null) return state
   const currentStart = getWeekStartMs(nowMs)
   let weekStart = hackathon.settledAt ?? hackathon.joinedAt
-  // Settled into the future (the clock was ahead): resume from this week.
-  if (weekStart > currentStart) return { ...state, hackathon: { ...hackathon, settledAt: currentStart } }
-  if (weekStart === currentStart) return state
+  // `settledAt` is a high-water mark: after a clock rollback nothing settles (and attempts stay refused) until the
+  // clock is past it again, so a recorded week is never settled twice.
+  if (weekStart >= currentStart) return state
   let { level } = hackathon
   if (weekStart < currentStart - MAX_CATCH_UP_WEEKS * WEEK_MS) {
     weekStart = currentStart - MAX_CATCH_UP_WEEKS * WEEK_MS
@@ -283,6 +283,7 @@ export const settleHackathon = nowMs => state => {
   const results = { ...hackathon.results }
   for (; weekStart < currentStart; weekStart += WEEK_MS) {
     const weekId = getWeekId(weekStart)
+    if (results[weekId]) continue
     const points = getWeekPoints(state, weekId)
     const rank = getPlayerRank(points, getRivalPoints(weekId, level))
     results[weekId] = { level, rank, outcome: getOutcome(level, rank), points }

@@ -261,10 +261,24 @@ describe('ladder state', () => {
     expect(later.hackathon.settledAt).toBe(getWeekStartMs(NOW + 500 * WEEK_MS))
   })
 
-  it('resumes from this week when settlement ran ahead of the clock', () => {
+  it('keeps settledAt as a high-water mark when the clock rolls back', () => {
     const state = joined()
     const ahead = { ...state, hackathon: { ...state.hackathon, settledAt: getWeekStartMs(NOW) + 3 * WEEK_MS } }
-    expect(settleHackathon(NOW)(ahead).hackathon.settledAt).toBe(getWeekStartMs(NOW))
+    expect(settleHackathon(NOW)(ahead)).toBe(ahead)
+  })
+
+  it('never settles a recorded week twice across a clock rollback', () => {
+    const won = { ...joined(), hackathon: { ...joined().hackathon, results: {} } }
+    const scored = { ...won, hackathon: { ...won.hackathon, problems: { '2026-11-14': { attempts: 1, bestPoints: 6000 } } } }
+    const week47 = settleHackathon(NOW + WEEK_MS)(scored)
+    expect(week47.hackathon.level).toBe(2)
+    const back = settleHackathon(NOW)(week47)
+    expect(back).toBe(week47)
+    expect(settleHackathon(NOW + WEEK_MS)(back)).toBe(week47)
+    const rewound = { ...week47, hackathon: { ...week47.hackathon, settledAt: getWeekStartMs(NOW) } }
+    const resettled = settleHackathon(NOW + WEEK_MS)(rewound)
+    expect(resettled.hackathon.results['2026-W46']).toEqual(week47.hackathon.results['2026-W46'])
+    expect(resettled.hackathon.level).toBe(2)
   })
 
   it('settles several missed weeks at once, never below level 1', () => {
