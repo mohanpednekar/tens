@@ -418,15 +418,16 @@ export const hasFreshTimeSync = (state, nowMs) => {
 }
 
 // Starts a run on today's problem: an attempt (`practice` false) or a Practice run, consuming the fresh time sync it
-// requires. `nowMs` is host time. Same reference when there is no fresh sync, a run is already active, or the
-// attempt/Practice run is refused.
+// requires. `nowMs` is host time. Same reference when there is no fresh sync; any other refusal (a run already
+// active, the attempt/Practice run refused) still uses up the sync, so one sync never serves two starts.
 export const startHackathonRun = (nowMs, { practice = false } = {}) => state => {
   if (!hasFreshTimeSync(state, nowMs)) return state
   const ticked = tickHackathon(nowMs)(state)
-  if (getHackathon(ticked).run) return ticked
+  const consumeSync = s => setHackathon(s, { clock: { ...getHackathon(s).clock, syncedAt: null } })
+  if (getHackathon(ticked).run) return consumeSync(ticked)
   const problemId = getTodayProblemId(nowMs)
   const spent = practice ? startHackathonPractice(nowMs)(ticked) : startHackathonAttempt(problemId, nowMs)(ticked)
-  if (spent === ticked) return ticked
+  if (spent === ticked) return consumeSync(ticked)
   const { def, startGame, referenceSeconds } = getHackathonProblem(problemId)
   const tracked = createTrackedRun(def, startGame, nowMs)
   const { clock } = getHackathon(spent)

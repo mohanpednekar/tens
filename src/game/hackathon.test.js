@@ -535,6 +535,17 @@ describe('time sync', () => {
     expect(startHackathonRun(NOW + 3000)(recordHackathonTimeSync(0, NOW + 2500)(ended)).hackathon.run).not.toBeNull()
   })
 
+  it('uses up the sync on a refused start', () => {
+    const started = startHackathonRun(NOW + 1000)(recordHackathonTimeSync(0, NOW)(joined()))
+    const again = startHackathonRun(NOW + 2000)(recordHackathonTimeSync(0, NOW + 1500)(started))
+    expect(again.hackathon.run.startedAt).toBe(started.hackathon.run.startedAt)
+    expect(again.hackathon.problems).toEqual(started.hackathon.problems)
+    expect(again.hackathon.clock.syncedAt).toBeNull()
+    const noPractice = startHackathonRun(NOW, { practice: true })(recordHackathonTimeSync(0, NOW)(joined()))
+    expect(noPractice.hackathon.run).toBeNull()
+    expect(noPractice.hackathon.clock.syncedAt).toBeNull()
+  })
+
   it('requires a sync for Practice too', () => {
     const atEight = { ...joined(), hackathon: { ...joined().hackathon, level: 8 } }
     expect(startHackathonRun(NOW, { practice: true })(atEight)).toBe(atEight)

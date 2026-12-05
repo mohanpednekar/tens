@@ -20,7 +20,7 @@ const readHeader = (headers, name) => {
 const requestServerDate = async nowMs => {
   if (IS_NATIVE_BUILD) {
     const { CapacitorHttp } = await import('@capacitor/core')
-    const response = await CapacitorHttp.request({ url: SITE_URL, method: 'HEAD', headers: { 'Cache-Control': 'no-store' } })
+    const response = await CapacitorHttp.request({ url: `${SITE_URL}?time-sync=${nowMs}`, method: 'HEAD', headers: { 'Cache-Control': 'no-store' } })
     return readHeader(response.headers, 'date')
   }
   const response = await fetch(`${import.meta.env.BASE_URL}?time-sync=${nowMs}`, { method: 'HEAD', cache: 'no-store' })
