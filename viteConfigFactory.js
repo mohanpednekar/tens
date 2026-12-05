@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 export const FEATURES_MODULE_ID = 'virtual:tens-features'
 
 /**
- * Which optional features this build compiles in. Ads and IAP need a native (Capacitor) build AND
+ * Which optional features this build compiles in. Ads, IAP and game services (Game Center / Play Games) need a native (Capacitor) build AND
  * their flag; cloud save needs a Firebase web config; error reporting needs a Sentry DSN
  * (`VITE_SENTRY_DSN`). Everything defaults to off.
  */
@@ -13,6 +13,7 @@ export const resolveFeatureFlags = ({ capacitor = false, env = {} } = {}) => ({
   IS_NATIVE_BUILD: capacitor,
   ADS_ENABLED: capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
   IAP_ENABLED: capacitor && env.VITE_TENS_IAP_ENABLED === 'true',
+  GAME_SERVICES_ENABLED: capacitor && env.VITE_TENS_GAME_SERVICES_ENABLED === 'true',
   CLOUD_SAVE_ENABLED: Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID),
   ERROR_REPORTING_ENABLED: sentryIngestOrigin(env.VITE_SENTRY_DSN) !== null,
 })
@@ -68,6 +69,7 @@ export const buildFeaturesModule = (flags, srcPath) => {
     ...Object.entries(flags).map(([name, value]) => `export const ${name} = ${value === true}`),
     `export const loadAdsModule = ${lazy(flags.ADS_ENABLED, 'services/monetization/admobAdapter.js')}`,
     `export const loadIapModule = ${lazy(flags.IAP_ENABLED, 'services/monetization/revenueCatAdapter.js')}`,
+    `export const loadGameServicesModule = ${lazy(flags.GAME_SERVICES_ENABLED, 'services/gameServices/nativeAdapter.js')}`,
     `export const loadCloudSaveModule = ${lazy(flags.CLOUD_SAVE_ENABLED, 'services/cloudSave/firebaseBackend.js')}`,
     `export const loadErrorReportingModule = ${lazy(flags.ERROR_REPORTING_ENABLED, 'services/errorReporting/sentryAdapter.js')}`,
     `export const loadSplashScreenModule = ${flags.IS_NATIVE_BUILD ? "() => import('@capacitor/splash-screen')" : 'null'}`,

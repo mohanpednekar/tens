@@ -39,6 +39,14 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   `virtual:tens-features` module export the flags and one loader per feature — `null` when off, so
   ad/IAP/Firebase code is never bundled (web builds can never enable ads/IAP). Cloud save turns on
   when `VITE_FIREBASE_API_KEY`/`_PROJECT_ID`/`_APP_ID` are set. See `docs/DESIGN_HISTORY.md`.
+- **Game services (Hackathon boards, #1382):** `GAME_SERVICES_ENABLED` = native build + `VITE_TENS_GAME_SERVICES_ENABLED=true`.
+  `services/gameServices` then lazy-loads `nativeAdapter.js`, a thin binding to the in-app `TensGameServices` Capacitor
+  plugin (`signIn`, `submitScore({ leaderboardId, score })`, `showLeaderboard({ leaderboardId })`; Game Center on iOS,
+  Play Games Services v2 on Android; the native halves are a follow-up). The hook reports the current ISO week's
+  Hackathon points (× 100, integer) and the level once a session time sync exists, from real player slots only (never
+  Sandbox or Dev Mode), and each board only when its value changed. Leaderboard ids: `VITE_GAME_CENTER_HACKATHON_WEEK_ID`/
+  `_LEVEL_ID` and `VITE_PLAY_GAMES_HACKATHON_WEEK_ID`/`_LEVEL_ID` (`GAME_SERVICES_LEADERBOARDS`; an unset id skips that board).
+  Display only: opponents stay seeded rivals until 1000 weekly Hackathon entrants (epic #1374).
 - **Error reporting (Sentry, web and native):** on only when the build has a valid `VITE_SENTRY_DSN`
   (`ERROR_REPORTING_ENABLED`, `sentryIngestOrigin`). Then `services/errorReporting` lazy-loads
   `sentryAdapter.js` (`@sentry/react` v11; errors only — no tracing, replay or session pings;

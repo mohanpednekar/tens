@@ -5,8 +5,10 @@ import { HACKATHON_FEATURE, TICK_RATE_MS } from './layers'
 import { saveGameState, setActiveSaveSlot } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
 import { syncTime } from 'services/timeSync'
+import { reportHackathon } from 'services/gameServices'
 
 vi.mock('services/timeSync', () => ({ syncTime: vi.fn() }))
+vi.mock('services/gameServices', () => ({ reportHackathon: vi.fn().mockResolvedValue({}) }))
 
 const NOW = Date.parse('2026-11-14T12:00:00Z')
 const DAY_MS = 86400000
@@ -41,6 +43,7 @@ describe('useIncrementalGame Hackathon wiring', () => {
     hook = null
     vi.useRealTimers()
     syncTime.mockReset()
+    reportHackathon.mockClear()
     HACKATHON_FEATURE.enabled = false
   })
 
@@ -150,5 +153,15 @@ describe('useIncrementalGame Hackathon wiring', () => {
     act(() => result.current.actions.hackathonFinish())
     expect(result.current.state.hackathon.run).toBeNull()
     expect(result.current.state.hackathon.problems['2026-11-14'].attempts).toBe(1)
+    expect(reportHackathon).toHaveBeenLastCalledWith({
+      weekId: '2026-W46', weekPoints: result.current.state.hackathon.problems['2026-11-14'].bestPoints, level: 1,
+    })
+  })
+
+  it('reports nothing to the game centers before a session sync', async () => {
+    syncTime.mockResolvedValue({ ok: false, reason: 'offline' })
+    render()
+    await tickSeconds(3)
+    expect(reportHackathon).not.toHaveBeenCalled()
   })
 })

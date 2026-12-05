@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createGameServices, reportHackathon, showHackathonLeaderboard, toLeaderboardScore } from './index'
+
+const boards = { hackathonWeek: { ios: 'gc.week', android: 'pg.week' }, hackathonLevel: { ios: 'gc.level', android: undefined } }
+
+const fakeAdapter = (overrides = {}) => ({
+  platform: 'ios',
+  signIn: vi.fn().mockResolvedValue({ signedIn: true }),
+  submitScore: vi.fn().mockResolvedValue(undefined),
+  showLeaderboard: vi.fn().mockResolvedValue(undefined),
+  ...overrides,
+})
+
+const servicesWith = (adapter, leaderboards = boards) => createGameServices({ load: () => Promise.resolve(adapter), leaderboards })
+
+describe('game services', () => {
+  it('is a no-op when the build has no game services', async () => {
+    expect(await reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: false, level: false })
+    expect(await showHackathonLeaderboard()).toBe(false)
+  })
+
+  it('scales points to an integer score', () => {
+    expect(toLeaderboardScore(123.456)).toBe(12346)
+    expect(toLeaderboardScore(0)).toBe(0)
+    expect(toLeaderboardScore(NaN)).toBe(0)
+  })
+
+  it('signs in once and submits the week and level only when they change', async () => {
+    const adapter = fakeAdapter()
+    const services = servicesWith(adapter)
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: true, level: true })
+    expect(adapter.submitScore).toHaveBeenCalledWith('gc.week', 12000)
+    expect(adapter.submitScore).toHaveBeenCalledWith('gc.level', 3)
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: false, level: false })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 150.5, level: 3 })).toEqual({ week: true, level: false })
+    expect(adapter.submitScore).toHaveBeenLastCalledWith('gc.week', 15050)
+    expect(adapter.signIn).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips an empty week and a board with no id on this platform', async () => {
+    const adapter = fakeAdapter({ platform: 'android' })
+    const services = servicesWith(adapter)
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 0, level: 2 })).toEqual({ week: false, level: false })
+    expect(adapter.submitScore).not.toHaveBeenCalled()
+  })
+
+  it('retries sign-in and submission after a failure', async () => {
+    const adapter = fakeAdapter({ signIn: vi.fn().mockResolvedValueOnce({ signedIn: false }).mockResolvedValue({ signedIn: true }) })
+    const services = servicesWith(adapter)
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: false, level: false })
+    adapter.submitScore.mockRejectedValueOnce(new Error('network'))
+    const second = await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })
+    expect(Object.values(second).filter(Boolean)).toHaveLength(1)
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: !second.week, level: !second.level })
+  })
+
+  it('opens the weekly board after signing in', async () => {
+    const adapter = fakeAdapter()
+    expect(await servicesWith(adapter).showHackathonLeaderboard()).toBe(true)
+    expect(adapter.showLeaderboard).toHaveBeenCalledWith('gc.week')
+    expect(await servicesWith(fakeAdapter({ showLeaderboard: vi.fn().mockRejectedValue(new Error('x')) })).showHackathonLeaderboard()).toBe(false)
+  })
+
+  it('survives a plugin that fails to load', async () => {
+    const services = createGameServices({ load: () => Promise.reject(new Error('missing')), leaderboards: boards })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: false, level: false })
+  })
+})

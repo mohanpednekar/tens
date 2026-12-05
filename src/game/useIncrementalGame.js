@@ -1,8 +1,9 @@
 import { markGuideSeen, resetGuides, setSkipAllGuides } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { finishHackathonRun, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
+import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
 import { syncTime } from 'services/timeSync'
+import { reportHackathon } from 'services/gameServices'
 import { claimDailyReward, forfeitDailyRun, isAnyTrialAutoPauseOn, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
@@ -142,6 +143,7 @@ const computeInitialGame = () => {
     const sandboxActive = sandboxId !== null
     // Host clock offset from this session's last successful time sync (null until one succeeds; see the Hackathon tick).
     const hostOffsetRef = useRef(null)
+    const [hostSynced, setHostSynced] = useState(false)
     const hostSyncPending = useRef(false)
     const lastHostSyncAt = useRef(-Infinity)
     const lastClockSample = useRef(null)
@@ -354,12 +356,25 @@ const computeInitialGame = () => {
           lastHostSyncAt.current = now
           void syncTime().then(sync => {
             hostSyncPending.current = false
-            if (sync.ok) hostOffsetRef.current = sync.offsetMs
+            if (!sync.ok) return
+            hostOffsetRef.current = sync.offsetMs
+            setHostSynced(true)
           })
         }
       }, 1000)
       return () => window.clearInterval(id)
     }, [getViewedTrial, tickBackgroundGame])
+
+    // Hackathon results on the native game centers (display only; a no-op unless GAME_SERVICES_ENABLED): the current
+    // week's points and the level, from a real player slot only (never Sandbox or Dev Mode), on host time.
+    const hackathonProblems = state.hackathon?.problems
+    const hackathonLevel = state.hackathon?.level
+    const hackathonJoined = state.hackathon?.joinedAt != null
+    useEffect(() => {
+      if (!hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return
+      const weekId = getWeekId(Date.now() + hostOffsetRef.current)
+      void reportHackathon({ weekId, weekPoints: getWeekPoints(stateRef.current, weekId), level: hackathonLevel })
+    }, [devModeActive, hackathonJoined, hackathonLevel, hackathonProblems, hostSynced, sandboxId])
 
     // Persist to localStorage whenever state changes
     useEffect(() => {
@@ -509,6 +524,7 @@ const computeInitialGame = () => {
         const sync = await syncTime()
         if (!sync.ok) return sync
         hostOffsetRef.current = sync.offsetMs
+        setHostSynced(true)
         if (getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
         setState(state => {
           const now = Date.now() + sync.offsetMs
