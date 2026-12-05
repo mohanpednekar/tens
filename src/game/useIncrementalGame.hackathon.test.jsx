@@ -112,6 +112,24 @@ describe('useIncrementalGame Hackathon wiring', () => {
     expect(result.current.state.hackathon.problems).toEqual({})
   })
 
+  it('drops a start whose save was replaced (import) while it synced', async () => {
+    syncTime.mockResolvedValueOnce({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    const result = render()
+    await tickSeconds(1)
+    let resolveSync
+    syncTime.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve }))
+    let pending
+    act(() => { pending = result.current.actions.hackathonStart() })
+    act(() => { result.current.applyCloudSave(JSON.stringify(result.current.state)) })
+    let outcome
+    await act(async () => {
+      resolveSync({ ok: true, offsetMs: 0, serverNowMs: NOW })
+      outcome = await pending
+    })
+    expect(outcome).toEqual({ ok: false, reason: 'save_changed' })
+    expect(result.current.state.hackathon.run).toBeNull()
+  })
+
   it('joins on the clock, syncs before a start, plays and finishes a problem run', async () => {
     syncTime.mockResolvedValueOnce({ ok: true, offsetMs: 0, serverNowMs: NOW })
     const result = render()

@@ -145,8 +145,14 @@ const computeInitialGame = () => {
     const hostSyncPending = useRef(false)
     const lastHostSyncAt = useRef(-Infinity)
     const lastClockSample = useRef(null)
-    // Which save a pending async action belongs to: the active slot (or Dev Mode's), and any Sandbox fork.
-    const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}`
+    // Which save a pending async action belongs to: the active slot (or Dev Mode's), any Sandbox fork, and a counter
+    // bumped by every wholesale state replacement (reset, slot/Dev/Sandbox switch, import, cloud apply).
+    const saveGeneration = useRef(0)
+    const replaceState = next => {
+      saveGeneration.current += 1
+      setState(next)
+    }
+    const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
     const supporterUnlocked = import.meta.env.DEV && devModeActive
       ? devSupporterUnlocked
       : savesMeta.supporterUnlocked
@@ -587,7 +593,7 @@ const computeInitialGame = () => {
   const resetGame = useCallback(() => {
     if (!sandboxIdRef.current) clearGameState()
     rebaseAchievements(null)
-    setState(createInitialGameState())
+    replaceState(createInitialGameState())
     setOfflineProgress(null)
     setIncompatibleSaveReason(null)
     setOpsSamples([])
@@ -610,7 +616,7 @@ const computeInitialGame = () => {
     if (!result.ok) return result
     if (result.clearedActive) {
       rebaseAchievements(null)
-      setState(createInitialGameState())
+      replaceState(createInitialGameState())
       setOfflineProgress(null)
       setIncompatibleSaveReason(null)
       setOpsSamples([])
@@ -627,7 +633,7 @@ const computeInitialGame = () => {
     const result = clearAllSaveProgress()
     if (!result.ok) return result
     rebaseAchievements(null)
-    setState(createInitialGameState())
+    replaceState(createInitialGameState())
     setOfflineProgress(null)
     setIncompatibleSaveReason(null)
     setOpsSamples([])
@@ -674,7 +680,7 @@ const computeInitialGame = () => {
     const elapsedRealSeconds = lastSaveTimestamp ? (Date.now() - lastSaveTimestamp) / 1000 : 0
     const caughtUp = computeOfflineCatchUp(elapsedRealSeconds, nextState, autobuyerBatchFor(buyUnitModeRef.current))
     rebaseAchievements(nextState)
-    setState(caughtUp?.state ?? prepareLoadedTrialClock(nextState))
+    replaceState(caughtUp?.state ?? prepareLoadedTrialClock(nextState))
     setOfflineProgress(caughtUp?.offlineProgress ?? null)
     setIncompatibleSaveReason(incompatibleReason)
     setOpsSamples([])
@@ -699,7 +705,7 @@ const computeInitialGame = () => {
     const incompatibleReason = discardIncompatibleActiveSaveIfNeeded()
     const loaded = loadGameState()
     rebaseAchievements(loaded)
-    setState(loaded ?? createInitialGameState())
+    replaceState(loaded ?? createInitialGameState())
     setOfflineProgress(null)
     setIncompatibleSaveReason(incompatibleReason)
     setOpsSamples([])
@@ -711,7 +717,7 @@ const computeInitialGame = () => {
     if (!isDevModeActive()) return
     clearDevGameState()
     rebaseAchievements(null)
-    setState(createInitialGameState())
+    replaceState(createInitialGameState())
     setOfflineProgress(null)
     setIncompatibleSaveReason(null)
     setOpsSamples([])
@@ -723,7 +729,7 @@ const computeInitialGame = () => {
     const result = applyDevGameStateJson(jsonText, stateRef.current)
     if (result.ok) {
       rebaseAchievements(result.state)
-      setState(result.state)
+      replaceState(result.state)
       setOfflineProgress(null)
       setIncompatibleSaveReason(null)
     }
@@ -756,7 +762,7 @@ const computeInitialGame = () => {
       // would otherwise catch up (and re-persist) the pre-import state over the imported save.
       stateRef.current = result.state
       rebaseAchievements(result.state)
-      setState(result.state)
+      replaceState(result.state)
       setOfflineProgress(null)
       setIncompatibleSaveReason(null)
     }
@@ -873,7 +879,7 @@ const computeInitialGame = () => {
       rapidClicksRef.current = resetRapidClicks()
       setSandboxId(nextId)
       rebaseAchievements({ achievements: { earned: next.baselineEarned ?? next.state.achievements?.earned } })
-      setState(next.state)
+      replaceState(next.state)
       setOfflineProgress(next.offlineProgress ?? null)
       setIncompatibleSaveReason(next.incompatibleSaveReason ?? null)
       setOpsSamples([])
