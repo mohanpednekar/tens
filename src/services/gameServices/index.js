@@ -53,6 +53,12 @@ const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME
       const levelSent = submit('hackathonLevel', String(level), level)
       return { week: await week, level: await levelSent }
     },
+    // Taking part in the Hackathon needs a game-center account (maintainer, 2026-12-05): resolves true once signed in
+    // to Game Center / Play Games, false without game services or when sign-in fails (asked again next time).
+    ensureArenaAccount: async () => {
+      const adapter = await getAdapter()
+      return Boolean(adapter) && ensureSignedIn(adapter)
+    },
     showHackathonLeaderboard: async () => {
       const adapter = await getAdapter()
       const leaderboardId = adapter && leaderboards.hackathonWeek[adapter.platform]
@@ -68,4 +74,4 @@ const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME
 }
 
 export { createGameServices }
-export const { reportHackathon, showHackathonLeaderboard } = createGameServices()
+export const { reportHackathon, ensureArenaAccount, showHackathonLeaderboard } = createGameServices()

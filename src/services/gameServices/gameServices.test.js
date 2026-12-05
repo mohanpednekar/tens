@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGameServices, reportHackathon, showHackathonLeaderboard, toLeaderboardScore } from './index'
+import { createGameServices, ensureArenaAccount, reportHackathon, showHackathonLeaderboard, toLeaderboardScore } from './index'
 
 const boards = { hackathonWeek: { ios: 'gc.week', android: 'pg.week' }, hackathonLevel: { ios: 'gc.level', android: undefined } }
 
@@ -17,6 +17,16 @@ describe('game services', () => {
   it('is a no-op when the build has no game services', async () => {
     expect(await reportHackathon({ weekId: '2026-W49', weekPoints: 120, level: 3 })).toEqual({ week: 'skipped', level: 'skipped' })
     expect(await showHackathonLeaderboard()).toBe(false)
+    expect(await ensureArenaAccount()).toBe(false)
+  })
+
+  it('has an Arena account only once signed in, asking again after a failed sign-in', async () => {
+    const adapter = fakeAdapter({ signIn: vi.fn().mockResolvedValueOnce({ signedIn: false }).mockResolvedValue({ signedIn: true }) })
+    const services = servicesWith(adapter)
+    expect(await services.ensureArenaAccount()).toBe(false)
+    expect(await services.ensureArenaAccount()).toBe(true)
+    expect(await services.ensureArenaAccount()).toBe(true)
+    expect(adapter.signIn).toHaveBeenCalledTimes(2)
   })
 
   it('scales points to an integer score', () => {
