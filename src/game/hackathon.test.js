@@ -266,6 +266,7 @@ describe('ladder state', () => {
     expect(settled.hackathon.level).toBe(4)
     expect(settled.hackathon.results['2026-W46']).toEqual({ level: 4, rank: null, outcome: 'stay', points: 0 })
     expect(normalizeHackathonState(JSON.parse(JSON.stringify(settled.hackathon))).results['2026-W46'].rank).toBeNull()
+    expect(settleHackathon(NOW + 500 * WEEK_MS)(state).hackathon.level).toBe(4)
   })
 
   it('settles nothing inside the join week', () => {

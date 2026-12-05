@@ -320,7 +320,7 @@ export const settleHackathon = nowMs => state => {
   let { level } = hackathon
   if (weekStart < currentStart - MAX_CATCH_UP_WEEKS * WEEK_MS) {
     weekStart = currentStart - MAX_CATCH_UP_WEEKS * WEEK_MS
-    level = 1
+    if (HACKATHON_RIVALS.enabled) level = 1
   }
   const results = { ...hackathon.results }
   for (; weekStart < currentStart; weekStart += WEEK_MS) {
