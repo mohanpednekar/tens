@@ -461,7 +461,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
             <h1><span aria-hidden="true">🧅 </span>Dark web</h1>
             <OnionAddress aria-hidden="true">{DARK_WEB_ADDRESS}</OnionAddress>
             <StarSummary aria-label={`secrets ${secretsEarned} of ${secretsTotal}`}>
-              {secretsEarned}/{secretsTotal} hidden services
+              {secretsEarned}/{secretsTotal} leaks
             </StarSummary>
           </HeaderLine>
           <ProgressTrack $percent={secretsTotal > 0 ? Math.round((secretsEarned / secretsTotal) * 100) : 0} $tone="warn" aria-hidden="true" />
