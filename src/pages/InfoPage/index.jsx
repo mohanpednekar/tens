@@ -300,8 +300,24 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
               the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)}. Factory appears automatically.
             </li>
             <li>
-              <strong>Can’t start another upgrade?</strong> Only one Capacity or Bitrate upgrade runs
-              at a time. Let the current one finish before starting another.
+              <strong>Can’t start another upgrade?</strong>{' '}
+              {ACHIEVEMENTS_FEATURE.enabled ? (
+                <>
+                  Before you look for{' '}
+                  <InlineCheatCode
+                    onClick={() => {
+                      game?.actions?.recordEasterEgg?.('cheatCodesTapped')
+                      setTriedCheatCodes(true)
+                    }}
+                    type="button"
+                  >
+                    cheat codes
+                  </InlineCheatCode>{' '}
+                  to skip the wait, check the Data Stream:
+                </>
+              ) : 'Check the Data Stream:'}{' '}
+              only one Capacity or Bitrate upgrade runs at a time. Let the current one finish before starting another.
+              <span aria-live="polite">{triedCheatCodes ? ' No cheat codes found.' : ''}</span>
             </li>
             <li>
               <strong>Factory stopped at 1 Googol Bytes?</strong> The Factory pauses at that limit.
@@ -312,21 +328,6 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
               Use Settings → Backup / Restore → Download file to keep a copy first.
             </li>
           </ul>
-          {ACHIEVEMENTS_FEATURE.enabled && (
-            <p>
-              Still trying to unlock something? Try the{' '}
-              <InlineCheatCode
-                onClick={() => {
-                  game?.actions?.recordEasterEgg?.('cheatCodesTapped')
-                  setTriedCheatCodes(true)
-                }}
-                type="button"
-              >
-                cheat codes
-              </InlineCheatCode>.
-              <span aria-live="polite">{triedCheatCodes ? ' No cheat codes found.' : ''}</span>
-            </p>
-          )}
         </ManualSub>
       </ManualSection>
 

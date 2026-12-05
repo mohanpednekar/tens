@@ -488,6 +488,7 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   expect(screen.queryByText('No cheat codes found.')).not.toBeInTheDocument()
 
   const cheatCodes = screen.getByRole('button', { name: 'cheat codes', exact: true })
+  expect(cheatCodes.closest('li')).toHaveTextContent(/Before you look for cheat codes to skip the wait, check the Data Stream/)
   expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
   const originalUrl = window.location.href
   await user.click(cheatCodes)
