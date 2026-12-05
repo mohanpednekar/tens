@@ -9,6 +9,7 @@ import {
   finishHackathonRun,
   getEffectiveSeconds,
   getHackathonProblem,
+  getHackathonReference,
   getHackathonRunPoints,
   getLevelAfterRank,
   getLevelSkillBand,
@@ -361,6 +362,14 @@ describe('problem runs', () => {
     expect(problem.def.seed).not.toBe(generateDailyChallenge('2026-11-14', '10m').seed)
     expect(problem.referenceSeconds).toBeGreaterThanOrEqual(problem.def.limitSeconds / 2)
     expect(problem.referenceSeconds).toBeLessThanOrEqual(problem.def.limitSeconds)
+  })
+
+  it('shows the reference bot\'s result to every joined player, the same at every level', () => {
+    const reference = getHackathonReference(joinedAt(NOW), '2026-11-14')
+    expect(reference).toEqual({ seconds: getHackathonProblem('2026-11-14').referenceSeconds, points: 100 })
+    expect(getHackathonReference(joinedAt(NOW, 10), '2026-11-14')).toEqual(reference)
+    expect(getHackathonReference(purged(), '2026-11-14')).toBeNull()
+    expect(getHackathonReference(joinedAt(NOW), 'nope')).toBeNull()
   })
 
   it('spends an attempt on today\'s problem and runs one at a time', () => {
