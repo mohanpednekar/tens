@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Page tabs no longer squeeze long labels: when they don't fit, the tab row scrolls sideways and keeps the selected tab centred.
 - Firmware is now titled Firmware Upgrades, and its navigation button reads Upgrades.
 - Trial rewards are marked with 🎁 instead of a + sign, and the Trial streak is labelled "Streak" with its progress toward the next Checkpoint.
 - An unopened Trial's Open button now pulses until you open it for the current period.
