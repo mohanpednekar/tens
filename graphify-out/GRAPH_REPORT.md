@@ -1,7 +1,7 @@
 # Graph Report - tens  (2026-12-05)
 
 ## Corpus Check
-- 294 files · ~693,117 words
+- 294 files · ~693,140 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 33 file(s) not represented in the graph (top: (none) 11, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1889add4`
+- Built from commit: `e5c2ea15`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -283,22 +283,22 @@
 4. `ByteFoundryPage()` - 115 edges
 5. `createInitialGameState()` - 109 edges
 6. `MainPage reference` - 102 edges
-7. `Changelog` - 100 edges
-8. `clampNonNegative()` - 100 edges
+7. `clampNonNegative()` - 100 edges
+8. `Changelog` - 100 edges
 9. `Design history & rationale` - 95 edges
 10. `PerksPage()` - 94 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Fixed` --references--> `buyBooster()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
-- `Fixed` --references--> `tickDiskWriteCache()`  [INFERRED]
-  CHANGELOG.md → src/game/engine.js
+- `Data Lake Boosters: spending real deposits, not a separate "used" ledger` --references--> `getDataLakeDepositedUnits()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Hierarchical Data Lake disks + direct pool disk fills (2026-11, #1087)` --references--> `getDataLakeReachableUnits()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Idle disk liquidation could destroy a disk from a still-mid-build array, not just a genuinely full lake` --references--> `isDataLakeCapacityMaxed()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
 - `Changed` --references--> `isDataLakePoolReady()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
-- `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
-  CHANGELOG.md → src/game/engine.js
-- `Changed` --references--> `hasTiersAttention()`  [INFERRED]
-  CHANGELOG.md → src/game/navAttention.js
 
 ## Import Cycles
 - None detected.
@@ -1158,15 +1158,15 @@ Nodes (28): TIER_UNLOCK_PREV_LEVEL_REQUIREMENT, AUTOBUYER_INTERVAL_UPGRADE_BASE_
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Changelog` connect `Changelog` to `[0.23.4] - 2026-09-16`, `[0.14.1] - 2026-08-23`, `[0.20.3] - 2026-09-07`, `[0.6.0] - 2026-07-28`, `[0.30.4] - 2026-10-31`, `[0.47.0] - 2026-12-02`, `[0.26.4] - 2026-10-20`, `[0.30.1] - 2026-10-28`, `[0.36.3] - 2026-11-17`, `[0.9.2] - 2026-08-12`, `[0.48.1] - 2026-12-02`, `[0.48.2] - 2026-12-03`, `[0.47.1] - 2026-12-02`, `Economy model — Byte Foundry (full text)`, `[0.11.0] - 2026-08-19`, `[0.18.0] - 2026-09-02`, `[0.9.1] - 2026-08-11`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.23.5] - 2026-09-17`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `getStoragePoolBandwidth`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `mergeState`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.29.0] - 2026-10-25`, `[0.42.0] - 2026-11-26`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.13.0] - 2026-08-21`, `[0.24.1] - 2026-09-24`, `[0.46.0] - 2026-12-01`, `[0.21.1] - 2026-09-09`, `[0.48.0] - 2026-12-02`, `[0.26.1] - 2026-10-17`, `[0.31.0] - 2026-11-02`, `[0.35.1] - 2026-11-13`, `[0.33.0] - 2026-11-10`, `[0.34.0] - 2026-11-11`, `[0.36.0] - 2026-11-14`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.15.3] - 2026-08-30`, `[0.27.0] - 2026-10-22`, `[0.24.4] - 2026-09-29`, `[0.9.0] - 2026-08-10`, `[0.10.0] - 2026-08-18`, `[0.26.2] - 2026-10-18`, `[0.30.5] - 2026-11-01`, `[0.15.2] - 2026-08-27`, `[0.37.0] - 2026-11-19`, `[0.16.0] - 2026-08-31`, `[0.2.0] - 2026-07-12`, `[0.23.6] - 2026-09-18`, `[0.26.0] - 2026-10-16`, `[0.23.3] - 2026-09-15`, `[0.31.1] - 2026-11-03`, `[0.15.0] - 2026-08-25`, `[0.32.2] - 2026-11-09`, `[0.1.0] - 2026-07-05`, `[0.45.0] - 2026-12-01`, `[0.20.2] - 2026-09-06`, `[0.23.0] - 2026-09-12`?**
-  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _16 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `DataLakePanel/index.jsx` be split into smaller, more focused modules?**
   _Cohesion score 0.05426997245179063 - nodes in this community are weakly interconnected._
-- **Why does `Design history & rationale` connect `Design history & rationale` to `DataLakePanel/index.jsx`, `ComputePage/index.jsx`, `isComputeMergeReserveStartAvailable`, `clampNonNegative`, `formatCurrency`, `bot.mjs`, `Key engine functions (`src/game/engine.js`)`, `navAttention.js`, `Economy model — Byte Foundry (full text)`, `Economy model — Byte Foundry (full text)`, `engine.challengesTier.test.js`, `sentinel.md`, `bump-version.mjs`, `Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)`, `getStoragePoolBandwidth`, `capacitor.settings.gradle`, `Foundry multiplier bar: one diverging bar tried and dropped (2026-10)`, `isProductionFrozen`, `latchComputeFlopsPageUnlocked`, `Distribution`, `Documentation`, `Tens`, `createInitialGameState`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `createInitialGameState()` connect `createInitialGameState` to `DataLakePanel/index.jsx`, `App.test.jsx`, `layers.js`, `dailyChallenges.js`, `engine.test.js`, `useIncrementalGame.js`, `clampNonNegative`, `PerksPage/index.jsx`, `guides.js`, `bot.mjs`, `Key engine functions (`src/game/engine.js`)`, `DevModePage/index.jsx`, `storage.js`, `StatsPage/index.jsx`, `navAttention.js`, `stats.js`, `seeds.mjs`, `Economy model — Byte Foundry (full text)`, `Economy model — Byte Foundry (full text)`, `engine.challengesTier.test.js`, `dailyChallenges.test.js`, `sentinel.md`, `large-screen-mockups/manifest.mjs`, `engine.achievements.test.js`, `getStoragePoolBandwidth`, `mergeState`, `isProductionFrozen`, `ChallengeBanner/index.jsx`, `syncDailyViewing`, `AchievementsPage/index.test.jsx`, `sandboxStorage.js`, `engine.computeFlops.test.js`, `AppNav/index.jsx`, `INTRO_COMPUTE_CORE_UNLOCK_CAPACITY`, `vitest`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **Are the 44 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 44 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**

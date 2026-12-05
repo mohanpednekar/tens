@@ -2141,7 +2141,8 @@ test('Upgrade Capacity and the selected Auto Boost preset render with the presti
   const selected = within(screen.getByRole('group', { name: /auto boost preference/i }))
     .getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')
   expect(selected).toHaveStyle({ color: warn })
-})
+  // Three full App renders: ~3s locally, past the 5s default on a loaded CI runner (like the other multi-render tests here).
+}, 15000)
 
 test('the global latency panel renders above the tier list, not below it', () => {
   seedMainGameState({
