@@ -326,12 +326,11 @@ export const getHackathonProblem = problemId => {
   return { def, startGame, referenceSeconds: validation.botSeconds }
 }
 
-// The reference bot's result on a problem, shown to every player on the ladder (it is the same at every level):
-// `{ seconds, points }` (points = HACKATHON_POINTS_AT_REFERENCE by definition). Null when the Hackathon is
-// unavailable or not joined.
-export const getHackathonReference = (state, problemId) => {
+// The reference bot's winning time on a problem (seconds), shown to every player on the ladder (the same at every
+// level). Null when the Hackathon is unavailable or not joined.
+export const getHackathonReferenceSeconds = (state, problemId) => {
   if (!isHackathonAvailable(state) || getHackathon(state).joinedAt === null || !DATE_ID_PATTERN.test(problemId)) return null
-  return { seconds: getHackathonProblem(problemId).referenceSeconds, points: HACKATHON_POINTS_AT_REFERENCE }
+  return getHackathonProblem(problemId).referenceSeconds
 }
 
 // Share of the way from the run's own start to its target (its head start is not progress).
