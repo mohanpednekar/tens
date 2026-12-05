@@ -46,6 +46,16 @@ const ANSWERS = [
   },
 ]
 
+// Only unambiguous definition questions bypass model selection. Keep matches anchored so a
+// longer or mixed-intent prompt can't be mistaken for an approved definition.
+const FOUNDRY_DEFINITION = {
+  section: 'byte foundry section',
+  title: 'Byte Foundry',
+  answer: 'Byte Foundry is where you start in Tens. Tap Ping to make Bits, then Compile eight Bits into your first Byte. Use the Data Stream to upgrade Capacity and Bitrate.',
+}
+const isFoundryDefinition = question => /^(?:(?:what (?:is|s)|what do you do in|explain|tell me about|define) )?(?:the )?(?:byte )?foundry(?: in tens)?$/.test(question)
+const renderAnswer = ({ answer, section, title }) => ({ kind: 'answer', text: answer, source: { section, title } })
+
 const MAX_QUESTION_LENGTH = 512
 const MAX_OPTIONS = 4
 const SELECTION_TIMEOUT_MS = 8_000
@@ -84,6 +94,9 @@ export async function answerManualQuestion({ question, getContext, selectOnDevic
     const start = getContext()
     if (!validContext(start)) return fallback('unavailable')
     const epoch = start.epoch
+    if (isFoundryDefinition(normalized) && isRevealed(start.state, FOUNDRY_DEFINITION.section)) {
+      return signal?.aborted ? fallback('cancelled') : renderAnswer(FOUNDRY_DEFINITION)
+    }
     const options = ANSWERS
       .filter(card => isRevealed(start.state, card.section))
       .map(card => ({
@@ -128,7 +141,7 @@ export async function answerManualQuestion({ question, getContext, selectOnDevic
     if (signal?.aborted || !validContext(latest) || latest.epoch !== epoch || !isRevealed(latest.state, result.section)) {
       return fallback('cancelled')
     }
-    return { kind: 'answer', text: result.answer, source: { section: result.section, title: result.title } }
+    return renderAnswer(result)
   } catch {
     // Never return or log provider errors: they may include a prompt, device detail, or arbitrary text.
     return fallback(signal?.aborted ? 'cancelled' : 'unavailable')

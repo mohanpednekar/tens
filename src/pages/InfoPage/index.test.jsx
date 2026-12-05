@@ -133,9 +133,9 @@ const enableNativeManual = () => {
   manualNative.platform = 'ios'
   manualNative.availability.mockResolvedValue({ available: true })
 }
-const chooseAI = async () => {
+const chooseAI = async (question = 'Why is the Capacity upgrade slow?') => {
   fireEvent.click(await screen.findByRole('button', { name: 'Ask AI', exact: true }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'Ask about Tens' }), { target: { value: 'Why is the Capacity upgrade slow?' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Ask about Tens' }), { target: { value: question } })
   fireEvent.click(screen.getByRole('button', { name: 'Submit question' }))
 }
 
@@ -177,6 +177,16 @@ describe('Manual Search and on-device selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Source: Byte Foundry' }))
     expect(topic('Byte Foundry')).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('searchbox', { name: 'Search unlocked topics' })).toBeInTheDocument()
+  })
+
+  test('answers the iPad Foundry question and opens its source without invoking the model', async () => {
+    enableNativeManual()
+    renderManual(createInitialGameState())
+    await chooseAI('What is Foundry')
+    expect(await screen.findByText(/Byte Foundry is where you start in Tens/)).toBeInTheDocument()
+    expect(manualNative.select).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Source: Byte Foundry' }))
+    expect(topic('Byte Foundry')).toHaveAttribute('aria-expanded', 'true')
   })
 
   test('switching saves cancels native work and drops the previous answer', async () => {
