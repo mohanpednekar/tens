@@ -572,7 +572,7 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
   )
 }
 
-// Challenges → Trials tab: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
+// Arena → Sprints: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
 const SprintsTab = ({ state, actions }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)

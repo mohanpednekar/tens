@@ -143,7 +143,7 @@ export const ChallengeStartDialog = ({ def, state, onCancel, onConfirm }) => {
   )
 }
 
-// Challenges → Factory tab: a 5-column tile grid of every live challenge (registry order) plus one
+// Challenges page (Factory challenges): a 5-column tile grid of every live challenge (registry order) plus one
 // detail panel for the selected tile — rule text and the Start / Repeat / Exit control live there.
 const ChallengesTab = ({ state, onStart, onExit }) => {
   const active = getActiveChallenge(state)

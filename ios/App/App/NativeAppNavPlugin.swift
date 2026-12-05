@@ -19,6 +19,7 @@ private struct NavigationSnapshot: Decodable {
             case "game": return "building.2"
             case "perks": return "wrench.and.screwdriver"
             case "challenges": return "flag.checkered"
+            case "arena": return "trophy"
             case "progress": return "medal"
             case "stats": return "chart.bar"
             case "info": return "book"
