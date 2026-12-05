@@ -1,0 +1,46 @@
+name: TestFlight beta website
+
+# TestFlight Test Information only. No binary upload, invites or App Store listing submission.
+on:
+  push:
+    branches: [main]
+    paths: [public/beta.html]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  link-website:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: store-release
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Wait for the public beta page to deploy
+        env:
+          TENS_BETA_WEBSITE: https://mohanpednekar.github.io/tens/beta.html
+        run: |
+          for attempt in {1..24}; do
+            if curl -fsSL --max-time 10 "$TENS_BETA_WEBSITE" -o "$RUNNER_TEMP/tens-beta.html" &&
+              grep -Fq '<title>Tens iOS Beta</title>' "$RUNNER_TEMP/tens-beta.html"; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The TENS beta page did not go live before the timeout. Check GitHub Pages, then rerun this workflow."
+          exit 1
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Set and verify the TestFlight Website field
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bundle exec fastlane ios beta_website

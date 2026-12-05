@@ -145,6 +145,25 @@ platform :ios do
     )
   end
 
+  desc 'Set the primary TestFlight Website field without touching App Store metadata or builds.'
+  lane :beta_website do
+    asc_key
+    website = 'https://mohanpednekar.github.io/tens/beta.html'
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.") unless app
+    find_localization = -> { app.get_beta_app_localizations.find { |entry| entry.locale == app.primary_locale } }
+    localization = find_localization.call
+    UI.user_error!("Set up TestFlight Test Information for #{app.primary_locale} first.") unless localization
+    if localization.marketing_url != website
+      Spaceship::ConnectAPI.patch_beta_app_localizations(
+        localization_id: localization.id,
+        attributes: { marketingUrl: website }
+      )
+    end
+    UI.user_error!('App Store Connect did not return the expected TestFlight Website.') unless find_localization.call&.marketing_url == website
+    UI.success("Verified TestFlight Website (#{app.primary_locale}): #{website}")
+  end
+
   # Review notes follow the build's flags so the reviewer is never sent to a feature this build
   # doesn't have (cloud save exists only when the VITE_FIREBASE_* config is set).
   def review_notes
