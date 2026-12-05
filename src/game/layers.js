@@ -194,6 +194,9 @@ export const HACKATHON_RIVAL_JITTER = 0.02
 export const HACKATHON_RESULT_HISTORY_WEEKS = 10
 // Every problem uses this Sprint format (10 minutes, 1 s steps), seeded in its own namespace; the same problem at every level.
 export const HACKATHON_PROBLEM_FORMAT_ID = '10m'
+// Every run (attempt or Practice) starts only within this long of a successful time sync with the game's host, and
+// each start consumes the sync (maintainer, 2026-12-05).
+export const HACKATHON_TIME_SYNC_MAX_AGE_MS = 60000
 // Level power achievements (one per tier): each raises the per-level production multiplier
 // (PURCHASE_MILESTONE_MULTIPLIER_BASE) by this much; all ten reach 1.5 from the 1.0 base.
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05

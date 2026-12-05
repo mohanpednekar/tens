@@ -19,6 +19,7 @@ import {
   HACKATHON_RESULT_HISTORY_WEEKS,
   HACKATHON_RIVAL_JITTER,
   HACKATHON_SKILL_SPAN_DECADES,
+  HACKATHON_TIME_SYNC_MAX_AGE_MS,
 } from './layers'
 
 const WEEK_MS = 7 * 86400000
@@ -167,11 +168,13 @@ export const getMsUntilNextWeek = nowMs => getWeekStartMs(nowMs) + WEEK_MS - now
 // practice: { weekId, used }, results: { [weekId]: { level, rank, outcome, points } }, run, lastRun }. `run` = the
 // active problem run or null: a tracked run (`createTrackedRun`) + `{ problemId, practice, startValue,
 // referenceSeconds }`; `lastRun` = `{ problemId, practice, won, seconds, points }` of the last one finished, or null;
-// `seenDay` = the latest UTC date id seen (a problem before it never reopens). `joinedAt`/`settledAt` are week-start instants (ms); every
+// `seenDay` = the latest UTC date id seen (a problem before it never reopens); `clock` = `{ offsetMs, syncedAt }`, the
+// last time sync with the game's host (`services/timeSync`): `offsetMs` turns the device clock into host time
+// (the hook ticks on its own session offset), and `syncedAt` (host time) is consumed by the next run start. `joinedAt`/`settledAt` are week-start instants (ms); every
 // week from the join week up to (not including) the current one is settled exactly once. `level` only changes at
 // settlement, so it is the level held all week.
 
-export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null })
+export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null, clock: { offsetMs: 0, syncedAt: null } })
 
 const weekStartOrNull = value => (Number.isFinite(value) && value >= MIN_WEEK_MS && value < MAX_WEEK_MS ? getWeekStartMs(value) : null)
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -203,6 +206,11 @@ export const normalizeHackathonState = saved => {
     })),
     run: normalizeRun(saved.run),
     lastRun: normalizeLastRun(saved.lastRun),
+    clock: {
+      // A saved offset over a year is nonsense; the next sync replaces it anyway.
+      offsetMs: isFiniteNumber(saved.clock?.offsetMs) && Math.abs(saved.clock.offsetMs) < 366 * 86400000 ? saved.clock.offsetMs : 0,
+      syncedAt: null, // a sync is never carried across a load: each start needs a fresh one
+    },
     seenDay: typeof saved.seenDay === 'string' && DATE_ID_PATTERN.test(saved.seenDay) && weekStartOrNull(Date.parse(`${saved.seenDay}T00:00:00Z`)) !== null ? saved.seenDay : null,
   }
 }
@@ -385,24 +393,48 @@ const advanceRun = nowMs => state => {
   return isTrackedRunOver(advanced) || nowMs >= dayEnd ? endRun(next, nowMs) : next
 }
 
+// Whether the Hackathon's clock has anything to do: available, or joined earlier (a lapsed player still settles).
+export const needsHackathonClock = state => isHackathonAvailable(state) || getHackathon(state).joinedAt !== null
+
 // The Hackathon's clock: joins once available, marks the day seen, advances (and ends) the active run, then settles finished weeks — in
 // that order, so a run that crosses the weekly reset is recorded before its week settles. Same reference when idle.
 export const tickHackathon = nowMs => state => {
-  if (!isHackathonAvailable(state) && getHackathon(state).joinedAt === null) return state
+  if (!needsHackathonClock(state)) return state
   return settleHackathon(nowMs)(advanceRun(nowMs)(markSeenDay(nowMs)(joinHackathon(nowMs)(state))))
 }
 
-// Starts a run on today's problem: an attempt (`practice` false) or a Practice run. Same reference when a run is
-// already active or the attempt/Practice run is refused.
+// --- Time sync ----------------------------------------------------------------------------------------------------
+
+// Records a successful sync: the offset to the host's clock and the host time it was taken at.
+export const recordHackathonTimeSync = (offsetMs, syncedAtMs) => state => {
+  if (!Number.isFinite(offsetMs) || !Number.isFinite(syncedAtMs)) return state
+  return setHackathon(state, { clock: { offsetMs, syncedAt: syncedAtMs } })
+}
+
+// A run may start only within HACKATHON_TIME_SYNC_MAX_AGE_MS after a sync that no start has used yet.
+export const hasFreshTimeSync = (state, nowMs) => {
+  const syncedAt = getHackathon(state).clock?.syncedAt
+  return Number.isFinite(syncedAt) && nowMs >= syncedAt && nowMs - syncedAt <= HACKATHON_TIME_SYNC_MAX_AGE_MS
+}
+
+// Starts a run on today's problem: an attempt (`practice` false) or a Practice run, consuming the fresh time sync it
+// requires. `nowMs` is host time. Same reference when there is no fresh sync; any other refusal (a run already
+// active, the attempt/Practice run refused) still uses up the sync, so one sync never serves two starts.
 export const startHackathonRun = (nowMs, { practice = false } = {}) => state => {
+  if (!hasFreshTimeSync(state, nowMs)) return state
   const ticked = tickHackathon(nowMs)(state)
-  if (getHackathon(ticked).run) return ticked
+  const consumeSync = s => setHackathon(s, { clock: { ...getHackathon(s).clock, syncedAt: null } })
+  if (getHackathon(ticked).run) return consumeSync(ticked)
   const problemId = getTodayProblemId(nowMs)
   const spent = practice ? startHackathonPractice(nowMs)(ticked) : startHackathonAttempt(problemId, nowMs)(ticked)
-  if (spent === ticked) return ticked
+  if (spent === ticked) return consumeSync(ticked)
   const { def, startGame, referenceSeconds } = getHackathonProblem(problemId)
   const tracked = createTrackedRun(def, startGame, nowMs)
-  return setHackathon(spent, { run: { ...tracked, problemId, practice, startValue: getRunValue(tracked), referenceSeconds } })
+  const { clock } = getHackathon(spent)
+  return setHackathon(spent, {
+    run: { ...tracked, problemId, practice, startValue: getRunValue(tracked), referenceSeconds },
+    clock: { ...clock, syncedAt: null },
+  })
 }
 
 // One Factory action in the active run (the Sprint run actions), ending the run if it meets the objective.

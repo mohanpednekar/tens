@@ -1,14 +1,15 @@
 import { markGuideSeen, resetGuides, setSkipAllGuides } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { finishHackathonRun, playHackathonRun, startHackathonRun, tickHackathon } from './hackathon'
+import { finishHackathonRun, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
+import { syncTime } from 'services/timeSync'
 import { claimDailyReward, forfeitDailyRun, isAnyTrialAutoPauseOn, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
-import { applyDevGameStateJson, importSaveJson, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
+import { applyDevGameStateJson, importSaveJson, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // Every purchase — manual Buy and autobuyer ticks alike — always batches up to the current
 // level's cost-block boundary. The actual cap is applied dynamically inside the engine (see
@@ -30,6 +31,10 @@ const autobuyerBatchFor = unitMode => (unitMode ? AUTOBUYER_UNIT_BATCH : BUY_QUA
 // under load). 20x the live tick rate (TICK_RATE_MS = 100ms) comfortably clears that jitter while
 // still catching a real suspension quickly once it resumes.
 const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
+// How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
+const HOST_SYNC_RETRY_MS = 60000
+// A device-clock change larger than this between two ticks (against the monotonic clock) forces a fresh host sync.
+const CLOCK_JUMP_MS = 5000
 
 // Shared by computeInitialGame (the one-time mount check) and the live tick loop's own gap
 // detection below — both need the identical "is this gap big enough to register as offline
@@ -135,6 +140,19 @@ const computeInitialGame = () => {
     const backgroundGame = useRef(null)
     const lastSandboxWriteAt = useRef(0)
     const sandboxActive = sandboxId !== null
+    // Host clock offset from this session's last successful time sync (null until one succeeds; see the Hackathon tick).
+    const hostOffsetRef = useRef(null)
+    const hostSyncPending = useRef(false)
+    const lastHostSyncAt = useRef(-Infinity)
+    const lastClockSample = useRef(null)
+    // Which save a pending async action belongs to: the active slot (or Dev Mode's), any Sandbox fork, and a counter
+    // bumped by every wholesale state replacement (reset, slot/Dev/Sandbox switch, import, cloud apply).
+    const saveGeneration = useRef(0)
+    const replaceState = next => {
+      saveGeneration.current += 1
+      setState(next)
+    }
+    const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
     const supporterUnlocked = import.meta.env.DEV && devModeActive
       ? devSupporterUnlocked
       : savesMeta.supporterUnlocked
@@ -315,9 +333,30 @@ const computeInitialGame = () => {
     useEffect(() => {
       const id = window.setInterval(() => {
         const now = Date.now()
-        // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints'.
-        tickBackgroundGame(state => tickHackathon(now)(syncDailyViewing(null, now, { fromLastTick: true })(state)))
-        setState(state => tickHackathon(now)(syncDailyViewing(getViewedTrial(), now, { fromLastTick: true })(state)))
+        // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints', on host time,
+        // and only once this session has synced: its day and week markers never move back, so a device clock that
+        // is ahead must not drive them. Until then (or while offline) it waits; a run catches up on the next tick.
+        // A device-clock change (wall time drifting from the monotonic clock) drops the offset and re-syncs.
+        const mono = performance.now()
+        const last = lastClockSample.current
+        lastClockSample.current = { now, mono }
+        if (last && Math.abs((now - last.now) - (mono - last.mono)) > CLOCK_JUMP_MS) {
+          hostOffsetRef.current = null
+          lastHostSyncAt.current = -Infinity
+        }
+        const offset = hostOffsetRef.current
+        const hackathon = offset === null ? state => state : tickHackathon(now + offset)
+        tickBackgroundGame(state => hackathon(syncDailyViewing(null, now, { fromLastTick: true })(state)))
+        setState(state => hackathon(syncDailyViewing(getViewedTrial(), now, { fromLastTick: true })(state)))
+        if (offset === null && !hostSyncPending.current && now - lastHostSyncAt.current >= HOST_SYNC_RETRY_MS
+          && (needsHackathonClock(stateRef.current) || (backgroundGame.current && needsHackathonClock(backgroundGame.current.state)))) {
+          hostSyncPending.current = true
+          lastHostSyncAt.current = now
+          void syncTime().then(sync => {
+            hostSyncPending.current = false
+            if (sync.ok) hostOffsetRef.current = sync.offsetMs
+          })
+        }
       }, 1000)
       return () => window.clearInterval(id)
     }, [getViewedTrial, tickBackgroundGame])
@@ -462,9 +501,27 @@ const computeInitialGame = () => {
       dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
       dailyPlay: (formatId, actionName, arg) => setState(playDailyRun(formatId, actionName, arg, Date.now())),
       dailyRepair: () => setState(repairDailyStreak(Date.now())),
-      hackathonStart: ({ practice = false } = {}) => setState(startHackathonRun(Date.now(), { practice })),
-      hackathonPlay: (actionName, arg) => setState(playHackathonRun(actionName, arg, Date.now())),
-      hackathonFinish: () => setState(finishHackathonRun(Date.now())),
+      // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
+      // (`{ ok: false, reason }` when the sync failed and nothing started).
+      // The request stays with the save it came from: a slot, Sandbox or Dev Mode switch while syncing drops it.
+      hackathonStart: async ({ practice = false } = {}) => {
+        const origin = getSaveIdentity()
+        const sync = await syncTime()
+        if (!sync.ok) return sync
+        hostOffsetRef.current = sync.offsetMs
+        if (getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
+        setState(state => {
+          const now = Date.now() + sync.offsetMs
+          return startHackathonRun(now, { practice })(recordHackathonTimeSync(sync.offsetMs, now)(state))
+        })
+        return sync
+      },
+      hackathonPlay: (actionName, arg) => {
+        if (hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
+      },
+      hackathonFinish: () => {
+        if (hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
+      },
       dailyClaimReward: (key, mode) => setState(claimDailyReward(key, mode, Date.now())),
       setTrialRewardChoice: choice => setState(setRewardChoice(choice)),
       scaleUp: () => setState(scaleUpGame),
@@ -536,7 +593,7 @@ const computeInitialGame = () => {
   const resetGame = useCallback(() => {
     if (!sandboxIdRef.current) clearGameState()
     rebaseAchievements(null)
-    setState(createInitialGameState())
+    replaceState(createInitialGameState())
     setOfflineProgress(null)
     setIncompatibleSaveReason(null)
     setOpsSamples([])
@@ -559,7 +616,7 @@ const computeInitialGame = () => {
     if (!result.ok) return result
     if (result.clearedActive) {
       rebaseAchievements(null)
-      setState(createInitialGameState())
+      replaceState(createInitialGameState())
       setOfflineProgress(null)
       setIncompatibleSaveReason(null)
       setOpsSamples([])
@@ -576,7 +633,7 @@ const computeInitialGame = () => {
     const result = clearAllSaveProgress()
     if (!result.ok) return result
     rebaseAchievements(null)
-    setState(createInitialGameState())
+    replaceState(createInitialGameState())
     setOfflineProgress(null)
     setIncompatibleSaveReason(null)
     setOpsSamples([])
@@ -623,7 +680,7 @@ const computeInitialGame = () => {
     const elapsedRealSeconds = lastSaveTimestamp ? (Date.now() - lastSaveTimestamp) / 1000 : 0
     const caughtUp = computeOfflineCatchUp(elapsedRealSeconds, nextState, autobuyerBatchFor(buyUnitModeRef.current))
     rebaseAchievements(nextState)
-    setState(caughtUp?.state ?? prepareLoadedTrialClock(nextState))
+    replaceState(caughtUp?.state ?? prepareLoadedTrialClock(nextState))
     setOfflineProgress(caughtUp?.offlineProgress ?? null)
     setIncompatibleSaveReason(incompatibleReason)
     setOpsSamples([])
@@ -648,7 +705,7 @@ const computeInitialGame = () => {
     const incompatibleReason = discardIncompatibleActiveSaveIfNeeded()
     const loaded = loadGameState()
     rebaseAchievements(loaded)
-    setState(loaded ?? createInitialGameState())
+    replaceState(loaded ?? createInitialGameState())
     setOfflineProgress(null)
     setIncompatibleSaveReason(incompatibleReason)
     setOpsSamples([])
@@ -660,7 +717,7 @@ const computeInitialGame = () => {
     if (!isDevModeActive()) return
     clearDevGameState()
     rebaseAchievements(null)
-    setState(createInitialGameState())
+    replaceState(createInitialGameState())
     setOfflineProgress(null)
     setIncompatibleSaveReason(null)
     setOpsSamples([])
@@ -672,7 +729,7 @@ const computeInitialGame = () => {
     const result = applyDevGameStateJson(jsonText, stateRef.current)
     if (result.ok) {
       rebaseAchievements(result.state)
-      setState(result.state)
+      replaceState(result.state)
       setOfflineProgress(null)
       setIncompatibleSaveReason(null)
     }
@@ -705,7 +762,7 @@ const computeInitialGame = () => {
       // would otherwise catch up (and re-persist) the pre-import state over the imported save.
       stateRef.current = result.state
       rebaseAchievements(result.state)
-      setState(result.state)
+      replaceState(result.state)
       setOfflineProgress(null)
       setIncompatibleSaveReason(null)
     }
@@ -822,7 +879,7 @@ const computeInitialGame = () => {
       rapidClicksRef.current = resetRapidClicks()
       setSandboxId(nextId)
       rebaseAchievements({ achievements: { earned: next.baselineEarned ?? next.state.achievements?.earned } })
-      setState(next.state)
+      replaceState(next.state)
       setOfflineProgress(next.offlineProgress ?? null)
       setIncompatibleSaveReason(next.incompatibleSaveReason ?? null)
       setOpsSamples([])
