@@ -9923,3 +9923,10 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
 - **Rivals switched off (maintainer, 2026-12-05).** Computer-generated rivals aren't needed. They sit behind `HACKATHON_RIVALS` (off) instead of being removed, so they can come back later. This supersedes the "rivals until 1000 weekly entrants" plan above.
   - With rivals off, a settled week records its points with `rank: null`, the outcome is `'stay'`, and the level doesn't move. The native game-center boards are where players compare results.
   - Ladder movement without rivals, for example by real-player rank, is still open.
+- **Level 0 (maintainer, 2026-12-05).** Every player starts at level 0.
+  - Any player who scores in a week (more than 0 points; just taking part doesn't count) moves to level 1 for the next week. This is "the top 100% of scorers", with no ranking.
+  - From level 1 up, a player drops back to 0 only after a week with no score; otherwise they stay at level 1 or higher.
+  - Empty weeks used to count as last place under rivals and moved a player down one level at a time. Now an empty week resets straight to 0.
+  - Attempts keep the 11 − level rule, so level 0 gets 11.
+  - A gap of more than 20 weeks catches up exactly at level 0, because every skipped week was empty.
+  - With rivals off, they count as scoring 0 (maintainer: "the player is only at an advantage because rivals are scoring zero"). So any scoring week at level 1+ ranks 1st and moves up one level, and level 10 stays at 10. This replaces the brief rule from #1384, under which the level stayed unchanged.
