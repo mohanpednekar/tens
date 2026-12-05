@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - The Dark web secrets have their own Progress tab after Milestones. It appears once you earn your first secret.
+- The Dark web tab looks like an onion site: violet on black in a dashed frame, in monospace, counting your leaks.
 - **Breaking:** Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are now secret achievements: they no longer give a star, and their planned rewards moved to Hibernate, DevOps, Press any key and Broadband.
 - **Compact Trial tiles** — Each tile keeps its reset countdown visible. Open shows the objective, conditions and reward before you start. Details are available from the list or inside a running Trial; tiles switch to live progress or the completed result.
 - **Achievement titles** — leveled achievement rows are titled with their latest witty achievement name, and each level and the Next line name their achievement. A segmented bar shows each series at a glance — a short strip beside the title, full width once expanded; groups that are a single series (Level power, Overclock step, Foundry) show it right under their heading, and every group heading shows its latest earned name.

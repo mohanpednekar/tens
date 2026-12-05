@@ -3,7 +3,7 @@ import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
-import styled, { useTheme } from 'styled-components'
+import styled, { ThemeProvider, useTheme } from 'styled-components'
 
 // Achievements screen (page id 'achievements') — a pure renderer of the registry in `game/layers`
 // plus the earned set in state. Reachable from AppNav → Progress while ACHIEVEMENTS_FEATURE is on,
@@ -11,6 +11,37 @@ import styled, { useTheme } from 'styled-components'
 // `isAchievementRevealed`) show their name only — no requirement, reward or progress; platform-dependent
 // ones this platform cannot earn are hidden (none registered yet — no platform probe exists, so the
 // flag is honoured by hiding them all).
+
+// Dark web: a Tor-browser-style "onion window" — the incognito toast's violet-on-black palette, fixed in both
+// themes, in monospace, inside a dashed violet frame. Applied as a theme override, so every row and card follows it.
+const TOR_COLORS = {
+  page: '#0d0a16', surface: '#17122a', surfaceRaised: '#1e1631', surfaceSunken: '#241b3d', border: '#3a2d5c', borderStrong: '#4d3d78',
+  text: '#ece8ff', textMuted: '#a89fc4', textFaint: '#7a6f9a', accent: '#b39bff', warn: '#b39bff', good: '#7ee0a3',
+}
+const torTheme = outer => ({ ...outer, color: { ...outer.color, ...TOR_COLORS }, font: { ...outer.font, display: outer.font.mono, body: outer.font.mono } })
+// A made-up onion address under the title; purely decorative.
+export const DARK_WEB_ADDRESS = 'tens2dkwebq7ylr3x.onion'
+
+const OnionWindow = styled.div`
+  background: linear-gradient(135deg, ${TOR_COLORS.page} 0%, #1e1631 100%);
+  border: 1px dashed ${TOR_COLORS.accent};
+  border-radius: ${props => props.theme.radius.lg};
+  box-shadow: 0 0 0 3px rgba(179, 155, 255, 0.12);
+  color: ${TOR_COLORS.text};
+  font-family: ${props => props.theme.font.mono};
+  margin: calc(1.25rem + env(safe-area-inset-top)) auto calc(1.25rem + env(safe-area-inset-bottom));
+  width: min(880px, calc(100% - 2rem));
+
+  & > main {
+    padding: 1rem 0.85rem;
+    width: 100%;
+  }
+`
+
+const OnionAddress = styled.span`
+  color: ${TOR_COLORS.textFaint};
+  font-size: 0.75rem;
+`
 
 const RootDiv = styled.main`
   width: min(880px, calc(100% - 2rem));
@@ -422,14 +453,15 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
   const bonusStars = groups.reduce((sum, group) => sum + getAchievementGroupStars(state, group.id).bonus, 0)
   const maxStars = groups.reduce((sum, group) => sum + getAchievementGroupStars(state, group.id).total, 0)
 
-  return (
+  const page = (
     <RootDiv>
       {darkWeb ? (
         <Header>
           <HeaderLine>
-            <h1>Dark web</h1>
+            <h1><span aria-hidden="true">🧅 </span>Dark web</h1>
+            <OnionAddress aria-hidden="true">{DARK_WEB_ADDRESS}</OnionAddress>
             <StarSummary aria-label={`secrets ${secretsEarned} of ${secretsTotal}`}>
-              {secretsEarned}/{secretsTotal} secrets
+              {secretsEarned}/{secretsTotal} leaks
             </StarSummary>
           </HeaderLine>
           <ProgressTrack $percent={secretsTotal > 0 ? Math.round((secretsEarned / secretsTotal) * 100) : 0} $tone="warn" aria-hidden="true" />
@@ -636,6 +668,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
       </List>
     </RootDiv>
   )
+  return darkWeb ? <ThemeProvider theme={torTheme}><OnionWindow>{page}</OnionWindow></ThemeProvider> : page
 }
 
 export default AchievementsPage
