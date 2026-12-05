@@ -18,7 +18,7 @@ import {
   activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_NOT_FOUND_OWNED, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, INTRO_PING_MAX_CHARGES, INTRO_PING_ACHIEVEMENT_MAX_CHARGES, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, INTRO_PING_MAX_CHARGES, INTRO_PING_ACHIEVEMENT_MAX_CHARGES, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -390,10 +390,18 @@ describe('secret achievements', () => {
   it.each([['nightOwl', 'nightOwl'], ['webCrawler', 'webCrawler'], ['taskManagerOpened', 'ctrlAltDel'], ['termsSkimmed', 'agreeToTerms'], ['confirmCancels', 'areYouSure']])('%s is earned from its UI counter', (key, id) => {
     expect(isAchievementEarned(withEasterEggCounter(key)(base()), id)).toBe(true)
   })
-  it('404 Not Found needs more than 404 of any tier owned (granted on load too)', () => {
-    const owning = count => detectAchievements({ ...base(), owned: { ...base().owned, tier03: count } })
-    expect(isAchievementEarned(owning(SECRET_NOT_FOUND_OWNED), 'notFound')).toBe(false)
-    expect(isAchievementEarned(owning(SECRET_NOT_FOUND_OWNED + 1), 'notFound')).toBe(true)
+  it('404 Not Found now needs the menu tap; legacy unlocks are retained', () => {
+    const state = base()
+    const owned = { ...state.owned, tier03: 405 }
+    expect(isAchievementEarned(detectAchievements({ ...state, owned }), 'notFound')).toBe(false)
+
+    const unlocked = withEasterEggCounter('cheatCodesTapped')(state)
+    expect(isAchievementEarned(unlocked, 'notFound')).toBe(true)
+    expect(getAchievementStars(unlocked)).toBe(getAchievementStars(detectAchievements(state)))
+    expect(withEasterEggCounter('cheatCodesTapped')(unlocked)).toBe(unlocked)
+
+    localStorage.setItem('tens_game_state', JSON.stringify({ ...state, achievements: { ...state.achievements, earned: { notFound: true } } }))
+    expect(isAchievementEarned(loadGameState(), 'notFound')).toBe(true)
   })
   it('402 Payment Required needs 10 unaffordable Buy taps in one session', () => {
     expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS - 1)(base()), 'paymentRequired')).toBe(false)

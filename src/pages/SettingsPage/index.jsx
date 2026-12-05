@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
-import { MUSEUM_PIN_CAP } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
 import styled, { css } from 'styled-components'
 import CloudSaveSection from './CloudSaveSection'
@@ -249,7 +249,7 @@ const Body = styled.div`
   }
 `
 
-const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, children }) => {
+const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, onActivate, children }) => {
   const [open, setOpen] = useState(false)
   if (inline) {
     return (
@@ -266,20 +266,20 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
     <Item>
       <HeadButton
         $danger={danger}
-        aria-expanded={open}
-        aria-label={`${label} settings`}
-        onClick={() => {
+        aria-expanded={onActivate ? undefined : open}
+        aria-label={onActivate ? label : `${label} settings`}
+        onClick={onActivate ?? (() => {
           if (!open) onOpen?.()
           setOpen(!open)
-        }}
+        })}
         type="button"
       >
         <IconTile aria-hidden="true">{icon}</IconTile>
         <Name>{label}</Name>
         {value != null && value !== '' && <Value>{value}</Value>}
-        <Chevron $open={open} aria-hidden="true">›</Chevron>
+        {!onActivate && <Chevron $open={open} aria-hidden="true">›</Chevron>}
       </HeadButton>
-      {open && <Body>{children}</Body>}
+      {!onActivate && open && <Body>{children}</Body>}
     </Item>
   )
 }
@@ -634,6 +634,9 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               )}
             </Section>
           </SettingsItem>
+        )}
+        {ACHIEVEMENTS_FEATURE.enabled && (
+          <SettingsItem icon="⌨" label="Cheat Codes" onActivate={() => game.actions.recordEasterEgg?.('cheatCodesTapped')} />
         )}
       </SettingsGroup>
 

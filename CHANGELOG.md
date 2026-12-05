@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- A Dark Web secret has a new unlock condition. Existing unlocks are unchanged.
 - Page tabs no longer squeeze long labels: when they don't fit, the tab row scrolls sideways and keeps the selected tab centred.
 - Firmware is now titled Firmware Upgrades, and its navigation button reads Upgrades.
 - Sprint rewards are marked with 🎁 instead of a + sign. The Sprints page labels the streak and shows its speed bonus, plus the separate speed bonus from unspent Checkpoints.

@@ -327,13 +327,12 @@ export const ACHIEVEMENT_EFFECT_KINDS = {
 // Secret achievements carry no gameplay reward, only bragging rights.
 export const SECRET_ACHIEVEMENT_REWARD = 'Bragging rights 😎'
 // Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
-// carry no reward, so Night owl may read the device clock — epic #1046), the owned count 404 Not Found must pass,
+// carry no reward, so Night owl may read the device clock — epic #1046),
 // the Terms round trip, unaffordable Buy taps in one session, and how many other secrets Onion routing needs.
 export const SECRET_THEME_SWITCHES = 10
 export const SECRET_NIGHT_OWL_HOURS = [2, 4]
 // Flashbang: switching to the light theme between 22:00 and 06:00 local time.
 export const SECRET_FLASHBANG_HOURS = [22, 6]
-export const SECRET_NOT_FOUND_OWNED = 404
 export const SECRET_TERMS_SKIM_MS = 3000
 export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
@@ -450,7 +449,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   // Secrets: earned by curiosity; shown as ??? until earned; no reward but bragging rights (SECRET_ACHIEVEMENT_REWARD). RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
   { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
   { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
-  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, trigger: `Own more than ${SECRET_NOT_FOUND_OWNED} of a tier`, short: `Own over ${SECRET_NOT_FOUND_OWNED} of a tier`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'tierOwnedAbove', min: SECRET_NOT_FOUND_OWNED } },
+  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, short: 'Tap Cheat Codes in Settings', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'cheatCodesTapped', min: 1 } },
   { id: 'ctrlAltDel', name: 'Ctrl+Alt+Del', group: 'secrets', secret: true, short: 'Open the Task Manager', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'taskManagerOpened', min: 1 } },
   { id: 'agreeToTerms', name: 'I have read and agree to the Terms', group: 'secrets', secret: true, trigger: `Open the Terms and return within ${SECRET_TERMS_SKIM_MS / 1000} s`, short: `Skim the Terms in ${SECRET_TERMS_SKIM_MS / 1000} s`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'termsSkimmed', min: 1 } },
   { id: 'areYouSure', name: 'Are you sure? [y/N]', group: 'secrets', secret: true, short: 'Cancel a confirmation', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'confirmCancels', min: 1 } },
