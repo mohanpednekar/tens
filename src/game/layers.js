@@ -174,6 +174,34 @@ export const LIVE_CHALLENGE_IDS = new Set(CHALLENGE_DEFINITIONS.map(def => def.i
 export const ACHIEVEMENTS_FEATURE = { enabled: true }
 // Daily challenges (epic #1062, basic slice): live in every build (maintainer request); mutable so tests can flip it.
 export const DAILY_CHALLENGES_FEATURE = { enabled: true }
+// Hackathon (epic #1374): weekly ladder, levels 0–HACKATHON_LEVELS from 0 (a week with no score → 0; a score lifts 0 → 1
+// and keeps 1+ at ≥ 1); seeded rivals behind HACKATHON_RIVALS, off. Off until its problems and UI ship; mutable so
+// tests can flip it. A group is the player plus HACKATHON_GROUP_SIZE - 1 rivals; at level n the top (100 - 10n)% move
+// up, the bottom 10(n - 1)% move down, the middle 10% stay. One problem per UTC day (HACKATHON_PROBLEMS_PER_WEEK), only on its day,
+// HACKATHON_LEVELS + 1 − level attempts each, best attempt counts; an attempt scores HACKATHON_POINTS_AT_REFERENCE ×
+// reference-bot time / your time, and the week ranks on the sum. Rival times = reference ×
+// 10^(HACKATHON_SKILL_SPAN_DECADES × (½ − skill quantile)) × a seeded 10^(±HACKATHON_RIVAL_JITTER) (provisional balance).
+export const HACKATHON_FEATURE = { enabled: false }
+// Computer-generated rivals (maintainer, 2026-12-05: switched off, kept for later — epic #1374). Off: the rivals score
+// nothing, so a scoring week at level 1+ ranks 1st and moves up a level; results show on the native game-center boards. A mutable
+// object so tests can flip it.
+export const HACKATHON_RIVALS = { enabled: false }
+export const HACKATHON_LEVELS = 10
+export const HACKATHON_GROUP_SIZE = 100
+export const HACKATHON_PROBLEMS_PER_WEEK = 7
+export const HACKATHON_POINTS_AT_REFERENCE = 100
+// Practice (no progress, ever) unlocks at this level: this many runs per ISO week; unused ones lapse at the weekly reset.
+export const HACKATHON_PRACTICE_MIN_LEVEL = 8
+export const HACKATHON_PRACTICE_PER_WEEK = 5
+// 0.4 decades: rivals take 10^±0.2 ≈ 0.63×–1.58× the reference bot's time (maintainer, 2026-12-05).
+export const HACKATHON_SKILL_SPAN_DECADES = 0.4
+export const HACKATHON_RIVAL_JITTER = 0.02
+export const HACKATHON_RESULT_HISTORY_WEEKS = 10
+// Every problem uses this Sprint format (10 minutes, 1 s steps), seeded in its own namespace; the same problem at every level.
+export const HACKATHON_PROBLEM_FORMAT_ID = '10m'
+// Every run (attempt or Practice) starts only within this long of a successful time sync with the game's host, and
+// each start consumes the sync (maintainer, 2026-12-05).
+export const HACKATHON_TIME_SYNC_MAX_AGE_MS = 60000
 // Level power achievements (one per tier): each raises the per-level production multiplier
 // (PURCHASE_MILESTONE_MULTIPLIER_BASE) by this much; all ten reach 1.5 from the 1.0 base.
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
@@ -300,13 +328,12 @@ export const ACHIEVEMENT_EFFECT_KINDS = {
 // Secret achievements carry no gameplay reward, only bragging rights.
 export const SECRET_ACHIEVEMENT_REWARD = 'Bragging rights 😎'
 // Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
-// carry no reward, so Night owl may read the device clock — epic #1046), the owned count 404 Not Found must pass,
+// carry no reward, so Night owl may read the device clock — epic #1046),
 // the Terms round trip, unaffordable Buy taps in one session, and how many other secrets Onion routing needs.
 export const SECRET_THEME_SWITCHES = 10
 export const SECRET_NIGHT_OWL_HOURS = [2, 4]
 // Flashbang: switching to the light theme between 22:00 and 06:00 local time.
 export const SECRET_FLASHBANG_HOURS = [22, 6]
-export const SECRET_NOT_FOUND_OWNED = 404
 export const SECRET_TERMS_SKIM_MS = 3000
 export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
@@ -423,7 +450,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   // Secrets: earned by curiosity; shown as ??? until earned; no reward but bragging rights (SECRET_ACHIEVEMENT_REWARD). RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
   { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
   { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
-  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, trigger: `Own more than ${SECRET_NOT_FOUND_OWNED} of a tier`, short: `Own over ${SECRET_NOT_FOUND_OWNED} of a tier`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'tierOwnedAbove', min: SECRET_NOT_FOUND_OWNED } },
+  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, short: 'Tap Cheat Codes in the Manual', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'cheatCodesTapped', min: 1 } },
   { id: 'ctrlAltDel', name: 'Ctrl+Alt+Del', group: 'secrets', secret: true, short: 'Open the Task Manager', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'taskManagerOpened', min: 1 } },
   { id: 'agreeToTerms', name: 'I have read and agree to the Terms', group: 'secrets', secret: true, trigger: `Open the Terms and return within ${SECRET_TERMS_SKIM_MS / 1000} s`, short: `Skim the Terms in ${SECRET_TERMS_SKIM_MS / 1000} s`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'termsSkimmed', min: 1 } },
   { id: 'areYouSure', name: 'Are you sure? [y/N]', group: 'secrets', secret: true, short: 'Cancel a confirmation', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'confirmCancels', min: 1 } },

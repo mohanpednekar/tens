@@ -50,6 +50,15 @@ describe('Capacitor foundation (#70)', () => {
     expect(resolveFeatureFlags({ capacitor: true, env: {} })).toMatchObject({ ADS_ENABLED: false, IAP_ENABLED: false, CLOUD_SAVE_ENABLED: false })
   })
 
+  it('enables game services only in a Capacitor build with their flag', () => {
+    const env = { VITE_TENS_GAME_SERVICES_ENABLED: 'true' }
+    expect(resolveFeatureFlags({ capacitor: false, env }).GAME_SERVICES_ENABLED).toBe(false)
+    expect(resolveFeatureFlags({ capacitor: true, env: {} }).GAME_SERVICES_ENABLED).toBe(false)
+    expect(resolveFeatureFlags({ capacitor: true, env }).GAME_SERVICES_ENABLED).toBe(true)
+    expect(buildFeaturesModule(resolveFeatureFlags({ capacitor: true, env }), '/src')).toContain('nativeAdapter.js')
+    expect(buildFeaturesModule(resolveFeatureFlags({ capacitor: true }), '/src')).toContain('export const loadGameServicesModule = null')
+  })
+
   it('emits no import of a disabled feature', () => {
     const off = buildFeaturesModule(resolveFeatureFlags({ capacitor: false }), '/src')
     expect(off).not.toMatch(/import\(/)

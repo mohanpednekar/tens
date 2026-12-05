@@ -8,6 +8,8 @@ name: Store release
 # - Manual dispatch: pick platforms, Play track/status/rollout, and the iOS action.
 # - Tag push (v*, pushed by release.yml after a version-bump PR merges): only when the repo variable
 #   STORE_AUTO_RELEASE is 'true' — ships to the Play internal track and TestFlight with the listing.
+#   If TENS_TESTFLIGHT_EXTERNAL_GROUP is set, the same iOS build also goes to that beta group.
+# - Successful CI on a same-repository push to main: iOS TestFlight Internal Only, exact tested SHA.
 # - Pre-1.0 is TestFlight only (maintainer decision, 2026-12-03): while package.json's version is 0.x.y,
 #   the ios job skips every App Store-only step (store images, release notes, listing upload) unless the
 #   dispatch is `ios_action: submit`. They turn back on by themselves at 1.0.0.
@@ -53,12 +55,18 @@ on:
         default: true
   push:
     tags: ['v*']
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
 
 permissions:
   contents: read
 
 concurrency:
   group: store-release
+  # One build-number allocator for tags, manual uploads and main snapshots; never replace pending runs.
+  queue: max
   cancel-in-progress: false
 
 # Feature flags and public client config (docs/RELEASE_ANDROID.md "Optional features") come from
@@ -71,7 +79,7 @@ env:
   VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
   VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
   VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-  UPLOAD_LISTING: ${{ github.event_name == 'push' || inputs.upload_listing }}
+  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_listing) }}
 
 jobs:
   android:
@@ -200,20 +208,28 @@ jobs:
   ios:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.platforms != 'android' && inputs.ios_action != 'none') ||
-      (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true')
-    runs-on: macos-latest
+      (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    # Pin the Xcode major instead of inheriting the default macOS image's older SDK.
+    runs-on: xcode-27
     environment: store-release
     # `ios submit` waits for the version's build to finish processing; cap it instead of the 6 h
     # default when no build exists (deliver's build watcher has no timeout of its own).
     timeout-minutes: 90
     env:
       IOS_ACTION: ${{ inputs.ios_action || 'testflight' }}
+      TESTFLIGHT_INTERNAL_ONLY: ${{ github.event_name == 'workflow_run' }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       TENS_ADMOB_APP_ID_IOS: ${{ vars.TENS_ADMOB_APP_ID_IOS }}
       VITE_ADMOB_REWARDED_ID_IOS: ${{ vars.VITE_ADMOB_REWARDED_ID_IOS }}
       VITE_REVENUECAT_API_KEY_IOS: ${{ vars.VITE_REVENUECAT_API_KEY_IOS }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
 
       - name: Check required secrets
         env:
@@ -238,6 +254,17 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
+
+      - name: Verify iOS 27 SDK
+        if: env.IOS_ACTION == 'testflight'
+        run: |
+          xcodebuild -version
+          sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "Selected iphoneos SDK: $sdk_version"
+          if [[ ! "$sdk_version" =~ ^[0-9]+([.][0-9]+)*$ ]] || (( 10#${sdk_version%%.*} < 27 )); then
+            echo "::error::SDK 27 or newer is required (found $sdk_version)."
+            exit 1
+          fi
 
       - name: App Store listing only from 1.0
         id: listing
@@ -270,12 +297,29 @@ jobs:
           yarn store:assets
 
       - name: Archive and upload to TestFlight
+        id: testflight_upload
         if: env.IOS_ACTION == 'testflight'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: bundle exec fastlane ios beta
+        run: |
+          bundle exec fastlane ios beta internal_only:"$TESTFLIGHT_INTERNAL_ONLY"
+          printf 'Uploaded iOS commit `%s` (internal only: `%s`).\n' \
+            "$(git rev-parse HEAD)" "$TESTFLIGHT_INTERNAL_ONLY" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Add the tagged build to the external TestFlight group
+        if: github.event_name == 'push' && steps.testflight_upload.outcome == 'success' && vars.TENS_TESTFLIGHT_EXTERNAL_GROUP != ''
+        timeout-minutes: 35
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TENS_TESTFLIGHT_EXTERNAL_GROUP: ${{ vars.TENS_TESTFLIGHT_EXTERNAL_GROUP }}
+          TENS_TESTFLIGHT_NOTIFY_EXTERNAL: ${{ vars.TENS_TESTFLIGHT_NOTIFY_EXTERNAL }}
+          TESTFLIGHT_VERSION: ${{ steps.testflight_upload.outputs.version }}
+          TESTFLIGHT_BUILD: ${{ steps.testflight_upload.outputs.build_number }}
+        run: bundle exec fastlane ios external_beta version:"$TESTFLIGHT_VERSION" build_number:"$TESTFLIGHT_BUILD"
 
       - name: Upload the App Store listing
         if: steps.listing.outputs.upload == 'true' && env.IOS_ACTION != 'submit'

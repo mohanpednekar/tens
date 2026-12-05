@@ -7,7 +7,7 @@ change rather than letting the two drift (a stale mirror here is worse than no m
 
 Player labels (issue #988; code identifiers unchanged): Power page = id `'boosters'`; Cell → Fusion = `computeCores` → `computeMegacomputers`; Cores → Superclouds (KFlops → QFlops outputs) = `flop01`–`flop10`; Accelerate = global tickspeed; Bitrate/Bandwidth/Staging/Compile/Ping/Flush Pool/Turbo-Balanced-Eco replace the old Speed/pool speed/buffer/Combine/tap/Reset Pool/Burst-Standard-Sustain. Full table: `src/CLAUDE.md`.
 
-Terminology: player-facing "Prestige" is the umbrella term for all reset-for-rewards; the Factory reset is **Purge** (formerly named Reboot, now the Era-ascension layer; PP = Purge Points), the global tickspeed track is **Accelerate** (formerly Clock Speed/Speed Up/Latency). Code and state use the Purge names too (`purge`, `purgeGame`, `PURGE_THRESHOLD`, automation keys `speedUp`/`purge`; older `prestige`/`reboot` save keys migrate via `save-migration/migrateToV3`); only Prestige-Point/museum identifiers keep `prestige`. Player labels (#986): Firmware = `'perks'`, Compression = `prestigeDoublePpLevel`, Reboot = `era`/`eraGame`, Kernels = `eons`, Reformat = `resetByteFoundry`, Milestones = `'milestones'`, System log = `prestigeMuseum`, Manual = `'info'`; see `src/CLAUDE.md`.
+Terminology: player-facing "Prestige" is the umbrella term for all reset-for-rewards; the Factory reset is **Purge** (formerly named Reboot, now the Era-ascension layer; PP = Purge Points), the global tickspeed track is **Accelerate** (formerly Clock Speed/Speed Up/Latency). Code and state use the Purge names too (`purge`, `purgeGame`, `PURGE_THRESHOLD`, automation keys `speedUp`/`purge`; older `prestige`/`reboot` save keys migrate via `save-migration/migrateToV3`); only Prestige-Point/museum identifiers keep `prestige`. Player labels (#986): Firmware Upgrades (nav: Upgrades) = `'perks'`, Compression = `prestigeDoublePpLevel`, Reboot = `era`/`eraGame`, Kernels = `eons`, Reformat = `resetByteFoundry`, Milestones = `'milestones'`, System log = `prestigeMuseum`, Manual = `'info'`; see `src/CLAUDE.md`.
 
 ## Task ownership
 
@@ -23,9 +23,9 @@ and report exactly what remains blocked. Respect the requested scope and existin
 ## Project
 
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
-shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings**. Storage
+shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Upgrades → Challenges → Arena → Progress → Stats → Manual → Settings** (Upgrades = the "Firmware Upgrades" page). Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
-item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has icon tabs 🤖 Automation / ✦ Prestige (one row per automation:
+item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
 **Dev Mode** (`DevModePage`) has its own destination outside Sandbox in a
 dev build (`import.meta.env.DEV`) — a sandbox for seeding/experimenting with an isolated save, never in the
@@ -95,7 +95,8 @@ src/
     storage.js             ← localStorage persistence; calls save-migration on every load, then mergeState.
                               Also Dev Mode's own isolated `'dev'` slot (separate from numbered player slots)
   components/
-    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) + Progress subtabs
+    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) + Progress page (title + subtabs)
+    PageHeader/            ← every page's header (PageHeader title/subtitle, PageTabs icon + label subtabs)
     Button/, BuyMaxToggle/, Switch/, Money/, ConfirmDialog/, OfflineProgressNotice/, IncompatibleSaveNotice/, StatCard/, DiskArrayRow/, BoostBadge/, SpeedDetailsPopover/, LeadIcon/
                             ← shared styled components; see docs/COMPONENTS_REFERENCE.md
     DataLakePanel/          ← one Data Lake's own self-contained block (title + disk-square rows
@@ -110,8 +111,9 @@ src/
     ComputeFlopsPage/index.jsx ← PP Compute (Flops); nav Compute, page id `'compute'`; reveals at 100 PP
     MainPage/index.jsx     ← the game (Byte Factory); data-driven from TIER_DEFINITIONS
     InfoPage/index.jsx     ← Manual; evergreen mechanic explanations as collapsed topics, revealed by progress
-    PerksPage/index.jsx    ← Firmware: Automation / Prestige icon tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
-    ChallengesPage/        ← page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory
+    PerksPage/index.jsx    ← Firmware: Automation / Prestige tabs (feature-grouped); AppNav after first Prestige or once Buy max is unlocked
+    ChallengesPage/        ← page id `'challenges'`; 🏁 Factory challenges (more challenge types later)
+    ArenaPage/             ← page id `'arena'` (once Sprints are available); 🏆 Sprints (`SprintsTab.jsx`; Hackathon later, #1374)
     AchievementsPage/      ← page id `'achievements'` (and `'darkweb'`, the secrets-only view); via Progress
     MilestonesPage/index.jsx ← Milestones timeline / Reboot status; via Progress
     StatsPage/index.jsx    ← page id `'stats'`; pure renderer of `game/stats.js` selectors; via AppNav
@@ -144,10 +146,12 @@ viteConfigFactory.js       ← real Vite config: path aliases (below) + dev/test
 no side effects. `useIncrementalGame.js` is the only place holding React state (tick timer, localStorage
 persistence), called once in `App.jsx` and shared by every page via a `game` prop.
 `MainPage/index.jsx` is a pure renderer driven entirely by `TIER_DEFINITIONS` and hook state;
-`InfoPage/index.jsx` is the Manual (evergreen explanations; reads only progress, to reveal topics — `MANUAL_SECTION_REVEALS`);
+`InfoPage/index.jsx` is the Manual: grouped evergreen topics and search use the same progress gates
+(`MANUAL_SECTION_REVEALS`). On supported iOS devices, an on-device selector can route paraphrases and choose a reviewed
+excerpt from unlocked Manual topics. Save and mode changes invalidate pending answers; see `docs/MANUAL_ASSISTANT.md`.
 `StoragePage`/`ComputePage`/`ComputeFlopsPage`/`MilestonesPage`/`SettingsPage`/`DevModePage` are pure
 renderers. `App.jsx` switches pages via a local `page` `useState` and a shared bottom `AppNav` (Foundry →
-Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings), with `ByteFoundryPage` additionally forced onto screen —
+Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings), with `ByteFoundryPage` additionally forced onto screen —
 overriding whatever `page` says, except on gate-exempt utility pages
 (`'info'`/`'boosters'`/`'compute'`/`'milestones'`/`'settings'`/`'dev'`) — whenever
 `intro.mainGameUnlocked` is still false (see "Byte Foundry"). Storage is continuous Foundry sections
@@ -250,6 +254,9 @@ skip it for docs-only/internal CI changes. `package.json`'s `"version"` mirrors 
 sections. Versioning is automatic (never ask, never bump in a feature PR): `release.yml` keeps a
 `release/next` PR with the `yarn bump-version` result; 0.y.z → breaking/Added/Removed = minor, else
 patch; from 1.0.0 ideal semver. Mark breaking bullets `**Breaking:**` (see `CLAUDE.md`'s Changelog convention).
+Until 1.0.0, an approved issue may move, rebalance, remove or replace any mechanic and reset save progress
+instead of migrating it, each change still listed under the issue's Explicit Authorizations (maintainer
+standing rule; `CLAUDE.md` "Economy model").
 
 ## Issue tracking conventions
 
@@ -328,7 +335,7 @@ instead of orphaning its branch.
 Verification effort scales with how public a PR is — minimal testing before one exists, one full
 check at draft creation, multiple adversarial-review rounds once ready. Full detail: `docs/AUTOMATION.md`'s "PR review & testing cadence".
 
-**Aesthetic review on every UI change:** before marking a PR ready, render the real screen (Playwright, ~430px wide, both themes, seeded `localStorage`; throwaway script), inspect the screenshot, and fix misalignment, cramped spacing, inconsistency with neighbouring components, or unintended size changes; share the screenshots.
+**Aesthetic review on every UI change:** before marking a PR ready, render the real screen (Playwright, ~430px wide, both themes, seeded `localStorage`; throwaway script; hide or wait out achievement toasts first), inspect the screenshot, and fix misalignment, cramped spacing, inconsistency with neighbouring components, or unintended size changes; share the screenshots.
 
 **After the final commit** on a finished PR: run the adversarial `code-reviewer`, post its
 `<!-- adversarial-review sha=… verdict=… -->` marker as a PR comment, and mark the PR ready on
@@ -413,6 +420,7 @@ device-local marks for device-specific features. Add a guide with `introducedIn:
 and `updatedIn: 'next'` for a new player mechanic. For material changes, set
 `updatedIn: 'next'` and add a concise `whatsNew.next` line. See `CLAUDE.md` and `src/CLAUDE.md`.
 
-Daily challenges (epic #1062, switch `DAILY_CHALLENGES_FEATURE` + first Purge): `src/game/dailyChallenges.js` (time-dependent functions take `nowMs`; none reads the clock itself), state `daily`; three seeded Factory-only Trials: Daily 10 min (per UTC date), Weekly 1 h (per ISO week), Monthly 10 h (per UTC month); wins pay rewards (Daily: highest automated Power tier unit; Weekly: one tier higher; Monthly: Checkpoint; 10 unbroken Dailies add a checkpoint, paid with the Monthly; a full tier spends a booster at once, else Firmware Ask/Save/Spend) and feed a streak speed bonus (`reconcileDaily`, `getDailyStreak`); each has modified conditions (`DAILY_MODIFIER_POOL` levers via `runLevers`), a seeded head start and starting balance, and a seeded objective (reach a balance / own tier units / complete tier levels / Accelerate level / Overclock level) whose target is calculated from a reference-bot simulation (bot wins after half the limit, by 9 min / 50 min / 8 h). Runs carry engine automations by format (10 min a seeded mix, 1 h buying only, 10 h everything, with switches). UI: Challenges page 🏆 Trials tab; a run is played on the `MainPage` component itself, fed the run's own state. Bump `DAILY_GENERATOR_VERSION` whenever the generator, reference bot or simulated engine behavior changes. See `src/CLAUDE.md` and `docs/ECONOMY_REFERENCE.md` "Daily challenges".
+Daily challenges (epic #1062, switch `DAILY_CHALLENGES_FEATURE` + first Purge): `src/game/dailyChallenges.js` (time-dependent functions take `nowMs`; none reads the clock itself), state `daily`; three seeded Factory-only Sprints (player label; formerly Trials): Daily 10 min (per UTC date), Weekly 1 h (per ISO week), Monthly 10 h (per UTC month); wins pay rewards (Daily: highest automated Power tier unit; Weekly: one tier higher; Monthly: Checkpoint; 10 unbroken Dailies add a checkpoint, paid with the Monthly; a full tier spends a booster at once, else Firmware Ask/Save/Spend) and feed a streak speed bonus (`reconcileDaily`, `getDailyStreak`); each has modified conditions (`DAILY_MODIFIER_POOL` levers via `runLevers`), a seeded head start and starting balance, and a seeded objective (reach a balance / own tier units / complete tier levels / Accelerate level / Overclock level) whose target is calculated from a reference-bot simulation (bot wins after half the limit, by 9 min / 50 min / 8 h). Runs carry engine automations by format (10 min a seeded mix, 1 h buying only, 10 h everything, with switches). UI: Arena page (Sprints); a run is played on the `MainPage` component itself, fed the run's own state. Bump `DAILY_GENERATOR_VERSION` whenever the generator, reference bot or simulated engine behavior changes. See `src/CLAUDE.md` and `docs/ECONOMY_REFERENCE.md` "Daily challenges".
+Hackathon (epic #1374, engine only, `HACKATHON_FEATURE` off): `src/game/hackathon.js` — weekly ladder, levels 0–10 from 0 (no score in a week → 0; a score lifts 0 → 1 and keeps 1+ at ≥ 1; seeded rivals behind `HACKATHON_RIVALS`, off = rivals score 0, so any score at 1+ ranks 1st and moves up; top (10 − n)×10 up, bottom (n − 1)×10 down, 10 stay; a problem per day playable only that day, 11 − level attempts, best counts, week ranks on summed points; Practice from L8, 5/week, same problem, no progress; problems = the Daily Sprint generator in a `'hackathon'` seed namespace, one run at a time in `hackathon.run`, `tickHackathon` each second, results go to Game Center / Play Games via `services/gameServices` when `GAME_SERVICES_ENABLED` (off), hook actions `hackathonStart` (async; needs a Game Center / Play Games account — `ensureArenaAccount`, else `'account_required'`, Dev Mode exempt; then syncs time with the game's host first — `services/timeSync`, required before every start; the clock itself ticks only after a session sync)/`hackathonPlay`/`hackathonFinish`), state `hackathon`; formulas in `docs/ECONOMY_REFERENCE.md` "Hackathon ladder".
 
 Achievements (epic #1046, switch `ACHIEVEMENTS_FEATURE`, on): `achievements` state, `ACHIEVEMENT_*` registry in `layers.js`, `detectAchievements`/`getCompletedAchievementGroups` in `engine.js`, `AchievementsPage` under Progress; rows show requirement progress and reward (before/after earning); `components/AchievementToasts` toasts each earned id (5 s, 0.25 s stagger, max 5 visible; queued toasts wait while the tab is hidden, visible ones keep their timers). A pool's first two Flush Pool actions permanently upgrade its two within-pool Bitrate steps (`intro.poolExponentBonuses`, kept across Reformat/Purge/Reboot); 5 Reclamation achievements (pools compacted 1/3/6/8/all): I/II raise the plain within-pool exponent step from 1% to 2%/3%, III/IV each add +5% to every Data Lake's speed, V (every pool, grand reward) syncs Bitrate to Capacity: no separate Upgrade Bitrate, one Upgrade does both (the split stays the default without it). Power / First Purge / Late Purge / Reboot groups (#1051) are effect-free apart from stars (+1% production each, additive) achievements fed by lifetime counters. Bitrate gain achievements (`bitrateGain1`–`3`, 10/100/1000 B Capacity) double a brand-new save's Bitrate from 1 bit/s (`intro.bitrateGainLevel`; older saves load at full pace). Level power achievements (`levelPower1`–`10`) each add 0.05 to the per-level multiplier base (1.0 → 1.5 with all ten; `getLevelMultiplierBase`). See `docs/ECONOMY_REFERENCE.md` "Achievements".

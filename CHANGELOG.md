@@ -8,14 +8,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Search unlocked Manual topics. On supported iPhones and iPads, Ask AI picks a short, on-device tip from the same topics.
 
 ### Changed
+- Ask AI can find answers across the unlocked Manual, even when a question uses different words. Answers link to their source.
+- A Dark Web secret has a new unlock condition. Existing unlocks are unchanged.
+- Page tabs no longer squeeze long labels: when they don't fit, the tab row scrolls sideways and keeps the selected tab centred.
+- Firmware is now titled Firmware Upgrades, and its navigation button reads Upgrades.
+- Sprint rewards are marked with 🎁 instead of a + sign. The Sprints page labels the streak and shows its speed bonus, plus the separate speed bonus from unspent Checkpoints.
+- A finished Sprint tile now has a Replay button, so you can reattempt it without opening its details. The Monthly Sprint asks before replaying.
+- An unopened Sprint's Open button now pulses until you open it for the current period.
+- Trials are now **Sprints** (Daily, Weekly and Monthly Sprint) and live in the new **Arena** menu destination. Challenges now shows the Factory challenges directly, without a separate Factory section. Progress, rewards and streaks are unchanged.
+- Sprint Auto-pause is now chosen per Sprint, from each Sprint's details, instead of one switch for all three. Saves that had it on keep it on for every Sprint.
+- Every screen now uses the same header: one centered title (no emoji), then its tabs with icon and label. Progress shows a single "Progress" title above its tabs instead of repeating the tab name, and Firmware's tabs are labelled.
+- The Achievements page now matches Settings and Firmware: each section is a card, and every achievement starts with a status tile.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+- Ask AI answers basic Byte Foundry questions directly and links to the Manual topic.
 
 ### Security
 
@@ -37,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - The Dark web secrets have their own Progress tab after Milestones. It appears once you earn your first secret.
+- The Dark web tab looks like an onion site: violet on black in a dashed frame, in monospace, counting your leaks.
 - **Breaking:** Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are now secret achievements: they no longer give a star, and their planned rewards moved to Hibernate, DevOps, Press any key and Broadband.
 - **Compact Trial tiles** — Each tile keeps its reset countdown visible. Open shows the objective, conditions and reward before you start. Details are available from the list or inside a running Trial; tiles switch to live progress or the completed result.
 - **Achievement titles** — leveled achievement rows are titled with their latest witty achievement name, and each level and the Next line name their achievement. A segmented bar shows each series at a glance — a short strip beside the title, full width once expanded; groups that are a single series (Level power, Overclock step, Foundry) show it right under their heading, and every group heading shows its latest earned name.

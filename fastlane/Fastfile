@@ -6,6 +6,7 @@
 # Binaries are built before fastlane runs (`yarn android:aab`; `yarn build:capacitor && cap sync ios
 # && yarn ios:configure`), so the exact same build steps serve local and CI releases.
 require 'json'
+require 'plist'
 require 'tmpdir'
 
 ROOT = File.expand_path('..', __dir__)
@@ -145,6 +146,25 @@ platform :ios do
     )
   end
 
+  desc 'Set the primary TestFlight Website field without touching App Store metadata or builds.'
+  lane :beta_website do
+    asc_key
+    website = 'https://mohanpednekar.github.io/tens/beta.html'
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.") unless app
+    find_localization = -> { app.get_beta_app_localizations.find { |entry| entry.locale == app.primary_locale } }
+    localization = find_localization.call
+    UI.user_error!("Set up TestFlight Test Information for #{app.primary_locale} first.") unless localization
+    if localization.marketing_url != website
+      Spaceship::ConnectAPI.patch_beta_app_localizations(
+        localization_id: localization.id,
+        attributes: { marketingUrl: website }
+      )
+    end
+    UI.user_error!('App Store Connect did not return the expected TestFlight Website.') unless find_localization.call&.marketing_url == website
+    UI.success("Verified TestFlight Website (#{app.primary_locale}): #{website}")
+  end
+
   # Review notes follow the build's flags so the reviewer is never sent to a feature this build
   # doesn't have (cloud save exists only when the VITE_FIREBASE_* config is set).
   def review_notes
@@ -176,34 +196,145 @@ platform :ios do
     )
   end
 
+  # Explicit audience and platform filters avoid treating an internal snapshot as an App Store build.
+  def ios_testflight_build(app, version:, build_number: nil, audience: nil, expired: nil, states: nil)
+    filter = {
+      app: app.id, 'preReleaseVersion.platform' => 'IOS', 'preReleaseVersion.version' => version,
+      version: build_number, buildAudienceType: audience, expired: expired, processingState: states
+    }.compact
+    Spaceship::ConnectAPI.get_builds(filter: filter, includes: nil, sort: '-uploadedDate', limit: 1).first
+  end
+
+  def wait_for_testflight_build(app, version, number, internal_only:)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (internal_only ? 1800 : 600)
+    loop do
+      build = ios_testflight_build(app, version: version, build_number: number.to_s)
+      if build
+        unless internal_only
+          # Only wait until ASC lists tagged/manual uploads so the next queued run sees the number.
+          return build
+        end
+        if %w[FAILED INVALID].include?(build.processing_state)
+          UI.user_error!("Apple marked #{version} (#{number}) #{build.processing_state}.")
+        end
+        if build.processing_state == 'VALID'
+          verified = ios_testflight_build(app, version: version, build_number: number.to_s, audience: 'INTERNAL_ONLY')
+          UI.user_error!("Apple did not mark #{version} (#{number}) Internal Only; no group was assigned.") unless verified&.id == build.id
+          return verified
+        end
+      end
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        UI.user_error!("Timed out checking #{version} (#{number}) in App Store Connect. Check the existing upload before retrying.")
+      end
+      sleep 15
+    end
+  end
+
   desc 'Archive with cloud-managed automatic signing and upload to TestFlight.'
-  lane :beta do
+  lane :beta do |options|
     key = asc_key
     team = ENV.fetch('APPLE_TEAM_ID')
-    build = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0) + 1
+    version = package_version
+    internal_only = flag?(options[:internal_only])
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
+    if internal_only
+      groups = app.get_beta_groups.select { |group| group.is_internal_group == true && group.name == 'Tens Internal' }
+      UI.user_error!('Expected exactly one internal TestFlight group named Tens Internal; no build was uploaded.') unless groups.size == 1
+      internal_group = groups.first
+    end
+
+    latest = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0)
+    same_version = ios_testflight_build(app, version: version)&.version.to_i
+    build = [latest.to_i, same_version].max + 1
     Dir.mktmpdir do |dir|
-      # xcodebuild needs the key as a file to fetch/create signing assets itself (no match repo, no
-      # certificates stored in CI) — requires an Admin-role API key.
+      # xcodebuild fetches signing assets with the App Store Connect key (Admin role).
       key_path = File.join(dir, 'AuthKey.p8')
-      File.write(key_path, ENV.fetch('ASC_KEY_P8'))
-      auth = "-allowProvisioningUpdates -authenticationKeyPath #{key_path} " \
-             "-authenticationKeyID #{ENV.fetch('ASC_KEY_ID')} -authenticationKeyIssuerID #{ENV.fetch('ASC_ISSUER_ID')}"
+      File.write(key_path, ENV.fetch('ASC_KEY_P8'), perm: 0o600)
+      auth = ['-allowProvisioningUpdates', '-authenticationKeyPath', key_path,
+              '-authenticationKeyID', ENV.fetch('ASC_KEY_ID'), '-authenticationKeyIssuerID', ENV.fetch('ASC_ISSUER_ID')]
+      archive = File.join(dir, 'Tens.xcarchive')
+      export = { method: 'app-store', signingStyle: 'automatic', teamID: team, manageAppVersionAndBuildNumber: false }
       build_app(
         project: File.join(ROOT, 'ios/App/App.xcodeproj'),
         scheme: 'App',
         configuration: 'Release',
+        archive_path: archive,
         output_directory: File.join(ROOT, 'build/ios'),
         output_name: 'Tens.ipa',
         clean: true,
-        xcargs: "#{auth} DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Automatic " \
-                "MARKETING_VERSION=#{package_version} CURRENT_PROJECT_VERSION=#{build}",
-        # No export_xcargs: gym 2.242 already appends xcargs (incl. the auth flags) to -exportArchive,
-        # and xcodebuild rejects a repeated -authenticationKeyPath.
-        # gym 2.242 only accepts the legacy name 'app-store' (Xcode maps it to app-store-connect).
-        export_options: { method: 'app-store', signingStyle: 'automatic', teamID: team }
+        skip_package_ipa: internal_only,
+        xcargs: "#{auth.join(' ')} DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Automatic " \
+                "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}",
+        # gym expects the legacy method name. It already supplies xcargs to export.
+        export_options: export
       )
+
+      if internal_only
+        # Use Xcode's native upload so the internal-only audience travels with the upload.
+        # Never fall back to a generic IPA upload if this fails.
+        export_path = File.join(dir, 'ExportOptions.plist')
+        internal_export = export.merge(method: 'app-store-connect', destination: 'upload', testFlightInternalTestingOnly: true)
+        File.write(export_path, Plist::Emit.dump(internal_export.transform_keys(&:to_s)))
+        sh('xcodebuild', '-exportArchive', '-archivePath', archive, '-exportOptionsPlist', export_path,
+           '-exportPath', File.join(dir, 'export'), *auth)
+      else
+        upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+      end
     end
-    upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+
+    uploaded = wait_for_testflight_build(app, version, build, internal_only: internal_only)
+    if internal_only
+      assigned = -> { internal_group.fetch_builds.any? { |entry| entry.id == uploaded.id } }
+      unless assigned.call
+        uploaded.add_beta_groups(beta_groups: [internal_group])
+        confirmed = 6.times.any? do |attempt|
+          sleep 10 unless attempt.zero?
+          assigned.call
+        end
+        UI.user_error!("Could not verify #{version} (#{build}) in Tens Internal after assignment.") unless confirmed
+      end
+      UI.success("Verified TestFlight Internal Only #{version} (#{build}) for Tens Internal.")
+    end
+
+    output_path = ENV['GITHUB_OUTPUT']
+    if output_path && !output_path.empty?
+      File.open(output_path, 'a') { |file| file.write("version=#{version}\nbuild_number=#{build}\n") }
+    end
+  end
+
+  desc 'Add an exact, already-uploaded iOS build to one external TestFlight group.'
+  lane :external_beta do |options|
+    version = options[:version].to_s
+    build_number = options[:build_number].to_s
+    group_identifier = ENV.fetch('TENS_TESTFLIGHT_EXTERNAL_GROUP', '').strip
+    unless version.match?(/\A\d+\.\d+\.\d+\z/) && build_number.match?(/\A[1-9]\d*\z/)
+      UI.user_error!('Both an exact iOS version and numeric build_number are required.')
+    end
+    UI.user_error!('TENS_TESTFLIGHT_EXTERNAL_GROUP is required.') if group_identifier.empty?
+
+    key = asc_key
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.") unless app
+    groups = app.get_beta_groups.select do |group|
+      group.is_internal_group == false && [group.id, group.name].include?(group_identifier)
+    end
+    UI.user_error!('The configured group must match exactly one external TestFlight group.') unless groups.size == 1
+
+    upload_to_testflight(
+      api_key: key,
+      app_identifier: BUNDLE_ID,
+      app_platform: 'ios',
+      distribute_only: true,
+      distribute_external: true,
+      groups: [groups.first.id],
+      app_version: version,
+      build_number: build_number,
+      changelog: "Test Tens #{version} (build #{build_number}). Please report any issues using TestFlight feedback.",
+      skip_waiting_for_build_processing: false,
+      wait_processing_timeout_duration: 1800,
+      submit_beta_review: true,
+      notify_external_testers: flag?(ENV['TENS_TESTFLIGHT_NOTIFY_EXTERNAL'])
+    )
   end
 
   desc 'Push only the App Store listing (text, screenshots, release notes) for the current version.'
@@ -211,16 +342,19 @@ platform :ios do
     deliver_listing(skip_binary_upload: true, submit_for_review: false)
   end
 
-  desc 'Attach the latest build (deliver waits for it to finish processing) to the current version,'
+  desc 'Attach the latest App Store-eligible build to the current version,'
   desc 'push the listing and submit for review.'
   desc 'Option automatic_release:true releases as soon as Apple approves (default: manual release).'
   lane :submit do |options|
     automatic = flag?(options[:automatic_release])
+    asc_key
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
+    build = ios_testflight_build(app, version: package_version, audience: 'APP_STORE_ELIGIBLE', expired: false,
+                                states: 'PROCESSING,VALID')
+    UI.user_error!("No App Store-eligible iOS build for #{package_version} was found; internal builds cannot be submitted.") unless build
     if options[:metadata].to_s == 'false'
       # skip_metadata also skips deliver's releaseType update, so set it directly — otherwise a
       # version left on "release automatically" could go live on approval.
-      asc_key
-      app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found")
       # Metadata-off means "submit the version already prepared in App Store Connect": read-only
       # lookup first, never create or renumber a draft (that would reuse another release's listing
       # or leave a new version without release notes).
@@ -236,6 +370,7 @@ platform :ios do
     end
     deliver_listing(
       skip_binary_upload: true,
+      build_number: build.version,
       submit_for_review: true,
       # metadata:false (the workflow's upload_listing off) leaves App Store Connect's listing as edited,
       # and stops deliver from renumbering the (already verified) editable version.

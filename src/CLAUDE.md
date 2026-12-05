@@ -55,7 +55,10 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    every topic starts collapsed (heading = toggle) and long topics split into collapsed `ManualSub` sub-topics (formerly MainPage's click-to-expand `InfoDetails` disclosures —
    Overview, Prestige ladder, Byte Foundry, Storage, Power, Compute, Accelerate, Scale Up, Overclock,
    Tier Autobuyers, Milestones, Purge, Sleep mode, Achievements, Reboot). Numbers come from the same `engine.js`/`layers.js`
-   constants as the game, so can't drift. Reads state only for the reveal gates. Header shows the app version (`v{version}` from `package.json` via build-time
+   constants as the game, so can't drift. The grouped index searches unlocked titles and aliases. On
+   supported iOS devices, `useManualAssistant` sends the question with unlocked topic titles or reviewed
+   excerpts to an on-device selector that returns only a choice; the app renders one excerpt and its source.
+   Save epochs and mode changes invalidate answers; see `docs/MANUAL_ASSISTANT.md`. Header shows the app version (`v{version}` from `package.json` via build-time
    import) — the **only** in-app version surface. Reached via AppNav → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
    milestones live once, on Firmware → Automation — not repeated here). A timeline with no version numbers:
@@ -134,21 +137,27 @@ explanations. Detailed rules live in the Manual.
 ### Daily challenges (epic #1062)
 
 State `daily` survives every reset but a full Reset; logic in `src/game/dailyChallenges.js` (no function reads
-the clock itself — callers pass `nowMs`). Three **Trials**, one per cadence (`DAILY_FORMATS`): Daily 10 min (UTC
+the clock itself — callers pass `nowMs`). Three **Sprints** (player label, formerly Trials; code keeps
+`daily`/`Trial`), one per cadence (`DAILY_FORMATS`): Daily 10 min (UTC
 date), Weekly 1 h (ISO week, Monday start), Monthly 10 h; wins pay `DAILY_REWARDS` once per (period, format), no
 Trial points. A run is an isolated Factory-only game on the real Factory page. Hard rules: the reference bot's
 time must land in 5–9 min / 30–50 min / 5–8 h or the candidate is discarded; a definition reads nothing from the
 main save; an untouched run does not reach the target; bump `DAILY_GENERATOR_VERSION` whenever generator data, the
 reference bot, or engine behavior it simulates changes (an engine diff can silently invalidate every definition).
-Behind `DAILY_CHALLENGES_FEATURE` + first Purge; sweep: `scripts/simulate-daily-challenges.mjs`. Full mechanics
+Behind `DAILY_CHALLENGES_FEATURE` + first Purge; UI = the Arena destination (`pages/ArenaPage`, page id
+`'arena'`, `SprintsTab.jsx`); sweep: `scripts/simulate-daily-challenges.mjs`. Full mechanics
 (rewards, streak/repair/Checkpoints, speed bonus, UI, old-save load fixes, deferred work): `docs/ECONOMY_REFERENCE.md` "Daily
-challenges" — read it before touching Trial code or UI.
+challenges" — read it before touching Sprint code or UI.
 
-**Trial Auto-pause:** optional per-save `daily.autoPause` (off by default). Only the visible in-Trial Factory receives play time when it is on, until the originating UTC reset. `syncDailyViewing` records `run.pausedAt`, and shifts the run clock forward by the exact paused time so partial simulation steps survive. Reload, app background and the other save in Sandbox are outside the Trial. At reset a paused run resumes from the reset instant, even on offline catch-up, and `run.pauseLocked` disallows further pausing or restarting. Forfeiting an old run immediately frees its cadence for the new period. `setDailyAutoPause` changes the setting without replaying paused time. The generator and reward rules are unchanged.
+**Sprint Auto-pause:** optional per Sprint, `daily.autoPause` = `{ [formatId]: true }` (all off by default; a legacy `true` loads as all three — `normalizeTrialAutoPause`; `isTrialAutoPauseOn(state, formatId)`, Switch in that Sprint's details sheet). A Sprint with it on receives play time only while its in-Trial Factory is visible, until the originating UTC reset. `syncDailyViewing` records `run.pausedAt`, and shifts the run clock forward by the exact paused time so partial simulation steps survive. Reload, app background and the other save in Sandbox are outside the Sprint. At reset a paused run resumes from the reset instant, even on offline catch-up, and `run.pauseLocked` disallows further pausing or restarting. Forfeiting an old run immediately frees its cadence for the new period. `setDailyAutoPause(formatId, enabled, viewedFormatId, nowMs)` changes one Sprint's setting without replaying paused time. The generator and reward rules are unchanged.
+
+### Hackathon (epic #1374)
+
+Weekly 10-level ladder, `src/game/hackathon.js`, behind `HACKATHON_FEATURE` (off) + Sprints availability. Levels 0–10, everyone starts at 0 (`getWeekMove`): a week with no score drops to 0, a scoring week lifts 0 → 1 and keeps 1+ at ≥ 1. Seeded rivals sit behind `HACKATHON_RIVALS` (off, kept for later — maintainer): with them off the rivals score nothing, so any score at 1+ ranks 1st and moves up a level. Engine + problem runs so far: movement bands (top (10 − n)×10 up, bottom (n − 1)×10 down, 10 stay), one problem per UTC day, playable only that day (no catch-up; `seenDay` high-water mark against a clock set back), with 11 − level attempts (best counts; an attempt scores 100 × reference time / your time; the week ranks on the sum), Practice from level 8 (5 runs/week, lapsing, no progress), stationary share C(9, n − 1)/512, deterministic rival field per (week, level), ranking, and weekly settlement into state `hackathon` (survives every reset but a full Reset; empty week = level 0). Problem runs: the Daily Sprint generator in the `'hackathon'` seed namespace (`getHackathonProblem`, same problem at every level; Practice plays it too), one at a time in `hackathon.run` via the shared tracked-run stepper (`createTrackedRun`/`advanceTrackedRun`/`playTrackedRun` in `dailyChallenges.js`); `tickHackathon(nowMs)` (hook, every second) joins, advances/ends the run (win, limit, finish, or its UTC day's end) and settles; an unfinished run scores by progress from its own start over the time limit. Every start (attempt or Practice) needs a fresh time sync with the game's host (`services/timeSync` reads its `Date` header; `recordHackathonTimeSync`, `hasFreshTimeSync` within `HACKATHON_TIME_SYNC_MAX_AGE_MS`, used up by any start, even a refused one; the hook ticks the Hackathon, plays and finishes only on host time from a sync this session — it syncs in the background once `needsHackathonClock`, retrying each minute, and re-syncing after a device-clock jump of over 5 s — so a device clock ahead at launch, or moved in one step, can't move the day/week markers (sub-5 s drift and a jump mid-sync are known gaps); `actions.hackathonStart` is async and drops its start if the save changed or was replaced (reset, import) while syncing (`'save_changed'`). Taking part needs a Game Center / Play Games account: `hackathonStart` first awaits `ensureArenaAccount()` (`services/gameServices`; signs in, false without game services or after `SIGN_IN_TIMEOUT_MS`, 2 min) and refuses with `'account_required'` before syncing, so the Hackathon is native-only (Dev Mode in a dev build exempt; Sprints need no account). The reference bot's time (`getHackathonReferenceSeconds`) is visible to every joined player. Results (week points, level) go to Game Center / Play Games via `services/gameServices` when `GAME_SERVICES_ENABLED` (off; `docs/NATIVE_APPS_REFERENCE.md`). Hook actions `hackathonStart`/`hackathonPlay`/`hackathonFinish`. Rewards and the Arena tab are not built yet. Formulas: `docs/ECONOMY_REFERENCE.md` "Hackathon ladder".
 
 ### Tiers, Prestige, Reboot (Era ascension)
 
-**Player label ↔ code (issue #988; code identifiers never renamed):** Power = page id `'boosters'`; Cell → Fusion = `computeCores` → `computeMegacomputers` (merge verbs "Charge up"/"Auto-charge"); Cores → Superclouds = `flop01`–`flop10` (outputs KFlops → QFlops); Accelerate = `globalTickspeed*`/`speedUp`; Charger = a tier's 8-slot reserve row (bottom row, `getComputeReserveHeld`); Turbo/Balanced/Eco = presets `burst`/`standard`/`sustain`; Bitrate = Data Stream Speed; Bandwidth = pool speed; Staging = pool buffer; Compile = Combine; Ping = tap; Flush Pool = pool reset; Disk full = Purge-threshold overlay headline; Overflow mode = `isOverflowModeUnlocked`; Firmware = page id `'perks'`/`PerksPage`; Compression = `prestigeDoublePpLevel`; Reboot = `era`/`eraGame` (Era ascension); Kernels = `eons`; Kernel Amplifier = `eonAmplifier*`; Reformat (Byte Foundry) = `resetByteFoundry`; Milestones = page id `'milestones'` (renamed back from Releases, #1143); System log = `prestigeMuseum`; Task Manager = Ops dashboard (`opsSamples`); Backup / Restore = import/export save; Sleep mode = offline progress; Manual = page id `'info'`.
+**Player label ↔ code (issue #988; code identifiers never renamed):** Power = page id `'boosters'`; Cell → Fusion = `computeCores` → `computeMegacomputers` (merge verbs "Charge up"/"Auto-charge"); Cores → Superclouds = `flop01`–`flop10` (outputs KFlops → QFlops); Accelerate = `globalTickspeed*`/`speedUp`; Charger = a tier's 8-slot reserve row (bottom row, `getComputeReserveHeld`); Turbo/Balanced/Eco = presets `burst`/`standard`/`sustain`; Bitrate = Data Stream Speed; Bandwidth = pool speed; Staging = pool buffer; Compile = Combine; Ping = tap; Flush Pool = pool reset; Disk full = Purge-threshold overlay headline; Overflow mode = `isOverflowModeUnlocked`; Firmware Upgrades (page title; AppNav label **Upgrades**) = page id `'perks'`/`PerksPage`; Compression = `prestigeDoublePpLevel`; Reboot = `era`/`eraGame` (Era ascension); Kernels = `eons`; Kernel Amplifier = `eonAmplifier*`; Reformat (Byte Foundry) = `resetByteFoundry`; Milestones = page id `'milestones'` (renamed back from Releases, #1143); System log = `prestigeMuseum`; Task Manager = Ops dashboard (`opsSamples`); Backup / Restore = import/export save; Sleep mode = offline progress; Manual = page id `'info'`.
 
 **Terminology:** "Prestige" is the umbrella term for every reset-for-rewards (Purge, Reboot,
 Reformat Byte Foundry, pool resets); the Factory reset at 1 Googol Bytes is **Purge** (formerly the name Reboot, now the Era-ascension layer) and
@@ -325,7 +334,8 @@ game/
                           never import engine.js; engine.js re-exports their public names, so importers don't change
   navAttention.js       ← pure predicates for AppNav attention dots (high/normal; Factory cues muted while their automation is enabled and <1 s; Storage cues fold into Foundry;
                           Compute Flops affordability → `compute`)
-  dailyChallenges.js    ← Trials (Daily/Weekly/Monthly) logic ("Daily challenges")
+  dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
+  hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")
   guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, skipAll, catalog }`
   stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
   challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
@@ -341,9 +351,12 @@ game/
   save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                           load (DESIGN_HISTORY.md "Save persistence")
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
-  AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings; Factory omitted
+  AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Upgrades (Firmware) → Challenges → Arena → Progress → Stats → Manual → Settings; Factory omitted
                           during the Foundry gate; attention dots via navAttention.js
-  AppMenu               ← Progress subtabs — Achievements (default) / Milestones / Dark web (once a secret is earned)
+  PageHeader            ← every page's header: `PageHeader` (centered display-font h1, `hidden` = SR-only, children =
+                          subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
+                          page title → SR-only h2); never hand-roll a page <h1>
+  AppMenu               ← Progress page: "Progress" PageHeader + PageTabs ⭐ Achievements (default) / 🚩 Milestones / 🧅 Dark web (once a secret is earned)
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
                           disk → `actions.expediteDiskFill(size)`; shared by ByteFoundryPage and StoragePage (why standalone:
@@ -356,7 +369,7 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
   COMPONENTS_REFERENCE
   IncompatibleSaveNotice ← blocking overlay when a load cleared a pre-schema save; single **Start fresh** action;
                           rendered by `App.jsx` when `incompatibleSaveReason` is set
-pages/                  ← StatsPage (`'stats'`, direct destination), ChallengesPage (page id `'challenges'`; top tabs 🏆 Trials (first, default) / 🏁 Factory; shown with Firmware), AchievementsPage (`'achievements'`, Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
+pages/                  ← StatsPage (`'stats'`, direct destination), ChallengesPage (page id `'challenges'`; 🏁 Factory challenges, no tabs until a second challenge type; shown with Firmware), ArenaPage (page id `'arena'`; 🏆 Sprints via `SprintsTab.jsx`, Hackathon later — #1374), AchievementsPage (`'achievements'`, Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
                           InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
                           Variables-tree helpers) — roles in "Architecture — page renderers" above; layout in MAINPAGE_REFERENCE.
                           Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),
@@ -370,7 +383,7 @@ services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP
                           `IS_NATIVE_BUILD`; monetization/ (`MonetizationService`: `init`/`showRewarded`/`purchase`/`restore`/
                           `getEntitlements`; `noop.js` for web/flags off, `admobAdapter` + `rewardedAdCache` — one video
                           preloaded at init and after each show, refreshed past 55 min — `revenueCatAdapter`; composed by
-                          `getMonetizationService()`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
+                          `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — own origin on web, `SITE_URL` via CapacitorHttp native — for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
                           `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                           switches pages via local `page` useState (Manual/Settings/Milestones/Stats/Achievements/Challenges are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components'
 import { createInitialGameState } from 'game/engine'
 import { buildTheme } from 'theme/tokens'
@@ -108,5 +109,104 @@ describe('InfoPage (Manual) spoiler gating inside revealed topics', () => {
     renderManual({ ...initial, intro: { ...initial.intro, mainGameUnlocked: true }, resources: { ...initial.resources, base: 1e101 } })
     fireEvent.click(topic('Prestige ladder'))
     expect(screen.getByLabelText('prestige ladder section')).not.toHaveTextContent(/Reboot|Kernel|Flops|Reinstall|Overflow/)
+  })
+})
+
+const manualNative = vi.hoisted(() => ({
+  platform: 'web', availability: vi.fn(), select: vi.fn(), cancel: vi.fn(),
+}))
+vi.mock('@capacitor/core', async importOriginal => {
+  const real = await importOriginal()
+  return {
+    ...real,
+    Capacitor: {
+      ...real.Capacitor,
+      isNativePlatform: () => manualNative.platform !== 'web',
+      getPlatform: () => manualNative.platform,
+      isPluginAvailable: name => name === 'ManualAssistant' && manualNative.platform === 'ios',
+    },
+    registerPlugin: (name, options) => name === 'ManualAssistant' ? manualNative : real.registerPlugin(name, options),
+  }
+})
+afterEach(() => { manualNative.platform = 'web'; vi.clearAllMocks() })
+const enableNativeManual = () => {
+  manualNative.platform = 'ios'
+  manualNative.availability.mockResolvedValue({ available: true })
+}
+const chooseAI = async (question = 'Why is the Capacity upgrade slow?') => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask AI', exact: true }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Ask about Tens' }), { target: { value: question } })
+  fireEvent.click(screen.getByRole('button', { name: 'Submit question' }))
+}
+
+describe('Manual Search and on-device selection', () => {
+  test('plain search neither indexes hidden topics nor exposes the secret action', () => {
+    renderManual(createInitialGameState())
+    const input = screen.getByRole('searchbox', { name: 'Search unlocked topics' })
+    expect(screen.queryByRole('button', { name: 'Ask AI' })).not.toBeInTheDocument()
+    fireEvent.change(input, { target: { value: 'bitrate' } })
+    expect(topic('Byte Foundry')).toBeInTheDocument()
+    expect(screen.queryByLabelText('overview section')).not.toBeInTheDocument()
+    for (const value of ['cheat codes', 'Storage']) {
+      fireEvent.change(input, { target: { value } })
+      expect(screen.getByRole('status')).toHaveTextContent('No unlocked topics match')
+    }
+  })
+
+  test('does not show Ask AI when the native model is unavailable', async () => {
+    manualNative.platform = 'ios'
+    manualNative.availability.mockResolvedValue({ available: false })
+    renderManual(createInitialGameState())
+    await waitFor(() => expect(manualNative.availability).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Ask AI' })).not.toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Search unlocked topics' })).toBeInTheDocument()
+  })
+
+  test('passes only the question and public subjects to the model and opens the trusted source', async () => {
+    enableNativeManual()
+    manualNative.select.mockResolvedValue({ choice: 1, modelText: 'Never show this' })
+    renderManual(createInitialGameState())
+    await chooseAI()
+    expect(await screen.findByText(/Only one Data Stream upgrade can run at a time/)).toBeInTheDocument()
+    expect(manualNative.select).toHaveBeenCalledTimes(2)
+    expect(manualNative.select).toHaveBeenNthCalledWith(1, {
+      id: expect.any(String), phase: 'topic', question: 'Why is the Capacity upgrade slow?',
+      options: [{ choice: 1, subject: 'Byte Foundry' }, { choice: 2, subject: 'Sleep mode' }, { choice: 3, subject: 'Overview' }],
+    })
+    expect(manualNative.select).toHaveBeenNthCalledWith(2, {
+      id: expect.any(String), phase: 'passage', question: 'Why is the Capacity upgrade slow?',
+      options: expect.arrayContaining([{ choice: 1, subject: expect.stringContaining('Only one Data Stream upgrade') }]),
+    })
+    expect(screen.queryByText('Never show this')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Source: Byte Foundry' }))
+    expect(topic('Byte Foundry')).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('searchbox', { name: 'Search unlocked topics' })).toBeInTheDocument()
+  })
+
+  test('answers the iPad Foundry question and opens its source without invoking the model', async () => {
+    enableNativeManual()
+    renderManual(createInitialGameState())
+    await chooseAI('What is Foundry')
+    expect(await screen.findByText(/Byte Foundry is where you start in Tens/)).toBeInTheDocument()
+    expect(manualNative.select).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Source: Byte Foundry' }))
+    expect(topic('Byte Foundry')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('switching saves cancels native work and drops the previous answer', async () => {
+    enableNativeManual()
+    manualNative.cancel.mockResolvedValue({})
+    let finish
+    manualNative.select.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const state = createInitialGameState()
+    const theme = buildTheme('dark')
+    const view = epoch => <ThemeProvider theme={theme}><InfoPage game={{ state, achievementBaseline: { epoch } }} /></ThemeProvider>
+    const { rerender } = render(view(1))
+    await chooseAI()
+    await waitFor(() => expect(manualNative.select).toHaveBeenCalledOnce())
+    rerender(view(2))
+    await waitFor(() => expect(manualNative.cancel).toHaveBeenCalledWith({ id: expect.any(String) }))
+    await act(async () => finish({ choice: 1 }))
+    expect(screen.queryByText(/Only one Data Stream upgrade can run at a time/)).not.toBeInTheDocument()
   })
 })

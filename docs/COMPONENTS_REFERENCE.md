@@ -7,13 +7,14 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware, Challenges, or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
 
 Destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open firmware`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
+(`open upgrades`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
+**Arena** (`open arena`, page id `'arena'`, once `isDailyChallengesAvailable`) →
 **Progress** (`open progress`) → **Stats** (`open stats`) → **Manual** (`open manual`) →
 **Settings** (`open settings`). These four destinations are always available. **Dev Mode** is appended
 in dev builds and hidden in Sandbox. Storage is
@@ -27,9 +28,19 @@ id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (S
 into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; Daily challenges use `challenges` (`getDailyAttention`: high = today untouched, normal = a format still unwon); high =
 larger pulsing green dot).
 
+## `PageHeader/index.jsx`
+
+The one page-header structure (Challenges' layout). `PageHeader({ title, hidden, children })`: centered
+`font.display` 1.5rem h1 (`PageTitle`), children below (use `PageSubtitle` for a muted line); `hidden` keeps
+the h1 screen-reader-only (Factory/Power while a bar owns the top). Inside `NestedPageContext` (Progress) the
+title renders as an SR-only h2 so it never repeats the parent's. `PageTabs({ label, tabs, value, onChange,
+panelId })`: content-width tabs (one line, never wrap) that grow to fill the row when they fit; otherwise the row scrolls sideways (hidden scrollbar, snap), the selected tab is centred on every change (smooth unless reduced motion; only the row scrolls, never the page), and an edge fade marks each side with more tabs; `{ id, label, icon?, ariaLabel?, title?, adornment?, describedBy?, tabId? }`,
+active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. Used by every page; titles carry no emoji.
+
 ## `AppMenu/index.jsx`
 
-Renders the in-page Achievements (default, first), Milestones and Dark web tablist and panel used by Progress.
+Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
+🚩 Milestones and 🧅 Dark web, and the panel.
 Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is
 earned). Selecting the Progress bottom tab opens Achievements; reselecting it cycles the visible tabs with
 wraparound, and arrow keys move over the visible tabs only. When
@@ -222,7 +233,7 @@ small icon-only squares — and the selected option is identified by styling alo
 
 ## `TrialRewardToggle/index.jsx`
 
-`{ value, onChange }`: full-width segmented Ask / Save / Spend (`aria-label` `trial rewards: <id>`, `aria-pressed`), Firmware → Prestige → Trials; chooses what a booster Trial reward does when its tier has room.
+`{ value, onChange }`: full-width segmented Ask / Save / Spend (`aria-label` `sprint rewards: <id>`, `aria-pressed`), Firmware → Prestige → Sprints; chooses what a booster Sprint reward does when its tier has room.
 
 ## `BuyModeToggle/index.jsx`
 

@@ -7,6 +7,7 @@ final class TensBridgeViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SandboxFilePlugin())
+        bridge?.registerPluginInstance(ManualAssistantPlugin())
         let navigation = NativeAppNavPlugin()
         navigation.container = navigationContainer
         bridge?.registerPluginInstance(navigation)

@@ -3,7 +3,8 @@ import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
-import styled, { useTheme } from 'styled-components'
+import PageHeader from 'components/PageHeader'
+import styled, { ThemeProvider, useTheme } from 'styled-components'
 
 // Achievements screen (page id 'achievements') — a pure renderer of the registry in `game/layers`
 // plus the earned set in state. Reachable from AppNav → Progress while ACHIEVEMENTS_FEATURE is on,
@@ -11,6 +12,37 @@ import styled, { useTheme } from 'styled-components'
 // `isAchievementRevealed`) show their name only — no requirement, reward or progress; platform-dependent
 // ones this platform cannot earn are hidden (none registered yet — no platform probe exists, so the
 // flag is honoured by hiding them all).
+
+// Dark web: a Tor-browser-style "onion window" — the incognito toast's violet-on-black palette, fixed in both
+// themes, in monospace, inside a dashed violet frame. Applied as a theme override, so every row and card follows it.
+const TOR_COLORS = {
+  page: '#0d0a16', surface: '#17122a', surfaceRaised: '#1e1631', surfaceSunken: '#241b3d', border: '#3a2d5c', borderStrong: '#4d3d78',
+  text: '#ece8ff', textMuted: '#a89fc4', textFaint: '#7a6f9a', accent: '#b39bff', warn: '#b39bff', good: '#7ee0a3',
+}
+const torTheme = outer => ({ ...outer, color: { ...outer.color, ...TOR_COLORS }, font: { ...outer.font, display: outer.font.mono, body: outer.font.mono } })
+// A made-up onion address under the title; purely decorative.
+export const DARK_WEB_ADDRESS = 'tens2dkwebq7ylr3x.onion'
+
+const OnionWindow = styled.div`
+  background: linear-gradient(135deg, ${TOR_COLORS.page} 0%, #1e1631 100%);
+  border: 1px dashed ${TOR_COLORS.accent};
+  border-radius: ${props => props.theme.radius.lg};
+  box-shadow: 0 0 0 3px rgba(179, 155, 255, 0.12);
+  color: ${TOR_COLORS.text};
+  font-family: ${props => props.theme.font.mono};
+  margin: calc(1.25rem + env(safe-area-inset-top)) auto calc(1.25rem + env(safe-area-inset-bottom));
+  width: min(880px, calc(100% - 2rem));
+
+  & > main {
+    padding: 1rem 0.85rem;
+    width: 100%;
+  }
+`
+
+const OnionAddress = styled.span`
+  color: ${TOR_COLORS.textFaint};
+  font-size: 0.75rem;
+`
 
 const RootDiv = styled.main`
   width: min(880px, calc(100% - 2rem));
@@ -22,26 +54,13 @@ const RootDiv = styled.main`
   font-variant-numeric: tabular-nums;
 `
 
-// One line: title left, stars and their production bonus right; the star bar spans the width below.
-const Header = styled.header`
+// Centered like Settings and Firmware: the title, then stars and their production bonus, then the star bar.
+const Header = styled.div`
   color: ${props => props.theme.color.text};
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-
-  h1 {
-    margin: 0;
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.5rem;
-  }
-`
-
-const HeaderLine = styled.div`
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  justify-content: space-between;
+  text-align: center;
 `
 
 const StarSummary = styled.span`
@@ -52,31 +71,27 @@ const StarSummary = styled.span`
 const List = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 0.7rem;
 `
 
 const UpNextCard = styled(StatCard)`
   gap: 0.4rem;
 `
 
-// Groups are flat sections (no card): a small-caps heading over a hairline; the heading toggles the rows.
-const Group = styled.section`
-  display: flex;
-  flex-direction: column;
+// Groups are cards like Firmware's categories: the small-caps heading inside toggles the rows, which are split by hairlines.
+const Group = styled(StatCard)`
+  gap: 0.35rem;
 `
 
 const GroupHeading = styled.h2`
   align-items: baseline;
-  border-bottom: ${props => (props.$rule ? `1px solid ${props.theme.color.border}` : '0')};
-  color: ${props => props.theme.color.text};
+  color: ${props => props.theme.color.textMuted};
   display: flex;
-  font-family: ${props => props.theme.font.display};
   font-size: 0.85rem;
   gap: 0.5rem;
   justify-content: space-between;
-  letter-spacing: 0.06em;
-  margin: 0 0 0.15rem;
-  padding-bottom: 0.3rem;
+  letter-spacing: 0.04em;
+  margin: 0;
   text-transform: uppercase;
 `
 
@@ -155,11 +170,31 @@ const Chevron = styled.span`
 `
 
 const Row = styled.div`
-  align-items: center;
+  align-items: flex-start;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.65rem;
   justify-content: space-between;
-  padding: 0.45rem 0;
+  padding: 0.5rem 0;
+
+  & + & {
+    border-top: 1px solid ${props => props.theme.color.border};
+  }
+`
+
+// The row's status in a small tile at its start, like Settings' icon tiles: ✓ earned, 🔒 not revealed yet,
+// ? a hidden secret, ○ not yet earned; a merged series (no n/m badge of its own) shows how many levels it has reached.
+const StatusTile = styled.span`
+  align-items: center;
+  background: ${props => props.theme.color.surfaceSunken};
+  border-radius: ${props => props.theme.radius.sm};
+  color: ${props => (props.$earned ? props.theme.color.good : props.theme.color.textMuted)};
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: ${props => (props.$earned ? 700 : 500)};
+  height: 1.65rem;
+  justify-content: center;
+  width: 1.65rem;
 `
 
 const Text = styled.span`
@@ -406,28 +441,27 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
   const bonusStars = groups.reduce((sum, group) => sum + getAchievementGroupStars(state, group.id).bonus, 0)
   const maxStars = groups.reduce((sum, group) => sum + getAchievementGroupStars(state, group.id).total, 0)
 
-  return (
+  const page = (
     <RootDiv>
       {darkWeb ? (
         <Header>
-          <HeaderLine>
-            <h1>Dark web</h1>
+          <PageHeader title="Dark web">
+            <OnionAddress aria-hidden="true">{DARK_WEB_ADDRESS}</OnionAddress>
             <StarSummary aria-label={`secrets ${secretsEarned} of ${secretsTotal}`}>
-              {secretsEarned}/{secretsTotal} secrets
+              {secretsEarned}/{secretsTotal} leaks
             </StarSummary>
-          </HeaderLine>
+          </PageHeader>
           <ProgressTrack $percent={secretsTotal > 0 ? Math.round((secretsEarned / secretsTotal) * 100) : 0} $tone="warn" aria-hidden="true" />
         </Header>
       ) : (
       <Header>
-        <HeaderLine>
-          <h1>Achievements</h1>
+        <PageHeader title="Achievements">
           <StarSummary>
             <span aria-label={`total stars ${totalStars} of ${maxStars}${bonusStars > 0 ? `, including ${bonusStars} bonus` : ''}`}>{totalStars}/{maxStars} stars</span>
             {' · '}
             <span aria-label="star production bonus">+{Math.round((getAchievementProductionMultiplier(state) - 1) * 100)}%</span>
           </StarSummary>
-        </HeaderLine>
+        </PageHeader>
         <ProgressTrack $percent={maxStars > 0 ? Math.round((totalStars / maxStars) * 100) : 0} $tone="warn" aria-hidden="true" />
       </Header>
       )}
@@ -462,7 +496,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
               {!darkWeb && (
-              <GroupHeading $rule={open || earnedCount === 0}>
+              <GroupHeading>
                 <HeadingButton
                   aria-expanded={open}
                   aria-label={`${group.name}${latest ? ` · ${latest.name}` : ''} · ${countText} group`}
@@ -485,7 +519,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                 </HeadingButton>
               </GroupHeading>
               )}
-              {/* A collapsed group shows its progress as a bar in place of the hairline, so each group stands out at a glance. */}
+              {/* A collapsed group shows its progress as a bar under its heading, so each group stands out at a glance. */}
               {!open && earnedCount > 0 && <ProgressTrack $percent={Math.round((earnedCount / group.members.length) * 100)} $tone="good" aria-hidden="true" style={{ height: 4 }} />}
               {/* Rows keep definition order; an earned row stays in place, marked ✓. */}
               {open && entries.map(entry => {
@@ -514,7 +548,8 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                     ? (sharedBonus ? [`Each level: ${getAchievementShortReward(sharedBonus)}`] : countRewards(entry.levels.filter((_, i) => !isRewardSuperseded(state, entry.levels, i)).map(getAchievementShortReward).filter(Boolean)))
                     : []
                   return (
-                    <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key} style={{ alignItems: 'flex-start' }}>
+                    <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key}>
+                      <StatusTile $earned={done} aria-hidden="true">{done ? '✓' : merged ? reached : '○'}</StatusTile>
                       <Text $earned={reached > 0} style={{ flex: 1, minWidth: 0 }}>
                         <SeriesHeader>
                           <span style={{ minWidth: 0 }}>
@@ -587,7 +622,10 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                   : withProgress(full ? getAchievementLongRequirement(def) : getAchievementShortRequirement(def), progressText, def.progressLabel)
                 const showReward = reward && (earned || full)
                 return (
-                  <Row aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`} key={def.id} style={{ alignItems: 'flex-start' }}>
+                  <Row aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`} key={def.id}>
+                    {earned ? <StatusTile $earned aria-label="done" role="img">✓</StatusTile>
+                      : spoiler ? <StatusTile aria-label="not yet revealed" role="img">🔒</StatusTile>
+                      : <StatusTile aria-hidden="true">{masked ? '?' : '○'}</StatusTile>}
                     <Text $earned={earned} style={{ flex: 1, minWidth: 0 }}>
                       {masked || spoiler ? (
                         <strong>{label}</strong>
@@ -607,10 +645,6 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                       {requirement && <Line full={full} kind="requirement" label={`${def.name} requirement`}>{requirement}</Line>}
                       {showReward && <Line earned={earned} full={full} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
                     </Text>
-                    <HeadingEnd style={{ alignSelf: 'baseline' }}>
-                      {earned && <Badge $color={theme.color.good} aria-label="done" role="img" style={{ fontSize: '1rem', fontWeight: 700 }}>✓</Badge>}
-                      {spoiler && <Badge $color={theme.color.textMuted} aria-label="not yet revealed" role="img">🔒</Badge>}
-                    </HeadingEnd>
                   </Row>
                 )
               })}
@@ -620,6 +654,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
       </List>
     </RootDiv>
   )
+  return darkWeb ? <ThemeProvider theme={torTheme}><OnionWindow>{page}</OnionWindow></ThemeProvider> : page
 }
 
 export default AchievementsPage

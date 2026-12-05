@@ -117,7 +117,7 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
   render(<App />)
 
-  const firmware = screen.getByRole('button', { name: /^open firmware$/i })
+  const firmware = screen.getByRole('button', { name: /^open upgrades$/i })
   const selected = () => screen.getByRole('tab', { selected: true })
   await user.click(firmware)
   expect(selected()).toHaveAccessibleName(/open automation/i)
@@ -132,23 +132,25 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   expect(selected()).toHaveAccessibleName(/open automation/i)
 })
 
-test.each([true, false])('reselecting Challenges respects Trials availability (%s)', async dailyEnabled => {
+test.each([true, false])('Challenges holds Factory challenges and Arena appears with Sprints (%s)', async dailyEnabled => {
   const enabledBeforeTest = DAILY_CHALLENGES_FEATURE.enabled
   DAILY_CHALLENGES_FEATURE.enabled = dailyEnabled
   try {
     seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
     render(<App />)
 
-    const challenges = screen.getByRole('button', { name: /^open challenges$/i })
-    const selected = () => screen.getByRole('tab', { selected: true })
-    fireEvent.click(challenges)
-    // Challenges is a React.lazy chunk: wait for its tabs before reading the selection.
-    await screen.findByRole('tab', { selected: true }, { timeout: 10000 })
-    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
-    fireEvent.click(challenges)
-    expect(selected()).toHaveAccessibleName(/open factory challenges/i)
-    fireEvent.click(challenges)
-    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open trials/i : /open factory challenges/i)
+    fireEvent.click(screen.getByRole('button', { name: /^open challenges$/i }))
+    // Both pages are React.lazy chunks: wait for each heading before reading it.
+    expect(await screen.findByRole('heading', { name: 'Challenges' }, { timeout: 10000 })).toBeInTheDocument()
+    expect(screen.queryByLabelText('sprint 10m')).not.toBeInTheDocument()
+    const arena = screen.queryByRole('button', { name: /^open arena$/i })
+    if (!dailyEnabled) {
+      expect(arena).not.toBeInTheDocument()
+      return
+    }
+    fireEvent.click(arena)
+    expect(await screen.findByRole('heading', { name: 'Arena' }, { timeout: 10000 })).toBeInTheDocument()
+    expect(screen.getByLabelText('sprint 10m')).toBeInTheDocument()
   } finally {
     DAILY_CHALLENGES_FEATURE.enabled = enabledBeforeTest
   }
@@ -204,11 +206,11 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
 
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
-  await user.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   await user.click(screen.getByRole('tab', { name: tab }))
 }
 const openPerksTabSync = tab => {
-  fireEvent.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  fireEvent.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   fireEvent.click(screen.getByRole('tab', { name: tab }))
 }
 const openFactorySync = () => fireEvent.click(screen.getByRole('button', { name: /^open byte factory$/i }))
@@ -349,7 +351,7 @@ test('Dark web is a third Progress subtab once a secret is earned, and reselecti
   const progress = screen.getByRole('button', { name: 'open progress' })
   await user.click(progress)
   const tabs = screen.getByRole('tablist', { name: 'progress views' })
-  expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Achievements', 'Milestones', 'Dark web'])
+  expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['⭐Achievements', '🚩Milestones', '🧅Dark web'])
   expect(screen.queryByLabelText('Dark web achievement group')).toBeNull()
   await user.click(progress)
   await user.click(progress)
@@ -371,7 +373,9 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
-  expect(await screen.findByRole('heading', { level: 1, name: /^milestones$/i })).toBeInTheDocument()
+  // Progress owns the visible title; the subtab's own heading stays for screen readers only (no repeat).
+  expect(await screen.findByRole('heading', { level: 1, name: /^progress$/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 2, name: /^milestones$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/milestones category/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open settings/i }))
@@ -392,7 +396,7 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.getByRole('button', { name: /redeem supporter unlock code/i })).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
 })
 
 const secretToast = name => within(screen.getByRole('status', { name: 'achievement notifications' })).findByText(name, {}, { timeout: 5000 })
@@ -463,6 +467,41 @@ test('Ctrl+Alt+Del and the Terms skim toast their secrets from Settings', async 
   expect(await secretToast('I have read and agree to the Terms')).toBeInTheDocument()
 }, 15000)
 
+test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secret in place', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  render(<App />)
+  await openSettings(user)
+  const findCheatCodes = () => screen.queryByRole('button', { name: 'cheat codes', exact: true })
+  expect(findCheatCodes()).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'open manual' }))
+  const overview = await screen.findByRole('button', { name: 'Overview topic' }, { timeout: 10000 })
+  expect(findCheatCodes()).not.toBeInTheDocument()
+  await user.click(overview)
+  const troubleshoot = screen.getByRole('button', { name: 'Troubleshooting subtopic' })
+  expect(troubleshoot).toHaveAttribute('aria-expanded', 'false')
+  expect(findCheatCodes()).not.toBeInTheDocument()
+  await user.click(troubleshoot)
+  expect(screen.getByText('Factory still locked?')).toBeInTheDocument()
+  expect(screen.getByText('Opened the wrong save?')).toBeInTheDocument()
+  expect(screen.queryByText('No cheat codes found.')).not.toBeInTheDocument()
+
+  const cheatCodes = screen.getByRole('button', { name: 'cheat codes', exact: true })
+  expect(cheatCodes.closest('li')).toHaveTextContent(/Before you look for cheat codes to skip the wait, check the Data Stream/)
+  expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
+  const originalUrl = window.location.href
+  await user.click(cheatCodes)
+
+  expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(screen.getByText('No cheat codes found.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
+  expect(troubleshoot).toHaveAttribute('aria-expanded', 'true')
+  expect(cheatCodes).toHaveFocus()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(window.location.href).toBe(originalUrl)
+}, 15000)
+
 test('Flashbang: switching to the light theme at night toasts the secret', async () => {
   const user = userEvent.setup()
   Date.prototype.getHours.mockReturnValue(23)
@@ -491,14 +530,14 @@ test('an achievement ⓘ opens its Manual entry once; a later Manual visit start
   seedMainGameState({ intro: { mainGameUnlocked: true, capacity: 8 * 1024 * 1024 }, achievements: { earned: {}, counters: { pings: 0, maxRapidClicks: 6 } } })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
-  await screen.findByRole('heading', { level: 1, name: /^achievements$/i }, { timeout: 10000 })
+  await screen.findByRole('heading', { level: 2, name: /^achievements$/i }, { timeout: 10000 })
   await user.click(screen.getByRole('button', { name: /^Early Factory( · .+)? · \d+\/\d+.* group$/ }))
   await user.click(screen.getByLabelText('Click fast, buy max in the Manual'))
-  expect(await screen.findByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   expect(document.getElementById('manual-buyMaxRush')).toHaveTextContent(/Click fast, buy max/)
   await user.click(screen.getByRole('button', { name: /^open settings$/i }))
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  await screen.findByRole('heading', { level: 1, name: /tens — manual/i })
+  await screen.findByRole('heading', { level: 1, name: /^manual$/i })
   expect(document.getElementById('manual-buyMaxRush')).toBeNull()
 })
 
@@ -528,29 +567,26 @@ test('AppNav Factory attention dot lights when a full purchase level is affordab
   const tiersButton = screen.getByRole('button', { name: /open byte factory/i })
   expect(within(tiersButton).getByLabelText(/important action available/i)).toBeInTheDocument()
   // Firmware (Automation / Prestige) only appears after prestige.
-  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
 })
 
-test('the Byte Factory screen has no second-level tabs; Firmware is its own AppNav page with two icon tabs', async () => {
+test('the Byte Factory screen has no second-level tabs; Firmware is its own AppNav page with two labelled tabs', async () => {
   seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 } })
   render(<App />)
 
   expect(screen.queryByRole('tablist', { name: /factory view/i })).not.toBeInTheDocument()
-  await userEvent.setup().click(screen.getByRole('button', { name: /^open firmware$/i }))
+  await userEvent.setup().click(screen.getByRole('button', { name: /^open upgrades$/i }))
   expect(screen.getByRole('heading', { level: 1, name: /firmware/i })).toBeInTheDocument()
   const tablist = screen.getByRole('tablist', { name: /firmware view/i })
-  for (const name of [/open automation/i, /open prestige/i]) {
-    const tab = within(tablist).getByRole('tab', { name })
-    // Icon-only: visible text carries no words.
-    expect(tab.textContent).not.toMatch(/[a-z]/i)
-  }
+  // Icon + label, like Challenges' tabs.
+  expect(within(tablist).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['🤖Automation', '✦Prestige'])
   expect(within(tablist).getByRole('tab', { name: /open automation/i })).toHaveAttribute('aria-selected', 'true')
 })
 test('Firmware → Kernels tab is hidden before a Reboot and lets you buy a hyperscaler after one', async () => {
   seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 } })
   const { unmount } = render(<App />)
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   expect(screen.queryByRole('tab', { name: /open kernels/i })).not.toBeInTheDocument()
   unmount()
   localStorage.clear()
@@ -561,7 +597,7 @@ test('Firmware → Kernels tab is hidden before a Reboot and lets you buy a hype
     eons: { balance: 11 },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   await user.click(screen.getByRole('tab', { name: /open kernels/i }))
   await user.click(screen.getByRole('button', { name: /buy hyperscaler for 1 kernels/i }))
   expect(screen.getByLabelText('Hyperscaler value')).toHaveTextContent('1 owned')
@@ -573,7 +609,7 @@ test('Firmware → Automation shows Auto Purge conditions once Auto Purge is own
   seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 }, autoPurge: 0 })
   render(<App />)
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   expect(screen.getByLabelText('Minimum time value')).toHaveTextContent('Off')
   await user.click(screen.getByRole('button', { name: /increase minimum time/i }))
   expect(screen.getByLabelText('Minimum time value')).toHaveTextContent('10 s')
@@ -646,7 +682,7 @@ test('the Manual nav item opens the Info page and Factory returns, preserving ga
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 1\b/i)
 
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  expect(screen.getByRole('heading', { level: 1, name: /tens — manual/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   // Progressive reveal: topics this save has reached are listed collapsed; later ones stay hidden
   // (full coverage in pages/InfoPage/index.test.jsx).
   expect(screen.getByRole('button', { name: /^byte foundry topic$/i })).toHaveAttribute('aria-expanded', 'false')
@@ -2086,7 +2122,7 @@ test('buying Auto-charge before the first Prestige reveals Firmware, where the s
     intro: { mainGameUnlocked: true, byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, computeMergePageUnlocked: true },
   })
   const { unmount } = render(<App />)
-  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
   unmount()
   cleanup()
   localStorage.clear()
@@ -2140,7 +2176,8 @@ test('Upgrade Capacity and the selected Auto Boost preset render with the presti
   const selected = within(screen.getByRole('group', { name: /auto boost preference/i }))
     .getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')
   expect(selected).toHaveStyle({ color: warn })
-})
+  // Three full App renders: ~3s locally, past the 5s default on a loaded CI runner (like the other multi-render tests here).
+}, 15000)
 
 test('the global latency panel renders above the tier list, not below it', () => {
   seedMainGameState({
@@ -2545,7 +2582,7 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
     purge: { xp: 0, points: 1, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /open firmware/i }))
+  await user.click(screen.getByRole('button', { name: /open upgrades/i }))
   const guide = await screen.findByRole('dialog', { name: /firmware & purge points/i })
   expect(guide).toHaveTextContent('Speed bonus costs 1 PP')
   await user.click(within(guide).getByRole('button', { name: /skip all guides/i }))
@@ -2609,16 +2646,16 @@ test('clicking the same button 10 times in a second (any screen) unlocks Buy max
   for (let i = 0; i < 5; i += 1) clickAt(factory)
   clickAt(foundry)
   for (let i = 0; i < 5; i += 1) clickAt(factory)
-  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
   for (let i = 0; i < 10; i += 1) clickAt(factory)
-  expect(screen.getByRole('button', { name: /^open firmware$/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^open upgrades$/i })).toBeInTheDocument()
 })
 
 test('clicking one real Factory Buy button 10 times in a second unlocks Buy max (its label changes between clicks)', () => {
   seedMainGameState({ resources: { base: 1e12 }, purge: { xp: 0, points: 0, count: 0, highestMilestone: 0 } })
   render(<App />)
   for (let i = 0; i < 10; i += 1) clickAt(screen.getAllByRole('button', { name: /^Buy.*completed level/i })[0])
-  expect(screen.getByRole('button', { name: /^open firmware$/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^open upgrades$/i })).toBeInTheDocument()
 })
 
 test('a held key (auto-repeating clicks) does not count as fast clicking', () => {
@@ -2629,27 +2666,28 @@ test('a held key (auto-repeating clicks) does not count as fast clicking', () =>
     fireEvent.keyDown(factory, { key: 'Enter', repeat: true })
     clickAt(factory)
   }
-  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
 })
 
 test('Firmware appears with an unlocked Buy max before any Purge, showing only what is unlocked', async () => {
   const user = userEvent.setup()
   seedMainGameState({ resources: { base: 10 }, purge: { xp: 0, points: 0, count: 0, highestMilestone: 0 }, achievements: { earned: { buyMaxRush: true }, counters: { pings: 0 } } })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /^open firmware$/i }))
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   expect(screen.queryByRole('tab', { name: /open automation/i })).not.toBeInTheDocument()
   expect(screen.getByRole('tab', { name: /open prestige/i })).toHaveAttribute('aria-selected', 'true')
   expect(screen.getByLabelText('buy max toggle')).toBeInTheDocument()
   expect(screen.queryByLabelText('purge points category')).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
-  // Challenges keeps its own reveal (first Purge).
+  // Challenges and Arena keep their own reveal (first Purge).
   expect(screen.queryByRole('button', { name: /^open challenges$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open arena$/i })).not.toBeInTheDocument()
 })
 
 test('Firmware stays hidden before any Purge without Buy max', () => {
   seedMainGameState({ resources: { base: 10 }, purge: { xp: 0, points: 0, count: 0, highestMilestone: 0 } })
   render(<App />)
-  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
 })
 
 test('Sleep mode levels are bought with PP until the 24h maximum', async () => {
@@ -2737,7 +2775,7 @@ test('no PP tabs or PP-based controls appear before the player has ever purged, 
   render(<App />)
 
   expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /^open firmware$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
   // Chapters (Milestones) stays reachable pre-prestige via AppNav → Progress.
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
@@ -2872,7 +2910,7 @@ test('the Firmware Prestige tab NavDot lights up when a leveled Double PP purcha
     purge: { xp: 0, points: 100, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await userEvent.setup().click(screen.getByRole('button', { name: /^open firmware$/i }))
+  await userEvent.setup().click(screen.getByRole('button', { name: /^open upgrades$/i }))
 
   expect(screen.getByLabelText(/^prestige perk available$/i)).toBeInTheDocument()
 })
@@ -2887,7 +2925,7 @@ test('the Firmware tab NavDots stay dark when only a locked (milestone-gated) ti
   })
   render(<App />)
 
-  const perksButton = screen.getByRole('button', { name: /^open firmware$/i })
+  const perksButton = screen.getByRole('button', { name: /^open upgrades$/i })
   expect(within(perksButton).queryByLabelText(/action available$/i)).not.toBeInTheDocument()
   await userEvent.setup().click(perksButton)
   expect(screen.queryByLabelText(/perk available$/i)).not.toBeInTheDocument()
@@ -2903,7 +2941,7 @@ test('the Firmware tab NavDots go dark once a tier is fully done and nothing els
   })
   render(<App />)
 
-  const perksButton = screen.getByRole('button', { name: /^open firmware$/i })
+  const perksButton = screen.getByRole('button', { name: /^open upgrades$/i })
   expect(within(perksButton).queryByLabelText(/action available$/i)).not.toBeInTheDocument()
   await userEvent.setup().click(perksButton)
   expect(screen.queryByLabelText(/perk available$/i)).not.toBeInTheDocument()

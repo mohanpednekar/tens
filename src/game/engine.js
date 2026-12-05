@@ -272,7 +272,9 @@ export const createInitialGameState = () => ({
   guides: { seen: {}, skipAll: false, catalog: 1 },
   // Daily challenges: isolated Factory-only runs per format + settled results per period id (UTC date / ISO week / UTC month) (see dailyChallenges.js).
   // Survives every reset but a full Reset.
-  daily: { runs: {}, results: {}, rewarded: {}, rewardTiers: {}, repairs: {}, streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', autoPause: false },
+  daily: { runs: {}, results: {}, rewarded: {}, rewardTiers: {}, repairs: {}, streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', autoPause: {} },
+  // Hackathon ladder (game/hackathon.js `createInitialHackathonState`; literal here to avoid an import cycle).
+  hackathon: { level: 0, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null, clock: { offsetMs: 0, syncedAt: null } },
   // Permanent count of Double PP upgrades bought (see buyPrestigeDoublePp) — never reset by
   // Prestige or Scale Up. Each level halves powers-per-PP until 1, then doubles PP-per-power.
   prestigeDoublePpLevel: 0,
@@ -1605,7 +1607,6 @@ export const isAchievementConditionMet = (state, condition) => {
     // Display-reveal helpers: earned achievements survive every reset but a full Reset, so they latch progress.
     case 'achievementEarned': return isAchievementEarned(state, condition.id)
     case 'allGlobalAutomations': return Boolean(state.autoGlobalTickspeed && state.autoXpTickspeed && state.autoScaleUp && state.autoOverclock) && (state.autoPurge ?? null) !== null
-    case 'tierOwnedAbove': return TIER_DEFINITIONS.some(tier => (state.owned?.[tier.id] ?? 0) > condition.min)
     case 'secretsEarned': return ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && isAchievementEarned(state, def.id)).length >= condition.min
     // Saves that bought Buy max with PP before it became an achievement are credited with it.
     case 'legacyBuyMax': return Boolean(state.buyMaxUnlocked)
@@ -1822,6 +1823,7 @@ const eraGameCore = state => {
     achievements: state.achievements ?? initial.achievements,
     guides: state.guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
+    hackathon: state.hackathon ?? initial.hackathon,
     era: { count: nextEraCount },
     eons: { balance: clampNonNegative(state.eons?.balance ?? 0) + eonsAwarded },
     hyperscalerCount: clampNonNegative(state.hyperscalerCount ?? 0),
@@ -8491,6 +8493,7 @@ const resetFactoryCycle = (state, awardPurge) => {
     achievements: state.achievements ?? initial.achievements,
     guides: state.guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
+    hackathon: state.hackathon ?? initial.hackathon,
     prestigeMuseum: {
       history: nextHistory,
       pinnedIds: nextPinnedIds,
@@ -8863,6 +8866,7 @@ const scaleUpGameCore = state => {
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,
+    hackathon: state.hackathon ?? initial.hackathon,
     purge: { ...state.purge, xp: initial.purge.xp, highestMilestone: initial.purge.highestMilestone, remindMeLaterWait: null },
     scaleUpCount: (state.scaleUpCount ?? 0) + 1,
     scaleUpTierCounts,
@@ -8982,6 +8986,7 @@ const overclockGameCore = state => {
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,
+    hackathon: state.hackathon ?? initial.hackathon,
     purge: { ...state.purge, xp: initial.purge.xp, highestMilestone: initial.purge.highestMilestone, remindMeLaterWait: null },
     // scaleUpCount/scaleUpTierCounts are deliberately NOT carried over (unlike scaleUpGame's own
     // increments) — both reset through ...initial, wiping Scale Up's per-tier bonuses. This is Overclock's
@@ -9166,7 +9171,7 @@ export const withRapidClickBest = count => state => bumpAchievementCounter(state
 // RTFM (secret): an achievement's ⓘ opened its Manual entry.
 export const withManualLinkOpened = state => bumpAchievementCounter(state, 'manualLinks', 1, 'max')
 // Secret achievements fed from the UI shell (theme switches / unaffordable Buy taps this session, night-time play, every
-// page visited, Task Manager opened, Terms skimmed, a confirmation cancelled):
+// page visited, Task Manager opened, Cheat Codes tapped, Terms skimmed, a confirmation cancelled):
 // raises a lifetime counter to at least `value`.
 export const withEasterEggCounter = (key, value = 1) => state => bumpAchievementCounter(state, key, value, 'max')
 

@@ -20,14 +20,15 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-Compact navigation scrolls horizontally when it overflows. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware, Challenges, or Progress cycles
+Compact navigation scrolls horizontally when it overflows. Every screen opens with the shared
+`components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label; scrolls sideways with the selected tab centred when tabs don't fit) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
-(Foundry → Power → Compute → Factory → Firmware → Challenges → Progress → Stats → Manual → Settings) — not a router (see "Architecture"):
+(Foundry → Power → Compute → Factory → Upgrades → Challenges → Arena → Progress → Stats → Manual → Settings; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
-`MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige icon
-tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Trials: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
+`MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige
+tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Sprints: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
 second-level tabs). Progress (Achievements, the default subtab, then Milestones, then Dark web once a secret is earned), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
@@ -186,7 +187,7 @@ migration missing an old tier id, an unauthorized economy change). It supplement
 **Aesthetic review on every UI change.** Any change to what a player sees (layout, spacing, font size,
 alignment, colors, new/removed elements) needs a visual check before the PR is marked ready: render the real
 screen (Playwright at ~430px wide, both themes; seed `localStorage` as in `docs/TESTING_REFERENCE.md`'s
-"End-to-end testing"; throwaway scripts, not committed), look at the screenshot, and fix anything misaligned,
+"End-to-end testing"; throwaway scripts, not committed; hide achievement toasts — `[aria-label="achievement notifications"]{display:none}` — or wait them out first), look at the screenshot, and fix anything misaligned,
 cramped, off-center, inconsistent with neighbouring components (same font sizes/bar styles for the same kind
 of value), or that changes a component's size unintentionally. Share the screenshots with the user. Passing
 tests don't cover this.
@@ -374,7 +375,7 @@ src/                      ← per-file roles: src/CLAUDE.md "Source layout"
   components/             ← shared UI (props/styling: docs/COMPONENTS_REFERENCE.md); AppNav, AppMenu, Button, ...
   pages/                  ← one directory per screen, `<Page>/index.jsx` (roles: src/CLAUDE.md; layout: MAINPAGE_REFERENCE). Page ids:
                             'foundry' (also holds Storage), 'boosters' (Power), 'compute' (Flops), 'game' (Factory),
-                            'perks' (Firmware), 'challenges', 'milestones', 'stats', 'achievements', 'darkweb', 'info', 'settings', 'dev'
+                            'perks' (Firmware), 'challenges' (Factory challenges), 'arena' (Sprints), 'milestones', 'stats', 'achievements', 'darkweb', 'info', 'settings', 'dev'
   theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/native shell/errorReporting
   App.jsx                 ← root: single `useIncrementalGame()` call, `page` useState switch (not a router), Foundry gate;
                             `AppLayout` renders the optional companion page
@@ -433,8 +434,10 @@ Strict three-layer separation:
    the same path — `offlineProgress` is **not** mount-time-only. Detail: `docs/ECONOMY_REFERENCE.md`
    "Offline progress".
 3–8. **Page renderers** (`MainPage`, `ByteFoundryPage`, `StoragePage`, `ComputePage`, `ComputeFlopsPage`,
-   `InfoPage`, `MilestonesPage`, `SettingsPage`, `DevModePage`) — pure renderers of the hook's state (mostly
-   `{ game }`; engine re-validates, UI mirrors it). Roles, props and gates: **`src/CLAUDE.md`** "Architecture — page renderers".
+   `InfoPage`, `MilestonesPage`, `SettingsPage`, `DevModePage`) — render the hook's state (mostly
+   `{ game }`; engine re-validates, UI mirrors it). The Manual also has grouped topic search and a
+   read-only on-device selection across unlocked Manual topics where available; see `docs/MANUAL_ASSISTANT.md`. Roles, props and
+   gates: **`src/CLAUDE.md`** "Architecture — page renderers".
 
 ## Foundry buffer summaries
 
@@ -468,6 +471,12 @@ UI conventions (expand/collapse, no link styling, minimal UI text, segmented cho
 game-logic, economy, balance or UI work — including spec/issue/doc work that never opens a `src/` file.**
 Full formulas: `docs/ECONOMY_REFERENCE.md`; Foundry/Storage/Lake/Power: `docs/FOUNDRY_MECHANICS_REFERENCE.md`;
 check `docs/DESIGN_HISTORY.md` before changing a formula/gate a past iteration may have tried.
+
+**Pre-1.0 freedom (maintainer standing rule, 2026-12-05):** until 1.0.0 ships, an approved issue may move,
+rebalance, remove or replace any mechanic, layer or constant, and may reset save progress instead of migrating
+it (a `**Breaking:**` CHANGELOG bullet; a reset adds a rejection in `save-migration/` so old saves are
+discarded via `IncompatibleSaveNotice` — nothing rejects them automatically). The issue still lists each change
+under Explicit Authorizations for `economy-change-review`.
 
 ## Path aliases
 
@@ -504,7 +513,7 @@ leaves `localStorage` saves alone: `docs/PWA_REFERENCE.md` — read it before to
 Android/iOS apps wrap the web build via Capacitor 8 (app id `com.mohanpednekar.tens`, `webDir: dist`;
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
-`npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save are
+`npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save/game services (Game Center, Play Games) are
 off by default and never bundled in web builds (`virtual:tens-features`); Sentry error reporting
 (`services/errorReporting`) is likewise off and unbundled until `VITE_SENTRY_DSN` is set at build time. Saves are per-WebView
 `localStorage`, separate from the browser/PWA. **Read `docs/NATIVE_APPS_REFERENCE.md`** (release signing,
