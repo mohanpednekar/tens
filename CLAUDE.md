@@ -480,6 +480,11 @@ game-logic, economy, balance or UI work — including spec/issue/doc work that n
 Full formulas: `docs/ECONOMY_REFERENCE.md`; Foundry/Storage/Lake/Power: `docs/FOUNDRY_MECHANICS_REFERENCE.md`;
 check `docs/DESIGN_HISTORY.md` before changing a formula/gate a past iteration may have tried.
 
+**Pre-1.0 freedom (maintainer standing rule, 2026-12-05):** until 1.0.0 ships, an approved issue may move,
+rebalance, remove or replace any mechanic, layer or constant, and may reset save progress instead of migrating
+it (a `**Breaking:**` CHANGELOG bullet; an unmigratable save goes through `IncompatibleSaveNotice`). The issue
+still lists each change under Explicit Authorizations for `economy-change-review`. Ends at 1.0.0.
+
 ## Path aliases
 
 `components/X`, `game/X`, `pages/X`, `theme/X`, `save-migration/X`, `services/X` → `src/<same>/X`. Use these

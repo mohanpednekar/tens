@@ -254,6 +254,8 @@ skip it for docs-only/internal CI changes. `package.json`'s `"version"` mirrors 
 sections. Versioning is automatic (never ask, never bump in a feature PR): `release.yml` keeps a
 `release/next` PR with the `yarn bump-version` result; 0.y.z → breaking/Added/Removed = minor, else
 patch; from 1.0.0 ideal semver. Mark breaking bullets `**Breaking:**` (see `CLAUDE.md`'s Changelog convention).
+Until 1.0.0, an approved issue may move, rebalance, remove or replace any mechanic and reset save progress
+instead of migrating it (maintainer standing rule; `CLAUDE.md` "Economy model").
 
 ## Issue tracking conventions
 
