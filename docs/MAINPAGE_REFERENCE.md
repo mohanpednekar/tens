@@ -1117,7 +1117,7 @@ After the cards: a `sprint rewards to claim` row (Save / Spend per unpaid booste
 display type (wraps, never truncated) and a `sprint <id> reward` line (`🎁 1 <Power tier>` — hidden until Power is reached — or `🎁 1 Checkpoint`; `✓` once paid; no `+` sign), `sprint <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
 or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open sprint <id>`
-(▶ Resume) while running, else `start|replay sprint <id>`. No details toggle. A settled tile (result, no run) also shows `reattempt sprint <id>` (↻ Replay: starts the current period's run and opens it). An unplayed tile's Open button pulses (`Button` `$pulse`) until its details are opened for the current period — a per-device mark (`game/sprintOpenedStorage.js`, localStorage `tens_sprints_opened` = `{ [formatId]: periodId }`). `RunView` is unchanged.
+(▶ Resume) while running, else `start|replay sprint <id>`. No details toggle. A settled tile (result, no run) also shows `reattempt sprint <id>` (↻ Replay: starts the current period's run and opens it; the Monthly asks first via `ConfirmDialog` "Replay Monthly Sprint?"). An unplayed tile's Open button pulses (`Button` `$pulse`) until its details are opened for the current period — a per-device mark (`game/sprintOpenedStorage.js`, localStorage `tens_sprints_opened` = `{ [formatId]: periodId }`). `RunView` is unchanged.
 
 ### Firmware → Automation (#1140)
 

@@ -1,4 +1,5 @@
 import Button from 'components/Button'
+import ConfirmDialog from 'components/ConfirmDialog'
 import StatCard from 'components/StatCard'
 import Switch from 'components/Switch'
 import {
@@ -603,6 +604,12 @@ const SprintsTab = ({ state, actions }) => {
   const openTrial = DAILY_FORMATS.find(format => format.id === openFormat)
 
   const [openedSprints, setOpenedSprints] = useState(readOpenedSprints)
+  // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
+  const [pendingReplay, setPendingReplay] = useState(null)
+  const replay = formatId => {
+    actions.dailyStart(formatId)
+    setOpenFormat(formatId)
+  }
 
   const showDetails = format => {
     const run = state.daily.runs[format.id]
@@ -721,10 +728,7 @@ const SprintsTab = ({ state, actions }) => {
                       {!run && result && (
                         <ActionButton
                           aria-label={`reattempt sprint ${format.id}`}
-                          onClick={() => {
-                            actions.dailyStart(format.id)
-                            setOpenFormat(format.id)
-                          }}
+                          onClick={() => (format.cadence === 'monthly' ? setPendingReplay(format) : replay(format.id))}
                           type="button"
                           variant="primary"
                         >
@@ -773,6 +777,18 @@ const SprintsTab = ({ state, actions }) => {
         </>
       )}
       {renderDetails()}
+      <ConfirmDialog
+        confirmLabel="Replay"
+        onCancel={() => setPendingReplay(null)}
+        onConfirm={() => {
+          replay(pendingReplay.id)
+          setPendingReplay(null)
+        }}
+        open={Boolean(pendingReplay)}
+        title={pendingReplay ? `Replay ${pendingReplay.cadenceLabel} Sprint?` : ''}
+      >
+        {pendingReplay && `Starts a new run lasting ${pendingReplay.label}.`}
+      </ConfirmDialog>
     </div>
   )
 }

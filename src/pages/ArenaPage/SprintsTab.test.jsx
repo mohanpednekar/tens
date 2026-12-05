@@ -138,6 +138,22 @@ describe('Arena Sprints', () => {
     expect(game.actions.dailyStart).toHaveBeenCalledWith('10m')
   })
 
+  it('asks before replaying the Monthly Sprint from its tile', () => {
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 20000 }
+    const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11': { '10h': won } } } })
+    wrap(<ArenaPage game={game} />)
+    fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10h' }))
+    expect(game.actions.dailyStart).not.toHaveBeenCalled()
+    const dialog = screen.getByRole('dialog', { name: 'Replay Monthly Sprint?' })
+    expect(dialog).toHaveTextContent('Starts a new run lasting 10 hours.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog', { name: 'Replay Monthly Sprint?' })).toBeNull()
+    expect(game.actions.dailyStart).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10h' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Replay Monthly Sprint?' })).getByRole('button', { name: 'Replay' }))
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
+  })
+
   it('shows each reset and available reward up front without repeating the unplayed status', () => {
     wrap(<ArenaPage game={makeGame(base())} />)
     expect(screen.getByLabelText('sprint 10h reward').textContent).toBe('🎁 1 Checkpoint')
