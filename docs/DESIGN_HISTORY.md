@@ -9931,3 +9931,12 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
   - A gap of more than 20 weeks catches up exactly at level 0, because every skipped week was empty.
   - With rivals off, they count as scoring 0 (maintainer: "the player is only at an advantage because rivals are scoring zero"). So any scoring week at level 1+ ranks 1st and moves up one level, and level 10 stays at 10. This replaces the brief rule from #1384, under which the level stayed unchanged.
   - **Arena account** (maintainer, 2026-12-05: "Participating in Arena shall need an account"; they accepted the proposed reading with "Proceed"). The account is the Game Center / Play Games sign-in the results already go to, not the Firebase cloud-save account. Firebase is off by default and has no part in the boards. The gate covers Hackathon starts only, attempts and Practice alike; Sprints, already shipped without an account, stay open. Joining the weekly ladder needs no account, since it only records the week. Starting an attempt does. Consequence: the web build, which has no game services, can't take part. Dev Mode is exempt so dev builds stay testable.
+
+## Pre-1.0 freedom to restructure (2026-12-05, #1392)
+
+While planning the layers beyond Reboot (#1392), the maintainer authorized moving, rebalancing, removing or
+replacing anything, including save progress, until 1.0.0 ships. Reason: the ladder is still being designed,
+and keeping every intermediate economy and save shape alive would constrain it more than it protects players
+of an unreleased game. The per-issue Explicit Authorizations list stays, so `economy-change-review` still
+catches drift between what an issue approved and what a PR did; the rule widens what an issue may approve,
+not who approves it. Breaking changes keep their `**Breaking:**` CHANGELOG bullet.
