@@ -1,5 +1,5 @@
-// Hackathon results on Apple Game Center / Google Play Games (epic #1374). Display only: opponents stay seeded rivals
-// until the game has at least 1000 weekly Hackathon entrants. Everything is a no-op (and nothing is bundled) unless
+// Hackathon results on Apple Game Center / Google Play Games (epic #1374): the boards are where players compare results
+// (computer-generated rivals are switched off, HACKATHON_RIVALS). Everything is a no-op (and nothing is bundled) unless
 // GAME_SERVICES_ENABLED; failures are swallowed, because the boards are never needed to play.
 import { loadGameServicesModule } from 'virtual:tens-features'
 import { GAME_SERVICES_LEADERBOARDS } from 'services/config'

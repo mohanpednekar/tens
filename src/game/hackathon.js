@@ -9,6 +9,7 @@ import { DAILY_GENERATOR_VERSION, advanceTrackedRun, createTrackedRun, generateN
 import { isDailyChallengesAvailable } from './engine'
 import {
   HACKATHON_FEATURE,
+  HACKATHON_RIVALS,
   HACKATHON_GROUP_SIZE,
   HACKATHON_LEVELS,
   HACKATHON_POINTS_AT_REFERENCE,
@@ -200,7 +201,7 @@ export const normalizeHackathonState = saved => {
       : initial.practice,
     results: pick(saved.results, WEEK_ID_PATTERN, entry => ({
       level: clampLevel(entry.level),
-      rank: Math.min(HACKATHON_GROUP_SIZE, Math.max(1, Math.floor(entry.rank) || HACKATHON_GROUP_SIZE)),
+      rank: entry.rank === null ? null : Math.min(HACKATHON_GROUP_SIZE, Math.max(1, Math.floor(entry.rank) || HACKATHON_GROUP_SIZE)),
       outcome: ['up', 'stay', 'down'].includes(entry.outcome) ? entry.outcome : 'stay',
       points: nonNegative(entry.points),
     })),
@@ -304,7 +305,8 @@ export const getWeekPoints = (state, weekId) => Object.entries(getHackathon(stat
 
 const pruneWeeks = map => Object.fromEntries(Object.entries(map).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, HACKATHON_RESULT_HISTORY_WEEKS))
 
-// Settles every finished week since the last settlement, in order: rank the week's points (0 when nothing was played)
+// Settles every finished week since the last settlement, in order (with HACKATHON_RIVALS off: record the points, rank
+// null, level unchanged): rank the week's points (0 when nothing was played)
 // against that week's rivals, record the result and move the level; that week's problems are dropped. Same reference
 // when nothing is due.
 export const settleHackathon = nowMs => state => {
@@ -325,6 +327,10 @@ export const settleHackathon = nowMs => state => {
     const weekId = getWeekId(weekStart)
     if (results[weekId]) continue
     const points = getWeekPoints(state, weekId)
+    if (!HACKATHON_RIVALS.enabled) {
+      results[weekId] = { level, rank: null, outcome: 'stay', points }
+      continue
+    }
     const rank = getPlayerRank(points, getRivalPoints(weekId, level))
     results[weekId] = { level, rank, outcome: getOutcome(level, rank), points }
     level = getLevelAfterRank(level, rank)
