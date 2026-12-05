@@ -22,12 +22,13 @@ const RootDiv = styled.main`
   font-variant-numeric: tabular-nums;
 `
 
-// One line: title left, stars and their production bonus right; the star bar spans the width below.
+// Centered like Settings and Firmware: the title, then stars and their production bonus, then the star bar.
 const Header = styled.header`
   color: ${props => props.theme.color.text};
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+  text-align: center;
 
   h1 {
     margin: 0;
@@ -37,11 +38,10 @@ const Header = styled.header`
 `
 
 const HeaderLine = styled.div`
-  align-items: baseline;
+  align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 0.1rem;
 `
 
 const StarSummary = styled.span`
@@ -52,31 +52,27 @@ const StarSummary = styled.span`
 const List = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 0.7rem;
 `
 
 const UpNextCard = styled(StatCard)`
   gap: 0.4rem;
 `
 
-// Groups are flat sections (no card): a small-caps heading over a hairline; the heading toggles the rows.
-const Group = styled.section`
-  display: flex;
-  flex-direction: column;
+// Groups are cards like Firmware's categories: the small-caps heading inside toggles the rows, which are split by hairlines.
+const Group = styled(StatCard)`
+  gap: 0.35rem;
 `
 
 const GroupHeading = styled.h2`
   align-items: baseline;
-  border-bottom: ${props => (props.$rule ? `1px solid ${props.theme.color.border}` : '0')};
-  color: ${props => props.theme.color.text};
+  color: ${props => props.theme.color.textMuted};
   display: flex;
-  font-family: ${props => props.theme.font.display};
   font-size: 0.85rem;
   gap: 0.5rem;
   justify-content: space-between;
-  letter-spacing: 0.06em;
-  margin: 0 0 0.15rem;
-  padding-bottom: 0.3rem;
+  letter-spacing: 0.04em;
+  margin: 0;
   text-transform: uppercase;
 `
 
@@ -155,11 +151,31 @@ const Chevron = styled.span`
 `
 
 const Row = styled.div`
-  align-items: center;
+  align-items: flex-start;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.65rem;
   justify-content: space-between;
-  padding: 0.45rem 0;
+  padding: 0.5rem 0;
+
+  & + & {
+    border-top: 1px solid ${props => props.theme.color.border};
+  }
+`
+
+// The row's status in a small tile at its start, like Settings' icon tiles: ✓ earned, 🔒 not revealed yet,
+// ? a hidden secret, ○ not yet earned; a merged series (no n/m badge of its own) shows how many levels it has reached.
+const StatusTile = styled.span`
+  align-items: center;
+  background: ${props => props.theme.color.surfaceSunken};
+  border-radius: ${props => props.theme.radius.sm};
+  color: ${props => (props.$earned ? props.theme.color.good : props.theme.color.textMuted)};
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: ${props => (props.$earned ? 700 : 500)};
+  height: 1.65rem;
+  justify-content: center;
+  width: 1.65rem;
 `
 
 const Text = styled.span`
@@ -462,7 +478,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
               {!darkWeb && (
-              <GroupHeading $rule={open || earnedCount === 0}>
+              <GroupHeading>
                 <HeadingButton
                   aria-expanded={open}
                   aria-label={`${group.name}${latest ? ` · ${latest.name}` : ''} · ${countText} group`}
@@ -485,7 +501,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                 </HeadingButton>
               </GroupHeading>
               )}
-              {/* A collapsed group shows its progress as a bar in place of the hairline, so each group stands out at a glance. */}
+              {/* A collapsed group shows its progress as a bar under its heading, so each group stands out at a glance. */}
               {!open && earnedCount > 0 && <ProgressTrack $percent={Math.round((earnedCount / group.members.length) * 100)} $tone="good" aria-hidden="true" style={{ height: 4 }} />}
               {/* Rows keep definition order; an earned row stays in place, marked ✓. */}
               {open && entries.map(entry => {
@@ -514,7 +530,8 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                     ? (sharedBonus ? [`Each level: ${getAchievementShortReward(sharedBonus)}`] : countRewards(entry.levels.filter((_, i) => !isRewardSuperseded(state, entry.levels, i)).map(getAchievementShortReward).filter(Boolean)))
                     : []
                   return (
-                    <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key} style={{ alignItems: 'flex-start' }}>
+                    <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key}>
+                      <StatusTile $earned={done} aria-hidden="true">{done ? '✓' : merged ? reached : '○'}</StatusTile>
                       <Text $earned={reached > 0} style={{ flex: 1, minWidth: 0 }}>
                         <SeriesHeader>
                           <span style={{ minWidth: 0 }}>
@@ -587,7 +604,10 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                   : withProgress(full ? getAchievementLongRequirement(def) : getAchievementShortRequirement(def), progressText, def.progressLabel)
                 const showReward = reward && (earned || full)
                 return (
-                  <Row aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`} key={def.id} style={{ alignItems: 'flex-start' }}>
+                  <Row aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`} key={def.id}>
+                    {earned ? <StatusTile $earned aria-label="done" role="img">✓</StatusTile>
+                      : spoiler ? <StatusTile aria-label="not yet revealed" role="img">🔒</StatusTile>
+                      : <StatusTile aria-hidden="true">{masked ? '?' : '○'}</StatusTile>}
                     <Text $earned={earned} style={{ flex: 1, minWidth: 0 }}>
                       {masked || spoiler ? (
                         <strong>{label}</strong>
@@ -607,10 +627,6 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                       {requirement && <Line full={full} kind="requirement" label={`${def.name} requirement`}>{requirement}</Line>}
                       {showReward && <Line earned={earned} full={full} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
                     </Text>
-                    <HeadingEnd style={{ alignSelf: 'baseline' }}>
-                      {earned && <Badge $color={theme.color.good} aria-label="done" role="img" style={{ fontSize: '1rem', fontWeight: 700 }}>✓</Badge>}
-                      {spoiler && <Badge $color={theme.color.textMuted} aria-label="not yet revealed" role="img">🔒</Badge>}
-                    </HeadingEnd>
                   </Row>
                 )
               })}

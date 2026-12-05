@@ -227,7 +227,7 @@ describe('Progress achievements subtab', () => {
   it('collapsed series show the next requirement and reward until every level is done', () => {
     const { unmount } = renderOpen(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
     // Merged group: the series row shows its Next line while the row itself is not expanded.
-    expect(screen.getByLabelText('Reclamation achievement level 1 of 5').textContent).toBe('Next: Garbage, collected◎Flush 3 pools · 0/3')
+    expect(screen.getByLabelText('Reclamation achievement level 1 of 5').textContent).toBe('1Next: Garbage, collected◎Flush 3 pools · 0/3') // leading status tile: levels reached
     // Before completion only the requirement shows.
     expect(screen.queryByLabelText('Reclamation next reward')).toBeNull()
     unmount()
@@ -329,7 +329,7 @@ describe('Progress achievements subtab', () => {
     unmount()
     renderOpen(<AchievementsPage game={gameWith({ quettaSpent: true, tier10Bought: true }, { purchased: { tier10: 1 } })} />)
     const earned = screen.getByLabelText('Quetta broke achievement earned')
-    expect(within(earned).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['reward', 'done'])
+    expect(within(earned).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['done', 'reward'])
   })
 
   it('an achievement with fine print has a tiny ⓘ that opens its Manual entry; others have none', () => {
@@ -372,7 +372,7 @@ describe('Progress achievements subtab', () => {
   it('shows no (0/1) on level-1 one-shot steps', () => {
     renderOpen(<AchievementsPage game={gameInMain({})} />)
     // A merged series' Next toggle has the requirement on the line under it.
-    expect(screen.getByLabelText('Reclamation achievement level 0 of 5').textContent).toMatch(/^Next: Flush with success◎Flush a pool(🎁|$)/)
+    expect(screen.getByLabelText('Reclamation achievement level 0 of 5').textContent).toMatch(/^0Next: Flush with success◎Flush a pool(🎁|$)/)
     expect(screen.getByText('Next: Accelerate 1')).toBeTruthy()
   })
 
