@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Ask AI answers basic Byte Foundry questions directly and links to the Manual topic.
 
 ### Security
 

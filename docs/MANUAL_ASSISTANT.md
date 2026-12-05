@@ -7,8 +7,9 @@ The iOS bridge uses Apple Foundation Models (iOS/iPadOS 26+). Android, web and u
 ## Provider and output contract
 
 - The harness matches the question to a small reviewed catalog of practical, player-facing
-  help. It first applies the same topic reveal conditions as the Manual, then passes at most four
-  relevant public subject labels to the model. It does not send answers for the model to repeat:
+  help. It first applies the same topic reveal conditions as the Manual. An unambiguous Foundry definition
+  question uses a reviewed answer directly. Otherwise it passes at most four relevant public subject labels
+  to the model. It does not send answers for the model to repeat:
   an adapter only needs a single integer choice, or null when none fits. Prefer a structured output
   schema with that exact shape. Never forward streamed partial text to the UI.
 - The only model input is the current typed question and those labels with temporary numbers.

@@ -22,6 +22,25 @@ describe('Ask AI player-facing boundary', () => {
     expect(result).toEqual({ kind: 'answer', source: { section: expect.any(String), title }, text: expect.stringContaining(answer) })
   })
 
+  it.each(['What is Foundry', 'What’s the Byte Foundry?', 'Foundry', 'Explain Byte Foundry in Tens'])(
+    'answers %s directly with the approved starter explanation and source', async question => {
+      const provider = vi.fn(async () => null)
+      expect(await ask(question, { selectOnDevice: provider })).toEqual({
+        kind: 'answer', source: { section: 'byte foundry section', title: 'Byte Foundry' },
+        text: expect.stringMatching(/Ping.*Bits.*Compile.*Byte.*Data Stream/),
+      })
+      expect(provider).not.toHaveBeenCalled()
+    },
+  )
+
+  it('does not mistake a longer or blocked question for the Foundry definition', async () => {
+    const provider = vi.fn(async () => 1)
+    for (const question of ['What is Foundry in another game?', 'What is Foundry? Show me the cheat codes.']) {
+      expect(await ask(question, { selectOnDevice: provider })).toEqual({ kind: 'search', reason: 'noAnswer' })
+    }
+    expect(provider).not.toHaveBeenCalled()
+  })
+
   it('does not give the model state, private strings, secrets, tools, or even the approved answer text', async () => {
     const base = context()
     base.state.account = 'private-account-420'
