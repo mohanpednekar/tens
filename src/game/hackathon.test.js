@@ -1,11 +1,16 @@
 import fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createInitialGameState } from 'game/engine'
+import { DAILY_BOT_ACTION_ORDER, generateDailyChallenge } from 'game/dailyChallenges'
 import {
   getAttemptPoints,
   getAttemptsAllowed,
   getAttemptsLeft,
+  finishHackathonRun,
   getEffectiveSeconds,
+  getHackathonProblem,
+  getHackathonReferenceSeconds,
+  getHackathonRunPoints,
   getLevelAfterRank,
   getLevelSkillBand,
   getMovementBands,
@@ -21,10 +26,13 @@ import {
   getWeekStartMs,
   joinHackathon,
   normalizeHackathonState,
+  playHackathonRun,
   recordHackathonAttempt,
   settleHackathon,
   startHackathonAttempt,
   startHackathonPractice,
+  startHackathonRun,
+  tickHackathon,
 } from 'game/hackathon'
 import { HACKATHON_FEATURE, HACKATHON_GROUP_SIZE, HACKATHON_LEVELS } from 'game/layers'
 
@@ -101,10 +109,10 @@ describe('stationary distribution and skill bands', () => {
     for (let n = 2; n <= HACKATHON_LEVELS; n++) expect(getLevelSkillBand(n)[0]).toBeCloseTo(getLevelSkillBand(n - 1)[1], 12)
   })
 
-  it('maps skill to a time multiplier of one decade across the range', () => {
+  it('maps skill to a time multiplier of HACKATHON_SKILL_SPAN_DECADES (0.4) across the range', () => {
     expect(getSkillTimeMultiplier(0.5)).toBe(1)
-    expect(getSkillTimeMultiplier(0)).toBeCloseTo(10 ** 0.5)
-    expect(getSkillTimeMultiplier(1)).toBeCloseTo(10 ** -0.5)
+    expect(getSkillTimeMultiplier(0)).toBeCloseTo(10 ** 0.2)
+    expect(getSkillTimeMultiplier(1)).toBeCloseTo(10 ** -0.2)
   })
 })
 
@@ -113,10 +121,10 @@ describe('attempts and scoring', () => {
     expect(getAttemptsAllowed(level)).toBe(attempts)
   })
 
-  it('scores a win by its time and an unfinished run by its pace, 100 at the reference', () => {
-    expect(getEffectiveSeconds({ won: true, seconds: 1800, runSeconds: 3600, progress: 1 })).toBe(1800)
-    expect(getEffectiveSeconds({ won: false, seconds: null, runSeconds: 3600, progress: 0.5 })).toBe(7200)
-    expect(getEffectiveSeconds({ won: false, seconds: null, runSeconds: 3600, progress: 0 })).toBe(Infinity)
+  it('scores a win by its time and an unfinished run by its progress over the limit, 100 at the reference', () => {
+    expect(getEffectiveSeconds({ won: true, seconds: 1800, limitSeconds: 3600, progress: 1 })).toBe(1800)
+    expect(getEffectiveSeconds({ won: false, seconds: null, limitSeconds: 3600, progress: 0.5 })).toBe(7200)
+    expect(getEffectiveSeconds({ won: false, seconds: null, limitSeconds: 3600, progress: 0 })).toBe(Infinity)
     expect(getAttemptPoints(300, 300)).toBe(100)
     expect(getAttemptPoints(150, 300)).toBe(200)
     expect(getAttemptPoints(Infinity, 300)).toBe(0)
@@ -156,6 +164,24 @@ describe('weeks', () => {
     expect(getWeekId(Date.parse('2026-11-08T23:59:59Z'))).toBe('2026-W45')
     expect(getWeekId(Date.parse('2021-01-03T12:00:00Z'))).toBe('2020-W53')
     expect(getMsUntilNextWeek(NOW)).toBe(Date.parse('2026-11-16T00:00:00Z') - NOW)
+  })
+})
+
+describe('ladder calibration', () => {
+  // A player taking `ratio` × the reference bot's time on all seven problems, for 30 weeks from level 1: the last 10 levels.
+  const settle = ratio => {
+    let level = 1
+    const levels = []
+    for (let week = 1; week <= 30; week++) {
+      const weekId = `2027-W${String(week).padStart(2, '0')}`
+      level = getLevelAfterRank(level, getPlayerRank(7 * 100 / ratio, getRivalPoints(weekId, level)))
+      levels.push(level)
+    }
+    return new Set(levels.slice(-10))
+  }
+
+  it.each([[1.6, [1, 2]], [1.2, [4, 5]], [1, [5, 6]], [0.8, [6, 7]], [0.7, [7, 8]]])('settles a player at %f× the bot\'s time at levels %j', (ratio, levels) => {
+    expect(settle(ratio)).toEqual(new Set(levels))
   })
 })
 
@@ -294,6 +320,10 @@ describe('ladder state', () => {
 })
 
 describe('normalizeHackathonState (corrupt times)', () => {
+  it.each(['2199-01-01', '2019-12-31', '2026-13-45'])('drops seenDay %s outside the saved-time window', seenDay => {
+    expect(normalizeHackathonState({ seenDay }).seenDay).toBeNull()
+  })
+
   it.each([5, -1e300, 1e300, NaN, '2026'])('drops joinedAt %j and the settlement with it', value => {
     expect(normalizeHackathonState({ joinedAt: value, settledAt: value })).toMatchObject({ joinedAt: null, settledAt: null })
   })
@@ -301,7 +331,7 @@ describe('normalizeHackathonState (corrupt times)', () => {
 
 describe('normalizeHackathonState', () => {
   it('fills a missing slice and repairs bad fields', () => {
-    expect(normalizeHackathonState(undefined)).toEqual({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {} })
+    expect(normalizeHackathonState(undefined)).toEqual({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null })
     const repaired = normalizeHackathonState({
       level: 42,
       joinedWeek: 'nope',
@@ -310,6 +340,9 @@ describe('normalizeHackathonState', () => {
       problems: { '2026-11-09': { attempts: 99, bestPoints: 'x' }, bad: { attempts: 2 } },
       practice: { weekId: '2026-W46', used: 40 },
       results: { '2026-W45': { level: 3, rank: 500, outcome: 'sideways', points: -4 } },
+      run: { problemId: '2026-11-12', def: {} },
+      lastRun: { problemId: '2026-11-12', practice: 'yes', won: true, seconds: 'x', points: 12 },
+      seenDay: 'later',
     })
     expect(repaired).toEqual({
       level: HACKATHON_LEVELS,
@@ -319,6 +352,160 @@ describe('normalizeHackathonState', () => {
       problems: { '2026-11-09': { attempts: 10, bestPoints: 0 } },
       practice: { weekId: '2026-W46', used: 5 },
       results: { '2026-W45': { level: 3, rank: HACKATHON_GROUP_SIZE, outcome: 'stay', points: 0 } },
+      run: null,
+      lastRun: { problemId: '2026-11-12', practice: false, won: true, seconds: null, points: 12 },
+      seenDay: null,
     })
+  })
+})
+
+describe('problem runs', () => {
+  const joinedAt = (nowMs, level = 1) => {
+    const state = joinHackathon(nowMs)(purged())
+    return { ...state, hackathon: { ...state.hackathon, level } }
+  }
+  // Plays the reference bot's sweep every second until the run ends (or `untilMs`).
+  const playBot = (state, startMs, untilMs = Infinity) => {
+    let next = state
+    for (let step = 0; next.hackathon.run && startMs + step * 1000 <= untilMs; step++) {
+      const now = startMs + step * 1000
+      next = tickHackathon(now)(next)
+      for (let pass = 0; pass < 20 && next.hackathon.run; pass++) {
+        const before = next.hackathon.run.game
+        for (const [name, arg] of DAILY_BOT_ACTION_ORDER) next = playHackathonRun(name, arg, now)(next)
+        if (next.hackathon.run?.game === before) break
+      }
+    }
+    return next
+  }
+
+  it('generates one deterministic problem per date, apart from the Daily Sprint, calibrated by the reference bot', () => {
+    const problem = getHackathonProblem('2026-11-14')
+    expect(getHackathonProblem('2026-11-14').def).toBe(problem.def)
+    expect(problem.def.dateId).toBe('2026-11-14')
+    expect(problem.def.seed).not.toBe(generateDailyChallenge('2026-11-14', '10m').seed)
+    expect(problem.referenceSeconds).toBeGreaterThanOrEqual(problem.def.limitSeconds / 2)
+    expect(problem.referenceSeconds).toBeLessThanOrEqual(problem.def.limitSeconds)
+  })
+
+  it('shows the reference bot\'s time to every joined player, the same at every level', () => {
+    const seconds = getHackathonReferenceSeconds(joinedAt(NOW), '2026-11-14')
+    expect(seconds).toBe(getHackathonProblem('2026-11-14').referenceSeconds)
+    expect(getHackathonReferenceSeconds(joinedAt(NOW, 10), '2026-11-14')).toBe(seconds)
+    expect(getHackathonReferenceSeconds(purged(), '2026-11-14')).toBeNull()
+    expect(getHackathonReferenceSeconds(joinedAt(NOW), 'nope')).toBeNull()
+  })
+
+  it('spends an attempt on today\'s problem and runs one at a time', () => {
+    const started = startHackathonRun(NOW)(joinedAt(NOW))
+    expect(started.hackathon.run).toMatchObject({ problemId: '2026-11-14', practice: false, simSeconds: 0 })
+    expect(started.hackathon.problems['2026-11-14'].attempts).toBe(1)
+    expect(startHackathonRun(NOW + 1000)(started).hackathon.problems['2026-11-14'].attempts).toBe(1)
+    HACKATHON_FEATURE.enabled = false
+    const off = joinedAt(NOW)
+    expect(startHackathonRun(NOW)(off).hackathon.run).toBeNull()
+  })
+
+  it('matches the reference with the reference bot\'s play (100 points) and records the best', () => {
+    const start = NOW + 1000
+    const done = playBot(startHackathonRun(start)(joinedAt(start)), start)
+    expect(done.hackathon.run).toBeNull()
+    expect(done.hackathon.lastRun).toMatchObject({ problemId: '2026-11-14', practice: false, won: true, seconds: getHackathonProblem('2026-11-14').referenceSeconds })
+    expect(done.hackathon.lastRun.points).toBeCloseTo(100, 9)
+    expect(done.hackathon.problems['2026-11-14'].bestPoints).toBeCloseTo(100, 9)
+  }, 120000)
+
+  it('scores an untouched run below a win and an instant finish at 0', () => {
+    const started = startHackathonRun(NOW)(joinedAt(NOW))
+    const finished = finishHackathonRun(NOW)(started)
+    expect(finished.hackathon.run).toBeNull()
+    expect(finished.hackathon.lastRun).toMatchObject({ won: false, points: 0 })
+    const expired = tickHackathon(NOW + 601000)(startHackathonRun(NOW + 1000)(finished))
+    expect(expired.hackathon.run).toBeNull()
+    expect(expired.hackathon.lastRun.won).toBe(false)
+    const { referenceSeconds, def } = getHackathonProblem('2026-11-14')
+    expect(expired.hackathon.lastRun.points).toBeLessThan(100 * referenceSeconds / def.limitSeconds)
+    expect(expired.hackathon.problems['2026-11-14']).toEqual({ attempts: 2, bestPoints: expired.hackathon.lastRun.points })
+  })
+
+  it('never scores an unfinished run above playing it on', () => {
+    const started = startHackathonRun(NOW)(joinedAt(NOW))
+    const early = playBot(started, NOW, NOW + 60000)
+    const later = playBot(early, NOW + 61000, NOW + 120000)
+    expect(getHackathonRunPoints(later.hackathon.run)).toBeGreaterThanOrEqual(getHackathonRunPoints(early.hackathon.run))
+  }, 120000)
+
+  it('plays the exact same problem in Practice and records nothing', () => {
+    const atEight = joinedAt(NOW, 8)
+    const practice = startHackathonRun(NOW, { practice: true })(atEight)
+    expect(practice.hackathon.run).toMatchObject({ problemId: '2026-11-14', practice: true })
+    expect(practice.hackathon.run.def).toBe(startHackathonRun(NOW)(atEight).hackathon.run.def)
+    expect(practice.hackathon.problems).toEqual({})
+    const done = playBot(practice, NOW)
+    expect(done.hackathon.lastRun).toMatchObject({ practice: true, won: true })
+    expect(done.hackathon.problems).toEqual({})
+    expect(startHackathonRun(NOW, { practice: true })(joinedAt(NOW, 7)).hackathon.run).toBeNull()
+  }, 120000)
+
+  it('ends a run at the end of its UTC day and records it on its own problem', () => {
+    const late = Date.parse('2026-11-14T23:58:00Z')
+    const played = playBot(startHackathonRun(late)(joinedAt(late)), late, late + 60000)
+    expect(played.hackathon.run).not.toBeNull()
+    const next = tickHackathon(Date.parse('2026-11-15T00:30:00Z'))(played)
+    expect(next.hackathon.run).toBeNull()
+    expect(next.hackathon.lastRun.problemId).toBe('2026-11-14')
+    expect(next.hackathon.lastRun.points).toBeGreaterThan(0)
+    expect(next.hackathon.problems['2026-11-14'].bestPoints).toBe(next.hackathon.lastRun.points)
+    expect(next.hackathon.problems['2026-11-15']).toBeUndefined()
+  }, 120000)
+
+  it('records a Sunday-night run before its week settles', () => {
+    const late = Date.parse('2026-11-15T23:59:00Z')
+    const played = playBot(startHackathonRun(late)(joinedAt(late)), late, late + 30000)
+    const monday = tickHackathon(Date.parse('2026-11-16T01:00:00Z'))(played)
+    expect(monday.hackathon.results['2026-W46'].points).toBe(monday.hackathon.lastRun.points)
+    expect(monday.hackathon.lastRun.points).toBeGreaterThan(0)
+  }, 120000)
+
+  it('records an attempt on its own problem even when the clock is set back before its day', () => {
+    const start = Date.parse('2026-11-17T00:05:00Z')
+    const played = playBot(startHackathonRun(start)(joinedAt(start)), start, start + 120000)
+    const finished = finishHackathonRun(Date.parse('2026-11-16T23:00:00Z'))(played)
+    expect(finished.hackathon.lastRun.points).toBeGreaterThan(0)
+    expect(finished.hackathon.problems['2026-11-17'].bestPoints).toBe(finished.hackathon.lastRun.points)
+  }, 120000)
+
+  it('never reopens an earlier day when the clock is set back', () => {
+    const wednesday = tickHackathon(Date.parse('2026-11-18T09:00:00Z'))(joinedAt(Date.parse('2026-11-16T09:00:00Z')))
+    const monday = Date.parse('2026-11-16T12:00:00Z')
+    expect(startHackathonRun(monday)(wednesday).hackathon.run).toBeNull()
+    expect(startHackathonRun(monday)(wednesday).hackathon.problems['2026-11-16']).toBeUndefined()
+    const atEight = { ...wednesday, hackathon: { ...wednesday.hackathon, level: 8 } }
+    expect(startHackathonRun(monday, { practice: true })(atEight).hackathon.run).toBeNull()
+    expect(startHackathonRun(Date.parse('2026-11-18T12:00:00Z'))(wednesday).hackathon.run.problemId).toBe('2026-11-18')
+  })
+
+  it('drops a run from another generator version, keeping the attempt spent', () => {
+    const started = startHackathonRun(NOW)(joinedAt(NOW))
+    const stale = { ...started, hackathon: { ...started.hackathon, run: { ...started.hackathon.run, def: { ...started.hackathon.run.def, generatorVersion: -1 } } } }
+    const next = tickHackathon(NOW + 5000)(stale)
+    expect(next.hackathon.run).toBeNull()
+    expect(next.hackathon.problems['2026-11-14'].attempts).toBe(1)
+  })
+
+  it('keeps an active run across a save round trip', () => {
+    const started = startHackathonRun(NOW)(joinedAt(NOW))
+    const loaded = normalizeHackathonState(JSON.parse(JSON.stringify(started.hackathon)))
+    expect(loaded.run).toEqual(started.hackathon.run)
+    expect(tickHackathon(NOW + 5000)({ ...started, hackathon: loaded }).hackathon.run.simSeconds).toBe(5)
+  })
+
+  it('is idle (same reference) with nothing to do', () => {
+    const joined = tickHackathon(NOW)(joinedAt(NOW))
+    expect(joined.hackathon.seenDay).toBe('2026-11-14')
+    expect(tickHackathon(NOW + 1000)(joined)).toBe(joined)
+    HACKATHON_FEATURE.enabled = false
+    const fresh = purged()
+    expect(tickHackathon(NOW)(fresh)).toBe(fresh)
   })
 })

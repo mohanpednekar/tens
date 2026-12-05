@@ -9885,5 +9885,25 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
   - Corrupt saved week instants are dropped on load.
   - Catch-up beyond 20 weeks jumps straight to level 1, which is exact.
   - A `settledAt` ahead of the clock is kept as a high-water mark (nothing settles, attempts stay refused, until the clock passes it), and a week already in `results` is skipped. Resetting it to the current week was rejected: after a rollback it re-settled an already-settled week with its problems deleted, overwriting the result and moving the level twice (Codex review on #1377).
-- **Difficulty by level.** The spec's "harder seeds per level" is deferred: difficulty comes from rival strength. The problem-run slice decides whether definitions also vary by level.
-- **Provisional constants.** `HACKATHON_SKILL_SPAN_DECADES` and `HACKATHON_RIVAL_JITTER` stay provisional until problems can be simulated against real reference times.
+- **Difficulty by level.** The spec's "harder seeds per level" is dropped for v1: every level plays the same daily problem and difficulty comes from rival strength (problem-run slice default, disclosed to the maintainer). That keeps scores comparable across levels and one generation per day.
+
+### Problem runs (#1374, slice 2)
+
+- **Practice plays the exact same problem** (maintainer, 2026-12-05) rather than a separate practice seed, so practice directly improves the real attempt.
+- **Reference time is public** (maintainer, 2026-12-05): every player on the ladder sees the reference bot's winning time for each problem, so the bar is known before an attempt (`getHackathonReferenceSeconds`).
+- **Generator reuse.** A problem is the Daily Sprint generator in its own seed namespace (`'hackathon'`), not a new generator: it inherits the calibrated reference bot (`botSeconds` becomes the reference time) and the hard rules (untouched runs miss the target, bot time in band). The Sprint seed string is unchanged when no namespace is given, so no Sprint definition moved and `DAILY_GENERATOR_VERSION` was not bumped. The run stepper (`advanceTrackedRun`/`playTrackedRun`) was extracted from the Sprint code and is shared.
+- **Unfinished-run scoring changed from pace to progress over the limit.** The engine slice scored an unfinished run at `runSeconds / progress`. With real problems that is exploitable: an amount objective's progress is logarithmic and jumps early, so finishing a run seconds in extrapolated to a time far better than the bot's. Effective time is now `limitSeconds / progress`, with progress measured from the run's own start value (its seeded head start is not progress): playing on never lowers it, ending early never pays, and every unfinished run scores below a win.
+- **Day end.** A run is bounded by its UTC day: at midnight it ends and is scored as it stands, recorded on its own problem with a timestamp inside that day. `tickHackathon` advances the run before settling, so a Sunday-night run counts toward its own week.
+- **Clock trust.** Like Sprints, the Hackathon trusts the device clock, with two high-water marks against setting it back: `settledAt` (a week never settles twice) and `seenDay` (an earlier day's problem never reopens, so lapsed attempts can't be recovered). A finishing attempt's record time is clamped into its own day on both sides, so a correction across midnight can't lose a real result (adversarial review on #1379).
+- **No pause or restart.** Unlike Sprints, an attempt is a spent resource; a run plays in real time (also in the background) until it ends. A run from another generator version is dropped without refunding the attempt (rare, and a refund would need the old definition).
+- **Rival spread narrowed 1 → 0.4 decades** (maintainer, 2026-12-05). With one decade, the rivals ran from 3.16× to 0.32× the reference bot's time. Problems are 10-minute runs whose bot wins in 5–9 min (302–504 s, median ~410 s over 14 sample days). That put levels 1–3 at rivals who never finish, and levels 8–10 at a pace (about 3× faster than a greedy every-second bot) that likely isn't humanly reachable. At 0.4 decades rivals take 0.63×–1.58× the bot's time: L5 rivals 1.25–1.00×, L6 1.00–0.80×, L8 0.69–0.64×, L10 0.63×.
+  - Ladder simulation (a player scoring a fixed time ratio on every problem for 30 weeks, from L1):
+    - 1.6× the bot's time: settles at L1–2.
+    - 1.2×: L4–5.
+    - Matching the bot (1.0×): L5–6, the middle of the ladder.
+    - 0.8×: L6–7.
+    - 0.7×: L7–8.
+    - 0.63×: reaches L10, then holds at L8–9.
+    - Playing 5 of 7 days costs two to four levels: 1.2× falls to L1, 1.0× to L3–4, 0.63× to L6.
+    - A player oscillates between two adjacent levels at their skill boundary, which is the rule working as intended.
+  - `HACKATHON_RIVAL_JITTER` (0.02) stays provisional until real players' times exist.
