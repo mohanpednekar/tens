@@ -36,7 +36,7 @@ import {
   hasFreshTimeSync,
   tickHackathon,
 } from 'game/hackathon'
-import { HACKATHON_FEATURE, HACKATHON_GROUP_SIZE, HACKATHON_LEVELS } from 'game/layers'
+import { HACKATHON_FEATURE, HACKATHON_GROUP_SIZE, HACKATHON_LEVELS, HACKATHON_RIVALS } from 'game/layers'
 
 // Sat 2026-11-14 12:00 UTC is in ISO week 2026-W46 (Mon 2026-11-09).
 const NOW = Date.parse('2026-11-14T12:00:00Z')
@@ -44,8 +44,14 @@ const WEEK_MS = 7 * 86400000
 
 const purged = () => ({ ...createInitialGameState(), purge: { ...createInitialGameState().purge, count: 1 } })
 
-beforeEach(() => { HACKATHON_FEATURE.enabled = true })
-afterEach(() => { HACKATHON_FEATURE.enabled = false })
+beforeEach(() => {
+  HACKATHON_FEATURE.enabled = true
+  HACKATHON_RIVALS.enabled = true
+})
+afterEach(() => {
+  HACKATHON_FEATURE.enabled = false
+  HACKATHON_RIVALS.enabled = false
+})
 
 describe('movement bands', () => {
   it.each([
@@ -251,6 +257,16 @@ describe('ladder state', () => {
     expect(atEight.hackathon.problems).toEqual({})
     expect(atEight.hackathon.practice).toEqual({ weekId: '2026-W46', used: 5 })
     expect(getPracticeLeft(atEight, NOW + WEEK_MS)).toBe(5)
+  })
+
+  it('records the week with no rank and keeps the level while rivals are off', () => {
+    HACKATHON_RIVALS.enabled = false
+    const state = { ...joined(), hackathon: { ...joined().hackathon, level: 4 } }
+    const settled = settleHackathon(NOW + 2 * WEEK_MS)(state)
+    expect(settled.hackathon.level).toBe(4)
+    expect(settled.hackathon.results['2026-W46']).toEqual({ level: 4, rank: null, outcome: 'stay', points: 0 })
+    expect(normalizeHackathonState(JSON.parse(JSON.stringify(settled.hackathon))).results['2026-W46'].rank).toBeNull()
+    expect(settleHackathon(NOW + 500 * WEEK_MS)(state).hackathon.level).toBe(4)
   })
 
   it('settles nothing inside the join week', () => {
