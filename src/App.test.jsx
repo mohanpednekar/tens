@@ -472,7 +472,7 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   seedMainGameState()
   render(<App />)
   await openSettings(user)
-  const findCheatCodes = () => screen.queryByRole('button', { name: 'Cheat Codes', exact: true })
+  const findCheatCodes = () => screen.queryByRole('button', { name: 'cheat codes', exact: true })
   expect(findCheatCodes()).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'open manual' }))
@@ -483,13 +483,17 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   expect(troubleshoot).toHaveAttribute('aria-expanded', 'false')
   expect(findCheatCodes()).not.toBeInTheDocument()
   await user.click(troubleshoot)
+  expect(screen.getByText('Factory still locked?')).toBeInTheDocument()
+  expect(screen.getByText('Opened the wrong save?')).toBeInTheDocument()
+  expect(screen.queryByText('No cheat codes found.')).not.toBeInTheDocument()
 
-  const cheatCodes = screen.getByRole('button', { name: 'Cheat Codes', exact: true })
+  const cheatCodes = screen.getByRole('button', { name: 'cheat codes', exact: true })
   expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
   const originalUrl = window.location.href
   await user.click(cheatCodes)
 
   expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(screen.getByText('No cheat codes found.')).toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   expect(troubleshoot).toHaveAttribute('aria-expanded', 'true')
   expect(cheatCodes).toHaveFocus()

@@ -201,8 +201,28 @@ const ManualSection = ({ label, title, revealed, open, onToggle, children, guide
   )
 }
 
+const InlineCheatCode = styled.button`
+  appearance: none;
+  background: none;
+  border: 0;
+  color: ${props => props.theme.color.accent};
+  cursor: pointer;
+  display: inline;
+  font: inherit;
+  min-height: 24px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.color.accent};
+    outline-offset: 2px;
+  }
+`
+
 const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) => {
   const state = game?.state ?? {}
+  const [triedCheatCodes, setTriedCheatCodes] = useState(false)
   // Opened from an achievement's ⓘ: that topic starts open and scrolls to the entry.
   const [openSections, setOpenSections] = useState(() => (focus ? { [focus.section]: true } : {}))
   useEffect(() => {
@@ -274,11 +294,38 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
           )}
         </ul>
         <ManualSub title="Troubleshooting">
-          <p>Before resetting your game, export a copy of your save from Settings → Backup / Restore.</p>
+          <ul>
+            <li>
+              <strong>Factory still locked?</strong> In Byte Foundry, use Upgrade Capacity until
+              the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)}. Factory appears automatically.
+            </li>
+            <li>
+              <strong>Can’t start another upgrade?</strong> Only one Capacity or Bitrate upgrade runs
+              at a time. Let the current one finish before starting another.
+            </li>
+            <li>
+              <strong>Factory stopped at 1 Googol Bytes?</strong> The Factory pauses at that limit.
+              Use Purge to start a new cycle{seeLatePurge ? ', or use Overflow mode if you’ve unlocked it' : ''}.
+            </li>
+            <li>
+              <strong>Opened the wrong save?</strong> Check Settings → Save slots before resetting.
+              Use Settings → Backup / Restore → Download file to keep a copy first.
+            </li>
+          </ul>
           {ACHIEVEMENTS_FEATURE.enabled && (
-            <Button onClick={() => game?.actions?.recordEasterEgg?.('cheatCodesTapped')} type="button" variant="ghost">
-              Cheat Codes
-            </Button>
+            <p>
+              Still trying to unlock something? Try the{' '}
+              <InlineCheatCode
+                onClick={() => {
+                  game?.actions?.recordEasterEgg?.('cheatCodesTapped')
+                  setTriedCheatCodes(true)
+                }}
+                type="button"
+              >
+                cheat codes
+              </InlineCheatCode>.
+              <span aria-live="polite">{triedCheatCodes ? ' No cheat codes found.' : ''}</span>
+            </p>
           )}
         </ManualSub>
       </ManualSection>
