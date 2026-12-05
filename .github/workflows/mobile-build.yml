@@ -124,7 +124,7 @@ jobs:
           if-no-files-found: error
 
   ios:
-    runs-on: macos-latest
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
 
@@ -135,6 +135,16 @@ jobs:
           yarn build:capacitor
           npx cap sync ios
           yarn ios:configure
+
+      - name: Verify iOS 27 SDK
+        run: |
+          xcodebuild -version
+          sdk_version="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          echo "Selected iphonesimulator SDK: $sdk_version"
+          if [[ ! "$sdk_version" =~ ^[0-9]+([.][0-9]+)*$ ]] || (( 10#${sdk_version%%.*} < 27 )); then
+            echo "::error::SDK 27 or newer is required (found $sdk_version)."
+            exit 1
+          fi
 
       - name: Build for iOS Simulator
         run: |
