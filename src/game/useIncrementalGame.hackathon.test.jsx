@@ -5,8 +5,10 @@ import { HACKATHON_FEATURE, TICK_RATE_MS } from './layers'
 import { saveGameState, setActiveSaveSlot } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
 import { syncTime } from 'services/timeSync'
+import { reportHackathon } from 'services/gameServices'
 
 vi.mock('services/timeSync', () => ({ syncTime: vi.fn() }))
+vi.mock('services/gameServices', () => ({ reportHackathon: vi.fn().mockResolvedValue({}) }))
 
 const NOW = Date.parse('2026-11-14T12:00:00Z')
 const DAY_MS = 86400000
@@ -41,6 +43,8 @@ describe('useIncrementalGame Hackathon wiring', () => {
     hook = null
     vi.useRealTimers()
     syncTime.mockReset()
+    reportHackathon.mockReset()
+    reportHackathon.mockResolvedValue({})
     HACKATHON_FEATURE.enabled = false
   })
 
@@ -150,5 +154,60 @@ describe('useIncrementalGame Hackathon wiring', () => {
     act(() => result.current.actions.hackathonFinish())
     expect(result.current.state.hackathon.run).toBeNull()
     expect(result.current.state.hackathon.problems['2026-11-14'].attempts).toBe(1)
+    expect(reportHackathon).toHaveBeenLastCalledWith({
+      weekId: '2026-W46', weekPoints: result.current.state.hackathon.problems['2026-11-14'].bestPoints, level: 1,
+    })
+  })
+
+  it('never reports from a Sandbox fork or Dev Mode', async () => {
+    syncTime.mockResolvedValue({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    const result = render()
+    await tickSeconds(2)
+    expect(reportHackathon).toHaveBeenCalled()
+    const playOnce = async () => {
+      await act(async () => { await result.current.actions.hackathonStart() })
+      act(() => result.current.actions.hackathonFinish())
+    }
+    reportHackathon.mockClear()
+    await act(async () => { expect(await result.current.changeSandbox('fork')).toEqual({ ok: true }) })
+    expect(result.current.sandboxActive).toBe(true)
+    await playOnce()
+    expect(result.current.state.hackathon.problems['2026-11-14'].attempts).toBe(1)
+    await tickSeconds(1)
+    expect(reportHackathon).not.toHaveBeenCalled()
+    await act(async () => { expect((await result.current.changeSandbox('exit')).ok).toBe(true) })
+    await tickSeconds(1)
+    reportHackathon.mockClear()
+    const real = result.current.state
+    act(() => result.current.toggleDevMode())
+    expect(result.current.devModeActive).toBe(true)
+    act(() => result.current.setDevState(() => ({ ...real, hackathon: { ...real.hackathon, level: 5 } })))
+    expect(result.current.state.hackathon.joinedAt).not.toBeNull()
+    await tickSeconds(1)
+    expect(reportHackathon).not.toHaveBeenCalled()
+    act(() => result.current.toggleDevMode())
+    await tickSeconds(1)
+    expect(reportHackathon).toHaveBeenCalled()
+  })
+
+  it('retries a failed game-center report each minute without a score change', async () => {
+    syncTime.mockResolvedValue({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    reportHackathon.mockResolvedValue({ week: 'skipped', level: 'failed' })
+    render()
+    await tickSeconds(2)
+    const first = reportHackathon.mock.calls.length
+    expect(first).toBeGreaterThan(0)
+    reportHackathon.mockResolvedValue({ week: 'skipped', level: 'sent' })
+    await tickSeconds(61)
+    expect(reportHackathon.mock.calls.length).toBe(first + 1)
+    await tickSeconds(61)
+    expect(reportHackathon.mock.calls.length).toBe(first + 1)
+  })
+
+  it('reports nothing to the game centers before a session sync', async () => {
+    syncTime.mockResolvedValue({ ok: false, reason: 'offline' })
+    render()
+    await tickSeconds(3)
+    expect(reportHackathon).not.toHaveBeenCalled()
   })
 })

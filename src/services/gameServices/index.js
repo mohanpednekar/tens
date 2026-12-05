@@ -1,0 +1,71 @@
+// Hackathon results on Apple Game Center / Google Play Games (epic #1374). Display only: opponents stay seeded rivals
+// until the game has at least 1000 weekly Hackathon entrants. Everything is a no-op (and nothing is bundled) unless
+// GAME_SERVICES_ENABLED; failures are swallowed, because the boards are never needed to play.
+import { loadGameServicesModule } from 'virtual:tens-features'
+import { GAME_SERVICES_LEADERBOARDS } from 'services/config'
+
+// Leaderboard scores are integers: Hackathon points with two decimals kept.
+export const HACKATHON_SCORE_SCALE = 100
+export const toLeaderboardScore = points => (Number.isFinite(points) && points > 0 ? Math.round(points * HACKATHON_SCORE_SCALE) : 0)
+
+const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME_SERVICES_LEADERBOARDS } = {}) => {
+  let adapterPromise = null
+  let signedIn = null
+  const submitted = new Map()
+
+  const getAdapter = () => {
+    if (!load) return Promise.resolve(null)
+    adapterPromise ??= load().catch(() => null)
+    return adapterPromise
+  }
+
+  // Signs in once per session (a failed sign-in is retried on the next submission).
+  const ensureSignedIn = async adapter => {
+    const attempt = signedIn ?? adapter.signIn().then(result => Boolean(result?.signedIn)).catch(() => false)
+    signedIn = attempt
+    const ok = await attempt
+    if (!ok && signedIn === attempt) signedIn = null
+    return ok
+  }
+
+  // 'sent', 'skipped' (no game services, no board id on this platform, or nothing new) or 'failed' (retry later).
+  const submit = async (board, key, score) => {
+    const adapter = await getAdapter()
+    const leaderboardId = adapter && leaderboards[board]?.[adapter.platform]
+    if (!leaderboardId || submitted.get(board) === key) return 'skipped'
+    if (!(await ensureSignedIn(adapter))) return 'failed'
+    try {
+      await adapter.submitScore(leaderboardId, score)
+      submitted.set(board, key)
+      return 'sent'
+    } catch {
+      return 'failed'
+    }
+  }
+
+  return {
+    // The current ISO week's points (a weekly board; the best submission of a period stands, and a week's total only
+    // grows) and the current level (a best-score board, so it shows the peak level reached). Each is sent only when
+    // it changed since its last successful submission. Resolves `{ week, level }`, each 'sent' | 'skipped' | 'failed'.
+    reportHackathon: async ({ weekId, weekPoints, level }) => {
+      const score = toLeaderboardScore(weekPoints)
+      const week = score > 0 ? submit('hackathonWeek', `${weekId}:${score}`, score) : Promise.resolve('skipped')
+      const levelSent = submit('hackathonLevel', String(level), level)
+      return { week: await week, level: await levelSent }
+    },
+    showHackathonLeaderboard: async () => {
+      const adapter = await getAdapter()
+      const leaderboardId = adapter && leaderboards.hackathonWeek[adapter.platform]
+      if (!leaderboardId || !(await ensureSignedIn(adapter))) return false
+      try {
+        await adapter.showLeaderboard(leaderboardId)
+        return true
+      } catch {
+        return false
+      }
+    },
+  }
+}
+
+export { createGameServices }
+export const { reportHackathon, showHackathonLeaderboard } = createGameServices()

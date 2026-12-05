@@ -1,8 +1,9 @@
 import { markGuideSeen, resetGuides, setSkipAllGuides } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { finishHackathonRun, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
+import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
 import { syncTime } from 'services/timeSync'
+import { reportHackathon } from 'services/gameServices'
 import { claimDailyReward, forfeitDailyRun, isAnyTrialAutoPauseOn, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
@@ -35,6 +36,9 @@ const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 const HOST_SYNC_RETRY_MS = 60000
 // A device-clock change larger than this between two ticks (against the monotonic clock) forces a fresh host sync.
 const CLOCK_JUMP_MS = 5000
+// Game-center reports that failed retry this often, at most this many times in a row (then on the next change).
+const GAME_SERVICES_RETRY_MS = 60000
+const GAME_SERVICES_MAX_RETRIES = 10
 
 // Shared by computeInitialGame (the one-time mount check) and the live tick loop's own gap
 // detection below — both need the identical "is this gap big enough to register as offline
@@ -142,6 +146,7 @@ const computeInitialGame = () => {
     const sandboxActive = sandboxId !== null
     // Host clock offset from this session's last successful time sync (null until one succeeds; see the Hackathon tick).
     const hostOffsetRef = useRef(null)
+    const [hostSynced, setHostSynced] = useState(false)
     const hostSyncPending = useRef(false)
     const lastHostSyncAt = useRef(-Infinity)
     const lastClockSample = useRef(null)
@@ -343,6 +348,7 @@ const computeInitialGame = () => {
         if (last && Math.abs((now - last.now) - (mono - last.mono)) > CLOCK_JUMP_MS) {
           hostOffsetRef.current = null
           lastHostSyncAt.current = -Infinity
+          setHostSynced(false)
         }
         const offset = hostOffsetRef.current
         const hackathon = offset === null ? state => state : tickHackathon(now + offset)
@@ -354,12 +360,43 @@ const computeInitialGame = () => {
           lastHostSyncAt.current = now
           void syncTime().then(sync => {
             hostSyncPending.current = false
-            if (sync.ok) hostOffsetRef.current = sync.offsetMs
+            if (!sync.ok) return
+            hostOffsetRef.current = sync.offsetMs
+            setHostSynced(true)
           })
         }
       }, 1000)
       return () => window.clearInterval(id)
     }, [getViewedTrial, tickBackgroundGame])
+
+    // Hackathon results on the native game centers (display only; a no-op unless GAME_SERVICES_ENABLED): the current
+    // week's points and the level, from a real player slot only (never Sandbox or Dev Mode), on host time.
+    const hackathonProblems = state.hackathon?.problems
+    const hackathonLevel = state.hackathon?.level
+    // A failed submission (sign-in or network) retries every GAME_SERVICES_RETRY_MS, up to GAME_SERVICES_MAX_RETRIES in a
+    // row, so a week's last score still lands without another attempt.
+    const hackathonJoined = state.hackathon?.joinedAt != null
+    const [reportRetry, setReportRetry] = useState(0)
+    const reportFailures = useRef(0)
+    useEffect(() => {
+      if (!hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
+      const weekId = getWeekId(Date.now() + hostOffsetRef.current)
+      let cancelled = false
+      let retryTimer = null
+      void reportHackathon({ weekId, weekPoints: getWeekPoints(stateRef.current, weekId), level: hackathonLevel }).then(result => {
+        if (cancelled) return
+        if (!Object.values(result ?? {}).includes('failed')) {
+          reportFailures.current = 0
+          return
+        }
+        reportFailures.current += 1
+        if (reportFailures.current <= GAME_SERVICES_MAX_RETRIES) retryTimer = window.setTimeout(() => setReportRetry(n => n + 1), GAME_SERVICES_RETRY_MS)
+      })
+      return () => {
+        cancelled = true
+        if (retryTimer !== null) window.clearTimeout(retryTimer)
+      }
+    }, [devModeActive, hackathonJoined, hackathonLevel, hackathonProblems, hostSynced, reportRetry, sandboxId])
 
     // Persist to localStorage whenever state changes
     useEffect(() => {
@@ -509,6 +546,7 @@ const computeInitialGame = () => {
         const sync = await syncTime()
         if (!sync.ok) return sync
         hostOffsetRef.current = sync.offsetMs
+        setHostSynced(true)
         if (getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
         setState(state => {
           const now = Date.now() + sync.offsetMs
