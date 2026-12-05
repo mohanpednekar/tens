@@ -242,7 +242,7 @@ export const recordHackathonAttempt = (problemId, points, nowMs) => state => {
 export const getPracticeLeft = (state, nowMs) => {
   const hackathon = getHackathon(state)
   if (hackathon.level < HACKATHON_PRACTICE_MIN_LEVEL) return 0
-  const used = hackathon.practice.weekId === getWeekId(nowMs) ? hackathon.practice.used : 0
+  const used = hackathon.practice?.weekId === getWeekId(nowMs) ? hackathon.practice.used : 0
   return Math.max(0, HACKATHON_PRACTICE_PER_WEEK - used)
 }
 
@@ -253,7 +253,7 @@ export const startHackathonPractice = nowMs => state => {
   if (!isHackathonAvailable(state) || hackathon.joinedAt === null || hackathon.settledAt !== getWeekStartMs(nowMs)) return state
   if (getPracticeLeft(state, nowMs) <= 0) return state
   const weekId = getWeekId(nowMs)
-  const used = hackathon.practice.weekId === weekId ? hackathon.practice.used : 0
+  const used = hackathon.practice?.weekId === weekId ? hackathon.practice.used : 0
   return { ...state, hackathon: { ...hackathon, practice: { weekId, used: used + 1 } } }
 }
 
