@@ -106,10 +106,12 @@ export const getEffectiveSeconds = ({ won, seconds, runSeconds, progress }) => {
 }
 
 // One attempt's score: HACKATHON_POINTS_AT_REFERENCE × reference-bot time / effective time (100 = matched the bot).
-export const getAttemptPoints = (effectiveSeconds, referenceSeconds) =>
-  Number.isFinite(effectiveSeconds) && effectiveSeconds > 0 && referenceSeconds > 0
-    ? HACKATHON_POINTS_AT_REFERENCE * referenceSeconds / effectiveSeconds
-    : 0
+// Anything not finite and positive (a missing reference, an overflowing ratio) scores 0.
+export const getAttemptPoints = (effectiveSeconds, referenceSeconds) => {
+  if (!(Number.isFinite(effectiveSeconds) && effectiveSeconds > 0 && Number.isFinite(referenceSeconds) && referenceSeconds > 0)) return 0
+  const points = HACKATHON_POINTS_AT_REFERENCE * referenceSeconds / effectiveSeconds
+  return Number.isFinite(points) ? points : 0
+}
 
 // The HACKATHON_GROUP_SIZE - 1 rivals of a (week, level) group: each a week total of points (higher is better),
 // sorted best first. Skill quantiles are stratified evenly across the level's band; each rival solves every problem
@@ -222,11 +224,13 @@ export const startHackathonAttempt = (problemId, nowMs) => state => {
   return { ...state, hackathon: { ...hackathon, problems: { ...hackathon.problems, [problemId]: { ...problem, attempts: problem.attempts + 1 } } } }
 }
 
-// Records an attempt's points on a problem that has a spent attempt this week; only a better score replaces the best.
+// Records an attempt's points on a problem that has a spent attempt this week; only a better, finite score replaces the
+// best. An attempt that finishes after the week rolls over is not recorded (the week is settled).
 export const recordHackathonAttempt = (problemId, points, nowMs) => state => {
   const hackathon = getHackathon(state)
   const problem = hackathon.problems[problemId]
-  if (!problem || problem.attempts <= 0 || getDateWeekId(problemId) !== getWeekId(nowMs) || !(points > problem.bestPoints)) return state
+  if (!isHackathonAvailable(state) || !problem || problem.attempts <= 0 || getDateWeekId(problemId) !== getWeekId(nowMs)) return state
+  if (!Number.isFinite(points) || !(points > problem.bestPoints)) return state
   return { ...state, hackathon: { ...hackathon, problems: { ...hackathon.problems, [problemId]: { ...problem, bestPoints: points } } } }
 }
 

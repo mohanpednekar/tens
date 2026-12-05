@@ -118,6 +118,8 @@ describe('attempts and scoring', () => {
     expect(getAttemptPoints(300, 300)).toBe(100)
     expect(getAttemptPoints(150, 300)).toBe(200)
     expect(getAttemptPoints(Infinity, 300)).toBe(0)
+    expect(getAttemptPoints(300, Infinity)).toBe(0)
+    expect(getAttemptPoints(1e-320, 2400)).toBe(0)
   })
 })
 
@@ -193,6 +195,11 @@ describe('ladder state', () => {
     expect(recordHackathonAttempt('2026-11-11', 500, NOW)(started)).toBe(started) // no attempt spent
     const first = recordHackathonAttempt('2026-11-09', 120, NOW)(started)
     expect(recordHackathonAttempt('2026-11-09', 80, NOW)(first)).toBe(first)
+    expect(recordHackathonAttempt('2026-11-09', Infinity, NOW)(first)).toBe(first)
+    expect(recordHackathonAttempt('2026-11-09', NaN, NOW)(first)).toBe(first)
+    HACKATHON_FEATURE.enabled = false
+    expect(recordHackathonAttempt('2026-11-09', 500, NOW)(first)).toBe(first)
+    HACKATHON_FEATURE.enabled = true
     const both = recordHackathonAttempt('2026-11-10', 90, NOW)(recordHackathonAttempt('2026-11-09', 150, NOW)(first))
     expect(both.hackathon.problems['2026-11-09']).toEqual({ attempts: 1, bestPoints: 150 })
     expect(getWeekPoints(both, '2026-W46')).toBe(240)

@@ -1,17 +1,17 @@
 # Graph Report - tens  (2026-12-05)
 
 ## Corpus Check
-- 296 files · ~697,781 words
+- 296 files · ~697,851 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 33 file(s) not represented in the graph (top: (none) 11, .xml 9, .properties 2)
 
 ## Summary
-- 4517 nodes · 13483 edges · 273 communities (216 shown, 57 thin omitted)
+- 4517 nodes · 13484 edges · 273 communities (216 shown, 57 thin omitted)
 - Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 2497 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `01a980d5`
+- Built from commit: `f02abe7a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -291,15 +291,15 @@
 10. `PerksPage()` - 95 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
+- `Fixed` --references--> `buyBooster()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
+- `Data Lake Boosters: spending real deposits, not a separate "used" ledger` --references--> `getDataLakeDepositedUnits()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Fixed` --references--> `formatCurrency()`  [INFERRED]
+- `Hierarchical Data Lake disks + direct pool disk fills (2026-11, #1087)` --references--> `getDataLakeReachableUnits()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Added` --references--> `getVisibleStoragePoolCount()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
-- `Fixed` --references--> `formatCurrency()`  [INFERRED]
-  CHANGELOG.md → src/game/engine.js
-- `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
-  CHANGELOG.md → src/game/engine.js
-- `Why `getTierCost` uses a multiplier form, not a literal power` --references--> `getTierCost()`  [INFERRED]
+- `Idle disk liquidation could destroy a disk from a still-mid-build array, not just a genuinely full lake` --references--> `isDataLakeCapacityMaxed()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
 
 ## Import Cycles
@@ -1180,15 +1180,15 @@ Nodes (4): HeadingButton, ManualSection(), ManualSub(), Section
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Changelog` connect `Changelog` to `[0.14.1] - 2026-08-23`, `[0.20.3] - 2026-09-07`, `[0.6.0] - 2026-07-28`, `[0.30.4] - 2026-10-31`, `[0.47.0] - 2026-12-02`, `[0.26.4] - 2026-10-20`, `[0.31.1] - 2026-11-03`, `[0.32.2] - 2026-11-09`, `[0.35.1] - 2026-11-13`, `[0.30.1] - 2026-10-28`, `[0.36.3] - 2026-11-17`, `[0.48.1] - 2026-12-02`, `[0.47.1] - 2026-12-02`, `[0.48.2] - 2026-12-03`, `[0.9.2] - 2026-08-12`, `normalizePoolMemoryCapacity`, `[0.11.0] - 2026-08-19`, `[0.18.0] - 2026-09-02`, `[0.9.1] - 2026-08-11`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.23.5] - 2026-09-17`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `getStoragePoolBandwidth`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.29.0] - 2026-10-25`, `[0.42.0] - 2026-11-26`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `mergeState`, `[0.8.0] - 2026-08-07`, `[0.13.0] - 2026-08-21`, `[0.46.0] - 2026-12-01`, `[0.21.1] - 2026-09-09`, `[0.48.0] - 2026-12-02`, `[0.26.1] - 2026-10-17`, `[0.31.0] - 2026-11-02`, `[0.23.4] - 2026-09-16`, `[0.33.0] - 2026-11-10`, `[0.34.0] - 2026-11-11`, `[0.36.0] - 2026-11-14`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.15.3] - 2026-08-30`, `[0.27.0] - 2026-10-22`, `[0.2.0] - 2026-07-12`, `[0.9.0] - 2026-08-10`, `[0.10.0] - 2026-08-18`, `[0.26.2] - 2026-10-18`, `[0.30.5] - 2026-11-01`, `[0.15.2] - 2026-08-27`, `[0.37.0] - 2026-11-19`, `[0.16.0] - 2026-08-31`, `[0.20.2] - 2026-09-06`, `[0.1.0] - 2026-07-05`, `[0.23.3] - 2026-09-15`, `[0.23.0] - 2026-09-12`, `[0.15.0] - 2026-08-25`, `[0.23.6] - 2026-09-18`, `[0.24.1] - 2026-09-24`, `[0.45.0] - 2026-12-01`, `[0.24.4] - 2026-09-29`, `[0.26.0] - 2026-10-16`?**
-  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _16 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `DataLakePanel/index.jsx` be split into smaller, more focused modules?**
   _Cohesion score 0.05753391472868217 - nodes in this community are weakly interconnected._
-- **Why does `jobs` connect `steps` to `Copilot Instructions`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+- **Why does `vitest` connect `createInitialGameState` to `App.test.jsx`, `layers.js`, `hackathon.js`, `AchievementsPage/index.jsx`, `engine.test.js`, `useIncrementalGame.js`, `tickGameCore`, `guides.js`, `storage.js`, `stats.js`, `package.json`, `save-migration/index.js`, `dailyChallenges.test.js`, `ref_node_url`, `config.js`, `configure-ios-plist.mjs`, `SettingsPage/index.jsx`, `sentryAdapter.js`, `TIER_DEFINITIONS`, `AchievementsPage/index.test.jsx`, `getMonetizationService`, `sandboxStorage.js`, `ThemeProvider`, `@capacitor/core`, `SprintsTab.test.jsx`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Are the 44 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 44 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
