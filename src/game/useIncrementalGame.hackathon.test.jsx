@@ -155,7 +155,7 @@ describe('useIncrementalGame Hackathon wiring', () => {
     expect(result.current.state.hackathon.run).toBeNull()
     expect(result.current.state.hackathon.problems['2026-11-14'].attempts).toBe(1)
     expect(reportHackathon).toHaveBeenLastCalledWith({
-      weekId: '2026-W46', weekPoints: result.current.state.hackathon.problems['2026-11-14'].bestPoints, level: 1,
+      weekId: '2026-W46', weekPoints: result.current.state.hackathon.problems['2026-11-14'].bestPoints, level: 0,
     })
   })
 

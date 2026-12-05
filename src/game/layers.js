@@ -174,15 +174,16 @@ export const LIVE_CHALLENGE_IDS = new Set(CHALLENGE_DEFINITIONS.map(def => def.i
 export const ACHIEVEMENTS_FEATURE = { enabled: true }
 // Daily challenges (epic #1062, basic slice): live in every build (maintainer request); mutable so tests can flip it.
 export const DAILY_CHALLENGES_FEATURE = { enabled: true }
-// Hackathon (epic #1374): weekly 10-level ladder (seeded rivals behind HACKATHON_RIVALS, off). Off until its problems and UI ship; mutable so
+// Hackathon (epic #1374): weekly ladder, levels 0–HACKATHON_LEVELS from 0 (a week with no score → 0; a score lifts 0 → 1
+// and keeps 1+ at ≥ 1); seeded rivals behind HACKATHON_RIVALS, off. Off until its problems and UI ship; mutable so
 // tests can flip it. A group is the player plus HACKATHON_GROUP_SIZE - 1 rivals; at level n the top (100 - 10n)% move
 // up, the bottom 10(n - 1)% move down, the middle 10% stay. One problem per UTC day (HACKATHON_PROBLEMS_PER_WEEK), only on its day,
 // HACKATHON_LEVELS + 1 − level attempts each, best attempt counts; an attempt scores HACKATHON_POINTS_AT_REFERENCE ×
 // reference-bot time / your time, and the week ranks on the sum. Rival times = reference ×
 // 10^(HACKATHON_SKILL_SPAN_DECADES × (½ − skill quantile)) × a seeded 10^(±HACKATHON_RIVAL_JITTER) (provisional balance).
 export const HACKATHON_FEATURE = { enabled: false }
-// Computer-generated rivals (maintainer, 2026-12-05: switched off, kept for later — epic #1374). Off: a settled week
-// records its points with no rank and the level stays; results show on the native game-center boards. A mutable
+// Computer-generated rivals (maintainer, 2026-12-05: switched off, kept for later — epic #1374). Off: the rivals score
+// nothing, so a scoring week at level 1+ ranks 1st and moves up a level; results show on the native game-center boards. A mutable
 // object so tests can flip it.
 export const HACKATHON_RIVALS = { enabled: false }
 export const HACKATHON_LEVELS = 10
