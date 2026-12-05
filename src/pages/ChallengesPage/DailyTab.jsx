@@ -38,15 +38,6 @@ const DailyHeader = styled.p`
   text-align: center;
 `
 
-const TrialPreferences = styled.div`
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: ${props => props.theme.space.sm};
-  justify-content: space-between;
-  margin-bottom: ${props => props.theme.space.sm};
-`
-
 const AutoPause = styled.div`
   align-items: center;
   display: flex;
@@ -671,11 +662,9 @@ const DailyTab = ({ state, actions }) => {
         />
       ) : (
         <>
-          <TrialPreferences>
-            <DailyHeader>
+          <DailyHeader>
               <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
-            </DailyHeader>
-          </TrialPreferences>
+          </DailyHeader>
           <CardList>
             {DAILY_FORMATS.map(format => {
               const run = state.daily.runs[format.id]
