@@ -9859,4 +9859,8 @@ Moving the subtabs to the bottom was considered and rejected: the bottom edge al
 
 ## Arena and the Trials → Sprints rename (#1374)
 
-First slice of the Arena epic (#1374). The Challenges destination became **Arena**, which will also hold the Hackathon weekly ladder, and the timed Daily/Weekly/Monthly runs were renamed from Trials to **Sprints**: a dev-themed name next to Hackathon. Only player-facing text and accessible names changed. The page id stays `'challenges'`, state stays `daily`, and code identifiers keep their `Trial`/`daily` names, so saves, the saved layout and navigation state need no migration. The nav icon changed from 🏁 to 🏟️ because 🏁 still marks the Factory tab inside the Arena. Hackathon gets no placeholder tab until its engine exists, to avoid an empty screen.
+First slice of the Arena epic (#1374). The timed Daily/Weekly/Monthly runs were renamed from Trials to **Sprints**, a dev-themed name next to Hackathon. They moved out of Challenges into a new **Arena** destination (page id `'arena'`, 🏟️, after Challenges in the nav), which will also hold the Hackathon weekly ladder. Challenges keeps Factory challenges.
+
+- A first draft folded Factory challenges into Arena as well. The maintainer kept them separate because more challenge types are planned, and those belong in Challenges, while Arena is for competitive timed modes.
+- Neither page shows `PageTabs` while it holds a single mode, so the Sprints NEW/🔥 tab badge went away. The Arena nav dot (`navAttention.arena`) and the streak line in the Sprints header carry the same information.
+- Only player-facing text and accessible names changed. State stays `daily` and code identifiers keep `Trial`/`daily`, so saves need no migration.

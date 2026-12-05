@@ -169,7 +169,7 @@ export const getStatsSections = state => {
     const completed = [...LIVE_CHALLENGE_IDS].filter(id => state.challenges?.completed?.[id]).length
     const daily = getDailyStats(state)
     sections.push({
-      id: 'challenges', name: 'Arena', icon: '🏟️', tone: 'info',
+      id: 'challenges', name: 'Challenges', icon: '🏁', tone: 'info',
       stats: [
         { id: 'completed', label: 'Completed', value: `${completed}/${LIVE_CHALLENGE_IDS.size}`, progress: ratio(completed, LIVE_CHALLENGE_IDS.size) },
         { id: 'entered', label: 'Runs started', value: count(state.challenges?.enteredCount) },

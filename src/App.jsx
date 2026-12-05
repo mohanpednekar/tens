@@ -19,7 +19,7 @@ import ComputePage from 'pages/ComputePage'
 import DevModePage from 'pages/DevModePage'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
-import { getActiveChallenge, isAchievementConditionMet, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
+import { getActiveChallenge, isAchievementConditionMet, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
@@ -58,6 +58,7 @@ export const lazyPage = loader => lazy(() => loadWithReload(loader))
 
 const AchievementsPage = lazyPage(() => import('pages/AchievementsPage'))
 const ChallengesPage = lazyPage(() => import('pages/ChallengesPage'))
+const ArenaPage = lazyPage(() => import('pages/ArenaPage'))
 const InfoPage = lazyPage(() => import('pages/InfoPage'))
 const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
 const SettingsPage = lazyPage(() => import('pages/SettingsPage'))
@@ -152,6 +153,7 @@ function App() {
   const showTiers = mainGameUnlocked
   const showPerks = mainGameUnlocked && isPerksPageRevealed(game.state)
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
+  const showArena = mainGameUnlocked && isDailyChallengesAvailable(game.state)
 
   const unavailable = new Set([
     !showBoosters && 'boosters',
@@ -159,6 +161,7 @@ function App() {
     !showTiers && 'game',
     !showPerks && 'perks',
     !showChallenges && 'challenges',
+    !showArena && 'arena',
     !showDev && 'dev',
     !ACHIEVEMENTS_FEATURE.enabled && 'achievements',
     !showDarkWeb && 'darkweb',
@@ -180,7 +183,7 @@ function App() {
   }, [sessionEpoch])
   // Web crawler (secret): every menu destination (Dev Mode aside) visited this session, as a page or a utility sheet.
   const navIds = ['foundry', showBoosters && 'boosters', showComputeFlops && 'compute', showTiers && 'game', showPerks && 'perks',
-    showChallenges && 'challenges', 'progress', 'stats', 'info', 'settings'].filter(Boolean)
+    showChallenges && 'challenges', showArena && 'arena', 'progress', 'stats', 'info', 'settings'].filter(Boolean)
   const markVisited = destination => {
     visitedNav.current.add(isProgressPage(destination) ? 'progress' : destination)
     if (!visitedNav.current.done && navIds.every(id => visitedNav.current.has(id))) {
@@ -427,7 +430,10 @@ function App() {
         content = <PerksPage game={game} ref={primary ? pageTabs : undefined} />
         break
       case 'challenges':
-        content = <ChallengesPage game={game} ref={primary ? pageTabs : undefined} />
+        content = <ChallengesPage game={game} />
+        break
+      case 'arena':
+        content = <ArenaPage game={game} />
         break
       case 'milestones':
         content = <MilestonesPage game={game} />
@@ -527,6 +533,7 @@ function App() {
               showDev={showDev}
               showPerks={showPerks}
               showChallenges={showChallenges}
+              showArena={showArena}
               showTiers={showTiers}
               themeMode={themeMode}
             />

@@ -20,11 +20,7 @@ const owned = () => ({
   tierTickspeedAutobuyer: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, true])),
 })
 const wrap = ui => render(<ThemeProvider mode="dark">{ui}</ThemeProvider>)
-// Challenges opens on Trials when available; these tests exercise the Factory tab.
-const wrapFactory = ui => {
-  wrap(ui)
-  fireEvent.click(screen.getByRole('tab', { name: 'open factory challenges' }))
-}
+const wrapFactory = wrap
 const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) => target[key] ?? (target[key] = vi.fn()) }) })
 
 describe('Firmware Challenges tab', () => {

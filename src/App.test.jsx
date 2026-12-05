@@ -132,23 +132,25 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   expect(selected()).toHaveAccessibleName(/open automation/i)
 })
 
-test.each([true, false])('reselecting Arena respects Sprints availability (%s)', async dailyEnabled => {
+test.each([true, false])('Challenges holds Factory challenges and Arena appears with Sprints (%s)', async dailyEnabled => {
   const enabledBeforeTest = DAILY_CHALLENGES_FEATURE.enabled
   DAILY_CHALLENGES_FEATURE.enabled = dailyEnabled
   try {
     seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
     render(<App />)
 
-    const challenges = screen.getByRole('button', { name: /^open arena$/i })
-    const selected = () => screen.getByRole('tab', { selected: true })
-    fireEvent.click(challenges)
-    // Challenges is a React.lazy chunk: wait for its tabs before reading the selection.
-    await screen.findByRole('tab', { selected: true }, { timeout: 10000 })
-    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open sprints/i : /open factory challenges/i)
-    fireEvent.click(challenges)
-    expect(selected()).toHaveAccessibleName(/open factory challenges/i)
-    fireEvent.click(challenges)
-    expect(selected()).toHaveAccessibleName(dailyEnabled ? /open sprints/i : /open factory challenges/i)
+    fireEvent.click(screen.getByRole('button', { name: /^open challenges$/i }))
+    // Both pages are React.lazy chunks: wait for each heading before reading it.
+    expect(await screen.findByRole('heading', { name: 'Challenges' }, { timeout: 10000 })).toBeInTheDocument()
+    expect(screen.queryByLabelText('sprint 10m')).not.toBeInTheDocument()
+    const arena = screen.queryByRole('button', { name: /^open arena$/i })
+    if (!dailyEnabled) {
+      expect(arena).not.toBeInTheDocument()
+      return
+    }
+    fireEvent.click(arena)
+    expect(await screen.findByRole('heading', { name: 'Arena' }, { timeout: 10000 })).toBeInTheDocument()
+    expect(screen.getByLabelText('sprint 10m')).toBeInTheDocument()
   } finally {
     DAILY_CHALLENGES_FEATURE.enabled = enabledBeforeTest
   }
@@ -2641,7 +2643,8 @@ test('Firmware appears with an unlocked Buy max before any Purge, showing only w
   expect(screen.getByLabelText('buy max toggle')).toBeInTheDocument()
   expect(screen.queryByLabelText('purge points category')).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
-  // Challenges keeps its own reveal (first Purge).
+  // Challenges and Arena keep their own reveal (first Purge).
+  expect(screen.queryByRole('button', { name: /^open challenges$/i })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^open arena$/i })).not.toBeInTheDocument()
 })
 

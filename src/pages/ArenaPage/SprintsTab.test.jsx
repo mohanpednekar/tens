@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateDailyChallenge, setDailyAutoPause, startDailyRun } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
-import { describeManual, formatReset, getChallengeTraits } from './DailyTab'
-import ChallengesPage from './index'
+import { describeManual, formatReset, getChallengeTraits } from './SprintsTab'
+import ArenaPage from './index'
 
 const base = () => ({
   ...createInitialGameState(),
@@ -33,7 +33,7 @@ describe('Sprint booster rewards', () => {
 
   it('offers Save and Spend for an unpaid booster reward and routes the choice', () => {
     const game = makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } } } })
-    wrap(<ChallengesPage game={game} />)
+    wrap(<ArenaPage game={game} />)
     expect(screen.getByLabelText('sprint rewards to claim').textContent).toContain('+1 Cell')
     fireEvent.click(screen.getByRole('button', { name: 'save reward 2026-11-14|10m' }))
     expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'save')
@@ -42,24 +42,15 @@ describe('Sprint booster rewards', () => {
   })
 
   it('shows nothing to claim once paid', () => {
-    wrap(<ChallengesPage game={makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } }, rewarded: { '2026-11-14|10m': true } } })} />)
+    wrap(<ArenaPage game={makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } }, rewarded: { '2026-11-14|10m': true } } })} />)
     expect(screen.queryByLabelText('sprint rewards to claim')).toBeNull()
   })
 })
 
-describe('Challenges Sprints tab', () => {
-  it('is hidden before the first Purge and when the switch is off', () => {
-    wrap(<ChallengesPage game={makeGame({ ...base(), purge: { ...base().purge, count: 0 } })} />)
-    expect(screen.queryByRole('tab', { name: 'open sprints' })).toBeNull()
-    DAILY_CHALLENGES_FEATURE.enabled = false
-    wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.queryByRole('tab', { name: 'open sprints' })).toBeNull()
-  })
-
+describe('Arena Sprints', () => {
   it('lists three compact cards and only starts a run from its details', () => {
     const game = makeGame(base())
-    wrap(<ChallengesPage game={game} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open sprints' }))
+    wrap(<ArenaPage game={game} />)
     for (const id of ['10m', '1h', '10h']) expect(screen.getByLabelText(`sprint ${id}`)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'start sprint 1h' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
@@ -72,7 +63,7 @@ describe('Challenges Sprints tab', () => {
     const started = startDailyRun('10m', Date.now())(base())
     const def = started.daily.runs['10m'].def
     expect(def.conditions.length).toBeGreaterThan(0)
-    const { rerender } = wrap(<ChallengesPage game={makeGame(base())} />)
+    const { rerender } = wrap(<ArenaPage game={makeGame(base())} />)
     expect(screen.queryByLabelText('sprint 10m conditions')).toBeNull()
     const open = screen.getByRole('button', { name: 'open sprint 10m' })
     open.focus()
@@ -84,7 +75,7 @@ describe('Challenges Sprints tab', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(open).toHaveFocus()
 
-    rerender(<ThemeProvider mode="dark"><ChallengesPage game={makeGame(started)} /></ThemeProvider>)
+    rerender(<ThemeProvider mode="dark"><ArenaPage game={makeGame(started)} /></ThemeProvider>)
     fireEvent.click(screen.getByRole('button', { name: 'sprint 10m details' }))
     expect(screen.getByLabelText('sprint 10m conditions')).toHaveTextContent(def.conditions[0])
     fireEvent.click(screen.getByRole('button', { name: 'Close Sprint details' }))
@@ -100,7 +91,7 @@ describe('Challenges Sprints tab', () => {
 
   it('does not pass the details dialog cancellation to an enclosing overlay', () => {
     const onCancel = vi.fn()
-    wrap(<dialog open onCancel={onCancel}><ChallengesPage game={makeGame(base())} /></dialog>)
+    wrap(<dialog open onCancel={onCancel}><ArenaPage game={makeGame(base())} /></dialog>)
     fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
     const sheet = screen.getByRole('dialog', { name: 'Daily Sprint' })
     fireEvent(sheet, new Event('cancel', { cancelable: true, bubbles: true }))
@@ -119,7 +110,7 @@ describe('Challenges Sprints tab', () => {
   })
 
   it('shows each reset and available reward up front without repeating the unplayed status', () => {
-    wrap(<ChallengesPage game={makeGame(base())} />)
+    wrap(<ArenaPage game={makeGame(base())} />)
     expect(screen.getByLabelText('sprint 10h reward').textContent).toBe('+1 Checkpoint')
     expect(screen.getByLabelText('sprint 10m reset')).toHaveTextContent('Resets in 12h 0m')
     expect(screen.getByLabelText('sprint 1h reset')).toHaveTextContent('Resets in 1d 12h')
@@ -130,7 +121,7 @@ describe('Challenges Sprints tab', () => {
   it('shows a result on the tile and keeps the reward and Replay in Details', () => {
     const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
     const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': true } } })
-    wrap(<ChallengesPage game={game} />)
+    wrap(<ArenaPage game={game} />)
     expect(screen.getByLabelText('sprint 10m')).toHaveTextContent('✓ Won · best 5m 0s')
     expect(screen.getByLabelText('sprint 10m reset')).toHaveTextContent(/^Resets in/)
     expect(screen.queryByLabelText('sprint 10h reward')).toBeNull()
@@ -144,8 +135,7 @@ describe('Challenges Sprints tab', () => {
   it('lists what stays manual, and offers a switch per automation the run has', () => {
     expect(describeManual({ automations: generateDailyChallenge('2026-11-12', '1h').automations })).toBe('Manual: tickspeed, Scale Up, Restage, Overclock')
     const game = makeGame(startDailyRun('10h', Date.now())(base()))
-    wrap(<ChallengesPage game={game} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open sprints' }))
+    wrap(<ArenaPage game={game} />)
     fireEvent.click(screen.getByRole('button', { name: 'continue sprint 10h' }))
     expect(screen.getByRole('group', { name: 'Auto-buy switches' })).toBeTruthy()
     // The reset automations start paused in the 10-hour run: releasing them is the player's call.
@@ -161,8 +151,7 @@ describe('Challenges Sprints tab', () => {
     const run = started.daily.runs['10m']
     const state = { ...started, daily: { ...started.daily, runs: { ...started.daily.runs, '10m': { ...run, game: { ...run.game, resources: { ...run.game.resources, base: 1e80 } } } } } }
     const game = makeGame(state)
-    wrap(<ChallengesPage game={game} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open sprints' }))
+    wrap(<ArenaPage game={game} />)
     expect(screen.queryByRole('button', { name: 'forfeit sprint 1h' })).toBeNull()
     expect(screen.getByRole('progressbar', { name: 'sprint 10m progress' })).toHaveAttribute('aria-valuenow')
     expect(screen.getByLabelText('sprint 10m').textContent).toMatch(/\d+% · .*left/)
@@ -187,7 +176,7 @@ describe('Challenges Sprints tab', () => {
     const started = startDailyRun('10m', Date.now())(base())
     const paused = setDailyAutoPause('10m', true, null, Date.now())(started)
     const game = makeGame(paused)
-    wrap(<ChallengesPage game={game} />)
+    wrap(<ArenaPage game={game} />)
     expect(screen.getByLabelText('sprint 10m')).toHaveTextContent('Paused')
     expect(screen.queryByRole('button', { name: 'continue sprint 10m' })).toBeNull()
     expect(screen.getByRole('button', { name: 'resume sprint 10m' })).toBeTruthy()
@@ -206,7 +195,7 @@ describe('Challenges Sprints tab', () => {
   it('rejects a Restart confirmation after the period rolls over, while retaining Forfeit', () => {
     vi.setSystemTime(new Date('2026-11-14T23:59:58Z'))
     const game = makeGame(startDailyRun('10m', Date.now())(base()))
-    wrap(<ChallengesPage game={game} />)
+    wrap(<ArenaPage game={game} />)
     fireEvent.click(screen.getByRole('button', { name: 'sprint 10m details' }))
     fireEvent.click(screen.getByRole('button', { name: 'restart sprint 10m' }))
     vi.setSystemTime(new Date('2026-11-15T00:00:01Z'))
@@ -219,11 +208,11 @@ describe('Challenges Sprints tab', () => {
 
   it('keeps a sheet open with the recorded outcome when its live Sprint ends', () => {
     const started = startDailyRun('10m', Date.now())(base())
-    const { rerender } = wrap(<ChallengesPage game={makeGame(started)} />)
+    const { rerender } = wrap(<ArenaPage game={makeGame(started)} />)
     fireEvent.click(screen.getByRole('button', { name: 'continue sprint 10m' }))
     fireEvent.click(screen.getByRole('button', { name: 'sprint 10m details' }))
     const finished = { ...started, daily: { ...started.daily, runs: {}, results: { '2026-11-14': { '10m': { lastOutcome: 'expired' } } } } }
-    rerender(<ThemeProvider mode="dark"><ChallengesPage game={makeGame(finished)} /></ThemeProvider>)
+    rerender(<ThemeProvider mode="dark"><ArenaPage game={makeGame(finished)} /></ThemeProvider>)
     const sheet = within(screen.getByRole('dialog', { name: 'Daily Sprint' }))
     expect(sheet.getByText('Expired')).toBeTruthy()
     expect(sheet.queryByRole('button', { name: 'forfeit sprint 10m' })).toBeNull()
@@ -232,23 +221,19 @@ describe('Challenges Sprints tab', () => {
 })
 
 describe('Sprints attention cues', () => {
-  it('shows a NEW tab badge when untouched, then the streak', () => {
-    const { unmount } = wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.getByRole('tab', { name: 'open sprints' })).toHaveAccessibleDescription('New daily sprint available')
-    unmount()
+  it('shows the streak and Checkpoints in the header', () => {
     const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
     // System time is Sat 2026-11-14: daily '2026-11-14', weekly ISO '2026-W46', monthly '2026-11'.
     const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } }, checkpoints: 1 } }
-    wrap(<ChallengesPage game={makeGame(state)} />)
-    expect(screen.getByRole('tab', { name: 'open sprints' })).toHaveAccessibleDescription('Sprint streak 1')
+    wrap(<ArenaPage game={makeGame(state)} />)
     expect(screen.getByLabelText('sprint streak').textContent).toContain('🔥 1')
     expect(screen.getByLabelText('sprint checkpoints').textContent).toContain('1 Checkpoint')
   })
 
-  it('opens on Sprints first and lists Daily, Weekly and Monthly rows', () => {
-    wrap(<ChallengesPage game={makeGame(base())} />)
-    expect(screen.getAllByRole('tab').map(tab => tab.getAttribute('aria-label'))).toEqual(['open sprints', 'open factory challenges'])
-    expect(screen.getByRole('tab', { name: 'open sprints' })).toHaveAttribute('aria-selected', 'true')
+  it('opens the Arena on Sprints and lists Daily, Weekly and Monthly rows', () => {
+    wrap(<ArenaPage game={makeGame(base())} />)
+    expect(screen.getByRole('heading', { name: 'Arena' })).toBeTruthy()
+    expect(screen.queryByRole('tab')).toBeNull()
     for (const label of ['Daily', 'Weekly', 'Monthly']) expect(screen.getByText(label)).toBeTruthy()
   })
 })

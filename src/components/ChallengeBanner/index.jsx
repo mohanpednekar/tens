@@ -45,7 +45,7 @@ const Rule = styled.span`
 `
 
 // Persistent Factory banner while a challenge is active: code, codename, rule, elapsed time. Exit is hidden until the
-// title is tapped (it is also always available on Arena → Factory), so it cannot be hit by accident.
+// title is tapped (it is also always available on Challenges → Factory), so it cannot be hit by accident.
 // `children` is the slot for rule-specific readouts that later challenge slices fill.
 const ChallengeBanner = ({ state, onExit, children }) => {
   const [expanded, setExpanded] = useState(false)

@@ -7,13 +7,14 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware, Arena, or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
 
 Destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open firmware`, once revealed) → **Arena** (`open arena`, page id `challenges`, after the first Purge) →
+(`open firmware`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
+**Arena** (`open arena`, page id `'arena'`, once `isDailyChallengesAvailable`) →
 **Progress** (`open progress`) → **Stats** (`open stats`) → **Manual** (`open manual`) →
 **Settings** (`open settings`). These four destinations are always available. **Dev Mode** is appended
 in dev builds and hidden in Sandbox. Storage is
