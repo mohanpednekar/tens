@@ -1108,9 +1108,9 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`.
 
-After the cards: a `trial rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `trial checkpoints` row (Checkpoint count, missed-day count, one Repair all button with its price).
+After the cards: a `trial rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `trial checkpoints` row (missed-day count + one Repair all · 📍 cost button, only while a repair is open).
 
-**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a one-line header (`trial streak`: 🔥 Streak n (+x% speed) · Next Checkpoint r/10; then, with any unspent Checkpoints, `trial checkpoint bonus`: 📍 n Checkpoints (+y% speed); the tab button carries only a NEW badge while the Daily is untouched, spoken via `aria-describedby` — never the streak), then one card per cadence
+**🏆 Trials** (`DailyTab.jsx`, first tab and the page default): a header (`trial streak`: 🔥 Streak n (+x% speed) · Next Checkpoint r/10; then, with any unspent Checkpoints, `trial checkpoint bonus`: 📍 n Checkpoints (+y% speed); the tab button carries only a NEW badge while the Daily is untouched, spoken via `aria-describedby` — never the streak), then one card per cadence
 (`trial <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
 display type (wraps, never truncated) and a `trial <id> reward` line (`🎁 1 <Power tier>` — hidden until Power is reached — or `🎁 1 Checkpoint`; `✓` once paid; no `+` sign), `trial <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
