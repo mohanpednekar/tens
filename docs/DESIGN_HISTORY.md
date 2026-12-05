@@ -9929,3 +9929,4 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
   - Empty weeks used to count as last place under rivals and moved a player down one level at a time. Now an empty week resets straight to 0.
   - Attempts keep the 11 − level rule, so level 0 gets 11.
   - A gap of more than 20 weeks catches up exactly at level 0, because every skipped week was empty.
+  - With rivals off, they count as scoring 0 (maintainer: "the player is only at an advantage because rivals are scoring zero"). So any scoring week at level 1+ ranks 1st and moves up one level, and level 10 stays at 10. This replaces the brief rule from #1384, under which the level stayed unchanged.

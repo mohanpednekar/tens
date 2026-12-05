@@ -265,13 +265,14 @@ describe('ladder state', () => {
   }
 
   it.each([
-    [0, 0, 0, 'stay'], [0, 50, 1, 'up'], [1, 0, 0, 'down'], [4, 0, 0, 'down'], [4, 50, 4, 'stay'], [10, 1, 10, 'stay'],
-  ])('with rivals off, level %i scoring %i moves to level %i (%s), unranked', (level, points, next, outcome) => {
+    [0, 0, 0, 'stay', null], [0, 50, 1, 'up', null], [1, 0, 0, 'down', null], [4, 0, 0, 'down', null],
+    [1, 50, 2, 'up', 1], [4, 50, 5, 'up', 1], [10, 1, 10, 'stay', 1],
+  ])('with rivals off, level %i scoring %i moves to level %i (%s, rank %s)', (level, points, next, outcome, rank) => {
     HACKATHON_RIVALS.enabled = false
     const settled = settleHackathon(NOW + WEEK_MS)(scoredAt(level, points))
     expect(settled.hackathon.level).toBe(next)
-    expect(settled.hackathon.results['2026-W46']).toEqual({ level, rank: null, outcome, points })
-    expect(normalizeHackathonState(JSON.parse(JSON.stringify(settled.hackathon))).results['2026-W46'].rank).toBeNull()
+    expect(settled.hackathon.results['2026-W46']).toEqual({ level, rank, outcome, points })
+    expect(normalizeHackathonState(JSON.parse(JSON.stringify(settled.hackathon))).results['2026-W46'].rank).toBe(rank)
   })
 
   it('with rivals on, lifts every level-0 scorer to 1 unranked and never ranks a scorer below level 1', () => {
@@ -390,6 +391,10 @@ describe('normalizeHackathonState', () => {
       seenDay: null,
       clock: { offsetMs: 0, syncedAt: null },
     })
+  })
+  it('starts a save that never joined at level 0, even with the old level-1 default', () => {
+    expect(normalizeHackathonState({ level: 1, joinedAt: null }).level).toBe(0)
+    expect(normalizeHackathonState({ level: 4, joinedAt: Date.parse('2026-11-09T00:00:00Z') }).level).toBe(4)
   })
 })
 

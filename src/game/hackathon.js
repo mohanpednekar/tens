@@ -58,11 +58,6 @@ export const getLevelAfterRank = (level, rank) => {
   return clampLevel(n - 1)
 }
 
-export const getOutcome = (level, rank) => {
-  const next = getLevelAfterRank(level, rank)
-  return next > level ? 'up' : next < level ? 'down' : 'stay'
-}
-
 const binomial = (n, k) => {
   let value = 1
   for (let i = 1; i <= k; i++) value = value * (n - k + i) / i
@@ -190,7 +185,8 @@ export const normalizeHackathonState = saved => {
     .filter(([id, entry]) => pattern.test(id) && isPlainObject(entry))
     .map(([id, entry]) => [id, read(entry)]))
   return {
-    level: clampLevel(saved.level),
+    // Saves written before level 0 (PR #1385) hold an unjoined `level: 1` default: a player who never joined starts at 0.
+    level: weekStartOrNull(saved.joinedAt) === null ? 0 : clampLevel(saved.level),
     joinedWeek: typeof saved.joinedWeek === 'string' && WEEK_ID_PATTERN.test(saved.joinedWeek) ? saved.joinedWeek : null,
     joinedAt: weekStartOrNull(saved.joinedAt),
     settledAt: weekStartOrNull(saved.joinedAt) === null ? null : weekStartOrNull(saved.settledAt) ?? weekStartOrNull(saved.joinedAt),
@@ -234,7 +230,7 @@ const getHackathon = state => state.hackathon ?? createInitialHackathonState()
 const getDateId = nowMs => new Date(nowMs).toISOString().slice(0, 10)
 const getDateWeekId = dateId => getWeekId(Date.parse(`${dateId}T00:00:00Z`))
 
-// Joins the ladder in the current week (level 1) the first time the Hackathon is available. Same reference otherwise.
+// Joins the ladder in the current week (level 0) the first time the Hackathon is available. Same reference otherwise.
 export const joinHackathon = nowMs => state => {
   const hackathon = getHackathon(state)
   if (!isHackathonAvailable(state) || hackathon.joinedAt !== null) return state
@@ -308,14 +304,14 @@ export const getWeekPoints = (state, weekId) => Object.entries(getHackathon(stat
 const pruneWeeks = map => Object.fromEntries(Object.entries(map).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, HACKATHON_RESULT_HISTORY_WEEKS))
 
 // One settled week (maintainer, 2026-12-05): a week with no score drops any level to 0; a scoring week lifts level 0 to
-// 1 (every scorer qualifies) and keeps levels 1+ at 1 or more — moved by rank among the rivals when HACKATHON_RIVALS
-// is on (never below 1), otherwise unchanged. `rank` is null unless rivals ranked the week.
+// 1 (every scorer qualifies, unranked) and moves levels 1+ by rank in the group, never below 1. With HACKATHON_RIVALS
+// off the group's rivals score nothing, so any score ranks 1st and moves up a level (level 10 stays).
+const ABSENT_RIVALS = Array(HACKATHON_GROUP_SIZE - 1).fill(0)
 export const getWeekMove = (level, points, weekId) => {
   const from = clampLevel(level)
   if (!(points > 0)) return { rank: null, next: 0 }
   if (from === 0) return { rank: null, next: 1 }
-  if (!HACKATHON_RIVALS.enabled) return { rank: null, next: from }
-  const rank = getPlayerRank(points, getRivalPoints(weekId, from))
+  const rank = getPlayerRank(points, HACKATHON_RIVALS.enabled ? getRivalPoints(weekId, from) : ABSENT_RIVALS)
   return { rank, next: Math.max(1, getLevelAfterRank(from, rank)) }
 }
 

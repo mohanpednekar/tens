@@ -182,8 +182,8 @@ export const DAILY_CHALLENGES_FEATURE = { enabled: true }
 // reference-bot time / your time, and the week ranks on the sum. Rival times = reference ×
 // 10^(HACKATHON_SKILL_SPAN_DECADES × (½ − skill quantile)) × a seeded 10^(±HACKATHON_RIVAL_JITTER) (provisional balance).
 export const HACKATHON_FEATURE = { enabled: false }
-// Computer-generated rivals (maintainer, 2026-12-05: switched off, kept for later — epic #1374). Off: a scoring week at
-// level 1+ keeps its level, unranked; results show on the native game-center boards. A mutable
+// Computer-generated rivals (maintainer, 2026-12-05: switched off, kept for later — epic #1374). Off: the rivals score
+// nothing, so a scoring week at level 1+ ranks 1st and moves up a level; results show on the native game-center boards. A mutable
 // object so tests can flip it.
 export const HACKATHON_RIVALS = { enabled: false }
 export const HACKATHON_LEVELS = 10
