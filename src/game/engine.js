@@ -4704,7 +4704,7 @@ export const getMemoryUnit = (capacityBits, byteCreated) => {
   return { symbol: MEMORY_BINARY_UNIT_SYMBOLS[unitIndex], divisor }
 }
 
-// Floors rather than rounds, same "never overstate" rationale as formatCurrency above — an
+// Floors rather than rounds, same "never overstate" rationale as formatCurrency in engine/format.js — an
 // Intl-rounded 999.9/1000 bits would otherwise read as "1 KB / 1 KB" one tick before it's actually
 // full.
 const floorToDecimals = (value, decimals) => Math.floor(value * 10 ** decimals) / 10 ** decimals
