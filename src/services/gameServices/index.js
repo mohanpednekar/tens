@@ -8,7 +8,10 @@ import { GAME_SERVICES_LEADERBOARDS } from 'services/config'
 export const HACKATHON_SCORE_SCALE = 100
 export const toLeaderboardScore = points => (Number.isFinite(points) && points > 0 ? Math.round(points * HACKATHON_SCORE_SCALE) : 0)
 
-const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME_SERVICES_LEADERBOARDS } = {}) => {
+// Long enough for a player to finish the platform's sign-in sheet.
+export const SIGN_IN_TIMEOUT_MS = 120000
+
+const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME_SERVICES_LEADERBOARDS, signInTimeoutMs = SIGN_IN_TIMEOUT_MS } = {}) => {
   let adapterPromise = null
   let signedIn = null
   const submitted = new Map()
@@ -19,9 +22,13 @@ const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME
     return adapterPromise
   }
 
-  // Signs in once per session (a failed sign-in is retried on the next submission).
+  // Signs in once per session (a failed sign-in is retried on the next submission). A sign-in that never settles counts
+  // as failed after SIGN_IN_TIMEOUT_MS, so a Hackathon start or report never waits on it forever.
   const ensureSignedIn = async adapter => {
-    const attempt = signedIn ?? adapter.signIn().then(result => Boolean(result?.signedIn)).catch(() => false)
+    const attempt = signedIn ?? Promise.race([
+      adapter.signIn().then(result => Boolean(result?.signedIn), () => false),
+      new Promise(resolve => { setTimeout(() => resolve(false), signInTimeoutMs) }),
+    ])
     signedIn = attempt
     const ok = await attempt
     if (!ok && signedIn === attempt) signedIn = null
@@ -53,6 +60,12 @@ const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME
       const levelSent = submit('hackathonLevel', String(level), level)
       return { week: await week, level: await levelSent }
     },
+    // Taking part in the Hackathon needs a game-center account (maintainer, 2026-12-05): resolves true once signed in
+    // to Game Center / Play Games, false without game services or when sign-in fails (asked again next time).
+    ensureArenaAccount: async () => {
+      const adapter = await getAdapter()
+      return Boolean(adapter) && ensureSignedIn(adapter)
+    },
     showHackathonLeaderboard: async () => {
       const adapter = await getAdapter()
       const leaderboardId = adapter && leaderboards.hackathonWeek[adapter.platform]
@@ -68,4 +81,4 @@ const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME
 }
 
 export { createGameServices }
-export const { reportHackathon, showHackathonLeaderboard } = createGameServices()
+export const { reportHackathon, ensureArenaAccount, showHackathonLeaderboard } = createGameServices()

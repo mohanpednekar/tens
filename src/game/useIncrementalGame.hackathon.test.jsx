@@ -5,10 +5,10 @@ import { HACKATHON_FEATURE, TICK_RATE_MS } from './layers'
 import { saveGameState, setActiveSaveSlot } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
 import { syncTime } from 'services/timeSync'
-import { reportHackathon } from 'services/gameServices'
+import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
 
 vi.mock('services/timeSync', () => ({ syncTime: vi.fn() }))
-vi.mock('services/gameServices', () => ({ reportHackathon: vi.fn().mockResolvedValue({}) }))
+vi.mock('services/gameServices', () => ({ reportHackathon: vi.fn().mockResolvedValue({}), ensureArenaAccount: vi.fn().mockResolvedValue(true) }))
 
 const NOW = Date.parse('2026-11-14T12:00:00Z')
 const DAY_MS = 86400000
@@ -45,7 +45,41 @@ describe('useIncrementalGame Hackathon wiring', () => {
     syncTime.mockReset()
     reportHackathon.mockReset()
     reportHackathon.mockResolvedValue({})
+    ensureArenaAccount.mockReset()
+    ensureArenaAccount.mockResolvedValue(true)
     HACKATHON_FEATURE.enabled = false
+  })
+
+  it('needs a game-center account to start, before syncing', async () => {
+    syncTime.mockResolvedValue({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    const result = render()
+    await tickSeconds(1)
+    const syncs = syncTime.mock.calls.length
+    ensureArenaAccount.mockResolvedValueOnce(false)
+    let outcome
+    await act(async () => { outcome = await result.current.actions.hackathonStart() })
+    expect(outcome).toEqual({ ok: false, reason: 'account_required' })
+    expect(syncTime).toHaveBeenCalledTimes(syncs)
+    expect(result.current.state.hackathon.run).toBeNull()
+    await act(async () => { outcome = await result.current.actions.hackathonStart() })
+    expect(outcome.ok).toBe(true)
+    expect(result.current.state.hackathon.run).toMatchObject({ problemId: '2026-11-14' })
+  })
+
+  it('lets Dev Mode start without a game-center account', async () => {
+    syncTime.mockResolvedValue({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    ensureArenaAccount.mockResolvedValue(false)
+    const result = render()
+    await tickSeconds(1)
+    const real = result.current.state
+    act(() => result.current.toggleDevMode())
+    act(() => result.current.setDevState(() => real))
+    await tickSeconds(1)
+    let outcome
+    await act(async () => { outcome = await result.current.actions.hackathonStart() })
+    expect(outcome.ok).toBe(true)
+    expect(ensureArenaAccount).not.toHaveBeenCalled()
+    act(() => result.current.toggleDevMode())
   })
 
   it('runs the Hackathon clock only on host time from a session sync', async () => {
