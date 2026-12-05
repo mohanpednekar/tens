@@ -296,7 +296,7 @@ Per-file roles under `src/` (root `CLAUDE.md` "Repo layout" keeps only an orient
 game/
   layers.js             ← TIER_DEFINITIONS + all game constants (single source of truth)
   engine.js             ← pure state functions (no React, no side effects); being split one domain per PR into
-                          `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers) that
+                          `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers, `format.js` number/currency formatters) that
                           never import engine.js; engine.js re-exports their public names, so importers don't change
   navAttention.js       ← pure predicates for AppNav attention dots (high/normal; Factory cues muted while their automation is enabled and <1 s; Storage cues fold into Foundry;
                           Compute Flops affordability → `compute`)
