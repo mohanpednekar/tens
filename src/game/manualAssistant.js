@@ -82,7 +82,7 @@ const MORE_PASSAGES = [
   passage('factory challenges', 'Factory Challenges', 'Challenges and their rewards', ['factory challenges', 'factory challenge', 'challenge rules', 'challenge rewards', 'challenge'],
     'Open Challenges to start a Factory Challenge. It restarts the Factory under a special rule. Reaching the goal unlocks speed upgrades for the related automation.'),
   passage('achievements', 'Achievements', 'Stars and group rewards', ['stars', 'star bonus', 'achievement group', 'achievement rewards'],
-    'Every earned achievement counts as a star. Stars improve production, and finishing an achievement group can award bonus stars. See progress and rewards under Progress → Achievements.'),
+    'Stars improve production, and finishing an achievement group can award bonus stars. See progress and rewards under Progress → Achievements.'),
   passage('milestones', 'Milestones', 'Checking previous milestones', ['milestones', 'milestone', 'what have i unlocked', 'track progress'],
     'Open Progress → Milestones for major progression points you have reached and the next milestone.'),
   passage('prestige ladder', 'Prestige ladder', 'Comparing what resets', ['prestige ladder', 'prestige reset', 'what carries over', 'what do i keep', 'what resets'],
