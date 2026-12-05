@@ -8,6 +8,7 @@ name: Store release
 # - Manual dispatch: pick platforms, Play track/status/rollout, and the iOS action.
 # - Tag push (v*, pushed by release.yml after a version-bump PR merges): only when the repo variable
 #   STORE_AUTO_RELEASE is 'true' — ships to the Play internal track and TestFlight with the listing.
+#   If TENS_TESTFLIGHT_EXTERNAL_GROUP is set, the same iOS build also goes to that beta group.
 # - Pre-1.0 is TestFlight only (maintainer decision, 2026-12-03): while package.json's version is 0.x.y,
 #   the ios job skips every App Store-only step (store images, release notes, listing upload) unless the
 #   dispatch is `ios_action: submit`. They turn back on by themselves at 1.0.0.
@@ -270,12 +271,26 @@ jobs:
           yarn store:assets
 
       - name: Archive and upload to TestFlight
+        id: testflight_upload
         if: env.IOS_ACTION == 'testflight'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: bundle exec fastlane ios beta
+
+      - name: Add the tagged build to the external TestFlight group
+        if: github.event_name == 'push' && steps.testflight_upload.outcome == 'success' && vars.TENS_TESTFLIGHT_EXTERNAL_GROUP != ''
+        timeout-minutes: 35
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TENS_TESTFLIGHT_EXTERNAL_GROUP: ${{ vars.TENS_TESTFLIGHT_EXTERNAL_GROUP }}
+          TENS_TESTFLIGHT_NOTIFY_EXTERNAL: ${{ vars.TENS_TESTFLIGHT_NOTIFY_EXTERNAL }}
+          TESTFLIGHT_VERSION: ${{ steps.testflight_upload.outputs.version }}
+          TESTFLIGHT_BUILD: ${{ steps.testflight_upload.outputs.build_number }}
+        run: bundle exec fastlane ios external_beta version:"$TESTFLIGHT_VERSION" build_number:"$TESTFLIGHT_BUILD"
 
       - name: Upload the App Store listing
         if: steps.listing.outputs.upload == 'true' && env.IOS_ACTION != 'submit'
