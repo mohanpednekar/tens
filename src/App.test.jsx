@@ -467,6 +467,41 @@ test('Ctrl+Alt+Del and the Terms skim toast their secrets from Settings', async 
   expect(await secretToast('I have read and agree to the Terms')).toBeInTheDocument()
 }, 15000)
 
+test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secret in place', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  render(<App />)
+  await openSettings(user)
+  const findCheatCodes = () => screen.queryByRole('button', { name: 'cheat codes', exact: true })
+  expect(findCheatCodes()).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'open manual' }))
+  const overview = await screen.findByRole('button', { name: 'Overview topic' }, { timeout: 10000 })
+  expect(findCheatCodes()).not.toBeInTheDocument()
+  await user.click(overview)
+  const troubleshoot = screen.getByRole('button', { name: 'Troubleshooting subtopic' })
+  expect(troubleshoot).toHaveAttribute('aria-expanded', 'false')
+  expect(findCheatCodes()).not.toBeInTheDocument()
+  await user.click(troubleshoot)
+  expect(screen.getByText('Factory still locked?')).toBeInTheDocument()
+  expect(screen.getByText('Opened the wrong save?')).toBeInTheDocument()
+  expect(screen.queryByText('No cheat codes found.')).not.toBeInTheDocument()
+
+  const cheatCodes = screen.getByRole('button', { name: 'cheat codes', exact: true })
+  expect(cheatCodes.closest('li')).toHaveTextContent(/Before you look for cheat codes to skip the wait, check the Data Stream/)
+  expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
+  const originalUrl = window.location.href
+  await user.click(cheatCodes)
+
+  expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(screen.getByText('No cheat codes found.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
+  expect(troubleshoot).toHaveAttribute('aria-expanded', 'true')
+  expect(cheatCodes).toHaveFocus()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(window.location.href).toBe(originalUrl)
+}, 15000)
+
 test('Flashbang: switching to the light theme at night toasts the secret', async () => {
   const user = userEvent.setup()
   Date.prototype.getHours.mockReturnValue(23)

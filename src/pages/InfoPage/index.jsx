@@ -32,6 +32,7 @@ import {
   DATA_LAKE_SUB_SIZE_DISK_CAPS,
   EON_AMPLIFIER_AWARD_BASE,
   ERA_ELIGIBILITY_PP,
+  ACHIEVEMENTS_FEATURE,
   ACHIEVEMENT_STAR_PRODUCTION_BONUS,
   FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
   INTRO_BYTE_COMBINE_COST,
@@ -70,8 +71,8 @@ import { version } from '../../../package.json'
 import styled from 'styled-components'
 import PageHeader, { PageSubtitle } from 'components/PageHeader'
 
-// Everything on this page is static, evergreen prose about how the game's mechanics work. The only
-// game state read is progress, for progressive reveal: a section appears once its mechanic is reached
+// This page is mainly evergreen prose about how the game works, plus guide replay and a secret action.
+// Game progress controls progressive reveal: a section appears once its mechanic is reached
 // (`MANUAL_SECTION_REVEALS`, the achievement condition grammar), and every section starts collapsed (unless an achievement's ⓘ opened the page at its entry — `focus`) —
 // its heading is the only toggle — so the page reads as a short index. It exists so MainPage (the actual game) doesn't have to carry this
 // explanatory text inline; see CLAUDE.md's Architecture section for the split. The handful of
@@ -200,8 +201,28 @@ const ManualSection = ({ label, title, revealed, open, onToggle, children, guide
   )
 }
 
+const InlineCheatCode = styled.button`
+  appearance: none;
+  background: none;
+  border: 0;
+  color: ${props => props.theme.color.accent};
+  cursor: pointer;
+  display: inline;
+  font: inherit;
+  min-height: 24px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.color.accent};
+    outline-offset: 2px;
+  }
+`
+
 const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) => {
   const state = game?.state ?? {}
+  const [triedCheatCodes, setTriedCheatCodes] = useState(false)
   // Opened from an achievement's ⓘ: that topic starts open and scrolls to the entry.
   const [openSections, setOpenSections] = useState(() => (focus ? { [focus.section]: true } : {}))
   useEffect(() => {
@@ -272,6 +293,44 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
             </li>
           )}
         </ul>
+        <ManualSub title="Troubleshooting">
+          <ul>
+            <li>
+              <strong>Factory still locked?</strong> In Byte Foundry, use Upgrade Capacity until
+              the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)}. Factory appears automatically.
+            </li>
+            <li>
+              <strong>Can’t start another upgrade?</strong>{' '}
+              {ACHIEVEMENTS_FEATURE.enabled ? (
+                <>
+                  Before you look for{' '}
+                  <InlineCheatCode
+                    onClick={() => {
+                      game?.actions?.recordEasterEgg?.('cheatCodesTapped')
+                      setTriedCheatCodes(true)
+                    }}
+                    type="button"
+                  >
+                    cheat codes
+                  </InlineCheatCode>{' '}
+                  to skip the wait, check the Data Stream:
+                </>
+              ) : 'Check the Data Stream:'}{' '}
+              only one Capacity or Bitrate upgrade runs at a time. Let the current one finish before starting another.
+              <span aria-live="polite">{triedCheatCodes ? ' No cheat codes found.' : ''}</span>
+            </li>
+            <li>
+              <strong>Factory stopped at 1 Googol Bytes?</strong> The Factory pauses at that limit.
+              Use Purge to start a new cycle{seeLatePurge ? ', or use Overflow mode if you’ve unlocked it' : ''}.
+            </li>
+            {!game?.sandboxActive && (
+              <li>
+                <strong>Opened the wrong save?</strong> Check Settings → Save slots before resetting.
+                Use Settings → Backup / Restore → Download file to keep a copy first.
+              </li>
+            )}
+          </ul>
+        </ManualSub>
       </ManualSection>
 
       <ManualSection {...section('prestige ladder section', 'Prestige ladder')}>
