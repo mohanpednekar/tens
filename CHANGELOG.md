@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.50.0] - 2026-12-06
+
+### Added
 - Search unlocked Manual topics. On supported iPhones and iPads, Ask AI picks a short, on-device tip from the same topics.
 
 ### Changed
@@ -23,15 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Every screen now uses the same header: one centered title (no emoji), then its tabs with icon and label. Progress shows a single "Progress" title above its tabs instead of repeating the tab name, and Firmware's tabs are labelled.
 - The Achievements page now matches Settings and Firmware: each section is a card, and every achievement starts with a status tile.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 - Ask AI answers basic Byte Foundry questions directly and links to the Manual topic.
-
-### Security
-
 
 ## [0.49.0] - 2026-12-04
 
