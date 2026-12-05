@@ -2,67 +2,101 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from './engine'
 import { HACKATHON_FEATURE, TICK_RATE_MS } from './layers'
-import { saveGameState } from './storage'
+import { saveGameState, setActiveSaveSlot } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
 import { syncTime } from 'services/timeSync'
 
 vi.mock('services/timeSync', () => ({ syncTime: vi.fn() }))
 
 const NOW = Date.parse('2026-11-14T12:00:00Z')
+const DAY_MS = 86400000
+
+const saveEligible = () => {
+  const fresh = createInitialGameState()
+  saveGameState({ ...fresh, intro: { ...fresh.intro, mainGameUnlocked: true }, purge: { ...fresh.purge, count: 1 } })
+}
+
+// One TICK_RATE_MS step per act; async so a resolved sync promise settles inside it.
+const tick = async (steps = 1) => {
+  for (let step = 0; step < steps; step += 1) await act(async () => { vi.advanceTimersByTime(TICK_RATE_MS) })
+}
+const tickSeconds = seconds => tick(Math.round((seconds * 1000) / TICK_RATE_MS))
 
 describe('useIncrementalGame Hackathon wiring', () => {
+  let hook
+  const render = () => {
+    hook = renderHook(() => useIncrementalGame())
+    return hook.result
+  }
+
   beforeEach(() => {
     localStorage.clear()
     HACKATHON_FEATURE.enabled = true
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
-    const fresh = createInitialGameState()
-    saveGameState({ ...fresh, intro: { ...fresh.intro, mainGameUnlocked: true }, purge: { ...fresh.purge, count: 1 } })
+    saveEligible()
   })
-  afterEach(() => { HACKATHON_FEATURE.enabled = false })
-
-  afterEach(() => { syncTime.mockReset() })
-
-  const tickSeconds = seconds => {
-    for (let elapsed = 0; elapsed < seconds * 1000; elapsed += TICK_RATE_MS) act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
-  }
+  afterEach(() => {
+    hook?.unmount()
+    hook = null
+    vi.useRealTimers()
+    syncTime.mockReset()
+    HACKATHON_FEATURE.enabled = false
+  })
 
   it('runs the Hackathon clock only on host time from a session sync', async () => {
-    vi.setSystemTime(NOW + 86400000)
+    vi.setSystemTime(NOW + DAY_MS)
     let resolveSync
     syncTime.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve }))
-    const { result, unmount } = renderHook(() => useIncrementalGame())
-    tickSeconds(1)
+    const result = render()
+    await tickSeconds(1)
     expect(syncTime).toHaveBeenCalledTimes(1)
     expect(result.current.state.hackathon.joinedWeek).toBeNull()
     expect(result.current.state.hackathon.seenDay).toBeNull()
-    await act(async () => { resolveSync({ ok: true, offsetMs: -86400000, serverNowMs: NOW }) })
-    tickSeconds(1)
+    await act(async () => { resolveSync({ ok: true, offsetMs: -DAY_MS, serverNowMs: NOW }) })
+    await tickSeconds(1)
     expect(result.current.state.hackathon.seenDay).toBe('2026-11-14')
-    syncTime.mockResolvedValueOnce({ ok: true, offsetMs: -86400000, serverNowMs: NOW })
+    syncTime.mockResolvedValueOnce({ ok: true, offsetMs: -DAY_MS, serverNowMs: NOW })
     await act(async () => { await result.current.actions.hackathonStart() })
     expect(result.current.state.hackathon.run).toMatchObject({ problemId: '2026-11-14' })
-    unmount()
-    vi.useRealTimers()
+  })
+
+  it('re-syncs after a device-clock jump instead of ticking on the old offset', async () => {
+    syncTime.mockResolvedValueOnce({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    const result = render()
+    await tickSeconds(2)
+    expect(result.current.state.hackathon.seenDay).toBe('2026-11-14')
+    let resolveSync
+    syncTime.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve }))
+    vi.setSystemTime(Date.now() + DAY_MS)
+    await tickSeconds(2)
+    expect(syncTime).toHaveBeenCalledTimes(2)
+    expect(result.current.state.hackathon.seenDay).toBe('2026-11-14')
+    await act(async () => { resolveSync({ ok: true, offsetMs: -DAY_MS, serverNowMs: Date.now() - DAY_MS }) })
+    await tickSeconds(1)
+    expect(result.current.state.hackathon.seenDay).toBe('2026-11-14')
   })
 
   it('retries a failed session sync after a minute', async () => {
     syncTime.mockResolvedValue({ ok: false, reason: 'offline' })
-    const { result, unmount } = renderHook(() => useIncrementalGame())
-    await act(async () => { vi.advanceTimersByTime(1000) })
+    const result = render()
+    await tickSeconds(1)
     expect(syncTime).toHaveBeenCalledTimes(1)
-    tickSeconds(30)
+    await tickSeconds(30)
     expect(syncTime).toHaveBeenCalledTimes(1)
-    tickSeconds(31)
+    await tickSeconds(31)
     expect(syncTime).toHaveBeenCalledTimes(2)
     expect(result.current.state.hackathon.joinedWeek).toBeNull()
-    unmount()
-    vi.useRealTimers()
   })
 
   it('drops a start whose save was switched while it synced', async () => {
     localStorage.setItem('tens_saves_meta', JSON.stringify({ supporterUnlocked: true }))
-    const { result, unmount } = renderHook(() => useIncrementalGame())
+    setActiveSaveSlot(1)
+    saveEligible()
+    setActiveSaveSlot(0)
+    syncTime.mockResolvedValueOnce({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    const result = render()
+    await tickSeconds(1)
     let resolveSync
     syncTime.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve }))
     let pending
@@ -75,15 +109,13 @@ describe('useIncrementalGame Hackathon wiring', () => {
     })
     expect(outcome).toEqual({ ok: false, reason: 'save_changed' })
     expect(result.current.state.hackathon.run).toBeNull()
-    unmount()
-    vi.useRealTimers()
+    expect(result.current.state.hackathon.problems).toEqual({})
   })
 
   it('joins on the clock, syncs before a start, plays and finishes a problem run', async () => {
     syncTime.mockResolvedValueOnce({ ok: true, offsetMs: 0, serverNowMs: NOW })
-    const { result, unmount } = renderHook(() => useIncrementalGame())
-    await act(async () => { vi.advanceTimersByTime(1000) })
-    tickSeconds(1)
+    const result = render()
+    await tickSeconds(2)
     expect(result.current.state.hackathon.joinedWeek).toBe('2026-W46')
     syncTime.mockResolvedValueOnce({ ok: false, reason: 'offline' })
     let outcome
@@ -100,7 +132,5 @@ describe('useIncrementalGame Hackathon wiring', () => {
     act(() => result.current.actions.hackathonFinish())
     expect(result.current.state.hackathon.run).toBeNull()
     expect(result.current.state.hackathon.problems['2026-11-14'].attempts).toBe(1)
-    unmount()
-    vi.useRealTimers()
   })
 })

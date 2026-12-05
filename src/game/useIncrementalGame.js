@@ -33,6 +33,8 @@ const autobuyerBatchFor = unitMode => (unitMode ? AUTOBUYER_UNIT_BATCH : BUY_QUA
 const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
+// A device-clock change larger than this between two ticks (against the monotonic clock) forces a fresh host sync.
+const CLOCK_JUMP_MS = 5000
 
 // Shared by computeInitialGame (the one-time mount check) and the live tick loop's own gap
 // detection below — both need the identical "is this gap big enough to register as offline
@@ -142,6 +144,7 @@ const computeInitialGame = () => {
     const hostOffsetRef = useRef(null)
     const hostSyncPending = useRef(false)
     const lastHostSyncAt = useRef(-Infinity)
+    const lastClockSample = useRef(null)
     // Which save a pending async action belongs to: the active slot (or Dev Mode's), and any Sandbox fork.
     const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}`
     const supporterUnlocked = import.meta.env.DEV && devModeActive
@@ -327,6 +330,14 @@ const computeInitialGame = () => {
         // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints', on host time,
         // and only once this session has synced: its day and week markers never move back, so a device clock that
         // is ahead must not drive them. Until then (or while offline) it waits; a run catches up on the next tick.
+        // A device-clock change (wall time drifting from the monotonic clock) drops the offset and re-syncs.
+        const mono = performance.now()
+        const last = lastClockSample.current
+        lastClockSample.current = { now, mono }
+        if (last && Math.abs((now - last.now) - (mono - last.mono)) > CLOCK_JUMP_MS) {
+          hostOffsetRef.current = null
+          lastHostSyncAt.current = -Infinity
+        }
         const offset = hostOffsetRef.current
         const hackathon = offset === null ? state => state : tickHackathon(now + offset)
         tickBackgroundGame(state => hackathon(syncDailyViewing(null, now, { fromLastTick: true })(state)))

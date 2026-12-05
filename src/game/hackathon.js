@@ -170,7 +170,7 @@ export const getMsUntilNextWeek = nowMs => getWeekStartMs(nowMs) + WEEK_MS - now
 // referenceSeconds }`; `lastRun` = `{ problemId, practice, won, seconds, points }` of the last one finished, or null;
 // `seenDay` = the latest UTC date id seen (a problem before it never reopens); `clock` = `{ offsetMs, syncedAt }`, the
 // last time sync with the game's host (`services/timeSync`): `offsetMs` turns the device clock into host time
-// (`getHackathonNow`), and `syncedAt` (host time) is consumed by the next run start. `joinedAt`/`settledAt` are week-start instants (ms); every
+// (the hook ticks on its own session offset), and `syncedAt` (host time) is consumed by the next run start. `joinedAt`/`settledAt` are week-start instants (ms); every
 // week from the join week up to (not including) the current one is settled exactly once. `level` only changes at
 // settlement, so it is the level held all week.
 
@@ -404,9 +404,6 @@ export const tickHackathon = nowMs => state => {
 }
 
 // --- Time sync ----------------------------------------------------------------------------------------------------
-
-// Host time for a device-clock reading, using the last sync's offset (the device clock until the first sync).
-export const getHackathonNow = (state, deviceNowMs) => deviceNowMs + (getHackathon(state).clock?.offsetMs ?? 0)
 
 // Records a successful sync: the offset to the host's clock and the host time it was taken at.
 export const recordHackathonTimeSync = (offsetMs, syncedAtMs) => state => {

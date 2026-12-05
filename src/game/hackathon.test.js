@@ -34,7 +34,6 @@ import {
   startHackathonRun,
   recordHackathonTimeSync,
   hasFreshTimeSync,
-  getHackathonNow,
   tickHackathon,
 } from 'game/hackathon'
 import { HACKATHON_FEATURE, HACKATHON_GROUP_SIZE, HACKATHON_LEVELS } from 'game/layers'
@@ -552,10 +551,9 @@ describe('time sync', () => {
     expect(startHackathonRun(NOW, { practice: true })(recordHackathonTimeSync(0, NOW)(atEight)).hackathon.run.practice).toBe(true)
   })
 
-  it('turns the device clock into host time with the last offset', () => {
+  it('records the host offset of a sync', () => {
     const state = recordHackathonTimeSync(-3600000, NOW)(joined())
-    expect(getHackathonNow(state, NOW + 3600000)).toBe(NOW)
-    expect(getHackathonNow(joined(), NOW)).toBe(NOW)
+    expect(state.hackathon.clock.offsetMs).toBe(-3600000)
     expect(recordHackathonTimeSync(NaN, NOW)(state)).toBe(state)
   })
 
