@@ -171,6 +171,12 @@ reviewers = you, and keep these secrets as environment secrets there.
 | `STORE_ANDROID_ENABLED` | `true` to run the Android (Play) job; unset/anything else = Android parked, iOS only |
 | `VITE_TENS_ADS_ENABLED`, `VITE_TENS_IAP_ENABLED`, `VITE_FIREBASE_*`, ad-unit / RevenueCat ids | optional features (`docs/RELEASE_ANDROID.md` "Optional features") |
 
+## iOS build toolchain
+
+Store archives and the iOS Simulator CI build use GitHub's standard `xcode-27` runner. CI logs the
+selected Xcode and SDK and rejects SDKs older than 27 before building. This changes the SDK used to
+build Tens, not its iOS 18 deployment target or which devices can install it.
+
 ## Running locally
 
 ```sh
@@ -178,7 +184,7 @@ bundle install                          # Ruby 3.3+; Gemfile pins fastlane
 yarn store:assets                       # images → fastlane/… (PW_CHROMIUM_PATH as for e2e)
 yarn store:notes                        # release notes for package.json's version
 yarn android:aab && bundle exec fastlane android deploy track:internal metadata:true
-bundle exec fastlane ios beta           # macOS + Xcode 16+
+bundle exec fastlane ios beta           # macOS + Xcode 27 (iOS SDK 27+)
 bundle exec fastlane ios submit automatic_release:false
 bundle exec fastlane android promote from:internal to:production rollout:0.2   # this checkout's version; or version_code:
 bundle exec fastlane android metadata track:internal   # listing only; needs a release on that track

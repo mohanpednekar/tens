@@ -201,7 +201,8 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.platforms != 'android' && inputs.ios_action != 'none') ||
       (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true')
-    runs-on: macos-latest
+    # Pin the Xcode major instead of inheriting the default macOS image's older SDK.
+    runs-on: xcode-27
     environment: store-release
     # `ios submit` waits for the version's build to finish processing; cap it instead of the 6 h
     # default when no build exists (deliver's build watcher has no timeout of its own).
@@ -238,6 +239,17 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
+
+      - name: Verify iOS 27 SDK
+        if: env.IOS_ACTION == 'testflight'
+        run: |
+          xcodebuild -version
+          sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "Selected iphoneos SDK: $sdk_version"
+          if [[ ! "$sdk_version" =~ ^[0-9]+([.][0-9]+)*$ ]] || (( 10#${sdk_version%%.*} < 27 )); then
+            echo "::error::SDK 27 or newer is required (found $sdk_version)."
+            exit 1
+          fi
 
       - name: App Store listing only from 1.0
         id: listing
