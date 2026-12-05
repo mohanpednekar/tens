@@ -9814,6 +9814,11 @@ they reach engine internals (`getUnlockedDiskSteps`, autobuyer-milestone getters
 `isChallengeUnlocked`, `autoCompleteChallenges`, `tickChallengeRun` and the step/purchase effects. One
 domain per PR keeps each diff reviewable and rebases cheap.
 
+Slice 2 (#1274) targeted the Data Lake cluster, but its dependency map showed 12 outbound edges into
+Storage-pool and Reclamation code that stays in `engine.js` (moving it would need an import cycle). The
+number/currency formatters (`formatAmount`, `formatCurrency`, `formatBytes`, `formatMoneyBalance`, 0 outbound
+edges) moved to `engine/format.js` instead. The Data Lake cluster waits until the Storage-pool getters are extracted.
+
 ## Progressive Foundry fill speed and cooldown achievements (#1261)
 
 The fixed 10× empty / 0.1× full curve compressed early fills before Storage and gave players no
