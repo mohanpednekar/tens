@@ -323,10 +323,12 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
               <strong>Factory stopped at 1 Googol Bytes?</strong> The Factory pauses at that limit.
               Use Purge to start a new cycle{seeLatePurge ? ', or use Overflow mode if you’ve unlocked it' : ''}.
             </li>
-            <li>
-              <strong>Opened the wrong save?</strong> Check Settings → Save slots before resetting.
-              Use Settings → Backup / Restore → Download file to keep a copy first.
-            </li>
+            {!game?.sandboxActive && (
+              <li>
+                <strong>Opened the wrong save?</strong> Check Settings → Save slots before resetting.
+                Use Settings → Backup / Restore → Download file to keep a copy first.
+              </li>
+            )}
           </ul>
         </ManualSub>
       </ManualSection>
