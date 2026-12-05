@@ -717,7 +717,7 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
       </ManualSection>
 
       <ManualSection {...section('factory challenges section', 'Factory Challenges')}>
-        <p>Start a Factory challenge from Challenges → Factory. Each run restarts the Factory under
+        <p>Start a Factory challenge from Challenges. Each run restarts the Factory under
           a special rule. Reaching its goal unlocks speed upgrades for the related automation.</p>
       </ManualSection>
 

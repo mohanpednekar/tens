@@ -1283,11 +1283,11 @@ const PerksPage = ({ game, ref }) => {
         )}
       </Category>
       {isComputeCoreConversionUnlocked(state) && isDailyChallengesAvailable(state) && (
-        <Category aria-label="trial rewards category">
-          <CategoryHeading>Trials</CategoryHeading>
+        <Category aria-label="sprint rewards category">
+          <CategoryHeading>Sprints</CategoryHeading>
           <UpgradeRow
-            ariaLabel="trial reward choice row"
-            details="What a booster reward from a Daily or Weekly Trial does when its tier has room: Ask each time, Save it as a unit, or Spend it at once as a boost on your Auto Boost preset. A full tier always spends it."
+            ariaLabel="sprint reward choice row"
+            details="What a booster reward from a Daily or Weekly Sprint does when its tier has room: Ask each time, Save it as a unit, or Spend it at once as a boost on your Auto Boost preset. A full tier always spends it."
             icon="🎁"
             name="Rewards"
           >

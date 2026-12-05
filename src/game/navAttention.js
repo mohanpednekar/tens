@@ -302,5 +302,5 @@ export const getNavAttention = (state, nowMs = Date.now()) => ({
   boosters: getComputeAttentionLevel(state),
   compute: getComputeFlopsAttentionLevel(state),
   perks: hasAffordablePpUpgrade(state) ? ATTENTION_NORMAL : false,
-  challenges: getDailyAttention(state, nowMs),
+  arena: getDailyAttention(state, nowMs),
 })

@@ -442,17 +442,17 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
     >
       <BackBanner>
         <div>
-          <DetailsTitle $formatId={format.id} id={titleId} ref={heading} tabIndex={-1}>{format.cadenceLabel} Trial</DetailsTitle>
+          <DetailsTitle $formatId={format.id} id={titleId} ref={heading} tabIndex={-1}>{format.cadenceLabel} Sprint</DetailsTitle>
           <Muted>{format.label}{!current && ` · from ${period}`}</Muted>
         </div>
-        <Button aria-label="Close Trial details" onClick={onClose} type="button" variant="ghost">Close</Button>
+        <Button aria-label="Close Sprint details" onClick={onClose} type="button" variant="ghost">Close</Button>
       </BackBanner>
       <DetailsBlock>
         <DetailsLabel>Objective</DetailsLabel>
         <Objective>{def.objective.label}</Objective>
       </DetailsBlock>
       {(traits.length > 0 || manual) && (
-        <DetailsBlock aria-label={`trial ${format.id} conditions`}>
+        <DetailsBlock aria-label={`sprint ${format.id} conditions`}>
           <DetailsLabel>Conditions</DetailsLabel>
           {traits.length > 0 && (
             <TraitList>
@@ -469,11 +469,11 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
         </DetailsBlock>
       )}
       <DetailsBlock>
-        <AutoPause title="Pause when you leave this Trial. After reset, it keeps running.">
+        <AutoPause title="Pause when you leave this Sprint. After reset, it keeps running.">
           <DetailsLabel>Auto-pause</DetailsLabel>
           <Switch
             $on={autoPause}
-            aria-label={`Auto-pause trial ${format.id}`}
+            aria-label={`Auto-pause sprint ${format.id}`}
             aria-pressed={autoPause}
             onClick={() => onAutoPause(!autoPause)}
           />
@@ -483,11 +483,11 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
         <DetailsBlock>
           <DetailsLabel>This run</DetailsLabel>
           <Status><strong>{paused ? 'Paused · ' : ''}{getPercent(run)}% · {getRemaining(run)} left</strong></Status>
-          {!current && <Muted>This Trial keeps running after reset. Finish or forfeit it to start the new Trial.</Muted>}
+          {!current && <Muted>This Sprint keeps running after reset. Finish or forfeit it to start the new Sprint.</Muted>}
           {notice && <Meta ref={restartFailed} role="status" tabIndex={-1}>{notice}</Meta>}
           {confirming ? (
             <>
-              <strong>{actionLabel} this Trial?</strong>
+              <strong>{actionLabel} this Sprint?</strong>
               <Muted>This run’s progress is lost{restarting ? ' and a fresh run starts.' : '.'}</Muted>
               <Actions>
                 <ActionButton ref={cancelButton} onClick={dismiss} type="button" variant="neutral">Cancel</ActionButton>
@@ -496,8 +496,8 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
             </>
           ) : (
             <Actions>
-              {current && <RunActionButton aria-label={`restart trial ${format.id}`} onClick={() => setPending({ kind: 'restart', startedAt: run.startedAt })} type="button" variant="plain">Restart</RunActionButton>}
-              <RunActionButton aria-label={`forfeit trial ${format.id}`} onClick={() => setPending({ kind: 'forfeit', startedAt: run.startedAt })} type="button" variant="danger">Forfeit</RunActionButton>
+              {current && <RunActionButton aria-label={`restart sprint ${format.id}`} onClick={() => setPending({ kind: 'restart', startedAt: run.startedAt })} type="button" variant="plain">Restart</RunActionButton>}
+              <RunActionButton aria-label={`forfeit sprint ${format.id}`} onClick={() => setPending({ kind: 'forfeit', startedAt: run.startedAt })} type="button" variant="danger">Forfeit</RunActionButton>
             </Actions>
           )}
         </DetailsBlock>
@@ -510,7 +510,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
             </DetailsBlock>
           )}
           {current && (
-            <FullAction aria-label={`${result ? 'replay' : 'start'} trial ${format.id}`} onClick={onStart} type="button" variant="prestige">
+            <FullAction aria-label={`${result ? 'replay' : 'start'} sprint ${format.id}`} onClick={onStart} type="button" variant="prestige">
               {result ? '↻ Replay' : '🏁 Start'}
             </FullAction>
           )}
@@ -536,7 +536,7 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
   const runGame = {
     state: run.game,
     // The Factory page's pinned progress bar tracks the run's target instead of Purge.
-    goal: { percent, label: `${percent}% · ${objective.label}`, ariaLabel: `progress toward the trial objective: ${objective.label}` },
+    goal: { percent, label: `${percent}% · ${objective.label}`, ariaLabel: `progress toward the sprint objective: ${objective.label}` },
     offlineProgress: null,
     buyMaxMode: false,
     buyUnitMode: false,
@@ -553,12 +553,12 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
   }
   return (
     <>
-      <StatCard aria-label={`trial run ${format.id}`} data-guide-blocker>
+      <StatCard aria-label={`sprint run ${format.id}`} data-guide-blocker>
         <BackBanner>
           <Heading>{format.cadenceLabel} · {format.label}</Heading>
           <Actions>
-            <Button aria-label={`trial ${format.id} details`} onClick={onDetails} type="button" variant="plain">Details</Button>
-            <Button aria-label="back to trials" onClick={onBack} type="button" variant="prestige">Back</Button>
+            <Button aria-label={`sprint ${format.id} details`} onClick={onDetails} type="button" variant="plain">Details</Button>
+            <Button aria-label="back to sprints" onClick={onBack} type="button" variant="prestige">Back</Button>
           </Actions>
         </BackBanner>
         <Meta>
@@ -572,8 +572,8 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
   )
 }
 
-// Challenges → Trials tab: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
-const DailyTab = ({ state, actions }) => {
+// Arena → Sprints: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
+const SprintsTab = ({ state, actions }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
   const [details, setDetails] = useState(null)
@@ -617,10 +617,10 @@ const DailyTab = ({ state, actions }) => {
         onAutoPause={enabled => actions.setTrialAutoPause(format.id, enabled)}
         onClose={close}
         onRunAction={({ kind, startedAt }) => {
-          if (!run || run.startedAt !== startedAt) return 'This Trial has already ended.'
+          if (!run || run.startedAt !== startedAt) return 'This Sprint has already ended.'
           if (kind === 'restart' && !canRestartDailyRun(state, format.id, Date.now())) {
             setNow(Date.now())
-            return 'This period ended. You can finish the Trial or forfeit it.'
+            return 'This period ended. You can finish the Sprint or forfeit it.'
           }
           if (kind === 'restart') actions.dailyRestart(format.id)
           else {
@@ -651,7 +651,7 @@ const DailyTab = ({ state, actions }) => {
   }
 
   return (
-    <div aria-label="trials page">
+    <div aria-label="sprints page">
       {openRun ? (
         <RunView
           actions={actions}
@@ -663,7 +663,7 @@ const DailyTab = ({ state, actions }) => {
       ) : (
         <>
           <DailyHeader>
-              <span aria-label="trial streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
+              <span aria-label="sprint streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 {streak}{streak > 0 || checkpoints > 0 ? ` (+${Math.round((getDailyStreakMultiplier({ daily: { streak, checkpoints } }) - 1) * 100)}% speed)` : ''} · {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
           </DailyHeader>
           <CardList>
             {DAILY_FORMATS.map(format => {
@@ -677,11 +677,11 @@ const DailyTab = ({ state, actions }) => {
               const percent = run ? getPercent(run) : 0
               const hasDetails = Boolean(run || result)
               return (
-                <Card $formatId={format.id} aria-label={`trial ${format.id}`} key={format.id}>
+                <Card $formatId={format.id} aria-label={`sprint ${format.id}`} key={format.id}>
                   <CardHead>
                     <Cadence $formatId={format.id}>{format.cadenceLabel}</Cadence>
                     <Muted>{format.label}</Muted>
-                    <ResetCountdown aria-label={`trial ${format.id} reset`}>
+                    <ResetCountdown aria-label={`sprint ${format.id} reset`}>
                       Resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}
                     </ResetCountdown>
                   </CardHead>
@@ -694,18 +694,18 @@ const DailyTab = ({ state, actions }) => {
                             <strong>{paused ? 'Paused · ' : ''}{percent}% · {getRemaining(run)} left</strong>
                           </>
                         ) : result ? <TrialResult result={result} /> : (
-                          <span aria-label={`trial ${format.id} reward`}>{reward}</span>
+                          <span aria-label={`sprint ${format.id} reward`}>{reward}</span>
                         )}
                       </Status>
                     )}
                     <TileActions>
                       {hasDetails ? (
-                        <SecondaryButton aria-label={`trial ${format.id} details`} onClick={() => showDetails(format)} type="button" variant="plain">Details</SecondaryButton>
+                        <SecondaryButton aria-label={`sprint ${format.id} details`} onClick={() => showDetails(format)} type="button" variant="plain">Details</SecondaryButton>
                       ) : (
-                        <ActionButton aria-label={`open trial ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
+                        <ActionButton aria-label={`open sprint ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
                       )}
                       {run && (
-                        <ActionButton aria-label={`${verb.toLowerCase()} trial ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
+                        <ActionButton aria-label={`${verb.toLowerCase()} sprint ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
                       )}
                     </TileActions>
                   </TileRow>
@@ -713,7 +713,7 @@ const DailyTab = ({ state, actions }) => {
                     <CardBar
                       $formatId={format.id}
                       $percent={percent}
-                      aria-label={`trial ${format.id} progress`}
+                      aria-label={`sprint ${format.id} progress`}
                       aria-valuemax={100}
                       aria-valuemin={0}
                       aria-valuenow={percent}
@@ -727,7 +727,7 @@ const DailyTab = ({ state, actions }) => {
             })}
           </CardList>
           {pendingRewards.length > 0 && (
-            <RewardRow aria-label="trial rewards to claim">
+            <RewardRow aria-label="sprint rewards to claim">
               {pendingRewards.map(reward => (
                 <React.Fragment key={reward.key}>
                   <span>🎁 +1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
@@ -738,7 +738,7 @@ const DailyTab = ({ state, actions }) => {
             </RewardRow>
           )}
           {(checkpoints > 0 || repair) && (
-            <RewardRow aria-label="trial checkpoints">
+            <RewardRow aria-label="sprint checkpoints">
               <span>{checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}</span>
               {repair && (
                 <>
@@ -755,4 +755,4 @@ const DailyTab = ({ state, actions }) => {
   )
 }
 
-export default DailyTab
+export default SprintsTab

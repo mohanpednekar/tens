@@ -20,11 +20,7 @@ const owned = () => ({
   tierTickspeedAutobuyer: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, true])),
 })
 const wrap = ui => render(<ThemeProvider mode="dark">{ui}</ThemeProvider>)
-// Challenges opens on Trials when available; these tests exercise the Factory tab.
-const wrapFactory = ui => {
-  wrap(ui)
-  fireEvent.click(screen.getByRole('tab', { name: 'open factory challenges' }))
-}
+const wrapFactory = wrap
 const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) => target[key] ?? (target[key] = vi.fn()) }) })
 
 describe('Firmware Challenges tab', () => {
@@ -166,8 +162,8 @@ describe('Firmware: Trial rewards choice', () => {
       const game = makeGame(trialState())
       wrap(<PerksPage game={game} />)
       fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
-      expect(screen.getByRole('button', { name: 'trial rewards: ask' })).toHaveAttribute('aria-pressed', 'true')
-      fireEvent.click(screen.getByRole('button', { name: 'trial rewards: spend' }))
+      expect(screen.getByRole('button', { name: 'sprint rewards: ask' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'sprint rewards: spend' }))
       expect(game.actions.setTrialRewardChoice).toHaveBeenCalledWith('spend')
     } finally {
       DAILY_CHALLENGES_FEATURE.enabled = false
@@ -177,6 +173,6 @@ describe('Firmware: Trial rewards choice', () => {
   it('is hidden while Trials are off', () => {
     wrap(<PerksPage game={makeGame(trialState())} />)
     fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
-    expect(screen.queryByRole('group', { name: 'trial reward choice' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'sprint reward choice' })).toBeNull()
   })
 })

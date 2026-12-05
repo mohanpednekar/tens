@@ -253,6 +253,7 @@ const AppNav = ({
   showComputeFlops = false,
   showPerks = false,
   showChallenges = false,
+  showArena = false,
   showDev = false,
   attention = {},
   themeMode,
@@ -264,7 +265,8 @@ const AppNav = ({
     showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
     showTiers && { id: 'game', ariaLabel: 'open byte factory', icon: '🏭', label: 'Factory', title: 'Byte Factory — buy and produce' },
     showPerks && { id: 'perks', ariaLabel: 'open firmware', icon: '🔧', label: 'Firmware', title: 'Firmware — automation and prestige upgrades' },
-    showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Trials and Factory challenges' },
+    showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Factory challenges' },
+    showArena && { id: 'arena', ariaLabel: 'open arena', icon: '🏟️', label: 'Arena', title: 'Arena — Daily, Weekly and Monthly Sprints' },
     { id: 'progress', ariaLabel: 'open progress', icon: '🏅', label: 'Progress', title: 'Achievements and milestones' },
     { id: 'stats', ariaLabel: 'open stats', icon: '📊', label: 'Stats', title: 'Game statistics' },
     { id: 'info', ariaLabel: 'open manual', icon: '📖', label: 'Manual', title: 'Tens manual' },
@@ -320,7 +322,7 @@ const AppNav = ({
     const observer = new ResizeObserver(revealItem)
     observer.observe(frame)
     return () => observer.disconnect()
-  }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges, showDev, rail])
+  }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges, showArena, showDev, rail])
 
   return (
     <Bar
