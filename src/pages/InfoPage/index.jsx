@@ -32,6 +32,7 @@ import {
   DATA_LAKE_SUB_SIZE_DISK_CAPS,
   EON_AMPLIFIER_AWARD_BASE,
   ERA_ELIGIBILITY_PP,
+  ACHIEVEMENTS_FEATURE,
   ACHIEVEMENT_STAR_PRODUCTION_BONUS,
   FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
   INTRO_BYTE_COMBINE_COST,
@@ -70,8 +71,8 @@ import { version } from '../../../package.json'
 import styled from 'styled-components'
 import PageHeader, { PageSubtitle } from 'components/PageHeader'
 
-// Everything on this page is static, evergreen prose about how the game's mechanics work. The only
-// game state read is progress, for progressive reveal: a section appears once its mechanic is reached
+// This page is mainly evergreen prose about how the game works, plus guide replay and a secret action.
+// Game progress controls progressive reveal: a section appears once its mechanic is reached
 // (`MANUAL_SECTION_REVEALS`, the achievement condition grammar), and every section starts collapsed (unless an achievement's ⓘ opened the page at its entry — `focus`) —
 // its heading is the only toggle — so the page reads as a short index. It exists so MainPage (the actual game) doesn't have to carry this
 // explanatory text inline; see CLAUDE.md's Architecture section for the split. The handful of
@@ -272,6 +273,14 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
             </li>
           )}
         </ul>
+        <ManualSub title="Troubleshooting">
+          <p>Before resetting your game, export a copy of your save from Settings → Backup / Restore.</p>
+          {ACHIEVEMENTS_FEATURE.enabled && (
+            <Button onClick={() => game?.actions?.recordEasterEgg?.('cheatCodesTapped')} type="button" variant="ghost">
+              Cheat Codes
+            </Button>
+          )}
+        </ManualSub>
       </ManualSection>
 
       <ManualSection {...section('prestige ladder section', 'Prestige ladder')}>
