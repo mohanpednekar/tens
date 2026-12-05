@@ -1470,6 +1470,24 @@ describe('daily Trial state on load', () => {
     expect(daily.rewarded).toEqual({ '2026-11-01|10m': true, '2026-11-01|1h': true })
   })
 
+  it.each([
+    [undefined, {}],
+    [false, {}],
+    [true, { '10m': true, '1h': true, '10h': true }],
+    [{ '1h': true, '10m': false, bogus: true }, { '1h': true }],
+  ])('loads Auto-pause %j as the per-Trial map %j', (saved, expected) => {
+    localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: {}, autoPause: saved } }))
+    expect(loadGameState().daily.autoPause).toEqual(expected)
+  })
+
+  it('loads the Hackathon ladder, filling a missing slice and repairing bad fields', () => {
+    localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3 }))
+    expect(loadGameState().hackathon).toEqual({ level: 0, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {}, run: null, lastRun: null, seenDay: null, clock: { offsetMs: 0, syncedAt: null } })
+    const hackathon = { level: 4, joinedWeek: '2026-W46', joinedAt: Date.parse('2026-11-09T00:00:00Z'), settledAt: Date.parse('2026-11-16T00:00:00Z'), problems: { '2026-11-17': { attempts: 3, bestPoints: 140 } }, practice: { weekId: '2026-W47', used: 2 }, results: { '2026-W46': { level: 3, rank: 12, outcome: 'up', points: 690 } }, run: null, lastRun: { problemId: '2026-11-17', practice: false, won: true, seconds: 420, points: 140 }, seenDay: '2026-11-17', clock: { offsetMs: 250, syncedAt: null } }
+    localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, hackathon: { ...hackathon, level: 99 } }))
+    expect(loadGameState().hackathon).toEqual({ ...hackathon, level: 10 })
+  })
+
   it('drops date-keyed legacy 10 h wins so each cannot pay a Checkpoint', () => {
     const won = { won: true }
     localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: { '2026-11-10': { '10h': won }, '2026-11-11': { '10h': won }, '2026-11': { '10h': won } } } }))

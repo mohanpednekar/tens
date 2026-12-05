@@ -30,13 +30,13 @@ const OPTIONS = [
 ]
 
 const TrialRewardToggle = ({ value, onChange }) => (
-  <Row role="group" aria-label="trial reward choice">
+  <Row role="group" aria-label="sprint reward choice">
     {OPTIONS.map(option => {
       const selected = value === option.id
       return (
         <ChoiceButton
           key={option.id}
-          aria-label={`trial rewards: ${option.id}`}
+          aria-label={`sprint rewards: ${option.id}`}
           aria-pressed={selected}
           onClick={() => onChange(option.id)}
           title={`${option.title}${selected ? ' (selected)' : ''}`}

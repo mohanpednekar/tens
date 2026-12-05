@@ -34,19 +34,6 @@ const gridCell = css`
   white-space: nowrap;
 `
 
-export const Header = styled.header`
-  color: ${props => props.theme.color.text};
-  text-align: center;
-
-  h1 {
-    margin: 0 0 0.25rem;
-    font-family: ${props => props.theme.font.display};
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-  }
-`
-
 export const TierList = styled.div`
   display: flex;
   flex-direction: column;

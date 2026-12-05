@@ -393,10 +393,11 @@ const drawObjectiveOrder = (rng, objectives) => {
 // One candidate (`attempt`: retry index, or 'fallback' for the fixed known-good definition). Returns
 // `{ def, startGame, validation }`, or null when no objective is viable or the bot overshoots the cap. Exported
 // for tests and scripts/simulate-daily-challenges.mjs.
-export const buildDailyCandidate = (dateId, formatId, attempt) => {
+// `namespace` (optional) seeds an independent definition stream from the same format, e.g. Hackathon problems.
+export const buildDailyCandidate = (dateId, formatId, attempt, namespace = '') => {
   const format = DAILY_FORMAT_BY_ID[formatId]
   const fallback = attempt === 'fallback'
-  const seed = hashString(`${dateId}|${formatId}|v${DAILY_GENERATOR_VERSION}|${attempt}`)
+  const seed = hashString(`${namespace ? `${namespace}|` : ''}${dateId}|${formatId}|v${DAILY_GENERATOR_VERSION}|${attempt}`)
   const rng = createRng(seed)
 
   // Seeded starting balance: 1, 2 or 5 × a seeded power of ten (the fallback uses a plain 1,000,000 B).
@@ -510,11 +511,11 @@ export const buildDailyCandidate = (dateId, formatId, attempt) => {
 }
 
 const generated = new Map()
-const generate = (dateId, formatId) => {
-  const key = `${dateId}|${formatId}`
+const generate = (dateId, formatId, namespace = '') => {
+  const key = `${namespace}|${dateId}|${formatId}`
   let entry = generated.get(key)
   if (!entry) {
-    for (let attempt = 0; attempt < DAILY_MAX_GENERATION_ATTEMPTS && !entry; attempt++) entry = buildDailyCandidate(dateId, formatId, attempt)
+    for (let attempt = 0; attempt < DAILY_MAX_GENERATION_ATTEMPTS && !entry; attempt++) entry = buildDailyCandidate(dateId, formatId, attempt, namespace)
     // The fallback draws nothing from the seed, so it is the same definition for every date — and known good
     // (asserted for every format in dailyChallenges.test.js).
     entry ??= buildDailyCandidate(dateId, formatId, 'fallback')
@@ -528,21 +529,27 @@ const generate = (dateId, formatId) => {
 export const generateDailyChallenge = (dateId, formatId) => generate(dateId, formatId).def
 // Developer-only record of how a definition was validated (retry index, warm-up, the bot's winning time and plan).
 export const getDailyChallengeValidation = (dateId, formatId) => generate(dateId, formatId).validation
+// Same generator in another seed namespace: `{ def, startGame, validation }` (the reference bot's time is
+// `validation.botSeconds`). Used by the Hackathon for its daily problems.
+export const generateNamespacedChallenge = (dateId, formatId, namespace) => generate(dateId, formatId, namespace)
 
 export { isDailyChallengesAvailable }
 
-const getRunValue = run => run.metrics?.[run.def.objective?.key] ?? 0
-const isRunWon = run => getRunValue(run) >= run.def.objective?.target
+export const getRunValue = run => run.metrics?.[run.def.objective?.key] ?? 0
+export const isRunWon = run => getRunValue(run) >= run.def.objective?.target
 
-// Share of the way to the target: in powers of ten for the amount objectives, in levels for the others.
-export const getRunProgress = run => {
+// Share of the way to the target: in powers of ten for the amount objectives, in levels for the others. `fromValue`
+// (optional) measures from that starting value instead of from zero (one), so a run's head start is not progress.
+export const getRunProgress = (run, fromValue = null) => {
   const objective = run.def.objective
   if (!objective) return 0
   const value = getRunValue(run)
   if (value >= objective.target) return 1
-  if (!OBJECTIVE_BY_KEY[objective.key]?.amount) return Math.max(0, value / objective.target)
-  const high = Math.log10(Math.max(1, objective.target))
-  return high > 0 ? Math.min(1, Math.max(0, Math.log10(Math.max(1, value)) / high)) : 0
+  const amount = OBJECTIVE_BY_KEY[objective.key]?.amount
+  const scale = amount ? x => Math.log10(Math.max(1, x)) : x => x
+  const low = Number.isFinite(fromValue) ? scale(fromValue) : scale(0)
+  const span = scale(objective.target) - low
+  return span > 0 ? Math.min(1, Math.max(0, (scale(value) - low) / span)) : 0
 }
 
 const DATE_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -585,18 +592,53 @@ const settleRun = (state, formatId, finishedMs) => {
   }
 }
 
+// --- Tracked runs (shared with the Hackathon) ----------------------------------------------------------------------
+// A run is `{ def, game, startedAt, lastTickAt, simSeconds, metrics }`: an isolated Factory game advanced in whole
+// steps of `def.stepSeconds` of real time.
+
+export const createTrackedRun = (def, startGame, nowMs) => ({
+  def,
+  game: startGame,
+  startedAt: nowMs,
+  lastTickAt: nowMs,
+  simSeconds: 0,
+  metrics: START(startGame).metrics,
+})
+
+// Advances a run by the whole steps of real time since its last tick, never past its limit, stopping at the step that
+// meets its objective (so the recorded time doesn't depend on when the player returns). Time short of a whole step
+// carries over; a device clock that went backwards restarts the wait from now. Same reference when nothing changes.
+export const advanceTrackedRun = (run, nowMs) => {
+  const { stepSeconds, limitSeconds } = run.def
+  const stepsLeft = Math.max(0, Math.round((limitSeconds - run.simSeconds) / stepSeconds))
+  const stepsDue = Math.min(stepsLeft, Math.max(0, Math.floor((nowMs - run.lastTickAt) / 1000 / stepSeconds)))
+  const lastTickAt = nowMs < run.lastTickAt ? nowMs : run.lastTickAt + stepsDue * stepSeconds * 1000
+  if (stepsDue === 0 && lastTickAt === run.lastTickAt) return run
+  let tracked = { game: run.game, metrics: run.metrics }
+  let stepsDone = 0
+  while (stepsDone < stepsDue) {
+    tracked = trackStep(tracked, run.def, stepSeconds)
+    stepsDone++
+    if (tracked.metrics[run.def.objective.key] >= run.def.objective.target) break
+  }
+  return { ...run, ...tracked, lastTickAt, simSeconds: run.simSeconds + stepsDone * stepSeconds }
+}
+
+export const isTrackedRunOver = run => isRunWon(run) || run.simSeconds >= run.def.limitSeconds
+
+// Applies one Factory action (`RUN_ACTIONS` name + argument) to a run's own game. Same reference when it does nothing.
+export const playTrackedRun = (run, actionName, arg) => {
+  if (!Object.hasOwn(RUN_ACTIONS, actionName)) return run
+  const before = { game: run.game, metrics: run.metrics }
+  const tracked = trackAction(before, run.def, actionName, arg)
+  return tracked === before ? run : { ...run, ...tracked }
+}
+
 // A run of this format may only start for the current period and when none of that format is active.
 export const startDailyRun = (formatId, nowMs) => state => {
   if (!isDailyChallengesAvailable(state) || !DAILY_FORMAT_BY_ID[formatId] || state.daily.runs[formatId]) return state
   const { def, startGame } = generate(getPeriodId(formatId, nowMs), formatId)
-  return setRun(state, formatId, {
-    def,
-    game: startGame,
-    startedAt: nowMs,
-    lastTickAt: nowMs,
-    simSeconds: 0,
-    metrics: START(startGame).metrics,
-  })
+  return setRun(state, formatId, createTrackedRun(def, startGame, nowMs))
 }
 
 export const forfeitDailyRun = formatId => state =>
@@ -606,6 +648,10 @@ export const forfeitDailyRun = formatId => state =>
 const getRunResetAt = (run, formatId) => Number.isFinite(run.startedAt)
   ? run.startedAt + getMsUntilNextPeriod(formatId, run.startedAt)
   : Infinity
+
+// Auto-pause is chosen per Trial (format): `daily.autoPause` maps a format id to true.
+export const isTrialAutoPauseOn = (state, formatId) => state.daily?.autoPause?.[formatId] === true
+export const isAnyTrialAutoPauseOn = state => DAILY_FORMATS.some(({ id }) => isTrialAutoPauseOn(state, id))
 
 export const isDailyRunPaused = (run, formatId, nowMs) =>
   !!run && Number.isFinite(run.pausedAt) && !run.pauseLocked && nowMs < getRunResetAt(run, formatId)
@@ -627,7 +673,7 @@ export const canRestartDailyRun = (state, formatId, nowMs) => {
 
 export const restartDailyRun = (formatId, nowMs) => state => {
   if (!canRestartDailyRun(state, formatId, nowMs)) return state
-  const wasPaused = state.daily.autoPause && isDailyRunPaused(state.daily.runs[formatId], formatId, nowMs)
+  const wasPaused = isTrialAutoPauseOn(state, formatId) && isDailyRunPaused(state.daily.runs[formatId], formatId, nowMs)
   const next = startDailyRun(formatId, nowMs)(forfeitDailyRun(formatId)(state))
   const fresh = next.daily.runs[formatId]
   // Restart from the list does not enter the run: a paused run restarts already paused.
@@ -650,33 +696,17 @@ const advanceDailyRuns = nowMs => state => {
     }
     const resetAt = getRunResetAt(run, format.id)
     if (Number.isFinite(run.pausedAt)) {
-      if (next.daily.autoPause && isDailyRunPaused(run, format.id, nowMs)) continue
+      if (isTrialAutoPauseOn(next, format.id) && isDailyRunPaused(run, format.id, nowMs)) continue
       run = resumeRunClock(run, Math.min(nowMs, resetAt))
     }
     if (nowMs >= resetAt && !run.pauseLocked) run = { ...run, pauseLocked: true }
 
-    const { stepSeconds, limitSeconds } = run.def
-    const stepsLeft = Math.max(0, Math.round((limitSeconds - run.simSeconds) / stepSeconds))
-    const stepsDue = Math.min(stepsLeft, Math.max(0, Math.floor((nowMs - run.lastTickAt) / 1000 / stepSeconds)))
-    // A device clock that went backwards restarts the wait from now.
-    const lastTickAt = nowMs < run.lastTickAt ? nowMs : run.lastTickAt + stepsDue * stepSeconds * 1000
-    if (stepsDue === 0 && lastTickAt === run.lastTickAt && stepsLeft > 0) {
+    const advanced = advanceTrackedRun(run, nowMs)
+    if (advanced === run && run.simSeconds < run.def.limitSeconds) {
       if (run !== original) next = setRun(next, format.id, run)
       continue
     }
-    let tracked = { game: run.game, metrics: run.metrics }
-    let stepsDone = 0
-    while (stepsDone < stepsDue) {
-      tracked = trackStep(tracked, run.def, stepSeconds)
-      stepsDone++
-      // Settle at the step that crosses the target, so the recorded time doesn't depend on when the player returns.
-      if (tracked.metrics[run.def.objective.key] >= run.def.objective.target) break
-    }
-    next = settleRun(
-      setRun(next, format.id, { ...run, ...tracked, lastTickAt, simSeconds: run.simSeconds + stepsDone * stepSeconds }),
-      format.id,
-      nowMs,
-    )
+    next = settleRun(setRun(next, format.id, advanced), format.id, nowMs)
   }
   return next
 }
@@ -685,7 +715,7 @@ const advanceDailyRuns = nowMs => state => {
 // navigation/visibility event, finish the elapsed time up to the event before changing presence.
 // On load or after a suspended interval, absence starts at the last saved tick instead.
 export const syncDailyViewing = (viewedFormatId, nowMs, { fromLastTick = false } = {}) => state => {
-  if (!state.daily?.autoPause) return tickDailyRuns(nowMs)(state)
+  if (!isAnyTrialAutoPauseOn(state)) return tickDailyRuns(nowMs)(state)
   let next = fromLastTick ? state : tickDailyRuns(nowMs)(state)
   for (const { id } of DAILY_FORMATS) {
     const run = next.daily.runs[id]
@@ -693,7 +723,7 @@ export const syncDailyViewing = (viewedFormatId, nowMs, { fromLastTick = false }
     const resetAt = getRunResetAt(run, id)
     if (id === viewedFormatId && Number.isFinite(run.pausedAt)) {
       next = setRun(next, id, resumeRunClock(run, Math.min(nowMs, resetAt)))
-    } else if (id !== viewedFormatId && !run.pauseLocked && !Number.isFinite(run.pausedAt)) {
+    } else if (id !== viewedFormatId && isTrialAutoPauseOn(next, id) && !run.pauseLocked && !Number.isFinite(run.pausedAt)) {
       const pauseAt = fromLastTick ? Math.min(run.lastTickAt, nowMs) : nowMs
       if (pauseAt < resetAt) next = setRun(next, id, { ...run, pausedAt: pauseAt })
     }
@@ -701,12 +731,15 @@ export const syncDailyViewing = (viewedFormatId, nowMs, { fromLastTick = false }
   return tickDailyRuns(nowMs)(next)
 }
 
-export const setDailyAutoPause = (enabled, viewedFormatId, nowMs) => state => {
-  if (Boolean(state.daily.autoPause) === enabled) return state
+export const setDailyAutoPause = (formatId, enabled, viewedFormatId, nowMs) => state => {
+  if (!DAILY_FORMATS.some(({ id }) => id === formatId) || isTrialAutoPauseOn(state, formatId) === enabled) return state
   const current = tickDailyRuns(nowMs)(state)
+  const autoPause = { ...(current.daily.autoPause ?? {}) }
+  if (enabled) autoPause[formatId] = true
+  else delete autoPause[formatId]
   return syncDailyViewing(viewedFormatId, nowMs)({
     ...current,
-    daily: { ...current.daily, autoPause: enabled },
+    daily: { ...current.daily, autoPause },
   })
 }
 
@@ -719,9 +752,8 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   const caught = tickDailyRuns(nowMs)(state)
   const run = caught.daily.runs[formatId]
   if (!run || isDailyRunPaused(run, formatId, nowMs)) return caught
-  const before = { game: run.game, metrics: run.metrics }
-  const tracked = trackAction(before, run.def, actionName, arg)
-  return tracked === before ? caught : reconcileDaily(nowMs)(settleRun(setRun(caught, formatId, { ...run, ...tracked }), formatId, nowMs))
+  const played = playTrackedRun(run, actionName, arg)
+  return played === run ? caught : reconcileDaily(nowMs)(settleRun(setRun(caught, formatId, played), formatId, nowMs))
 }
 
 // --- Rewards, streak and Checkpoints -------------------------------------------------------------------------------

@@ -9851,3 +9851,97 @@ keep guide state. A full save reset starts the slot's guides fresh.
 
 The first milestone uses plain cards and existing icons. Spotlights and What's New follow the
 initial release. Custom illustration can be considered separately.
+
+## Shared page header (PageHeader / PageTabs)
+
+Each page hand-rolled its own `<h1>`: sizes drifted (1.5 vs 1.75rem), some titles carried emoji (🔥/🖥/⚡/🏦/🧅)
+and others not, Foundry sat 6px higher, Firmware's tabs were icon-only, and Progress put its tablist *above*
+a subpage title that repeated the selected tab ("Achievements" tab → "Achievements" heading). Challenges'
+layout (title, then full-width icon + label tabs) became the single structure via `components/PageHeader`.
+Progress now owns one "Progress" title; nested subpage titles are SR-only h2s (`NestedPageContext`), but stay
+visible h1s when the page opens in the split layout's companion pane, where no Progress header exists.
+Moving the subtabs to the bottom was considered and rejected: the bottom edge already holds AppNav on compact.
+
+## Arena and the Trials → Sprints rename (#1374)
+
+First slice of the Arena epic (#1374). The timed Daily/Weekly/Monthly runs were renamed from Trials to **Sprints**, a dev-themed name next to Hackathon. They moved out of Challenges into a new **Arena** destination (page id `'arena'`, 🏟️, after Challenges in the nav), which will also hold the Hackathon weekly ladder. Challenges keeps Factory challenges.
+
+- A first draft folded Factory challenges into Arena as well. The maintainer kept them separate because more challenge types are planned, and those belong in Challenges, while Arena is for competitive timed modes.
+- Challenges also drops its "Factory challenges" section heading while Factory is the only type (maintainer), so the tiles sit directly under the page title. The `factory challenge tiles` code names and aria-labels stay.
+- Neither page shows `PageTabs` while it holds a single mode, so the Sprints NEW/🔥 tab badge went away. The Arena nav dot (`navAttention.arena`) and the streak line in the Sprints header carry the same information.
+- Only player-facing text and accessible names changed. State stays `daily` and code identifiers keep `Trial`/`daily`, so saves need no migration.
+
+## Hackathon ladder engine (#1374)
+
+The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem runs.
+
+- **Format.** A first draft had one round per week. The maintainer then set the format: one problem per UTC day (7 per week), 11 − level attempts per problem (10 at L1, 1 at L10), and the best attempt counts. That puts a premium on consistency at the top.
+- **Scoring.** The week ranks on summed points: an attempt scores 100 × reference-bot time / your time.
+  - Points rather than summed times, so a skipped problem costs only its own points instead of the whole week.
+  - The reference time cancels out of the rival comparison, so settlement needs no per-week reference lookup. This also removed a reviewer-found hazard where a missing reference ranked the player first.
+- **No catching up.** A first draft kept released problems open until the week ended. The maintainer ruled each problem playable only on its UTC day, so a day's unused attempts lapse.
+- **Practice.** From level 8, 5 Practice runs per week (lapsing at the weekly reset) never affect progress. It is called Practice, not Sandbox, because Sandbox Mode is already the game's private save fork.
+- **Rival skill model.** Rivals are drawn from each level's band of the stationary distribution, Binomial(9, ½). That distribution is where a random-rank population settles under the up/stay/down rule, so a player's level converges to their percentile.
+- **Time mapping.** Skill maps to time as 10^(½ − q) × the reference: a power-of-ten span with the median player equal to the bot. A logit or normal mapping was rejected because its tails produce absurd times at the L10 band.
+- **Stratified quantiles.** Rival quantiles are spaced evenly rather than sampled. A per-problem 10^(±0.02) (≈ ±4.7%) jitter keeps the board from looking like a staircase.
+- **Narrow end bands.** The L1 and L10 bands are 0.2% wide, so those rivals form a near-uniform wall, matching the top or bottom 0.2%.
+- **Settlement safety.**
+  - Attempts are refused while a past week is unsettled, so the allowance always matches the level.
+  - Corrupt saved week instants are dropped on load.
+  - Catch-up beyond 20 weeks jumps straight to level 1, which is exact.
+  - A `settledAt` ahead of the clock is kept as a high-water mark (nothing settles, attempts stay refused, until the clock passes it), and a week already in `results` is skipped. Resetting it to the current week was rejected: after a rollback it re-settled an already-settled week with its problems deleted, overwriting the result and moving the level twice (Codex review on #1377).
+- **Difficulty by level.** The spec's "harder seeds per level" is dropped for v1: every level plays the same daily problem and difficulty comes from rival strength (problem-run slice default, disclosed to the maintainer). That keeps scores comparable across levels and one generation per day.
+
+### Problem runs (#1374, slice 2)
+
+- **Practice plays the exact same problem** (maintainer, 2026-12-05) rather than a separate practice seed, so practice directly improves the real attempt.
+- **Reference time is public** (maintainer, 2026-12-05): every player on the ladder sees the reference bot's winning time for each problem, so the bar is known before an attempt (`getHackathonReferenceSeconds`).
+- **Generator reuse.** A problem is the Daily Sprint generator in its own seed namespace (`'hackathon'`), not a new generator: it inherits the calibrated reference bot (`botSeconds` becomes the reference time) and the hard rules (untouched runs miss the target, bot time in band). The Sprint seed string is unchanged when no namespace is given, so no Sprint definition moved and `DAILY_GENERATOR_VERSION` was not bumped. The run stepper (`advanceTrackedRun`/`playTrackedRun`) was extracted from the Sprint code and is shared.
+- **Unfinished-run scoring changed from pace to progress over the limit.** The engine slice scored an unfinished run at `runSeconds / progress`. With real problems that is exploitable: an amount objective's progress is logarithmic and jumps early, so finishing a run seconds in extrapolated to a time far better than the bot's. Effective time is now `limitSeconds / progress`, with progress measured from the run's own start value (its seeded head start is not progress): playing on never lowers it, ending early never pays, and every unfinished run scores below a win.
+- **Day end.** A run is bounded by its UTC day: at midnight it ends and is scored as it stands, recorded on its own problem with a timestamp inside that day. `tickHackathon` advances the run before settling, so a Sunday-night run counts toward its own week.
+- **Clock trust.** Like Sprints, the Hackathon trusts the device clock, with two high-water marks against setting it back: `settledAt` (a week never settles twice) and `seenDay` (an earlier day's problem never reopens, so lapsed attempts can't be recovered). A finishing attempt's record time is clamped into its own day on both sides, so a correction across midnight can't lose a real result (adversarial review on #1379).
+- **Time sync before every start** (maintainer, 2026-12-05). The game's own host is the source: the `Date` header of an uncached HEAD to the GitHub Pages site. The web build asks its own origin, which the CSP's `connect-src 'self'` already allows. The apps go through `CapacitorHttp`, because a cross-origin page can't read `Date`.
+  - Rejected: Firebase server time, because it needs cloud save and sign-in, so most players would be left out. Also rejected: a public time API, a third-party dependency and disclosure that would break the Hackathon if the service went down.
+  - The engine enforces the rule: a start needs a sync from at most 60 s earlier that no start has used yet. Practice needs one too, so it can't be used to probe other days.
+  - Hackathon time is the device clock plus the last offset. Only the start is pinned to host time: a device-clock change during a live run still moves its clock (as it did before syncing). Anchoring a live run to a monotonic clock is a possible later anti-cheat step.
+  - A refused start (a run already active, no attempt left) still uses up its sync, so one sync never serves two starts.
+  - The clock itself also waits for host time (Codex review on #1381). A device clock ahead across UTC midnight used to advance `seenDay`/`settledAt` (high-water marks that never move back) on the first ticks after launch, before any sync, then refuse the host's actual problem. The hook now ticks the Hackathon only after a session sync (background, once the Hackathon is available or joined; retried every minute; offline it just waits and a run catches up). A later device-clock change is caught by comparing wall-clock and `performance.now()` deltas between ticks (over 5 s apart → drop the offset and re-sync), since a session sync alone wouldn't cover a clock moved after it. Left open (adversarial review, judged rare): drift in sub-5 s steps, and a jump during an in-flight sync. The fix would be to anchor host time to `performance.now()` at sync and discard syncs that straddle a jump. Rejected: rolling the markers back on a trusted sync, because a settlement that already ran can't be undone.
+  - A start that finishes syncing after a slot, Dev Mode or Sandbox switch, or after the state was replaced (reset, import, cloud apply — a hook `saveGeneration` counter; Codex follow-up), is dropped (`'save_changed'`), so it can't spend an attempt in a save that never asked for one.
+  - The sync is `Date`'s whole seconds, read at the middle of the second and of the round trip: about 1 s accuracy.
+- **No pause or restart.** Unlike Sprints, an attempt is a spent resource; a run plays in real time (also in the background) until it ends. A run from another generator version is dropped without refunding the attempt (rare, and a refund would need the old definition).
+- **Rival spread narrowed 1 → 0.4 decades** (maintainer, 2026-12-05). With one decade, the rivals ran from 3.16× to 0.32× the reference bot's time. Problems are 10-minute runs whose bot wins in 5–9 min (302–504 s, median ~410 s over 14 sample days). That put levels 1–3 at rivals who never finish, and levels 8–10 at a pace (about 3× faster than a greedy every-second bot) that likely isn't humanly reachable. At 0.4 decades rivals take 0.63×–1.58× the bot's time: L5 rivals 1.25–1.00×, L6 1.00–0.80×, L8 0.69–0.64×, L10 0.63×.
+  - Ladder simulation (a player scoring a fixed time ratio on every problem for 30 weeks, from L1):
+    - 1.6× the bot's time: settles at L1–2.
+    - 1.2×: L4–5.
+    - Matching the bot (1.0×): L5–6, the middle of the ladder.
+    - 0.8×: L6–7.
+    - 0.7×: L7–8.
+    - 0.63×: reaches L10, then holds at L8–9.
+    - Playing 5 of 7 days costs two to four levels: 1.2× falls to L1, 1.0× to L3–4, 0.63× to L6.
+    - A player oscillates between two adjacent levels at their skill boundary, which is the rule working as intended.
+  - `HACKATHON_RIVAL_JITTER` (0.02) stays provisional until real players' times exist.
+- **Native game centers (#1382, maintainer 2026-12-05).** Hackathon results go to Apple Game Center and Google Play Games. Opponents stay seeded rivals, and the boards only display results, until at least 1000 weekly Hackathon entrants. That count is the weekly leaderboard's entry count, so it needs no backend; past it, players move to real players on real leaderboards.
+  - Integration: a thin in-repo `TensGameServices` Capacitor plugin behind `GAME_SERVICES_ENABLED` (off by default; not bundled when off).
+    - Rejected: `@openforge/capacitor-game-connect`, which targets Capacitor 5 while the app is on 8.
+    - Rejected: `@bavrk/capacitor-game-center` plus `@idleflowgames/capacitor-play-games`, which are young 0.x packages with a single maintainer each, for two different vendors.
+  - The weekly board takes the running week total, never a settled result: both services keep the best score of a period, and a week's total only grows. Settling and then submitting would land in the next period. Play Games' weekly reset (Sunday, Pacific time) differs from the ISO week: a score change in the ~16 h between them posts the old ISO week's total into the new Play Games week, where it stands until the new week passes it. Accepted for a display-only board (adversarial review, #1383); the 1000-entrant count therefore comes from Game Center's recurring occurrence (set to Monday 00:00 UTC, 7 days). The level board, also best-score, shows the peak level reached.
+- **Rivals switched off (maintainer, 2026-12-05).** Computer-generated rivals aren't needed. They sit behind `HACKATHON_RIVALS` (off) instead of being removed, so they can come back later. This supersedes the "rivals until 1000 weekly entrants" plan above.
+  - With rivals off, a settled week records its points with `rank: null`, the outcome is `'stay'`, and the level doesn't move. The native game-center boards are where players compare results.
+  - Ladder movement without rivals, for example by real-player rank, is still open.
+- **Level 0 (maintainer, 2026-12-05).** Every player starts at level 0.
+  - Any player who scores in a week (more than 0 points; just taking part doesn't count) moves to level 1 for the next week. This is "the top 100% of scorers", with no ranking.
+  - From level 1 up, a player drops back to 0 only after a week with no score; otherwise they stay at level 1 or higher.
+  - Empty weeks used to count as last place under rivals and moved a player down one level at a time. Now an empty week resets straight to 0.
+  - Attempts keep the 11 − level rule, so level 0 gets 11.
+  - A gap of more than 20 weeks catches up exactly at level 0, because every skipped week was empty.
+  - With rivals off, they count as scoring 0 (maintainer: "the player is only at an advantage because rivals are scoring zero"). So any scoring week at level 1+ ranks 1st and moves up one level, and level 10 stays at 10. This replaces the brief rule from #1384, under which the level stayed unchanged.
+  - **Arena account** (maintainer, 2026-12-05: "Participating in Arena shall need an account"; they accepted the proposed reading with "Proceed"). The account is the Game Center / Play Games sign-in the results already go to, not the Firebase cloud-save account. Firebase is off by default and has no part in the boards. The gate covers Hackathon starts only, attempts and Practice alike; Sprints, already shipped without an account, stay open. Joining the weekly ladder needs no account, since it only records the week. Starting an attempt does. Consequence: the web build, which has no game services, can't take part. Dev Mode is exempt so dev builds stay testable.
+
+## Pre-1.0 freedom to restructure (2026-12-05, #1392)
+
+While planning the layers beyond Reboot (#1392), the maintainer authorized moving, rebalancing, removing or
+replacing anything, including save progress, until 1.0.0 ships. Reason: the ladder is still being designed,
+and keeping every intermediate economy and save shape alive would constrain it more than it protects players
+of an unreleased game. The per-issue Explicit Authorizations list stays, so `economy-change-review` still
+catches drift between what an issue approved and what a PR did; the rule widens what an issue may approve,
+not who approves it. Breaking changes keep their `**Breaking:**` CHANGELOG bullet.

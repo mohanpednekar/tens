@@ -67,6 +67,7 @@ Claude to run it (`store-release` skill).
 
 - **Tag push** `v*` (pushed by `release.yml` after the automatic `release/next` release PR merges) — when repository
   variable `STORE_AUTO_RELEASE` is `true`: Play **internal** track + **TestFlight**, listing included.
+- **Successful CI after a push to `main`** — build the exact tested iOS commit and add it to **Tens Internal** as **TestFlight Internal Only**. This does not upload any website/listing metadata or add a build to Tens Public, and does not run Android.
 - **Pre-1.0 is TestFlight only** (maintainer decision, 2026-12-03): nothing goes to the App Store before
   1.0. While `package.json`'s version is `0.x.y`, the iOS job uploads the build to TestFlight and skips
   the App Store-only steps (store images, release notes, App Store listing upload), on tag pushes and
@@ -89,8 +90,39 @@ Production promotion and App Review submission are deliberately manual dispatche
 `upload_listing` off submits the version already prepared in App Store Connect: it must exist and
 match the checkout's version (it is never created or renumbered in that mode). Both jobs run in
 the `store-release` GitHub environment: add required reviewers there (Settings → Environments) so
-every store run, tag-triggered or dispatched, waits for your approval, and optionally move the
-store secrets into that environment.
+every store run waits for your approval, including internal snapshots, and optionally move the
+store secrets into that environment. App Review submission only considers App Store-eligible builds.
+
+## Internal TestFlight distribution after each main push
+
+Under TestFlight → Internal Testing in App Store Connect, keep an internal group named exactly
+**Tens Internal** with the intended team members. No extra GitHub variable is needed. Only a successful
+CI run for a same-repository push to `main` can start the internal upload, not a pull request or
+a failed CI run. A successful CI rerun may produce a new build of the same commit.
+
+Internal, tagged, and manual uploads share the store release queue and wait for Apple to register
+each allocated build number before moving to the next run. The internal path also waits for Apple
+to process the build, verifies its Internal Only audience, and confirms group assignment. This uses
+one signed macOS build per successful push and does not backfill previously merged commits.
+
+## External TestFlight distribution for tagged releases
+
+After creating the external group in App Store Connect and filling in its TestFlight beta review
+contact and test information, set the GitHub Actions variable `TENS_TESTFLIGHT_EXTERNAL_GROUP` to
+the group's exact name or ID. Leave it unset for upload-only behavior. With `STORE_AUTO_RELEASE=true`,
+each release tag distributes the same version and build number just uploaded, including pre-1.0
+releases. Workflow dispatches still only upload unless you separately run the external lane. This does
+not submit the app for production App Review.
+
+The distribution step waits up to 30 minutes for Apple to finish processing and requests TestFlight
+App Review when needed. Apple's approval is separate. Notifications are off unless
+`TENS_TESTFLIGHT_NOTIFY_EXTERNAL=true`; otherwise use **Notify Testers** in App Store Connect if
+Apple leaves the build in **Ready to Test**. If the distribution step fails after upload, retry the
+exact existing build without rebuilding or re-uploading:
+
+```sh
+TENS_TESTFLIGHT_EXTERNAL_GROUP='your group' bundle exec fastlane ios external_beta version:0.49.0 build_number:6
+```
 
 ## What can never be automated (store policy / no API)
 
@@ -171,6 +203,12 @@ reviewers = you, and keep these secrets as environment secrets there.
 | `STORE_ANDROID_ENABLED` | `true` to run the Android (Play) job; unset/anything else = Android parked, iOS only |
 | `VITE_TENS_ADS_ENABLED`, `VITE_TENS_IAP_ENABLED`, `VITE_FIREBASE_*`, ad-unit / RevenueCat ids | optional features (`docs/RELEASE_ANDROID.md` "Optional features") |
 
+## iOS build toolchain
+
+Store archives and the iOS Simulator CI build use GitHub's standard `xcode-27` runner. CI logs the
+selected Xcode and SDK and rejects SDKs older than 27 before building. This changes the SDK used to
+build Tens, not its iOS 18 deployment target or which devices can install it.
+
 ## Running locally
 
 ```sh
@@ -178,7 +216,7 @@ bundle install                          # Ruby 3.3+; Gemfile pins fastlane
 yarn store:assets                       # images → fastlane/… (PW_CHROMIUM_PATH as for e2e)
 yarn store:notes                        # release notes for package.json's version
 yarn android:aab && bundle exec fastlane android deploy track:internal metadata:true
-bundle exec fastlane ios beta           # macOS + Xcode 16+
+bundle exec fastlane ios beta           # macOS + Xcode 27 (iOS SDK 27+)
 bundle exec fastlane ios submit automatic_release:false
 bundle exec fastlane android promote from:internal to:production rollout:0.2   # this checkout's version; or version_code:
 bundle exec fastlane android metadata track:internal   # listing only; needs a release on that track
