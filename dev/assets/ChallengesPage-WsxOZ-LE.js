@@ -1,4 +1,4 @@
-import{cc as e,ic as t,is as n,r}from"./StatCard-DiTD7K_w.js";import{i,t as a}from"./react-sySUN5R7.js";import{o,s}from"./index-C_oMekpY.js";var c=i(a(),1),l=t(),u=e.main`
+import{cc as e,ic as t,is as n,r}from"./StatCard-DiTD7K_w.js";import{i,t as a}from"./react-sySUN5R7.js";import{o,s}from"./index-g2ikvWCa.js";var c=i(a(),1),l=t(),u=e.main`
   width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
