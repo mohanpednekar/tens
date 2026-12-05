@@ -1,0 +1,196 @@
+import{$s as e,Li as t,ac as n,hs as r,lc as i,ot as a,ps as o,r as s,t as c}from"./StatCard-DzWhU2Du.js";import{RootDiv as l}from"./ChallengesPage-DtWuIRaS.js";import{C as u,E as d,S as f,_ as p,b as m,c as h,d as g,f as _,g as v,h as y,l as b,m as x,p as S,v as C,w,x as T,y as E}from"./index-BuKfc4Rc.js";import{i as D,t as O}from"./react-sySUN5R7.js";var k=`tens_sprints_opened`,A=()=>{try{let e=JSON.parse(localStorage.getItem(k)??`{}`);return e&&typeof e==`object`&&!Array.isArray(e)?e:{}}catch{return{}}},ee=(e,t)=>{let n={...A(),[e]:t};try{localStorage.setItem(k,JSON.stringify(n))}catch{}return n},j=D(O(),1),M=n(),N=i.h2`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-transform: uppercase;
+`,P=i.p`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: ${e=>e.theme.type.scale.xs.size};
+  margin: 0.1rem 0 0.5rem;
+  text-align: center;
+`,te=i.span`
+  display: block;
+`,F=i.div`
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: ${e=>e.theme.space.sm};
+`,ne=i(P).attrs({as:`div`})`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  justify-content: center;
+  margin: 0.6rem 0 0;
+`,re=e=>`${Math.round(e*100)}%`,I={"10m":`good`,"1h":`info`,"10h":`violet`},L=(e,t)=>e.color[I[t]]??e.color.accent,ie=i(c)`
+  border-left: 3px solid ${e=>L(e.theme,e.$formatId)};
+  display: flex;
+  flex-direction: column;
+  gap: ${e=>e.theme.space.sm};
+  padding: ${e=>e.theme.space.md} ${e=>e.theme.space.md} ${e=>e.theme.space.md} calc(${e=>e.theme.space.md} + 2px);
+`,ae=i.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${e=>e.theme.space.sm};
+`,oe=i.div`
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem ${e=>e.theme.space.sm};
+`,se=i.span`
+  color: ${e=>L(e.theme,e.$formatId)};
+  font-family: ${e=>e.theme.font.display};
+  font-size: ${e=>e.theme.type.scale.md.size};
+  font-weight: 700;
+`,R=i.span`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: ${e=>e.theme.type.scale.xs.size};
+`,ce=i(R)`
+  margin-inline-start: auto;
+  white-space: nowrap;
+`,le=i.p`
+  color: ${e=>e.theme.color.text};
+  font-family: ${e=>e.theme.font.display};
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+`,z=i.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+`,B=i.span`
+  background: ${e=>e.$tone===`rule`?`color-mix(in srgb, ${e.theme.color.warn} 16%, ${e.theme.color.surface})`:`transparent`};
+  border: 1px solid ${e=>e.$tone===`rule`?e.theme.color.warn:e.theme.color.border};
+  border-radius: 999px;
+  color: ${e=>e.theme.color.text};
+  font-size: ${e=>e.theme.type.scale.xs.size};
+  font-weight: 600;
+  padding: 0.1rem 0.55rem;
+`,V=i(R)`
+  display: block;
+  margin-top: 0.35rem;
+`,ue=i.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${e=>e.theme.space.sm};
+  justify-content: space-between;
+`,H=i.div`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: ${e=>e.theme.type.scale.sm.size};
+  margin-top: ${e=>e.theme.space.xs};
+  min-width: 0;
+
+  strong {
+    color: ${e=>e.theme.color[e.$won?`good`:`text`]};
+  }
+`,U=i.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${e=>e.theme.space.sm};
+`,de=i(U)`
+  margin-inline-start: auto;
+`,W=i(e)`
+  min-height: 2.25rem;
+  min-width: 6.5rem;
+  padding: 0 0.9em;
+`,fe=i(e)`
+  min-height: 2.25rem;
+  padding: 0 0.75em;
+`,G=i(e)`
+  font-size: ${e=>e.theme.type.scale.xs.size};
+  min-height: 1.75rem;
+  padding: 0 0.7em;
+`,pe=i.div`
+  background: ${e=>e.theme.color.border};
+  border-radius: 999px;
+  height: 6px;
+  overflow: hidden;
+
+  > span {
+    background: ${e=>L(e.theme,e.$formatId)};
+    display: block;
+    height: 100%;
+    width: ${e=>e.$percent}%;
+  }
+`,K=i.span`
+  color: ${e=>e.theme.color.textMuted};
+  display: block;
+  font-size: 0.85rem;
+`,me=i.div`
+  background: ${e=>e.theme.color.border};
+  border-radius: 999px;
+  height: 0.4rem;
+  margin-top: 0.3rem;
+  overflow: hidden;
+
+  > span {
+    background: ${e=>e.theme.color.good};
+    display: block;
+    height: 100%;
+    width: ${e=>e.$percent}%;
+  }
+`,q=i.div`
+  align-items: center;
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+`,J=e=>{let t=Math.max(0,Math.ceil(e)),n=Math.floor(t/3600),r=Math.floor(t%3600/60),i=t%60;return n>0?`${n}h ${r}m`:r>0?`${r}m ${i}s`:`${i}s`},he=e=>{let t=Math.floor(Math.max(0,e)/3600);return t>=24?`${Math.floor(t/24)}d ${t%24}h`:J(e)},ge=[{id:`buy`,title:`Auto-buy`,manual:e=>`${e.join(` `)} buying`},{id:`tickspeed`,title:`Auto-tickspeed`,manual:()=>`tickspeed`},{id:`global`,title:`Auto`,manual:e=>e.join(`, `)}],_e=e=>{if(!e.automations)return``;let t=new Set(e.automations),n=ge.map(e=>({group:e,missing:g.filter(n=>n.group===e.id&&!t.has(n.key))})).filter(({missing:e})=>e.length>0).map(({group:e,missing:t})=>e.manual(t.map(e=>e.label)));return n.length>0?`Manual: ${n.join(`, `)}`:``},ve=i.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+`,ye=i.button`
+  background: ${e=>e.$on?e.theme.color.good:`transparent`};
+  border: 1px solid ${e=>e.$on?e.theme.color.good:e.theme.color.border};
+  border-radius: 999px;
+  color: ${e=>e.$on?e.theme.color.surface:e.theme.color.textMuted};
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  min-height: 1.75rem;
+  padding: 0.1rem 0.6rem;
+
+  &:focus-visible {
+    outline: 2px solid ${e=>e.theme.color.accent};
+    outline-offset: 2px;
+  }
+`,be=({run:e,onToggle:t})=>{let n=new Set(e.def.automations??[]);return ge.map(r=>{let i=g.filter(e=>e.group===r.id&&n.has(e.key));return i.length===0?null:(0,M.jsxs)(ve,{"aria-label":`${r.title} switches`,role:`group`,children:[(0,M.jsx)(K,{as:`span`,children:r.title}),i.map(n=>{let i=f(e.game,n.key),a=`${r.title} ${n.label}`;return(0,M.jsx)(ye,{"aria-label":`${a}: ${i?`on`:`paused`}`,"aria-pressed":i,onClick:()=>t(n.key,!i),title:`${a} is ${i?`on — tap to pause`:`paused — tap to resume`}`,type:`button`,$on:i,children:n.label},n.key)})]},r.id)})},xe=e=>[...(e.conditions??[]).map(e=>({text:e,tone:`rule`})),e.startBytes>0&&{text:`Start ${a(e.startBytes)} B`,tone:`start`},e.headStart?.scaleUps>0&&{text:`${e.headStart.scaleUps} Scale Up${e.headStart.scaleUps===1?``:`s`}`,tone:`start`},e.headStart?.overclock>0&&{text:`Overclock ${e.headStart.overclock}`,tone:`start`}].filter(Boolean),Se={won:`✓ Won`,expired:`Expired`},Ce=i.dialog`
+  background: ${e=>e.theme.color.surfaceRaised};
+  border: 1px solid ${e=>e.theme.color.border};
+  border-radius: ${e=>e.theme.radius.lg};
+  color: ${e=>e.theme.color.text};
+  inset: auto 0 calc(${e=>e.theme.space.md} + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-width: calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: ${e=>e.theme.space.lg};
+  width: 27rem;
+
+  &::backdrop {
+    background: color-mix(in srgb, ${e=>e.theme.color.page} 68%, transparent);
+  }
+`,we=i.h2`
+  color: ${e=>L(e.theme,e.$formatId)};
+  font-family: ${e=>e.theme.font.display};
+  font-size: ${e=>e.theme.type.scale.lg.size};
+  margin: 0;
+  outline: none;
+`,Y=i.section`
+  border-top: 1px solid ${e=>e.theme.color.border};
+  display: grid;
+  gap: ${e=>e.theme.space.xs};
+  margin-top: ${e=>e.theme.space.md};
+  padding-top: ${e=>e.theme.space.md};
+`,X=i(N).attrs({as:`h3`})`
+  font-size: ${e=>e.theme.type.scale.xs.size};
+`,Te=i(W)`
+  margin-top: ${e=>e.theme.space.md};
+  width: 100%;
+`,Z=({result:e})=>(0,M.jsxs)(M.Fragment,{children:[(0,M.jsx)(`strong`,{children:Se[e.lastOutcome]??Se.expired}),e.bestSeconds!=null&&` · best ${J(e.bestSeconds)}`]}),Q=e=>J(e.def.limitSeconds-e.simSeconds),$=e=>Math.round(T(e)*100),Ee=({format:t,def:n,period:r,current:i,reward:a,rewarded:o,now:s,result:c,run:l,autoPause:d,onAutoPause:f,onClose:m,onStart:h,onRunAction:g})=>{let _=(0,j.useRef)(null),v=(0,j.useRef)(null),y=(0,j.useRef)(null),x=(0,j.useRef)(null),S=(0,j.useId)(),[C,w]=(0,j.useState)(null),[T,E]=(0,j.useState)(``),D=xe(n),O=_e(n),k=!!(C&&l?.startedAt===C.startedAt),A=C?.kind===`restart`,ee=u(l,t.id,s),N=A?`Restart`:`Forfeit`;(0,j.useLayoutEffect)(()=>{let e=_.current,t=document.activeElement;return typeof e.showModal==`function`?e.showModal():e.setAttribute(`open`,``),v.current.focus(),()=>{typeof e.close==`function`?e.close():e.removeAttribute(`open`),t?.isConnected&&(e.contains(document.activeElement)||document.activeElement===document.body)&&t.focus()}},[]),(0,j.useLayoutEffect)(()=>{k&&y.current?.focus()},[k]),(0,j.useLayoutEffect)(()=>{T&&x.current?.focus()},[T]);let P=()=>{k?(w(null),v.current.focus()):m()};return(0,M.jsxs)(Ce,{"aria-labelledby":S,"aria-modal":`true`,"data-guide-blocker":!0,onCancel:e=>{e.preventDefault(),e.stopPropagation(),P()},onClick:e=>{if(e.target!==e.currentTarget)return;let t=e.currentTarget.getBoundingClientRect();(e.clientX<t.left||e.clientX>t.right||e.clientY<t.top||e.clientY>t.bottom)&&P()},ref:_,role:`dialog`,children:[(0,M.jsxs)(q,{children:[(0,M.jsxs)(`div`,{children:[(0,M.jsxs)(we,{$formatId:t.id,id:S,ref:v,tabIndex:-1,children:[t.cadenceLabel,` Sprint`]}),(0,M.jsxs)(R,{children:[t.label,!i&&` · from ${r}`]})]}),(0,M.jsx)(e,{"aria-label":`Close Sprint details`,onClick:m,type:`button`,variant:`ghost`,children:`Close`})]}),(0,M.jsxs)(Y,{children:[(0,M.jsx)(X,{children:`Objective`}),(0,M.jsx)(le,{children:n.objective.label})]}),(D.length>0||O)&&(0,M.jsxs)(Y,{"aria-label":`sprint ${t.id} conditions`,children:[(0,M.jsx)(X,{children:`Conditions`}),D.length>0&&(0,M.jsx)(z,{children:D.map(e=>(0,M.jsx)(B,{$tone:e.tone,children:e.text},e.text))}),O&&(0,M.jsx)(V,{children:O})]}),(a||i)&&(0,M.jsxs)(Y,{children:[a&&(0,M.jsxs)(M.Fragment,{children:[(0,M.jsx)(X,{children:`Reward`}),(0,M.jsxs)(`div`,{children:[o?`✓ `:``,a]})]}),i&&(0,M.jsxs)(R,{children:[`Resets in `,he(p(t.id,s)/1e3)]})]}),(0,M.jsx)(Y,{children:(0,M.jsxs)(F,{title:`Pause when you leave this Sprint. After reset, it keeps running.`,children:[(0,M.jsx)(X,{children:`Auto-pause`}),(0,M.jsx)(b,{$on:d,"aria-label":`Auto-pause sprint ${t.id}`,"aria-pressed":d,onClick:()=>f(!d)})]})}),l?(0,M.jsxs)(Y,{children:[(0,M.jsx)(X,{children:`This run`}),(0,M.jsx)(H,{children:(0,M.jsxs)(`strong`,{children:[ee?`Paused · `:``,$(l),`% · `,Q(l),` left`]})}),!i&&(0,M.jsx)(R,{children:`This Sprint keeps running after reset. Finish or forfeit it to start the new Sprint.`}),T&&(0,M.jsx)(K,{ref:x,role:`status`,tabIndex:-1,children:T}),k?(0,M.jsxs)(M.Fragment,{children:[(0,M.jsxs)(`strong`,{children:[N,` this Sprint?`]}),(0,M.jsxs)(R,{children:[`This run’s progress is lost`,A?` and a fresh run starts.`:`.`]}),(0,M.jsxs)(U,{children:[(0,M.jsx)(W,{ref:y,onClick:P,type:`button`,variant:`neutral`,children:`Cancel`}),(0,M.jsx)(W,{onClick:()=>{let e=g(C);w(null),e&&E(e)},type:`button`,variant:A?`prestige`:`danger`,children:N})]})]}):(0,M.jsxs)(U,{children:[i&&(0,M.jsx)(G,{"aria-label":`restart sprint ${t.id}`,onClick:()=>w({kind:`restart`,startedAt:l.startedAt}),type:`button`,variant:`plain`,children:`Restart`}),(0,M.jsx)(G,{"aria-label":`forfeit sprint ${t.id}`,onClick:()=>w({kind:`forfeit`,startedAt:l.startedAt}),type:`button`,variant:`danger`,children:`Forfeit`})]})]}):(0,M.jsxs)(M.Fragment,{children:[c&&(0,M.jsxs)(Y,{children:[(0,M.jsx)(X,{children:`Result`}),(0,M.jsx)(H,{$won:c.lastOutcome===`won`,children:(0,M.jsx)(Z,{result:c})})]}),i&&(0,M.jsx)(Te,{"aria-label":`${c?`replay`:`start`} sprint ${t.id}`,onClick:h,type:`button`,variant:`prestige`,children:c?`↻ Replay`:`🏁 Start`})]})]})},De=({format:t,run:n,actions:r,onBack:i,onDetails:o})=>{let{setTrialViewing:s}=r;(0,j.useLayoutEffect)(()=>(s(t.id,!0),()=>s(t.id,!1)),[t.id,s]);let l=(e,n)=>r.dailyPlay(t.id,e,n),u=$(n),d=n.def.objective??{label:``,target:0},f=n.metrics?.[d.key]??0,p={state:n.game,goal:{percent:u,label:`${u}% · ${d.label}`,ariaLabel:`progress toward the sprint objective: ${d.label}`},offlineProgress:null,buyMaxMode:!1,buyUnitMode:!1,actions:{buyTierQuantity:e=>l(`buyTier`,e),buyTickspeedMultiplier:e=>l(`tierTickspeed`,e),buyGlobalTickspeedMultiplier:()=>l(`clockSpeed`),scaleUp:()=>l(`scaleUp`),overclock:()=>l(`overclock`),consumeXpForLastTierTickspeed:e=>l(`restage`,e),purge:()=>{},exitChallenge:()=>{}}};return(0,M.jsxs)(M.Fragment,{children:[(0,M.jsxs)(c,{"aria-label":`sprint run ${t.id}`,"data-guide-blocker":!0,children:[(0,M.jsxs)(q,{children:[(0,M.jsxs)(N,{children:[t.cadenceLabel,` · `,t.label]}),(0,M.jsxs)(U,{children:[(0,M.jsx)(e,{"aria-label":`sprint ${t.id} details`,onClick:o,type:`button`,variant:`plain`,children:`Details`}),(0,M.jsx)(e,{"aria-label":`back to sprints`,onClick:i,type:`button`,variant:`prestige`,children:`Back`})]})]}),(0,M.jsxs)(K,{children:[d.label,` · now `,a(f),` · `,Q(n),` left`]}),(0,M.jsx)(me,{$percent:u,children:(0,M.jsx)(`span`,{})}),(0,M.jsx)(be,{onToggle:(e,t)=>l(`automation`,{key:e,enabled:t}),run:n})]}),(0,M.jsx)(h,{game:p})]})},Oe=({state:n,actions:i})=>{let[a,s]=(0,j.useState)(()=>Date.now()),[c,l]=(0,j.useState)(null),[f,h]=(0,j.useState)(null);(0,j.useEffect)(()=>{let e=window.setInterval(()=>s(Date.now()),1e3);return()=>window.clearInterval(e)},[]);let{streak:g,repair:b,run:T}=v(n,a),D=t(n),O=D?C(n):[],k=n.daily.checkpoints??0,N=(e,t)=>{if(S[e]===`checkpoint`)return`🎁 1 Checkpoint`;if(!D)return null;let r=n.daily.rewardTiers?.[`${t}|${e}`]??m(n,e);return`🎁 1 ${o[r-1]}`},F=c?n.daily.runs[c]:null,I=_.find(e=>e.id===c),[L,le]=(0,j.useState)(A),[z,B]=(0,j.useState)(null),V=e=>{i.dailyStart(e),l(e)},U=e=>{let t=n.daily.runs[e.id],r=t?.def.dateId??E(e.id,Date.now());le(ee(e.id,r)),h({format:e,period:r,def:t?.def})};return(0,M.jsxs)(`div`,{"aria-label":`sprints page`,children:[F?(0,M.jsx)(De,{actions:i,format:I,onBack:()=>l(null),onDetails:()=>U(I),run:F}):(0,M.jsxs)(M.Fragment,{children:[(0,M.jsxs)(P,{children:[(0,M.jsxs)(`span`,{"aria-label":`sprint streak`,title:`${T} of 10 unbroken Dailies toward a Checkpoint`,children:[`🔥 Streak `,g,g>0?` (+${re(g*r)} speed)`:``,` · Next Checkpoint `,T,`/`,10]}),k>0&&(0,M.jsxs)(te,{"aria-label":`sprint checkpoint bonus`,children:[`📍 `,k,` `,k===1?`Checkpoint`:`Checkpoints`,` (+`,re(k*.02),` speed)`]})]}),(0,M.jsx)(ae,{children:_.map(e=>{let t=n.daily.runs[e.id],r=E(e.id,a),i=n.daily.results[r]?.[e.id],o=!t&&!i&&N(e.id,r),s=t&&(t.pauseLocked||t.def.dateId!==r),c=u(t,e.id,a),d=c?`Resume`:`Continue`,f=t?$(t):0,m=!!(t||i);return(0,M.jsxs)(ie,{$formatId:e.id,"aria-label":`sprint ${e.id}`,children:[(0,M.jsxs)(oe,{children:[(0,M.jsx)(se,{$formatId:e.id,children:e.cadenceLabel}),(0,M.jsx)(R,{children:e.label}),(0,M.jsxs)(ce,{"aria-label":`sprint ${e.id} reset`,children:[`Resets in `,he(p(e.id,a)/1e3)]})]}),(0,M.jsxs)(ue,{children:[(t||i||o)&&(0,M.jsx)(H,{$won:i?.lastOutcome===`won`&&!t,children:t?(0,M.jsxs)(M.Fragment,{children:[s&&(0,M.jsxs)(R,{children:[`From `,t.def.dateId,` · `]}),(0,M.jsxs)(`strong`,{children:[c?`Paused · `:``,f,`% · `,Q(t),` left`]})]}):i?(0,M.jsx)(Z,{result:i}):(0,M.jsx)(`span`,{"aria-label":`sprint ${e.id} reward`,children:o})}),(0,M.jsxs)(de,{children:[m?(0,M.jsx)(fe,{"aria-label":`sprint ${e.id} details`,onClick:()=>U(e),type:`button`,variant:`plain`,children:`Details`}):(0,M.jsx)(W,{$pulse:L[e.id]!==r,"aria-label":`open sprint ${e.id}`,onClick:()=>U(e),type:`button`,variant:`prestige`,children:`Open`}),!t&&i&&(0,M.jsx)(W,{"aria-label":`reattempt sprint ${e.id}`,onClick:()=>e.cadence===`monthly`?B(e):V(e.id),type:`button`,variant:`primary`,children:`↻ Replay`}),t&&(0,M.jsxs)(W,{"aria-label":`${d.toLowerCase()} sprint ${e.id}`,onClick:()=>l(e.id),type:`button`,variant:`primary`,children:[`▶ `,d]})]})]}),t&&(0,M.jsx)(pe,{$formatId:e.id,$percent:f,"aria-label":`sprint ${e.id} progress`,"aria-valuemax":100,"aria-valuemin":0,"aria-valuenow":f,role:`progressbar`,children:(0,M.jsx)(`span`,{})})]},e.id)})}),O.length>0&&(0,M.jsx)(ne,{"aria-label":`sprint rewards to claim`,children:O.map(t=>(0,M.jsxs)(j.Fragment,{children:[(0,M.jsxs)(`span`,{children:[`🎁 1 `,o[t.tier-1]]}),(0,M.jsx)(e,{"aria-label":`save reward ${t.key}`,disabled:t.full,onClick:()=>i.dailyClaimReward(t.key,`save`),type:`button`,variant:`neutral`,children:`Save`}),(0,M.jsx)(e,{"aria-label":`spend reward ${t.key}`,onClick:()=>i.dailyClaimReward(t.key,`spend`),type:`button`,variant:`prestige`,children:`Spend`})]},t.key))}),b&&(0,M.jsxs)(ne,{"aria-label":`sprint checkpoints`,children:[(0,M.jsxs)(`span`,{children:[b.dates.length,` missed `,b.dates.length===1?`day`:`days`]}),(0,M.jsxs)(e,{"aria-label":`repair ${b.dates.length} missed days for ${b.cost}`,disabled:k<b.cost,onClick:()=>i.dailyRepair(),type:`button`,variant:`prestige`,children:[`Repair all · 📍 `,b.cost]})]})]}),(()=>{if(!f)return null;let{format:e,period:t}=f,r=n.daily.runs[e.id],o=r?.def.dateId===t?r:null,u=t===E(e.id,a)&&!o?.pauseLocked,d=n.daily.results[t]?.[e.id],p=()=>h(null);return(0,M.jsx)(Ee,{autoPause:w(n,e.id),current:u,def:o?.def??f.def??y(t,e.id),format:e,now:a,onAutoPause:t=>i.setTrialAutoPause(e.id,t),onClose:p,onRunAction:({kind:t,startedAt:r})=>!o||o.startedAt!==r?`This Sprint has already ended.`:t===`restart`&&!x(n,e.id,Date.now())?(s(Date.now()),`This period ended. You can finish the Sprint or forfeit it.`):(t===`restart`?i.dailyRestart(e.id):(i.dailyForfeit(e.id),c===e.id&&l(null)),p(),null),onStart:()=>{let n=E(e.id,Date.now());n===t?(i.dailyStart(e.id),l(e.id),p()):(s(Date.now()),h({format:e,period:n}))},period:t,result:d,reward:N(e.id,t),rewarded:!!n.daily.rewarded?.[`${t}|${e.id}`],run:o})})(),(0,M.jsx)(d,{confirmLabel:`Replay`,onCancel:()=>B(null),onConfirm:()=>{V(z.id),B(null)},open:!!z,title:z?`Replay ${z.cadenceLabel} Sprint?`:``,children:z&&`Starts a new run lasting ${z.label}.`})]})},ke=({game:e})=>(0,M.jsxs)(l,{children:[(0,M.jsx)(s,{title:`Arena`}),(0,M.jsx)(Oe,{actions:e.actions,state:e.state})]});export{ke as default};
