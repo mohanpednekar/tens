@@ -29,7 +29,7 @@ test('an already-unlocked tier autobuyer stays unlocked after a reload', async (
   await expect.poll(readOwned, { timeout: 10000 }).toBeGreaterThan(50)
   await expect(kilobytesLayer.getByRole('button', { name: /^buy .*for .*completed levels/i })).toBeVisible()
 
-  await page.getByRole('button', { name: /^open firmware$/i }).click()
+  await page.getByRole('button', { name: /^open upgrades$/i }).click()
 
   const row = page.locator('[aria-label="Kilobytes autobuyer"]')
   await expect(row).toBeVisible()

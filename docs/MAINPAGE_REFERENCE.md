@@ -684,7 +684,7 @@ Prestige" while the bonus is locked. Every PP purchase, every free autobuyer mil
 automation pause toggle live on the separate **Firmware** page (below). Milestones / Reboot status live on
 `MilestonesPage` (AppNav → Progress). Full-save Reset lives only under Settings → Danger zone.
 
-**Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open firmware`, 🔧,
+**Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open upgrades`, 🔧,
 between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
 Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttention().perks` (`hasAffordablePpUpgrade` — no longer part of Factory's
 attention). Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`

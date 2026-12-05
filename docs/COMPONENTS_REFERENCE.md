@@ -13,7 +13,7 @@ Destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open firmware`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
+(`open upgrades`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
 **Progress** (`open progress`) → **Stats** (`open stats`) → **Manual** (`open manual`) →
 **Settings** (`open settings`). These four destinations are always available. **Dev Mode** is appended
 in dev builds and hidden in Sandbox. Storage is

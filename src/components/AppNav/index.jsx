@@ -263,7 +263,7 @@ const AppNav = ({
     showBoosters && { id: 'boosters', ariaLabel: 'open power', icon: '⚡', label: 'Power', title: 'Power — Cells, charge chain, Boost' },
     showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
     showTiers && { id: 'game', ariaLabel: 'open byte factory', icon: '🏭', label: 'Factory', title: 'Byte Factory — buy and produce' },
-    showPerks && { id: 'perks', ariaLabel: 'open firmware', icon: '🔧', label: 'Upgrades', title: 'Firmware Upgrades — automation and prestige upgrades' },
+    showPerks && { id: 'perks', ariaLabel: 'open upgrades', icon: '🔧', label: 'Upgrades', title: 'Firmware Upgrades — automation and prestige upgrades' },
     showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Trials and Factory challenges' },
     { id: 'progress', ariaLabel: 'open progress', icon: '🏅', label: 'Progress', title: 'Achievements and milestones' },
     { id: 'stats', ariaLabel: 'open stats', icon: '📊', label: 'Stats', title: 'Game statistics' },
