@@ -163,7 +163,7 @@ const Row = styled.div`
 `
 
 // The row's status in a small tile at its start, like Settings' icon tiles: ✓ earned, 🔒 not revealed yet,
-// ? a hidden secret, ○ not yet earned; a series shows how many levels it has reached.
+// ? a hidden secret, ○ not yet earned; a merged series (no n/m badge of its own) shows how many levels it has reached.
 const StatusTile = styled.span`
   align-items: center;
   background: ${props => props.theme.color.surfaceSunken};
@@ -501,7 +501,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                 </HeadingButton>
               </GroupHeading>
               )}
-              {/* A collapsed group shows its progress as a bar in place of the hairline, so each group stands out at a glance. */}
+              {/* A collapsed group shows its progress as a bar under its heading, so each group stands out at a glance. */}
               {!open && earnedCount > 0 && <ProgressTrack $percent={Math.round((earnedCount / group.members.length) * 100)} $tone="good" aria-hidden="true" style={{ height: 4 }} />}
               {/* Rows keep definition order; an earned row stays in place, marked ✓. */}
               {open && entries.map(entry => {
@@ -531,7 +531,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                     : []
                   return (
                     <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key}>
-                      <StatusTile $earned={done} aria-hidden="true">{done ? '✓' : reached}</StatusTile>
+                      <StatusTile $earned={done} aria-hidden="true">{done ? '✓' : merged ? reached : '○'}</StatusTile>
                       <Text $earned={reached > 0} style={{ flex: 1, minWidth: 0 }}>
                         <SeriesHeader>
                           <span style={{ minWidth: 0 }}>
