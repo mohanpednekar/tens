@@ -1482,8 +1482,8 @@ describe('daily Trial state on load', () => {
 
   it('loads the Hackathon ladder, filling a missing slice and repairing bad fields', () => {
     localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3 }))
-    expect(loadGameState().hackathon).toEqual({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, results: {} })
-    const hackathon = { level: 4, joinedWeek: '2026-W46', joinedAt: Date.parse('2026-11-09T00:00:00Z'), settledAt: Date.parse('2026-11-16T00:00:00Z'), problems: { '2026-11-17': { attempts: 3, bestPoints: 140 } }, results: { '2026-W46': { level: 3, rank: 12, outcome: 'up', points: 690 } } }
+    expect(loadGameState().hackathon).toEqual({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {} })
+    const hackathon = { level: 4, joinedWeek: '2026-W46', joinedAt: Date.parse('2026-11-09T00:00:00Z'), settledAt: Date.parse('2026-11-16T00:00:00Z'), problems: { '2026-11-17': { attempts: 3, bestPoints: 140 } }, practice: { weekId: '2026-W47', used: 2 }, results: { '2026-W46': { level: 3, rank: 12, outcome: 'up', points: 690 } } }
     localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, hackathon: { ...hackathon, level: 99 } }))
     expect(loadGameState().hackathon).toEqual({ ...hackathon, level: 10 })
   })

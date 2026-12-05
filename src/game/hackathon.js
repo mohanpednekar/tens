@@ -1,6 +1,8 @@
 // Hackathon (epic #1374): a weekly 10-level ladder against seeded rival bots. Pure functions only; time-dependent ones
-// take `nowMs` and none reads the clock itself. Each week has one problem per UTC day; each problem allows
-// HACKATHON_LEVELS + 1 − level attempts and its best attempt counts; the week's score is the sum of the best scores.
+// take `nowMs` and none reads the clock itself. Each week has one problem per UTC day, playable only on its day (no
+// catch-up; unused attempts lapse); each allows HACKATHON_LEVELS + 1 − level attempts and its best attempt counts; the
+// week's score is the sum of the best scores. From HACKATHON_PRACTICE_MIN_LEVEL, HACKATHON_PRACTICE_PER_WEEK Practice
+// runs a week (lapsing at the weekly reset) never count toward anything.
 // This module holds the ladder core: movement bands, attempts, the rival field, ranking and weekly settlement.
 // The playable problem runs build on it.
 import { isDailyChallengesAvailable } from './engine'
@@ -9,6 +11,8 @@ import {
   HACKATHON_GROUP_SIZE,
   HACKATHON_LEVELS,
   HACKATHON_POINTS_AT_REFERENCE,
+  HACKATHON_PRACTICE_MIN_LEVEL,
+  HACKATHON_PRACTICE_PER_WEEK,
   HACKATHON_PROBLEMS_PER_WEEK,
   HACKATHON_RESULT_HISTORY_WEEKS,
   HACKATHON_RIVAL_JITTER,
@@ -157,11 +161,11 @@ export const getMsUntilNextWeek = nowMs => getWeekStartMs(nowMs) + WEEK_MS - now
 
 // --- State --------------------------------------------------------------------------------------------------------
 // `hackathon` = { level, joinedWeek, joinedAt, settledAt, problems: { [dateId]: { attempts, bestPoints } },
-// results: { [weekId]: { level, rank, outcome, points } } }. `joinedAt`/`settledAt` are week-start instants (ms); every
+// practice: { weekId, used }, results: { [weekId]: { level, rank, outcome, points } } }. `joinedAt`/`settledAt` are week-start instants (ms); every
 // week from the join week up to (not including) the current one is settled exactly once. `level` only changes at
 // settlement, so it is the level held all week.
 
-export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, results: {} })
+export const createInitialHackathonState = () => ({ level: 1, joinedWeek: null, joinedAt: null, settledAt: null, problems: {}, practice: { weekId: null, used: 0 }, results: {} })
 
 const weekStartOrNull = value => (Number.isFinite(value) && value >= MIN_WEEK_MS && value < MAX_WEEK_MS ? getWeekStartMs(value) : null)
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -182,6 +186,9 @@ export const normalizeHackathonState = saved => {
       attempts: Math.min(HACKATHON_LEVELS, Math.floor(nonNegative(entry.attempts))),
       bestPoints: nonNegative(entry.bestPoints),
     })),
+    practice: isPlainObject(saved.practice) && typeof saved.practice.weekId === 'string' && WEEK_ID_PATTERN.test(saved.practice.weekId)
+      ? { weekId: saved.practice.weekId, used: Math.min(HACKATHON_PRACTICE_PER_WEEK, Math.floor(nonNegative(saved.practice.used))) }
+      : initial.practice,
     results: pick(saved.results, WEEK_ID_PATTERN, entry => ({
       level: clampLevel(entry.level),
       rank: Math.min(HACKATHON_GROUP_SIZE, Math.max(1, Math.floor(entry.rank) || HACKATHON_GROUP_SIZE)),
@@ -203,35 +210,51 @@ export const joinHackathon = nowMs => state => {
   return { ...state, hackathon: { ...hackathon, joinedWeek: getWeekId(nowMs), joinedAt: weekStart, settledAt: weekStart } }
 }
 
-// The week's problems released so far (one per UTC day, Monday first), each playable until the week ends.
-export const getOpenProblemIds = nowMs => {
-  const weekStart = getWeekStartMs(nowMs)
-  const days = Math.min(HACKATHON_PROBLEMS_PER_WEEK, Math.floor((nowMs - weekStart) / 86400000) + 1)
-  return Array.from({ length: days }, (_, day) => getDateId(weekStart + day * 86400000))
-}
+// Today's problem: one per UTC day, playable only on that day (no catch-up), so a day's unused attempts lapse at midnight.
+export const getTodayProblemId = nowMs => getDateId(nowMs)
 
 export const getAttemptsLeft = (state, problemId) =>
   Math.max(0, getAttemptsAllowed(getHackathon(state).level) - (getHackathon(state).problems[problemId]?.attempts ?? 0))
 
-// Spends one attempt on an open problem of the current week. Same reference when unavailable, not joined, a past week
-// is still unsettled (the level, and so the allowance, would be stale), the problem is not open, or no attempts are left.
+// Spends one attempt on today's problem. Same reference when unavailable, not joined, a past week is still unsettled
+// (the level, and so the allowance, would be stale), the problem is not today's, or no attempts are left.
 export const startHackathonAttempt = (problemId, nowMs) => state => {
   const hackathon = getHackathon(state)
   if (!isHackathonAvailable(state) || hackathon.joinedAt === null || hackathon.settledAt !== getWeekStartMs(nowMs)) return state
-  if (!getOpenProblemIds(nowMs).includes(problemId)) return state
+  if (problemId !== getTodayProblemId(nowMs)) return state
   if (getAttemptsLeft(state, problemId) <= 0) return state
   const problem = hackathon.problems[problemId] ?? { attempts: 0, bestPoints: 0 }
   return { ...state, hackathon: { ...hackathon, problems: { ...hackathon.problems, [problemId]: { ...problem, attempts: problem.attempts + 1 } } } }
 }
 
-// Records an attempt's points on a problem that has a spent attempt this week; only a better, finite score replaces the
-// best. An attempt that finishes after the week rolls over is not recorded (the week is settled).
+// Records an attempt's points on today's problem, which must have a spent attempt; only a better, finite score replaces
+// the best. An attempt that finishes after its UTC day ends is not recorded (no catch-up).
 export const recordHackathonAttempt = (problemId, points, nowMs) => state => {
   const hackathon = getHackathon(state)
   const problem = hackathon.problems[problemId]
-  if (!isHackathonAvailable(state) || !problem || problem.attempts <= 0 || getDateWeekId(problemId) !== getWeekId(nowMs)) return state
+  if (!isHackathonAvailable(state) || !problem || problem.attempts <= 0 || problemId !== getTodayProblemId(nowMs)) return state
   if (!Number.isFinite(points) || !(points > problem.bestPoints)) return state
   return { ...state, hackathon: { ...hackathon, problems: { ...hackathon.problems, [problemId]: { ...problem, bestPoints: points } } } }
+}
+
+// Practice runs left this week: HACKATHON_PRACTICE_PER_WEEK from level HACKATHON_PRACTICE_MIN_LEVEL, 0 below it.
+// The count belongs to the week (`practice.weekId`), so unused runs lapse at the weekly reset.
+export const getPracticeLeft = (state, nowMs) => {
+  const hackathon = getHackathon(state)
+  if (hackathon.level < HACKATHON_PRACTICE_MIN_LEVEL) return 0
+  const used = hackathon.practice.weekId === getWeekId(nowMs) ? hackathon.practice.used : 0
+  return Math.max(0, HACKATHON_PRACTICE_PER_WEEK - used)
+}
+
+// Spends one Practice run (on today's problem; it records nothing and never affects the ladder). Same reference when
+// unavailable, not joined, a past week is unsettled, or none are left.
+export const startHackathonPractice = nowMs => state => {
+  const hackathon = getHackathon(state)
+  if (!isHackathonAvailable(state) || hackathon.joinedAt === null || hackathon.settledAt !== getWeekStartMs(nowMs)) return state
+  if (getPracticeLeft(state, nowMs) <= 0) return state
+  const weekId = getWeekId(nowMs)
+  const used = hackathon.practice.weekId === weekId ? hackathon.practice.used : 0
+  return { ...state, hackathon: { ...hackathon, practice: { weekId, used: used + 1 } } }
 }
 
 // The current week's total: the sum of each problem's best score.

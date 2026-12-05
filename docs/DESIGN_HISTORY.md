@@ -9874,7 +9874,8 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
 - **Scoring.** The week ranks on summed points: an attempt scores 100 × reference-bot time / your time.
   - Points rather than summed times, so a skipped problem costs only its own points instead of the whole week.
   - The reference time cancels out of the rival comparison, so settlement needs no per-week reference lookup. This also removed a reviewer-found hazard where a missing reference ranked the player first.
-- **Catching up.** Released problems stay open until the week ends.
+- **No catching up.** A first draft kept released problems open until the week ended. The maintainer ruled each problem playable only on its UTC day, so a day's unused attempts lapse.
+- **Practice.** From level 8, 5 Practice runs per week (lapsing at the weekly reset) never affect progress. It is called Practice, not Sandbox, because Sandbox Mode is already the game's private save fork.
 - **Rival skill model.** Rivals are drawn from each level's band of the stationary distribution, Binomial(9, ½). That distribution is where a random-rank population settles under the up/stay/down rule, so a player's level converges to their percentile.
 - **Time mapping.** Skill maps to time as 10^(½ − q) × the reference: a power-of-ten span with the median player equal to the bot. A logit or normal mapping was rejected because its tails produce absurd times at the L10 band.
 - **Stratified quantiles.** Rival quantiles are spaced evenly rather than sampled. A per-problem 10^(±0.02) (≈ ±4.7%) jitter keeps the board from looking like a staircase.

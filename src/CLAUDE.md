@@ -123,7 +123,7 @@ State `daily` (`runs[formatId]`, `results[periodId][formatId]`) survives every r
 
 ### Hackathon (epic #1374)
 
-Weekly 10-level ladder against seeded rivals, `src/game/hackathon.js`, behind `HACKATHON_FEATURE` (off) + Sprints availability. Engine slice only so far: movement bands (top (10 − n)×10 up, bottom (n − 1)×10 down, 10 stay), one problem per UTC day with 11 − level attempts (best counts; an attempt scores 100 × reference time / your time; the week ranks on the sum), stationary share C(9, n − 1)/512, deterministic rival field per (week, level), ranking, and weekly settlement into state `hackathon` (survives every reset but a full Reset; empty week = last place). Playable problem runs, rewards and the Arena tab are not built yet. Formulas: `docs/ECONOMY_REFERENCE.md` "Hackathon ladder".
+Weekly 10-level ladder against seeded rivals, `src/game/hackathon.js`, behind `HACKATHON_FEATURE` (off) + Sprints availability. Engine slice only so far: movement bands (top (10 − n)×10 up, bottom (n − 1)×10 down, 10 stay), one problem per UTC day, playable only that day (no catch-up), with 11 − level attempts (best counts; an attempt scores 100 × reference time / your time; the week ranks on the sum), Practice from level 8 (5 runs/week, lapsing, no progress), stationary share C(9, n − 1)/512, deterministic rival field per (week, level), ranking, and weekly settlement into state `hackathon` (survives every reset but a full Reset; empty week = last place). Playable problem runs, rewards and the Arena tab are not built yet. Formulas: `docs/ECONOMY_REFERENCE.md` "Hackathon ladder".
 
 ### Tiers, Prestige, Reboot (Era ascension)
 
