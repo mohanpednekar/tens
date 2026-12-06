@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ATTENTION_HIGH } from 'game/navAttention'
 
@@ -263,6 +263,7 @@ const AppNav = ({
   showDev = false,
   attention = {},
   themeMode,
+  onClearanceChange,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
   const items = groups ?? [
@@ -295,6 +296,7 @@ const AppNav = ({
 
   const activeItem = useRef(null)
   const row = useRef(null)
+  const bar = useRef(null)
   const nativeVisible = useIosAppNav({
     dark: themeMode === 'dark',
     items: items.map(item => ({
@@ -309,6 +311,22 @@ const AppNav = ({
       .find(item => item.dataset.navId === id)
     button?.click()
   }, !rail)
+
+  useLayoutEffect(() => {
+    if (rail || !onClearanceChange) return undefined
+    if (nativeVisible) {
+      // Match the native overlay's clearance above the bottom safe area.
+      onClearanceChange('calc(74px + env(safe-area-inset-bottom))')
+      return undefined
+    }
+    const element = bar.current
+    const measure = () => onClearanceChange(`${element.getBoundingClientRect().height + (parseFloat(getComputedStyle(element).bottom) || 0)}px`)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(measure)
+    observer.observe(element, { box: 'border-box' })
+    return () => observer.disconnect()
+  }, [rail, nativeVisible, onClearanceChange])
 
   useEffect(() => {
     const frame = row.current
@@ -337,6 +355,7 @@ const AppNav = ({
 
   return (
     <Bar
+      ref={bar}
       data-grouped={groups ? '' : undefined}
       $nativeVisible={!rail && nativeVisible}
       aria-label="main navigation"
@@ -405,6 +424,6 @@ const AppNav = ({
   )
 }
 
-export const APP_NAV_BOTTOM_PAD = `calc(${NAV_HEIGHT} + env(safe-area-inset-bottom))`
+export const APP_NAV_BOTTOM_PAD = `var(--app-main-nav-height, calc(${NAV_HEIGHT} + env(safe-area-inset-bottom)))`
 
 export default AppNav

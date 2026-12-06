@@ -6,7 +6,7 @@ import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
 import Button, { ButtonContent } from 'components/Button'
-import { NavGroupTabs, isProgressPage } from 'components/AppMenu'
+import { CompactNavSwitcher, NavGroupTabs, isProgressPage } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
@@ -25,7 +25,7 @@ import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
@@ -117,6 +117,8 @@ function App() {
   useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
   const [layout, setLayout] = useState(loadLayoutPreference)
   const [panesFit, setPanesFit] = useState(false)
+  const [navClearance, setNavClearance] = useState(null)
+  const groupTabsId = useId()
   const viewport = useViewportLayout()
   const rail = viewport.layoutClass !== 'compact'
   const splitAllowed = rail && isSplitEligible(viewport) &&
@@ -172,6 +174,7 @@ function App() {
   const compactGroups = rail ? null : visibleNavGroups(available)
   const compactGroupID = compactGroups ? groupForPage(currentPage)?.id : undefined
   const compactGroup = compactGroups?.find(group => group.id === compactGroupID)
+  const compactSwitcher = compactGroup?.pages.length > 1 ? compactGroup : null
   const lastGroupPages = useRef({})
   useLayoutEffect(() => {
     if (compactGroupID) lastGroupPages.current[compactGroupID] = currentPage
@@ -489,10 +492,10 @@ function App() {
     const view = <Suspense fallback={null}>{content}</Suspense>
     return primary ? (
       <NavGroupTabs
-        group={compactGroup}
+        group={compactSwitcher}
+        groupTabsId={groupTabsId}
         currentPage={id}
         onNavigate={navigate}
-        attention={navAttention}
         wideProgress={rail && isProgressPage(id)}
         showDarkWeb={showDarkWeb}
       >
@@ -510,6 +513,8 @@ function App() {
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
           rail={rail}
+          compactSwitcher={Boolean(compactSwitcher)}
+          navClearance={navClearance}
           labels={railLabels}
           viewportWidth={viewport.width}
           onFitChange={setPanesFit}
@@ -542,24 +547,31 @@ function App() {
             </SandboxBar>
           )}
           navigation={(
-            <AppNav
-              attention={navAttention}
-              currentPage={compactGroupID ?? currentNavPage}
-              groups={compactGroups}
-              onNavigate={selectNavPage}
-              onPin={splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
-              canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
-              rail={rail}
-              railLabels={railLabels}
-              showBoosters={showBoosters}
-              showComputeFlops={showComputeFlops}
-              showDev={showDev}
-              showPerks={showPerks}
-              showChallenges={showChallenges}
-              showArena={showArena}
-              showTiers={showTiers}
-              themeMode={themeMode}
-            />
+            <>
+              {compactSwitcher && (
+                <CompactNavSwitcher group={compactSwitcher} groupTabsId={groupTabsId}
+                  currentPage={currentPage} onNavigate={navigate} attention={navAttention} />
+              )}
+              <AppNav
+                onClearanceChange={setNavClearance}
+                attention={navAttention}
+                currentPage={compactGroupID ?? currentNavPage}
+                groups={compactGroups}
+                onNavigate={selectNavPage}
+                onPin={splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
+                canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
+                rail={rail}
+                railLabels={railLabels}
+                showBoosters={showBoosters}
+                showComputeFlops={showComputeFlops}
+                showDev={showDev}
+                showPerks={showPerks}
+                showChallenges={showChallenges}
+                showArena={showArena}
+                showTiers={showTiers}
+                themeMode={themeMode}
+              />
+            </>
           )}
         />
         {utilityPage && available.has(utilityPage) && (

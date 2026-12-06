@@ -39,6 +39,8 @@ active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. Used by
 
 ## `AppMenu/index.jsx`
 
+On phones, the active view gets the page title. Its group’s switcher sits above the main bar only when multiple views are available. The sticky Purge meter clears both rows. The wide Progress header and rail are unchanged.
+
 Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
 🚩 Milestones and 🧅 Dark web, and the panel.
 Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is
