@@ -5,10 +5,13 @@ import { IAP_PRODUCTS, REMOVE_ADS_ENTITLEMENT, REVENUECAT_API_KEYS, SANDBOX_ENTI
 // Loaded only when IAP_ENABLED (services/config.js) — never part of a web bundle. RevenueCat's
 // Android SDK (purchases-capacitor 13.x) uses Play Billing Library 8; android/app/build.gradle
 // fails the release build if an older billing client ever resolves.
-export const toEntitlements = customerInfo => ({
-  sandbox: Boolean(customerInfo?.entitlements?.active?.[SANDBOX_ENTITLEMENT]),
-  removeAds: Boolean(customerInfo?.entitlements?.active?.[REMOVE_ADS_ENTITLEMENT]),
-})
+export const toEntitlements = customerInfo => {
+  const active = customerInfo?.entitlements?.active
+  const sandbox = Boolean(active?.[SANDBOX_ENTITLEMENT])
+  // Sandbox purchasers keep this benefit after restore, even for purchases made
+  // before the Sandbox product was also mapped to remove_ads in RevenueCat.
+  return { sandbox, removeAds: sandbox || Boolean(active?.[REMOVE_ADS_ENTITLEMENT]) }
+}
 
 export const createRevenueCatAdapter = () => {
   const apiKey = REVENUECAT_API_KEYS[Capacitor.getPlatform()]
@@ -29,7 +32,12 @@ export const createRevenueCatAdapter = () => {
         })
         if (!products.length) return { ok: false, reason: 'product_not_found' }
         const { customerInfo } = await Purchases.purchaseStoreProduct({ product: products[0] })
-        return { ok: true, entitlements: toEntitlements(customerInfo) }
+        const entitlements = toEntitlements(customerInfo)
+        const receivedBenefit = productKey === 'sandbox' ? entitlements.sandbox
+          : productKey === 'supportTip' || entitlements.removeAds
+        return receivedBenefit
+          ? { ok: true, entitlements }
+          : { ok: false, reason: 'entitlement_unavailable', entitlements }
       } catch (error) {
         if (error?.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR || error?.userCancelled) {
           return { ok: false, cancelled: true }

@@ -9,6 +9,8 @@ Player labels (issue #988; code identifiers unchanged): Power page = id `'booste
 
 Terminology: player-facing "Prestige" is the umbrella term for all reset-for-rewards; the Factory reset is **Purge** (formerly named Reboot, now the Era-ascension layer; PP = Purge Points), the global tickspeed track is **Accelerate** (formerly Clock Speed/Speed Up/Latency). Code and state use the Purge names too (`purge`, `purgeGame`, `PURGE_THRESHOLD`, automation keys `speedUp`/`purge`; older `prestige`/`reboot` save keys migrate via `save-migration/migrateToV3`); only Prestige-Point/museum identifiers keep `prestige`. Player labels (#986): Firmware Upgrades (nav: Upgrades) = `'perks'`, Compression = `prestigeDoublePpLevel`, Reboot = `era`/`eraGame`, Kernels = `eons`, Reformat = `resetByteFoundry`, Milestones = `'milestones'`, System log = `prestigeMuseum`, Manual = `'info'`; see `src/CLAUDE.md`.
 
+Native purchases: Support TENS, Sandbox, and standalone Remove ads grant the same restorable ad-free benefit; extra tips are only offered after ad removal. See `docs/NATIVE_APPS_REFERENCE.md`.
+
 ## Task ownership
 
 Carry authorized work through to the requested outcome. Take the next in-scope step yourself,

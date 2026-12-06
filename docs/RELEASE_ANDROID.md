@@ -82,8 +82,10 @@ and IAP flags entirely.
 With ads/IAP off the AAB contains no ad SDK, no `AD_ID` and no `BILLING` permission — only
 `INTERNET`. Turning a flag on changes the Data safety answers (docs/STORE_LISTING.md).
 
-For Sandbox, create `tens_sandbox` as a one-time non-consumable product and attach it to the
-RevenueCat `sandbox` entitlement.
+Configure `tens_remove_ads`, `tens_sandbox`, and **Support TENS** (`tens_support`) as one-time
+non-consumable purchases and map them to RevenueCat `remove_ads`. Also map `tens_sandbox` to
+`sandbox`. Leave `tens_support_tip` consumable; it is offered only once ad removal is already owned.
+Verify both product and ad benefit restoration on the Play test track.
 
 Play Billing: `android/app/build.gradle` fails a release build whose resolved
 `com.android.billingclient:billing` is older than 8.x.

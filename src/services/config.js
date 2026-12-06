@@ -46,6 +46,7 @@ export const SANDBOX_ENTITLEMENT = 'sandbox'
 export const IAP_PRODUCTS = {
   removeAds: { id: import.meta.env.VITE_IAP_REMOVE_ADS_ID || 'tens_remove_ads', type: 'non_consumable' },
   sandbox: { id: 'tens_sandbox', type: 'non_consumable' },
+  supportTens: { id: 'tens_support', type: 'non_consumable' },
   supportTip: { id: import.meta.env.VITE_IAP_SUPPORT_TIP_ID || 'tens_support_tip', type: 'consumable' },
 }
 

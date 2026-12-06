@@ -69,9 +69,12 @@ iOS keys: `VITE_ADMOB_REWARDED_ID_IOS`, `TENS_ADMOB_APP_ID_IOS`, `VITE_REVENUECA
    (docs/STORE_LISTING.md), Privacy Policy URL `https://tens.mohanpednekar.com/privacy`.
 2. **App Privacy** → answer the nutrition-label questions (docs/STORE_LISTING.md).
 3. **Age rating** questionnaire (docs/STORE_LISTING.md).
-4. If IAP is on: create the products (`tens_remove_ads` and `tens_sandbox` Non-Consumable,
-   `tens_support_tip` Consumable) under **Monetization → In-App Purchases**, attach them to the version, and add a
-   review screenshot for each. Attach `tens_sandbox` to the RevenueCat `sandbox` entitlement.
+4. If IAP is on: create the products (`tens_remove_ads`, `tens_sandbox`, and **Support TENS**
+   `tens_support`: Non-Consumable; `tens_support_tip`: Consumable) under **Monetization → In-App Purchases**.
+   Attach them to the version and add a review screenshot for each. Do not change the existing tip
+   SKU's type. In RevenueCat, attach the three non-consumable products to `remove_ads`, and also
+   attach `tens_sandbox` to `sandbox`. Don't attach a lifetime entitlement to the extra tip.
+   Verify Support TENS and Sandbox restore after reinstall in TestFlight before public release.
 5. Select the build, add review notes (no login required; cloud save is optional — provide a demo
    account if it is enabled), **Submit for Review**.
 

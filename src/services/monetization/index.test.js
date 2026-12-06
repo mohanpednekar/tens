@@ -54,12 +54,24 @@ describe('MonetizationService', () => {
 
   it('tracks entitlements returned by purchase and restore', async () => {
     const iap = fakeIap()
-    const service = createMonetizationService({ loadIap: async () => iap })
+    const service = createMonetizationService({ loadIap: async () => iap, loadAds: async () => fakeAds() })
     expect(await service.getEntitlements()).toEqual({ removeAds: false })
     expect(await service.purchase('removeAds')).toMatchObject({ ok: true })
     expect(iap.purchase).toHaveBeenCalledWith('removeAds')
     expect(await service.getEntitlements()).toEqual({ removeAds: true })
     expect(await service.restore()).toMatchObject({ ok: true })
+  })
+
+  it('allows extra tips only for ad-free owners and blocks disabled or redundant offers', async () => {
+    const iap = fakeIap()
+    const service = createMonetizationService({ loadIap: async () => iap })
+    expect(await service.purchase('supportTip')).toMatchObject({ ok: false, reason: 'ad_free_required' })
+    expect(await service.purchase('removeAds')).toMatchObject({ ok: false, reason: 'ads_disabled' })
+    expect(iap.purchase).not.toHaveBeenCalled()
+    expect(await service.purchase('supportTens')).toMatchObject({ ok: true })
+    expect(await service.purchase('supportTens')).toMatchObject({ ok: false, reason: 'already_ad_free' })
+    expect(await service.purchase('supportTip')).toMatchObject({ ok: true })
+    expect(iap.purchase.mock.calls).toEqual([['supportTens'], ['supportTip']])
   })
 
   it('reports unavailable instead of throwing when an adapter fails to load or init', async () => {

@@ -45,20 +45,37 @@ describe('StoreSection', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('offers remove ads, a tip and restore when purchases are available', async () => {
-    const service = {
-      iapAvailable: true,
-      getEntitlements: vi.fn(async () => ({ removeAds: false })),
-      purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
-      restore: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
-    }
+  const fakeService = ({ adsAvailable, removeAds = false }) => ({
+    adsAvailable, iapAvailable: true,
+    getEntitlements: vi.fn(async () => ({ removeAds })),
+    purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
+    restore: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
+  })
+
+  it('offers one-time Support TENS without listing Remove ads or a tip in an ads-off build', async () => {
+    const service = fakeService({ adsAvailable: false })
     renderInTheme(<StoreSection service={service} />)
-    await userEvent.click(screen.getByRole('button', { name: 'buy remove ads' }))
-    expect(service.purchase).toHaveBeenCalledWith('removeAds')
-    expect(await screen.findByText(/Ads removed — rewards/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'buy remove ads' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: 'restore purchases' }))
-    expect(service.restore).toHaveBeenCalled()
+    const support = await screen.findByRole('button', { name: 'Support TENS' })
+    expect(screen.queryByRole('button', { name: 'Remove ads' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave a tip' })).not.toBeInTheDocument()
+    await userEvent.click(support)
+    expect(service.purchase).toHaveBeenCalledWith('supportTens')
+    expect(await screen.findByText('Thank you for supporting TENS!')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Support TENS' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Leave a tip' }))
+    expect(service.purchase).toHaveBeenCalledWith('supportTip')
+  })
+
+  it('offers standalone Remove ads only for an ads-enabled non-owner and re-evaluates after restore', async () => {
+    const service = fakeService({ adsAvailable: true })
+    renderInTheme(<StoreSection service={service} />)
+    expect(await screen.findByRole('button', { name: 'Remove ads' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave a tip' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^restore purchases$/i }))
+    expect(service.restore).toHaveBeenCalledOnce()
+    expect(screen.getByText(/Ads removed/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove ads' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Leave a tip' })).toBeInTheDocument()
   })
 })
 

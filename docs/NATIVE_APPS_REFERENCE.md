@@ -76,6 +76,15 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 
 **Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
 
+## Optional purchases
+
+**Support TENS** is a one-time native purchase, distinct from the planned Supporter Pack.
+Support TENS and the native Sandbox purchase include ad removal. Where optional rewarded videos
+exist, ad-free owners receive the same reward without watching a video; no extra reward is added.
+The Store hides standalone Remove ads when videos are not enabled or the benefit is already owned.
+Optional repeat tips appear only for ad-free players. Store restoration, not game backups or an app
+account, restores the paid entitlement. No subscriptions are introduced.
+
 ## Player Sandbox
 
 Settings → Sandbox makes a point-in-time copy of the active player save. Each unlocked save slot

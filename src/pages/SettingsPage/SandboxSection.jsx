@@ -78,14 +78,17 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
         </Row>
       )}
       {ready && IS_NATIVE_BUILD && IAP_ENABLED && !unlocked && (
-        <Row>
-          <Button disabled={busy} onClick={() => checkout('purchase')} type="button" variant="primary">
-            <ButtonContent>Buy Sandbox</ButtonContent>
-          </Button>
-          <Button disabled={busy} onClick={() => checkout('restore')} type="button" variant="neutral">
-            <ButtonContent>Restore purchases</ButtonContent>
-          </Button>
-        </Row>
+        <>
+          <p>The Sandbox purchase also includes ad removal.</p>
+          <Row>
+            <Button disabled={busy} onClick={() => checkout('purchase')} type="button" variant="primary">
+              <ButtonContent>Buy Sandbox</ButtonContent>
+            </Button>
+            <Button disabled={busy} onClick={() => checkout('restore')} type="button" variant="neutral">
+              <ButtonContent>Restore purchases</ButtonContent>
+            </Button>
+          </Row>
+        </>
       )}
       {status && <StatusText $error role="status">{status}</StatusText>}
       <ConfirmDialog

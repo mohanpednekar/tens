@@ -14,6 +14,7 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
   let ads = null
   let iap = null
   let entitlements = NO_ENTITLEMENTS
+  let checkoutRunning = false
 
   const init = () => {
     initPromise ??= (async () => {
@@ -60,12 +61,31 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
     purchase: async productKey => {
       await init()
       if (!iap) return { ok: false, reason: 'iap_unavailable' }
-      return withEntitlements(await iap.purchase(productKey))
+      if (checkoutRunning) return { ok: false, reason: 'checkout_busy' }
+      if (productKey === 'removeAds' && !loadAds) return { ok: false, reason: 'ads_disabled', entitlements }
+      if ((productKey === 'removeAds' || productKey === 'supportTens') && entitlements.removeAds) {
+        return { ok: false, reason: 'already_ad_free', entitlements }
+      }
+      if (productKey === 'supportTip' && !entitlements.removeAds) {
+        return { ok: false, reason: 'ad_free_required', entitlements }
+      }
+      checkoutRunning = true
+      try {
+        return withEntitlements(await iap.purchase(productKey))
+      } finally {
+        checkoutRunning = false
+      }
     },
     restore: async () => {
       await init()
       if (!iap) return { ok: false, reason: 'iap_unavailable' }
-      return withEntitlements(await iap.restore())
+      if (checkoutRunning) return { ok: false, reason: 'checkout_busy' }
+      checkoutRunning = true
+      try {
+        return withEntitlements(await iap.restore())
+      } finally {
+        checkoutRunning = false
+      }
     },
     getEntitlements: async () => {
       await init()
