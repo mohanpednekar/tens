@@ -484,7 +484,7 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   expect(findCheatCodes()).not.toBeInTheDocument()
   await user.click(troubleshoot)
   expect(screen.getByText('Factory still locked?')).toBeInTheDocument()
-  expect(screen.getByText('Opened the wrong save?')).toBeInTheDocument()
+  expect(screen.getByText('Progress looks different?')).toBeInTheDocument()
   expect(screen.queryByText('No cheat codes found.')).not.toBeInTheDocument()
 
   const cheatCodes = screen.getByRole('button', { name: 'cheat codes', exact: true })
