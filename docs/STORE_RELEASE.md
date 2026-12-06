@@ -202,8 +202,9 @@ the PKCS#12, private key, or password in chat, commit them, cache them, or publi
 The runner validates the profile's team, app ID, expiry and certificate fingerprint, imports the
 identity into a temporary keychain, then deletes its files and restores the keychain search list.
 The same identity is used for the archive and export. The profile is installed in both Xcode caches;
-Fastlane sets the profile by name and UUID only on the App target's Release configuration, then
-restores the local project file. Never pass the profile as a global archive argument: Swift Package
+Fastlane sets the profile by name only on the App target's Release configuration, then restores
+the local project file. Xcode may fetch that existing profile with the release API key if its
+local profile index has not picked it up. The app remains manually signed. Never pass the profile as a global archive argument: Swift Package
 resource targets do not support provisioning. Missing or invalid signing settings fail closed;
 there is no automatic-signing fallback or per-build profile creation.
 
