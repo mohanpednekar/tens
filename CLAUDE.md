@@ -417,7 +417,7 @@ Strict three-layer separation:
    dismissIncompatibleSaveNotice, achievementBaseline, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
    exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
-   changeSandbox, restoringSandbox, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
+   changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
    Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
    shipped UI. Every purchase — manual Buy and autobuyer ticks alike — batches up to the current level's

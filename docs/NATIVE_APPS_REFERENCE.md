@@ -78,7 +78,7 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 
 ## Player Sandbox
 
-Settings → Sandbox makes a point-in-time copy of the active player save. Each unlocked save slot
+Settings → Tens Labs makes a point-in-time copy of the active player save. Each unlocked save slot
 has its own sandbox per browser storage partition or native installation. Use Settings to enter
 the fork and **Exit Sandbox** to return to the regular save. Returning to the app within 10 minutes
 reopens the last mode. After a longer absence, the regular save opens.
@@ -88,10 +88,17 @@ Visible-play time is credited to the save currently on screen.
 
 The web/PWA sandbox uses a dedicated localStorage entry. On native, the `SandboxFile` bridge writes
 a private file in Android's no-backup directory or iOS Application Support flagged for backup
-exclusion. Native uninstall removes it. Neither cloud save nor manual backup/restore accepts
-Sandbox progress. The backup exclusion applies only to the sandbox file.
+exclusion. Native uninstall removes it. Sandbox progress cannot be exported, used as an input
+backup, or synced to the cloud. The backup exclusion applies only to the sandbox file.
 
-Web access is free. Native access requires the non-consumable `tens_sandbox` product and the
-RevenueCat `sandbox` entitlement. Create the product on each store, attach both platform products
+The main game exports a file or clipboard copy from Settings → Back up progress. Cloud backup
+is the only restore path into the main game. With Lab Access, a file or pasted backup can be
+restored from Settings → Tens Labs while Sandbox is active. Restoring replaces only that Sandbox,
+uses the same validation and migration as cloud restore, and starts from the imported state without
+crediting an offline interval for the age of the file.
+
+Web Sandbox access is free; file and paste restore require the web Supporter unlock. On native,
+Lab Access uses the non-consumable `tens_sandbox` product and RevenueCat `sandbox` entitlement,
+which unlock both Sandbox and local restore. Create the product on each store, attach both platform products
 to the entitlement in RevenueCat, and enable IAP for the native release build. Restoring purchases
 restores access to Sandbox. Its progress follows the installation's lifetime.

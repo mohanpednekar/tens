@@ -1,10 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'theme'
 import CloudSaveSection from './CloudSaveSection'
 import LegalSection from './LegalSection'
-import ManualSaveSection from './ManualSaveSection'
+import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import StoreSection from './StoreSection'
 
 const renderInTheme = ui => render(<ThemeProvider mode="dark">{ui}</ThemeProvider>)
@@ -122,25 +122,48 @@ describe('CloudSaveSection delete re-entry', () => {
   })
 })
 
-describe('ManualSaveSection', () => {
-  it('imports pasted JSON into the active slot after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const game = fakeGame()
-    renderInTheme(<ManualSaveSection game={game} />)
-    await userEvent.click(screen.getByRole('textbox', { name: 'backup contents' }))
-    await userEvent.paste('{"a":1}')
-    await userEvent.click(screen.getByRole('button', { name: /import/i }))
-    expect(game.applyCloudSave).toHaveBeenCalledWith('{"a":1}')
-    expect(screen.getByText('Progress restored.')).toBeInTheDocument()
+describe('portable backups', () => {
+  it('offers an export but no file or paste controls in the main game', () => {
+    renderInTheme(<ManualSaveSection game={fakeGame()} />)
+    expect(screen.getByRole('button', { name: 'Copy backup' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download file' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'backup contents' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('backup file')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Restore backup' })).not.toBeInTheDocument()
   })
 
-  it('shows an error for an invalid save', async () => {
+  it('keeps Sandbox restore locked without Lab Access', () => {
+    const restore = vi.fn()
+    renderInTheme(<SandboxRestoreSection restoreBackup={restore} unlocked={false} />)
+    expect(screen.getByText(/Lab Access is included with Supporter/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Restore backup' })).not.toBeInTheDocument()
+    expect(restore).not.toHaveBeenCalled()
+  })
+
+  it.each(['paste', 'file'])('restores only into Sandbox after confirmation: %s', async source => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const restore = vi.fn(async () => ({ ok: true }))
+    renderInTheme(<SandboxRestoreSection restoreBackup={restore} unlocked />)
+    if (source === 'file') {
+      fireEvent.change(screen.getByLabelText('backup file'), { target: { files: [{ text: async () => '{"a":1}' }] } })
+      await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('{"a":1}'))
+    } else {
+      await userEvent.click(screen.getByRole('textbox'))
+      await userEvent.paste('{"a":1}')
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Restore backup' }))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Your main game will not change'))
+    expect(restore).toHaveBeenCalledWith('{"a":1}')
+    expect(await screen.findByText('Backup restored in Sandbox.')).toBeInTheDocument()
+  })
+
+  it('keeps the entered backup when validation fails', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const game = { ...fakeGame(), applyCloudSave: vi.fn(() => ({ ok: false, reason: 'invalid_json' })) }
-    renderInTheme(<ManualSaveSection game={game} />)
-    await userEvent.click(screen.getByRole('textbox', { name: 'backup contents' }))
+    renderInTheme(<SandboxRestoreSection restoreBackup={async () => ({ ok: false, reason: 'invalid_json' })} unlocked />)
+    await userEvent.click(screen.getByRole('textbox'))
     await userEvent.paste('nope')
-    await userEvent.click(screen.getByRole('button', { name: /import/i }))
-    expect(screen.getByText('That is not a valid backup.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Restore backup' }))
+    expect(await screen.findByText('That is not a valid backup.')).toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toHaveValue('nope')
   })
 })

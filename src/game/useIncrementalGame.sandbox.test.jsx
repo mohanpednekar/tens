@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from './engine'
 import { TICK_RATE_MS } from './layers'
 import { loadSandbox, SANDBOX_RETURN_WINDOW_MS } from './sandboxStorage'
-import { importSaveJson, loadBuyMaxPreference, loadBuyUnitPreference, loadGameState, redeemSupporterUnlockCode, saveGameState } from './storage'
+import { importSaveJson, loadBuyMaxPreference, loadBuyUnitPreference, loadGameState, redeemSupporterUnlockCode, saveGameState, serializeSaveForExport } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
 
 describe('web Sandbox', () => {
@@ -43,6 +43,40 @@ describe('web Sandbox', () => {
     expect(second.result.current.state.resources.base).toBe(sandboxBits)
     expect(loadGameState().resources.base).toBe(1234)
     second.unmount()
+  })
+
+  it('rejects portable restore outside Sandbox or without the web unlock', async () => {
+    const hook = renderHook(useIncrementalGame)
+    const backup = serializeSaveForExport(createInitialGameState())
+    expect(await hook.result.current.restoreSandboxBackup(backup)).toEqual({ ok: false, reason: 'sandbox_inactive' })
+    expect(await switchMode(hook, 'fork')).toEqual({ ok: true })
+    expect(await hook.result.current.restoreSandboxBackup(backup)).toEqual({ ok: false, reason: 'purchase_required' })
+    expect((await loadSandbox('0')).state.resources.base).toBe(1234)
+    expect(loadGameState().resources.base).toBe(1234)
+    hook.unmount()
+  })
+
+  it('replaces only the open Sandbox, persists it, and still cannot export Sandbox progress', async () => {
+    redeemSupporterUnlockCode('TENS-SUPPORT')
+    const initial = createInitialGameState()
+    const backup = serializeSaveForExport({ ...initial, resources: { ...initial.resources, base: 9876 } })
+    const hook = renderHook(useIncrementalGame)
+    expect(await switchMode(hook, 'fork')).toEqual({ ok: true })
+    const { sandboxId } = await loadSandbox('0')
+    await act(async () => {
+      expect(await hook.result.current.restoreSandboxBackup('not json')).toEqual({ ok: false, reason: 'invalid_json' })
+      expect(await hook.result.current.restoreSandboxBackup(backup)).toEqual({ ok: true })
+    })
+    expect(hook.result.current.state.resources.base).toBe(9876)
+    expect((await loadSandbox('0')).sandboxId).toBe(sandboxId)
+    expect((await loadSandbox('0')).state.resources.base).toBe(9876)
+    expect(hook.result.current.exportSaveJson()).toBeNull()
+    expect(loadGameState().resources.base).toBe(1234)
+    expect(await switchMode(hook, 'exit')).toEqual({ ok: true })
+    expect(hook.result.current.state.resources.base).toBe(1234)
+    expect(await switchMode(hook, 'resume')).toEqual({ ok: true })
+    expect(hook.result.current.state.resources.base).toBe(9876)
+    hook.unmount()
   })
 
   it('replaces a sandbox with a fresh fork and refuses to import its storage record', async () => {

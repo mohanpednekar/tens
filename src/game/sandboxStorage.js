@@ -39,13 +39,18 @@ const encode = (sandboxId, state, { buyMaxMode, buyUnitMode }) => JSON.stringify
 })
 
 const sandboxExists = () => Object.assign(new Error('Sandbox already exists'), { code: 'sandbox_exists' })
+const sandboxReplaced = () => Object.assign(new Error('Sandbox was replaced'), { code: 'sandbox_replaced' })
 
 // Serialize native writes so an older autosave cannot land after a fork or explicit exit.
 export const saveSandbox = async (slotId, sandboxId, state, preferences, action = 'update') => {
   const data = encode(sandboxId, state, preferences)
   if (IS_NATIVE_BUILD) {
     const result = nativeWrite.then(async () => {
-      if (action === 'fork' && (await SandboxFile.read({ slotId }))?.data != null) throw sandboxExists()
+      if (action === 'fork' || action === 'restore') {
+        const current = (await SandboxFile.read({ slotId }))?.data ?? null
+        if (action === 'fork' && current !== null) throw sandboxExists()
+        if (action === 'restore' && JSON.parse(current)?.sandboxId !== sandboxId) throw sandboxReplaced()
+      }
       await SandboxFile.write({ slotId, data })
     })
     nativeWrite = result.catch(() => {})
@@ -55,8 +60,8 @@ export const saveSandbox = async (slotId, sandboxId, state, preferences, action 
   const key = slotKey(slotId)
   const current = localStorage.getItem(key)
   if (action === 'fork' && current !== null) throw sandboxExists()
-  if (action === 'update' && JSON.parse(current)?.sandboxId !== sandboxId) {
-    throw Object.assign(new Error('Sandbox was replaced'), { code: 'sandbox_replaced' })
+  if ((action === 'update' || action === 'restore') && JSON.parse(current)?.sandboxId !== sandboxId) {
+    throw sandboxReplaced()
   }
   localStorage.setItem(key, data)
 }

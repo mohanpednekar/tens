@@ -68,8 +68,9 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Game / Data / Display / Danger zone captions; each `SettingsItem` row shows its
     key value and expands its section in place, aria-label `"<name> settings"`; Theme is an inline control):
     Supporter pack (unlock code in normal web play, isolated dummy checkout only in active Dev Mode),
-    Cloud save (`CloudSaveSection.jsx`, only when `CLOUD_SAVE_ENABLED`: sign-in, upload/download, Delete account and data), Backup / Restore
-    (`ManualSaveSection.jsx`, always: copy/download/paste/file → `applyCloudSave`), Store
+    Cloud backup (`CloudSaveSection.jsx`, only when `CLOUD_SAVE_ENABLED`: sign-in, cloud restore into the main game, Delete account and data),
+    Back up progress (`ManualSaveSection.jsx`: copy/download only, main game), and Tens Labs → Restore backup
+    (active Sandbox only; Lab Access uses native Sandbox entitlement or web Supporter unlock; shared validation but writes only to active Sandbox storage), Store
     (`StoreSection.jsx`, only when IAP is on), multi-slot saves, System log, Reboot
     (Reboots/Kernels display + confirm-guarded `actions.eraAscend()`), Appearance (theme preference), Task
     Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
