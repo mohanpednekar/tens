@@ -6,10 +6,11 @@ import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
 import Button, { ButtonContent } from 'components/Button'
-import ProgressTabs, { isProgressPage } from 'components/AppMenu'
+import { NavGroupTabs, isProgressPage } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
+import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
@@ -168,6 +169,13 @@ function App() {
   ])
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
+  const compactGroups = rail ? null : visibleNavGroups(available)
+  const compactGroupID = compactGroups ? groupForPage(currentPage)?.id : undefined
+  const compactGroup = compactGroups?.find(group => group.id === compactGroupID)
+  const lastGroupPages = useRef({})
+  useLayoutEffect(() => {
+    if (compactGroupID) lastGroupPages.current[compactGroupID] = currentPage
+  }, [compactGroupID, currentPage])
   const currentNavPage = isProgressPage(currentPage) ? 'progress' : currentPage
   // Session-scoped secret tallies (theme switches, unaffordable Buy taps, menu pages visited) restart whenever the loaded
   // state is replaced wholesale (slot switch, import, reset, Sandbox, Dev Mode) so one save's session never completes another's.
@@ -258,6 +266,11 @@ function App() {
   }
 
   const selectNavPage = nextPage => {
+    if (compactGroups) {
+      const group = compactGroups.find(item => item.id === nextPage)
+      if (group) navigate(nextGroupPage(group, currentPage, lastGroupPages.current[group.id]))
+      return
+    }
     if (nextPage === 'progress') {
       // Reselecting Progress cycles its visible subtabs with wraparound.
       const cycle = ['achievements', 'milestones', 'darkweb'].filter(id => available.has(id))
@@ -474,8 +487,17 @@ function App() {
     }
 
     const view = <Suspense fallback={null}>{content}</Suspense>
-    return primary && isProgressPage(id) ? (
-      <ProgressTabs currentPage={id} onNavigate={navigate} showDarkWeb={showDarkWeb}>{view}</ProgressTabs>
+    return primary ? (
+      <NavGroupTabs
+        group={compactGroup}
+        currentPage={id}
+        onNavigate={navigate}
+        attention={navAttention}
+        wideProgress={rail && isProgressPage(id)}
+        showDarkWeb={showDarkWeb}
+      >
+        {view}
+      </NavGroupTabs>
     ) : view
   }
 
@@ -522,7 +544,8 @@ function App() {
           navigation={(
             <AppNav
               attention={navAttention}
-              currentPage={currentNavPage}
+              currentPage={compactGroupID ?? currentNavPage}
+              groups={compactGroups}
               onNavigate={selectNavPage}
               onPin={splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
               canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}

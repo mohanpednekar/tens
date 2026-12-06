@@ -72,7 +72,8 @@ test('the first-run Foundry gate keeps Factory out of both panes', async ({ page
 
 test('the primary scroll position survives folding and unfolding', async ({ page }) => {
   await loadStage(page, 's2', { width: 466, height: 678 })
-  await page.getByRole('button', { name: 'open manual' }).click()
+  await page.getByRole('button', { name: 'open settings' }).click()
+  await page.getByRole('tablist', { name: 'settings views' }).getByRole('tab', { name: 'Manual' }).click()
   await page.getByRole('button', { name: 'byte foundry topic' }).click()
   await page.getByRole('button', { name: 'storage topic' }).click()
   await page.evaluate(() => window.scrollTo(0, 76))
@@ -264,4 +265,32 @@ test('Foundry balances stay centered independently when Ping activates', async (
   await page.getByRole('button', { name: 'ping pool 1 staging', exact: true }).evaluate(button => button.click())
   await expect(page.getByRole('progressbar', { name: 'pool 1 fill-based bandwidth multiplier ping bonus' })).toBeVisible()
   await expectCentered(summaries[1], true)
+})
+
+test('five compact groups fit at 320px and remember or cycle their unlocked subtabs', async ({ page }) => {
+  await loadStage(page, 's3', { width: 320, height: 850 })
+  const bar = page.getByRole('navigation', { name: 'main navigation' })
+  await expect(bar.getByRole('button')).toHaveCount(5)
+  for (const button of await bar.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 })
+
+  const arena = bar.getByRole('button', { name: 'open arena' })
+  const settings = bar.getByRole('button', { name: 'open settings' })
+  const progress = bar.getByRole('button', { name: 'open progress' })
+  await arena.click()
+  const arenaViews = page.getByRole('tablist', { name: 'arena views' })
+  await expect(arenaViews.getByRole('tab', { name: 'Sprints', exact: false })).toHaveAttribute('aria-selected', 'true')
+  await arena.click()
+  await expect(arenaViews.getByRole('tab', { name: 'Challenges', exact: false })).toHaveAttribute('aria-selected', 'true')
+
+  await settings.click()
+  await settings.click()
+  await expect(page.getByRole('tablist', { name: 'settings views' }).getByRole('tab', { name: 'Manual' })).toHaveAttribute('aria-selected', 'true')
+  await arena.click()
+  await expect(arenaViews.getByRole('tab', { name: 'Challenges', exact: false })).toHaveAttribute('aria-selected', 'true')
+  await settings.click()
+  await expect(page.getByRole('tablist', { name: 'settings views' }).getByRole('tab', { name: 'Manual' })).toHaveAttribute('aria-selected', 'true')
+  await progress.click()
+  const stats = page.getByRole('tablist', { name: 'progress views' }).getByRole('tab', { name: 'Stats' })
+  await stats.click()
+  await expect(stats).toHaveAttribute('aria-selected', 'true')
 })

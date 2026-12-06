@@ -1,10 +1,8 @@
 import Capacitor
-import Combine
-import SwiftUI
 import UIKit
 
 private struct NavigationSnapshot: Decodable {
-    struct Item: Decodable, Identifiable {
+    struct Item: Decodable {
         let id: String
         let label: String
         let accessibilityLabel: String
@@ -14,17 +12,10 @@ private struct NavigationSnapshot: Decodable {
         var symbol: String {
             switch id {
             case "foundry": return "flame"
-            case "boosters": return "bolt"
-            case "compute": return "cpu"
             case "game": return "building.2"
-            case "perks": return "wrench.and.screwdriver"
-            case "challenges": return "flag.checkered"
             case "arena": return "trophy"
             case "progress": return "medal"
-            case "stats": return "chart.bar"
-            case "info": return "book"
             case "settings": return "gearshape"
-            case "dev": return "wrench"
             default: return "square"
             }
         }
@@ -34,139 +25,64 @@ private struct NavigationSnapshot: Decodable {
     let items: [Item]
 }
 
-@MainActor
-private final class NavigationModel: ObservableObject {
-    @Published var snapshot: NavigationSnapshot
+/// Only the system tab bar takes touches. The game continues to own the WebView,
+/// including the area behind the floating bar and the space around its edges.
+private final class TabBarOverlay: UIView {
+    weak var bar: UITabBar?
 
-    init(snapshot: NavigationSnapshot) {
-        self.snapshot = snapshot
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let bar, !isHidden,
+              bar.bounds.insetBy(dx: -4, dy: -4).contains(convert(point, to: bar))
+        else { return nil }
+        return super.hitTest(point, with: event)
     }
 }
 
-private struct GlassNavigation: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var selection
-    @ObservedObject var model: NavigationModel
-    let select: (String) -> Void
+private final class GameTabBarController: UITabBarController, UITabBarControllerDelegate {
+    var onSelect: ((String) -> Void)?
+    private var tabIDs: [String] = []
 
-    private var selectedID: String? {
-        model.snapshot.items.first(where: \.active)?.id
-    }
-
-    private var selectionAnimation: Animation? {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *), !reduceMotion {
-            return .smooth(duration: 0.28)
+    func apply(_ snapshot: NavigationSnapshot) {
+        overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
+        let ids = snapshot.items.map(\.id)
+        if tabIDs != ids {
+            // Keep surviving tab controllers when an unlocked section appears.
+            let existing = Dictionary(uniqueKeysWithValues: zip(tabIDs, viewControllers ?? []))
+            tabIDs = ids
+            let controllers = snapshot.items.map { item in
+                if let previous = existing[item.id] { return previous }
+                let controller = UIViewController()
+                controller.view.backgroundColor = .clear
+                controller.tabBarItem = UITabBarItem(
+                    title: item.label,
+                    image: UIImage(systemName: item.symbol),
+                    selectedImage: nil
+                )
+                return controller
+            }
+            setViewControllers(controllers, animated: false)
+            customizableViewControllers = []
         }
-        #endif
-        return nil
-    }
-
-    var body: some View {
-        ScrollViewReader { scroll in
-            material {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 3) {
-                        ForEach(model.snapshot.items) { item in
-                            tab(item)
-                                .id(item.id)
-                        }
-                    }
-                    .padding(.horizontal, 6)
-                    .animation(selectionAnimation, value: selectedID)
-                }
-                .scrollIndicators(.hidden)
-                .defaultScrollAnchor(.center, for: .alignment)
-                .fixedSize(horizontal: false, vertical: true)
-                .clipShape(Capsule())
-            }
-            .onChange(of: selectedID, initial: true) {
-                if let selectedID { scroll.scrollTo(selectedID) }
-            }
-            .onChange(of: model.snapshot.items.map(\.id)) {
-                if let selectedID { scroll.scrollTo(selectedID) }
-            }
+        for (controller, item) in zip(viewControllers ?? [], snapshot.items) {
+            let tab = controller.tabBarItem
+            let hint = item.attention == "high" ? "Important action available" :
+                item.attention.isEmpty ? "" : "Action available"
+            let label = hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
+            if tab?.accessibilityLabel != label { tab?.accessibilityLabel = label }
+            let badge: String? = item.attention.isEmpty ? nil : "•"
+            if tab?.badgeValue != badge { tab?.badgeValue = badge }
+            tab?.badgeColor = item.attention == "high" ? .systemOrange : .systemGreen
         }
-        .environment(\.colorScheme, model.snapshot.dark ? .dark : .light)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Main navigation")
-    }
-
-    @ViewBuilder
-    private func material<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            content().glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            content().background(.regularMaterial, in: Capsule())
-        }
-        #else
-        content().background(.regularMaterial, in: Capsule())
-        #endif
-    }
-
-    private func tab(_ item: NavigationSnapshot.Item) -> some View {
-        Button {
-            select(item.id)
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: item.symbol)
-                    .font(.system(size: 17, weight: item.active ? .semibold : .regular))
-                Text(item.label)
-                    .font(.caption2.weight(item.active ? .semibold : .medium))
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 5)
-            .frame(minWidth: 62, minHeight: 48)
-            .foregroundStyle(item.active ? Color.accentColor : Color.primary)
-            .background { selectionBackground(active: item.active) }
-            .contentShape(Capsule())
-            .overlay(alignment: .topTrailing) {
-                if !item.attention.isEmpty {
-                    attentionDot(high: item.attention == "high")
-                        .padding(4)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(item.accessibilityLabel)
-        .accessibilityAddTraits(item.active ? .isSelected : [])
-        .accessibilityHint(item.attention == "high" ? "Important action available" : item.attention.isEmpty ? "" : "Action available")
-        .padding(.vertical, 3)
-    }
-
-    @ViewBuilder
-    private func selectionBackground(active: Bool) -> some View {
-        if active {
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, *) {
-                Color.clear
-                    .glassEffect(.regular.tint(Color.accentColor.opacity(0.2)), in: .capsule)
-                    .matchedGeometryEffect(id: "activeTab", in: selection)
-                    .transition(.identity)
-                    .allowsHitTesting(false)
-            } else {
-                Capsule().fill(Color.accentColor.opacity(0.12))
-            }
-            #else
-            Capsule().fill(Color.accentColor.opacity(0.12))
-            #endif
+        if let index = snapshot.items.firstIndex(where: \.active), index != selectedIndex {
+            selectedIndex = index
         }
     }
 
-    @ViewBuilder
-    private func attentionDot(high: Bool) -> some View {
-        let size: CGFloat = high ? 9 : 6
-        let dot = Circle().fill(.green).frame(width: size, height: size)
-        if high && !reduceMotion {
-            dot.phaseAnimator([false, true]) { content, expanded in
-                content.scaleEffect(expanded ? 1.15 : 1).opacity(expanded ? 0.85 : 1)
-            } animation: { _ in .easeInOut(duration: 0.7) }
-        } else {
-            dot
-        }
+    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        guard let index = viewControllers?.firstIndex(of: viewController),
+              tabIDs.indices.contains(index) else { return }
+        // UIKit reports a re-tap of the current item too; React cycles its subtabs.
+        onSelect?(tabIDs[index])
     }
 }
 
@@ -178,13 +94,16 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "render", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise)
     ]
+
     weak var container: UIViewController?
-    private var model: NavigationModel?
-    private var hosting: UIHostingController<GlassNavigation>?
+    private var tabs: GameTabBarController?
+    private var overlay: TabBarOverlay?
 
     @objc func render(_ call: CAPPluginCall) {
         guard let data = call.getString("snapshot")?.data(using: .utf8),
-              let snapshot = try? JSONDecoder().decode(NavigationSnapshot.self, from: data) else {
+              let snapshot = try? JSONDecoder().decode(NavigationSnapshot.self, from: data),
+              (1...5).contains(snapshot.items.count),
+              Set(snapshot.items.map(\.id)).count == snapshot.items.count else {
             call.reject("Invalid navigation snapshot")
             return
         }
@@ -199,46 +118,54 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func hide(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            self.hosting?.view.isHidden = true
+            self.overlay?.isHidden = true
             call.resolve()
         }
     }
 
     @MainActor
     private func show(_ snapshot: NavigationSnapshot) -> Bool {
-        if let model, let hosting {
-            model.snapshot = snapshot
-            hosting.view.isHidden = false
+        if let tabs, let overlay {
+            tabs.apply(snapshot)
+            overlay.isHidden = false
             return true
         }
         guard let container, let parent = container.view else { return false }
 
-        let model = NavigationModel(snapshot: snapshot)
-        let hosting = UIHostingController(rootView: GlassNavigation(model: model) { [weak self] id in
+        let tabs = GameTabBarController()
+        tabs.delegate = tabs
+        tabs.tabBar.tintColor = .systemBlue
+        tabs.onSelect = { [weak self] id in
             guard let data = try? JSONEncoder().encode(["id": id]),
                   let json = String(data: data, encoding: .utf8) else { return }
             self?.bridge?.triggerWindowJSEvent(eventName: "tensNativeNavSelect", data: json)
-        })
-        hosting.safeAreaRegions = []
-        container.addChild(hosting)
-        guard let bar = hosting.view else { return false }
-        bar.backgroundColor = .clear
-        bar.translatesAutoresizingMaskIntoConstraints = false
-        parent.addSubview(bar)
+        }
+        tabs.apply(snapshot)
 
-        let safeArea = parent.safeAreaLayoutGuide
-        let availableWidth = bar.widthAnchor.constraint(equalTo: safeArea.widthAnchor, constant: -16)
-        availableWidth.priority = .defaultHigh
+        let overlay = TabBarOverlay()
+        overlay.backgroundColor = .clear
+        overlay.translatesAutoresizingMaskIntoConstraints = false
+
+        container.addChild(tabs)
+        let tabView: UIView = tabs.view
+        tabView.backgroundColor = .clear
+        tabView.translatesAutoresizingMaskIntoConstraints = false
+        overlay.bar = tabs.tabBar
+        parent.addSubview(overlay)
+        overlay.addSubview(tabView)
         NSLayoutConstraint.activate([
-            bar.centerXAnchor.constraint(equalTo: safeArea.centerXAnchor),
-            bar.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor, constant: -5),
-            bar.heightAnchor.constraint(equalToConstant: 58),
-            bar.widthAnchor.constraint(lessThanOrEqualToConstant: 620),
-            availableWidth
+            overlay.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
+            overlay.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
+            overlay.topAnchor.constraint(equalTo: parent.safeAreaLayoutGuide.bottomAnchor, constant: -74),
+            overlay.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
+            tabView.leadingAnchor.constraint(equalTo: overlay.leadingAnchor),
+            tabView.trailingAnchor.constraint(equalTo: overlay.trailingAnchor),
+            tabView.topAnchor.constraint(equalTo: overlay.topAnchor),
+            tabView.bottomAnchor.constraint(equalTo: overlay.bottomAnchor)
         ])
-        hosting.didMove(toParent: container)
-        self.model = model
-        self.hosting = hosting
+        tabs.didMove(toParent: container)
+        self.tabs = tabs
+        self.overlay = overlay
         return true
     }
 }

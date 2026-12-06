@@ -22,8 +22,8 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 ## Project
 
-**Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
-shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Upgrades → Challenges → Arena → Progress → Stats → Manual → Settings** (Upgrades = the "Firmware Upgrades" page). Storage
+**Tens** — a React incremental game. Every mechanic uses powers of ten. Page destinations via
+shared `AppNav` (five groups on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Upgrades → Challenges → Arena → Progress → Stats → Manual → Settings** (Upgrades = the "Firmware Upgrades" page). Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
 item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
@@ -32,6 +32,8 @@ dev build (`import.meta.env.DEV`) — a sandbox for seeding/experimenting with a
 production bundle; `yarn build:dev` builds a Dev-Mode-enabled variant published at `/tens/dev/` (own `dev:`-prefixed saves, no backward-compat); see `CLAUDE.md`'s "Dev Mode" section and `docs/DEVMODE_REFERENCE.md`. Reset (full save wipe), Restart current Purge and
 Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
 each wipes/keeps). No backend — state lives in React and persists to `localStorage`.
+
+On compact screens these pages sit under five groups: Foundry (Byte Foundry, Power), Factory (Factory, Compute, Upgrades), Arena (Challenges, Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Settings (Settings, Manual, and Dev Mode only in dev builds). A group reopens its last available subtab; tapping the active group cycles unlocked entries. The wide rail keeps its existing direct page and pairing controls.
 
 ## Tech stack
 
