@@ -6,7 +6,7 @@ export const NAV_GROUPS = [
     { id: 'foundry', label: 'Foundry', title: 'Byte Foundry', icon: '🔥' },
     { id: 'boosters', label: 'Power', icon: '⚡' },
   ] },
-  { id: 'game', label: 'Factory', ariaLabel: 'open byte factory', icon: '🏭', pages: [
+  { id: 'game', label: 'Systems', ariaLabel: 'open systems', icon: '🏭', pages: [
     { id: 'game', label: 'Factory', title: 'Byte Factory', icon: '🏭' },
     { id: 'compute', label: 'Compute', icon: '🖥️' },
     { id: 'perks', label: 'Upgrades', title: 'Firmware Upgrades', icon: '🔧' },

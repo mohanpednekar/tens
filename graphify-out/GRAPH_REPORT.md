@@ -1,17 +1,17 @@
 # Graph Report - tens-nav-page-titles  (2026-12-06)
 
 ## Corpus Check
-- 322 files · ~732,681 words
+- 322 files · ~732,725 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
 ## Summary
-- 4749 nodes · 14088 edges · 282 communities (224 shown, 58 thin omitted)
-- Extraction: 82% EXTRACTED · 18% INFERRED · 0% AMBIGUOUS · INFERRED: 2547 edges (avg confidence: 0.94)
+- 4749 nodes · 14087 edges · 282 communities (224 shown, 58 thin omitted)
+- Extraction: 82% EXTRACTED · 18% INFERRED · 0% AMBIGUOUS · INFERRED: 2546 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `48048e55`
+- Built from commit: `3cf42092`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -289,26 +289,26 @@
 ## God Nodes (most connected - your core abstractions)
 1. `Key engine functions (`src/game/engine.js`)` - 284 edges
 2. `useIncrementalGame()` - 162 edges
-3. `MainPage()` - 128 edges
+3. `MainPage()` - 127 edges
 4. `ByteFoundryPage()` - 117 edges
 5. `createInitialGameState()` - 115 edges
 6. `MainPage reference` - 104 edges
-7. `clampNonNegative()` - 101 edges
-8. `Changelog` - 101 edges
+7. `Changelog` - 101 edges
+8. `clampNonNegative()` - 101 edges
 9. `PerksPage()` - 95 edges
 10. `tickGame()` - 94 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Build the signed AAB` --references--> `versionCode()`  [INFERRED]
-  docs/RELEASE_ANDROID.md → scripts/store-release-notes.mjs
-- `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
-  docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
-- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Fixed` --references--> `buyBooster()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
+- `Fixed` --references--> `tickDiskWriteCache()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
+- `Changed` --references--> `isDataLakePoolReady()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
 - `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
-- `Tier cost spacing growth and the 1.0 level-multiplier base (2026-11-21, #1178)` --references--> `getTierCostExponent()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Added` --references--> `getVisibleStoragePoolCount()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -1212,7 +1212,7 @@ Cohesion: 0.67
 Nodes (3): Compact layouts per screen — three reversed decisions (2026-11-19, epic #1135), Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11), No grandfathering of unpurchased or unearned unlocks (2026-11-18, #1130)
 
 ## Knowledge Gaps
-- **16 isolated node(s):** `FoundationModels`, `.symbol`, `.showsCycle`, `.childForStatusBarStyle`, `.childForStatusBarHidden` (+11 more)
+- **16 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+11 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1496 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **58 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1223,12 +1223,12 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `FoundationModels`, `.symbol`, `.showsCycle` to the rest of the system?**
+- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _16 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Hierarchical lake disks` be split into smaller, more focused modules?**
   _Cohesion score 0.058797524314765696 - nodes in this community are weakly interconnected._
-- **Why does `createInitialGameState()` connect `createInitialGameState` to `Hierarchical lake disks`, `ByteFoundryPage/index.jsx`, `App.test.jsx`, `layers.js`, `mergeState`, `dailyChallenges.js`, `navAttention.js`, `engine.test.js`, `Key engine functions (`src/game/engine.js`)`, `PerksPage/index.jsx`, `Testing`, `AchievementsPage/index.test.jsx`, `useIncrementalGame.js`, `DevModePage/index.jsx`, `engine.achievements.test.js`, `What it does`, `createInitialGameState`, `Economy model — Byte Foundry (full text)`, `SprintsTab.jsx`, `isProductionFrozen`, `MainPage reference`, `getActiveChallenge`, `large-screen-mockups/manifest.mjs`, `guides.js`, `manualAssistant.js`, `bot.mjs`, `seeds.mjs`, `admobAdapter.js`, `clampNonNegative`, `DiskArrayRow/index.jsx`, `Forced priority order`, `dailyChallenges.test.js`, `FactoryTab.test.jsx`, `styled-components`, `storage.js`, `hackathon.js`, `ComputeFlopsPage/index.jsx`, `sandboxStorage.js`, `stats.js`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Why does `Design history & rationale` connect `Design history & rationale` to `Hierarchical lake disks`, `ByteFoundryPage/index.jsx`, `ComputePage/index.jsx`, `engine.test.js`, `Testing`, `Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)`, `createInitialGameState`, `Economy model — Byte Foundry (full text)`, `isProductionFrozen`, `MainPage reference`, `bump-version.mjs`, `clampNonNegative`, `capacitor.settings.gradle`, `DiskArrayRow/index.jsx`, `dailyChallenges.test.js`, `isComputeMergeReserveStartAvailable`, `Distribution`, `Documentation`, `README.md`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Are the 45 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 45 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
