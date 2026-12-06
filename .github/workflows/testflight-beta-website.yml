@@ -21,8 +21,8 @@ jobs:
 
       - name: Wait for the public beta and privacy pages to deploy
         env:
-          TENS_BETA_WEBSITE: https://tens.mohanpednekar.com/tens/beta
-          TENS_BETA_PRIVACY: https://tens.mohanpednekar.com/tens/privacy
+          TENS_BETA_WEBSITE: https://tens.mohanpednekar.com/beta
+          TENS_BETA_PRIVACY: https://tens.mohanpednekar.com/privacy
         run: |
           for attempt in {1..24}; do
             if curl -fsSL --max-time 10 "$TENS_BETA_WEBSITE" -o "$RUNNER_TEMP/tens-beta.html" &&

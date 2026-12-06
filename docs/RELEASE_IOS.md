@@ -66,7 +66,7 @@ iOS keys: `VITE_ADMOB_REWARDED_ID_IOS`, `TENS_ADMOB_APP_ID_IOS`, `VITE_REVENUECA
 
 1. App Store Connect → the app → **iOS App → 1.0 Prepare for Submission**: screenshots (6.9" and
    6.5" iPhone; 13" iPad if iPad stays supported), description/keywords/support URL
-   (docs/STORE_LISTING.md), Privacy Policy URL `https://tens.mohanpednekar.com/tens/privacy`.
+   (docs/STORE_LISTING.md), Privacy Policy URL `https://tens.mohanpednekar.com/privacy`.
 2. **App Privacy** → answer the nutrition-label questions (docs/STORE_LISTING.md).
 3. **Age rating** questionnaire (docs/STORE_LISTING.md).
 4. If IAP is on: create the products (`tens_remove_ads` and `tens_sandbox` Non-Consumable,

@@ -33,7 +33,7 @@ describe('services/config', () => {
   })
 
   it('points the policy links at the GitHub Pages copies', () => {
-    expect(PRIVACY_POLICY_URL).toBe('https://tens.mohanpednekar.com/tens/privacy')
-    expect(TERMS_URL).toBe('https://tens.mohanpednekar.com/tens/terms')
+    expect(PRIVACY_POLICY_URL).toBe('https://tens.mohanpednekar.com/privacy')
+    expect(TERMS_URL).toBe('https://tens.mohanpednekar.com/terms')
   })
 })

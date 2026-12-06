@@ -51,7 +51,7 @@ export const IAP_PRODUCTS = {
 
 // Hosted on the TENS website (public/privacy.html, public/terms.html). Absolute so the native
 // apps open the live copy in the system browser.
-export const SITE_URL = 'https://tens.mohanpednekar.com/tens/'
+export const SITE_URL = 'https://tens.mohanpednekar.com/'
 export const PRIVACY_POLICY_URL = `${SITE_URL}privacy`
 export const TERMS_URL = `${SITE_URL}terms`
 
