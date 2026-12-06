@@ -1,10 +1,10 @@
 import { INTRO_DISK_UNLOCK_CAPACITY, PURGE_THRESHOLD } from './layers.js'
 import { loadGameState, saveGameState } from './storage.js'
 import {
-  applyOfflineProgress, combineIntroByte, createInitialGameState, getIntroPingCharges, getRunningUpgradeDraw, getFillCurveDelta, getFillCurveSeconds, getFoundrySpeed,
+  combineIntroByte, createInitialGameState, getFoundryBitrateMultiplier, getStoragePoolBandwidth, tickIntroProduction, getRunningUpgradeDraw, getFillCurveDelta, getFillCurveSeconds, getFoundrySpeed,
   getFoundrySpeedCooldownSeconds, getFoundrySpeedRemainingSeconds, getPoolAvailableFillRate,
   getPoolBaseMultiplierPercent, getPoolBufferCapacity, getPoolCapacityUnlockThresholdBits, getPoolFoundrySpeed, provisionDisk, purgeGame, resetByteFoundry,
-  queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
+  queueIntroCapacityUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
 } from './engine.js'
 
 const SECOND = 1000
@@ -30,47 +30,39 @@ describe('Foundry speed progression', () => {
     expect(combineIntroByte(state).intro.byteCreated).toBe(true)
   })
 
-  it('recharges Ping during passive progress, including after loading a save', () => {
+  it('keeps plain bit-credit Ping after Compile without advancing the upgrade directly', () => {
     const initial = createInitialGameState()
     const compiled = combineIntroByte({ ...initial, intro: { ...initial.intro, bits: 8 } })
-    expect(tapIntroBit(compiled)).toBe(compiled)
-    const pinged = tapIntroBit(queueIntroCapacityUpgrade(compiled))
-    expect(getRunningUpgradeDraw(pinged.intro)).toMatchObject({ cost: 10, progress: 5 })
-    expect(pinged.intro.bits).toBe(0)
-    // Compile earned It compiles, ship it: a third charge, so a second Ping still lands.
-    expect(getIntroPingCharges(pinged)).toMatchObject({ available: 1, max: 3 })
-    const twice = tapIntroBit(pinged)
-    expect(tapIntroBit(twice)).toBe(twice)
-    const partway = tickGame(7)(twice)
-    saveGameState(partway)
+    expect(tapIntroBit(compiled).intro.bits).toBe(1)
+    const running = queueIntroCapacityUpgrade(compiled)
+    const pinged = tapIntroBit(running)
+    expect(getRunningUpgradeDraw(pinged.intro)).toMatchObject({ cost: 10, progress: 0 })
+    expect(pinged.intro.bits).toBe(1)
+    expect(tapIntroBit(pinged).intro.bits).toBe(2)
+    expect(getFoundryBitrateMultiplier(pinged)).toBe(1)
+  })
+
+  it('discards obsolete Ping cooldowns without losing earned passive upgrades', () => {
+    const legacy = withEarned(atPool(1, { introPingRechargeRemaining: 30 }), 'itCompiles', 'helloWorld')
+    saveGameState(legacy)
     try {
       const loaded = loadGameState()
-      expect(getIntroPingCharges(loaded)).toEqual({ available: 0, max: 3, nextChargeSeconds: 8 })
-      const resumed = applyOfflineProgress(38)(loaded)
-      expect(getIntroPingCharges(resumed)).toEqual({ available: 3, max: 3, nextChargeSeconds: 0 })
+      expect(loaded.intro).not.toHaveProperty('introPingRechargeRemaining')
+      expect(getFoundryBitrateMultiplier(loaded)).toBeCloseTo(1.1)
+      expect(loaded.achievements.earned.helloWorld).toBe(true)
     } finally {
       localStorage.clear()
     }
   })
 
-  it('can complete Bitrate and Capacity upgrades immediately without crediting the buffer', () => {
-    const initial = createInitialGameState()
-    const ready = { ...initial, intro: { ...initial.intro, capacity: 16, speedCapacity: 8, byteCreated: true } }
-    const running = tickGame(2)(queueIntroSpeedUpgrade(ready))
-    const spedUp = tapIntroBit(running)
-    expect(spedUp.intro.speedCapacity).toBe(16)
-    expect(spedUp.intro.speedUpgradeQueued).toBe(false)
-
-    const last = queueIntroCapacityUpgrade({
-      ...ready,
-      intro: { ...ready.intro, capacity: INTRO_DISK_UNLOCK_CAPACITY / 2, speedCapacity: 512 },
-    })
-    const draw = getRunningUpgradeDraw(last.intro)
-    const nearUnlock = { ...last, intro: { ...last.intro, capacityUpgradeProgress: draw.cost - 1 } }
-    const unlocked = tapIntroBit(nearUnlock)
-    expect(unlocked.intro.capacity).toBe(INTRO_DISK_UNLOCK_CAPACITY)
-    expect(unlocked.intro.mainGameUnlocked).toBe(true)
-    expect(tapIntroBit(unlocked).intro.dataStreamTapBonusPercent).toBe(5)
+  it('applies passive upgrades only at Storage and keeps the best earned tier in each lane', () => {
+    const base = atPool(1)
+    const earned = withEarned(base, 'itCompiles', 'helloWorld', 'pingOfDeath', 'pressAnyKey')
+    expect(getFoundryBitrateMultiplier(earned)).toBeCloseTo(1.2)
+    expect(getStoragePoolBandwidth(earned, 1)).toBeCloseTo(getStoragePoolBandwidth(base, 1) * 1.2)
+    expect(tickIntroProduction(1)(earned).intro.bits).toBeGreaterThan(tickIntroProduction(1)(base).intro.bits)
+    expect(getFoundryBitrateMultiplier({ ...earned, intro: { ...earned.intro, capacity: INTRO_DISK_UNLOCK_CAPACITY / 2 } })).toBe(1)
+    expect(getFoundryBitrateMultiplier({ ...earned, runLevers: {} })).toBe(1)
   })
 
   it('starts at 1×, follows the maximum, and preserves a lower choice across unlocks and Reformat', () => {
@@ -241,7 +233,7 @@ describe('Foundry speed achievements in live staging', () => {
     ['Data Stream', saveFoundrySpeed(1, 12_300)],
     ['pool', savePoolFoundrySpeed(4, 1, 12_300)],
   ])('records a real maximum-to-1× handoff from the %s and rejects fixed settings', (_, switchSpeed) => {
-    const initial = withEarned(atPool(4), 'foundrySprint', 'foundrySlowWins')
+    const initial = withEarned(atPool(4), 'foundrySprint', 'foundrySlowWins', 'itCompiles')
     for (let tenth = 10; tenth <= 100; tenth += 1) {
       expect(getFillCurveSeconds(0.1, 1, 1, 1, tenth / 10)).toBeGreaterThanOrEqual(0.9)
     }

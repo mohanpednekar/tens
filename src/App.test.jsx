@@ -3351,23 +3351,21 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
   expect(upgradeButton).toHaveTextContent('97.65 KiB') // its cost = current capacity
 })
 
-test('the first Capacity upgrade takes 10 seconds and Ping immediately advances half the bar', () => {
+test('the first Capacity upgrade keeps its timed cost and Ping has no charges', () => {
   vi.useFakeTimers()
   seedIntroState({ bits: 8, byteCreated: true })
   const { unmount } = render(<App />)
 
-  const ping = screen.getByRole('button', { name: /ping to advance upgrade/i })
-  expect(ping).toBeDisabled()
-  expect(ping).toHaveTextContent('1/2')
+  const ping = screen.getByRole('button', { name: /ping to generate a bit/i })
+  expect(ping).toBeDisabled() // The buffer is full.
+  expect(ping).not.toHaveTextContent(/\d+\/\d+/)
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
-  expect(ping).toBeEnabled()
-  fireEvent.click(ping)
-  // Compile has earned It compiles, ship it by now: a third charge, so one Ping leaves one charge of three.
-  expect(ping).toBeEnabled()
-  expect(ping).toHaveTextContent('1/3')
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  act(() => { vi.advanceTimersByTime(4_900) })
+  act(() => { vi.advanceTimersByTime(500) })
+  expect(ping).toBeEnabled()
+  fireEvent.click(ping)
+  act(() => { vi.advanceTimersByTime(9_400) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
   act(() => { vi.advanceTimersByTime(100) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
