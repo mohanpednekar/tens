@@ -141,7 +141,7 @@ test.each([true, false])('Challenges holds Factory challenges and Arena appears 
 
     fireEvent.click(screen.getByRole('button', { name: /^open challenges$/i }))
     // Both pages are React.lazy chunks: wait for each heading before reading it.
-    expect(await screen.findByRole('heading', { name: 'Challenges' }, { timeout: 10000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Factory Challenges' }, { timeout: 10000 })).toBeInTheDocument()
     expect(screen.queryByLabelText('sprint 10m')).not.toBeInTheDocument()
     const arena = screen.queryByRole('button', { name: /^open arena$/i })
     if (!dailyEnabled) {
