@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Phone navigation now groups unlocked screens into five tabs. The iPhone app uses the system Liquid Glass tab bar on supported versions.
 - Open the game directly on the TENS domain, with beta, support, privacy and terms one level below it. Older TENS domain links still work.
 
 ### Deprecated

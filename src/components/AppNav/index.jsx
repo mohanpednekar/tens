@@ -96,6 +96,11 @@ const NavItem = styled.button`
   letter-spacing: 0.01em;
   max-width: 5.5rem;
   min-width: max-content;
+
+  [data-grouped] & {
+    flex: 1 1 0;
+    min-width: 0;
+  }
   min-height: 2.75rem;
   padding: 0.35rem 0.25rem;
   position: relative;
@@ -243,6 +248,7 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
 
 const AppNav = ({
   currentPage,
+  groups = null,
   onNavigate,
   onPin,
   canPin,
@@ -259,7 +265,7 @@ const AppNav = ({
   themeMode,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
-  const items = [
+  const items = groups ?? [
     { id: 'foundry', ariaLabel: 'open byte foundry', icon: '🔥', label: 'Foundry', title: 'Byte Foundry — Data Stream and Storage' },
     showBoosters && { id: 'boosters', ariaLabel: 'open power', icon: '⚡', label: 'Power', title: 'Power — Cells, charge chain, Boost' },
     showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
@@ -273,6 +279,11 @@ const AppNav = ({
     { id: 'settings', ariaLabel: 'open settings', icon: '⚙️', label: 'Settings', title: 'Game settings' },
     showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
+  const levelFor = item => {
+    if (!item.pages) return attention[item.id] || ''
+    const levels = item.pages.map(tab => attention[tab.id]).filter(Boolean)
+    return levels.includes(ATTENTION_HIGH) ? ATTENTION_HIGH : (levels[0] ?? '')
+  }
 
   const press = useRef(null)
   const suppressClick = useRef(null)
@@ -291,7 +302,7 @@ const AppNav = ({
       label: item.label,
       accessibilityLabel: item.ariaLabel,
       active: currentPage === item.id,
-      attention: attention[item.id] || '',
+      attention: levelFor(item),
     })),
   }, id => {
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
@@ -326,6 +337,7 @@ const AppNav = ({
 
   return (
     <Bar
+      data-grouped={groups ? '' : undefined}
       $nativeVisible={!rail && nativeVisible}
       aria-label="main navigation"
       data-platform={Capacitor.getPlatform()}
@@ -334,7 +346,7 @@ const AppNav = ({
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
-          const level = attention[item.id] || false
+          const level = levelFor(item)
           return (
             <NavItem
               key={item.id}
