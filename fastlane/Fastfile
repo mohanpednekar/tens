@@ -147,23 +147,32 @@ platform :ios do
     )
   end
 
-  desc 'Set the primary TestFlight Website field without touching App Store metadata or builds.'
+  desc 'Set the primary TestFlight website, privacy URL, and feedback email without touching builds or release settings.'
   lane :beta_website do
     asc_key
-    website = 'https://tens.mohanpednekar.com/tens/beta'
+    expected = {
+      marketingUrl: 'https://tens.mohanpednekar.com/tens/beta',
+      privacyPolicyUrl: 'https://tens.mohanpednekar.com/tens/privacy',
+      feedbackEmail: 'support@mohanpednekar.com'
+    }
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
     UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.") unless app
     find_localization = -> { app.get_beta_app_localizations.find { |entry| entry.locale == app.primary_locale } }
+    matches = ->(entry) do
+      entry && entry.marketing_url == expected[:marketingUrl] &&
+        entry.privacy_policy_url == expected[:privacyPolicyUrl] &&
+        entry.feedback_email == expected[:feedbackEmail]
+    end
     localization = find_localization.call
     UI.user_error!("Set up TestFlight Test Information for #{app.primary_locale} first.") unless localization
-    if localization.marketing_url != website
+    unless matches.call(localization)
       Spaceship::ConnectAPI.patch_beta_app_localizations(
         localization_id: localization.id,
-        attributes: { marketingUrl: website }
+        attributes: expected
       )
     end
-    UI.user_error!('App Store Connect did not return the expected TestFlight Website.') unless find_localization.call&.marketing_url == website
-    UI.success("Verified TestFlight Website (#{app.primary_locale}): #{website}")
+    UI.user_error!('App Store Connect did not return all three expected TestFlight contact values.') unless matches.call(find_localization.call)
+    UI.success("Verified TestFlight website, privacy URL, and feedback email (#{app.primary_locale}).")
   end
 
   # Review notes follow the build's flags so the reviewer is never sent to a feature this build
