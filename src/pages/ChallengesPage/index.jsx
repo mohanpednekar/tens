@@ -23,7 +23,7 @@ const ChallengesPage = ({ game }) => {
 
   return (
     <RootDiv>
-      <PageHeader title="Challenges" />
+      <PageHeader title="Factory Challenges" />
       <FactoryTab onExit={actions.exitChallenge} onStart={setPendingChallengeId} state={state} />
       <ChallengeStartDialog
         def={pendingChallengeId ? CHALLENGE_DEFINITIONS.find(def => def.id === pendingChallengeId) : null}

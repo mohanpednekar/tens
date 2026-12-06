@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Phone navigation now groups unlocked screens into five tabs. The iPhone app uses the system Liquid Glass tab bar on supported versions.
 - Phone navigation uses one bar. The active tab shows the view’s short label and icon, while the page shows its full title. Tap the active tab again to cycle unlocked views. The Factory Purge meter stays above the bar.
+- Name the Challenges and Stats pages Factory Challenges and Game Statistics, while keeping their short navigation labels.
 - Open the game directly on the TENS domain, with beta, support, privacy and terms one level below it. Older TENS domain links still work.
 
 ### Deprecated

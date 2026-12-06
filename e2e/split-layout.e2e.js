@@ -281,6 +281,7 @@ test('five compact groups fit at 320px and remember or cycle their unlocked view
   await expect(page.getByRole('tablist', { name: 'arena views' })).toHaveCount(0)
   await arena.click()
   await expect(arena).toHaveText(/Challenges/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Factory Challenges', exact: true })).toBeVisible()
 
   await settings.click()
   await settings.click()
@@ -330,7 +331,7 @@ test('Progress updates the active label and icon and cycles through unlocked Dar
   await progress.press('Space')
   await expect(progress).toHaveAccessibleName(/Stats/)
   await expect(progress.getByText('📊', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1, name: 'Statistics', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Game Statistics', exact: true })).toBeVisible()
   await progress.click()
   await expect(progress).toHaveAccessibleName(/Dark web/)
   await expect(progress.getByText('🧅', { exact: true })).toBeVisible()

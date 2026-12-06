@@ -12,13 +12,13 @@ export const NAV_GROUPS = [
     { id: 'perks', label: 'Upgrades', title: 'Firmware Upgrades', icon: '🔧' },
   ] },
   { id: 'arena', label: 'Arena', initialPage: 'arena', ariaLabel: 'open arena', icon: '🏟️', pages: [
-    { id: 'challenges', label: 'Challenges', icon: '🏁' },
+    { id: 'challenges', label: 'Challenges', title: 'Factory Challenges', icon: '🏁' },
     { id: 'arena', label: 'Sprints', icon: '🏆' },
   ] },
   { id: 'progress', label: 'Progress', ariaLabel: 'open progress', icon: '🏅', pages: [
     { id: 'achievements', label: 'Achievements', icon: '⭐' },
     { id: 'milestones', label: 'Milestones', icon: '🚩' },
-    { id: 'stats', label: 'Stats', title: 'Statistics', icon: '📊' },
+    { id: 'stats', label: 'Stats', title: 'Game Statistics', icon: '📊' },
     { id: 'darkweb', label: 'Dark web', icon: '🧅' },
   ] },
   { id: 'settings', label: 'Settings', ariaLabel: 'open settings', icon: '⚙️', pages: [
