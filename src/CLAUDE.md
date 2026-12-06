@@ -342,6 +342,7 @@ game/
   stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
   challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
                           by Firmware and the Factory banner
+  gameSession.js        ← React-free session helpers for the hook: `computeInitialGame`, `computeOfflineCatchUp`, `computeSandboxCatchUp`, `autobuyerBatchFor`, `BUY_QUANTITY`
   useIncrementalGame.js ← React hook: engine ↔ useState + localStorage + tick timer
   storage.js            ← localStorage read/write; every load goes through save-migration/, then forward field
                           merge (`mergeState`); multi-slot saves + regular Supporter entitlement (web unlock

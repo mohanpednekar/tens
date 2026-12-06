@@ -6,32 +6,13 @@ import { syncTime } from 'services/timeSync'
 import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
 import { claimDailyReward, forfeitDailyRun, isAnyTrialAutoPauseOn, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
+import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
 import { applyDevGameStateJson, importSaveJson, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
-// Every purchase — manual Buy and autobuyer ticks alike — always batches up to the current
-// level's cost-block boundary. The actual cap is applied dynamically inside the engine (see
-// getTierBulkQuantity/getPurchaseBlockSize in engine.js), since the block size itself can grow
-// over the course of a run — so this is deliberately a "buy as many as fit" request, not a fixed
-// batch-size constant. Number.MAX_SAFE_INTEGER (not Infinity) specifically: engine.js's
-// clampNonNegative treats any non-finite value (including Infinity) as invalid input and clamps it
-// to 0 — a real bug this exact constant tripped during development, silently turning every
-// purchase into a no-op — so this must stay a finite (if enormous) sentinel. This used to be a
-// player-facing ×1/×10 "Bulk" toggle; it's now a fixed engine behavior (the toggle's former
-// default), so there's nothing left to persist.
-const BUY_QUANTITY = Number.MAX_SAFE_INTEGER
-// Autobuyer batch for the current Buy mode: Level (default) finishes whole levels per attempt, Single buys one unit.
-const autobuyerBatchFor = unitMode => (unitMode ? AUTOBUYER_UNIT_BATCH : BUY_QUANTITY)
-
-// A real-world gap between two successive live ticks larger than this is treated as the tab/app
-// having been backgrounded or suspended by the browser/OS — see the tick-loop effect below —
-// rather than ordinary `setInterval` scheduling jitter (which stays within a few tens of ms even
-// under load). 20x the live tick rate (TICK_RATE_MS = 100ms) comfortably clears that jitter while
-// still catching a real suspension quickly once it resumes.
-const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
 // A device-clock change larger than this between two ticks (against the monotonic clock) forces a fresh host sync.
@@ -39,67 +20,6 @@ const CLOCK_JUMP_MS = 5000
 // Game-center reports that failed retry this often, at most this many times in a row (then on the next change).
 const GAME_SERVICES_RETRY_MS = 60000
 const GAME_SERVICES_MAX_RETRIES = 10
-
-// Shared by computeInitialGame (the one-time mount check) and the live tick loop's own gap
-// detection below — both need the identical "is this gap big enough to register as offline
-// progress, and what does catching it up produce" logic. Returns null if the gap doesn't clear
-// even a single simulated second (see getOfflineEffectiveSeconds in engine.js). Progress is always
-// applied to `state` once that bar is cleared, but `offlineProgress` (the notice summary) comes
-// back null for a gap at or below OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS — that short an
-// absence is simulated at full speed, "as if the screen was always on," so there's nothing to
-// notify the player about.
-const catchUpTrials = (nowMs, viewedFormatId = null) => state => {
-  const away = syncDailyViewing(null, nowMs, { fromLastTick: true })(state)
-  return viewedFormatId && isAnyTrialAutoPauseOn(state) ? syncDailyViewing(viewedFormatId, nowMs)(away) : away
-}
-
-const prepareLoadedTrialClock = state => isAnyTrialAutoPauseOn(state) ? catchUpTrials(Date.now())(state) : state
-
-const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch = BUY_QUANTITY) => {
-  const effectiveSeconds = elapsedRealSeconds > 0 ? getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state)) : 0
-  if (effectiveSeconds <= 0) return null
-
-  return {
-    // Refresh the Trial streak/Checkpoint snapshot first so the away time runs at the current speed bonus, not the saved one.
-    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch)(catchUpTrials(Date.now())(state)),
-    offlineProgress: elapsedRealSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
-      ? { elapsedRealSeconds, effectiveSeconds, capSeconds: getMaxOfflineSeconds(state) }
-      : null,
-  }
-}
-
-// Runs once, at mount, before the regular tick timer starts. Computes the resting game state
-// (with offline progress already folded in, if applicable) and a summary of that offline
-// progress for the UI to report — or null if there was no prior save, no recorded last-save
-// timestamp (an older save, or one that was never actually saved), or the gap was too short to
-// register even a single simulated second. This only ever covers time the app was
-// fully torn down (a real page load/PWA cold start) — see the tick-loop effect below for the
-// separate, more common case of a tab/app merely backgrounded or suspended without a remount.
-const computeInitialGame = () => {
-  loadSavesMeta()
-  const incompatibleSaveReason = discardIncompatibleActiveSaveIfNeeded()
-  const loaded = loadGameState()
-  if (!loaded) {
-    return {
-        state: createInitialGameState(),
-        offlineProgress: null,
-        incompatibleSaveReason,
-        baselineEarned: {},
-      }
-    }
-
-    const lastSaveTimestamp = loadLastSaveTimestamp()
-    const elapsedRealSeconds = lastSaveTimestamp ? (Date.now() - lastSaveTimestamp) / 1000 : 0
-    const caughtUp = computeOfflineCatchUp(elapsedRealSeconds, loaded, autobuyerBatchFor(loadBuyUnitPreference()))
-    const result = caughtUp ?? { state: prepareLoadedTrialClock(loaded), offlineProgress: null }
-    return {
-      ...result,
-      state: latchComputeFlopsPageUnlocked(result.state),
-      incompatibleSaveReason: null,
-      // Earned map before offline catch-up, so AchievementToasts announces away-time unlocks.
-      baselineEarned: loaded.achievements?.earned ?? {},
-    }
-  }
 
   export const useIncrementalGame = () => {
     // Computed once — the lazy initializer only ever runs on mount — and read into two more
@@ -829,18 +749,6 @@ const computeInitialGame = () => {
     return result
   }, [])
 
-  const computeSandboxCatchUp = useCallback(record => {
-    const elapsed = Number.isFinite(record.timestamp) ? (Date.now() - record.timestamp) / 1000 : 0
-    const caughtUp = computeOfflineCatchUp(elapsed, record.state, autobuyerBatchFor(record.buyUnitMode))
-    return {
-      state: caughtUp?.state ?? prepareLoadedTrialClock(record.state),
-      offlineProgress: caughtUp?.offlineProgress,
-      baselineEarned: record.state.achievements?.earned,
-      buyMaxMode: record.buyMaxMode,
-      buyUnitMode: record.buyUnitMode,
-    }
-  }, [])
-
   const changeSandbox = useCallback(async (action, expectedSession = null) => {
     if (sandboxTransition.current || isDevModeActive()) return { ok: false, reason: 'unavailable' }
     const leaving = action === 'exit' || action === 'exit_without_saving'
@@ -929,7 +837,7 @@ const computeInitialGame = () => {
     } finally {
       sandboxTransition.current = false
     }
-  }, [computeSandboxCatchUp, currentBuyPreferences, offlineProgress, rebaseAchievements, savesMeta.activeSlotId])
+  }, [currentBuyPreferences, offlineProgress, rebaseAchievements, savesMeta.activeSlotId])
 
   useEffect(() => {
     if (sandboxActive || restoringSandbox || devModeActive || (IS_NATIVE_BUILD && !IAP_ENABLED)) return undefined
@@ -953,7 +861,7 @@ const computeInitialGame = () => {
     }
     void loadBackground().catch(() => {})
     return () => { live = false }
-  }, [computeSandboxCatchUp, devModeActive, persistBackgroundGame, restoringSandbox, sandboxActive, savesMeta.activeSlotId])
+  }, [devModeActive, persistBackgroundGame, restoringSandbox, sandboxActive, savesMeta.activeSlotId])
 
   const restoreStarted = useRef(false)
   useEffect(() => {

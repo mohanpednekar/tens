@@ -1464,7 +1464,7 @@ it returns `offlineProgress: null`, so a short gap updates the game state silent
 Offline progress is detected two ways, both in `useIncrementalGame.js`, both replaying through the
 identical `computeOfflineCatchUp`/`applyOfflineProgress` path above:
 
-- **Mount-time (`computeInitialGame`).** Runs once, before the first render, comparing `Date.now()`
+- **Mount-time (`computeInitialGame` in `game/gameSession.js`).** Runs once, before the first render, comparing `Date.now()`
   against `loadLastSaveTimestamp()`. This is the only path that can ever run when there was no prior
   React tree at all — a real page load or PWA cold start (the app was actually closed/killed).
 - **Live tick loop (mid-session).** The `setInterval` tick effect tracks the real wall-clock time of
