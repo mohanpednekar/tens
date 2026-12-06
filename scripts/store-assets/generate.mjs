@@ -8,6 +8,7 @@
 // simulation bot actually played (seeds.mjs, ~30 s to play), saved as opaque RGB PNGs (both stores
 // reject alpha). Without --base-url it starts `yarn dev`
 // (--port, default 5198). PW_CHROMIUM_PATH overrides the browser, as for the e2e suite.
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../../src/game/guides.js'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -17,6 +18,8 @@ import { chromium } from 'playwright'
 import { NAVIGATION, launchOptions, parseArgs, startDevServer } from '../lib/capture.mjs'
 import { DEVICES, FEATURE_GRAPHIC, ICONS, LOCALE, SCENES, TOAST_SELECTOR, scenesFor, featureGraphicHtml, pixelSize, screenshotPath } from './manifest.mjs'
 import { buildSeeds } from './seeds.mjs'
+
+const guidesAcknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
 
 const args = parseArgs(process.argv.slice(2))
 const only = args.only ? new Set(args.only.split(',')) : null
@@ -44,7 +47,7 @@ const captureScene = async (browser, baseUrl, seeds, device, scene, index) => {
     window.localStorage.setItem('tens_theme_preference', theme)
     window.localStorage.setItem('tens_game_state', save)
     // Skip-all keeps guide sheets from opening over the page and blocking the navigation clicks.
-  }, [JSON.stringify({ ...seeds[scene.seed], guides: { catalog: 1, seen: {}, skipAll: true } }), scene.theme])
+  }, [JSON.stringify({ ...seeds[scene.seed], guides: guidesAcknowledged }), scene.theme])
   await page.goto(baseUrl)
   await page.waitForFunction(() => document.fonts.status === 'loaded')
   await page.waitForTimeout(700)

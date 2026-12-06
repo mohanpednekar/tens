@@ -153,19 +153,19 @@ export const GUIDE_DEFINITIONS = [
   {
     id: 'rewardedAds', introducedIn: '0.29.0', updatedIn: '0.45.0',
     page: 'settings', manualSection: 'sleep mode section', priority: 40,
-    trigger: byteCreated, deviceScoped: true, availability: 'rewardedAds',
+    trigger: byteCreated, legacyDeviceScoped: true, availability: 'rewardedAds',
     steps: [step('Rewarded video', 'When offered on the Sleep mode notice, a video raises that return’s offline progress to full speed.', '▶')],
   },
   {
     id: 'store', introducedIn: '0.29.0', updatedIn: '0.46.0',
     page: 'settings', manualSection: 'overview section', priority: 45,
-    trigger: always, deviceScoped: true, availability: 'store',
+    trigger: always, legacyDeviceScoped: true, availability: 'store',
     steps: [step('Store', 'Find optional purchases in Settings → Store. Use Restore purchases to recover purchases supported by your store account.', '🛒')],
   },
   {
     id: 'cloudSave', introducedIn: '0.29.0', updatedIn: '0.29.0',
     page: 'settings', manualSection: 'overview section', priority: 50,
-    trigger: always, deviceScoped: true, availability: 'cloudSave',
+    trigger: always, legacyDeviceScoped: true, availability: 'cloudSave',
     steps: [step('Cloud save', 'Sign in under Settings → Cloud save to upload your active save. Sign in on another device to download it.', '☁')],
   },
 ].map(def => ({ ...def, trigger: def.trigger ?? MANUAL_SECTION_REVEALS[def.manualSection] ?? always }))
@@ -173,7 +173,8 @@ export const GUIDE_DEFINITIONS = [
 export const GUIDE_BY_ID = Object.assign(Object.create(null),
   Object.fromEntries(GUIDE_DEFINITIONS.map(def => [def.id, def])))
 
-export const createInitialGuides = () => ({ seen: {}, skipAll: false, catalog: 1 })
+export const GUIDE_CATALOG = 2
+export const createInitialGuides = () => ({ seen: {}, catalog: GUIDE_CATALOG })
 
 // Compares semver strings ('1.2.3'); 'next' is newer than any release. Returns -1 | 0 | 1.
 export const compareVersions = (a, b) => {
@@ -201,19 +202,9 @@ const draftMark = def => {
 }
 export const getGuideVersionMark = def => def.updatedIn === 'next' ? draftMark(def) : def.updatedIn
 
-const getSeenMark = (state, def, deviceSeen) => (
-  def.deviceScoped ? deviceSeen : state.guides?.seen
-)?.[def.id]
+const validSeenMark = mark => typeof mark === 'string' && /^(?:\d+\.\d+\.\d+|next:-?[a-z0-9]+)$/.test(mark)
 
-export const isGuideSeen = (state, id, deviceSeen = {}) => {
-  const def = GUIDE_BY_ID[id]
-  if (!def) return false
-  const seen = getSeenMark(state, def, deviceSeen)
-  if (typeof seen !== 'string') return false
-  if (seen.startsWith('next:')) return seen === draftMark(def)
-  if (seen === 'next') return false // Registry-only builds wrote this for the old seed.
-  return compareVersions(seen, def.updatedIn) >= 0
-}
+export const isGuideSeen = (state, id) => Object.hasOwn(GUIDE_BY_ID, id) && validSeenMark(state.guides?.seen?.[id])
 
 const isAvailable = (def, capabilities) => {
   if (def.availability === 'achievements') return ACHIEVEMENTS_FEATURE.enabled
@@ -223,54 +214,41 @@ const isAvailable = (def, capabilities) => {
 export const getReachedGuides = (state, capabilities = {}) =>
   GUIDE_DEFINITIONS.filter(def => isAvailable(def, capabilities) && isAchievementConditionMet(state, def.trigger))
 
-export const getReplayableGuides = (state, { capabilities = {}, deviceSeen = {}, seenOnly = false } = {}) =>
-  GUIDE_DEFINITIONS.filter(def => isAvailable(def, capabilities) && (
-    getSeenMark(state, def, deviceSeen) != null || (!seenOnly && isAchievementConditionMet(state, def.trigger))
-  ))
-
-// Unseen or updated guides, highest priority first. Skip-all only affects automatic presentation.
-export const getPendingGuides = (state, { capabilities, deviceSeen } = {}) =>
+// Acknowledged guide IDs stay seen even when the copy changes.
+export const getPendingGuides = (state, { capabilities } = {}) =>
   getReachedGuides(state, capabilities)
-    .filter(def => !isGuideSeen(state, def.id, deviceSeen))
+    .filter(def => !isGuideSeen(state, def.id))
     .sort((a, b) => b.priority - a.priority)
 
-export const getNextGuide = (state, page, context) => {
-  if (state.guides?.skipAll) return null
-  return getPendingGuides(state, context).find(def => page == null || def.page === page) ?? null
-}
+export const getNextGuide = (state, page, context) =>
+  getPendingGuides(state, context).find(def => page == null || def.page === page) ?? null
 
 export const markGuideSeen = id => state => {
   const def = GUIDE_BY_ID[id]
-  if (!def || def.deviceScoped || isGuideSeen(state, id)) return state
+  if (!def || isGuideSeen(state, id)) return state
   const guides = state.guides ?? createInitialGuides()
   return { ...state, guides: { ...guides, seen: { ...guides.seen, [id]: getGuideVersionMark(def) } } }
 }
 
-export const setSkipAllGuides = skipAll => state => {
-  const guides = state.guides ?? createInitialGuides()
-  if (guides.skipAll === Boolean(skipAll)) return state
-  return { ...state, guides: { ...guides, skipAll: Boolean(skipAll) } }
-}
-
-export const resetGuides = () => state => {
-  const guides = state.guides ?? createInitialGuides()
-  if (!guides.skipAll && Object.keys(guides.seen).length === 0) return state
-  return { ...state, guides: createInitialGuides() }
-}
-
-// Registry-only builds persisted an empty guide map before the cards shipped. Migrate
-// those and older saves once, preserving skip-all and leaving new mechanics eligible.
-export const mergeGuides = (state, savedGuides) => {
-  const { seen: savedSeen, catalog, skipAll } = savedGuides ?? {}
-  const seen = Object.fromEntries(Object.entries(savedSeen ?? {}).filter(([id, version]) =>
-    Object.hasOwn(GUIDE_BY_ID, id) && !GUIDE_BY_ID[id].deviceScoped &&
-    typeof version === 'string' && /^(?:\d+\.\d+\.\d+|next:-?[a-z0-9]+)$/.test(version)
+// Keep old acknowledgments. Migrate legacy device marks only for saves that predate
+// per-save tracking; a fresh save must not inherit acknowledgments from another slot.
+export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
+  const { seen: savedSeen, catalog } = savedGuides ?? {}
+  const seen = Object.fromEntries(Object.entries(savedSeen ?? {}).filter(([id, mark]) =>
+    Object.hasOwn(GUIDE_BY_ID, id) && validSeenMark(mark)
   ))
   if (!catalog) {
     for (const def of getReachedGuides(state)) {
-      if (def.deviceScoped || seen[def.id] || compareVersions(def.introducedIn, LEGACY_GUIDE_VERSION) > 0) continue
-      seen[def.id] = compareVersions(def.updatedIn, LEGACY_GUIDE_VERSION) > 0 ? LEGACY_GUIDE_VERSION : def.updatedIn
+      if (def.legacyDeviceScoped || seen[def.id] || compareVersions(def.introducedIn, LEGACY_GUIDE_VERSION) > 0) continue
+      seen[def.id] = LEGACY_GUIDE_VERSION
     }
   }
-  return { ...state, guides: { ...createInitialGuides(), seen, skipAll: Boolean(skipAll) } }
+  if (catalog !== GUIDE_CATALOG) {
+    for (const def of GUIDE_DEFINITIONS) {
+      const mark = legacyDeviceSeen[def.id]
+      if (def.legacyDeviceScoped && !seen[def.id] && validSeenMark(mark)) seen[def.id] = mark
+    }
+  }
+  // Legacy skip-all is deliberately discarded. Unacknowledged guides remain eligible.
+  return { ...state, guides: { ...createInitialGuides(), seen } }
 }

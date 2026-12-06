@@ -488,7 +488,7 @@ const getJsonError = text => {
   }
 }
 
-const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
+const DevModePage = ({ game, onGuidePreview }) => {
   const active = game.devModeActive
   const [previewGuideId, setPreviewGuideId] = useState(GUIDE_DEFINITIONS[0].id)
   const [area, setArea] = useState(VARIABLE_AREA_TABS[0].id)
@@ -630,7 +630,6 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
               </select>
               <ButtonGrid>
                 <Button onClick={() => onGuidePreview(previewGuideId)} type="button" variant="primary">Preview guide</Button>
-                <Button onClick={onResetGuides} type="button" variant="neutral">Reset guides</Button>
               </ButtonGrid>
             </Section>
           )}

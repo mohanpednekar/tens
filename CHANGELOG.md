@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Show each guide once per save, with an acknowledgment required. Find the same help in the Manual instead of replaying guides.
 - Phone navigation now groups unlocked screens into five tabs. The iPhone app uses the system Liquid Glass tab bar on supported versions.
 - Phone navigation uses one bar. The active tab shows the view’s short label and icon, while the page shows its full title. Tap the active tab again to cycle unlocked views. The Factory Purge meter stays above the bar.
 - Use Data, Systems, and Tools for inactive groups on phones, while keeping active view labels.

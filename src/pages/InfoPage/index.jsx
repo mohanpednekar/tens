@@ -1,6 +1,6 @@
-import Button from 'components/Button'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
-import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { getMonetizationService } from 'services/monetization'
 import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
 import { Children, useEffect, useState } from 'react'
 import {
@@ -71,7 +71,7 @@ import styled from 'styled-components'
 import PageHeader, { PageSubtitle } from 'components/PageHeader'
 import { manualPlatform, useManualAssistant } from './useManualAssistant'
 
-// This page is mainly evergreen prose about how the game works, plus guide replay and a secret action.
+// This page is mainly evergreen prose about how the game works, plus a secret action.
 // Game progress controls progressive reveal: a section appears once its mechanic is reached
 // (`MANUAL_SECTION_REVEALS`, the achievement condition grammar), and every section starts collapsed (unless an achievement's ⓘ opened the page at its entry — `focus`) —
 // its heading is the only toggle — so the page reads as a short index. It exists so MainPage (the actual game) doesn't have to carry this
@@ -335,7 +335,7 @@ const ManualGroup = ({ title, children }) => {
 
 const topicAnchor = label => 'manual-topic-' + label.replaceAll(' ', '-')
 
-const ManualSection = ({ label, title, icon, revealed, open, onToggle, children, guides, onGuideReplay }) => {
+const ManualSection = ({ label, title, icon, revealed, open, onToggle, children }) => {
   if (!revealed) return null
   return (
     <Section aria-label={label} id={topicAnchor(label)}>
@@ -346,11 +346,6 @@ const ManualSection = ({ label, title, icon, revealed, open, onToggle, children,
       </h2>
       {open && <TopicBody>
         {children}
-        {onGuideReplay && guides?.map(guide => (
-          <Button aria-label={`Replay ${guide.steps[0].title} guide`} key={guide.id} onClick={() => onGuideReplay(guide.id)} type="button" variant="ghost">
-            ▶ {guides.length === 1 ? 'Replay guide' : guide.steps[0].title}
-          </Button>
-        ))}
       </TopicBody>}
     </Section>
   )
@@ -375,7 +370,7 @@ const InlineCheatCode = styled.button`
   }
 `
 
-const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) => {
+const InfoPage = ({ focus = null, game }) => {
   const state = game?.state ?? {}
   const [query, setQuery] = useState('')
   const assistant = useManualAssistant(game)
@@ -399,13 +394,14 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
   const seePower = shown({ kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] })
   const seeFlops = shown({ kind: 'computeFlopsPageUnlocked' })
   const seeReboot = shown({ kind: 'rebootReached' })
+  const seeSprints = shown({ kind: 'dailyChallengesUnlocked' })
+  const normalSave = !game?.sandboxActive && !game?.devModeActive
+  const { iapAvailable, adsAvailable } = getMonetizationService()
   const seeLatePurge = shown({ kind: 'lifetimePurges', min: 1 })
   const section = (label, title, icon, keywords) => ({
     icon,
     label,
     title,
-    guides: replayableGuides.filter(guide => guide.manualSection === label),
-    onGuideReplay,
     revealed: isManualSectionRevealed(state, label) && matches(title, keywords),
     open: !!openSections[label],
     onToggle: () => setOpenSections(prev => ({ ...prev, [label]: !prev[label] })),
@@ -480,7 +476,7 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
           </TopicCard>
         )}
       </> : <>
-        {query.trim() && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
+        {query.trim() && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone sprint streak'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
         <ManualGroup title="Getting started">
           <ManualSection {...section('overview section', 'Overview', '📖', 'help troubleshooting backup save')}>
           <ul>
@@ -552,6 +548,12 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
               )}
             </ul>
           </ManualSub>
+          {normalSave && (CLOUD_SAVE_ENABLED || iapAvailable) && (
+            <ManualSub title="Cloud save and purchases">
+              {CLOUD_SAVE_ENABLED && <p>Sign in under Settings → Cloud save to upload your active save. Sign in on another device to download it.</p>}
+              {iapAvailable && <p>Find optional purchases in Settings → Store. Use Restore purchases to recover purchases tied to your store account.</p>}
+            </ManualSub>
+          )}
         </ManualSection>
           <ManualSection {...section('byte foundry section', 'Byte Foundry', '🔥', 'capacity bitrate ping compile')}>
           <p>
@@ -967,7 +969,7 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
             ))}
           </ul>
         </ManualSection>
-          <ManualSection {...section('milestones section', 'Milestones', '🚩', 'milestone')}>
+          <ManualSection {...section('milestones section', 'Milestones', '🚩', 'milestone sprint streak')}>
           <ul>
             <li>
               <strong>Tier autobuyers:</strong> one tier every{' '}
@@ -981,6 +983,9 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
               {TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP === 1 ? 'Purge' : `${TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP} Purges`} after that.
             </li>
             <li>Progress → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
+            {seeSprints && (
+              <li><strong>Sprints:</strong> Daily, Weekly, and Monthly Sprints live in Arena and run alongside your main save. Win them for rewards. Keep a Daily streak for a speed bonus.</li>
+            )}
           </ul>
         </ManualSection>
           <ManualSection {...section('prestige ladder section', 'Prestige ladder', '🪜', 'resets')}>
@@ -1114,6 +1119,7 @@ const InfoPage = ({ focus = null, game, onGuideReplay, replayableGuides = [] }) 
               or less run at full speed; longer ones run at{' '}
               {OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed and show a “Resumed from sleep” summary.
             </li>
+            {normalSave && adsAvailable && <li>If the summary offers a rewarded video, finishing it gives you full-speed progress for that return. You still get normal progress without it.</li>}
           </ul>
         </ManualSection>
           <ManualSection {...section('reboot section', 'Reboot', '⏻', 'reboot reset kernels')}>

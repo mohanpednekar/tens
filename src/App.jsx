@@ -1,7 +1,6 @@
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
-import { GUIDE_BY_ID, getPendingGuides, getReplayableGuides } from 'game/guides'
-import { markDeviceGuideSeen, readDeviceSeenGuides, resetDeviceGuides } from 'game/guideDeviceStorage'
+import { GUIDE_BY_ID, getPendingGuides } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
@@ -380,8 +379,8 @@ function App() {
     setThemeMode(resolveThemeMode(preference))
   }
 
-  const [guideReplay, setGuideReplay] = useState(null)
-  const [deviceSeen, setDeviceSeen] = useState(readDeviceSeenGuides)
+  const [guidePreview, setGuidePreview] = useState(null)
+  const [openGuide, setOpenGuide] = useState(null)
   const isolatedSave = game.devModeActive || game.sandboxActive
   const monetization = getMonetizationService()
   const guideContext = {
@@ -390,40 +389,35 @@ function App() {
       store: !isolatedSave && monetization.iapAvailable,
       cloudSave: !isolatedSave && CLOUD_SAVE_ENABLED,
     },
-    deviceSeen,
   }
   const guideEpoch = game.achievementBaseline.epoch
   const guidePage = utilityPage ?? currentPage
-  const requestGuideReplay = (id, preview = false) => setGuideReplay({ id, epoch: guideEpoch, page: guidePage, preview })
-  const replay = guideReplay?.epoch === guideEpoch && guideReplay.page === guidePage ? guideReplay : null
+  const requestGuidePreview = id => setGuidePreview({ id, epoch: guideEpoch, page: guidePage })
+  const preview = guidePreview?.epoch === guideEpoch && guidePreview.page === guidePage ? guidePreview : null
   const factoryChallenge = getActiveChallenge(game.state)
-  const canAutoGuide = !game.state.guides?.skipAll && !game.devModeActive && guidePage !== 'dev' &&
+  const canAutoGuide = !game.devModeActive && guidePage !== 'dev' &&
     !(factoryChallenge && guidePage === 'game')
   const guidePages = new Set([guidePage])
   if (!utilityPage && panesFit && secondary) guidePages.add(secondary)
   if (factoryChallenge) guidePages.delete('game')
   const pendingGuide = canAutoGuide && getPendingGuides(game.state, guideContext).find(def => guidePages.has(def.page))
-  const candidate = replay ? GUIDE_BY_ID[replay.id] : pendingGuide
+  const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
   const guideBlocked = useGuideBlocker(Boolean(candidate))
-  const visibleGuide = !guideBlocked && !game.incompatibleSaveReason ? candidate : null
-
-  const dismissGuide = () => {
-    if (!replay?.preview) {
-      if (visibleGuide.deviceScoped) setDeviceSeen(markDeviceGuideSeen(visibleGuide.id, deviceSeen))
-      else game.actions.markGuideSeen(visibleGuide.id)
+  const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
+  const guideToOpen = !guideBlocked && !game.incompatibleSaveReason ? candidate : null
+  const visibleGuide = alreadyOpen ? GUIDE_BY_ID[openGuide.id] : guideToOpen
+  // A toast can delay a guide, but must not interrupt or restart one already open.
+  useLayoutEffect(() => {
+    if (!alreadyOpen && guideToOpen) {
+      setOpenGuide({ id: guideToOpen.id, epoch: guideEpoch, page: guidePage, preview: Boolean(preview) })
     }
-    setGuideReplay(null)
-  }
+  }, [alreadyOpen, guideToOpen, guideEpoch, guidePage, preview])
 
-  const resetGuideProgress = () => {
-    setGuideReplay(null)
-    game.actions.resetGuides()
-    if (!isolatedSave) setDeviceSeen(resetDeviceGuides())
+  const acknowledgeGuide = () => {
+    if (!(alreadyOpen ? openGuide.preview : preview)) game.actions.markGuideSeen(visibleGuide.id)
+    setOpenGuide(null)
+    setGuidePreview(null)
   }
-
-  const replayableGuides = guidePage === 'settings' || guidePage === 'info'
-    ? getReplayableGuides(game.state, { ...guideContext, seenOnly: guidePage === 'settings' })
-    : []
 
   const renderPage = (id, primary) => {
     let content
@@ -432,7 +426,7 @@ function App() {
         content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} showOfflineProgress={primary} />
         break
       case 'info':
-        content = <InfoPage focus={manualFocus} game={game} onGuideReplay={requestGuideReplay} replayableGuides={replayableGuides} />
+        content = <InfoPage focus={manualFocus} game={game} />
         break
       case 'boosters':
         content = <ComputePage game={game} />
@@ -463,16 +457,13 @@ function App() {
         content = <AchievementsPage darkWeb game={game} key={guideEpoch} onOpenManual={openManualEntry} />
         break
       case 'dev':
-        content = <DevModePage game={game} onGuidePreview={id => requestGuideReplay(id, true)} onResetGuides={resetGuideProgress} />
+        content = <DevModePage game={game} onGuidePreview={requestGuidePreview} />
         break
       case 'settings':
         content = (
           <SettingsPage
             game={game}
             layoutMode={layout.mode}
-            onGuideReplay={requestGuideReplay}
-            onResetGuides={resetGuideProgress}
-            replayableGuides={replayableGuides}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
             onReset={handleReset}
             onResetByteFoundry={handleResetByteFoundry}
@@ -574,11 +565,7 @@ function App() {
           <GuideSheet
             key={`${guideEpoch}:${visibleGuide.id}`}
             guide={visibleGuide}
-            onDismiss={dismissGuide}
-            onSkipAll={replay?.preview ? undefined : () => {
-              game.actions.setSkipAllGuides(true)
-              dismissGuide()
-            }}
+            onAcknowledge={acknowledgeGuide}
           />
         )}
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} />
