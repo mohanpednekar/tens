@@ -7,6 +7,7 @@
 # && yarn ios:configure`), so the exact same build steps serve local and CI releases.
 require 'json'
 require 'plist'
+require 'shellwords'
 require 'tmpdir'
 
 ROOT = File.expand_path('..', __dir__)
@@ -254,12 +255,16 @@ platform :ios do
     same_version = ios_testflight_build(app, version: version)&.version.to_i
     build = [latest.to_i, same_version].max + 1
     Dir.mktmpdir do |dir|
-      # Signing is manual for both archive and export. Do not ask Xcode to create or fetch signing assets.
+      # Signing is manual for archive and export. The imported identity is the only allowed distribution signer.
       archive = File.join(dir, 'Tens.xcarchive')
       export = {
         method: 'app-store-connect', signingStyle: 'manual', teamID: team, manageAppVersionAndBuildNumber: false,
         signingCertificate: identity, provisioningProfiles: { BUNDLE_ID => profile_name }
       }
+      key_path = File.join(dir, 'AuthKey.p8')
+      File.write(key_path, ENV.fetch('ASC_KEY_P8'), perm: 0o600)
+      auth = ['-authenticationKeyPath', key_path, '-authenticationKeyID', ENV.fetch('ASC_KEY_ID'),
+              '-authenticationKeyIssuerID', ENV.fetch('ASC_ISSUER_ID')]
       project = File.join(ROOT, 'ios/App/App.xcodeproj')
       project_file = File.join(project, 'project.pbxproj')
       original_project = File.binread(project_file)
@@ -268,7 +273,7 @@ platform :ios do
         # RevenueCat's resource bundle, which cannot use a provisioning profile.
         update_code_signing_settings(
           path: project, targets: ['App'], build_configurations: ['Release'], use_automatic_signing: false,
-          team_id: team, code_sign_identity: 'Apple Distribution', profile_name: profile_name, profile_uuid: profile_uuid
+          team_id: team, code_sign_identity: 'Apple Distribution', profile_name: profile_name
         )
         build_app(
           project: project,
@@ -280,7 +285,9 @@ platform :ios do
           clean: true,
           skip_package_ipa: internal_only,
           skip_profile_detection: true,
-          xcargs: "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}",
+          # Xcode allows a manually signed target to download its matching profile if the runner
+          # hasn't indexed the installed copy. It does not generate a cert for a manual target.
+          xcargs: Shellwords.join(['-allowProvisioningUpdates', *auth, "MARKETING_VERSION=#{version}", "CURRENT_PROJECT_VERSION=#{build}"]),
           export_options: export
         )
       ensure
@@ -290,10 +297,6 @@ platform :ios do
       if internal_only
         # Use Xcode's native upload so the internal-only audience travels with the upload.
         # Never fall back to a generic IPA upload if this fails.
-        key_path = File.join(dir, 'AuthKey.p8')
-        File.write(key_path, ENV.fetch('ASC_KEY_P8'), perm: 0o600)
-        auth = ['-authenticationKeyPath', key_path, '-authenticationKeyID', ENV.fetch('ASC_KEY_ID'),
-                '-authenticationKeyIssuerID', ENV.fetch('ASC_ISSUER_ID')]
         export_path = File.join(dir, 'ExportOptions.plist')
         internal_export = export.merge(destination: 'upload', testFlightInternalTestingOnly: true)
         File.write(export_path, Plist::Emit.dump(internal_export.transform_keys(&:to_s)))
