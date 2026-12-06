@@ -104,5 +104,4 @@ save rather than no-op-ing against a refused call.
 
 With Dev Mode active, open **Guides**, select a card, and choose **Preview guide**.
 Every registry entry is available regardless of progression or device capability. Dismissing
-a preview leaves the seen version intact. **Reset guides** clears the isolated Dev Mode save's
-seen map and skip-all setting.
+a preview does not change the save’s acknowledgments.

@@ -284,7 +284,7 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
   )
 }
 
-const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, onGuideReplay, onResetGuides, replayableGuides = [], layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
+const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -710,30 +710,6 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               </ThemeOptionRow>
             )}
           />
-        )}
-        {onGuideReplay && (
-          <SettingsItem icon="📖" label="Guides">
-            <Section aria-label="Guide controls">
-              <Row>
-                <span>Skip all guides</span>
-                <Switch
-                  aria-label="Skip all guides"
-                  $on={Boolean(game.state.guides?.skipAll)}
-                  aria-pressed={Boolean(game.state.guides?.skipAll)}
-                  onClick={() => game.actions.setSkipAllGuides(!game.state.guides?.skipAll)}
-                />
-              </Row>
-              {replayableGuides.map(guide => (
-                <Row key={guide.id}>
-                  <span>{guide.steps[0].title}</span>
-                  <Button aria-label={`Replay ${guide.steps[0].title} guide`} onClick={() => onGuideReplay(guide.id)} type="button" variant="ghost">
-                    ▶ Replay
-                  </Button>
-                </Row>
-              ))}
-              <Button onClick={onResetGuides} type="button" variant="neutral">Reset guides</Button>
-            </Section>
-          </SettingsItem>
         )}
       </SettingsGroup>
 

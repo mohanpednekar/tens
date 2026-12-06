@@ -1,11 +1,14 @@
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { expect, test } from '@playwright/test'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+
+const guidesAcknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
 
 const loadStage = async (page, stage, viewport) => {
   await page.setViewportSize(viewport)
   await page.addInitScript(state => {
     if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
-  }, { ...SEEDS[stage](), guides: { catalog: 1, seen: {}, skipAll: true } })
+  }, { ...SEEDS[stage](), guides: guidesAcknowledged })
   await page.goto('')
 }
 
@@ -317,7 +320,7 @@ test('Progress updates the active label and icon and cycles through unlocked Dar
   await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), {
     ...seed,
     achievements: { ...seed.achievements, earned: { ...seed.achievements.earned, notFound: 1 } },
-    guides: { catalog: 1, seen: {}, skipAll: true },
+    guides: guidesAcknowledged,
   })
   await page.goto('')
   const progress = page.getByRole('button', { name: 'open progress' })

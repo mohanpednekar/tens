@@ -69,7 +69,7 @@ const Actions = styled.div`
   }
 `
 
-const GuideSheet = ({ guide, onDismiss, onSkipAll }) => {
+const GuideSheet = ({ guide, onAcknowledge }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const titleId = useId()
@@ -97,7 +97,6 @@ const GuideSheet = ({ guide, onDismiss, onSkipAll }) => {
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
-      onDismiss()
     }
     if (event.key !== 'Tab') return
     const buttons = Array.from(dialog.current.querySelectorAll('button:not(:disabled)'))
@@ -118,7 +117,7 @@ const GuideSheet = ({ guide, onDismiss, onSkipAll }) => {
       aria-labelledby={titleId}
       aria-modal="true"
       data-guide-sheet
-      onCancel={event => { event.preventDefault(); onDismiss() }}
+      onCancel={event => event.preventDefault()}
       onKeyDown={handleKey}
       ref={dialog}
       role="dialog"
@@ -132,10 +131,8 @@ const GuideSheet = ({ guide, onDismiss, onSkipAll }) => {
         </Dots>
       )}
       <Actions>
-        <Button onClick={onDismiss} type="button" variant="ghost">Skip</Button>
-        {onSkipAll && <Button onClick={onSkipAll} type="button" variant="ghost">Skip all guides</Button>}
         <Button
-          onClick={finalStep ? onDismiss : () => setIndex(prev => prev + 1)}
+          onClick={finalStep ? onAcknowledge : () => setIndex(prev => prev + 1)}
           type="button"
           variant="primary"
         >
