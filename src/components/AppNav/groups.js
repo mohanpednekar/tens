@@ -2,7 +2,7 @@
 // Use short labels in the bar and title overrides for the full page names.
 // Page IDs remain unchanged so unlocks, links, guides and pane preferences still work.
 export const NAV_GROUPS = [
-  { id: 'foundry', label: 'Foundry', ariaLabel: 'open byte foundry', icon: '🔥', pages: [
+  { id: 'foundry', label: 'Data', ariaLabel: 'open data', icon: '🔥', pages: [
     { id: 'foundry', label: 'Foundry', title: 'Byte Foundry', icon: '🔥' },
     { id: 'boosters', label: 'Power', icon: '⚡' },
   ] },
@@ -21,7 +21,7 @@ export const NAV_GROUPS = [
     { id: 'stats', label: 'Stats', title: 'Game Statistics', icon: '📊' },
     { id: 'darkweb', label: 'Dark web', icon: '🧅' },
   ] },
-  { id: 'settings', label: 'Settings', ariaLabel: 'open settings', icon: '⚙️', pages: [
+  { id: 'settings', label: 'Tools', ariaLabel: 'open tools', icon: '⚙️', pages: [
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'info', label: 'Manual', icon: '📖' },
     { id: 'dev', label: 'Dev Mode', icon: '🧪' },

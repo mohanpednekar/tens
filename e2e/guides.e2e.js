@@ -2,8 +2,14 @@ import { expect, test } from '@playwright/test'
 
 const saveKey = 'tens_game_state'
 const foundryGuide = page => page.getByRole('dialog', { name: 'Byte Foundry', exact: true })
-const openSettings = page => page.getByRole('button', { name: 'open settings' }).click()
-const openFoundry = page => page.getByRole('button', { name: 'open byte foundry' }).click()
+const openToolsView = async (page, view) => {
+  const tools = page.getByRole('button', { name: 'open tools' })
+  const active = tools.getByText(view, { exact: true })
+  for (let i = 0; i < 3 && !await active.isVisible(); i++) await tools.click()
+  await expect(active).toBeVisible()
+}
+const openSettings = page => openToolsView(page, 'Settings')
+const openFoundry = page => page.getByRole('button', { name: 'open data' }).click()
 const openGuideSettings = async page => {
   await openSettings(page)
   await page.getByRole('button', { name: 'Guides settings' }).click()
@@ -66,7 +72,7 @@ test('skip-all is per save, with replay in Settings and the Manual, and reset re
   await foundryGuide(page).getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(replay).toBeFocused()
 
-  await page.getByRole('button', { name: 'open manual' }).click()
+  await openToolsView(page, 'Manual')
   await page.getByRole('button', { name: 'Byte Foundry topic' }).click()
   await replay.click()
   await foundryGuide(page).getByRole('button', { name: 'Skip', exact: true }).click()
@@ -132,7 +138,7 @@ test('existing saves back-fill mechanics already reached before guides shipped',
 
 test('Dev Mode previews any guide without consuming its seen state', async ({ page }) => {
   await page.goto('')
-  await page.getByRole('button', { name: 'open dev mode' }).click()
+  await openToolsView(page, 'Dev Mode')
   await page.getByRole('button', { name: 'dev mode', exact: true }).click()
   await page.getByRole('combobox', { name: 'Guide to preview' }).selectOption('reboot')
   await page.getByRole('button', { name: 'Preview guide' }).click()

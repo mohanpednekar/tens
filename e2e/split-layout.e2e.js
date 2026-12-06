@@ -72,8 +72,8 @@ test('the first-run Foundry gate keeps Factory out of both panes', async ({ page
 
 test('the primary scroll position survives folding and unfolding', async ({ page }) => {
   await loadStage(page, 's2', { width: 466, height: 678 })
-  await page.getByRole('button', { name: 'open settings' }).click()
-  await page.getByRole('button', { name: 'open settings' }).click()
+  await page.getByRole('button', { name: 'open tools' }).click()
+  await page.getByRole('button', { name: 'open tools' }).click()
   await page.getByRole('button', { name: 'byte foundry topic' }).click()
   await page.getByRole('button', { name: 'storage topic' }).click()
   await page.evaluate(() => window.scrollTo(0, 76))
@@ -234,7 +234,7 @@ test('Auto-pause also holds a visible Sprint behind Settings or while the app is
 
 test('Foundry balances stay centered independently when Ping activates', async ({ page }) => {
   await loadStage(page, 's2', { width: 390, height: 844 })
-  await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
+  await page.getByRole('button', { name: 'open data' }).click()
   const summaries = [
     page.getByRole('heading', { name: 'Data Stream', exact: true }),
     page.getByRole('button', { name: /^(expand|collapse) pool 1$/ }).locator('..'),
@@ -274,7 +274,8 @@ test('five compact groups fit at 320px and remember or cycle their unlocked view
   for (const button of await bar.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 })
 
   const arena = bar.getByRole('button', { name: 'open arena' })
-  const settings = bar.getByRole('button', { name: 'open settings' })
+  const settings = bar.getByRole('button', { name: 'open tools' })
+  await expect(settings.getByText('Tools', { exact: true })).toBeVisible()
   const progress = bar.getByRole('button', { name: 'open progress' })
   await arena.click()
   await expect(arena).toHaveText(/Sprints/)
@@ -288,7 +289,7 @@ test('five compact groups fit at 320px and remember or cycle their unlocked view
   await expect(settings).toHaveText(/Manual/)
   await arena.click()
   await expect(arena).toHaveText(/Challenges/)
-  await expect(settings).toHaveText(/Settings/)
+  await expect(settings.getByText('Tools', { exact: true })).toBeVisible()
   await settings.click()
   await expect(settings).toHaveText(/Manual/)
   await progress.click()
@@ -337,7 +338,7 @@ test('Progress updates the active label and icon and cycles through unlocked Dar
   await expect(progress.getByText('🧅', { exact: true })).toBeVisible()
   await progress.click()
   await expect(progress).toHaveAccessibleName(/Achievements/)
-  await page.getByRole('button', { name: 'open settings' }).click()
+  await page.getByRole('button', { name: 'open tools' }).click()
   await expect(progress).toHaveAccessibleName('open progress')
   await expect(progress.getByText('🏅', { exact: true })).toBeVisible()
   await expect(progress).not.toHaveAttribute('aria-description')
@@ -346,7 +347,7 @@ test('Progress updates the active label and icon and cycles through unlocked Dar
 test('a phone group with only one unlocked view has no cycle hint', async ({ page }) => {
   await loadStage(page, 's0', { width: 390, height: 844 })
   const bar = page.getByRole('navigation', { name: 'main navigation' })
-  const foundry = bar.getByRole('button', { name: 'open byte foundry' })
+  const foundry = bar.getByRole('button', { name: 'open data' })
   await expect(foundry).toHaveAttribute('aria-current', 'page')
   await expect(foundry).not.toHaveAttribute('aria-description')
   await expect(foundry.getByText('Foundry', { exact: true })).toBeVisible()
@@ -358,7 +359,8 @@ test('a phone group with only one unlocked view has no cycle hint', async ({ pag
 test('Foundry and Upgrades use short tab labels and full page titles', async ({ page }) => {
   await loadStage(page, 'mid', { width: 390, height: 844 })
   const bar = page.getByRole('navigation', { name: 'main navigation' })
-  const foundry = bar.getByRole('button', { name: 'open byte foundry' })
+  const foundry = bar.getByRole('button', { name: 'open data' })
+  await expect(foundry.getByText('Data', { exact: true })).toBeVisible()
   await foundry.click()
   await expect(foundry.getByText('Foundry', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Foundry', exact: true })).toBeVisible()
@@ -373,7 +375,9 @@ test('Foundry and Upgrades use short tab labels and full page titles', async ({ 
   await systems.click()
   await expect(systems.getByText('Upgrades', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'Firmware Upgrades', exact: true })).toBeVisible()
+  await expect(foundry.getByText('Data', { exact: true })).toBeVisible()
   await foundry.click()
+  await expect(foundry.getByText('Power', { exact: true })).toBeVisible()
   await expect(systems.getByText('Systems', { exact: true })).toBeVisible()
   await systems.click()
   await expect(systems.getByText('Upgrades', { exact: true })).toBeVisible()
