@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The game now says progress, game and backup instead of save in Settings, guides, dialogs and the Manual. Game slots that still have their default name show as Game 1, Game 2 and so on; custom names are kept. Foundry speed's confirm button now reads **Apply**, and Sprint rewards use **Store**.
+
 ### Deprecated
 
 ### Removed
