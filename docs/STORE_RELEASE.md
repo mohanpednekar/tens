@@ -13,7 +13,7 @@ privacy/rating answers in `docs/STORE_LISTING.md`.
 | Feature graphic 1024×500, Play icon 512×512 | `scripts/store-assets/manifest.mjs`, `public/pwa-512x512.png` | `yarn store:assets` |
 | "What's new" release notes (Play ≤ 500, App Store ≤ 4000 chars) | `CHANGELOG.md` section of the `package.json` version; `fastlane/release-notes.txt` overrides | `yarn store:notes` |
 | Signed, R8-minified AAB → Play track | `android/` + `TENS_UPLOAD_*` | `yarn android:aab` → `fastlane android deploy` |
-| Signed IPA → TestFlight (cloud-managed signing, build number = latest + 1) | `ios/` + App Store Connect API key | `fastlane ios beta` |
+| Signed IPA → TestFlight (reusable distribution signing, build number = latest + 1) | `ios/` + distribution signing secrets + App Store Connect API key | `fastlane ios beta` |
 | Submit for App Review | — | `fastlane ios submit` |
 | Play track promotion / staged rollout | — | `fastlane android promote` / `deploy rollout:` |
 
@@ -163,17 +163,16 @@ both placeholder flows. The real Store section is controlled by the IAP feature 
    Developer API* → IAM → service account → JSON key. Play Console → Users and permissions → invite
    the service-account email → app permissions: *Release to testing tracks*, *Release to production*,
    *Manage store presence*.
-5. **App Store Connect API key**: Users and Access → Integrations → App Store Connect API → Team key
-   with **Admin** role (needed for cloud-managed signing) → download the `.p8` (once only). Note the
-   Key ID and Issuer ID. Team ID: developer.apple.com → Membership.
+5. **App Store Connect API key**: Users and Access → Integrations → App Store Connect API → Team key.
+   Keep the existing release key and record Key ID, Issuer ID and the Team ID. The API key handles
+   build upload and TestFlight; the signing private key is separate.
 6. Register the App ID `com.mohanpednekar.tens` and create the app in App Store Connect (SKU `tens`).
-   Also register **at least one device** (Certificates, Identifiers & Profiles → Devices, your iPhone's
-   UDID): `fastlane ios beta` archives with automatic signing, which always signs for development
-   first, and Xcode cannot create a development profile for a team with no devices ("Your team has
-   no devices from which to generate a provisioning profile"). Forcing `CODE_SIGN_IDENTITY='Apple
-   Distribution'` instead fails with "conflicting provisioning settings" (tried in #1277).
+   Create a dedicated **Apple Distribution** certificate and an **App Store Connect** provisioning
+   profile for this App ID using that certificate. Export the certificate together with its matching
+   private key as a password-protected PKCS#12 (.p12). Back up the identity securely outside the repo.
+   A manual App Store profile does not require registering a physical device.
    App names are globally unique on the App Store; the listing uses **"Tens: Idle Powers of Ten"**
-   (`fastlane/metadata/*/name.txt`/`title.txt`) — change it there if it is taken.
+   (`fastlane/metadata/*/name.txt`/`title.txt`).
 7. Create the Play app (Game, Free) and accept Play App Signing.
 8. Decide the feature flags for store builds (ads, IAP, cloud save). Default (none set) = no data
    collected at all; set repository *variables* below and update the privacy answers if any is on.
@@ -190,9 +189,28 @@ both placeholder flows. The real Store section is controlled by the IAP feature 
 | `PLAY_SERVICE_ACCOUNT_JSON` | full JSON key file text |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID` | App Store Connect API key ids |
 | `ASC_KEY_P8` | full `.p8` file text, including the BEGIN/END lines |
+| `IOS_DISTRIBUTION_P12_BASE64` | Single-line Base64 of the Apple Distribution PKCS#12 |
+| `IOS_DISTRIBUTION_P12_PASSWORD` | Password used to encrypt that PKCS#12 |
+| `IOS_APP_STORE_PROFILE_BASE64` | Single-line Base64 of the matching App Store Connect profile |
 
 Recommended: Settings → Environments → `store-release` (created on the first run) → Required
 reviewers = you, and keep these secrets as environment secrets there.
+
+### Signing rotation
+Upload the three signing values to the protected `store-release` environment only. Do not send
+the PKCS#12, private key, or password in chat, commit them, cache them, or publish them as artifacts.
+The runner validates the profile's team, app ID, expiry and certificate fingerprint, imports the
+identity into a temporary keychain, then deletes its files and restores the keychain search list.
+The same identity is used for the archive and export. Missing or invalid signing settings fail closed;
+there is no automatic-signing fallback or per-build profile creation.
+
+CI warns 30 days before the profile or certificate expires. Rotate by issuing a replacement CI
+distribution certificate and matching profile, then updating the three environment secrets while no
+iOS release is active. Do not revoke a working identity to test the replacement. Verify two distinct
+fresh-runner automatic uploads are marked **Internal Only** and assigned to **Tens Internal**. Compare
+the certificate inventory before and after both runs; neither run should create any Apple certificate.
+Tagged releases still use the existing external TestFlight path, and uploads for the App Store remain
+subject to the same existing release gates.
 
 ### GitHub variables (same page → Variables)
 
@@ -216,7 +234,7 @@ bundle install                          # Ruby 3.3+; Gemfile pins fastlane
 yarn store:assets                       # images → fastlane/… (PW_CHROMIUM_PATH as for e2e)
 yarn store:notes                        # release notes for package.json's version
 yarn android:aab && bundle exec fastlane android deploy track:internal metadata:true
-bundle exec fastlane ios beta           # macOS + Xcode 27 (iOS SDK 27+)
+bash scripts/with-ios-store-signing.sh bundle exec fastlane ios beta           # macOS + Xcode 27 (iOS SDK 27+)
 bundle exec fastlane ios submit automatic_release:false
 bundle exec fastlane android promote from:internal to:production rollout:0.2   # this checkout's version; or version_code:
 bundle exec fastlane android metadata track:internal   # listing only; needs a release on that track

@@ -677,7 +677,7 @@ Play production is a `play_promote_from` promotion of the tested version code). 
 2026-12), so until then a run's result is the iOS job's.
 Each job first fails with the list of missing secrets. Signing material lives only in repository
 secrets (`ANDROID_UPLOAD_KEYSTORE_BASE64`, `TENS_UPLOAD_*`, `PLAY_SERVICE_ACCOUNT_JSON`, `ASC_KEY_ID`/
-`ASC_ISSUER_ID`/`ASC_KEY_P8`; variable `APPLE_TEAM_ID`); iOS signs via cloud-managed automatic signing
+`ASC_ISSUER_ID`/`ASC_KEY_P8`; variable `APPLE_TEAM_ID`); iOS signs with a reusable App Store distribution identity from protected environment secrets
 (`-allowProvisioningUpdates` + the API key — no certificates or match repo). Images
 (`yarn store:assets`) and release notes (`yarn store:notes`) are regenerated per run. Full runbook and
 the maintainer's one-time console steps: `docs/STORE_RELEASE.md`.
