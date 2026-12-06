@@ -360,7 +360,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     ['foundrySlowWins', 'Slow Wins', 'Beat a max-speed fill at 1× in one pool', 'Beat max speed at 1×', '10 minutes',
       'After Sprint and Spend, beat a maximum-speed fill from 10% to full at 1× in the same pool, with matching capacity and fill rate.'],
     ['foundryHandoff', 'Perfect Handoff', 'Max to 25%, then 1× to full in a TB+ pool', 'Max to 1× handoff in a TB+ pool', '1 minute',
-      'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then save 1× near halfway and beat any fixed speed to full. Save 1× at 40–60% staging. From the 10% mark, reach 25% within 10% of the pool’s base fill time and finish within 87%. Base fill time is capacity divided by the unscaled fill rate.'],
+      'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then apply 1× near halfway and beat any fixed speed to full. Apply 1× at 40–60% staging. From the 10% mark, reach 25% within 10% of the pool’s base fill time and finish within 87%. Base fill time is capacity divided by the unscaled fill rate.'],
   ].map(([id, name, trigger, short, duration, details]) => ({
     id, name, trigger, short, details, group: 'foundrySpeed', shortBonus: `Speed cooldown ${duration}`, bonus: `Foundry speed cooldown: ${duration}`,
     condition: { kind: 'counter', key: id, min: 1 },

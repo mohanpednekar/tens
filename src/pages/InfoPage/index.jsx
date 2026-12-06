@@ -542,7 +542,7 @@ const InfoPage = ({ focus = null, game }) => {
               </li>
               {!game?.sandboxActive && (
                 <li>
-                  <strong>Opened the wrong save?</strong> Check Settings → Save slots before resetting.
+                  <strong>Opened the wrong save?</strong> Check Settings → Game slots before resetting.
                   Use Settings → Backup / Restore → Download file to keep a copy first.
                 </li>
               )}
@@ -550,7 +550,7 @@ const InfoPage = ({ focus = null, game }) => {
           </ManualSub>
           {normalSave && (CLOUD_SAVE_ENABLED || iapAvailable) && (
             <ManualSub title="Cloud save and purchases">
-              {CLOUD_SAVE_ENABLED && <p>Sign in under Settings → Cloud save to upload your active save. Sign in on another device to download it.</p>}
+              {CLOUD_SAVE_ENABLED && <p>Sign in under Settings → Cloud backup to upload your active save. Sign in on another device to download it.</p>}
               {iapAvailable && <p>Find optional purchases in Settings → Store. Use Restore purchases to recover purchases tied to your store account.</p>}
             </ManualSub>
           )}
