@@ -229,8 +229,8 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   From MB onward, tap the Data Stream title to reveal the slider. An expanded pool can set a local
   speed or follow the Data Stream. Both use the same 10-hour base cooldown, reducible by three
   achievements earned through ordinary Staging fills, disk
-  funding, and slider changes. Before Compile, each Ping adds one bit. During first-run upgrades,
-  Ping spends a charge to advance the running job by up to five seconds. Capacity and Bitrate use
+  funding, and slider changes. Before Compile, each Ping adds one bit; afterward, before Storage,
+  it credits about one second of production, capped at the buffer. Capacity and Bitrate use
   first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
   Provision Disk appears at KB. **Tap bonuses speed consumers** ×(1 + bonus%),
   decaying 1%/s: Data Stream ping → Upgrade Capacity/Bitrate drains (`getDataStreamTapMultiplier`); pool ping →

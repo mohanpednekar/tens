@@ -1,7 +1,7 @@
 import FoundrySpeed from './FoundrySpeed.jsx'
 import {
-  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getIntroPingCharges, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
-  getTimedCapacityUpgradeCostBits, isIntroUpgradePacingActive,
+  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getFoundryBitrateMultiplier, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
+  getTimedCapacityUpgradeCostBits,
 } from 'game/engine'
 import { boostGlow, isDataStreamBoosted, isPoolBoosted } from 'components/BoostBadge'
 import Button, { ButtonContent, progressFill, VisuallyHidden } from 'components/Button'
@@ -776,7 +776,8 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const closeSpeedDetails = useCallback(() => setSpeedDetailsKey(null), [])
   const toggleSpeedDetails = key => setSpeedDetailsKey(current => (current === key ? null : key))
   const formatStreamRate = bits => `${formatSpeedText(formatBitsInNearestUnit(bits))}/s`
-  const productionRate = getIntroProductionRate(intro)
+  const bitrateMultiplier = getFoundryBitrateMultiplier(state)
+  const productionRate = getIntroProductionRate(intro, bitrateMultiplier)
   const boostMultiplier = getComputeBoostMultiplier(intro)
   // Bottom-left-half figure (see "Speed/Bandwidth at bottom centre of left half" in CLAUDE.md) —
   // plain text, same convention a pool's own Bandwidth figure uses in its own footer row. Reuses
@@ -787,7 +788,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // longer "bytes/sec" this used to spell out.
   // Shows what the stream actually delivers (getDataStreamDeliveredRate: base Speed × Compute Boost
   // × fill multiplier), not the theoretical base Speed.
-  const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro))
+  const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro, bitrateMultiplier))
   const dataStreamMultiplierPercent = getDataStreamMultiplierPercent(intro)
   const streamTapPercent = intro.dataStreamTapBonusPercent ?? 0
   const dataStreamTimeLeftText = formatBufferTimeToFull(intro.bits, intro.capacity, productionRate * boostMultiplier, foundrySpeed)
@@ -852,11 +853,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const upgradeRunning = capacityUpgradeQueued || speedUpgradeQueued
   const capacityUpgradeCost = getTimedCapacityUpgradeCostBits(intro)
   const speedUpgradeCost = getTimedBitrateUpgradeCostBits(intro)
-  const hasIntroPingCharges = isIntroUpgradePacingActive(intro)
-  const { available: pingCharges, max: pingMaxCharges, nextChargeSeconds } = getIntroPingCharges(state)
-  const pingStatus = nextChargeSeconds > 0
-    ? `${pingCharges}/${pingMaxCharges} · ${Math.ceil(nextChargeSeconds)}s`
-    : `${pingCharges}/${pingMaxCharges}`
   // Capacity doubles on its own button; Speed (derived from its own basis, which trails Capacity)
   // grows ×2^exponent per upgrade (see getDataStreamSpeedBytesPerSecond / getDataStreamSpeedExponent).
   const nextCapacity = intro.capacity * INTRO_CAPACITY_DOUBLING_STEP
@@ -864,8 +860,8 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // Reclamation V syncs Bitrate to Capacity: the one Upgrade raises both and there is no Upgrade Bitrate.
   const bitrateSynced = isBitrateSyncedToCapacity(intro)
   const nextRate = bitrateSynced
-    ? getIntroProductionRate({ ...intro, capacity: nextCapacity })
-    : getIntroProductionRate({ ...intro, speedCapacity: getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP })
+    ? getIntroProductionRate({ ...intro, capacity: nextCapacity }, getFoundryBitrateMultiplier({ ...state, intro: { ...intro, capacity: nextCapacity } }))
+    : getIntroProductionRate({ ...intro, speedCapacity: getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP }, bitrateMultiplier)
   const nextRateText = `${formatBitsInNearestUnit(nextRate)}/s`
   const speedGainText = productionRate > 0 ? `×${Number((nextRate / productionRate).toFixed(2))}` : ''
 
@@ -874,7 +870,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const speedUpgradeProgress = clampPercent(((intro.speedUpgradeProgress ?? 0) / speedUpgradeCost) * 100)
   const runningProgress = speedUpgradeQueued ? speedUpgradeProgress : capacityUpgradeProgress
   // The bar draws at base Speed × the Data Stream tap bonus (getRunningUpgradeDraw), so the time left is linear.
-  const runningDraw = getRunningUpgradeDraw(intro)
+  const runningDraw = getRunningUpgradeDraw(intro, bitrateMultiplier)
   const runningCost = runningDraw?.cost ?? 0
   const runningDone = runningDraw?.progress ?? 0
   const runningMultiplierPercent = runningDraw?.multiplierPercent ?? 100
@@ -1468,17 +1464,12 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
 
       {!intro.mainGameUnlocked && (
         <TapArea
-          aria-label={hasIntroPingCharges ? 'ping to advance upgrade' : 'ping to generate a bit'}
-          aria-description={hasIntroPingCharges
-            ? `${pingCharges} of ${pingMaxCharges} charges${nextChargeSeconds > 0
-              ? `, next charge in ${Math.ceil(nextChargeSeconds)} seconds` : ''}${upgradeRunning
-              ? '' : '. Start an upgrade to use Ping'}`
-            : undefined}
-          disabled={hasIntroPingCharges ? !upgradeRunning || pingCharges === 0 : isFull || dataStreamMultiplierCapped}
+          aria-label="ping to generate a bit"
+          disabled={isFull || dataStreamMultiplierCapped}
           onClick={actions.tapIntroBit}
           type="button"
         >
-          👆 Ping{hasIntroPingCharges && ` · ${pingStatus}`}
+          👆 Ping
         </TapArea>
       )}
     </RootDiv>

@@ -18,7 +18,7 @@ import {
   activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, INTRO_PING_MAX_CHARGES, INTRO_PING_ACHIEVEMENT_MAX_CHARGES, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -425,13 +425,12 @@ describe('secret achievements', () => {
 describe('achievement reward effects (getAchievementEffect)', () => {
   const withEarned = (ids, extra = {}) => ({ ...createInitialGameState(), ...extra, achievements: { counters: {}, earned: Object.fromEntries(ids.map(id => [id, true])) } })
   test.each([
-    ['pingDecay', [], FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND],
-    ['pingDecay', ['helloWorld'], PING_DECAY_ACHIEVEMENT_RATES[0]],
-    ['pingDecay', ['helloWorld', 'pingOfDeath'], PING_DECAY_ACHIEVEMENT_RATES[1]],
-    ['pingCharges', [], INTRO_PING_MAX_CHARGES],
-    ['pingCharges', ['itCompiles'], INTRO_PING_ACHIEVEMENT_MAX_CHARGES],
-    ['pingTap', [], FILL_MULTIPLIER_TAP_BONUS_PERCENT],
-    ['pingTap', ['pressAnyKey'], PING_ACHIEVEMENT_TAP_BONUS_PERCENT],
+    ['poolBandwidth', [], 0],
+    ['poolBandwidth', ['helloWorld'], 10],
+    ['poolBandwidth', ['helloWorld', 'pingOfDeath'], 20],
+    ['foundryBitrate', [], 0],
+    ['foundryBitrate', ['itCompiles'], 10],
+    ['foundryBitrate', ['itCompiles', 'pressAnyKey'], 20],
   ])('%s with %j earned is %d', (kind, ids, expected) => {
     expect(getAchievementEffect(withEarned(ids), kind)).toBe(expected)
   })
@@ -447,14 +446,14 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     expect(Object.keys(ACHIEVEMENT_EFFECT_KINDS).every(kind => kinds.includes(kind))).toBe(true)
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.effect && !def.shortBonus).map(def => def.id)).toEqual([])
   })
-  it('a Ping adds the rewarded bonus and the bonus fades at the rewarded rate', () => {
+  it('Storage taps keep their base bonus and decay even with passive rewards earned', () => {
     const initial = createInitialGameState()
     const pooled = { ...initial, intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true, capacity: 8 * 1024 * 1024 } }
     const base = tapPoolBuffer(1)(pooled)
     const rewarded = tapPoolBuffer(1)({ ...pooled, achievements: { counters: {}, earned: { pressAnyKey: true, pingOfDeath: true } } })
     expect(base.intro.poolTapBonusPercents[1]).toBe(FILL_MULTIPLIER_TAP_BONUS_PERCENT)
-    expect(rewarded.intro.poolTapBonusPercents[1]).toBe(PING_ACHIEVEMENT_TAP_BONUS_PERCENT)
-    expect(tickFillMultiplierDecay(2)(rewarded).intro.poolTapBonusPercents[1]).toBeCloseTo(PING_ACHIEVEMENT_TAP_BONUS_PERCENT - 2 * PING_DECAY_ACHIEVEMENT_RATES[1])
+    expect(rewarded.intro.poolTapBonusPercents[1]).toBe(FILL_MULTIPLIER_TAP_BONUS_PERCENT)
+    expect(tickFillMultiplierDecay(2)(rewarded).intro.poolTapBonusPercents[1]).toBeCloseTo(FILL_MULTIPLIER_TAP_BONUS_PERCENT - 2 * FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND)
     expect(tickFillMultiplierDecay(2)(base).intro.poolTapBonusPercents[1]).toBeCloseTo(FILL_MULTIPLIER_TAP_BONUS_PERCENT - 2 * FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND)
   })
 })

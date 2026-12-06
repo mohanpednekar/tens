@@ -61,7 +61,7 @@ test('Compile requires acknowledging every guide step and Escape cannot dismiss 
 
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.byteFoundry, saveKey)).toBeTruthy()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'ping to advance upgrade' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'ping to generate a bit' })).toBeVisible()
   await expect(foundryGuide(page)).toHaveCount(0)
 })
 

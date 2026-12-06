@@ -129,12 +129,12 @@ page/feature only, not any entity) — are all permanent across every real Prest
 main-game-unlock gate once latched; only tier01's purchase-block progress resets (Data Stream balance is kept)
 each cycle. Nothing here ever fully freezes — every action stays live indefinitely, every cycle.
 
-**First trip to 1 KiB** (#1296). Before Compile each Ping produces exactly one bit, capacity
-permitting. After Compile, the first run starts with one charged Ping and can bank two. Each use
-funds up to five seconds of the running upgrade directly. One charge returns every 15 simulated
-seconds, including during offline progress. Capacity funding grows with the ladder. An optional
-Bitrate upgrade takes roughly six seconds of current production and makes later jobs faster. The
-one-time Factory latch ends this pacing, including on all later Foundry rebuilds.
+**First trip to 1 KiB**. Before Compile each Ping produces exactly one bit, capacity permitting.
+After Compile it credits roughly one second of base production, still capped by the buffer.
+Capacity and Bitrate upgrades keep their normal intro funding costs and progress through the usual
+timed drains. Once Storage is available, the four Ping and Compile achievement rewards provide
+passive Bitrate or pool Bandwidth. Each reward lane uses the stronger earned effect. Manual Ping
+bonuses in Storage keep their fixed strength and decay.
 
 **Foundry speed** (#1261).
 Provision Disk is visible from KB. Primary fill stays at 1× through KB. From MB onward, tap the

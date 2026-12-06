@@ -23,7 +23,7 @@ export const GUIDE_DEFINITIONS = [
     trigger: byteCreated,
     steps: [
       step('Byte Foundry', `Compile turns your first ${INTRO_BYTE_COMBINE_COST} Bits into a generator. It fills the Data Stream on its own.`, '🔥'),
-      step('Upgrade the Data Stream', 'Upgrade Capacity to store more or Bitrate to fill faster. Use a charged Ping to speed up a running upgrade.', '⚡'),
+      step('Upgrade the Data Stream', 'Upgrade Capacity to store more or Bitrate to fill faster. Ping adds bits to the Data Stream.', '⚡'),
     ],
   },
   {
@@ -140,7 +140,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the Sleep mode cap in Firmware to catch up for longer.`, '💤')],
   },
   {
-    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings and an extra charge. A few joke achievements moved to the secret Dark web.' },
+    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements can award passive Foundry upgrades. A few joke achievements moved to the secret Dark web.' },
     page: 'achievements', manualSection: 'achievements section', priority: 90,
     availability: 'achievements',
     steps: [step('Achievements', 'Earn stars for reaching goals and pick up bonuses from some achievements. New groups appear as you progress.', '⭐')],

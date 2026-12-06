@@ -1,7 +1,7 @@
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
-import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
+import { getFoundrySpeedMaximum } from 'game/engine'
 import { Children, useEffect, useState } from 'react'
 import {
   formatAmount,
@@ -34,6 +34,8 @@ import {
   ACHIEVEMENTS_FEATURE,
   ACHIEVEMENT_STAR_PRODUCTION_BONUS,
   FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT,
+  FILL_MULTIPLIER_TAP_BONUS_PERCENT,
+  FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND,
   INTRO_BYTE_COMBINE_COST,
   INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
   DISK_ARRAY_LADDER_CAP,
@@ -567,11 +569,10 @@ const InfoPage = ({ focus = null, game }) => {
           <ManualSub title="The loop">
           <ul>
             <li>
-              <strong>Ping</strong> the Data Stream to make one bit per ping until you Compile. On your
-              first trip to 1 KiB, Compile gives you one Ping charge. Spend a charge to advance a running upgrade by up to five
-              seconds. One charge refills every 15 seconds, and you can hold up to two. Once Storage
+              <strong>Ping</strong> the Data Stream to add bits. Before Compile, each tap adds one bit;
+              after Compile, it adds about a second of production, up to Capacity. Once Storage
               appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), a ping
-              instead adds a temporary ping bonus to what it feeds (below).
+              instead adds a temporary bonus to what the Data Stream feeds (below).
             </li>
             <li>
               <strong>Compile</strong> the first {INTRO_BYTE_COMBINE_COST} bits into a permanent Byte
@@ -583,8 +584,8 @@ const InfoPage = ({ focus = null, game }) => {
               <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each
               pool’s Bandwidth show what’s being delivered into the buffer at its current fill level.
               Pinging the Data Stream (once Storage appears) or a pool’s Staging tile adds a +
-              {getAchievementEffect(state, 'pingTap')}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
-              which fades by {getAchievementEffect(state, 'pingDecay')}% per second and shows as a
+              {FILL_MULTIPLIER_TAP_BONUS_PERCENT}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
+              which fades by {FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}% per second and shows as a
               thin bar and “+x% 👆”. Pings speed what the buffer feeds. On the Data Stream, that’s
               Upgrade Capacity / Bitrate; on a pool, disk provisioning, disk fills and merges, rebuilds and
               the Data Lake.
@@ -959,6 +960,7 @@ const InfoPage = ({ focus = null, game }) => {
               {Math.round(ACHIEVEMENT_STAR_PRODUCTION_BONUS * 1000) / 10}% production, and finishing a whole group earns bonus stars.
             </li>
             <li>Some achievements and completed groups give bonuses.</li>
+            <li>Ping and Compile achievements unlock passive Bitrate or pool Bandwidth bonuses once Storage is available. You don’t need to keep tapping to use them.</li>
             <li>Secret achievements show as ??? until you earn them.</li>
             <li>Achievements survive every reset except a full Reset.</li>
             <li>The Achievements screen (Progress → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>

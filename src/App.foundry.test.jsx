@@ -782,16 +782,16 @@ describe('Byte Foundry Storage', () => {
   test('Data Stream shows capacity during steady churn even when a tick cannot refill the gap', () => {
     vi.useFakeTimers()
     const capacity = 16 * 1024 * BITS_PER_BYTE
-    const bits = capacity - 74
+    const bits = capacity - 80
     seedIntroState({
       capacity, bits, speedCapacity: capacity / 2, byteCreated: true, mainGameUnlocked: true,
-    }, { purchaseLevels: { tier01: 10 } })
+    }, { purchaseLevels: { tier01: 10 }, achievements: { earned: { itCompiles: true, helloWorld: true } } })
     const { unmount } = render(<App />)
     openStorage()
     const stream = screen.getByRole('region', { name: 'Data Stream' })
     expect(stream.querySelector('p')).toHaveTextContent('15.99 KiB')
 
-    // Production adds 72 bits per tick and pool 1 draws just over 72 back out.
+    // Both passive bonuses are already earned; supply and draw stay balanced near the cap.
     for (let tick = 0; tick < 2; tick += 1) {
       act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
       expect(stream.querySelector('p')).toHaveTextContent('16 KiB')
