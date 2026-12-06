@@ -53,16 +53,16 @@ const IncompatibleSaveNotice = ({ onDismiss }) => {
   return (
     <Overlay role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <Card $raised>
-        <Title id={titleId}>Save not compatible</Title>
+        <Title id={titleId}>Progress not compatible</Title>
         <Body>
-          This save was written by an older version of Tens and can no longer be loaded. It has been
+          This progress is from an older version of TENS and can no longer be loaded. It has been
           cleared so you can start fresh from the Byte Foundry.
         </Body>
         <Button
           ref={confirmRef}
           type="button"
           variant="prestige"
-          aria-label="Start fresh with a new save"
+          aria-label="Start fresh"
           onClick={onDismiss}
         >
           Start fresh

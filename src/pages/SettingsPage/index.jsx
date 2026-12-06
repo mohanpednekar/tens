@@ -18,7 +18,7 @@ import { getMonetizationService } from 'services/monetization'
 import PageHeader from 'components/PageHeader'
 
 // Always-reachable Settings screen (via AppNav). Holds Supporter pack
-// (unlock code / dummy checkout), save slots, System log, Task Manager, and Reset —
+// (unlock code / dummy checkout), game slots, System log, Task Manager, and Reset —
 // utilities that must not depend on unlocking Byte Factory or any other progress gate.
 
 const RootDiv = styled.main`
@@ -333,7 +333,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
   }
 
   const handleRename = slot => {
-    const next = window.prompt('Rename save slot', slot.name)
+    const next = window.prompt('Rename game slot', slot.name)
     if (next == null) return
     game.renameSaveSlot(slot.id, next)
   }
@@ -380,7 +380,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             <Section aria-label="test supporter section">
               <h2>Test Supporter</h2>
               {supporter ? (
-                <StatusText>Unlocked for the Dev Mode save.</StatusText>
+                <StatusText>Unlocked in Dev Mode.</StatusText>
               ) : (
                 <Button
                   aria-label="dummy supporter checkout"
@@ -392,7 +392,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
                 </Button>
               )}
               {dummyPurchaseFailed && (
-                <StatusText $error role="alert">Couldn’t save the test unlock. Try again.</StatusText>
+                <StatusText $error role="alert">Couldn’t apply the test unlock. Try again.</StatusText>
               )}
             </Section>
           </SettingsItem>
@@ -401,13 +401,13 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           <SettingsItem icon="💛" label="Supporter" value={supporter ? 'Unlocked' : 'Free'}>
             <Section aria-label="supporter pack section">
               <h2>Supporter pack</h2>
-              <p>Optional extras for save slots, the System log, and Task Manager.</p>
+              <p>Optional extras for game slots, the System log, and Task Manager.</p>
               {supporter ? (
-                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} save slots · System log · Task Manager.</StatusText>
+                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} game slots · System log · Task Manager.</StatusText>
               ) : (
                 <>
                   <LockedNote>
-                    Free: {FREE_SLOT_COUNT} save slot. Unlock code (placeholder): <code>{UNLOCK_CODE}</code>
+                    Free: {FREE_SLOT_COUNT} game slot. Unlock code (placeholder): <code>{UNLOCK_CODE}</code>
                   </LockedNote>
                   <CodeForm onSubmit={handleRedeem}>
                     <CodeInput
@@ -427,17 +427,17 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             </Section>
           </SettingsItem>
         )}
-        {!sandboxActive && <SettingsItem icon="💾" label="Save slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
-          <Section aria-label="save slots section">
-            <h2>Save slots</h2>
+        {!sandboxActive && <SettingsItem icon="💾" label="Game slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
+          <Section aria-label="game slots section">
+            <h2>Game slots</h2>
             <p>
-              Independent runs on this device. Switching saves the current slot first. Reset / Clear
+              Independent runs on this device. Your progress is kept when you switch. Reset / Clear
               wipe progress only — your Supporter unlock is never removed here.
             </p>
             {devModeActive && (
               <LockedNote>
                 Dev Mode is active — Play/Clear are disabled here so a dev-only session can't touch a
-                real save. Disable Dev Mode first.
+                regular game. Disable Dev Mode first.
               </LockedNote>
             )}
             {(game.saveSlots ?? []).map(slot => (
@@ -449,7 +449,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
                       ? (canRedeemSupporterCode ? 'Locked — unlock Supporter pack' : 'Locked')
                       : slot.isEmpty
                         ? 'Empty (starts at Byte Foundry)'
-                        : 'Has saved progress'}
+                        : 'Has progress'}
                   </span>
                 </SlotLabel>
                 {slot.unlocked && (
@@ -639,7 +639,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
 
       <SettingsGroup label="Data">
         {CLOUD_SAVE_ENABLED && !sandboxActive && (
-          <SettingsItem icon="☁" label="Cloud save">
+          <SettingsItem icon="☁" label="Cloud backup">
             <CloudSaveSection game={game} />
           </SettingsItem>
         )}
@@ -720,7 +720,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             <p>
               {sandboxActive
                 ? 'Reset Sandbox progress and start from the Byte Foundry.'
-                : <>Erase the <strong>active</strong> save (“{game.saveSlots?.find(s => s.isActive)?.name ?? 'Save 1'}”)
+                : <>Erase progress in (“{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”)
                     and start from the Byte Foundry. Other slots and your Supporter unlock stay.</>}
             </p>
             <Button
@@ -731,14 +731,14 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               title={
                 frozen
                   ? 'Purge first — production is frozen at 1 Googol Bytes'
-                  : 'Erases the active save slot and starts over (asks for confirmation)'
+                  : 'Erases the active game slot and starts over (asks for confirmation)'
               }
               type="button"
               variant="danger"
             >
-              <ButtonContent>↺ {sandboxActive ? "Reset Sandbox…" : "Reset active save…"}</ButtonContent>
+              <ButtonContent>↺ {sandboxActive ? "Reset Sandbox…" : "Reset current game…"}</ButtonContent>
               <VisuallyHidden id="settings-reset-description">
-                {sandboxActive ? 'Erases Sandbox progress and starts over' : 'Erases the active save slot and starts over; other slots and Supporter unlock stay'}
+                {sandboxActive ? 'Erases Sandbox progress and starts over' : 'Erases the active game slot and starts over; other slots and Supporter unlock stay'}
               </VisuallyHidden>
             </Button>
             {game.state.intro?.mainGameUnlocked && (
@@ -757,7 +757,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               </>
             )}
             <p>
-              Restart the Byte Foundry on the active save — Data Stream Capacity, Disks, Data Lakes and
+              Restart the Byte Foundry in the current game — Data Stream Capacity, Disks, Data Lakes and
               Compute entities. Compile, Upgrade Capacity, Upgrade Bitrate, Provision Disk and Data Lake
               upgrades/Cells then replay automatically up to your pre-reset highs.
               Byte Factory and Purge progress stay.
@@ -784,7 +784,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             {!sandboxActive && <>
             <p>Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.</p>
             <Button
-              aria-label="Erase all save progress"
+              aria-label="Erase all game progress"
               disabled={frozen || devModeActive}
               onClick={handleEraseAll}
               title={
@@ -797,7 +797,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               type="button"
               variant="danger"
             >
-              <ButtonContent>Erase all save progress…</ButtonContent>
+              <ButtonContent>Erase all game progress…</ButtonContent>
             </Button>
             </>}
           </Section>

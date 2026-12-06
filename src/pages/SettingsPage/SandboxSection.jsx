@@ -64,7 +64,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
 
   return (
     <Section aria-label="sandbox section">
-      <p>Both saves keep running when you switch. Sandbox progress stays on this device and is lost {IS_NATIVE_BUILD ? 'if you uninstall or clear app data' : 'if you clear site data'}.</p>
+      <p>Your main game and Sandbox both keep running when you switch. Sandbox progress stays on this device and is lost {IS_NATIVE_BUILD ? 'if you uninstall or clear app data' : 'if you clear site data'}.</p>
       {ready && unlocked && (
         <Row>
           {hasSave && (
@@ -73,7 +73,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
             </Button>
           )}
           <Button disabled={busy} onClick={() => hasSave ? setConfirmOpen(true) : openSandbox('fork')} type="button" variant={hasSave ? 'neutral' : 'primary'}>
-            <ButtonContent>{hasSave ? 'Replace Sandbox…' : 'Fork current save'}</ButtonContent>
+            <ButtonContent>{hasSave ? 'Replace Sandbox…' : 'Create Sandbox'}</ButtonContent>
           </Button>
         </Row>
       )}
@@ -96,7 +96,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
         open={confirmOpen}
         title="Replace Sandbox?"
       >
-        <p>Replace your Sandbox progress with a new copy of the current save.</p>
+        <p>Replace your Sandbox progress with a fresh copy of your current progress.</p>
       </ConfirmDialog>
     </Section>
   )

@@ -40,6 +40,16 @@ describe('InfoPage (Manual) progressive reveal', () => {
     expect(screen.getByLabelText('byte foundry section')).not.toHaveTextContent(/forced priority/i)
   })
 
+  test('troubleshooting uses the same game and backup labels as Settings', () => {
+    renderManual(createInitialGameState())
+    fireEvent.click(topic('Overview'))
+    const overview = screen.getByLabelText('overview section')
+    fireEvent.click(within(overview).getByRole('button', { name: 'Troubleshooting subtopic' }))
+    expect(overview).toHaveTextContent('Settings → Game slots')
+    expect(overview).toHaveTextContent('Settings → Backup / Restore → Download file')
+    expect(overview).not.toHaveTextContent(/\bsaves?\b/i)
+  })
+
   test('every topic is revealed once its layer is reached, and only the heading toggles it', () => {
     renderManual(lateGame())
     for (const label of Object.keys(MANUAL_SECTION_REVEALS)) {

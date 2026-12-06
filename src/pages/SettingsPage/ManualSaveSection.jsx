@@ -22,9 +22,9 @@ const SaveText = styled.textarea`
 `
 
 const IMPORT_ERRORS = {
-  invalid_json: 'That is not valid save JSON.',
-  incompatible_save: 'That save is from an incompatible version.',
-  invalid_state: 'That save could not be loaded.',
+  invalid_json: 'That is not a valid backup.',
+  incompatible_save: 'That backup is from an incompatible version.',
+  invalid_state: 'That backup could not be restored.',
 }
 
 // Offline, account-free save transfer: export copies/downloads the active slot's JSON; import
@@ -40,9 +40,9 @@ const ManualSaveSection = ({ game }) => {
     setText(json)
     try {
       await navigator.clipboard.writeText(json)
-      setStatus({ text: 'Save copied to clipboard (also shown below).' })
+      setStatus({ text: 'Backup copied to clipboard (also shown below).' })
     } catch {
-      setStatus({ text: 'Save shown below — copy it manually.' })
+      setStatus({ text: 'Backup shown below — copy it manually.' })
     }
   }
 
@@ -52,16 +52,16 @@ const ManualSaveSection = ({ game }) => {
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'tens-save.json'
+    a.download = 'tens-backup.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const doImport = jsonText => {
-    if (!jsonText.trim()) return setStatus({ error: true, text: 'Paste a save or choose a file first.' })
-    if (!window.confirm('Replace the active save slot with this save? Current progress in the slot is lost.')) return
+    if (!jsonText.trim()) return setStatus({ error: true, text: 'Paste a backup or choose a file first.' })
+    if (!window.confirm('Replace the progress in this slot with this backup? Your current progress in the slot will be lost.')) return
     const result = game.applyCloudSave(jsonText)
-    setStatus(result.ok ? { text: 'Save imported.' } : { error: true, text: IMPORT_ERRORS[result.reason] ?? 'Import failed.' })
+    setStatus(result.ok ? { text: 'Progress restored.' } : { error: true, text: IMPORT_ERRORS[result.reason] ?? 'Import failed.' })
     if (result.ok) setText('')
   }
 
@@ -72,15 +72,15 @@ const ManualSaveSection = ({ game }) => {
   }
 
   return (
-    <Section aria-label="manual save section">
+    <Section aria-label="backup and restore section">
       <h2>Backup / Restore</h2>
-      <SaveText aria-label="save JSON" onChange={e => setText(e.target.value)} placeholder="Paste save JSON here to import" value={text} />
+      <SaveText aria-label="backup contents" onChange={e => setText(e.target.value)} placeholder="Paste backup here to restore" value={text} />
       <Row>
-        <Button onClick={doExport} type="button"><ButtonContent>Copy save</ButtonContent></Button>
+        <Button onClick={doExport} type="button"><ButtonContent>Copy backup</ButtonContent></Button>
         <Button onClick={download} type="button"><ButtonContent>Download file</ButtonContent></Button>
         <Button onClick={() => fileRef.current?.click()} type="button"><ButtonContent>Choose file…</ButtonContent></Button>
         <Button onClick={() => doImport(text)} type="button"><ButtonContent>Import</ButtonContent></Button>
-        <input accept="application/json,.json" aria-label="save file" hidden onChange={onFile} ref={fileRef} type="file" />
+        <input accept="application/json,.json" aria-label="backup file" hidden onChange={onFile} ref={fileRef} type="file" />
       </Row>
       {status && <StatusText $error={status.error}>{status.text}</StatusText>}
     </Section>

@@ -36,7 +36,7 @@ describe('Sprint booster rewards', () => {
     const game = makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } } } })
     wrap(<ArenaPage game={game} />)
     expect(screen.getByLabelText('sprint rewards to claim').textContent).toContain('🎁 1 Cell')
-    fireEvent.click(screen.getByRole('button', { name: 'save reward 2026-11-14|10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'store reward 2026-11-14|10m' }))
     expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'save')
     fireEvent.click(screen.getByRole('button', { name: 'spend reward 2026-11-14|10m' }))
     expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'spend')

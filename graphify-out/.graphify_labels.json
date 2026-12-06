@@ -1,6 +1,5 @@
 {
   "1": "ByteFoundryPage/index.jsx",
-  "4": "layers.js",
   "15": "AGENTS.md",
   "19": "with",
   "20": "store-assets/generate.mjs",
@@ -42,7 +41,6 @@
   "89": "slot",
   "90": "steps",
   "91": "backlog-issue-hygiene.sh",
-  "95": "Shared components reference",
   "98": "epic-407-issue-hygiene.sh",
   "99": "lint-conflict-markers.mjs",
   "100": "dev-team/SKILL.md",

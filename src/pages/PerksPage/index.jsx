@@ -1287,7 +1287,7 @@ const PerksPage = ({ game, ref }) => {
           <CategoryHeading>Sprints</CategoryHeading>
           <UpgradeRow
             ariaLabel="sprint reward choice row"
-            details="What a booster reward from a Daily or Weekly Sprint does when its tier has room: Ask each time, Save it as a unit, or Spend it at once as a boost on your Auto Boost preset. A full tier always spends it."
+            details="What a booster reward from a Daily or Weekly Sprint does when its tier has room: Ask each time, Store it as a unit, or Spend it at once as a boost on your Auto Boost preset. A full tier always spends it."
             icon="🎁"
             name="Rewards"
           >
@@ -1359,7 +1359,7 @@ const PerksPage = ({ game, ref }) => {
           </UpgradeRow>
           <UpgradeRow
             ariaLabel="auto hyperscaler upgrade"
-            details="Buys a hyperscaler automatically whenever you can afford one. Pause it to save Kernels for other upgrades. One-time purchase, permanent."
+            details="Buys a hyperscaler automatically whenever you can afford one. Pause it to keep Kernels for other upgrades. One-time purchase, permanent."
             icon="🤖"
             name="Auto Hyperscaler"
             value={autoUnlocked ? null : 'Buys hyperscalers for you'}
