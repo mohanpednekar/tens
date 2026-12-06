@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Use the new TENS domain for the web game, TestFlight information, support, privacy and terms.
 
 ### Deprecated
 

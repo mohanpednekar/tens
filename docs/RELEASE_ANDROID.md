@@ -104,9 +104,9 @@ The JS SDK works inside the WebView, so no `google-services.json` is needed.
    testers opted in for 14 continuous days) → create a track, add a Google Group of testers, promote
    the internal release or upload a new AAB, submit for review.
 3. Before the first review: complete **App content** (Privacy policy URL
-   `https://mohanpednekar.github.io/tens/privacy.html`, Ads declaration, Data safety, Content
+   `https://tens.mohanpednekar.com/tens/privacy`, Ads declaration, Data safety, Content
    rating, Target audience, Account deletion URL
-   `https://mohanpednekar.github.io/tens/privacy.html#delete-account`) and the **Store listing**
+   `https://tens.mohanpednekar.com/tens/privacy#delete-account`) and the **Store listing**
    (docs/STORE_LISTING.md).
 4. Promote to **Production** once the closed test requirement is met.
 

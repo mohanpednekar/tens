@@ -150,7 +150,7 @@ platform :ios do
   desc 'Set the primary TestFlight Website field without touching App Store metadata or builds.'
   lane :beta_website do
     asc_key
-    website = 'https://mohanpednekar.github.io/tens/beta.html'
+    website = 'https://tens.mohanpednekar.com/tens/beta'
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
     UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.") unless app
     find_localization = -> { app.get_beta_app_localizations.find { |entry| entry.locale == app.primary_locale } }
