@@ -248,6 +248,7 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
 
 const AppNav = ({
   currentPage,
+  currentView,
   groups = null,
   onNavigate,
   onPin,
@@ -280,6 +281,7 @@ const AppNav = ({
     { id: 'settings', ariaLabel: 'open settings', icon: '⚙️', label: 'Settings', title: 'Game settings' },
     showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
+  const viewFor = item => item.id === currentPage ? item.pages?.find(page => page.id === currentView) : undefined
   const levelFor = item => {
     if (!item.pages) return attention[item.id] || ''
     const levels = item.pages.map(tab => attention[tab.id]).filter(Boolean)
@@ -304,6 +306,7 @@ const AppNav = ({
       label: item.label,
       accessibilityLabel: item.ariaLabel,
       active: currentPage === item.id,
+      viewID: viewFor(item)?.id,
       attention: levelFor(item),
     })),
   }, id => {
@@ -414,7 +417,7 @@ const AppNav = ({
                   aria-label={level === ATTENTION_HIGH ? 'important action available' : 'action available'}
                 />
               )}
-              <Icon $active={active} aria-hidden="true">{item.icon}</Icon>
+              <Icon $active={active} aria-hidden="true">{viewFor(item)?.icon ?? item.icon}</Icon>
               <Label>{item.label}</Label>
             </NavItem>
           )
