@@ -101,34 +101,6 @@ const TabButton = styled(Button)`
   position: relative;
   scroll-snap-align: center;
   white-space: nowrap;
-
-  ${props => props.$compact && css`
-    flex: 0 0 auto;
-    min-height: 2.75rem;
-    min-width: 2.75rem;
-    padding: 0 ${props.$dense ? '0.5rem' : '0.75rem'};
-    font-size: 0.8125rem;
-    border: 0;
-    border-radius: 0.75rem;
-    background: ${props => props.$selected ? props.theme.color.border : 'transparent'};
-    box-shadow: none;
-
-    ${props.$dense && css`
-      @media (max-width: 360px) {
-        padding-inline: 0.25rem;
-        gap: 0.2rem;
-        font-size: 0.75rem;
-      }
-    `}
-  `}
-`
-
-const CompactTabBar = styled(TabBar)`
-  justify-content: safe center;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0.1875rem 0.4375rem;
-  width: 100%;
 `
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -142,7 +114,7 @@ const prefersReducedMotion = () => typeof window !== 'undefined' && window.match
  * @param {(id: string) => void} props.onChange
  * @param {string} [props.panelId] id of the tabpanel the tabs control
  */
-export const PageTabs = ({ label, tabs, value, onChange, panelId, compact = false }) => {
+export const PageTabs = ({ label, tabs, value, onChange, panelId }) => {
   const refs = useRef([])
   const barRef = useRef(null)
   const [fade, setFade] = useState({ start: false, end: false })
@@ -190,18 +162,13 @@ export const PageTabs = ({ label, tabs, value, onChange, panelId, compact = fals
     refs.current[next]?.focus()
     onChange(tabs[next].id)
   }
-  const Row = compact ? CompactTabBar : TabBar
-  const dense = compact && tabs.length >= 4
   return (
-    <Row ref={barRef} $fadeEnd={fade.end} $fadeStart={fade.start} role="tablist" aria-label={label}>
+    <TabBar ref={barRef} $fadeEnd={fade.end} $fadeStart={fade.start} role="tablist" aria-label={label}>
       {tabs.map((item, index) => {
         const active = item.id === value
         return (
           <TabButton
             key={item.id}
-            $compact={compact}
-            $dense={dense}
-            $selected={active}
             ref={node => { refs.current[index] = node }}
             aria-controls={panelId}
             aria-describedby={item.describedBy}
@@ -216,13 +183,13 @@ export const PageTabs = ({ label, tabs, value, onChange, panelId, compact = fals
             type="button"
             variant={active ? 'plain' : 'neutral'}
           >
-            {!dense && item.icon && <span aria-hidden="true">{item.icon}</span>}
+            {item.icon && <span aria-hidden="true">{item.icon}</span>}
             {item.label}
             {item.adornment}
           </TabButton>
         )
       })}
-    </Row>
+    </TabBar>
   )
 }
 

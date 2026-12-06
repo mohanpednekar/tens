@@ -100,6 +100,13 @@ const NavItem = styled.button`
   [data-grouped] & {
     flex: 1 1 0;
     min-width: 0;
+
+    ${props => props.$longLabel && css`
+      @media (max-width: 360px) {
+        flex-grow: 1.6;
+        padding-inline: 1px;
+      }
+    `}
   }
   min-height: 2.75rem;
   padding: 0.35rem 0.25rem;
@@ -146,7 +153,22 @@ const Icon = styled.span`
   }
 `
 
+const CycleCue = styled.span`
+  color: ${props => props.theme.color.accent};
+  font-size: 0.7rem;
+  font-weight: 700;
+  inset-inline-end: 0.7rem;
+  line-height: 1;
+  position: absolute;
+  top: 0.2rem;
+
+  @media (max-width: 360px) {
+    inset-inline-end: 0.55rem;
+  }
+`
+
 const Label = styled.span`
+  font-size: ${props => props.$long ? 'clamp(0.59rem, 2.6vw, 0.68rem)' : 'inherit'};
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -282,6 +304,9 @@ const AppNav = ({
     showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
   const viewFor = item => item.id === currentPage ? item.pages?.find(page => page.id === currentView) : undefined
+  const canCycle = item => item.id === currentPage && (item.pages?.length ?? 0) > 1
+  const labelFor = item => viewFor(item)?.label ?? item.label
+  const accessibleLabelFor = item => viewFor(item) ? `${item.ariaLabel}: ${labelFor(item)}` : item.ariaLabel
   const levelFor = item => {
     if (!item.pages) return attention[item.id] || ''
     const levels = item.pages.map(tab => attention[tab.id]).filter(Boolean)
@@ -303,8 +328,9 @@ const AppNav = ({
     dark: themeMode === 'dark',
     items: items.map(item => ({
       id: item.id,
-      label: item.label,
-      accessibilityLabel: item.ariaLabel,
+      label: labelFor(item),
+      accessibilityLabel: accessibleLabelFor(item),
+      canCycle: canCycle(item),
       active: currentPage === item.id,
       viewID: viewFor(item)?.id,
       attention: levelFor(item),
@@ -368,6 +394,7 @@ const AppNav = ({
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
+          const longLabel = active && labelFor(item).length > 10
           const level = levelFor(item)
           return (
             <NavItem
@@ -375,8 +402,10 @@ const AppNav = ({
               data-nav-id={item.id}
               ref={active ? activeItem : undefined}
               aria-current={active ? 'page' : undefined}
-              aria-label={item.ariaLabel}
+              aria-label={accessibleLabelFor(item)}
+              aria-description={canCycle(item) ? 'Activate again to switch views' : undefined}
               $active={active}
+              $longLabel={longLabel}
               onClick={event => {
                 const suppressed = suppressClick.current === item.id
                 suppressClick.current = null
@@ -418,7 +447,8 @@ const AppNav = ({
                 />
               )}
               <Icon $active={active} aria-hidden="true">{viewFor(item)?.icon ?? item.icon}</Icon>
-              <Label>{item.label}</Label>
+              {canCycle(item) && <CycleCue aria-hidden="true">↻</CycleCue>}
+              <Label $long={longLabel}>{labelFor(item)}</Label>
             </NavItem>
           )
         })}

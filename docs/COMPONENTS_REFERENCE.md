@@ -39,7 +39,7 @@ active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. Used by
 
 ## `AppMenu/index.jsx`
 
-On phones, the active view gets the page title. Its group’s switcher sits above the main bar only when multiple views are available. The sticky Purge meter clears both rows. The wide Progress header and rail are unchanged.
+On phones, only the main bar is shown. The selected tab takes the active view’s name and icon, with a cycle cue when at least two views are available. Activating that tab again cycles unlocked views; the sticky Purge meter stays above the bar. Wide Progress tabs and the rail are unchanged.
 
 Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
 🚩 Milestones and 🧅 Dark web, and the panel.

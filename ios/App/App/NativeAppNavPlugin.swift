@@ -9,6 +9,7 @@ private struct NavigationSnapshot: Decodable {
         let active: Bool
         let attention: String
         let viewID: String?
+        let canCycle: Bool?
 
         var symbol: String {
             switch (active ? viewID : nil) ?? id {
@@ -30,6 +31,20 @@ private struct NavigationSnapshot: Decodable {
             default: return "square"
             }
         }
+
+        @MainActor var icon: UIImage? {
+            let plain = UIImage(systemName: symbol) ?? UIImage(systemName: "square")
+            guard showsCycle,
+                  let main = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20)),
+                  let cycle = UIImage(systemName: "arrow.clockwise", withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .semibold))
+            else { return plain }
+            return UIGraphicsImageRenderer(size: CGSize(width: 31, height: 26)).image { _ in
+                main.withTintColor(.black).draw(at: CGPoint(x: 12 - main.size.width / 2, y: (26 - main.size.height) / 2))
+                cycle.withTintColor(.black).draw(at: CGPoint(x: 22, y: 1))
+            }.withRenderingMode(.alwaysTemplate)
+        }
+
+        var showsCycle: Bool { active && canCycle == true }
     }
 
     let dark: Bool
@@ -67,7 +82,7 @@ private final class GameTabBarController: UITabBarController, UITabBarController
                 controller.view.backgroundColor = .clear
                 controller.tabBarItem = UITabBarItem(
                     title: item.label,
-                    image: UIImage(systemName: item.symbol),
+                    image: nil,
                     selectedImage: nil
                 )
                 return controller
@@ -78,10 +93,15 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         }
         for (controller, item) in zip(viewControllers ?? [], snapshot.items) {
             let tab = controller.tabBarItem
-            if appliedSymbols[item.id] != item.symbol {
-                tab?.image = UIImage(systemName: item.symbol) ?? UIImage(systemName: "square")
-                appliedSymbols[item.id] = item.symbol
+            let iconKey = "\(item.symbol):\(item.showsCycle)"
+            if appliedSymbols[item.id] != iconKey {
+                tab?.image = item.icon
+                appliedSymbols[item.id] = iconKey
             }
+            if tab?.title != item.label {
+                tab?.title = item.label
+            }
+            tab?.accessibilityHint = item.showsCycle ? "Activate again to switch views" : nil
             let hint = item.attention == "high" ? "Important action available" :
                 item.attention.isEmpty ? "" : "Action available"
             let label = hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
