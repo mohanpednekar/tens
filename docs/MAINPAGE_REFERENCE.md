@@ -1133,10 +1133,10 @@ Two stacked `SpeedCardsRow` groups of full-width rows: `global accelerate panel`
 
 **Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Display ·
 Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
-icon tile · name · key value (Supporter `Free`/`Unlocked`, Save slots = active slot name, Reboot = Kernels, System
+icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
 log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
-`save slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-save / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
+`game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
+backup / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

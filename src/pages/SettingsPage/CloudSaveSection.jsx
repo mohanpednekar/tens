@@ -187,7 +187,7 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
       >
         <p>
           Permanently deletes your cloud backup account ({user?.email}) and its backup.
-          This cannot be undone. Progress on this device stays until you erase them in the Danger zone.
+          This cannot be undone. Progress on this device stays until you erase it in the Danger zone.
         </p>
         <CodeInput
           aria-label="confirm password to delete account"

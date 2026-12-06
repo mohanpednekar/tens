@@ -720,7 +720,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             <p>
               {sandboxActive
                 ? 'Reset Sandbox progress and start from the Byte Foundry.'
-                : <>Erase progress in (“{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”)
+                : <>Erase progress in “{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”
                     and start from the Byte Foundry. Other slots and your Supporter unlock stay.</>}
             </p>
             <Button

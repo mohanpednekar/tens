@@ -75,6 +75,6 @@ iOS keys: `VITE_ADMOB_REWARDED_ID_IOS`, `TENS_ADMOB_APP_ID_IOS`, `VITE_REVENUECA
 5. Select the build, add review notes (no login required; cloud save is optional — provide a demo
    account if it is enabled), **Submit for Review**.
 
-Guideline notes: account deletion is available in-app (Settings → Cloud save → Delete account and
+Guideline notes: account deletion is available in-app (Settings → Cloud backup → Delete account and
 data, guideline 5.1.1(v)); sign-in is email/password only, so Sign in with Apple is not required
 (4.8); purchases include a Restore button (3.1.1).
