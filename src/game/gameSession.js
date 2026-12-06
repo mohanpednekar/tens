@@ -20,14 +20,14 @@ export const BUY_QUANTITY = Number.MAX_SAFE_INTEGER
 export const autobuyerBatchFor = unitMode => (unitMode ? AUTOBUYER_UNIT_BATCH : BUY_QUANTITY)
 
 // A real-world gap between two successive live ticks larger than this is treated as the tab/app
-// having been backgrounded or suspended by the browser/OS — see the tick-loop effect below —
+// having been backgrounded or suspended by the browser/OS — see the tick-loop effect in useIncrementalGame.js —
 // rather than ordinary `setInterval` scheduling jitter (which stays within a few tens of ms even
 // under load). 20x the live tick rate (TICK_RATE_MS = 100ms) comfortably clears that jitter while
 // still catching a real suspension quickly once it resumes.
 export const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 
 // Shared by computeInitialGame (the one-time mount check) and the live tick loop's own gap
-// detection below — both need the identical "is this gap big enough to register as offline
+// detection in useIncrementalGame.js — both need the identical "is this gap big enough to register as offline
 // progress, and what does catching it up produce" logic. Returns null if the gap doesn't clear
 // even a single simulated second (see getOfflineEffectiveSeconds in engine.js). Progress is always
 // applied to `state` once that bar is cleared, but `offlineProgress` (the notice summary) comes
@@ -59,7 +59,7 @@ export const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch 
 // progress for the UI to report — or null if there was no prior save, no recorded last-save
 // timestamp (an older save, or one that was never actually saved), or the gap was too short to
 // register even a single simulated second. This only ever covers time the app was
-// fully torn down (a real page load/PWA cold start) — see the tick-loop effect below for the
+// fully torn down (a real page load/PWA cold start) — see the tick-loop effect in useIncrementalGame.js for the
 // separate, more common case of a tab/app merely backgrounded or suspended without a remount.
 
 export const computeInitialGame = () => {
