@@ -1,7 +1,7 @@
-# Graph Report - tens-ads-ready  (2026-12-06)
+# Graph Report - tens-ads-main-update  (2026-12-06)
 
 ## Corpus Check
-- 320 files · ~731,792 words
+- 320 files · ~731,816 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 34 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
