@@ -1,0 +1,16 @@
+# Cloudflare Pages: preserve previously published TENS URLs.
+/tens / 302
+/tens/ / 302
+/tens/index.html / 302
+/tens/beta /beta 302
+/tens/beta/ /beta 302
+/tens/beta.html /beta 302
+/tens/privacy /privacy 302
+/tens/privacy/ /privacy 302
+/tens/privacy.html /privacy 302
+/tens/terms /terms 302
+/tens/terms/ /terms 302
+/tens/terms.html /terms 302
+/tens/support /support 302
+/tens/support/ /support 302
+/tens/support.html /support 302

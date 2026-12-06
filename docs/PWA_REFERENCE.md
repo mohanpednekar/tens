@@ -67,4 +67,6 @@ icon, standalone display with no browser chrome, offline-capable after a first v
 
 ## Dev build exclusion
 
+Cloudflare Pages builds with `CF_PAGES=1` and serves from `/`; the GitHub Pages build stays at `/tens/`. Cloudflare redirects the old game and document paths to the new paths without changing the origin or browser saves. On that host, the root worker leaves the old prefix to the network.
+
 The production `VitePWA` `workbox.navigateFallbackDenylist` includes `DEV_BUILD_PATH_PATTERN` (`viteConfigFactory.js`), so the production worker never answers navigations under `/tens/dev` (with or without the slash). The dev build (`yarn build:dev`) ships no service worker.

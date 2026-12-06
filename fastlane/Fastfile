@@ -151,8 +151,8 @@ platform :ios do
   lane :beta_website do
     asc_key
     expected = {
-      marketingUrl: 'https://tens.mohanpednekar.com/tens/beta',
-      privacyPolicyUrl: 'https://tens.mohanpednekar.com/tens/privacy',
+      marketingUrl: 'https://tens.mohanpednekar.com/beta',
+      privacyPolicyUrl: 'https://tens.mohanpednekar.com/privacy',
       feedbackEmail: 'support@mohanpednekar.com'
     }
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
