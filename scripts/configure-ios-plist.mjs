@@ -55,8 +55,9 @@ export const applyManagedAdsKeys = (plistXml, options) => {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const plistPath = new URL('../ios/App/App/Info.plist', import.meta.url)
-  const adsEnabled = process.env.VITE_TENS_ADS_ENABLED === 'true'
-  const admobAppId = process.env.TENS_ADMOB_APP_ID_IOS || ADMOB_TEST_APP_ID_IOS
+  const demoAds = process.env.VITE_TENS_DEMO_ADS_ONLY === 'true'
+  const adsEnabled = process.env.VITE_TENS_ADS_ENABLED === 'true' && !demoAds
+  const admobAppId = (!demoAds && process.env.TENS_ADMOB_APP_ID_IOS) || ADMOB_TEST_APP_ID_IOS
   writeFileSync(plistPath, applyManagedAdsKeys(readFileSync(plistPath, 'utf8'), { adsEnabled, admobAppId }))
-  console.log(`Info.plist updated (ads ${adsEnabled ? 'enabled' : 'disabled'}, GADApplicationIdentifier ${admobAppId}).`)
+  console.log(`Info.plist updated (ads ${demoAds ? 'demo only' : adsEnabled ? 'enabled' : 'disabled'}, GADApplicationIdentifier ${admobAppId}).`)
 }

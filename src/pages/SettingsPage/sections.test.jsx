@@ -39,6 +39,19 @@ describe('LegalSection', () => {
   })
 })
 
+it('shows the ad privacy entry point only when UMP requires it', async () => {
+  const service = {
+    adsAvailable: true,
+    adPrivacyOptionsRequired: vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false),
+    showAdPrivacyOptions: vi.fn(async () => ({ ok: true })),
+  }
+  renderInTheme(<LegalSection service={service} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Ad privacy options' }))
+  expect(service.showAdPrivacyOptions).toHaveBeenCalledOnce()
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Ad privacy options' })).not.toBeInTheDocument())
+})
+
+
 describe('StoreSection', () => {
   it('renders nothing with the default (no-op) monetization service', () => {
     const { container } = renderInTheme(<StoreSection />)
@@ -48,6 +61,7 @@ describe('StoreSection', () => {
   it('offers remove ads, a tip and restore when purchases are available', async () => {
     const service = {
       iapAvailable: true,
+      removeAdsAvailable: true,
       getEntitlements: vi.fn(async () => ({ removeAds: false })),
       purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
       restore: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),

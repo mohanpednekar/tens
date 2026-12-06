@@ -216,6 +216,16 @@ the certificate inventory before and after both runs; neither run should create 
 Tagged releases still use the existing external TestFlight path, and uploads for the App Store remain
 subject to the same existing release gates.
 
+### Internal iOS rewarded-ad QA
+
+Passes of main produce **Internal Only** builds with Google's demo rewarded placement. The iOS
+job forces demo unit selection, uses Google's demo app ID and suppresses the tracking prompt.
+Tagged and manual TestFlight builds force ads off, even if the general repository flag is true.
+Do not turn on production ads for this QA. On a TestFlight iPad/iPhone, confirm ordinary offline
+progress remains available on skipping an ad, a no-fill, or when UMP does not permit ad requests;
+finish a video and verify the bonus applies once to the matching offline session. Check Settings →
+Legal for Ad privacy options when UMP requires it. Demo builds don't offer the Remove ads purchase.
+
 ### GitHub variables (same page → Variables)
 
 | Variable | Value |

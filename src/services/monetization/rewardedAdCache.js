@@ -24,5 +24,11 @@ export const createRewardedAdCache = (load, { now = () => Date.now(), maxAgeMs =
     entry = null
   }
 
-  return { preload, take }
+  const invalidate = () => {
+    const previous = entry
+    entry = null
+    return previous?.promise.catch(() => {}) ?? Promise.resolve()
+  }
+
+  return { preload, take, invalidate }
 }
