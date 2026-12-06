@@ -4,7 +4,7 @@ name: TestFlight beta website
 on:
   push:
     branches: [main]
-    paths: [public/beta.html]
+    paths: [public/beta.html, public/privacy.html, fastlane/Fastfile, .github/workflows/testflight-beta-website.yml]
   workflow_dispatch:
 
 permissions:
@@ -19,18 +19,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Wait for the public beta page to deploy
+      - name: Wait for the public beta and privacy pages to deploy
         env:
-          TENS_BETA_WEBSITE: https://mohanpednekar.github.io/tens/beta.html
+          TENS_BETA_WEBSITE: https://tens.mohanpednekar.com/tens/beta
+          TENS_BETA_PRIVACY: https://tens.mohanpednekar.com/tens/privacy
         run: |
           for attempt in {1..24}; do
             if curl -fsSL --max-time 10 "$TENS_BETA_WEBSITE" -o "$RUNNER_TEMP/tens-beta.html" &&
-              grep -Fq '<title>Tens iOS Beta</title>' "$RUNNER_TEMP/tens-beta.html"; then
+              grep -Fq '<title>Tens iOS Beta</title>' "$RUNNER_TEMP/tens-beta.html" &&
+              curl -fsSL --max-time 10 "$TENS_BETA_PRIVACY" -o "$RUNNER_TEMP/tens-privacy.html" &&
+              grep -Fq 'Tens — Privacy Policy</title>' "$RUNNER_TEMP/tens-privacy.html"; then
               exit 0
             fi
             sleep 15
           done
-          echo "::error::The TENS beta page did not go live before the timeout. Check GitHub Pages, then rerun this workflow."
+          echo "::error::The TENS beta or privacy page did not go live before the timeout. Check Cloudflare Pages, then rerun this workflow."
           exit 1
 
       - uses: ruby/setup-ruby@v1
@@ -38,7 +41,7 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
 
-      - name: Set and verify the TestFlight Website field
+      - name: Set and verify TestFlight URLs and feedback email
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

@@ -49,11 +49,11 @@ export const IAP_PRODUCTS = {
   supportTip: { id: import.meta.env.VITE_IAP_SUPPORT_TIP_ID || 'tens_support_tip', type: 'consumable' },
 }
 
-// Hosted on the GitHub Pages site (public/privacy.html, public/terms.html). Absolute so the native
+// Hosted on the TENS website (public/privacy.html, public/terms.html). Absolute so the native
 // apps open the live copy in the system browser.
-export const SITE_URL = 'https://mohanpednekar.github.io/tens/'
-export const PRIVACY_POLICY_URL = `${SITE_URL}privacy.html`
-export const TERMS_URL = `${SITE_URL}terms.html`
+export const SITE_URL = 'https://tens.mohanpednekar.com/tens/'
+export const PRIVACY_POLICY_URL = `${SITE_URL}privacy`
+export const TERMS_URL = `${SITE_URL}terms`
 
 // Game Center / Google Play Games leaderboard ids (App Store Connect / Play Console), per platform. Unset ids skip that
 // board. Only read when GAME_SERVICES_ENABLED.

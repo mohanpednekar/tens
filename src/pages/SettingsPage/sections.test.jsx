@@ -34,8 +34,8 @@ afterEach(() => vi.restoreAllMocks())
 describe('LegalSection', () => {
   it('links the hosted Privacy Policy and Terms of Use', () => {
     renderInTheme(<LegalSection />)
-    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', 'https://mohanpednekar.github.io/tens/privacy.html')
-    expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', 'https://mohanpednekar.github.io/tens/terms.html')
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', 'https://tens.mohanpednekar.com/tens/privacy')
+    expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', 'https://tens.mohanpednekar.com/tens/terms')
   })
 })
 
