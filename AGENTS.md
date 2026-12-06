@@ -33,7 +33,7 @@ production bundle; `yarn build:dev` builds a Dev-Mode-enabled variant published 
 Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
 each wipes/keeps). No backend — state lives in React and persists to `localStorage`.
 
-On compact screens these pages sit under five groups: Foundry (Byte Foundry, Power), Factory (Factory, Compute, Upgrades), Arena (Challenges, Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Settings (Settings, Manual, and Dev Mode only in dev builds). A group reopens its last available subtab; tapping the active group cycles unlocked entries. The wide rail keeps its existing direct page and pairing controls.
+On compact screens these pages sit under five groups: Foundry (Byte Foundry, Power), Factory (Factory, Compute, Upgrades), Arena (Challenges, Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Settings (Settings, Manual, and Dev Mode only in dev builds). A slim switcher above the phone tab bar appears only when the active group has multiple unlocked views; the active view is named at the top. A group reopens its last available subtab; tapping the active group cycles unlocked entries. The wide rail keeps its existing direct page and pairing controls.
 
 ## Tech stack
 
@@ -97,7 +97,7 @@ src/
     storage.js             ← localStorage persistence; calls save-migration on every load, then mergeState.
                               Also Dev Mode's own isolated `'dev'` slot (separate from numbered player slots)
   components/
-    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) + Progress page (title + subtabs)
+    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) + compact view switcher and wide Progress header
     PageHeader/            ← every page's header (PageHeader title/subtitle, PageTabs icon + label subtabs)
     Button/, BuyMaxToggle/, Switch/, Money/, ConfirmDialog/, OfflineProgressNotice/, IncompatibleSaveNotice/, StatCard/, DiskArrayRow/, BoostBadge/, SpeedDetailsPopover/, LeadIcon/
                             ← shared styled components; see docs/COMPONENTS_REFERENCE.md

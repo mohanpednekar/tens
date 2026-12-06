@@ -294,3 +294,45 @@ test('five compact groups fit at 320px and remember or cycle their unlocked subt
   await stats.click()
   await expect(stats).toHaveAttribute('aria-selected', 'true')
 })
+
+test('phone view switcher clears both the Factory meter and main nav', async ({ page }) => {
+  await loadStage(page, 'mid', { width: 390, height: 844 })
+  const bar = page.getByRole('navigation', { name: 'main navigation' })
+  const factory = page.getByRole('tablist', { name: 'factory views' })
+  if (!await factory.isVisible()) await bar.getByRole('button', { name: 'open byte factory' }).click()
+  await expect(factory.getByRole('tab', { name: /^Factory/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('heading', { level: 1, name: 'Factory', exact: true })).toBeVisible()
+  const dockBox = await factory.boundingBox()
+  const mainBox = await bar.boundingBox()
+  const meterBox = await page.locator('[aria-label="purge progress"]').boundingBox()
+  expect(Math.abs(dockBox.y + dockBox.height - mainBox.y)).toBeLessThanOrEqual(1)
+  expect(meterBox.y + meterBox.height).toBeLessThanOrEqual(dockBox.y + 1)
+  await factory.getByRole('tab', { name: /^Compute/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Compute', exact: true })).toBeVisible()
+})
+
+test('Progress puts unlocked views within reach and keeps its tab relationships', async ({ page }) => {
+  const seed = SEEDS.mid()
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), {
+    ...seed,
+    achievements: { ...seed.achievements, earned: { ...seed.achievements.earned, notFound: 1 } },
+    guides: { catalog: 1, seen: {}, skipAll: true },
+  })
+  await page.goto('')
+  await page.getByRole('button', { name: 'open progress' }).click()
+  const tabs = page.getByRole('tablist', { name: 'progress views' })
+  await expect(tabs.getByRole('tab')).toHaveCount(4)
+  for (const tab of await tabs.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 })
+  await tabs.getByRole('tab', { name: 'Stats' }).click()
+  const stats = tabs.getByRole('tab', { name: 'Stats' })
+  const progress = page.getByRole('button', { name: 'open progress' })
+  await expect(progress.getByText('📊', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Stats', exact: true })).toBeVisible()
+  await expect(page.getByRole('tabpanel', { name: 'Stats' })).toHaveAttribute('id', await stats.getAttribute('aria-controls'))
+  await stats.press('End')
+  await expect(tabs.getByRole('tab', { name: 'Dark web' })).toHaveAttribute('aria-selected', 'true')
+  await expect(progress.getByText('🧅', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'open settings' }).click()
+  await expect(progress.getByText('🏅', { exact: true })).toBeVisible()
+})

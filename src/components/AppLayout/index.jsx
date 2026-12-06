@@ -5,6 +5,7 @@ import styled, { css, keyframes } from 'styled-components'
 import { clampDivider, DIVIDER_WIDTH, MIN_PANE_WIDTH, PAGE_LABELS } from 'components/AppLayout/panes'
 
 const Frame = styled.div`
+  --app-switcher-height: ${props => props.$compactSwitcher ? '3.1875rem' : '0px'};
   ${props => (props.$rail || props.$centerPrimary) && css`
     display: flex;
     flex-direction: column;
@@ -30,7 +31,7 @@ const Panes = styled.div`
 
 const Pane = styled.section`
   min-width: 0;
-  padding-bottom: ${props => props.$rail ? '0' : APP_NAV_BOTTOM_PAD};
+  padding-bottom: ${props => props.$rail ? '0' : `calc(${APP_NAV_BOTTOM_PAD} + var(--app-switcher-height))`};
   ${props => props.$rail && css`
     overflow: auto;
     overscroll-behavior: contain;
@@ -134,7 +135,7 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 
 const AppLayout = ({
   rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
-  onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner,
+  onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner, compactSwitcher, navClearance,
 }) => {
   const panes = useRef(null)
   const primaryPane = useRef(null)
@@ -194,7 +195,8 @@ const AppLayout = ({
   } : undefined
 
   return (
-    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary}>
+    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary} $compactSwitcher={compactSwitcher}
+      style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
       <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
         <Pane ref={primaryPane} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>

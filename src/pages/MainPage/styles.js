@@ -381,7 +381,7 @@ export const BytePowerSegmentFill = styled.span`
 export const PurgeProgressBar = styled.div`
   background: ${props => props.theme.color.surfaceRaised};
   border-top: 1px solid ${props => props.theme.color.border};
-  bottom: ${APP_NAV_BOTTOM_PAD};
+  bottom: calc(${APP_NAV_BOTTOM_PAD} + var(--app-switcher-height, 0px));
   left: 0;
   padding: 0.5rem calc(0.75rem + env(safe-area-inset-left)) 0.5rem calc(0.75rem + env(safe-area-inset-right));
   position: fixed;

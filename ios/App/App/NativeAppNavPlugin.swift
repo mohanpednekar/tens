@@ -8,10 +8,21 @@ private struct NavigationSnapshot: Decodable {
         let accessibilityLabel: String
         let active: Bool
         let attention: String
+        let viewID: String?
 
         var symbol: String {
-            switch id {
+            switch (active ? viewID : nil) ?? id {
             case "foundry": return "flame"
+            case "boosters": return "bolt"
+            case "compute": return "desktopcomputer"
+            case "perks": return "wrench"
+            case "challenges": return "flag.checkered"
+            case "achievements": return "star"
+            case "milestones": return "flag"
+            case "stats": return "chart.bar"
+            case "darkweb": return "eye.slash"
+            case "info": return "book"
+            case "dev": return "testtube.2"
             case "game": return "building.2"
             case "arena": return "trophy"
             case "progress": return "medal"
@@ -41,6 +52,7 @@ private final class TabBarOverlay: UIView {
 private final class GameTabBarController: UITabBarController, UITabBarControllerDelegate {
     var onSelect: ((String) -> Void)?
     private var tabIDs: [String] = []
+    private var appliedSymbols: [String: String] = [:]
 
     func apply(_ snapshot: NavigationSnapshot) {
         overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
@@ -62,9 +74,14 @@ private final class GameTabBarController: UITabBarController, UITabBarController
             }
             setViewControllers(controllers, animated: false)
             customizableViewControllers = []
+            appliedSymbols = appliedSymbols.filter { ids.contains($0.key) }
         }
         for (controller, item) in zip(viewControllers ?? [], snapshot.items) {
             let tab = controller.tabBarItem
+            if appliedSymbols[item.id] != item.symbol {
+                tab?.image = UIImage(systemName: item.symbol) ?? UIImage(systemName: "square")
+                appliedSymbols[item.id] = item.symbol
+            }
             let hint = item.attention == "high" ? "Important action available" :
                 item.attention.isEmpty ? "" : "Action available"
             let label = hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
