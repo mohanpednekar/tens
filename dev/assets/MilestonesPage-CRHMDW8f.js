@@ -1,4 +1,4 @@
-import{t as e}from"./StatCard-B2VD9aVy.js";import{cc as t,da as n,ea as r,ic as i,n as a,uc as o}from"./PageHeader-C-TmBFH-.js";var s=i(),c=t.main`
+import{t as e}from"./StatCard-D_9b-85x.js";import{cc as t,da as n,ea as r,ic as i,n as a,uc as o}from"./PageHeader-NwEfFrla.js";var s=i(),c=t.main`
   width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;

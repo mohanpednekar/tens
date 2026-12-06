@@ -1,4 +1,4 @@
-import{cc as e}from"./PageHeader-C-TmBFH-.js";var t=e.section`
+import{cc as e}from"./PageHeader-NwEfFrla.js";var t=e.section`
   background: ${e=>e.$raised?e.theme.color.surfaceRaised:e.theme.color.surface};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.md};
