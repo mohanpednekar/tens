@@ -34,7 +34,8 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
   const progress = wideProgress && ACHIEVEMENTS_FEATURE.enabled
   const compact = Boolean(group?.pages.length > 1)
   const enabled = compact || progress
-  const title = group?.pages.find(tab => tab.id === currentPage)?.label ?? 'Progress'
+  const currentView = group?.pages.find(tab => tab.id === currentPage)
+  const title = currentView?.title ?? currentView?.label ?? 'Progress'
   const tabs = progress ? PROGRESS_TABS.filter(tab => tab.id !== 'darkweb' || showDarkWeb).map(tab => ({
     ...tab,
     tabId: `${id}-${tab.id}`,
