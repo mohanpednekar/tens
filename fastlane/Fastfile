@@ -234,10 +234,11 @@ platform :ios do
   lane :beta do |options|
     key = asc_key
     team = ENV.fetch('APPLE_TEAM_ID')
-    profile = ENV.fetch('TENS_IOS_SIGNING_PROFILE_UUID', '')
+    profile_uuid = ENV.fetch('TENS_IOS_SIGNING_PROFILE_UUID', '')
+    profile_name = ENV.fetch('TENS_IOS_SIGNING_PROFILE_NAME', '')
     identity = ENV.fetch('TENS_IOS_SIGNING_CERT_SHA1', '')
-    unless team.match?(/\A[A-Z0-9]{10}\z/) && profile.match?(/\A[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\z/) &&
-           identity.match?(/\A[0-9A-F]{40}\z/)
+    unless team.match?(/\A[A-Z0-9]{10}\z/) && profile_uuid.match?(/\A[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\z/) &&
+           !profile_name.empty? && identity.match?(/\A[0-9A-F]{40}\z/)
       UI.user_error!('Run the beta lane via scripts/with-ios-store-signing.sh with a valid distribution identity.')
     end
     version = package_version
@@ -257,22 +258,34 @@ platform :ios do
       archive = File.join(dir, 'Tens.xcarchive')
       export = {
         method: 'app-store-connect', signingStyle: 'manual', teamID: team, manageAppVersionAndBuildNumber: false,
-        signingCertificate: identity, provisioningProfiles: { BUNDLE_ID => profile }
+        signingCertificate: identity, provisioningProfiles: { BUNDLE_ID => profile_name }
       }
-      build_app(
-        project: File.join(ROOT, 'ios/App/App.xcodeproj'),
-        scheme: 'App',
-        configuration: 'Release',
-        archive_path: archive,
-        output_directory: File.join(ROOT, 'build/ios'),
-        output_name: 'Tens.ipa',
-        clean: true,
-        skip_package_ipa: internal_only,
-        skip_profile_detection: true,
-        xcargs: "DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=#{identity} " \
-                "PROVISIONING_PROFILE_SPECIFIER=#{profile} MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}",
-        export_options: export
-      )
+      project = File.join(ROOT, 'ios/App/App.xcodeproj')
+      project_file = File.join(project, 'project.pbxproj')
+      original_project = File.binread(project_file)
+      begin
+        # Global signing xcargs are also imposed on Swift Package targets such as
+        # RevenueCat's resource bundle, which cannot use a provisioning profile.
+        update_code_signing_settings(
+          path: project, targets: ['App'], build_configurations: ['Release'], use_automatic_signing: false,
+          team_id: team, code_sign_identity: 'Apple Distribution', profile_name: profile_name, profile_uuid: profile_uuid
+        )
+        build_app(
+          project: project,
+          scheme: 'App',
+          configuration: 'Release',
+          archive_path: archive,
+          output_directory: File.join(ROOT, 'build/ios'),
+          output_name: 'Tens.ipa',
+          clean: true,
+          skip_package_ipa: internal_only,
+          skip_profile_detection: true,
+          xcargs: "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}",
+          export_options: export
+        )
+      ensure
+        File.binwrite(project_file, original_project)
+      end
 
       if internal_only
         # Use Xcode's native upload so the internal-only audience travels with the upload.

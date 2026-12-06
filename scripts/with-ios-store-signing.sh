@@ -11,14 +11,14 @@ umask 077
 
 scratch="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/tens-signing.XXXXXX")"
 keychain="$scratch/signing.keychain-db"
-profile_dest=""
+installed_profiles=("")
 original_keychains=("")
 changed_search=0
 cleanup() {
   if [ "$changed_search" = 1 ]; then
     security list-keychains -d user -s "${original_keychains[@]:1}" >/dev/null 2>&1 || true
   fi
-  if [ -n "$profile_dest" ]; then rm -f "$profile_dest"; fi
+  for profile_dest in "${installed_profiles[@]:1}"; do rm -f "$profile_dest"; done
   security delete-keychain "$keychain" >/dev/null 2>&1 || true
   rm -rf "$scratch"
 }
@@ -65,6 +65,10 @@ with open(sys.argv[3], "wb") as f:
 print(str(UUID(profile["UUID"])).upper())
 print(sha1(certs[0]).hexdigest().upper())
 print(expiry.isoformat())
+name = profile.get("Name", "")
+if not isinstance(name, str) or not name.strip() or any(ord(c) < 32 or ord(c) == 127 for c in name):
+    sys.exit("The App Store provisioning profile name is missing or invalid.")
+print(name)
 if (expiry - today).days <= 30:
     print("::warning::TENS App Store provisioning profile expires within 30 days.", file=sys.stderr)
 PY
@@ -72,6 +76,7 @@ PY
 profile_uuid="$(printf '%s\n' "$profile_fields" | sed -n '1p')"
 fingerprint="$(printf '%s\n' "$profile_fields" | sed -n '2p')"
 expiry="$(printf '%s\n' "$profile_fields" | sed -n '3p')"
+profile_name="$(printf '%s\n' "$profile_fields" | sed -n '4p')"
 
 if ! openssl x509 -inform DER -in "$scratch/cert.der" -noout -checkend 2592000 >/dev/null; then
   echo "::warning::TENS Apple Distribution certificate expires within 30 days."
@@ -108,20 +113,24 @@ else
 fi
 changed_search=1
 
-profile_dir="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
-mkdir -p "$profile_dir"
-candidate="$profile_dir/$profile_uuid.mobileprovision"
-if [ -e "$candidate" ]; then
-  cmp -s "$scratch/profile.mobileprovision" "$candidate" || {
-    echo "Another profile with the same UUID is already installed." >&2
-    exit 1
-  }
-else
-  profile_dest="$candidate"
-  cp "$scratch/profile.mobileprovision" "$profile_dest"
-fi
+# Xcode 16+ uses UserData; also populate the legacy cache for command-line tooling.
+for profile_dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
+                   "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+  mkdir -p "$profile_dir"
+  candidate="$profile_dir/$profile_uuid.mobileprovision"
+  if [ -e "$candidate" ]; then
+    cmp -s "$scratch/profile.mobileprovision" "$candidate" || {
+      echo "Another profile with the same UUID is already installed." >&2
+      exit 1
+    }
+  else
+    installed_profiles+=("$candidate")
+    cp "$scratch/profile.mobileprovision" "$candidate"
+  fi
+done
 
 echo "Validated TENS distribution signing profile (expires $expiry)."
 export TENS_IOS_SIGNING_PROFILE_UUID="$profile_uuid"
+export TENS_IOS_SIGNING_PROFILE_NAME="$profile_name"
 export TENS_IOS_SIGNING_CERT_SHA1="$fingerprint"
 "$@"
