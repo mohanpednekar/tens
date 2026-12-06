@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Center the Data Stream and pool balances again without shifting the Ping bonus or speed controls.
 
 ### Security
 
