@@ -1,15 +1,15 @@
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
-import { GUIDE_BY_ID, getPendingGuides, getReplayableGuides } from 'game/guides'
-import { markDeviceGuideSeen, readDeviceSeenGuides, resetDeviceGuides } from 'game/guideDeviceStorage'
+import { GUIDE_BY_ID, getPendingGuides } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
 import Button, { ButtonContent } from 'components/Button'
-import ProgressTabs, { isProgressPage } from 'components/AppMenu'
+import { NavGroupTabs, isProgressPage } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
+import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
@@ -116,6 +116,7 @@ function App() {
   useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
   const [layout, setLayout] = useState(loadLayoutPreference)
   const [panesFit, setPanesFit] = useState(false)
+  const [navClearance, setNavClearance] = useState(null)
   const viewport = useViewportLayout()
   const rail = viewport.layoutClass !== 'compact'
   const splitAllowed = rail && isSplitEligible(viewport) &&
@@ -168,6 +169,13 @@ function App() {
   ])
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
+  const compactGroups = rail ? null : visibleNavGroups(available)
+  const compactGroupID = compactGroups ? groupForPage(currentPage)?.id : undefined
+  const compactGroup = compactGroups?.find(group => group.id === compactGroupID)
+  const lastGroupPages = useRef({})
+  useLayoutEffect(() => {
+    if (compactGroupID) lastGroupPages.current[compactGroupID] = currentPage
+  }, [compactGroupID, currentPage])
   const currentNavPage = isProgressPage(currentPage) ? 'progress' : currentPage
   // Session-scoped secret tallies (theme switches, unaffordable Buy taps, menu pages visited) restart whenever the loaded
   // state is replaced wholesale (slot switch, import, reset, Sandbox, Dev Mode) so one save's session never completes another's.
@@ -258,6 +266,11 @@ function App() {
   }
 
   const selectNavPage = nextPage => {
+    if (compactGroups) {
+      const group = compactGroups.find(item => item.id === nextPage)
+      if (group) navigate(nextGroupPage(group, currentPage, lastGroupPages.current[group.id]))
+      return
+    }
     if (nextPage === 'progress') {
       // Reselecting Progress cycles its visible subtabs with wraparound.
       const cycle = ['achievements', 'milestones', 'darkweb'].filter(id => available.has(id))
@@ -366,8 +379,8 @@ function App() {
     setThemeMode(resolveThemeMode(preference))
   }
 
-  const [guideReplay, setGuideReplay] = useState(null)
-  const [deviceSeen, setDeviceSeen] = useState(readDeviceSeenGuides)
+  const [guidePreview, setGuidePreview] = useState(null)
+  const [openGuide, setOpenGuide] = useState(null)
   const isolatedSave = game.devModeActive || game.sandboxActive
   const monetization = getMonetizationService()
   const guideContext = {
@@ -376,40 +389,35 @@ function App() {
       store: !isolatedSave && monetization.iapAvailable,
       cloudSave: !isolatedSave && CLOUD_SAVE_ENABLED,
     },
-    deviceSeen,
   }
   const guideEpoch = game.achievementBaseline.epoch
   const guidePage = utilityPage ?? currentPage
-  const requestGuideReplay = (id, preview = false) => setGuideReplay({ id, epoch: guideEpoch, page: guidePage, preview })
-  const replay = guideReplay?.epoch === guideEpoch && guideReplay.page === guidePage ? guideReplay : null
+  const requestGuidePreview = id => setGuidePreview({ id, epoch: guideEpoch, page: guidePage })
+  const preview = guidePreview?.epoch === guideEpoch && guidePreview.page === guidePage ? guidePreview : null
   const factoryChallenge = getActiveChallenge(game.state)
-  const canAutoGuide = !game.state.guides?.skipAll && !game.devModeActive && guidePage !== 'dev' &&
+  const canAutoGuide = !game.devModeActive && guidePage !== 'dev' &&
     !(factoryChallenge && guidePage === 'game')
   const guidePages = new Set([guidePage])
   if (!utilityPage && panesFit && secondary) guidePages.add(secondary)
   if (factoryChallenge) guidePages.delete('game')
   const pendingGuide = canAutoGuide && getPendingGuides(game.state, guideContext).find(def => guidePages.has(def.page))
-  const candidate = replay ? GUIDE_BY_ID[replay.id] : pendingGuide
+  const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
   const guideBlocked = useGuideBlocker(Boolean(candidate))
-  const visibleGuide = !guideBlocked && !game.incompatibleSaveReason ? candidate : null
-
-  const dismissGuide = () => {
-    if (!replay?.preview) {
-      if (visibleGuide.deviceScoped) setDeviceSeen(markDeviceGuideSeen(visibleGuide.id, deviceSeen))
-      else game.actions.markGuideSeen(visibleGuide.id)
+  const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
+  const guideToOpen = !guideBlocked && !game.incompatibleSaveReason ? candidate : null
+  const visibleGuide = alreadyOpen ? GUIDE_BY_ID[openGuide.id] : guideToOpen
+  // A toast can delay a guide, but must not interrupt or restart one already open.
+  useLayoutEffect(() => {
+    if (!alreadyOpen && guideToOpen) {
+      setOpenGuide({ id: guideToOpen.id, epoch: guideEpoch, page: guidePage, preview: Boolean(preview) })
     }
-    setGuideReplay(null)
-  }
+  }, [alreadyOpen, guideToOpen, guideEpoch, guidePage, preview])
 
-  const resetGuideProgress = () => {
-    setGuideReplay(null)
-    game.actions.resetGuides()
-    if (!isolatedSave) setDeviceSeen(resetDeviceGuides())
+  const acknowledgeGuide = () => {
+    if (!(alreadyOpen ? openGuide.preview : preview)) game.actions.markGuideSeen(visibleGuide.id)
+    setOpenGuide(null)
+    setGuidePreview(null)
   }
-
-  const replayableGuides = guidePage === 'settings' || guidePage === 'info'
-    ? getReplayableGuides(game.state, { ...guideContext, seenOnly: guidePage === 'settings' })
-    : []
 
   const renderPage = (id, primary) => {
     let content
@@ -418,7 +426,7 @@ function App() {
         content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} showOfflineProgress={primary} />
         break
       case 'info':
-        content = <InfoPage focus={manualFocus} game={game} onGuideReplay={requestGuideReplay} replayableGuides={replayableGuides} />
+        content = <InfoPage focus={manualFocus} game={game} />
         break
       case 'boosters':
         content = <ComputePage game={game} />
@@ -449,16 +457,13 @@ function App() {
         content = <AchievementsPage darkWeb game={game} key={guideEpoch} onOpenManual={openManualEntry} />
         break
       case 'dev':
-        content = <DevModePage game={game} onGuidePreview={id => requestGuideReplay(id, true)} onResetGuides={resetGuideProgress} />
+        content = <DevModePage game={game} onGuidePreview={requestGuidePreview} />
         break
       case 'settings':
         content = (
           <SettingsPage
             game={game}
             layoutMode={layout.mode}
-            onGuideReplay={requestGuideReplay}
-            onResetGuides={resetGuideProgress}
-            replayableGuides={replayableGuides}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
             onReset={handleReset}
             onResetByteFoundry={handleResetByteFoundry}
@@ -474,8 +479,16 @@ function App() {
     }
 
     const view = <Suspense fallback={null}>{content}</Suspense>
-    return primary && isProgressPage(id) ? (
-      <ProgressTabs currentPage={id} onNavigate={navigate} showDarkWeb={showDarkWeb}>{view}</ProgressTabs>
+    return primary ? (
+      <NavGroupTabs
+        group={compactGroup}
+        currentPage={id}
+        onNavigate={navigate}
+        wideProgress={rail && isProgressPage(id)}
+        showDarkWeb={showDarkWeb}
+      >
+        {view}
+      </NavGroupTabs>
     ) : view
   }
 
@@ -488,6 +501,7 @@ function App() {
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
           rail={rail}
+          navClearance={navClearance}
           labels={railLabels}
           viewportWidth={viewport.width}
           onFitChange={setPanesFit}
@@ -521,8 +535,11 @@ function App() {
           )}
           navigation={(
             <AppNav
+              onClearanceChange={setNavClearance}
               attention={navAttention}
-              currentPage={currentNavPage}
+              currentPage={compactGroupID ?? currentNavPage}
+              currentView={compactGroups ? currentPage : undefined}
+              groups={compactGroups}
               onNavigate={selectNavPage}
               onPin={splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
               canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
@@ -548,11 +565,7 @@ function App() {
           <GuideSheet
             key={`${guideEpoch}:${visibleGuide.id}`}
             guide={visibleGuide}
-            onDismiss={dismissGuide}
-            onSkipAll={replay?.preview ? undefined : () => {
-              game.actions.setSkipAllGuides(true)
-              dismissGuide()
-            }}
+            onAcknowledge={acknowledgeGuide}
           />
         )}
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} />

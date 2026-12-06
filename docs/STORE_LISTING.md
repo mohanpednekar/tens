@@ -9,9 +9,9 @@ Re-check every answer whenever a flag or SDK changes.
 The listing copy lives in `fastlane/metadata/` (Play: `android/en-US/*.txt`; App Store:
 `ios/en-US/*.txt`, categories and review notes under `ios/`) and is uploaded by fastlane — see
 `docs/STORE_RELEASE.md`. Edit it there; for a manual console entry, copy the same files.
-Support URL https://github.com/mohanpednekar/tens/issues · Marketing URL
-https://mohanpednekar.github.io/tens/ · Privacy policy https://mohanpednekar.github.io/tens/privacy.html ·
-Account deletion URL (Play) https://mohanpednekar.github.io/tens/privacy.html#delete-account ·
+Support URL https://tens.mohanpednekar.com/support · Marketing URL
+https://tens.mohanpednekar.com/ · Privacy policy https://tens.mohanpednekar.com/privacy ·
+Account deletion URL (Play) https://tens.mohanpednekar.com/privacy#delete-account ·
 Play category Games → Simulation, tags Idle, Incremental, Casual, Offline.
 
 ## Content rating (Play IARC questionnaire / App Store age rating)

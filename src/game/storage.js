@@ -1,6 +1,7 @@
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS } from './layers'
-import { mergeGuides } from './guides.js'
+import { GUIDE_CATALOG, mergeGuides } from './guides.js'
+import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
 import { DAILY_FORMATS } from './dailyChallenges.js'
 import { normalizeHackathonState } from './hackathon.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
@@ -745,7 +746,7 @@ const mergeState = rawSaved => {
       cumulativeBoost: { ...fresh.computeFlops.cumulativeBoost, ...(saved.computeFlops?.cumulativeBoost ?? {}) },
     },
   }))))
-  return mergeGuides(merged, saved.guides)
+  return mergeGuides(merged, saved.guides, saved.guides?.catalog === GUIDE_CATALOG ? undefined : readLegacyDeviceSeenGuides())
 }
 
 // Stamps a separate "last save" timestamp on every save (its own key, like the timestamp isn't

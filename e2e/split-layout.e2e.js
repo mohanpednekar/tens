@@ -1,11 +1,14 @@
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { expect, test } from '@playwright/test'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+
+const guidesAcknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
 
 const loadStage = async (page, stage, viewport) => {
   await page.setViewportSize(viewport)
   await page.addInitScript(state => {
     if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
-  }, { ...SEEDS[stage](), guides: { catalog: 1, seen: {}, skipAll: true } })
+  }, { ...SEEDS[stage](), guides: guidesAcknowledged })
   await page.goto('')
 }
 
@@ -72,7 +75,8 @@ test('the first-run Foundry gate keeps Factory out of both panes', async ({ page
 
 test('the primary scroll position survives folding and unfolding', async ({ page }) => {
   await loadStage(page, 's2', { width: 466, height: 678 })
-  await page.getByRole('button', { name: 'open manual' }).click()
+  await page.getByRole('button', { name: 'open tools' }).click()
+  await page.getByRole('button', { name: 'open tools' }).click()
   await page.getByRole('button', { name: 'byte foundry topic' }).click()
   await page.getByRole('button', { name: 'storage topic' }).click()
   await page.evaluate(() => window.scrollTo(0, 76))
@@ -233,7 +237,7 @@ test('Auto-pause also holds a visible Sprint behind Settings or while the app is
 
 test('Foundry balances stay centered independently when Ping activates', async ({ page }) => {
   await loadStage(page, 's2', { width: 390, height: 844 })
-  await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
+  await page.getByRole('button', { name: 'open data' }).click()
   const summaries = [
     page.getByRole('heading', { name: 'Data Stream', exact: true }),
     page.getByRole('button', { name: /^(expand|collapse) pool 1$/ }).locator('..'),
@@ -264,4 +268,120 @@ test('Foundry balances stay centered independently when Ping activates', async (
   await page.getByRole('button', { name: 'ping pool 1 staging', exact: true }).evaluate(button => button.click())
   await expect(page.getByRole('progressbar', { name: 'pool 1 fill-based bandwidth multiplier ping bonus' })).toBeVisible()
   await expectCentered(summaries[1], true)
+})
+
+test('five compact groups fit at 320px and remember or cycle their unlocked views', async ({ page }) => {
+  await loadStage(page, 's3', { width: 320, height: 850 })
+  const bar = page.getByRole('navigation', { name: 'main navigation' })
+  await expect(bar.getByRole('button')).toHaveCount(5)
+  for (const button of await bar.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 })
+
+  const arena = bar.getByRole('button', { name: 'open arena' })
+  const settings = bar.getByRole('button', { name: 'open tools' })
+  await expect(settings.getByText('Tools', { exact: true })).toBeVisible()
+  const progress = bar.getByRole('button', { name: 'open progress' })
+  await arena.click()
+  await expect(arena).toHaveText(/Sprints/)
+  await expect(page.getByRole('tablist', { name: 'arena views' })).toHaveCount(0)
+  await arena.click()
+  await expect(arena).toHaveText(/Challenges/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Factory Challenges', exact: true })).toBeVisible()
+
+  await settings.click()
+  await settings.click()
+  await expect(settings).toHaveText(/Manual/)
+  await arena.click()
+  await expect(arena).toHaveText(/Challenges/)
+  await expect(settings.getByText('Tools', { exact: true })).toBeVisible()
+  await settings.click()
+  await expect(settings).toHaveText(/Manual/)
+  await progress.click()
+  await expect(progress).toHaveText(/Achievements/)
+  await expect(progress).toHaveAttribute('aria-description', 'Activate again to switch views')
+})
+
+test('phone Factory keeps the Purge meter directly above the single nav bar', async ({ page }) => {
+  await loadStage(page, 'mid', { width: 390, height: 844 })
+  const bar = page.getByRole('navigation', { name: 'main navigation' })
+  const factory = bar.getByRole('button', { name: 'open systems' })
+  if (await factory.getAttribute('aria-current') !== 'page') await factory.click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory', exact: true })).toBeVisible()
+  await expect(page.getByRole('tablist', { name: 'factory views' })).toHaveCount(0)
+  const mainBox = await bar.boundingBox()
+  const meterBox = await page.locator('[aria-label="purge progress"]').boundingBox()
+  expect(Math.abs(meterBox.y + meterBox.height - mainBox.y)).toBeLessThanOrEqual(1)
+  await factory.click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Compute', exact: true })).toBeVisible()
+})
+
+test('Progress updates the active label and icon and cycles through unlocked Dark web', async ({ page }) => {
+  const seed = SEEDS.mid()
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), {
+    ...seed,
+    achievements: { ...seed.achievements, earned: { ...seed.achievements.earned, notFound: 1 } },
+    guides: guidesAcknowledged,
+  })
+  await page.goto('')
+  const progress = page.getByRole('button', { name: 'open progress' })
+  await progress.click()
+  await expect(page.getByRole('tablist', { name: 'progress views' })).toHaveCount(0)
+  await expect(progress).toHaveAccessibleName(/Achievements/)
+  const longLabel = progress.getByText('Achievements', { exact: true })
+  expect(await longLabel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await progress.press('Enter')
+  await expect(progress).toHaveAccessibleName(/Milestones/)
+  await expect(progress).not.toHaveText(/↻/)
+  await progress.press('Space')
+  await expect(progress).toHaveAccessibleName(/Stats/)
+  await expect(progress.getByText('📊', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Game Statistics', exact: true })).toBeVisible()
+  await progress.click()
+  await expect(progress).toHaveAccessibleName(/Dark web/)
+  await expect(progress.getByText('🧅', { exact: true })).toBeVisible()
+  await progress.click()
+  await expect(progress).toHaveAccessibleName(/Achievements/)
+  await page.getByRole('button', { name: 'open tools' }).click()
+  await expect(progress).toHaveAccessibleName('open progress')
+  await expect(progress.getByText('🏅', { exact: true })).toBeVisible()
+  await expect(progress).not.toHaveAttribute('aria-description')
+})
+
+test('a phone group with only one unlocked view has no cycle hint', async ({ page }) => {
+  await loadStage(page, 's0', { width: 390, height: 844 })
+  const bar = page.getByRole('navigation', { name: 'main navigation' })
+  const foundry = bar.getByRole('button', { name: 'open data' })
+  await expect(foundry).toHaveAttribute('aria-current', 'page')
+  await expect(foundry).not.toHaveAttribute('aria-description')
+  await expect(foundry.getByText('Foundry', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Byte Foundry', exact: true })).toBeVisible()
+  await foundry.click()
+  await expect(foundry).toHaveAttribute('aria-current', 'page')
+})
+
+test('Foundry and Upgrades use short tab labels and full page titles', async ({ page }) => {
+  await loadStage(page, 'mid', { width: 390, height: 844 })
+  const bar = page.getByRole('navigation', { name: 'main navigation' })
+  const foundry = bar.getByRole('button', { name: 'open data' })
+  await expect(foundry.getByText('Data', { exact: true })).toBeVisible()
+  await foundry.click()
+  await expect(foundry.getByText('Foundry', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Byte Foundry', exact: true })).toBeVisible()
+  await foundry.click()
+  await expect(foundry.getByText('Power', { exact: true })).toBeVisible()
+  const systems = bar.getByRole('button', { name: 'open systems' })
+  await expect(systems.getByText('Systems', { exact: true })).toBeVisible()
+  await systems.click()
+  await expect(systems.getByText('Factory', { exact: true })).toBeVisible()
+  await systems.click()
+  await expect(systems.getByText('Compute', { exact: true })).toBeVisible()
+  await systems.click()
+  await expect(systems.getByText('Upgrades', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Firmware Upgrades', exact: true })).toBeVisible()
+  await expect(foundry.getByText('Data', { exact: true })).toBeVisible()
+  await foundry.click()
+  await expect(foundry.getByText('Power', { exact: true })).toBeVisible()
+  await expect(systems.getByText('Systems', { exact: true })).toBeVisible()
+  await systems.click()
+  await expect(systems.getByText('Upgrades', { exact: true })).toBeVisible()
 })

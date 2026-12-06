@@ -134,7 +134,7 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 
 const AppLayout = ({
   rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
-  onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner,
+  onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner, navClearance,
 }) => {
   const panes = useRef(null)
   const primaryPane = useRef(null)
@@ -194,7 +194,8 @@ const AppLayout = ({
   } : undefined
 
   return (
-    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary}>
+    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary}
+      style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
       <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
         <Pane ref={primaryPane} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>

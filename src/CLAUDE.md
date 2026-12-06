@@ -125,14 +125,13 @@ toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — rea
 
 ### Guide screens (#1228)
 
-`game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual.
-`App.jsx` queues the active page's guide behind higher-priority overlays, including on
-split layouts, and opens explicit replays. `guides: { seen, skipAll, catalog }` lives in each
-save. The first catalog load marks reached mechanics as seen through 0.47.0 and leaves later updates
-pending. Device-specific guides
-use the prefixed localStorage key `tens_guides_device_seen`. Settings → Display → Guides
-controls replay, reset and skip-all. The GuideSheet is the place for short in-game
-explanations. Detailed rules live in the Manual.
+`game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual. `App.jsx` queues
+the active page's guide behind higher-priority overlays, including on split layouts. Each guide
+requires all its steps and explicit acknowledgment. `guides: { seen, catalog }` lives in each
+save; copy changes don't replay acknowledged IDs. Old skips are ignored and legacy device
+marks are folded into older saves without affecting new slots. Replay is not offered to
+players. Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives
+in the Manual.
 
 ### Daily challenges (epic #1062)
 
@@ -338,8 +337,8 @@ game/
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")
   manualAssistant.js    ← Ask AI harness: reviewed Manual excerpt catalog, reveal-gated selection, bounded answers (docs/MANUAL_ASSISTANT.md)
   sandboxStorage.js     ← per-slot Sandbox fork persistence (localStorage; native `SandboxFile` plugin)
-  guideDeviceStorage.js ← device-level seen-Guides record (`tens_guides_device_seen`), read against `guides.js`
-  guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, skipAll, catalog }`
+  guideDeviceStorage.js ← read the old device-guide record once when upgrading older save data
+  guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, catalog }`
   stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
   challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
                           by Firmware and the Factory banner

@@ -141,7 +141,7 @@ test.each([true, false])('Challenges holds Factory challenges and Arena appears 
 
     fireEvent.click(screen.getByRole('button', { name: /^open challenges$/i }))
     // Both pages are React.lazy chunks: wait for each heading before reading it.
-    expect(await screen.findByRole('heading', { name: 'Challenges' }, { timeout: 10000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Factory Challenges' }, { timeout: 10000 })).toBeInTheDocument()
     expect(screen.queryByLabelText('sprint 10m')).not.toBeInTheDocument()
     const arena = screen.queryByRole('button', { name: /^open arena$/i })
     if (!dailyEnabled) {
@@ -2578,14 +2578,14 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
     resources: { base: 10 },
     saveSchemaVersion: 3,
     achievements: { earned: { kibiNotKilo: true, justGoogolIt: true, startAllOver: true, scriptKiddie: true } },
-    guides: { catalog: 1, seen: { factory: '0.41.0', scaleUp: '0.41.0' } },
+    guides: { catalog: 1, seen: { factory: '0.41.0', scaleUp: '0.41.0', sleep: '0.37.0', tierAutobuyers: '0.45.0' } },
     purge: { xp: 0, points: 1, count: 1, highestMilestone: 1 },
   })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open upgrades/i }))
   const guide = await screen.findByRole('dialog', { name: /firmware & purge points/i })
   expect(guide).toHaveTextContent('Speed bonus costs 1 PP')
-  await user.click(within(guide).getByRole('button', { name: /skip all guides/i }))
+  await user.click(within(guide).getByRole('button', { name: /got it/i }))
   await user.click(screen.getByRole('tab', { name: /open prestige/i }))
 
   expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent('Production ×1 → ×1.1')

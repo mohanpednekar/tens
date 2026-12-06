@@ -39,6 +39,8 @@ active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. Used by
 
 ## `AppMenu/index.jsx`
 
+On phones, only the main bar is shown. The selected tab takes the active view’s short label and icon, and the page shows its full title. Activating that tab again cycles unlocked views, without a visible repeat cue; the sticky Purge meter stays above the bar. Wide Progress tabs and the rail are unchanged.
+
 Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
 🚩 Milestones and 🧅 Dark web, and the panel.
 Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is

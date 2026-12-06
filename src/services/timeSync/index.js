@@ -1,6 +1,6 @@
 // Trusted time for the Hackathon (epic #1374): the game's own host's clock, read from the `Date` header of an
 // uncached HEAD request. The web build asks its own origin (allowed by the CSP's connect-src 'self'); the native apps
-// ask the GitHub Pages site through Capacitor's native HTTP, since a cross-origin page can't read `Date`. The request
+// ask the TENS website through Capacitor's native HTTP, since a cross-origin page can't read `Date`. The request
 // carries no user data. Every Hackathon start syncs afresh (src/game/hackathon.js `recordHackathonTimeSync`).
 import { IS_NATIVE_BUILD, SITE_URL } from 'services/config'
 

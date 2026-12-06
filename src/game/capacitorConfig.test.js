@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import capacitorConfig, { ADS_PLUGIN, IAP_PLUGIN, buildIncludePlugins } from '../../capacitor.config.js'
-import { DEV_BUILD_PATH_PATTERN, buildFeaturesModule, createViteConfig, resolveFeatureFlags } from '../../viteConfigFactory.js'
+import { DEV_BUILD_PATH_PATTERN, STANDALONE_PAGE_PATH_PATTERN, buildFeaturesModule, createViteConfig, resolveFeatureFlags } from '../../viteConfigFactory.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -107,6 +107,13 @@ describe('Dev build config', () => {
     expect(pluginNames(dev)).not.toContain('vite-plugin-pwa')
   })
 
+  it('uses the root base only for the Cloudflare production build', () => {
+    const env = { CF_PAGES: '1' }
+    expect(createViteConfig({ capacitor: false, devBuild: false, env }).base).toBe('/')
+    expect(createViteConfig({ capacitor: true, devBuild: false, env }).base).toBe('./')
+    expect(createViteConfig({ capacitor: false, devBuild: true, env }).base).toBe('/tens/dev/')
+  })
+
   it('leaves the production build untouched and keeps its service worker off /tens/dev/', () => {
     const prod = createViteConfig({ capacitor: false, devBuild: false })
     expect(prod.base).toBe('/tens/')
@@ -122,4 +129,15 @@ describe('production service worker vs the dev build', () => {
   it.each(['/tens/', '/tens/developer', '/tens/index.html'])('still serves %s from the production shell', path => {
     expect(DEV_BUILD_PATH_PATTERN.test(path)).toBe(false)
   })
+})
+
+describe('standalone web documents', () => {
+  it.each(['/beta', '/privacy', '/terms', '/support', '/tens/support.html', '/tens/beta', '/tens/privacy.html', '/tens/privacy?test=1', '/tens/terms/', '/tens/terms.html?test=1'])(
+    'keeps %s out of the app-shell fallback',
+    (path) => expect(STANDALONE_PAGE_PATH_PATTERN.test(path)).toBe(true),
+  )
+  it.each(['/tens/', '/tens/privacy-tools', '/tens/terms.js'])(
+    'does not match unrelated navigation %s',
+    (path) => expect(STANDALONE_PAGE_PATH_PATTERN.test(path)).toBe(false),
+  )
 })

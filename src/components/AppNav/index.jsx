@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ATTENTION_HIGH } from 'game/navAttention'
 
@@ -96,6 +96,18 @@ const NavItem = styled.button`
   letter-spacing: 0.01em;
   max-width: 5.5rem;
   min-width: max-content;
+
+  [data-grouped] & {
+    flex: 1 1 0;
+    min-width: 0;
+
+    ${props => props.$longLabel && css`
+      @media (max-width: 360px) {
+        flex-grow: 1.6;
+        padding-inline: 1px;
+      }
+    `}
+  }
   min-height: 2.75rem;
   padding: 0.35rem 0.25rem;
   position: relative;
@@ -142,6 +154,7 @@ const Icon = styled.span`
 `
 
 const Label = styled.span`
+  font-size: ${props => props.$long ? 'clamp(0.59rem, 2.6vw, 0.68rem)' : 'inherit'};
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -243,6 +256,8 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
 
 const AppNav = ({
   currentPage,
+  currentView,
+  groups = null,
   onNavigate,
   onPin,
   canPin,
@@ -257,9 +272,10 @@ const AppNav = ({
   showDev = false,
   attention = {},
   themeMode,
+  onClearanceChange,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
-  const items = [
+  const items = groups ?? [
     { id: 'foundry', ariaLabel: 'open byte foundry', icon: '🔥', label: 'Foundry', title: 'Byte Foundry — Data Stream and Storage' },
     showBoosters && { id: 'boosters', ariaLabel: 'open power', icon: '⚡', label: 'Power', title: 'Power — Cells, charge chain, Boost' },
     showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
@@ -273,6 +289,15 @@ const AppNav = ({
     { id: 'settings', ariaLabel: 'open settings', icon: '⚙️', label: 'Settings', title: 'Game settings' },
     showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
+  const viewFor = item => item.id === currentPage ? item.pages?.find(page => page.id === currentView) : undefined
+  const canCycle = item => item.id === currentPage && (item.pages?.length ?? 0) > 1
+  const labelFor = item => viewFor(item)?.label ?? item.label
+  const accessibleLabelFor = item => viewFor(item) ? `${item.ariaLabel}: ${labelFor(item)}` : item.ariaLabel
+  const levelFor = item => {
+    if (!item.pages) return attention[item.id] || ''
+    const levels = item.pages.map(tab => attention[tab.id]).filter(Boolean)
+    return levels.includes(ATTENTION_HIGH) ? ATTENTION_HIGH : (levels[0] ?? '')
+  }
 
   const press = useRef(null)
   const suppressClick = useRef(null)
@@ -284,20 +309,39 @@ const AppNav = ({
 
   const activeItem = useRef(null)
   const row = useRef(null)
+  const bar = useRef(null)
   const nativeVisible = useIosAppNav({
     dark: themeMode === 'dark',
     items: items.map(item => ({
       id: item.id,
-      label: item.label,
-      accessibilityLabel: item.ariaLabel,
+      label: labelFor(item),
+      accessibilityLabel: accessibleLabelFor(item),
+      canCycle: canCycle(item),
       active: currentPage === item.id,
-      attention: attention[item.id] || '',
+      viewID: viewFor(item)?.id,
+      attention: levelFor(item),
     })),
   }, id => {
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
     button?.click()
   }, !rail)
+
+  useLayoutEffect(() => {
+    if (rail || !onClearanceChange) return undefined
+    if (nativeVisible) {
+      // Match the native overlay's clearance above the bottom safe area.
+      onClearanceChange('calc(74px + env(safe-area-inset-bottom))')
+      return undefined
+    }
+    const element = bar.current
+    const measure = () => onClearanceChange(`${element.getBoundingClientRect().height + (parseFloat(getComputedStyle(element).bottom) || 0)}px`)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(measure)
+    observer.observe(element, { box: 'border-box' })
+    return () => observer.disconnect()
+  }, [rail, nativeVisible, onClearanceChange])
 
   useEffect(() => {
     const frame = row.current
@@ -326,6 +370,8 @@ const AppNav = ({
 
   return (
     <Bar
+      ref={bar}
+      data-grouped={groups ? '' : undefined}
       $nativeVisible={!rail && nativeVisible}
       aria-label="main navigation"
       data-platform={Capacitor.getPlatform()}
@@ -334,15 +380,18 @@ const AppNav = ({
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
-          const level = attention[item.id] || false
+          const longLabel = active && labelFor(item).length > 10
+          const level = levelFor(item)
           return (
             <NavItem
               key={item.id}
               data-nav-id={item.id}
               ref={active ? activeItem : undefined}
               aria-current={active ? 'page' : undefined}
-              aria-label={item.ariaLabel}
+              aria-label={accessibleLabelFor(item)}
+              aria-description={canCycle(item) ? 'Activate again to switch views' : undefined}
               $active={active}
+              $longLabel={longLabel}
               onClick={event => {
                 const suppressed = suppressClick.current === item.id
                 suppressClick.current = null
@@ -383,8 +432,8 @@ const AppNav = ({
                   aria-label={level === ATTENTION_HIGH ? 'important action available' : 'action available'}
                 />
               )}
-              <Icon $active={active} aria-hidden="true">{item.icon}</Icon>
-              <Label>{item.label}</Label>
+              <Icon $active={active} aria-hidden="true">{viewFor(item)?.icon ?? item.icon}</Icon>
+              <Label $long={longLabel}>{labelFor(item)}</Label>
             </NavItem>
           )
         })}
@@ -393,6 +442,6 @@ const AppNav = ({
   )
 }
 
-export const APP_NAV_BOTTOM_PAD = `calc(${NAV_HEIGHT} + env(safe-area-inset-bottom))`
+export const APP_NAV_BOTTOM_PAD = `var(--app-main-nav-height, calc(${NAV_HEIGHT} + env(safe-area-inset-bottom)))`
 
 export default AppNav

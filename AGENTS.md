@@ -22,8 +22,8 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 ## Project
 
-**Tens** — a React incremental game. Every mechanic uses powers of ten. Top-level destinations via
-shared `AppNav` (bottom bar on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Upgrades → Challenges → Arena → Progress → Stats → Manual → Settings** (Upgrades = the "Firmware Upgrades" page). Storage
+**Tens** — a React incremental game. Every mechanic uses powers of ten. Page destinations via
+shared `AppNav` (five groups on compact screens, side rail on larger viewports) in progression order: **Foundry → Power → Compute → Factory → Upgrades → Challenges → Arena → Progress → Stats → Manual → Settings** (Upgrades = the "Firmware Upgrades" page). Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
 item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
@@ -32,6 +32,8 @@ dev build (`import.meta.env.DEV`) — a sandbox for seeding/experimenting with a
 production bundle; `yarn build:dev` builds a Dev-Mode-enabled variant published at `/tens/dev/` (own `dev:`-prefixed saves, no backward-compat); see `CLAUDE.md`'s "Dev Mode" section and `docs/DEVMODE_REFERENCE.md`. Reset (full save wipe), Restart current Purge and
 Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
 each wipes/keeps). No backend — state lives in React and persists to `localStorage`.
+
+On compact screens these pages sit under five groups: Data (Byte Foundry, Power), Systems (Factory, Compute, Upgrades), Arena (Challenges, Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Tools (Settings, Manual, and Dev Mode only in dev builds). One bar shows the active view’s short label and icon, while the page shows its full title. Other groups use their usual labels. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail keeps its existing direct page and pairing controls.
 
 ## Tech stack
 
@@ -95,7 +97,7 @@ src/
     storage.js             ← localStorage persistence; calls save-migration on every load, then mergeState.
                               Also Dev Mode's own isolated `'dev'` slot (separate from numbered player slots)
   components/
-    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) + Progress page (title + subtabs)
+    AppNav/, AppMenu/      ← bottom nav (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) + compact headings and wide Progress tabs
     PageHeader/            ← every page's header (PageHeader title/subtitle, PageTabs icon + label subtabs)
     Button/, BuyMaxToggle/, Switch/, Money/, ConfirmDialog/, OfflineProgressNotice/, IncompatibleSaveNotice/, StatCard/, DiskArrayRow/, BoostBadge/, SpeedDetailsPopover/, LeadIcon/
                             ← shared styled components; see docs/COMPONENTS_REFERENCE.md
@@ -414,11 +416,10 @@ Data Lakes (#1087): permanent 1-unit buffer (`fillBits`) + ×1/×10/×100/×1000
 
 Challenge mode (epic #1037): state `challenges`, registry `CHALLENGE_DEFINITIONS` and rollout Set `LIVE_CHALLENGE_IDS` (F1–F25 live; UI: Challenges page 🏁 Factory tab + Factory `ChallengeBanner`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits` in `engine.js`; a challenge unlocks at 5× its automation's unlock Purge (tier autobuyer n at Purge n, tier tickspeed n + 10); the three speed-upgrade buyers refuse until a live challenge is completed; definitions may carry run-wide `levers` (production / Accelerate & Scale Up powers / cost multiplier), and F9's corruption falls with unlocked Foundry disk sizes. See `docs/ECONOMY_REFERENCE.md` "Challenge mode".
 
-Guide screens (#1228) use the Manual's reveal grammar and appear as dismissible cards.
-Settings → Display → Guides offers replay, reset, and skip-all. Marks are per save, with
-device-local marks for device-specific features. Add a guide with `introducedIn: 'next'`
-and `updatedIn: 'next'` for a new player mechanic. For material changes, set
-`updatedIn: 'next'` and add a concise `whatsNew.next` line. See `CLAUDE.md` and `src/CLAUDE.md`.
+Guide screens (#1228) use the Manual's reveal grammar and wait behind other notices. A guide is
+acknowledged once per save via Got it, after its last step. No player replay, reset, or skip
+controls; reference help lives in the Manual. Add a guide with `introducedIn: 'next'` and
+`updatedIn: 'next'` for a new mechanic, and update its Manual topic. See `CLAUDE.md` and `src/CLAUDE.md`.
 
 Daily challenges (epic #1062, switch `DAILY_CHALLENGES_FEATURE` + first Purge): `src/game/dailyChallenges.js` (time-dependent functions take `nowMs`; none reads the clock itself), state `daily`; three seeded Factory-only Sprints (player label; formerly Trials): Daily 10 min (per UTC date), Weekly 1 h (per ISO week), Monthly 10 h (per UTC month); wins pay rewards (Daily: highest automated Power tier unit; Weekly: one tier higher; Monthly: Checkpoint; 10 unbroken Dailies add a checkpoint, paid with the Monthly; a full tier spends a booster at once, else Firmware Ask/Save/Spend) and feed a streak speed bonus (`reconcileDaily`, `getDailyStreak`); each has modified conditions (`DAILY_MODIFIER_POOL` levers via `runLevers`), a seeded head start and starting balance, and a seeded objective (reach a balance / own tier units / complete tier levels / Accelerate level / Overclock level) whose target is calculated from a reference-bot simulation (bot wins after half the limit, by 9 min / 50 min / 8 h). Runs carry engine automations by format (10 min a seeded mix, 1 h buying only, 10 h everything, with switches). UI: Arena page (Sprints); a run is played on the `MainPage` component itself, fed the run's own state. Bump `DAILY_GENERATOR_VERSION` whenever the generator, reference bot or simulated engine behavior changes. See `src/CLAUDE.md` and `docs/ECONOMY_REFERENCE.md` "Daily challenges".
 Hackathon (epic #1374, engine only, `HACKATHON_FEATURE` off): `src/game/hackathon.js` — weekly ladder, levels 0–10 from 0 (no score in a week → 0; a score lifts 0 → 1 and keeps 1+ at ≥ 1; seeded rivals behind `HACKATHON_RIVALS`, off = rivals score 0, so any score at 1+ ranks 1st and moves up; top (10 − n)×10 up, bottom (n − 1)×10 down, 10 stay; a problem per day playable only that day, 11 − level attempts, best counts, week ranks on summed points; Practice from L8, 5/week, same problem, no progress; problems = the Daily Sprint generator in a `'hackathon'` seed namespace, one run at a time in `hackathon.run`, `tickHackathon` each second, results go to Game Center / Play Games via `services/gameServices` when `GAME_SERVICES_ENABLED` (off), hook actions `hackathonStart` (async; needs a Game Center / Play Games account — `ensureArenaAccount`, else `'account_required'`, Dev Mode exempt; then syncs time with the game's host first — `services/timeSync`, required before every start; the clock itself ticks only after a session sync)/`hackathonPlay`/`hackathonFinish`), state `hackathon`; formulas in `docs/ECONOMY_REFERENCE.md` "Hackathon ladder".

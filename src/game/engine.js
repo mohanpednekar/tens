@@ -270,8 +270,8 @@ export const createInitialGameState = () => ({
   // Achievements (epic #1046): `earned` id → true and lifetime `counters` (Pings). Survive every reset
   // (Purge, Scale Up, Overclock, Reboot, Reformat, Flush); only a full Reset clears them.
   achievements: { earned: {}, counters: { pings: 0 } },
-  // Guide screens (epic #1228): `seen` guide id → the `updatedIn` version last seen; `skipAll` silences presentation. See guides.js.
-  guides: { seen: {}, skipAll: false, catalog: 1 },
+  // Guide screens (epic #1228): save-local acknowledged guide IDs; keep marks across ordinary resets. See guides.js.
+  guides: { seen: {}, catalog: 2 },
   // Daily challenges: isolated Factory-only runs per format + settled results per period id (UTC date / ISO week / UTC month) (see dailyChallenges.js).
   // Survives every reset but a full Reset.
   daily: { runs: {}, results: {}, rewarded: {}, rewardTiers: {}, repairs: {}, streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', autoPause: {} },

@@ -82,8 +82,12 @@ const tensFeaturesPlugin = (flags, srcPath) => ({
   load: id => (id === `\0${FEATURES_MODULE_ID}` ? buildFeaturesModule(flags, srcPath) : null),
 })
 
-/** Paths under the dev build; the production service worker must never answer navigations for them
- * (matched against path + query, so `/tens/dev` without the trailing slash counts too). */
+/** Standalone documents use extensionless paths on Cloudflare and .html on GitHub Pages. */
+export const STANDALONE_PAGE_PATH_PATTERN = /\/(?:beta|privacy|terms|support)(?:\.html)?(?:\/)?(?:$|\?)/
+
+const LEGACY_SITE_PATH_PATTERN = /^\/tens(?:[/?]|$)/
+
+/** Dev build paths must never be served by the production service worker's app-shell fallback. */
 export const DEV_BUILD_PATH_PATTERN = /^\/tens\/dev(\/|$|\?)/
 
 /**
@@ -103,12 +107,13 @@ export function createViteConfig({
   env = process.env,
 } = {}) {
   const features = resolveFeatureFlags({ capacitor, env })
+  const cloudflare = env.CF_PAGES === '1'
   // Dev build (`yarn build:dev`): a production-optimized bundle with `import.meta.env.DEV` forced
   // true, so Dev Mode ships in it. Served from `/tens/dev/` beside the production site; no service
   // worker, so it can never cache-shadow or be shadowed by the production PWA. Every localStorage key
   // is prefixed `dev:` (game/storagePrefix.js) so its saves are fully separate from the main game's.
   return {
-    base: capacitor ? './' : devBuild ? '/tens/dev/' : '/tens/',
+    base: capacitor ? './' : devBuild ? '/tens/dev/' : cloudflare ? '/' : '/tens/',
     ...(devBuild ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.VITE_TENS_STORAGE_PREFIX': '"dev:"', 'import.meta.env.VITE_TENS_DEV_BUILD': '"1"' } } : {}),
     plugins: [
       react(),
@@ -120,9 +125,11 @@ export function createViteConfig({
             VitePWA({
               registerType: 'autoUpdate',
               includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'robots.txt'],
-              // The policy pages are standalone documents, never the SPA shell.
+              // Beta and policy pages are standalone documents, never the SPA shell.
               workbox: {
-                navigateFallbackDenylist: [/\/privacy\.html$/, /\/terms\.html$/, DEV_BUILD_PATH_PATTERN],
+                navigateFallbackDenylist: [STANDALONE_PAGE_PATH_PATTERN, cloudflare ? LEGACY_SITE_PATH_PATTERN : DEV_BUILD_PATH_PATTERN],
+                // This script is only fetched to retire the old registration.
+                globIgnores: ['**/node_modules/**/*', 'tens/sw.js'],
               },
               manifest: {
                 name: 'Tens',

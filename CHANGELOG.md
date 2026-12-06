@@ -9,17 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Settings → Legal shows an **Ad privacy options** button when Google's consent form says you can change your ad choices.
+
 ### Changed
+
+- Rewarded videos load only after your ad consent allows them. Changing your privacy choices discards any video that was already loaded. A skipped or failed video gives no bonus and never removes your normal offline progress.
+- **Remove ads** is hidden in builds that show no ads. Tips and restoring purchases are still there.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Center the Data Stream and pool balances again without shifting the Ping bonus or speed controls.
 
 ### Security
 
+
+## [0.50.1] - 2026-12-06
+
+### Changed
+- Show each guide once per save, with an acknowledgment required. Find the same help in the Manual instead of replaying guides.
+- Phone navigation now groups unlocked screens into five tabs. The iPhone app uses the system Liquid Glass tab bar on supported versions.
+- Phone navigation uses one bar. The active tab shows the view’s short label and icon, while the page shows its full title. Tap the active tab again to cycle unlocked views. The Factory Purge meter stays above the bar.
+- Use Data, Systems, and Tools for inactive groups on phones, while keeping active view labels.
+- Name the Challenges and Stats pages Factory Challenges and Game Statistics, while keeping their short navigation labels.
+- Open the game directly on the TENS domain, with beta, support, privacy and terms one level below it. Older TENS domain links still work.
+
+### Fixed
+- Center the Data Stream and pool balances again without shifting the Ping bonus or speed controls.
 
 ## [0.50.0] - 2026-12-06
 

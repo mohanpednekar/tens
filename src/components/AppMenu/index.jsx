@@ -1,10 +1,9 @@
 import PageHeader, { NestedPageContext, PageTabs } from 'components/PageHeader'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
 import { useId } from 'react'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
-// Progress = one page with the shared header structure (title, then sub-tabs, as on Challenges);
-// the nested subpage's own title is screen-reader-only (NestedPageContext) so it never repeats.
+// The wide rail keeps its existing Progress header and view links.
 const Top = styled.div`
   display: flex;
   flex-direction: column;
@@ -15,39 +14,52 @@ const Top = styled.div`
 `
 
 const Panel = styled.div`
-  > main {
-    padding-top: 0.85rem;
-  }
+  ${props => props.$grouped && css`
+    > main { padding-top: ${props.$compact ? '0.65rem' : '0.85rem'}; }
+  `}
 `
 
 const PROGRESS_TABS = [
   { id: 'achievements', icon: '⭐', label: 'Achievements' },
   { id: 'milestones', icon: '🚩', label: 'Milestones' },
-  // Listed only once a secret achievement is earned (`showDarkWeb`).
   { id: 'darkweb', icon: '🧅', label: 'Dark web' },
 ]
 
 export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
 
-const ProgressTabs = ({ currentPage, onNavigate, showDarkWeb = false, children }) => {
+// Keep the active page at the same React tree position while folding/unfolding.
+export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, showDarkWeb, children }) => {
   const id = useId()
   const panelId = `${id}-panel`
-  if (!ACHIEVEMENTS_FEATURE.enabled) return children
-  const tabs = PROGRESS_TABS
-    .filter(tab => tab.id !== 'darkweb' || showDarkWeb)
-    .map(tab => ({ ...tab, ariaLabel: `open ${tab.id}`, tabId: `${id}-${tab.id}` }))
+  const progress = wideProgress && ACHIEVEMENTS_FEATURE.enabled
+  const compact = Boolean(group?.pages.length > 1)
+  const enabled = compact || progress
+  const currentView = group?.pages.find(tab => tab.id === currentPage)
+  const title = currentView?.title ?? currentView?.label ?? 'Progress'
+  const tabs = progress ? PROGRESS_TABS.filter(tab => tab.id !== 'darkweb' || showDarkWeb).map(tab => ({
+    ...tab,
+    tabId: `${id}-${tab.id}`,
+    ariaLabel: `open ${tab.id}`,
+  })) : []
 
   return (
     <>
-      <Top>
-        <PageHeader title="Progress" />
-        <PageTabs label="progress views" onChange={onNavigate} panelId={panelId} tabs={tabs} value={currentPage} />
-      </Top>
-      <Panel role="tabpanel" id={panelId} aria-labelledby={`${id}-${currentPage}`} tabIndex={0}>
-        <NestedPageContext.Provider value={true}>{children}</NestedPageContext.Provider>
+      {enabled && (
+        <Top>
+          <PageHeader title={title} />
+          {progress && <PageTabs label="progress views" onChange={onNavigate} panelId={panelId} tabs={tabs} value={currentPage} />}
+        </Top>
+      )}
+      <Panel
+        $compact={compact}
+        $grouped={enabled}
+        role={progress ? 'tabpanel' : undefined}
+        id={progress ? panelId : undefined}
+        aria-labelledby={progress ? `${id}-${currentPage}` : undefined}
+        tabIndex={progress ? 0 : undefined}
+      >
+        <NestedPageContext.Provider value={enabled}>{children}</NestedPageContext.Provider>
       </Panel>
     </>
   )
 }
-
-export default ProgressTabs
