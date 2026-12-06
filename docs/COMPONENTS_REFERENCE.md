@@ -285,7 +285,7 @@ three are `useIncrementalGame()` fields; the rewarded **▶ 100% speed** button 
 the auto-dismiss countdown pauses while the video plays) as props and renders
 `null` when `offlineProgress` is `null` — which includes a short absence at or below
 `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes): progress still applies (at 100% speed),
-but `useIncrementalGame.js`'s `computeOfflineCatchUp` deliberately withholds the summary object so this
+but `game/gameSession.js`'s `computeOfflineCatchUp` deliberately withholds the summary object so this
 notice never renders for it (see `docs/ECONOMY_REFERENCE.md`'s "Offline progress" section) — the "at
 50% speed" wording below is therefore always accurate whenever the notice does render, since that only
 happens once the reduced-speed path is the one that ran. `offlineProgress` is not a one-shot value — a mid-session

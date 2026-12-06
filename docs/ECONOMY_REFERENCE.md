@@ -1455,7 +1455,7 @@ localStorage key with `Date.now()` on every save; `loadLastSaveTimestamp` return
 prior save, or predates this feature) — a `null` timestamp skips offline progress entirely rather than
 guessing. `clearGameState` (via `resetGame`) removes this key too.
 
-`useIncrementalGame.js`'s `computeOfflineCatchUp` is the single place that decides whether to surface
+`game/gameSession.js`'s `computeOfflineCatchUp` is the single place that decides whether to surface
 the notice: it always folds the simulated progress into `state` once `getOfflineEffectiveSeconds`
 clears a single tick, but only builds an `offlineProgress` summary object (which
 `OfflineProgressNotice` renders) when `elapsedRealSeconds` exceeds the full-speed threshold — otherwise
