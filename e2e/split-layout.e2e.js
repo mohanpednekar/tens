@@ -230,3 +230,38 @@ test('Auto-pause also holds a visible Sprint behind Settings or while the app is
   await setVisibility('visible')
   await expect.poll(async () => (await readRun()).paused).toBe(false)
 })
+
+test('Foundry balances stay centered independently when Ping activates', async ({ page }) => {
+  await loadStage(page, 's2', { width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
+  const summaries = [
+    page.getByRole('heading', { name: 'Data Stream', exact: true }),
+    page.getByRole('button', { name: /^(expand|collapse) pool 1$/ }).locator('..'),
+  ]
+  const centerOffsets = heading => heading.evaluate(node => {
+    const summary = node.parentElement
+    const box = summary.getBoundingClientRect()
+    const balance = summary.querySelector(':scope > p').getBoundingClientRect()
+    return {
+      x: Math.abs(balance.x + balance.width / 2 - box.x - box.width / 2),
+      y: Math.abs(balance.y + balance.height / 2 - box.y - box.height / 2),
+    }
+  })
+  const expectCentered = async (heading, active) => {
+    const { x, y } = await centerOffsets(heading)
+    expect(x).toBeLessThan(1)
+    if (active) expect(y).toBeGreaterThan(1)
+    else expect(y).toBeLessThan(1)
+  }
+  for (const width of [320, 390, 744]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const heading of summaries) await expectCentered(heading, false)
+  }
+  await page.getByRole('button', { name: 'ping to generate a bit', exact: true }).evaluate(button => button.click())
+  await expect(page.getByRole('progressbar', { name: 'data stream fill-based bitrate multiplier ping bonus' })).toBeVisible()
+  await expectCentered(summaries[0], true)
+  await expectCentered(summaries[1], false)
+  await page.getByRole('button', { name: 'ping pool 1 staging', exact: true }).evaluate(button => button.click())
+  await expect(page.getByRole('progressbar', { name: 'pool 1 fill-based bandwidth multiplier ping bonus' })).toBeVisible()
+  await expectCentered(summaries[1], true)
+})

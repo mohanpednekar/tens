@@ -195,9 +195,9 @@ this mode.
 
 The Data Stream and pool buffers share a two-row summary. The title and speed stay on the
 first row, with capacity and the ETA or active Ping bonus on the second row. Each balance
-uses 28 px at the default text size while its own Ping bonus is inactive. In narrow panes the
-large balance sits in the center of the second row. During Ping, the compact balance is
-centered on the first row. A live fill and drain can show capacity when the remaining gap is within the
+uses 28 px at the default text size while its own Ping bonus is inactive. The idle balance
+spans both rows and is centered in the tile. During Ping, the compact balance is centered
+on the first row above the bonus bar. Equal side columns preserve centering at every pane width. A live fill and drain can show capacity when the remaining gap is within the
 last displayed place in the capacity unit and either both transfers cover that gap or the balance
 is steady. From MB onward, the Data
 Stream title toggles the Foundry speed control, collapsed by default. Each expanded pool can

@@ -31,11 +31,9 @@ const RootDiv = styled.div`
   color: ${props => props.theme.color.text};
 `
 
-const compactBufferSummary = '@container game-pane (max-width: 440px)'
-
 // The surface-colored halo keeps the value legible where the fill edge crosses it.
 const BalanceText = styled.p`
-  grid-area: 1 / 2;
+  grid-area: 1 / 2 / ${props => props.$bonusActive ? 2 : -1} / 3;
   min-width: 0;
   margin: 0;
   font-family: ${props => props.theme.font.display};
@@ -47,10 +45,6 @@ const BalanceText = styled.p`
   overflow: hidden;
   text-overflow: ellipsis;
   text-shadow: 0 0 2px ${props => props.theme.color.surface};
-
-  ${compactBufferSummary} {
-    ${props => !props.$bonusActive && css`grid-row: 2;`}
-  }
 
   @container game-pane (max-width: 360px) {
     ${props => props.$bonusActive && css`font-size: ${props.theme.type.scale.sm.size};`}
@@ -414,11 +408,11 @@ const TitleToggle = styled.button`
   }
 `
 
-// Equal side columns center the balance. In a narrow idle summary the title and speed
-// can extend into the empty space on the first line, leaving the second line for the balance.
+// The side tracks must have equal widths even when the title and speed differ.
+// Idle balance spans both rows, so its center is also the tile's vertical center.
 const BufferSummary = styled.div`
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  grid-template-columns: minmax(0, 1fr) fit-content(42%) minmax(0, 1fr);
   grid-template-rows: minmax(1.25rem, auto) auto;
   align-items: center;
   column-gap: ${props => props.theme.space.xs};
@@ -427,26 +421,19 @@ const BufferSummary = styled.div`
 
   > h3 {
     grid-area: 1 / 1;
+    min-width: 0;
+
+    > button, > span {
+      min-width: 0;
+      max-width: 100%;
+    }
   }
 
   > button {
     grid-area: 1 / 3;
-  }
-
-  ${compactBufferSummary} {
-    ${props => !props.$bonusActive && css`
-      grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
-
-      > h3 {
-        grid-column: 1 / 3;
-        justify-self: start;
-      }
-
-      > button {
-        grid-column: 2 / 4;
-        justify-self: end;
-      }
-    `}
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   @container game-pane (max-width: 360px) {
@@ -636,23 +623,21 @@ const SubRow = styled.div`
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
 
-  ${compactBufferSummary} {
-    ${props => !props.$hasBonus && css`
-      display: contents;
+  ${props => !props.$hasBonus && css`
+    display: contents;
 
-      > span {
-        grid-row: 2;
-        min-width: 0;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        line-height: 1.1;
-      }
+    > span {
+      grid-row: 2;
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.1;
+    }
 
-      > :first-child {
-        grid-column: 1;
-      }
-    `}
-  }
+    > :first-child {
+      grid-column: 1;
+    }
+  `}
 `
 
 const CapacityText = styled.span`
@@ -1128,7 +1113,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
             />
           )}
           <PoolTileContent>
-            <BufferSummary $bonusActive={streamTapPercent > 0}>
+            <BufferSummary>
               <SectionTitle>
                 {canAdjustFoundrySpeed ? (
                   <TitleToggle
@@ -1388,7 +1373,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 aria-label={`ping pool ${poolIndex} staging`}
               />
               <PoolTileContent>
-                <BufferSummary $bonusActive={poolTapBonusPercent > 0}>
+                <BufferSummary>
                   <SectionTitle>
                     <TitleToggle
                       type="button"
