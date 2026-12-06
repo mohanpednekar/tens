@@ -1,4 +1,5 @@
 import { loadAdsModule, loadIapModule } from 'virtual:tens-features'
+import { DEMO_ADS_ONLY } from 'services/config'
 import { NO_ENTITLEMENTS, createNoopMonetizationService } from './noop'
 
 /**
@@ -7,7 +8,7 @@ import { NO_ENTITLEMENTS, createNoopMonetizationService } from './noop'
  * Owning remove-ads turns every rewarded placement into an instant reward (no ad shown) — ads are
  * opt-in and never block content.
  */
-export const createMonetizationService = ({ loadAds = null, loadIap = null } = {}) => {
+export const createMonetizationService = ({ loadAds = null, loadIap = null, demoAds = false } = {}) => {
   if (!loadAds && !loadIap) return createNoopMonetizationService()
 
   let initPromise = null
@@ -50,6 +51,7 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
   return {
     adsAvailable: Boolean(loadAds),
     iapAvailable: Boolean(loadIap),
+    removeAdsAvailable: Boolean(loadAds) && !demoAds,
     init,
     showRewarded: async placement => {
       await init()
@@ -57,7 +59,16 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
       if (!ads) return { shown: false, rewarded: false, reason: 'ads_unavailable' }
       return ads.showRewarded(placement)
     },
+    adPrivacyOptionsRequired: async () => {
+      await init()
+      return ads?.privacyOptionsRequired?.() === true
+    },
+    showAdPrivacyOptions: async () => {
+      await init()
+      return ads?.showPrivacyOptions?.() ?? { ok: false, reason: 'ads_unavailable' }
+    },
     purchase: async productKey => {
+      if (productKey === 'removeAds' && (!loadAds || demoAds)) return { ok: false, reason: 'ads_unavailable' }
       await init()
       if (!iap) return { ok: false, reason: 'iap_unavailable' }
       return withEntitlements(await iap.purchase(productKey))
@@ -79,6 +90,7 @@ let service = null
 /** App-wide singleton. Each module loader is null (and its code unbundled) when its flag is off. */
 export const getMonetizationService = () => {
   service ??= createMonetizationService({
+    demoAds: DEMO_ADS_ONLY,
     loadAds: loadAdsModule && (() => loadAdsModule().then(m => m.createAdMobAdapter())),
     loadIap: loadIapModule && (() => loadIapModule().then(m => m.createRevenueCatAdapter())),
   })

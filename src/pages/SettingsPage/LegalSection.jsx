@@ -1,8 +1,10 @@
 import { SECRET_TERMS_SKIM_MS } from 'game/layers'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Button, { ButtonContent } from 'components/Button'
+import { getMonetizationService } from 'services/monetization'
 import { PRIVACY_POLICY_URL, TERMS_URL } from 'services/config'
 import styled from 'styled-components'
-import { Section } from './styles'
+import { Section, StatusText } from './styles'
 
 const LinkRow = styled.div`
   display: flex;
@@ -23,7 +25,30 @@ const LinkRow = styled.div`
 // Store-required policy links. Absolute URLs to the GitHub Pages copies, so the native apps open
 // the live documents in the system browser. "I have read and agree to the Terms" (secret): the game is hidden
 // after the Terms link opens and visible again within SECRET_TERMS_SKIM_MS of the tap.
-const LegalSection = ({ onTermsSkimmed }) => {
+const LegalSection = ({ onTermsSkimmed, service = getMonetizationService() }) => {
+  const [privacyOptions, setPrivacyOptions] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [privacyError, setPrivacyError] = useState(false)
+  useEffect(() => {
+    if (!service.adsAvailable) return undefined
+    let alive = true
+    service.adPrivacyOptionsRequired().then(required => { if (alive) setPrivacyOptions(required) })
+    return () => { alive = false }
+  }, [service])
+
+  const openAdPrivacy = async () => {
+    setBusy(true)
+    setPrivacyError(false)
+    try {
+      const result = await service.showAdPrivacyOptions()
+      setPrivacyOptions(await service.adPrivacyOptionsRequired())
+      setPrivacyError(!result.ok)
+    } catch {
+      setPrivacyError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
   const termsOpenedAt = useRef(null)
   const wentAway = useRef(false)
   const skimmed = useRef(onTermsSkimmed)
@@ -52,6 +77,12 @@ const LegalSection = ({ onTermsSkimmed }) => {
         <a href={PRIVACY_POLICY_URL} rel="noopener noreferrer" target="_blank">Privacy Policy</a>
         <a href={TERMS_URL} onClick={openTerms} rel="noopener noreferrer" target="_blank">Terms of Use</a>
       </LinkRow>
+      {privacyOptions && (
+        <Button disabled={busy} onClick={openAdPrivacy} type="button" variant="neutral">
+          <ButtonContent>Ad privacy options</ButtonContent>
+        </Button>
+      )}
+      {privacyError && <StatusText role="status" $error>Ad privacy options couldn’t open. Try again.</StatusText>}
     </Section>
   )
 }

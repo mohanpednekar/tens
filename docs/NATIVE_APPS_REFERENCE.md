@@ -73,6 +73,11 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   `applyOfflineRewardBonus` — see `docs/ECONOMY_REFERENCE.md`'s "Offline progress").
 - Numbered saves are `localStorage` inside each app's WebView, separate from the browser/PWA's saves; the
   optional cloud save (`storage.js` `serializeSaveForExport`/`importSaveJson`) bridges devices.
+- The latest Google UMP `canRequestAds` must be true before starting AdMob or preloading a video.
+  Settings → Legal shows ad privacy options when required. Changing them clears cached ads and
+  refreshes consent; unavailability never blocks base offline progress. Internal iOS TestFlight
+  uses demo ads without an ATT prompt; tagged/manual iOS builds remain ad-free. The native
+  plugin must acknowledge the earned reward before applying the bonus, once per offline session.
 
 
 **Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.

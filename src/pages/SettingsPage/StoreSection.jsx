@@ -39,15 +39,17 @@ const StoreSection = ({ service = getMonetizationService() }) => {
       <h2>Store</h2>
       <p>Optional extras. Every part of the game stays free to play.</p>
       <Row>
-        <Button
-          aria-label="buy remove ads"
-          disabled={busy || entitlements.removeAds}
-          onClick={() => run(() => service.purchase('removeAds'), PURCHASE_MESSAGES.removeAds)}
-          type="button"
-          variant="primary"
-        >
-          <ButtonContent>{entitlements.removeAds ? 'Ads removed' : 'Remove ads'}</ButtonContent>
-        </Button>
+        {service.removeAdsAvailable && (
+          <Button
+            aria-label="buy remove ads"
+            disabled={busy || entitlements.removeAds}
+            onClick={() => run(() => service.purchase('removeAds'), PURCHASE_MESSAGES.removeAds)}
+            type="button"
+            variant="primary"
+          >
+            <ButtonContent>{entitlements.removeAds ? 'Ads removed' : 'Remove ads'}</ButtonContent>
+          </Button>
+        )}
         <Button
           aria-label="buy support tip"
           disabled={busy}

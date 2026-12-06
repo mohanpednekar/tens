@@ -17,8 +17,11 @@ export const NO_ENTITLEMENTS = Object.freeze({ removeAds: false, sandbox: false 
 export const createNoopMonetizationService = () => ({
   adsAvailable: false,
   iapAvailable: false,
+  removeAdsAvailable: false,
   init: async () => {},
   showRewarded: async () => ({ shown: false, rewarded: false, reason: 'ads_disabled' }),
+  adPrivacyOptionsRequired: async () => false,
+  showAdPrivacyOptions: async () => ({ ok: false, reason: 'ads_disabled' }),
   purchase: async () => ({ ok: false, reason: 'iap_disabled' }),
   restore: async () => ({ ok: false, reason: 'iap_disabled' }),
   getEntitlements: async () => NO_ENTITLEMENTS,
