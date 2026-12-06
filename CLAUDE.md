@@ -424,7 +424,7 @@ Strict three-layer separation:
    cost-block boundary (docs/ECONOMY_REFERENCE.md) via `BUY_QUANTITY` (`Number.MAX_SAFE_INTEGER`, a "buy as
    many as fit" sentinel, not a batch size; deliberately not `Infinity`, which `clampNonNegative` silently
    clamps to 0 — incident in `docs/DESIGN_HISTORY.md`), passed to `tickGame` as `autobuyerBatchSize` and to
-   `actions.buyTierQuantity` (no persisted bulk preference). On mount, a one-time `computeInitialGame` calls
+   `actions.buyTierQuantity` (no persisted bulk preference). On mount, a one-time `computeInitialGame` (React-free, in `game/gameSession.js` with the offline/Sandbox catch-up helpers) calls
    `discardIncompatibleActiveSaveIfNeeded()` (clears the active slot when its payload fails
    `getSaveIncompatibilityReason`), loads any save, and folds in offline progress (`applyOfflineProgress`,
    elapsed since `loadLastSaveTimestamp()`) before first render. The `offlineProgress` summary (dismissed via
