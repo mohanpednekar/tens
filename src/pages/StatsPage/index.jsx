@@ -138,7 +138,7 @@ const StatsPage = ({ game }) => {
 
   return (
     <RootDiv aria-label="stats page">
-      <PageHeader title="Stats" />
+      <PageHeader title="Statistics" />
       <Hero aria-label="stats overview">
         {overview.map(tile => (
           <HeroTile $raised aria-label={`${tile.label} ${tile.value}`} key={tile.id}>

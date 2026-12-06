@@ -1,14 +1,15 @@
 // Compact destinations share one registry for the native bar and the HTML bar.
+// Use short labels in the bar and title overrides for the full page names.
 // Page IDs remain unchanged so unlocks, links, guides and pane preferences still work.
 export const NAV_GROUPS = [
   { id: 'foundry', label: 'Foundry', ariaLabel: 'open byte foundry', icon: '🔥', pages: [
-    { id: 'foundry', label: 'Byte Foundry', icon: '🔥' },
+    { id: 'foundry', label: 'Foundry', title: 'Byte Foundry', icon: '🔥' },
     { id: 'boosters', label: 'Power', icon: '⚡' },
   ] },
   { id: 'game', label: 'Factory', ariaLabel: 'open byte factory', icon: '🏭', pages: [
-    { id: 'game', label: 'Factory', icon: '🏭' },
+    { id: 'game', label: 'Factory', title: 'Byte Factory', icon: '🏭' },
     { id: 'compute', label: 'Compute', icon: '🖥️' },
-    { id: 'perks', label: 'Upgrades', icon: '🔧' },
+    { id: 'perks', label: 'Upgrades', title: 'Firmware Upgrades', icon: '🔧' },
   ] },
   { id: 'arena', label: 'Arena', initialPage: 'arena', ariaLabel: 'open arena', icon: '🏟️', pages: [
     { id: 'challenges', label: 'Challenges', icon: '🏁' },
@@ -17,7 +18,7 @@ export const NAV_GROUPS = [
   { id: 'progress', label: 'Progress', ariaLabel: 'open progress', icon: '🏅', pages: [
     { id: 'achievements', label: 'Achievements', icon: '⭐' },
     { id: 'milestones', label: 'Milestones', icon: '🚩' },
-    { id: 'stats', label: 'Stats', icon: '📊' },
+    { id: 'stats', label: 'Stats', title: 'Statistics', icon: '📊' },
     { id: 'darkweb', label: 'Dark web', icon: '🧅' },
   ] },
   { id: 'settings', label: 'Settings', ariaLabel: 'open settings', icon: '⚙️', pages: [

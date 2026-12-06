@@ -153,20 +153,6 @@ const Icon = styled.span`
   }
 `
 
-const CycleCue = styled.span`
-  color: ${props => props.theme.color.accent};
-  font-size: 0.7rem;
-  font-weight: 700;
-  inset-inline-end: 0.7rem;
-  line-height: 1;
-  position: absolute;
-  top: 0.2rem;
-
-  @media (max-width: 360px) {
-    inset-inline-end: 0.55rem;
-  }
-`
-
 const Label = styled.span`
   font-size: ${props => props.$long ? 'clamp(0.59rem, 2.6vw, 0.68rem)' : 'inherit'};
   line-height: 1.1;
@@ -447,7 +433,6 @@ const AppNav = ({
                 />
               )}
               <Icon $active={active} aria-hidden="true">{viewFor(item)?.icon ?? item.icon}</Icon>
-              {canCycle(item) && <CycleCue aria-hidden="true">↻</CycleCue>}
               <Label $long={longLabel}>{labelFor(item)}</Label>
             </NavItem>
           )
