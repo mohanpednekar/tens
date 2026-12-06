@@ -1,5 +1,15 @@
 # Design history & rationale
 
+## iOS release signing on fresh runners (2026-12-06, #1405)
+
+After internal TestFlight moved to every passing main build, the automatic archive path exhausted Apple's
+development-certificate quota. Freeing an old slot allowed one more build but did not stop the runner
+requesting another certificate. Forcing Apple Distribution alone while auto-signing had already failed
+with conflicting provisioning settings. Use an explicitly selected distribution certificate and App Store
+profile in a temporary CI keychain for both archive and export instead. Keep the App Store Connect API
+key for uploads, retain the native Internal Only upload and do not change either audience or cadence.
+
+
 ### PR follow-up/merge workflows replaced by a scheduled routine — 2026-11-21
 
 Removed `pr-auto-merge.yml`, `pr-conflict-sweep.yml`, `autonomous-pr-followup.yml`,

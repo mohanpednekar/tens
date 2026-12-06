@@ -230,10 +230,16 @@ platform :ios do
     end
   end
 
-  desc 'Archive with cloud-managed automatic signing and upload to TestFlight.'
+  desc 'Archive with the installed CI distribution identity and upload to TestFlight.'
   lane :beta do |options|
     key = asc_key
     team = ENV.fetch('APPLE_TEAM_ID')
+    profile = ENV.fetch('TENS_IOS_SIGNING_PROFILE_UUID', '')
+    identity = ENV.fetch('TENS_IOS_SIGNING_CERT_SHA1', '')
+    unless team.match?(/\A[A-Z0-9]{10}\z/) && profile.match?(/\A[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\z/) &&
+           identity.match?(/\A[0-9A-F]{40}\z/)
+      UI.user_error!('Run the beta lane via scripts/with-ios-store-signing.sh with a valid distribution identity.')
+    end
     version = package_version
     internal_only = flag?(options[:internal_only])
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
@@ -247,13 +253,12 @@ platform :ios do
     same_version = ios_testflight_build(app, version: version)&.version.to_i
     build = [latest.to_i, same_version].max + 1
     Dir.mktmpdir do |dir|
-      # xcodebuild fetches signing assets with the App Store Connect key (Admin role).
-      key_path = File.join(dir, 'AuthKey.p8')
-      File.write(key_path, ENV.fetch('ASC_KEY_P8'), perm: 0o600)
-      auth = ['-allowProvisioningUpdates', '-authenticationKeyPath', key_path,
-              '-authenticationKeyID', ENV.fetch('ASC_KEY_ID'), '-authenticationKeyIssuerID', ENV.fetch('ASC_ISSUER_ID')]
+      # Signing is manual for both archive and export. Do not ask Xcode to create or fetch signing assets.
       archive = File.join(dir, 'Tens.xcarchive')
-      export = { method: 'app-store', signingStyle: 'automatic', teamID: team, manageAppVersionAndBuildNumber: false }
+      export = {
+        method: 'app-store-connect', signingStyle: 'manual', teamID: team, manageAppVersionAndBuildNumber: false,
+        signingCertificate: identity, provisioningProfiles: { BUNDLE_ID => profile }
+      }
       build_app(
         project: File.join(ROOT, 'ios/App/App.xcodeproj'),
         scheme: 'App',
@@ -263,17 +268,21 @@ platform :ios do
         output_name: 'Tens.ipa',
         clean: true,
         skip_package_ipa: internal_only,
-        xcargs: "#{auth.join(' ')} DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Automatic " \
-                "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}",
-        # gym expects the legacy method name. It already supplies xcargs to export.
+        skip_profile_detection: true,
+        xcargs: "DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=#{identity} " \
+                "PROVISIONING_PROFILE_SPECIFIER=#{profile} MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}",
         export_options: export
       )
 
       if internal_only
         # Use Xcode's native upload so the internal-only audience travels with the upload.
         # Never fall back to a generic IPA upload if this fails.
+        key_path = File.join(dir, 'AuthKey.p8')
+        File.write(key_path, ENV.fetch('ASC_KEY_P8'), perm: 0o600)
+        auth = ['-authenticationKeyPath', key_path, '-authenticationKeyID', ENV.fetch('ASC_KEY_ID'),
+                '-authenticationKeyIssuerID', ENV.fetch('ASC_ISSUER_ID')]
         export_path = File.join(dir, 'ExportOptions.plist')
-        internal_export = export.merge(method: 'app-store-connect', destination: 'upload', testFlightInternalTestingOnly: true)
+        internal_export = export.merge(destination: 'upload', testFlightInternalTestingOnly: true)
         File.write(export_path, Plist::Emit.dump(internal_export.transform_keys(&:to_s)))
         sh('xcodebuild', '-exportArchive', '-archivePath', archive, '-exportOptionsPlist', export_path,
            '-exportPath', File.join(dir, 'export'), *auth)
