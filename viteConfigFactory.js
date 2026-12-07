@@ -135,7 +135,11 @@ export function createViteConfig({
                 name: 'Tens',
                 short_name: 'Tens',
                 description: 'Tens incremental game — every mechanic themed around powers of ten.',
-                display: 'standalone',
+                // Installed PWA opens full screen with no status/navigation bars where the browser
+                // supports it (Android Chrome); browsers without it fall back to standalone (iOS Safari).
+                display: 'fullscreen',
+                display_override: ['fullscreen', 'standalone'],
+                categories: ['games', 'entertainment'],
                 orientation: 'any', // tablets/foldables must rotate (epic #1152); phones can't be locked on the web
                 theme_color: '#0c0d11',
                 background_color: '#0c0d11',
