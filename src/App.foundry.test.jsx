@@ -1090,11 +1090,13 @@ describe('Byte Foundry Storage', () => {
     fireEvent.click(unlockButton)
     expect(confirmSpy).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: /reformat to unlock disk size/i })).toBeInTheDocument()
+    expect(screen.queryByText('Foundry reformatted')).not.toBeInTheDocument()
 
     confirmSpy.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: /reformat to unlock disk size/i }))
     expect(screen.queryByRole('button', { name: /reformat to unlock disk size/i })).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.unlockedDiskSteps).toBe(2)
+    expect(screen.getByText('Foundry reformatted')).toBeInTheDocument()
     confirmSpy.mockRestore()
   })
 
