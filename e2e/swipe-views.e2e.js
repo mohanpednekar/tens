@@ -51,6 +51,33 @@ test('compact swipes move between unlocked sibling screens, stop at ends, and le
   await expect(progress).toHaveAttribute('aria-current', 'page')
 })
 
+test('an outward boundary swipe does not block an immediate inward non-cancelable swipe', async ({ page }) => {
+  await open(page, 's2', { width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  const heading = title(page, 'Achievements')
+  await expect(heading).toBeVisible()
+  await swipe(page, false)
+  await expect(heading).toBeVisible()
+  await heading.evaluate(element => {
+    // The compositor's decision to make a subsequent touch non-cancelable
+    // varies with its scheduling. Pin the observed sequence for this regression.
+    const send = (type, x, cancelable) => {
+      const touch = new Touch({ identifier: 0, target: element, clientX: x, clientY: 48 })
+      element.dispatchEvent(new TouchEvent(type, {
+        bubbles: true,
+        cancelable,
+        touches: type === 'touchend' ? [] : [touch],
+        changedTouches: [touch],
+      }))
+    }
+    send('touchstart', 290, false)
+    send('touchmove', 200, false)
+    send('touchmove', 140, false)
+    send('touchend', 90, false)
+  })
+  await expect(title(page, 'Milestones')).toBeVisible()
+})
+
 test('vertical, cancelled, and edge gestures do not change compact screens', async ({ page }) => {
   await open(page, 's2', { width: 390, height: 640 })
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()

@@ -65,7 +65,7 @@ export const useSwipeViews = (views, active, onChange) => {
       const current = getCurrent()
       if (event.touches.length !== 1 || touch.identifier !== gesture.id ||
         event.timeStamp - gesture.at > MAX_DURATION || current.active !== gesture.active ||
-        event.defaultPrevented || !event.cancelable) {
+        event.defaultPrevented) {
         gesture = null
         return
       }
@@ -84,7 +84,10 @@ export const useSwipeViews = (views, active, onChange) => {
         }
         gesture.direction = direction
       }
-      event.preventDefault()
+      // Chromium can deliver the next valid swipe as non-cancelable immediately
+      // after an outward swipe at the end of a section. That's not touchcancel:
+      // keep tracking the horizontal gesture and only cancel when we can.
+      if (event.cancelable) event.preventDefault()
     }
 
     function end(event) {
