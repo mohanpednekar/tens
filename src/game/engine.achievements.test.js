@@ -383,7 +383,7 @@ describe('Overclock step achievements', () => {
 
 describe('secret achievements', () => {
   const base = () => ({ ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } })
-  it.each([['titleDescriptionOpened', 'titleDeed'], ['manualPlaceholderOpened', 'loremIpsum']])(
+  it.each([['titleDescriptionOpened', 'titleDeed'], ['manualPlaceholderOpened', 'loremIpsum'], ['manualBackupMade', 'writeThatDown']])(
     '%s unlocks its secret only once and grants no stars',
     (key, id) => {
       const before = base()

@@ -192,3 +192,39 @@ test('the filler stays buried inside Manual Troubleshooting and still unlocks Lo
   await expect(page.getByText('Placeholder reward goes here')).toBeVisible()
   await expect(page.getByText('A deed to one square pixel')).toBeVisible()
 })
+
+
+test('downloading a real local backup earns Write that down! once and saves the pre-action snapshot', async ({ page }) => {
+  await openDisclosureGame(page, 'light')
+  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const settings = page.getByRole('button', { name: 'Backup / Restore settings', exact: true })
+  for (let i = 0; i < 3 && !await settings.isVisible(); i++) await tools.click()
+  await settings.click()
+  const section = page.getByRole('region', { name: 'manual save section' })
+  const toasts = page.getByLabel('achievement notifications', { exact: true })
+  const toast = toasts.getByText('Write that down!', { exact: true })
+  await expect(toast).toHaveCount(0)
+
+  const download = () => Promise.all([
+    page.waitForEvent('download'),
+    section.getByRole('button', { name: 'Download file', exact: true }).click(),
+  ]).then(([file]) => file)
+  const file = await download()
+  expect(file.suggestedFilename()).toBe('tens-save.json')
+  const stream = await file.createReadStream()
+  const chunks = []
+  for await (const chunk of stream) chunks.push(chunk)
+  const snapshot = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  expect(snapshot.achievements.earned.writeThatDown).toBeUndefined()
+  await expect(toast).toHaveCount(1)
+  await download()
+  await expect(toast).toHaveCount(1)
+
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('tens_game_state')).achievements.counters.manualBackupMade
+  ))).toBe(1)
+  await expect(toast).toHaveCount(0)
+  await openDarkWeb(page)
+  await expect(page.getByText('A pen with unlimited undo')).toBeVisible()
+})
