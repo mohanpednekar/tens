@@ -2050,6 +2050,16 @@ The following records *why* specific MainPage/component behaviors were built the
   `TierNameTrigger` (CLAUDE.md's "Tier row details disclosure"), both of which combine the two
   properly: `role="button"` (or an equivalent semantic cue) plus a supplementary tooltip, rather than
   the tooltip being the sole explanation of an otherwise-invisible affordance.
+- **Offline notice: dimmed modal, larger figures, clearer bonus offer (Dec 2026).** The maintainer asked
+  for the notice to be legible and to show the video button for 100% progress. The old card was one
+  run-on muted sentence floating over the live page with no backdrop, and its Dismiss countdown fill was a
+  hard-coded `#525252`. It now dims the page like ConfirmDialog (so the overlay's earlier
+  `pointer-events: none` click-through is gone; tapping the dimmed area dismisses instead), leads with
+  "Away" / "Progress made" figures, shows catch-up speed as a meter, notes when the Sleep mode cap cut
+  the time short, and fills the countdown with the theme's `textFaint`. The offer stays where it can work:
+  "Watch a video" where the ad network is built in, "Claim" (no video) for ad-free players, and nothing
+  on web, which has no ads — granting 100% free on web would change the economy, not the notice. The
+  auto-dismiss doubles to 20 s while the offer shows, since 10 s was little time to read and decide.
 - **Sticky PP display doubles as a Prestige button.** Once Prestige is actually available
   (`canPrestige`), clicking the sticky "prestige points display" card triggers Prestige directly,
   alongside the existing `TopPrestigeBar`/`FullScreenOverlay` buttons — a convenience shortcut, since

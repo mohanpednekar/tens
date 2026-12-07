@@ -429,7 +429,9 @@ Strict three-layer separation:
    `getSaveIncompatibilityReason`), loads any save, and folds in offline progress (`applyOfflineProgress`,
    elapsed since `loadLastSaveTimestamp()`) before first render. The `offlineProgress` summary (dismissed via
    `dismissOfflineProgress`/`resetGame`) shows the "Resumed from sleep" notice only past
-   `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes). A suspended tab/PWA never remounts, so the
+   `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes). The notice (`components/OfflineProgressNotice`) is a dimmed modal: away / progress figures, a speed meter, a
+   Sleep-mode-cap hint when capped, and the 100% offer — "Watch a video" where ads run, "Claim" with no video for
+   `adFree`/`removeAds` entitlements, none on web; 10 s auto-dismiss, 20 s while offering. A suspended tab/PWA never remounts, so the
    live tick loop also replays any wall-clock gap past `BACKGROUND_TICK_GAP_THRESHOLD_SECONDS` (2s) through
    the same path — `offlineProgress` is **not** mount-time-only. Detail: `docs/ECONOMY_REFERENCE.md`
    "Offline progress".

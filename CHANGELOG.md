@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The "Resumed from sleep" notice is easier to read. It dims the screen behind it and shows time away and progress made as large figures, with a bar for the catch-up speed and a hint when the Sleep mode cap cut the time short. The 100% speed offer is a full-width button that says how much more progress it adds, and it stays up for 20 seconds. Ad-free players (remove ads or any subscription) see "Claim 100% speed" with no video. Tap outside the card to close it.
 - Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.
 
 ### Deprecated
