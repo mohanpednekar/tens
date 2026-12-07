@@ -1625,7 +1625,7 @@ export const getCompletedAchievementGroups = state =>
 
 // Stars: 1 per earned achievement (each level of a leveled row counts), plus a completion bonus per fully
 // earned group of 10% of the group's stars (rounded up, `ACHIEVEMENT_GROUP_BONUS_RATE`). Secret achievements
-// earn no stars (bragging rights only). Derived, never stored.
+// earn no stars (fictional reward text only). Derived, never stored.
 const ACHIEVEMENT_GROUP_BONUS_RATE = 0.1
 export const getAchievementGroupStars = (state, groupId) => {
   const members = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === groupId && !def.platformDependent && !def.secret)

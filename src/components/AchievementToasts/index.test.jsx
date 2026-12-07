@@ -34,7 +34,7 @@ describe('AchievementToasts', () => {
     const region = screen.getByRole('status', { name: 'achievement notifications' })
     expect(within(region).getByText('🕵️ Secret unlocked')).toBeInTheDocument()
     expect(within(region).getByText('RTFM').closest('[data-achievement-toast]')).toHaveAttribute('data-secret', 'true')
-    expect(within(region).getByText('Bragging rights 😎')).toBeInTheDocument()
+    expect(within(region).getByText('A bookmark for the page you won’t read')).toBeInTheDocument()
     act(() => { vi.advanceTimersByTime(4999) })
     expect(within(region).queryByText('RTFM')).toBeInTheDocument()
     act(() => { vi.advanceTimersByTime(1) })
