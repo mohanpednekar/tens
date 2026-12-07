@@ -885,7 +885,7 @@ describe('Byte Foundry Storage', () => {
     expect(slider).toHaveAttribute('aria-valuetext', '2× / 0.5×')
     expect(within(card).queryByText(/higher settings fill faster/i)).not.toBeInTheDocument()
     expect(slider).not.toHaveAccessibleDescription()
-    expect(within(card).queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Apply', exact: true })).not.toBeInTheDocument()
     fireEvent.change(slider, { target: { value: '1' } })
     expect(slider).toHaveAttribute('aria-valuetext', '1× / 1×')
     expect(card).toHaveTextContent('Active 2× / 0.5×')
@@ -896,9 +896,9 @@ describe('Byte Foundry Storage', () => {
     fireEvent.click(title)
     expect(screen.getByRole('slider', { name: 'Foundry speed' })).toHaveAttribute('aria-valuetext', '1× / 1×')
     fireEvent.change(slider, { target: { value: '2' } })
-    expect(within(card).queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Apply', exact: true })).not.toBeInTheDocument()
     fireEvent.change(slider, { target: { value: '1' } })
-    fireEvent.click(within(card).getByRole('button', { name: 'Save', exact: true }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Apply', exact: true }))
     expect(card.isConnected).toBe(false)
     const saved = screen.getByRole('region', { name: 'Foundry speed' })
     expect(saved).toHaveTextContent('Active 1× / 1×')
@@ -916,10 +916,10 @@ describe('Byte Foundry Storage', () => {
     const slider = within(card).getByRole('slider')
     expect(card).toHaveTextContent('Active 1.5× / 0.667×')
     expect(slider).toHaveAttribute('aria-valuetext', '2× / 0.5×')
-    expect(within(card).queryByRole('button', { name: 'Save', exact: true })).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Apply', exact: true })).not.toBeInTheDocument()
     if (interaction === 'click') fireEvent.click(slider)
     else fireEvent.keyUp(slider, { key: interaction })
-    fireEvent.click(within(card).getByRole('button', { name: 'Save', exact: true }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Apply', exact: true }))
     expect(screen.getByRole('region', { name: 'Foundry speed' })).toHaveTextContent('Active 2× / 0.5×')
   })
 
@@ -938,10 +938,10 @@ describe('Byte Foundry Storage', () => {
     const streamSettings = screen.getByRole('region', { name: 'Foundry speed' })
     fireEvent.change(within(streamSettings).getByRole('slider'), { target: { value: '1' } })
     fireEvent.change(within(kbSettings).getByRole('slider'), { target: { value: '1' } })
-    fireEvent.click(within(kbSettings).getByRole('button', { name: 'Save', exact: true }))
+    fireEvent.click(within(kbSettings).getByRole('button', { name: 'Apply', exact: true }))
     expect(within(kb).getByRole('region', { name: 'Pool speed' })).toHaveTextContent('Active 1× / 1×')
     expect(within(streamSettings).getByRole('slider')).toBeDisabled()
-    expect(within(streamSettings).getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+    expect(within(streamSettings).getByRole('button', { name: 'Apply', exact: true })).toBeDisabled()
     expect(streamSettings).toHaveTextContent('Active 2× / 0.5×')
   })
 
@@ -2718,12 +2718,12 @@ describe('Dev Mode', { timeout: 20000 }, () => {
       return setItem.call(this, key, value)
     })
     await user.click(screen.getByRole('button', { name: /dummy supporter checkout/i }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/couldn’t save the test unlock/i)
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn’t apply the test unlock/i)
     storage.mockRestore()
 
     await user.click(screen.getByRole('button', { name: /dummy supporter checkout/i }))
-    expect(screen.getByText('Unlocked for the Dev Mode save.')).toBeInTheDocument()
-    expect(screen.queryByText(/couldn’t save the test unlock/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Unlocked in Dev Mode.')).toBeInTheDocument()
+    expect(screen.queryByText(/couldn’t apply the test unlock/i)).not.toBeInTheDocument()
 
     await openDevMode(user)
     await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
@@ -2865,8 +2865,8 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     await user.clear(screen.getByLabelText('purge.points'))
     await user.type(screen.getByLabelText('purge.points'), '5')
 
-    fireEvent.change(screen.getByLabelText(/dev save state json/i), { target: { value: JSON.stringify({ purge: { points: 123 } }) } })
-    await user.click(screen.getByRole('button', { name: /^apply json to dev save$/i }))
+    fireEvent.change(screen.getByLabelText(/dev game state json/i), { target: { value: JSON.stringify({ purge: { points: 123 } }) } })
+    await user.click(screen.getByRole('button', { name: /^apply json to dev game$/i }))
 
     expect(screen.getByLabelText('purge.points')).toHaveValue('123')
     expect(screen.getByRole('button', { name: /^set purge\.points$/ })).toBeDisabled()
@@ -2878,8 +2878,8 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     render(<App />)
     await openDevMode(user)
     await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
-    fireEvent.change(screen.getByLabelText(/dev save state json/i), { target: { value: '{ nope' } })
-    expect(screen.getByRole('button', { name: /^apply json to dev save$/i })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/dev game state json/i), { target: { value: '{ nope' } })
+    expect(screen.getByRole('button', { name: /^apply json to dev game$/i })).toBeDisabled()
   })
 
   it('quick-seed presets and the raw JSON editor both stay scoped to the dev save', async () => {
@@ -2892,9 +2892,9 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     await user.click(screen.getByRole('button', { name: /unlock byte factory/i }))
     expect(JSON.parse(localStorage.getItem('tens_dev_state')).intro.mainGameUnlocked).toBe(true)
 
-    const jsonField = screen.getByLabelText(/dev save state json/i)
+    const jsonField = screen.getByLabelText(/dev game state json/i)
     fireEvent.change(jsonField, { target: { value: JSON.stringify({ purge: { points: 123 } }) } })
-    await user.click(screen.getByRole('button', { name: /^apply json to dev save$/i }))
+    await user.click(screen.getByRole('button', { name: /^apply json to dev game$/i }))
 
     expect(await screen.findByText(/applied\./i)).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('tens_dev_state')).purge.points).toBe(123)
@@ -2940,7 +2940,7 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     // guard itself (storage.js refusing the write regardless of UI state) is covered directly in
     // storage.test.js's "refuses to touch real player slots while Dev Mode is active" block; this
     // just confirms the disabled affordance so the no-op isn't silent to whoever's using it.
-    expect(screen.getByRole('button', { name: /^erase all save progress$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^erase all game progress$/i })).toBeDisabled()
   })
 })
 

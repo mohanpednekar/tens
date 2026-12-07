@@ -13,7 +13,7 @@ const AUTH_ERROR_MESSAGES = {
   'auth/too-many-requests': 'Too many attempts — try again in a few minutes.',
   'auth/network-request-failed': 'No connection — check your network and try again.',
   'auth/requires-recent-login': 'Please enter your password again.',
-  'cloud/incompatible-save': 'That cloud save could not be loaded by this version of the game.',
+  'cloud/incompatible-save': 'That cloud backup could not be loaded by this version of the game.',
 }
 
 export const describeCloudError = code => AUTH_ERROR_MESSAGES[code] ?? 'Something went wrong. Please try again.'
