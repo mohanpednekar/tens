@@ -16,6 +16,7 @@ import AppNav from 'components/AppNav'
 import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isIPadDevice, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
+import DailyThought from 'components/DailyThought'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
 import ByteFoundryPage from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
@@ -605,6 +606,15 @@ function App() {
         )}
         <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.enabled} />
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
+        <DailyThought
+          bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
+          rail={rail}
+          reserveMeter={currentPage === 'game'}
+          eligible={
+            !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
+          }
+        />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
