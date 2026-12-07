@@ -6,14 +6,15 @@ import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const dailyCard = page => page.getByRole('complementary', { name: 'Thought for the day' })
 
-const seedFactory = async (page, theme) => {
-  await page.addInitScript(({ snapshot, theme }) => {
+const seedFactory = async (page, theme, layout = null) => {
+  await page.addInitScript(({ snapshot, theme, layout }) => {
     if (sessionStorage.getItem('daily-thought-seeded')) return
     localStorage.setItem('tens_theme_preference', theme)
     localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
+    if (layout) localStorage.setItem('tens_layout_preference', JSON.stringify(layout))
     sessionStorage.setItem('daily-thought-seeded', 'yes')
   }, {
-    theme,
+    theme, layout,
     snapshot: {
       ...detectAchievements(SEEDS.s2()),
       guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
@@ -93,4 +94,68 @@ test('Settings rereads the exact shown pun after reload and removes it on the ne
   await expect(item).toHaveCount(0)
   await expect(reading).toHaveCount(0)
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)).toBe(stored)
+})
+
+
+const holdDailyClaim = async context => {
+  const holder = await context.newPage()
+  await holder.route('**/daily-thought-lock-holder', route => route.fulfill({
+    body: 'Daily thought lock holder',
+    contentType: 'text/html',
+  }))
+  await holder.goto('daily-thought-lock-holder')
+  await holder.evaluate(key => new Promise(resolve => {
+    void navigator.locks.request(key, () => new Promise(release => {
+      window.releaseDailyThought = release
+      resolve()
+    }))
+  }), DAILY_THOUGHT_KEY)
+  return holder
+}
+
+test('a daily thought stays above the right-side Factory Purge meter with Foundry primary', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1133, height: 800 })
+  const holder = await holdDailyClaim(context)
+  await page.bringToFront()
+  await seedFactory(page, 'dark', { mode: 'split', pins: { foundry: 'game' } })
+  await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
+  const side = page.getByLabel('Side: Factory', { exact: true })
+  await expect(side).toBeVisible()
+  await expect(page.getByLabel('Primary: Foundry', { exact: true })).toBeVisible()
+  await holder.evaluate(() => window.releaseDailyThought())
+  const card = dailyCard(page)
+  await expect(card).toBeVisible()
+  const meter = await side.getByLabel('purge progress', { exact: true }).boundingBox()
+  const thought = await card.boundingBox()
+  // Confirm the right-corner card occupies the same horizontal band as the companion meter.
+  expect(thought.x).toBeGreaterThanOrEqual(meter.x)
+  expect(thought.x + thought.width).toBeLessThanOrEqual(meter.x + meter.width)
+  expect(thought.y + thought.height).toBeLessThan(meter.y)
+  await holder.close()
+})
+
+test('two visible game contexts queued together show at most one thought from the same device', async ({ page, context }) => {
+  const holder = await holdDailyClaim(context)
+  const other = await context.newPage()
+  const windows = [page, other]
+  // In a desktop browser two separate windows can both be visible. Emulate that even when
+  // Playwright puts the pages in the same Chromium window; the lock/storage are real.
+  await Promise.all(windows.map(window => window.addInitScript(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+  })))
+  await Promise.all(windows.map(window => seedFactory(window, 'light')))
+  const lockCounts = () => holder.evaluate(async key => {
+    const state = await navigator.locks.query()
+    return ['held', 'pending'].map(name => state[name].filter(lock => lock.name === key).length)
+  }, DAILY_THOUGHT_KEY)
+  await expect.poll(lockCounts).toEqual([1, 2])
+  for (const window of windows) await expect(dailyCard(window)).toHaveCount(0)
+  expect(await holder.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)).toBeNull()
+
+  await holder.evaluate(() => window.releaseDailyThought())
+  await expect.poll(lockCounts).toEqual([0, 0])
+  const cardCount = async () => (await Promise.all(windows.map(window => dailyCard(window).count()))).reduce((a, b) => a + b, 0)
+  await expect.poll(cardCount).toBe(1)
+  expect(await holder.evaluate(key => JSON.parse(localStorage.getItem(key)).thought, DAILY_THOUGHT_KEY)).toBe(DAILY_THOUGHTS[0])
+  await holder.close()
 })

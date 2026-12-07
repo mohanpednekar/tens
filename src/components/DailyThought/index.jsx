@@ -1,9 +1,11 @@
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { VisuallyHidden } from 'components/Button'
 import { useGuideBlocker, hasPriorityOverlay } from 'components/GuideSheet/useGuideBlocker'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { IS_NATIVE_BUILD } from 'services/config'
 import styled from 'styled-components'
 import { claimDailyThought, localThoughtDay } from './thoughts'
+import { withDailyThoughtLock } from './claimGate'
 
 const QUIET_WINDOW_MS = 750
 const THOUGHT_DISPLAY_MS = 10_000
@@ -88,16 +90,30 @@ const DailyThought = ({ eligible, bottomClearance, rail, reserveMeter }) => {
     }
   }, [])
 
+  const claimIfClear = useEffectEvent(day => {
+    // A lock may have been queued while another tab was writing. Recheck the live screen,
+    // date, visibility and modal DOM inside the lock, not just when its request was made.
+    if (!eligible || visibleSessionDay() !== day || hasPriorityOverlay()) return
+    setHandledDay(day)
+    setMessage(claimDailyThought(day))
+  })
+
   useEffect(() => {
     if (!awaitingQuiet || blocked) return undefined
+    const controller = new AbortController()
     const timeout = window.setTimeout(() => {
-      // Another tab or a just-mounted priority overlay may have won during the quiet window.
-      if (visibleSessionDay() === sessionDay && !hasPriorityOverlay()) {
-        setHandledDay(sessionDay)
-        setMessage(claimDailyThought(sessionDay))
-      }
+      if (visibleSessionDay() !== sessionDay || hasPriorityOverlay()) return
+      withDailyThoughtLock({
+        claim: () => claimIfClear(sessionDay),
+        skip: () => setHandledDay(sessionDay),
+        signal: controller.signal,
+        native: IS_NATIVE_BUILD,
+      })
     }, QUIET_WINDOW_MS)
-    return () => window.clearTimeout(timeout)
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
   }, [awaitingQuiet, blocked, sessionDay])
 
   useEffect(() => {

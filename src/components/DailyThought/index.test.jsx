@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import DailyThought from 'components/DailyThought'
+import { withDailyThoughtLock } from 'components/DailyThought/claimGate'
 import { claimDailyThought, DAILY_THOUGHT_KEY, DAILY_THOUGHTS, localThoughtDay, readDailyThought } from 'components/DailyThought/thoughts'
 import { ThemeProvider } from 'theme'
 
@@ -13,6 +14,7 @@ const visibility = mode => {
 
 beforeEach(() => {
   localStorage.clear()
+  vi.stubGlobal('navigator', { locks: { request: vi.fn((key, options, onGrant) => Promise.resolve(onGrant())) } })
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 11, 7, 23, 59, 50))
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
@@ -20,6 +22,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
@@ -104,4 +107,39 @@ it('does not claim an expired session day when a blocker clears after midnight',
   visibility('visible')
   advance(750)
   expect(card()).toHaveTextContent(DAILY_THOUGHTS[0])
+})
+
+
+it('does not use the day if navigation makes a pending lock claim ineligible', async () => {
+  let grant
+  navigator.locks.request.mockImplementationOnce((key, options, onGrant) => new Promise(resolve => {
+    grant = () => resolve(onGrant())
+  }))
+  const tree = render(ui())
+  advance(750)
+  expect(navigator.locks.request).toHaveBeenCalledTimes(1)
+  expect(localStorage.getItem(DAILY_THOUGHT_KEY)).toBeNull()
+  tree.rerender(ui(false))
+  expect(navigator.locks.request.mock.calls[0][1].signal.aborted).toBe(true)
+  await act(async () => grant())
+  expect(card()).toBeNull()
+  expect(localStorage.getItem(DAILY_THOUGHT_KEY)).toBeNull()
+  tree.rerender(ui())
+  advance(750)
+  expect(card()).toHaveTextContent(DAILY_THOUGHTS[0])
+})
+
+it('skips unsupported browser origins but falls back on the single-WebView native app', async () => {
+  const signal = new AbortController().signal
+  const claim = vi.fn()
+  const skip = vi.fn()
+  withDailyThoughtLock({ claim, skip, signal, getLocks: () => undefined })
+  expect(skip).toHaveBeenCalledTimes(1)
+  expect(claim).not.toHaveBeenCalled()
+  await withDailyThoughtLock({
+    claim, skip, signal, native: true,
+    getLocks: () => ({ request: () => Promise.reject(new Error('unsupported origin')) }),
+  })
+  expect(claim).toHaveBeenCalledTimes(1)
+  expect(skip).toHaveBeenCalledTimes(1)
 })

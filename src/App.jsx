@@ -609,7 +609,7 @@ function App() {
         <DailyThought
           bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
           rail={rail}
-          reserveMeter={currentPage === 'game'}
+          reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
           eligible={
             !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
             !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')

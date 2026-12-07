@@ -350,6 +350,9 @@ switching or importing progress cannot replay it. Settings → Display → Thoug
 the same copy without claiming another day or replaying the card. The row only exists for a shown
 thought on the current local date. Suspended tabs do not claim it; a foreground resume on the next
 day can show the next thought, but midnight during continuous play does not inject a new toast.
+Web Locks serialize the claim across browser tabs, and a queued claim is canceled when the screen
+ceases to be eligible. The native single-WebView app can fall back to a local claim if Web Locks
+are unavailable; a browser without coordination support does not show the card.
 
 
 ## `IncompatibleSaveNotice/index.jsx`
