@@ -25,7 +25,7 @@ import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
@@ -182,11 +182,11 @@ function App() {
   // Session-scoped secret tallies (theme switches, unaffordable Buy taps, menu pages visited) restart whenever the loaded
   // state is replaced wholesale (slot switch, import, reset, Sandbox, Dev Mode) so one save's session never completes another's.
   const { recordEasterEgg } = game.actions
-  const changeAchievementNotificationSeconds = seconds => {
+  const changeAchievementNotificationSeconds = useCallback(seconds => {
     if (!saveAchievementNotificationSeconds(seconds)) return
     setAchievementNotificationSeconds(seconds)
     if (seconds === SELF_DESTRUCT_NOTIFICATION_SECONDS) recordEasterEgg('selfDestructMessage')
-  }
+  }, [recordEasterEgg])
   const themeSwitches = useRef(0)
   const unaffordableTaps = useRef(0)
   const visitedNav = useRef(new Set())

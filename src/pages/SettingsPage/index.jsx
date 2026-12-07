@@ -1,5 +1,5 @@
 import Switch from 'components/Switch'
-import { ACHIEVEMENT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
+import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
 import { useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
@@ -671,20 +671,10 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
             <Section aria-label="achievement notification settings">
               <h2>Achievement notifications</h2>
               <p>How long each achievement notification stays on screen.</p>
-              <ThemeOptionRow role="group" aria-label="achievement notification duration">
-                {ACHIEVEMENT_NOTIFICATION_SECONDS.map(seconds => (
-                  <Button
-                    key={seconds}
-                    aria-label={`${seconds} seconds`}
-                    aria-pressed={achievementNotificationSeconds === seconds}
-                    onClick={() => onAchievementNotificationSecondsChange(seconds)}
-                    type="button"
-                    variant={achievementNotificationSeconds === seconds ? 'primary' : 'neutral'}
-                  >
-                    <ButtonContent>{seconds} s</ButtonContent>
-                  </Button>
-                ))}
-              </ThemeOptionRow>
+              <NotificationDurationSlider
+                seconds={achievementNotificationSeconds}
+                onCommit={onAchievementNotificationSecondsChange}
+              />
             </Section>
           </SettingsItem>
         )}
