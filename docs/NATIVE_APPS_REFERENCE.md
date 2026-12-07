@@ -33,6 +33,12 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 - Native icons/splash come from `yarn gen-pwa-icons` (see `docs/PWA_REFERENCE.md`). Splash hides on
   React mount (`services/nativeShell.js`); edge-to-edge via `SystemBars.insetsHandling: 'native'` +
   `viewport-fit=cover` + per-page `env(safe-area-inset-*)` padding.
+- **Full screen, flagged as a game:** `SystemBars.hidden: true` hides the status bar on both platforms,
+  auto-hides the iOS home indicator and hides Android's navigation bar (`MainActivity` sets
+  `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`, so an edge swipe shows the bars briefly). `Info.plist` also sets
+  `UIStatusBarHidden` (hidden from launch), `LSApplicationCategoryType = public.app-category.games` and
+  `GCSupportsGameMode` (iOS Game Mode); the manifest sets `android:appCategory="game"`. The App Store and Play
+  listing categories are chosen separately in App Store Connect / Play Console.
 - **Release:** compile/target SDK 36; `android/app/build.gradle` signs release from
   `TENS_UPLOAD_*` Gradle props/env/`android/keystore.properties` (gitignored; release tasks fail if
   unset), runs R8 (`minifyEnabled` + `shrinkResources`), reads versionName/versionCode (`YYDDDHHMM`) from

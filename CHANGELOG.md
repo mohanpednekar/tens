@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Tens now runs full screen like other games. The iPhone and Android apps hide the status bar and navigation bar (swipe from the edge to see them), and an installed web app opens full screen where the browser allows it. Both apps also tell the system they're a game, so features like Game Mode recognise them.
 - The game now says progress, game and backup instead of save in Settings, guides, dialogs and the Manual. Game slots that still have their default name show as Game 1, Game 2 and so on; custom names are kept. Foundry speed's confirm button now reads **Apply**, and Sprint rewards use **Store**.
 - Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
 - The tutorials and Manual explain when Foundry and Factory purchases are paid.
