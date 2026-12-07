@@ -62,7 +62,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    import) — the **only** in-app version surface. Reached via AppNav → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
    milestones live once, on Firmware → Automation — not repeated here). A timeline with no version numbers:
-   The first Kilobyte, Go Googol, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
+   The Last Bit (only if played), First Compile, Byte Factory unlocked, Power unlocked, Go Googol, First Purge, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
    reachable, including during the Foundry gate. `{ game }`. Pure renderer.
 7. **`SettingsPage/index.jsx`** — always-reachable utilities via the Settings destination in AppNav (`page = 'settings'`), laid out as a
     grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Game / Data / Display / Danger zone captions; each `SettingsItem` row shows its

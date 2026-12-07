@@ -41,7 +41,7 @@ export const advanceOpeningStory = scene => state => (
 export const GUIDE_DEFINITIONS = [
   opening,
   {
-    id: 'byteFoundry', presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
+    id: 'byteFoundry', milestone: 'First Compile', presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [
@@ -66,14 +66,10 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'factory', presentation: 'full', introducedIn: '0.1.0', updatedIn: '0.41.0',
+    id: 'factory', milestone: 'Byte Factory unlocked', presentation: 'full', layout: 'factoryChain', introducedIn: '0.1.0', updatedIn: '0.41.0',
     page: 'game', manualSection: 'overview section', priority: 100,
     trigger: { kind: 'factoryUnlocked' },
-    steps: [
-      step('Factory tiers', 'The first inspection window lights up. The Foundry hasn’t finished its job; it’s found somewhere to send its work.', '🏭'),
-      step('From Foundry to Factory', 'The Foundry makes Bits and holds them in the Data Stream. It can spend those Bits to build Kilobyte units, the Factory’s first tier. Those units then produce Bits in the Factory. The labels describe different things: one is the input, the other is the machine you’re building.', '▤'),
-      step('Production has a second floor', 'In the Factory, spend Bits on more Kilobyte units. As higher tiers open, each makes the tier below it. The Foundry keeps working alongside the Factory.', '📈'),
-    ],
+    steps: [step('Foundry feeds the Factory', 'Your first production chain starts here. The two screens do different jobs.', '🏭')],
   },
   {
     id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.43.0',
@@ -92,7 +88,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Overclock', 'Complete levels of the final tier to Overclock. It restarts the Factory and strengthens future Accelerate purchases.', '🌐')],
   },
   {
-    id: 'power', presentation: 'full', introducedIn: '0.10.0', updatedIn: 'next',
+    id: 'power', milestone: 'Power unlocked', presentation: 'full', introducedIn: '0.10.0', updatedIn: 'next',
     whatsNew: { next: 'Reformat only resets Power tiers that have unlocked Auto-charge.' },
     page: 'boosters', manualSection: 'power section', priority: 100,
     steps: [
@@ -124,7 +120,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Prestige ladder', 'Scale Up, Overclock, and Purge restart different parts of a run. Each trades progress for a lasting boost or new unlock.', '📈')],
   },
   {
-    id: 'purge', presentation: 'full', introducedIn: '0.2.0', updatedIn: '0.42.0',
+    id: 'purge', milestone: 'Go Googol', presentation: 'full', introducedIn: '0.2.0', updatedIn: '0.42.0',
     page: 'game', manualSection: 'prestige section', priority: 95,
     steps: [step('Purge', 'The console offers to clear the production floor. It doesn’t offer to make the decision for you. A Purge restarts the Factory in exchange for Purge Points, which buy lasting upgrades in Firmware. The Foundry keeps producing. Reading this doesn’t start a Purge.', '💿')],
   },
@@ -174,7 +170,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Achievements', 'Earn stars for reaching goals and pick up bonuses from some achievements. New groups appear as you progress.', '⭐')],
   },
   {
-    id: 'reboot', presentation: 'full', introducedIn: '0.14.0', updatedIn: '0.43.0',
+    id: 'reboot', milestone: 'First Reboot', milestoneTrigger: { kind: 'eraCount', min: 1 }, presentation: 'full', introducedIn: '0.14.0', updatedIn: '0.43.0',
     page: 'settings', manualSection: 'reboot section', priority: 90,
     steps: [step('Reboot & Kernels', 'The machine is ready to start a new era. This time, it knows what to carry forward. A Reboot awards Kernels for upgrades that last across Reboots. You decide when to begin; the guide does not start a Reboot.', '⏻')],
   },

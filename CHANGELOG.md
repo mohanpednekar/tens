@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The Last Bit uses the Factory reveal’s full-screen design. Milestones now records the prologue, first Compile, Factory unlock, Power unlock, and the first Purge, and marks Go Googol as soon as you reach it.
+
+- The Factory unlock shows how Foundry bits automatically fund the first Factory tier and how that price differs from the unlock capacity.
+
 - Phone tabs keep their group labels and icons while you tap through screens. The heading shows the screen’s icon and full name.
 - iPad game panes no longer show layout controls or a draggable divider. Layout mode is still available in Settings.
 

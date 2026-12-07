@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components'
 import { createInitialGameState } from 'game/engine'
+import { markGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
+import { PURGE_THRESHOLD } from 'game/layers'
 import { buildTheme } from 'theme/tokens'
 import MilestonesPage from 'pages/MilestonesPage'
 
@@ -21,17 +23,49 @@ describe('MilestonesPage', () => {
   test('before the main game: only the next milestone is shown, as not yet reached', () => {
     const initial = createInitialGameState()
     renderPage({ ...initial, intro: { ...initial.intro, mainGameUnlocked: false } })
-    expect(screen.getByLabelText('The first Kilobyte milestone not yet reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('First Compile milestone not yet reached')).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Go Googol milestone/)).not.toBeInTheDocument()
   })
 
-  test('a Purge reaches Go Googol and reveals Open Compute as the next milestone', () => {
+  test('the prologue is recorded only if played', () => {
     const initial = createInitialGameState()
-    renderPage(withState({ purge: { ...initial.purge, count: 1 } }))
-    expect(screen.getByLabelText('The first Kilobyte milestone reached')).toBeInTheDocument()
+    renderPage(markGuideSeen(OPENING_GUIDE_ID)(initial))
+    expect(screen.getByLabelText('The Last Bit milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('First Compile milestone not yet reached')).toBeInTheDocument()
+  })
+
+  test('Power and Factory use the engine unlocks, even with no guide acknowledgments', () => {
+    renderPage(withState({ intro: { byteCreated: true, computeMergePageUnlocked: true } }))
+    expect(screen.queryByLabelText(/^The Last Bit milestone/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('First Compile milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('Byte Factory unlocked milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('Power unlocked milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('Go Googol milestone not yet reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^First Purge milestone/)).not.toBeInTheDocument()
+  })
+
+  test('Googol is reached before the first Purge, independently of Power', () => {
+    renderPage(withState({ resources: { base: PURGE_THRESHOLD } }))
+    expect(screen.getByLabelText('Power unlocked milestone not yet reached')).toBeInTheDocument()
     expect(screen.getByLabelText('Go Googol milestone reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText('First Purge milestone reached')).not.toBeInTheDocument()
+  })
+
+  test('Purge history and acknowledged Power unlock survive resets', () => {
+    const initial = createInitialGameState()
+    renderPage(markGuideSeen('power')(withState({
+      era: { count: 1 },
+      achievements: { ...initial.achievements, counters: { purges: 12 } },
+    })))
+    expect(screen.getByLabelText('Power unlocked milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('Go Googol milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('First Purge milestone reached')).toBeInTheDocument()
     expect(screen.getByLabelText('Open Compute milestone not yet reached')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/^DeGoogoled milestone/)).not.toBeInTheDocument()
+  })
+
+  test('acknowledging the Reboot guide does not count as Rebooting', () => {
+    renderPage(markGuideSeen('reboot')(withState({})))
+    expect(screen.queryByLabelText('First Reboot milestone reached')).not.toBeInTheDocument()
   })
 
   test('the Reboot line shows counts and the locked reason when not yet eligible', () => {

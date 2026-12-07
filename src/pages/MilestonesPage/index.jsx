@@ -3,6 +3,7 @@ import {
   isEraEligible,
   isOverflowModeUnlocked,
 } from 'game/engine'
+import { getVisibleMilestones } from 'game/milestones'
 import { ERA_ELIGIBILITY_PP } from 'game/layers'
 import styled, { useTheme } from 'styled-components'
 import PageHeader from 'components/PageHeader'
@@ -87,21 +88,10 @@ const Badge = styled.span`
 const MilestonesPage = ({ game }) => {
   const { state } = game
   const theme = useTheme()
-  const { purge } = state
   const eraCount = state.era?.count ?? 0
   const eonsBalance = state.eons?.balance ?? 0
   const eraEligible = isEraEligible(state)
-  const milestones = [
-    { label: 'The first Kilobyte', reached: !!state.intro?.mainGameUnlocked },
-    { label: 'Go Googol', reached: (purge.count ?? 0) > 0 },
-    { label: 'Open Compute', reached: !!state.computeFlops?.pageUnlocked },
-    { label: 'DeGoogoled', reached: isOverflowModeUnlocked(state) },
-    { label: 'First Reboot', reached: eraCount > 0 },
-  ]
-  // Progressive reveal: reached milestones plus the next one; later ones stay hidden (no spoilers).
-  const firstUnreached = milestones.findIndex(milestone => !milestone.reached)
-  // (A Reboot clears Purges, so a later milestone can be reached while an earlier one reads unreached again.)
-  const shown = milestones.filter((milestone, index) => milestone.reached || index === firstUnreached)
+  const shown = getVisibleMilestones(state)
   const rebootRevealed = eraCount > 0 || eraEligible || isOverflowModeUnlocked(state)
 
   return (
@@ -114,7 +104,7 @@ const MilestonesPage = ({ game }) => {
             <Event
               $reached={milestone.reached}
               aria-label={`${milestone.label} milestone ${milestone.reached ? 'reached' : 'not yet reached'}`}
-              key={milestone.label}
+              key={milestone.id}
             >
               {milestone.label}
             </Event>
