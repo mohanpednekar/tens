@@ -75,7 +75,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
     Storage rebuild with upgrades replayed up to prior highs; smaller Disk sizes re-provision for one buffer fill each.
     Power tiers with Auto-charge reset their held units/Cell purchases; manual tiers keep both. Charger unlocks, paid Boosts, Factory and Prestige stay). Takes `{ game, onReset,
-    onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange, themeStyle = 'classic', onThemeStyleChange }` (`onReset`/
+    onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }` (`onReset`/
     `onResetByteFoundry`/`onRestartPurge` = confirm-guarded callbacks owned by `App.jsx`). Pure renderer
     aside from local form state.
 7a. **`StatsPage/index.jsx`** — Stats screen (page id `'stats'`, direct AppNav destination, gate-exempt), `{ game }`. Pure renderer of
@@ -381,7 +381,7 @@ pages/                  ← StatsPage (`'stats'`, direct destination), Challenge
                           `'game'` (Factory), `'perks'` (Firmware), `'milestones'`, `'stats'`, `'info'`, `'settings'`, `'dev'`
 theme/                  ← tokens.js (design-token source of truth: per-mode color/shadow/tier-accent +
                           mode-independent space/radius/motion/breakpoints/font/type; `buildTheme(mode, style)`, `themes.{dark,light}`,
-                          `THEME_STYLES` Classic/Arcade/Forge/Circuit), game.js (`gameOnly`/`gamePanel` game-style chrome),
+                          `THEME_STYLES` Tens (default)/Classic/Arcade/Forge/Circuit), game.js (`gameOnly`/`gamePanel` game-style chrome),
                           layout.js (pure layout classes + `media`), LayoutContext.jsx (`LayoutProvider`/`useLayoutClass`),
                           fonts.js (locally bundled Space Grotesk/Inter), contrast.js (WCAG utility), GlobalStyle.js,
                           index.jsx (`<ThemeProvider mode themeStyle>`) — THEMING_REFERENCE

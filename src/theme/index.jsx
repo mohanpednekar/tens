@@ -14,8 +14,8 @@ export const resolveThemeMode = preference => {
 }
 
 // App-level theme provider. `mode` is the resolved light/dark palette; preference (system/light/dark)
-// lives in Settings and `tens_theme_preference` (#140). `themeStyle` is the visual style (Classic by
-// default — the original look; game styles add framed/beveled chrome), from `tens_theme_style`.
+// lives in Settings and `tens_theme_preference` (#140). `themeStyle` is the visual style (Tens by
+// default — original colours with game chrome; Classic is the original flat look), from `tens_theme_style`.
 export const ThemeProvider = ({ mode = DEFAULT_MODE, themeStyle = DEFAULT_THEME_STYLE, children }) => (
   <StyledThemeProvider theme={styledThemes[`${themeStyle}:${mode}`] ?? themes[mode] ?? themes[DEFAULT_MODE]}>
     {children}

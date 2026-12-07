@@ -2,18 +2,36 @@ import { DEFAULT_THEME_STYLE, MODES, THEME_STYLE_IDS, buildTheme, styledThemes, 
 import { THEME_STYLE_VALUES } from 'game/storage'
 
 describe('theme styles', () => {
-  it('defaults to Classic, which is the original palette with no game chrome', () => {
-    expect(DEFAULT_THEME_STYLE).toBe('classic')
+  it('defaults to Tens, the original palette with game chrome on top', () => {
+    expect(DEFAULT_THEME_STYLE).toBe('tens')
     for (const mode of MODES) {
-      const classic = buildTheme(mode, 'classic')
-      expect(classic.game).toBeNull()
-      expect(classic.color).toEqual(themes[mode].color)
-      expect(buildTheme(mode)).toEqual(classic)
+      const tens = buildTheme(mode, 'tens')
+      expect(buildTheme(mode)).toEqual(tens)
+      const { accent, ...rest } = tens.color
+      const { accent: classicAccent, ...classicRest } = buildTheme(mode, 'classic').color
+      expect(rest).toEqual(classicRest)
+      expect(accent).toBe(mode === 'dark' ? classicAccent : '#3451c7')
+      expect(tens.game).not.toBeNull()
     }
   })
 
-  it('falls back to Classic for an unknown style id', () => {
-    expect(buildTheme('dark', 'nope').style).toBe('classic')
+  it('keeps Classic as the original flat look with no game chrome', () => {
+    for (const mode of MODES) expect(buildTheme(mode, 'classic').game).toBeNull()
+  })
+
+  it('falls back to the default style for an unknown style id', () => {
+    expect(buildTheme('dark', 'nope').style).toBe(DEFAULT_THEME_STYLE)
+  })
+
+  it('gives every style a distinct dark and light variant', () => {
+    for (const style of THEME_STYLE_IDS) {
+      const dark = buildTheme('dark', style)
+      const light = buildTheme('light', style)
+      expect([dark.mode, light.mode]).toEqual(['dark', 'light'])
+      expect(dark.color.page).not.toBe(light.color.page)
+      expect(dark.color.text).not.toBe(light.color.text)
+      if (dark.game) expect(dark.game.backdrop).not.toEqual(light.game.backdrop)
+    }
   })
 
   it('gives every game style game chrome and a complete palette in both modes', () => {

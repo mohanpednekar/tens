@@ -148,9 +148,11 @@ const type = {
 // ---- Theme styles (skins) ----------------------------------------------------------------------
 // A *style* is orthogonal to the light/dark mode: it swaps the ground/surface/border/accent palette
 // and, for game styles, turns on the game-UI chrome (framed panels, beveled press-down buttons,
-// glowing headings/numbers) via `theme.game`. `classic` is the original look and the default — it
-// overrides nothing and sets `game: null`, so every component renders exactly as before unless a
-// player picks another style (Settings → Style, `tens_theme_style`). Semantic hues (good/warn/
+// glowing headings/numbers) via `theme.game`. `tens` is the default: the original palette untouched
+// plus the game chrome. `classic` is the original flat look — it overrides nothing and sets
+// `game: null`, so every component renders exactly as before the styles existed. The player picks
+// under Settings → Style (`tens_theme_style`); every style has a dark and a light variant, chosen by
+// the Settings → Theme mode (System follows the OS). Semantic hues (good/warn/
 // info/violet/danger) and text tones stay shared so affordability coloring means the same thing in
 // every style; tokens.contrast.test.js audits every style × mode.
 const gameChrome = {
@@ -159,6 +161,17 @@ const gameChrome = {
 }
 
 export const THEME_STYLES = {
+  tens: {
+    label: 'Tens',
+    description: 'Game chrome in the original colours',
+    // Light accent one step deeper than Classic's: game buttons put accent text on surfaceSunken,
+    // where #3b5bdb only reaches 4.44:1.
+    palette: { dark: {}, light: { accent: '#3451c7' } },
+    game: {
+      dark: { frame: '#5b74d6', glow: '#7c9bff', heading: '#ffffff', backdrop: ['#1c2340', '#0c0d11'] },
+      light: { frame: '#7088e2', glow: '#3b5bdb', heading: '#1e2f7a', backdrop: ['#ffffff', '#e8ecf2'] },
+    },
+  },
   classic: {
     label: 'Classic',
     description: 'The original clean look',
@@ -221,7 +234,7 @@ export const THEME_STYLES = {
   },
 }
 export const THEME_STYLE_IDS = Object.keys(THEME_STYLES)
-export const DEFAULT_THEME_STYLE = 'classic'
+export const DEFAULT_THEME_STYLE = 'tens'
 
 // ---- Assembly ----------------------------------------------------------------------------------
 export const MODES = ['dark', 'light']

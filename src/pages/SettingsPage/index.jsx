@@ -8,7 +8,7 @@ import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAch
 import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
 import styled, { css, useTheme } from 'styled-components'
-import { THEME_STYLES, THEME_STYLE_IDS, buildTheme } from 'theme/tokens'
+import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_IDS, buildTheme } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
 import ManualSaveSection from './ManualSaveSection'
@@ -167,6 +167,12 @@ const StyleName = styled.span`
 const StyleBlurb = styled.span`
   color: ${props => props.$preview.color.textMuted};
   font-size: 0.72rem;
+`
+
+const StyleHint = styled.p`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.75rem;
+  margin: 0.5rem 0 0;
 `
 
 const StylePicker = ({ value, onChange }) => {
@@ -377,7 +383,7 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
   )
 }
 
-const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = 'classic', onThemeStyleChange }) => {
+const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -800,10 +806,11 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
           label="Theme"
         />
         {onThemeStyleChange && (
-          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[themeStyle]?.label ?? THEME_STYLES.classic.label}>
+          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[themeStyle]?.label ?? THEME_STYLES[DEFAULT_THEME_STYLE].label}>
             <Section aria-label="style settings">
               <VisuallyHidden as="h2">Style</VisuallyHidden>
               <StylePicker value={themeStyle} onChange={onThemeStyleChange} />
+              <StyleHint>Each style has a light and a dark version, picked by Theme above.</StyleHint>
             </Section>
           </SettingsItem>
         )}

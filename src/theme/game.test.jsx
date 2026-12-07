@@ -7,6 +7,11 @@ import { GlobalStyle, ThemeProvider } from 'theme'
 import { MODES, THEME_STYLE_IDS } from './tokens'
 
 const collectCss = () => [...document.querySelectorAll('style')].map(node => node.textContent).join('\n')
+// CSS rules for one element's own classes — the injected sheet keeps earlier tests' rules, so
+// whole-sheet checks can't tell which style produced them.
+const cssFor = (element, cssText) => [...element.classList]
+  .flatMap(cls => cssText.match(new RegExp(`\\.${cls}[^{]*\\{[^}]*\\}`, 'g')) ?? [])
+  .join('\n')
 
 const Sample = () => (
   <>
@@ -28,8 +33,10 @@ describe('game style chrome', () => {
     expect(screen.getByRole('heading', { level: 1, name: /byte factory/i })).toBeInTheDocument()
     const cssText = collectCss()
     expect(cssText).not.toMatch(/undefined|NaN|\[object|=>/)
-    if (style === 'classic') expect(cssText).not.toContain('--game-ledge')
-    else expect(cssText).toContain('--game-ledge')
+    const buyCss = cssFor(screen.getByRole('button', { name: 'Buy' }), cssText)
+    expect(buyCss).not.toBe('')
+    if (style === 'classic') expect(buyCss).not.toContain('--game-ledge')
+    else expect(buyCss).toContain('--game-ledge')
     unmount()
   })
 })

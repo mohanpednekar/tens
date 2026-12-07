@@ -1047,15 +1047,15 @@ describe('theme preference', () => {
     expect(loadThemePreference()).toBe('system')
   })
 
-  it('theme style defaults to classic, persists known styles and ignores unknown ones', () => {
-    expect(loadThemeStyle()).toBe('classic')
+  it('theme style defaults to tens, persists known styles and ignores unknown ones', () => {
+    expect(loadThemeStyle()).toBe('tens')
     saveThemeStyle('arcade')
     expect(localStorage.getItem(THEME_STYLE_KEY)).toBe('arcade')
     expect(loadThemeStyle()).toBe('arcade')
     saveThemeStyle('bogus')
     expect(loadThemeStyle()).toBe('arcade')
     localStorage.setItem(THEME_STYLE_KEY, 'bogus')
-    expect(loadThemeStyle()).toBe('classic')
+    expect(loadThemeStyle()).toBe('tens')
   })
 
   it('clearGameState does not clear theme preference', () => {

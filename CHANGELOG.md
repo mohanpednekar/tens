@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Pick a theme style under Settings → Style. Classic keeps the current look and stays the default; Arcade, Forge and Circuit add game-style framed panels, press-down buttons and a glowing HUD, in light and dark.
+- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge and Circuit do the same with their own colours, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
 - Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.
 - Swipe left or right on a section’s content to switch between its unlocked views without leaving the section.
 

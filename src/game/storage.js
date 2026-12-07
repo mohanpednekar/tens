@@ -984,16 +984,16 @@ export const loadThemePreference = () => {
   }
 }
 
-/** Visual theme style (Classic default = the original look; game styles in theme/tokens.js). UI-only, like the preference above. */
+/** Visual theme style (Tens default = original colours with game chrome; Classic = the original flat look; see theme/tokens.js). UI-only, like the preference above. */
 export const THEME_STYLE_KEY = 'tens_theme_style'
-export const THEME_STYLE_VALUES = ['classic', 'arcade', 'forge', 'circuit']
+export const THEME_STYLE_VALUES = ['tens', 'classic', 'arcade', 'forge', 'circuit']
 
 export const loadThemeStyle = () => {
   try {
     const raw = localStorage.getItem(THEME_STYLE_KEY)
-    return THEME_STYLE_VALUES.includes(raw) ? raw : 'classic'
+    return THEME_STYLE_VALUES.includes(raw) ? raw : 'tens'
   } catch {
-    return 'classic'
+    return 'tens'
   }
 }
 

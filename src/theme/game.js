@@ -2,7 +2,7 @@ import { css } from 'styled-components'
 
 // Game-style chrome helpers. `theme.game` is null for the Classic style, so anything wrapped in
 // `gameOnly` contributes no CSS there and the original look renders unchanged; game styles
-// (Arcade/Forge/Circuit — theme/tokens.js THEME_STYLES) fill it with frame/glow/bevel colors.
+// (Tens — the default — plus Arcade/Forge/Circuit, theme/tokens.js THEME_STYLES) fill it with frame/glow/bevel colors.
 export const gameOnly = (...args) => props => (props.theme.game ? css(...args) : null)
 
 // A framed game panel: a two-tone frame (style frame color over the surface), an inner top bevel
