@@ -179,6 +179,7 @@ private final class NativePageIndicator: UIView {
         dots.translatesAutoresizingMaskIntoConstraints = false
         dots.backgroundStyle = .minimal
         dots.isUserInteractionEnabled = false
+        if #available(iOS 26.0, *) { glass.cornerConfiguration = .capsule() }
         addSubview(glass)
         glass.contentView.addSubview(dots)
         parent.addSubview(self)
@@ -227,15 +228,17 @@ private final class NativePageIndicator: UIView {
                 glass.effect = effect
             }
         }
+        dots.layer.removeAllAnimations()
         UIView.performWithoutAnimation { dots.alpha = 1 }
-        guard !tracking else { return }
         let ticket = generation
         let timer = DispatchWorkItem { [weak self] in
             guard let self, self.generation == ticket else { return }
             self.dismiss(animated: true)
         }
         timeout = timer
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1, execute: timer)
+        // A dropped WebView cancellation (such as backgrounding) must never
+        // leave a tracking overlay visible indefinitely.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (tracking ? 8 : 1.1), execute: timer)
     }
 
     func dismiss(animated: Bool = false) {

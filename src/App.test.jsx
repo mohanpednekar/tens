@@ -570,15 +570,14 @@ test('an achievement ⓘ opens its Manual entry once; a later Manual visit start
   expect(document.getElementById('manual-buyMaxRush')).toBeNull()
 })
 
-// Attention dots on AppNav — Data Stream full on Foundry; affordable full purchase level on Tiers.
-test('AppNav Foundry attention dot lights when Data Stream is full while on Factory', () => {
-  // Seed bits at the cap so the stream is actually full; load normalization preserves the
-  // doubling-ladder Capacity rather than force-raising a lower value.
+// Attention distinguishes an actionable stalled Data Stream from a routine Factory purchase.
+test('AppNav Foundry attention dot prioritizes a stalled Data Stream with a manual upgrade', () => {
+  // At 128 bits there is no auto transfer, and Upgrade Capacity is a feasible manual action.
   seedMainGameState({
     intro: {
       mainGameUnlocked: true,
-      bits: INTRO_CAPACITY_CAP_BITS,
-      capacity: INTRO_CAPACITY_CAP_BITS,
+      bits: 128,
+      capacity: 128,
       byteCreated: true,
     },
   })
@@ -594,7 +593,7 @@ test('AppNav Factory attention dot lights when a full purchase level is affordab
   render(<App />)
 
   const tiersButton = screen.getByRole('button', { name: /open byte factory/i })
-  expect(within(tiersButton).getByLabelText(/important action available/i)).toBeInTheDocument()
+  expect(within(tiersButton).getByLabelText(/^action available$/i)).toHaveAttribute('data-attention-weight', '1')
   // Firmware (Automation / Prestige) only appears after prestige.
   expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
 })

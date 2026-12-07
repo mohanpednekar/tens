@@ -140,3 +140,120 @@ test('the wide Progress gesture follows its visible tabs and does not start in t
   await expect(milestones).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Side: Achievements' })).toBeVisible()
 })
+
+test('both sibling views follow the finger, then the game commits the slide and fades the counter', async ({ page }) => {
+  await open(page, 's2', { width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  const achievements = title(page, 'Achievements')
+  await expect(achievements).toBeVisible()
+  await achievements.evaluate(element => { element.dataset.originalHeading = 'yes' })
+  const indicator = page.locator('[data-page-indicator]')
+  await expect(indicator).toHaveAttribute('data-visible', '')
+  await expect(indicator.locator('span')).toHaveCount(3)
+  await expect(indicator.locator('span').nth(0)).toHaveAttribute('data-current', '')
+  expect(await indicator.evaluate(element => getComputedStyle(element).pointerEvents)).toBe('none')
+  const dotBounds = await indicator.boundingBox()
+  const navBounds = await page.getByRole('navigation', { name: 'main navigation' }).boundingBox()
+  expect(dotBounds.y + dotBounds.height).toBeLessThan(navBounds.y)
+  expect(dotBounds.x + dotBounds.width / 2).toBeCloseTo(195)
+  await expect(indicator).not.toHaveAttribute('data-visible', '')
+
+  const cdp = await page.context().newCDPSession(page)
+  const at = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 49, id: 0 }] : [] })
+  const incoming = page.locator('[data-swipe-preview]')
+  const readX = element => new DOMMatrix(getComputedStyle(element).transform).m41
+  try {
+    await at('touchStart', 300)
+    await at('touchMove', 250)
+    await expect(incoming.locator('h1').filter({ hasText: 'Milestones' })).toBeAttached()
+    await expect(achievements).toHaveAttribute('data-original-heading', 'yes')
+    await expect(indicator).toHaveAttribute('data-visible', '')
+    expect(await incoming.evaluate(readX)).toBeCloseTo(340)
+    expect(await incoming.evaluate(element => new DOMMatrix(getComputedStyle(element.previousElementSibling).transform).m41)).toBeCloseTo(-50)
+    await expect(incoming).toHaveAttribute('inert', '')
+    await expect(title(page, 'Milestones')).toHaveCount(0) // Preview is never an accessible/live page.
+    await at('touchMove', 150)
+    expect(await incoming.evaluate(readX)).toBeCloseTo(240)
+    await achievements.evaluate(element => {
+      const panel = element.closest('[data-swipe-stage]').firstElementChild
+      window.swipePaints = []
+      const sample = () => {
+        if (!element.isConnected || element.textContent.includes('Milestones')) return
+        window.swipePaints.push(new DOMMatrix(getComputedStyle(panel).transform).m41)
+        requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+    })
+    await at('touchEnd')
+  } finally {
+    await cdp.detach()
+  }
+  await expect(title(page, 'Milestones')).toBeVisible()
+  const paints = await page.evaluate(() => window.swipePaints)
+  expect(paints.length).toBeGreaterThan(1)
+  expect(paints.every(x => x <= -150)).toBe(true) // No reset-to-origin frame with the outgoing view.
+  await expect(incoming.locator('h1')).toHaveCount(0)
+  await expect(indicator.locator('span').nth(1)).toHaveAttribute('data-current', '')
+  await expect(indicator).toHaveAttribute('data-visible', '')
+  await expect(indicator).not.toHaveAttribute('data-visible', '')
+})
+
+test('a reversed drag returns the same live view and hides the inert preview', async ({ page }) => {
+  await open(page, 's2', { width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  const heading = title(page, 'Achievements')
+  await expect(heading).toBeVisible()
+  await heading.evaluate(element => { element.dataset.originalHeading = 'yes' })
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    const at = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 49, id: 0 }] : [] })
+    await at('touchStart', 300)
+    await at('touchMove', 210)
+    await expect(page.locator('[data-sliding]')).toHaveCount(1)
+    await at('touchMove', 290)
+    await at('touchEnd')
+    await expect(page.locator('[data-sliding]')).toHaveCount(0)
+    await expect(heading).toHaveAttribute('data-original-heading', 'yes')
+  } finally {
+    await cdp.detach()
+  }
+})
+
+test('reduced motion navigates without translating or rendering the incoming screen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page, 's2', { width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  await expect(title(page, 'Achievements')).toBeVisible()
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 49, id: 0 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 150, y: 49, id: 0 }] })
+    await expect(page.locator('[data-sliding]')).toHaveCount(0)
+    await expect(page.locator('[data-swipe-preview] h1')).toHaveCount(0)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  } finally {
+    await cdp.detach()
+  }
+  await expect(title(page, 'Milestones')).toBeVisible()
+})
+
+test('a single unlocked view has no position dots, and a short wide drag never moves the companion', async ({ page }) => {
+  await open(page, 's2', { width: 1133, height: 744 })
+  await expect(page.locator('[data-page-indicator]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  const side = page.getByRole('region', { name: 'Side: Milestones' })
+  await expect(side).toBeVisible()
+  const before = await side.boundingBox()
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 490, y: 170, id: 0 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 460, y: 170, id: 0 }] })
+    await expect(page.locator('[data-pane="primary"] [data-sliding]')).toHaveCount(1)
+    await expect(page.locator('[data-pane="side"] [data-sliding]')).toHaveCount(0)
+    expect(await side.boundingBox()).toEqual(before)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  } finally {
+    await cdp.detach()
+  }
+  await expect(side).toBeVisible()
+})

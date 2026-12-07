@@ -333,8 +333,8 @@ game/
   engine.js             ← pure state functions (no React, no side effects); being split one domain per PR into
                           `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers, `format.js` number/currency formatters) that
                           never import engine.js; engine.js re-exports their public names, so importers don't change
-  navAttention.js       ← pure predicates for AppNav attention dots (high/normal; Factory cues muted while their automation is enabled and <1 s; Storage cues fold into Foundry;
-                          Compute Flops affordability → `compute`)
+  navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
+                          enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")
   manualAssistant.js    ← Ask AI harness: reviewed Manual excerpt catalog, reveal-gated selection, bounded answers (docs/MANUAL_ASSISTANT.md)
