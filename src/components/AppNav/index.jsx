@@ -271,6 +271,7 @@ const AppNav = ({
   showDev = false,
   attention = {},
   themeMode,
+  darkWeb = false,
   onClearanceChange,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
@@ -307,7 +308,8 @@ const AppNav = ({
   const row = useRef(null)
   const bar = useRef(null)
   const nativeVisible = useIosAppNav({
-    dark: themeMode === 'dark',
+    dark: darkWeb || themeMode === 'dark',
+    darkWeb,
     items: items.map(item => ({
       id: item.id,
       label: item.label,

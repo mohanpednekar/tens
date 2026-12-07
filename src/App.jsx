@@ -25,8 +25,9 @@ import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
+import { withDarkWebColors } from 'theme/darkWeb'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import styled from 'styled-components'
+import styled, { ThemeProvider as ScopedThemeProvider } from 'styled-components'
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
 
@@ -64,6 +65,8 @@ const InfoPage = lazyPage(() => import('pages/InfoPage'))
 const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
 const SettingsPage = lazyPage(() => import('pages/SettingsPage'))
 const StatsPage = lazyPage(() => import('pages/StatsPage'))
+
+const keepTheme = theme => theme
 
 const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 
@@ -494,7 +497,7 @@ function App() {
     }
 
     const view = <Suspense fallback={null}>{content}</Suspense>
-    return primary ? (
+    const paneView = primary ? (
       <NavGroupTabs
         group={compactGroup}
         currentPage={id}
@@ -505,6 +508,7 @@ function App() {
         {view}
       </NavGroupTabs>
     ) : view
+    return <ScopedThemeProvider theme={id === 'darkweb' ? withDarkWebColors : keepTheme}>{paneView}</ScopedThemeProvider>
   }
 
   const navAttention = getNavAttention(game.state)
@@ -512,7 +516,7 @@ function App() {
 
   return (
     <ThemeProvider mode={themeMode}>
-      <GlobalStyle />
+      <GlobalStyle $darkWeb={currentPage === 'darkweb'} />
       {!game.restoringSandbox && <>
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
@@ -551,25 +555,28 @@ function App() {
             </SandboxBar>
           )}
           navigation={(
-            <AppNav
-              onClearanceChange={setNavClearance}
-              attention={navAttention}
-              currentPage={compactGroupID ?? currentNavPage}
-              groups={compactGroups}
-              onNavigate={selectNavPage}
-              onPin={showPaneControls && splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
-              canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
-              rail={rail}
-              railLabels={railLabels}
-              showBoosters={showBoosters}
-              showComputeFlops={showComputeFlops}
-              showDev={showDev}
-              showPerks={showPerks}
-              showChallenges={showChallenges}
-              showArena={showArena}
-              showTiers={showTiers}
-              themeMode={themeMode}
-            />
+            <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
+              <AppNav
+                onClearanceChange={setNavClearance}
+                attention={navAttention}
+                currentPage={compactGroupID ?? currentNavPage}
+                darkWeb={currentPage === 'darkweb'}
+                groups={compactGroups}
+                onNavigate={selectNavPage}
+                onPin={showPaneControls && splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
+                canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
+                rail={rail}
+                railLabels={railLabels}
+                showBoosters={showBoosters}
+                showComputeFlops={showComputeFlops}
+                showDev={showDev}
+                showPerks={showPerks}
+                showChallenges={showChallenges}
+                showArena={showArena}
+                showTiers={showTiers}
+                themeMode={themeMode}
+              />
+            </ScopedThemeProvider>
           )}
         />
         {utilityPage && available.has(utilityPage) && (

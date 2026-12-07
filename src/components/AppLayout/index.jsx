@@ -2,6 +2,7 @@ import Button from 'components/Button'
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
+import { DARK_WEB_BACKGROUND } from 'theme/darkWeb'
 import { clampDivider, DIVIDER_WIDTH, MIN_PANE_WIDTH, PAGE_LABELS } from 'components/AppLayout/panes'
 
 const Frame = styled.div`
@@ -29,6 +30,13 @@ const Panes = styled.div`
 `
 
 const Pane = styled.section`
+  ${props => props.$darkWeb && css`
+    background: ${DARK_WEB_BACKGROUND};
+    min-height: ${props.$rail ? '0' : '100dvh'};
+  `}
+  ${props => props.$ordinaryCompanion && css`
+    background: ${props.theme.color.page};
+  `}
   min-width: 0;
   padding-bottom: ${props => props.$rail ? '0' : APP_NAV_BOTTOM_PAD};
   ${props => props.$rail && css`
@@ -204,7 +212,7 @@ const AppLayout = ({
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
       <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
-        <Pane ref={primaryPane} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
+        <Pane ref={primaryPane} $darkWeb={primary === 'darkweb'} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
           {showPaneControls && fits && !split && pinTarget && (
             <PaneTools>
               <Button type="button" variant="ghost" onClick={() => onPin(pinTarget)}>Pin to side</Button>
@@ -239,7 +247,7 @@ const AppLayout = ({
               role="separator"
               tabIndex={0}
             /> : <PaneSeam aria-hidden="true" />}
-            <Pane $rail aria-label={`Side: ${PAGE_LABELS[secondary]}`} data-pane="side" style={sideStyle}>
+            <Pane $rail $darkWeb={secondary === 'darkweb'} $ordinaryCompanion={primary === 'darkweb' && secondary !== 'darkweb'} aria-label={`Side: ${PAGE_LABELS[secondary]}`} data-pane="side" style={sideStyle}>
               {showPaneControls && <PaneTools key={secondary}>
                 <Button type="button" variant="ghost" onClick={pinned ? onUnpin : () => onPin(secondary)}>
                   {pinned ? 'Unpin' : 'Pin to side'}
