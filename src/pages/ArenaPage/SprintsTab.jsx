@@ -178,7 +178,8 @@ const SecondaryButton = styled(Button)`
 
 const RunActionButton = styled(Button)`
   font-size: ${props => props.theme.type.scale.xs.size};
-  min-height: 1.75rem;
+  min-height: 2.15rem;
+  min-width: 2.6rem;
   padding: 0 0.7em;
 `
 
@@ -202,26 +203,64 @@ const Meta = styled.span`
   font-size: 0.85rem;
 `
 
-const Bar = styled.div`
-  background: ${props => props.theme.color.border};
-  border-radius: 999px;
-  height: 0.4rem;
-  margin-top: 0.3rem;
-  overflow: hidden;
-
-  > span {
-    background: ${props => props.theme.color.good};
-    display: block;
-    height: 100%;
-    width: ${props => props.$percent}%;
-  }
-`
-
 const BackBanner = styled.div`
   align-items: center;
   display: flex;
   gap: 0.6rem;
   justify-content: space-between;
+`
+
+const RunBack = styled(Button)`
+  align-self: start;
+  min-height: 2.5rem;
+  padding-inline: ${props => props.theme.space.sm};
+`
+
+const RunShell = styled.div`
+  display: flex;
+  flex-direction: column;
+`
+
+const RunPopover = styled.section`
+  background: ${props => props.theme.color.surfaceRaised};
+  border: 1px solid ${props => props.theme.color.border};
+  border-radius: ${props => props.theme.radius.lg};
+  box-shadow: ${props => props.theme.shadow.md};
+  color: ${props => props.theme.color.text};
+  position: absolute;
+  inset: auto 0 calc(100% + 0.4rem);
+  width: min(27rem, calc(100% - 2rem));
+  max-height: min(65dvh, calc(100dvh - 10rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 auto;
+  padding: ${props => props.theme.space.md};
+`
+
+const RunHeading = styled.h2`
+  color: ${props => accentOf(props.theme, props.$formatId)};
+  font-family: ${props => props.theme.font.display};
+  font-size: ${props => props.theme.type.scale.md.size};
+  margin: 0;
+  outline: none;
+`
+
+const RunSummary = styled.div`
+  display: grid;
+  gap: 0.15rem;
+  margin-block: ${props => props.theme.space.sm};
+`
+
+const RunActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-top: ${props => props.theme.space.md};
+`
+
+const CloseRunPopover = styled(Button)`
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
 `
 
 export const formatDuration = seconds => {
@@ -262,14 +301,18 @@ const SwitchRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
-  margin-top: 0.4rem;
+  margin-top: 0.55rem;
+
+  > span:first-child {
+    flex-basis: 100%;
+  }
 `
 
 const Chip = styled.button`
-  background: ${props => (props.$on ? props.theme.color.good : 'transparent')};
+  background: ${props => (props.$on ? `color-mix(in srgb, ${props.theme.color.good} 18%, ${props.theme.color.surface})` : 'transparent')};
   border: 1px solid ${props => (props.$on ? props.theme.color.good : props.theme.color.border)};
   border-radius: 999px;
-  color: ${props => (props.$on ? props.theme.color.surface : props.theme.color.textMuted)};
+  color: ${props => (props.$on ? props.theme.color.good : props.theme.color.textMuted)};
   cursor: pointer;
   font: inherit;
   font-size: 0.8rem;
@@ -277,31 +320,44 @@ const Chip = styled.button`
   min-height: 1.75rem;
   padding: 0.1rem 0.6rem;
 
+  &:not(:disabled):hover {
+    border-color: ${props => props.theme.color.accent};
+  }
+
+  &:disabled {
+    border-style: dashed;
+    cursor: default;
+  }
+
   &:focus-visible {
     outline: 2px solid ${props => props.theme.color.accent};
     outline-offset: 2px;
   }
 `
 
-// One switch per automation the run has: tap to pause or resume it.
+// The run assigns its automation unlocks up front, even for tiers not yet reached.
+// Unassigned controls stay visible but cannot be changed. Assigned controls can be paused before they start acting.
 const AutomationSwitches = ({ run, onToggle }) => {
   const has = new Set(run.def.automations ?? [])
   return AUTOMATION_GROUPS.map(group => {
-    const automations = DAILY_AUTOMATIONS.filter(automation => automation.group === group.id && has.has(automation.key))
-    if (automations.length === 0) return null
+    const automations = DAILY_AUTOMATIONS.filter(automation => automation.group === group.id)
     return (
       <SwitchRow key={group.id} aria-label={`${group.title} switches`} role="group">
         <Meta as="span">{group.title}</Meta>
         {automations.map(automation => {
-          const on = isDailyAutomationOn(run.game, automation.key)
+          const available = has.has(automation.key)
+          const on = available && isDailyAutomationOn(run.game, automation.key)
           const name = `${group.title} ${automation.label}`
+          const status = !available ? 'unavailable in this Sprint' : on ? 'on' : 'paused'
+          const hint = !available ? '' : on ? ' — tap to pause' : ' — tap to resume'
           return (
             <Chip
               key={automation.key}
-              aria-label={`${name}: ${on ? 'on' : 'paused'}`}
-              aria-pressed={on}
-              onClick={() => onToggle(automation.key, !on)}
-              title={`${name} is ${on ? 'on — tap to pause' : 'paused — tap to resume'}`}
+              aria-label={`${name}: ${status}`}
+              aria-pressed={available ? on : undefined}
+              disabled={!available}
+              onClick={available ? () => onToggle(automation.key, !on) : undefined}
+              title={`${name}: ${status}${hint}`}
               type="button"
               $on={on}
             >
@@ -532,6 +588,45 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
 // and actions that route to that run. Only the progress is separate.
 const RunView = ({ format, run, actions, onBack, onDetails }) => {
   const { setTrialViewing } = actions
+  const [popoverOpen, setPopoverOpen] = useState(false)
+  const panelId = useId()
+  const headingId = useId()
+  const panelRef = useRef(null)
+  const headingRef = useRef(null)
+  const triggerRef = useRef(null)
+
+  const closePopover = () => {
+    if (panelRef.current?.contains(document.activeElement)) triggerRef.current?.focus({ preventScroll: true })
+    setPopoverOpen(false)
+  }
+
+  useLayoutEffect(() => {
+    if (popoverOpen) headingRef.current?.focus({ preventScroll: true })
+  }, [popoverOpen])
+
+  useEffect(() => {
+    if (!popoverOpen) return undefined
+    const outside = event => {
+      if (panelRef.current?.contains(event.target) || triggerRef.current?.contains(event.target)) return
+      if (panelRef.current?.contains(document.activeElement)) triggerRef.current?.focus({ preventScroll: true })
+      setPopoverOpen(false)
+    }
+    const escape = event => {
+      if (event.key !== 'Escape' || (!panelRef.current?.contains(event.target) && !triggerRef.current?.contains(event.target))) return
+      event.preventDefault()
+      event.stopPropagation()
+      triggerRef.current?.focus({ preventScroll: true })
+      setPopoverOpen(false)
+    }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', escape, true)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', escape, true)
+    }
+  }, [popoverOpen])
   useLayoutEffect(() => {
     setTrialViewing(format.id, true)
     return () => setTrialViewing(format.id, false)
@@ -541,10 +636,55 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
   const percent = getPercent(run)
   const objective = run.def.objective ?? { label: '', target: 0 }
   const reached = run.metrics?.[objective.key] ?? 0
+  const remaining = getRemaining(run)
+  const panel = popoverOpen ? (
+    <RunPopover
+      aria-labelledby={headingId}
+      data-no-view-swipe
+      id={panelId}
+      ref={panelRef}
+      role="dialog"
+    >
+      <BackBanner>
+        <div>
+          <RunHeading $formatId={format.id} id={headingId} ref={headingRef} tabIndex={-1}>{format.cadenceLabel} Sprint controls</RunHeading>
+          <Muted>{format.label}</Muted>
+        </div>
+        <CloseRunPopover aria-label="Close Sprint controls" onClick={closePopover} type="button" variant="ghost">×</CloseRunPopover>
+      </BackBanner>
+      <RunSummary>
+        <Objective>{objective.label}</Objective>
+        <Muted>Now {formatAmount(reached)} · {remaining} left</Muted>
+      </RunSummary>
+      <AutomationSwitches onToggle={(key, enabled) => play('automation', { key, enabled })} run={run} />
+      <RunActions>
+        <SecondaryButton
+          aria-label={`sprint ${format.id} details`}
+          onClick={() => {
+            triggerRef.current?.focus({ preventScroll: true })
+            setPopoverOpen(false)
+            onDetails()
+          }}
+          type="button"
+          variant="plain"
+        >Details</SecondaryButton>
+      </RunActions>
+    </RunPopover>
+  ) : null
   const runGame = {
     state: run.game,
     // The Factory page's pinned progress bar tracks the run's target instead of Purge.
-    goal: { percent, label: `${percent}% · ${objective.label}`, ariaLabel: `progress toward the sprint objective: ${objective.label}` },
+    goal: {
+      percent,
+      label: `${percent}% · ${objective.label}`,
+      timeLeft: remaining,
+      ariaLabel: `progress toward the sprint objective: ${objective.label}`,
+      panel,
+      panelId: popoverOpen ? panelId : undefined,
+      open: popoverOpen,
+      onToggle: () => popoverOpen ? closePopover() : setPopoverOpen(true),
+      triggerRef,
+    },
     offlineProgress: null,
     buyMaxMode: false,
     buyUnitMode: false,
@@ -561,23 +701,10 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
     },
   }
   return (
-    <>
-      <StatCard aria-label={`sprint run ${format.id}`} data-guide-blocker>
-        <BackBanner>
-          <Heading>{format.cadenceLabel} · {format.label}</Heading>
-          <Actions>
-            <Button aria-label={`sprint ${format.id} details`} onClick={onDetails} type="button" variant="plain">Details</Button>
-            <Button aria-label="back to sprints" onClick={onBack} type="button" variant="prestige">Back</Button>
-          </Actions>
-        </BackBanner>
-        <Meta>
-          {objective.label} · now {formatAmount(reached)} · {getRemaining(run)} left
-        </Meta>
-        <Bar $percent={percent}><span /></Bar>
-        <AutomationSwitches onToggle={(key, enabled) => play('automation', { key, enabled })} run={run} />
-      </StatCard>
+    <RunShell aria-label={`sprint run ${format.id}`} data-guide-blocker>
+      <RunBack aria-label="back to sprints" onClick={onBack} type="button" variant="ghost">‹ Back</RunBack>
       <MainPage game={runGame} />
-    </>
+    </RunShell>
   )
 }
 

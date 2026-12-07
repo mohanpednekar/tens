@@ -136,6 +136,7 @@ test('open, start and revisit Sprint details on a phone', async ({ page }) => {
   await start.click()
   const active = page.getByLabel('sprint run 10m', { exact: true })
   await expect(active).toBeVisible()
+  await active.getByRole('button', { name: 'Sprint progress and controls' }).click()
   await active.getByRole('button', { name: 'sprint 10m details' }).click()
   await expect(details.getByRole('heading', { name: 'This run' })).toBeVisible()
   await details.getByRole('button', { name: 'Close Sprint details' }).click()

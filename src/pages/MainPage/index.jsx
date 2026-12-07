@@ -34,6 +34,7 @@ import {
   BytePowerSegmentFill,
   PurgeProgressBar,
   PurgeProgressTrack,
+  SprintGoalButton,
   PurgeProgressLabel,
   PpHeaderCard,
   GlobalMultipliersList,
@@ -453,7 +454,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
   }
 
   return (
-    <RootDiv>
+    <RootDiv $sprint={Boolean(game.goal?.onToggle)}>
       <ChallengeBanner onExit={actions.exitChallenge} state={state} />
       {showTopPurgeBar && (
         <>
@@ -476,19 +477,37 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
       )}
 
       {/* `game.goal` (a Daily challenge run) replaces the Purge goal on the pinned bar: a run has no Purge. */}
-      <PurgeProgressBar aria-label={game.goal ? 'goal progress' : 'purge progress'}>
-        <PurgeProgressTrack $percent={game.goal ? game.goal.percent : purgeProgressPercent}>
-          <VisuallyHidden
-            role="progressbar"
-            aria-label={game.goal ? game.goal.ariaLabel : `progress toward ${purgeGoalText}, when Purge becomes available`}
-            aria-valuenow={game.goal ? game.goal.percent : purgeProgressPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          />
-          <PurgeProgressLabel>
-            {game.goal ? game.goal.label : `${purgeProgressPercent}% to Purge`}
-          </PurgeProgressLabel>
-        </PurgeProgressTrack>
+      <PurgeProgressBar $interactive={Boolean(game.goal?.onToggle)} aria-label={game.goal ? 'goal progress' : 'purge progress'}>
+        <VisuallyHidden
+          role="progressbar"
+          aria-label={game.goal ? game.goal.ariaLabel : `progress toward ${purgeGoalText}, when Purge becomes available`}
+          aria-valuenow={game.goal ? game.goal.percent : purgeProgressPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        />
+        {game.goal?.onToggle ? (
+          <>
+            <SprintGoalButton
+              $percent={game.goal.percent}
+              aria-controls={game.goal.panelId}
+              aria-expanded={game.goal.open}
+              aria-haspopup="dialog"
+              aria-label="Sprint progress and controls"
+              onClick={game.goal.onToggle}
+              ref={game.goal.triggerRef}
+              type="button"
+            >
+              <PurgeProgressLabel>{game.goal.label}</PurgeProgressLabel>
+              <span>{game.goal.timeLeft}</span>
+              <span aria-hidden="true">{game.goal.open ? '▾' : '▴'}</span>
+            </SprintGoalButton>
+            {game.goal.panel}
+          </>
+        ) : (
+          <PurgeProgressTrack $percent={game.goal ? game.goal.percent : purgeProgressPercent}>
+            <PurgeProgressLabel>{game.goal ? game.goal.label : `${purgeProgressPercent}% to Purge`}</PurgeProgressLabel>
+          </PurgeProgressTrack>
+        )}
       </PurgeProgressBar>
 
       <PageHeader hidden={hideScreenTitle} title="Byte Factory" />
