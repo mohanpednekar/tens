@@ -385,3 +385,35 @@ test('Foundry and Upgrades use short tab labels and full page titles', async ({ 
   await systems.click()
   await expect(systems.getByText('Upgrades', { exact: true })).toBeVisible()
 })
+
+test('grouped phone titles use one content gap on Foundry, Power and Dark web', async ({ page }) => {
+  const state = SEEDS.mid()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), {
+    ...state,
+    achievements: { ...state.achievements, earned: { ...state.achievements.earned, notFound: 1 } },
+    guides: guidesAcknowledged,
+  })
+  await page.goto('')
+  const gap = async (title, content) => {
+    const heading = page.getByRole('heading', { level: 1, name: title, exact: true })
+    await expect(heading).toBeVisible()
+    await expect(content).toBeVisible()
+    const [head, body] = await Promise.all([heading.boundingBox(), content.boundingBox()])
+    const amount = body.y - (head.y + head.height)
+    expect(amount).toBeGreaterThanOrEqual(8)
+    expect(amount).toBeLessThanOrEqual(15)
+  }
+  const data = page.getByRole('button', { name: 'open data' })
+  await data.click()
+  await gap('Byte Foundry', page.getByLabel('Data Stream', { exact: true }))
+  await data.click()
+  await gap('Power', page.getByText('No boost running', { exact: true }))
+
+  const progress = page.getByRole('button', { name: 'open progress' })
+  for (const label of ['Achievements', 'Milestones', 'Stats', 'Dark web']) {
+    await progress.click()
+    await expect(progress).toHaveAccessibleName(new RegExp(label))
+  }
+  await gap('Dark web', page.getByRole('main'))
+})

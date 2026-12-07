@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Remove extra space under the shared titles on Byte Foundry, Power, and Dark web.
+
 ### Security
 
 

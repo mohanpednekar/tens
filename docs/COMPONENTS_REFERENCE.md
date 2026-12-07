@@ -39,6 +39,8 @@ active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. Used by
 
 ## `AppMenu/index.jsx`
 
+When the shared header renders, its container owns the top safe-area inset. The panel publishes `--tens-grouped-page-gap` for the spacing below the title or tabs. Direct `main` roots use it automatically; Foundry, Power, and the Dark web shell opt in because they have custom root wrappers. Standalone panes keep their original inset.
+
 On phones, only the main bar is shown. The selected tab takes the active view’s short label and icon, and the page shows its full title. Activating that tab again cycles unlocked views, without a visible repeat cue; the sticky Purge meter stays above the bar. Wide Progress tabs and the rail are unchanged.
 
 Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
