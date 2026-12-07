@@ -430,6 +430,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       recordButtonClick,
       openManualLink: () => setState(withManualLinkOpened),
       recordEasterEgg: (key, value = 1) => setState(withEasterEggCounter(key, value)),
+      recordTitleDescriptionOpened: () => setState(withEasterEggCounter('titleDescriptionOpened')),
       markGuideSeen: id => setState(markGuideSeen(id)),
       advanceOpeningStory: scene => setState(advanceOpeningStory(scene)),
       buyTierQuantity: tierId => (buyUnitModeRef.current

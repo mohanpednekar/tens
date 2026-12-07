@@ -409,13 +409,17 @@ const SeriesSegments = ({ entry, state, compact }) => {
 
 // `darkWeb`: Progress → Dark web lists only the secret group; the Achievements tab lists every other group.
 const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
-  const { state } = game
+  const { state, actions } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
   // Each group's default is fixed when first shown, so earning an achievement never opens or closes a group under the player.
   const defaultOpen = useRef({})
   const [openRows, setOpenRows] = useState({})
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
+  const toggleDescription = id => {
+    if (!openRows[id]) actions?.recordTitleDescriptionOpened?.()
+    toggle(setOpenRows, id)
+  }
   const theme = useTheme()
   // ⓘ only once the Manual's Achievements topic is revealed — it must have somewhere to land.
   const manualOpen = Boolean(onOpenManual) && isAchievementConditionMet(state, MANUAL_SECTION_REVEALS['achievements section'])
@@ -551,7 +555,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                             <NameButton
                               aria-expanded={open}
                               aria-label={`${toggleText}, ${entry.name} details`}
-                              onClick={() => toggle(setOpenRows, entry.key)}
+                              onClick={() => toggleDescription(entry.key)}
                               type="button"
                             >
                               <strong>{toggleText}</strong>
@@ -579,7 +583,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                               <Detail $oneLine style={{ color: theme.color.text, minWidth: 0 }}>
                                 <Status state={status} />
                                 {revealed ? (
-                                  <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggle(setOpenRows, def.id)} type="button">{i + 1}. {def.name}</NameButton>
+                                  <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggleDescription(def.id)} type="button">{i + 1}. {def.name}</NameButton>
                                 ) : `${i + 1}. ${def.name}`}
                                 {revealed && def.details && manualOpen && (
                                   <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>
@@ -629,7 +633,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                           <NameButton
                             aria-expanded={full}
                             aria-label={`${def.name} details`}
-                            onClick={() => toggle(setOpenRows, def.id)}
+                            onClick={() => toggleDescription(def.id)}
                             type="button"
                           >
                             <strong>{label}</strong>

@@ -383,6 +383,17 @@ describe('Overclock step achievements', () => {
 
 describe('secret achievements', () => {
   const base = () => ({ ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } })
+  it.each([['titleDescriptionOpened', 'titleDeed'], ['manualPlaceholderOpened', 'loremIpsum']])(
+    '%s unlocks its secret only once and grants no stars',
+    (key, id) => {
+      const before = base()
+      expect(isAchievementEarned(detectAchievements(before), id)).toBe(false)
+      const after = withEasterEggCounter(key)(before)
+      expect(isAchievementEarned(after, id)).toBe(true)
+      expect(getAchievementStars(after)).toBe(getAchievementStars(detectAchievements(before)))
+      expect(withEasterEggCounter(key)(after)).toBe(after)
+    },
+  )
   it('Dark mode enjoyer needs 10 theme switches in one session (a session max, never summed)', () => {
     expect(isAchievementEarned(withEasterEggCounter('themeSwitches', 9)(base()), 'darkModeEnjoyer')).toBe(false)
     const state = withEasterEggCounter('themeSwitches', 10)(withEasterEggCounter('themeSwitches', 9)(base()))

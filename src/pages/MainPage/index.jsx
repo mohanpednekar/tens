@@ -154,12 +154,19 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
   // expand/collapse and keyboard behavior manually (see TierNameLabel below) instead of getting
   // it for free from native <details>.
   const [openTierDetailIds, setOpenTierDetailIds] = useState(() => new Set())
-  const toggleTierDetails = tierId => setOpenTierDetailIds(previous => {
-    const next = new Set(previous)
-    if (next.has(tierId)) next.delete(tierId)
-    else next.add(tierId)
-    return next
-  })
+  const toggleTierDetails = tierId => {
+    if (!openTierDetailIds.has(tierId)) actions?.recordTitleDescriptionOpened?.()
+    setOpenTierDetailIds(previous => {
+      const next = new Set(previous)
+      if (next.has(tierId)) next.delete(tierId)
+      else next.add(tierId)
+      return next
+    })
+  }
+  const onDescriptionSummaryClick = event => {
+    // Native summary toggles after click. Count opening only, not closing or clicking the rate badge.
+    if (!event.defaultPrevented && !event.currentTarget.parentElement.open) actions?.recordTitleDescriptionOpened?.()
+  }
   // Auto-collapses a tier's Details disclosure once its row scrolls fully out of the viewport
   // (native <details> can't be used here — see TierDetailsContent's own comment for why). A single shared
   // IntersectionObserver watches every currently-rendered tier row (registered/unregistered via a
@@ -622,7 +629,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
         {globalTickspeedCardEverRevealed && (
         <GlobalTickspeedCard aria-label="global accelerate panel">
           <Disclosure>
-            <summary>
+            <summary onClick={onDescriptionSummaryClick}>
               <CardTitleGroup>
                 <h2>Accelerate</h2>
                 <CardEffect
@@ -672,7 +679,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
         {isLastTierXpUnlocked && (
           <RestageCard aria-label="restage panel">
             <Disclosure>
-              <summary>
+              <summary onClick={onDescriptionSummaryClick}>
                 <CardTitleGroup>
                   <h2>Restage</h2>
                   <CardEffect
@@ -914,7 +921,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
       <SpeedCardsRow>
         <ScaleUpCard aria-label="scale up panel">
           <Disclosure>
-            <summary>
+            <summary onClick={onDescriptionSummaryClick}>
               <CardTitleGroup>
                 <h2>Scale Up</h2>
                 <CardEffect
@@ -959,7 +966,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
         {overclockEverRevealed && (
         <OverclockCard aria-label="overclock panel">
           <Disclosure>
-            <summary>
+            <summary onClick={onDescriptionSummaryClick}>
               <CardTitleGroup>
                 <h2>Overclock</h2>
                 <CardEffect
