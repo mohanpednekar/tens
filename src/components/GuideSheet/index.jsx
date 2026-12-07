@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
 import Button from 'components/Button'
 import FactoryReveal from './FactoryReveal'
+import OpeningScene from './OpeningScene'
 
 const Sheet = styled.dialog`
   background: ${({ theme }) => theme.color.surfaceRaised};
@@ -17,8 +18,8 @@ const Sheet = styled.dialog`
   padding: ${({ theme }) => theme.space.lg};
   width: 27rem;
 
-  ${({ $full, $factory, theme }) => $full && css`
-    background: ${$factory ? theme.color.page : `radial-gradient(ellipse at 50% 0%, ${theme.color.surfaceRaised}, ${theme.color.page} 72%)`};
+  ${({ $full, $chapter, theme }) => $full && css`
+    background: ${$chapter ? theme.color.page : `radial-gradient(ellipse at 50% 0%, ${theme.color.surfaceRaised}, ${theme.color.page} 72%)`};
     border: 0;
     border-radius: 0;
     box-sizing: border-box;
@@ -174,9 +175,9 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
     onAdvance?.(next)
   }
 
-  const contents = (
+  const contents = !factoryChain && !guide.firstRunOnly && (
     <>
-      {full && <SceneLabel>{guide.firstRunOnly ? 'TENS / The Last Bit' : 'TENS / Field guide'}</SceneLabel>}
+      {full && <SceneLabel>TENS / Field guide</SceneLabel>}
       <Icon aria-hidden="true">{icon}</Icon>
       <Title $full={full} id={titleId} ref={heading} tabIndex={-1}>{title}</Title>
       {full ? (
@@ -200,7 +201,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
 
   return (
     <Sheet
-      $factory={factoryChain}
+      $chapter={factoryChain || guide.firstRunOnly}
       $full={full}
       aria-describedby={copyId}
       aria-labelledby={titleId}
@@ -213,7 +214,9 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
       role="dialog"
     >
       {factoryChain ? <FactoryReveal copyId={copyId} heading={heading} onAcknowledge={onAcknowledge} title={title} titleId={titleId} />
-        : full ? <FullScene>{contents}</FullScene> : contents}
+        : guide.firstRunOnly ? <OpeningScene {...{ body, copyId, heading, icon, index, title, titleId }}
+          finishLabel={guide.finishLabel} onAction={finalStep ? onAcknowledge : advance} total={guide.steps.length} />
+          : full ? <FullScene>{contents}</FullScene> : contents}
     </Sheet>
   )
 }

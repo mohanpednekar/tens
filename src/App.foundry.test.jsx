@@ -2470,10 +2470,7 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
 })
 
 // --- Chapters (Milestones page) ---
-// Chapter rows read intro.mainGameUnlocked, purge.count, computeFlops.pageUnlocked,
-// isOverflowModeUnlocked, and era.count — see CLAUDE.md / MAINPAGE_REFERENCE. "The first Kilobyte"
-// is always ✅ once this view is reachable; Go Googol varies with purge.count; separate tests cover
-// Open Compute / Go DeGoogol / Ascend an Era and the Compute autobuyer category.
+// The Milestones timeline tracks durable progress.
 test.each([
   { purgeCount: 0, reached: false },
   { purgeCount: 1, reached: true },
@@ -2483,6 +2480,7 @@ test.each([
 
   seedMainGameState({
     resources: { base: 10 },
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192, computeMergePageUnlocked: true },
     purge: { xp: 0, points: 0, count: purgeCount, highestMilestone: 1 },
   })
   render(<App />)
@@ -2490,7 +2488,7 @@ test.each([
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/^the first kilobyte milestone reached$/i)).toHaveTextContent('The first Kilobyte')
+  expect(screen.getByLabelText(/^byte factory unlocked milestone reached$/i)).toHaveTextContent('Byte Factory unlocked')
   expect(screen.getByLabelText(reached ? /^go googol milestone reached$/i : /^go googol milestone not yet reached$/i)).toBeInTheDocument()
   // No version numbers on the timeline (#1143).
   expect(screen.getByLabelText(/^milestones category$/i)).not.toHaveTextContent(/v\d\.0/)

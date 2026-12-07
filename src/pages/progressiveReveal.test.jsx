@@ -12,8 +12,8 @@ describe('progressive reveal', () => {
   test('Milestones shows reached milestones plus the next one; the Reboot line waits for the late game', () => {
     const initial = createInitialGameState()
     renderPage(MilestonesPage, { ...initial, intro: { ...initial.intro, mainGameUnlocked: true } })
-    expect(screen.getByLabelText('The first Kilobyte milestone reached')).toBeInTheDocument()
-    expect(screen.getByLabelText('Go Googol milestone not yet reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('Byte Factory unlocked milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('Power unlocked milestone not yet reached')).toBeInTheDocument()
     expect(screen.queryByLabelText(/^First Reboot milestone/)).not.toBeInTheDocument()
     expect(screen.queryByText(/more/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('reboot status')).not.toBeInTheDocument()
