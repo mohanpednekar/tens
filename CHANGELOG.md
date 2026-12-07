@@ -9,13 +9,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Thought for the day shows a short pun on the first session of each local day, without interrupting play. Reread it in Settings → Display.
+
+- Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.
+- Swipe left or right on a section’s content to switch between its unlocked views without leaving the section.
+
+- New players open with The Last Bit, a five-scene story that leads into their first Ping.
+- The first Compile, Factory, Power, Purge, and Reboot guides are full-screen. Smaller guides still open as cards.
+
+- Choose how long achievement notifications stay on screen under Settings → Display. The default is 10 seconds.
+- Added more discoverable Dark Web achievements, some tucked into other parts of the game.
+
 ### Changed
+
+- The game now says progress, game and backup instead of save in Settings, guides, dialogs and the Manual. Game slots that still have their default name show as Game 1, Game 2 and so on; custom names are kept. Foundry speed's confirm button now reads **Apply**, and Sprint rewards use **Store**.
+- Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
+- The tutorials and Manual explain when Foundry and Factory purchases are paid.
+
+- Swiping within a section slides both screens together. Temporary page dots float above the content without moving it, using native Liquid Glass on iOS 26+.
+- Navigation dots count distinct manual actions. Routine actions are green; urgent blockers pulse orange. Automated actions no longer light a dot.
+
+- The Dark web’s violet theme reaches the screen edges and navigation without removing the dotted achievements frame.
+- Dark web achievements show a different punchline when earned, without affecting gameplay.
+
+- The Last Bit uses the Factory reveal’s full-screen design. Milestones now records the prologue, first Compile, Factory unlock, Power unlock, and the first Purge, and marks Go Googol as soon as you reach it.
+
+- The Factory unlock shows how Foundry bits automatically fund the first Factory tier and how that price differs from the unlock capacity.
+
+- Phone tabs keep their group labels and icons while you tap through screens. The heading shows the screen’s icon and full name.
+- iPad game panes no longer show layout controls or a draggable divider. Layout mode is still available in Settings.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- Remove extra space under the shared titles on Byte Foundry, Power, and Dark web.
+
+- Reformat keeps Power units and the next Cell price in tiers without Auto-charge. Tiers with Auto-charge reset and rebuild.
 
 ### Security
 

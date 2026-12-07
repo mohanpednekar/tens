@@ -75,7 +75,7 @@ const slotTimestampKey = slotId => {
   return slotId === '0' ? LAST_SAVE_TIMESTAMP_KEY : `tens_slot_${slotId}_timestamp`
 }
 
-const defaultSlotName = index => `Save ${index + 1}`
+const defaultSlotName = index => `Game ${index + 1}`
 
 const buildDefaultMeta = () => ({
   activeSlotId: '0',
@@ -148,7 +148,8 @@ const coerceMeta = raw => {
       if (index < 0 || index >= SUPPORTER_SLOT_COUNT) continue
       slotsById.set(id, {
         id,
-        name: typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim() : defaultSlotName(index),
+        name: typeof entry.name === 'string' && entry.name.trim() && entry.name.trim() !== `Save ${index + 1}`
+          ? entry.name.trim() : defaultSlotName(index),
       })
     }
   }
@@ -337,27 +338,27 @@ export const buildResetActiveSlotConfirmMessage = (sandbox = false) => {
   const meta = loadSavesMeta()
   const name = getActiveSlotDisplayName()
   const survivors = []
-  if (meta.unlockedSlotCount > 1) survivors.push('other save slots')
+  if (meta.unlockedSlotCount > 1) survivors.push('other game slots')
   if (meta.supporterUnlocked) survivors.push('your Supporter unlock')
   const survivorLine = survivors.length
     ? `\n\nKept: ${survivors.join(' and ')}.`
     : ''
-  return `Erase "${name}" (active save) and start over from the Byte Foundry?${survivorLine}\n\nThis cannot be undone.`
+  return `Erase "${name}" (current game) and start over from the Byte Foundry?${survivorLine}\n\nThis cannot be undone.`
 }
 
 /**
- * Confirm copy for wiping only Byte Foundry / Storage / Compute on the active save.
- * Byte Factory + Prestige progress stay; other slots and Supporter unlock are untouched.
+ * Confirm copy for wiping only Byte Foundry / Storage on the active save.
+ * Byte Factory, manual Power tiers and Prestige progress stay; other slots and Supporter unlock are untouched.
  */
 export const buildResetByteFoundryConfirmMessage = (sandbox = false) => {
   const name = sandbox ? 'Sandbox' : getActiveSlotDisplayName()
   return (
     `Reformat Byte Foundry on "${name}"?\n\n` +
-    `Use this if Capacity (or Storage / Compute) went too far.\n\n` +
-    `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, all Disks/Storage, and all Compute. Multipliers restart from scratch.\n\n` +
+    `Use this to rebuild the Foundry.\n\n` +
+    `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, Disks/Storage, and Data Lake contents.\n\n` +
     `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity remains on its doubling ladder up to the active pool ceiling.\n\n` +
-    `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and (if already unlocked) access to the main game this cycle.\n\n` +
-    (sandbox ? '' : `Other save slots and your Supporter unlock (if any) stay.\n\n`) +
+    `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and unlocked Chargers. Power tiers without Auto-charge keep their units and next Cell price. Tiers with Auto-charge reset and rebuild.\n\n` +
+    (sandbox ? '' : `Other game slots and your Supporter unlock (if any) stay.\n\n`) +
     `This cannot be undone.`
   )
 }
@@ -374,7 +375,7 @@ export const buildRestartPurgeConfirmMessage = (sandbox = false) => {
 }
 
 export const buildClearSlotConfirmMessage = slot => {
-  const label = slot?.name ?? 'this save'
+  const label = slot?.name ?? 'this game'
   const activeNote = slot?.isActive ? ' (currently active — you will restart at the Byte Foundry)' : ''
   return `Clear "${label}"${activeNote}?\n\nOther slots and your Supporter unlock (if any) stay.\n\nThis cannot be undone.`
 }
@@ -384,7 +385,7 @@ export const buildEraseAllSavesConfirmMessage = () => {
   const unlockNote = meta.supporterUnlocked
     ? 'Your Supporter unlock and slot names stay.'
     : 'Slot names stay.'
-  return `Erase ALL save progress on this device?\n\n${unlockNote}\n\nThis cannot be undone.`
+  return `Erase ALL game progress on this device?\n\n${unlockNote}\n\nThis cannot be undone.`
 }
 
 const removeSlotStorage = slotId => {
@@ -601,6 +602,7 @@ const mergeState = rawSaved => {
   // rather than carried forward as dead keys; Capacity itself already encodes the full purchased
   // progression. productionAccumulator likewise — production is continuous, not batched.
   const {
+    introPingRechargeRemaining: _legacyPingRecharge,
     tickSpeedSeconds: _legacyTickSpeed,
     productionMultiplier: _legacyProductionMultiplier,
     productionAccumulator: _legacyProductionAccumulator,

@@ -29,6 +29,7 @@ import {
   buyTierQuantity,
   restageManually,
   isDailyChallengesAvailable,
+  isComputeCoreConversionUnlocked,
   createInitialGameState,
   formatAmount,
   getHighestAutomatedComputeTier,
@@ -911,16 +912,17 @@ export const repairDailyStreak = nowMs => state => {
   return reconcileDaily(nowMs)({ ...state, daily: { ...state.daily, repairs } })
 }
 
-// Nav/tab cue over the current period of each format: 'high' while the Daily one is untouched (no run, no result),
-// 'normal' while any other format is idle and unwon, false when everything is won, running or unavailable.
-export const getDailyAttention = (state, nowMs) => {
-  if (!isDailyChallengesAvailable(state)) return false
-  const runs = state.daily?.runs ?? {}
-  const idleUnwon = DAILY_FORMATS.filter(format => {
-    if (runs[format.id]) return false
-    return !state.daily?.results?.[getPeriodId(format.id, nowMs)]?.[format.id]?.won
-  })
-  if (idleUnwon.length === 0) return false
-  const untouched = idleUnwon.some(format => format.cadence === 'daily' && !state.daily?.results?.[getPeriodId(format.id, nowMs)]?.[format.id])
-  return untouched ? 'high' : 'normal'
+// One cue per genuinely new Sprint or unattended reward choice. Failed or
+// completed attempts can be replayed, but an optional replay is not a new task.
+export const getDailyAttentionCount = (state, nowMs) => {
+  if (!isDailyChallengesAvailable(state)) return 0
+  const starts = DAILY_FORMATS.filter(({ id }) =>
+    !state.daily?.runs?.[id] && !state.daily?.results?.[getPeriodId(id, nowMs)]?.[id],
+  ).length
+  if (!isComputeCoreConversionUnlocked(state) || getRewardChoice(state) !== 'ask') return starts
+  // A full tier auto-spends; automatic rewards waiting for a lane or a tick
+  // do not ask the player to make a choice. With room, Save always works.
+  return starts + getPendingRewards(state).filter(reward => !reward.full).length
 }
+
+export const getDailyAttention = (state, nowMs) => getDailyAttentionCount(state, nowMs) > 0 ? 'normal' : false

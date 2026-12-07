@@ -4,6 +4,7 @@ import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProd
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import PageHeader from 'components/PageHeader'
+import { DARK_WEB_COLORS, withDarkWebMonospace } from 'theme/darkWeb'
 import styled, { ThemeProvider, useTheme } from 'styled-components'
 
 // Achievements screen (page id 'achievements') — a pure renderer of the registry in `game/layers`
@@ -13,24 +14,17 @@ import styled, { ThemeProvider, useTheme } from 'styled-components'
 // ones this platform cannot earn are hidden (none registered yet — no platform probe exists, so the
 // flag is honoured by hiding them all).
 
-// Dark web: a Tor-browser-style "onion window" — the incognito toast's violet-on-black palette, fixed in both
-// themes, in monospace, inside a dashed violet frame. Applied as a theme override, so every row and card follows it.
-const TOR_COLORS = {
-  page: '#0d0a16', surface: '#17122a', surfaceRaised: '#1e1631', surfaceSunken: '#241b3d', border: '#3a2d5c', borderStrong: '#4d3d78',
-  text: '#ece8ff', textMuted: '#a89fc4', textFaint: '#7a6f9a', accent: '#b39bff', warn: '#b39bff', good: '#7ee0a3',
-}
-const torTheme = outer => ({ ...outer, color: { ...outer.color, ...TOR_COLORS }, font: { ...outer.font, display: outer.font.mono, body: outer.font.mono } })
 // A made-up onion address under the title; purely decorative.
 export const DARK_WEB_ADDRESS = 'tens2dkwebq7ylr3x.onion'
 
 const OnionWindow = styled.div`
-  background: linear-gradient(135deg, ${TOR_COLORS.page} 0%, #1e1631 100%);
-  border: 1px dashed ${TOR_COLORS.accent};
+  background: linear-gradient(145deg, #1c122b, ${DARK_WEB_COLORS.surface});
+  border: 2px dotted ${DARK_WEB_COLORS.accent};
   border-radius: ${props => props.theme.radius.lg};
   box-shadow: 0 0 0 3px rgba(179, 155, 255, 0.12);
-  color: ${TOR_COLORS.text};
+  color: ${DARK_WEB_COLORS.text};
   font-family: ${props => props.theme.font.mono};
-  margin: calc(1.25rem + env(safe-area-inset-top)) auto calc(1.25rem + env(safe-area-inset-bottom));
+  margin: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top))) auto calc(1.25rem + env(safe-area-inset-bottom));
   width: min(880px, calc(100% - 2rem));
 
   & > main {
@@ -40,7 +34,7 @@ const OnionWindow = styled.div`
 `
 
 const OnionAddress = styled.span`
-  color: ${TOR_COLORS.textFaint};
+  color: ${DARK_WEB_COLORS.textFaint};
   font-size: 0.75rem;
 `
 
@@ -210,6 +204,7 @@ const Detail = styled.span`
   color: ${props => (props.$tone ? props.theme.color[props.$tone] : props.theme.color.textMuted)};
   display: block;
   font-size: 0.82em;
+  overflow-wrap: anywhere;
   /* Full text wraps with a hanging indent, so continuation lines stay clear of the symbol column. */
   ${props => (props.$oneLine ? 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;' : 'padding-left: 1.5em; text-indent: -1.5em;')}
 `
@@ -414,13 +409,17 @@ const SeriesSegments = ({ entry, state, compact }) => {
 
 // `darkWeb`: Progress → Dark web lists only the secret group; the Achievements tab lists every other group.
 const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
-  const { state } = game
+  const { state, actions } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
   // Each group's default is fixed when first shown, so earning an achievement never opens or closes a group under the player.
   const defaultOpen = useRef({})
   const [openRows, setOpenRows] = useState({})
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
+  const toggleDescription = id => {
+    if (!openRows[id]) actions?.recordTitleDescriptionOpened?.()
+    toggle(setOpenRows, id)
+  }
   const theme = useTheme()
   // ⓘ only once the Manual's Achievements topic is revealed — it must have somewhere to land.
   const manualOpen = Boolean(onOpenManual) && isAchievementConditionMet(state, MANUAL_SECTION_REVEALS['achievements section'])
@@ -556,7 +555,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                             <NameButton
                               aria-expanded={open}
                               aria-label={`${toggleText}, ${entry.name} details`}
-                              onClick={() => toggle(setOpenRows, entry.key)}
+                              onClick={() => toggleDescription(entry.key)}
                               type="button"
                             >
                               <strong>{toggleText}</strong>
@@ -584,7 +583,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                               <Detail $oneLine style={{ color: theme.color.text, minWidth: 0 }}>
                                 <Status state={status} />
                                 {revealed ? (
-                                  <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggle(setOpenRows, def.id)} type="button">{i + 1}. {def.name}</NameButton>
+                                  <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggleDescription(def.id)} type="button">{i + 1}. {def.name}</NameButton>
                                 ) : `${i + 1}. ${def.name}`}
                                 {revealed && def.details && manualOpen && (
                                   <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>
@@ -634,7 +633,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                           <NameButton
                             aria-expanded={full}
                             aria-label={`${def.name} details`}
-                            onClick={() => toggle(setOpenRows, def.id)}
+                            onClick={() => toggleDescription(def.id)}
                             type="button"
                           >
                             <strong>{label}</strong>
@@ -643,7 +642,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                         </span>
                       )}
                       {requirement && <Line full={full} kind="requirement" label={`${def.name} requirement`}>{requirement}</Line>}
-                      {showReward && <Line earned={earned} full={full} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
+                      {showReward && <Line earned={earned} full={full || darkWeb} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
                     </Text>
                   </Row>
                 )
@@ -654,7 +653,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
       </List>
     </RootDiv>
   )
-  return darkWeb ? <ThemeProvider theme={torTheme}><OnionWindow>{page}</OnionWindow></ThemeProvider> : page
+  return darkWeb ? <ThemeProvider theme={withDarkWebMonospace}><OnionWindow data-dark-web-frame>{page}</OnionWindow></ThemeProvider> : page
 }
 
 export default AchievementsPage

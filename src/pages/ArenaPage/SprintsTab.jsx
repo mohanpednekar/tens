@@ -549,6 +549,7 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
     buyMaxMode: false,
     buyUnitMode: false,
     actions: {
+      recordTitleDescriptionOpened: actions.recordTitleDescriptionOpened,
       buyTierQuantity: tierId => play('buyTier', tierId),
       buyTickspeedMultiplier: tierId => play('tierTickspeed', tierId),
       buyGlobalTickspeedMultiplier: () => play('clockSpeed'),
@@ -762,7 +763,7 @@ const SprintsTab = ({ state, actions }) => {
               {pendingRewards.map(reward => (
                 <React.Fragment key={reward.key}>
                   <span>🎁 1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
-                  <Button aria-label={`save reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Save</Button>
+                  <Button aria-label={`store reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Store</Button>
                   <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
                 </React.Fragment>
               ))}

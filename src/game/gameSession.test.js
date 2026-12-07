@@ -76,7 +76,7 @@ describe('computeInitialGame', () => {
     const result = computeInitialGame()
     expect(result.offlineProgress).toBeNull()
     expect(result.baselineEarned).toEqual({})
-    expect(result.state).toBeTruthy()
+    expect(result.state.guides.openingScene).toBe(0)
   })
 
   test('a compatible save folds in offline progress and keeps the pre-catch-up baseline', () => {
@@ -86,6 +86,7 @@ describe('computeInitialGame', () => {
     expect(result.offlineProgress.elapsedRealSeconds).toBe(3600)
     expect(result.incompatibleSaveReason).toBeNull()
     expect(result.baselineEarned).toEqual({ test_ach: 1 })
+    expect(result.state.guides.openingScene).toBeUndefined()
   })
 
   test('an incompatible save is discarded and the reason is surfaced', () => {

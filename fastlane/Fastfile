@@ -183,8 +183,8 @@ platform :ios do
     # Same gate as viteConfigFactory.js's CLOUD_SAVE_ENABLED. These are repository variables, so a
     # later `submit` run sees the same values the TestFlight build used unless they were changed in between.
     if %w[VITE_FIREBASE_API_KEY VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID].all? { |key| !ENV[key].to_s.empty? }
-      notes += ' Optional cloud save (Settings → Cloud save) uses email/password and offers in-app ' \
-               'account deletion (Settings → Cloud save → Delete account and data).'
+      notes += ' Optional cloud save (Settings → Cloud backup) uses email/password and offers in-app ' \
+               'account deletion (Settings → Cloud backup → Delete account and data).'
     end
     notes
   end

@@ -7,9 +7,9 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+Compact layout uses a fixed five-group navigation bar. Tapping the same tab again cycles its available screens. Android styles the shared bar for its platform; iOS uses a UIKit tab bar backed by the same groups and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
 
-Destinations in progression order: **Foundry** (`open byte foundry`) →
+Expanded rail destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
@@ -23,30 +23,65 @@ same screen.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate,
-showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, attention, themeMode }`. `attention` is a map of page
-id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (Storage cues fold
-into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; Daily challenges use `challenges` (`getDailyAttention`: high = today untouched, normal = a format still unwon); high =
-larger pulsing green dot).
+showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, attention, themeMode }`. `attention` maps page IDs to `{ level, weight }` from `getNavAttentionDetails`. Compact groups combine the visible pages' distinct manual actions, up to four; iOS receives the combined severity and `attentionWeight`. Routine actions use green dots (4/6/8/10 px on web). A genuine blocker uses an orange dot (10–12 px), pulsing unless reduced motion is enabled. Automated, queued, replayed, or unavailable actions do not count.
+
+## iPad pane controls
+
+Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes and the utility sheet's Close button are unchanged. iPad detection controls presentation only; responsive breakpoints remain size-based.
 
 ## `PageHeader/index.jsx`
 
-The one page-header structure (Challenges' layout). `PageHeader({ title, hidden, children })`: centered
+The one page-header structure (Challenges' layout). `PageHeader({ title, icon, hidden, children })`: centered
 `font.display` 1.5rem h1 (`PageTitle`), children below (use `PageSubtitle` for a muted line); `hidden` keeps
-the h1 screen-reader-only (Factory/Power while a bar owns the top). Inside `NestedPageContext` (Progress) the
+the h1 screen-reader-only when a bar owns the top in an ungrouped layout. A standalone compact view keeps its heading visible so a status bar cannot hide the current screen name. Inside `NestedPageContext` (Progress) the
 title renders as an SR-only h2 so it never repeats the parent's. `PageTabs({ label, tabs, value, onChange,
 panelId })`: content-width tabs (one line, never wrap) that grow to fill the row when they fit; otherwise the row scrolls sideways (hidden scrollbar, snap), the selected tab is centred on every change (smooth unless reduced motion; only the row scrolls, never the page), and an edge fade marks each side with more tabs; `{ id, label, icon?, ariaLabel?, title?, adornment?, describedBy?, tabId? }`,
-active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. Used by every page; titles carry no emoji.
+active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. The optional heading icon is decorative and excluded from the accessible title. `PageIconContext` supplies the compact view’s icon when it has its own header.
 
 ## `AppMenu/index.jsx`
 
-On phones, only the main bar is shown. The selected tab takes the active view’s short label and icon, and the page shows its full title. Activating that tab again cycles unlocked views, without a visible repeat cue; the sticky Purge meter stays above the bar. Wide Progress tabs and the rail are unchanged.
+When the shared header renders, it owns the top safe-area inset. Its panel publishes `--tens-grouped-page-gap` for the spacing below the title or tabs. Direct `main` roots use it automatically; Foundry, Power, and the Dark web shell opt in because they have custom root wrappers. Standalone panes keep their original inset.
+
+On phones, the main bar keeps five fixed group labels and icons. The heading shows the current screen’s full title and icon. Activating the selected tab again cycles unlocked views, without a visible repeat cue; the sticky Purge meter stays above the bar. Wide Progress tabs and the rail are unchanged.
+
+A horizontal touch swipe on the content surface opens the next (left swipe) or previous (right swipe)
+unlocked view within the current compact group or the visible wide Progress tabs. Swipes stop at the ends;
+the main groups never change. Firmware consumes swipes within its own tab content instead, including when
+it is in a split pane. Vertical drags, interactive controls, horizontal scrollers, pinch and native
+viewport-edge gestures remain available. The existing tap and keyboard paths work as before.
+The two adjacent screens slide together with the finger, then settle or return to the original
+screen on release. Only the selected screen is live: the incoming view is an inert snapshot
+prepared without mounting its effects. Reduced-motion devices switch instantly on release.
+A temporary overlay above the bar (or at the foot of the swiped wide pane) shows one dot per unlocked
+view, highlights the current one, and fades after about one second. These are separate from the
+navigation attention badges. The iOS wrapper can draw the overlay natively; older wrappers and
+the web use the same web fallback.
 
 Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
 🚩 Milestones and 🧅 Dark web, and the panel.
 Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is
 earned). Selecting the Progress bottom tab opens Achievements; reselecting it cycles the visible tabs with
 wraparound, and arrow keys move over the visible tabs only. When
-Achievements is disabled, Progress opens Milestones without a tablist.
+Achievements is disabled, Progress opens Milestones without a tablist. The Dark web pane is violet
+edge to edge; when it is primary, the shared navigation also takes its palette. The dotted frame
+continues to surround the achievements, earned fictional reward lines wrap in place, and companion panes retain the normal theme. On iPhone
+the tab bar stays native Liquid Glass and switches its selection tint to violet only in Dark web.
+
+## `ManualGameFeedback`
+
+Successful manual Compile, Scale Up, Overclock, Purge, Reformat and Reboot play a compact status sequence.
+The same committed visual beat triggers optional native iPhone haptics. Auto-Purge, Auto Scale Up and
+Auto Overclock silence the corresponding feedback while enabled, even for a manual override; pausing
+automation restores it. Eligibility is evaluated before the action, so the manual Purge that unlocks
+Auto-Purge still plays. No feedback is issued for ordinary purchases, Pings, simulation, blocked
+actions, offline progress or background play. Settings → Display shows one Haptics switch only on
+supported hardware. Reduce Motion uses a steady cue without any wait.
+
+The first Compile, Purge and Reboot get a longer sequence, up to 780 ms, 900 ms and 1450 ms
+respectively. Only their affected production is briefly held: the new Data Stream, the Factory, or
+the systems Reboot resets. Other programs and Sprint/Hackathon wall-clock deadlines continue.
+The action saves normally at commit. The short-lived presentation marker is not written to saves
+and is cancelled on backgrounding, so reload does not replay it or repeat the operation.
 
 ## `Button/index.jsx`
 
@@ -302,7 +337,23 @@ they already receive.
 
 ## `AchievementToasts/index.jsx`
 
-Props `{ state, baseline }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays 5 s (`ACHIEVEMENT_TOAST_VISIBLE_MS`), counted from when it starts. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast also shows the achievement's very short reward (`getAchievementShortReward`) when it has one. A secret achievement's toast is an incognito card instead (`$secret`, `data-secret`): fixed dark private-window palette in both themes, dashed violet edge, mono font, title `🕵️ Secret unlocked`, the name "decrypting" from a blur (static under `prefers-reduced-motion`), shown `SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS` (8 s).
+Props `{ state, baseline, durationSeconds }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays for the device-local Settings duration (3–15 s, in 1 s steps; default 10 s), counted from when it starts. The Settings slider previews while dragged and commits on release; crossing 5 s without selecting it does not award the secret. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast also shows the achievement's very short reward (`getAchievementShortReward`) when it has one. A secret achievement's toast is an incognito card instead (`$secret`, `data-secret`): fixed dark private-window palette in both themes, dashed violet edge, mono font, title `🕵️ Secret unlocked`, the name "decrypting" from a blur (static under `prefers-reduced-motion`), with the same duration as regular notifications.
+
+## DailyThought
+
+A nonmodal, dismissible pun that does not capture focus or intercept input outside its close button.
+App only enables it on the normal Foundry or Factory and defers to guides, critical feedback,
+achievement toasts, modal/utility UI and offline notices. It waits for 750 ms of clear foreground,
+then announces politely and auto-dismisses after 10 seconds. The rotation index, exact last-shown
+copy and its **local calendar day** live solely in device storage (`tens_daily_thought`); loading,
+switching or importing progress cannot replay it. Settings → Display → Thought for the day reads
+the same copy without claiming another day or replaying the card. The row only exists for a shown
+thought on the current local date. Suspended tabs do not claim it; a foreground resume on the next
+day can show the next thought, but midnight during continuous play does not inject a new toast.
+Web Locks serialize the claim across browser tabs, and a queued claim is canceled when the screen
+ceases to be eligible. The native single-WebView app can fall back to a local claim if Web Locks
+are unavailable; a browser without coordination support does not show the card.
+
 
 ## `IncompatibleSaveNotice/index.jsx`
 
@@ -321,14 +372,21 @@ styled card container used for every panel; background/border/text/ `border-radi
 
 ## GuideSheet
 
-`GuideSheet` takes a registry `guide`, `onDismiss`, and an optional `onSkipAll`. It renders one
-step at a time as a native modal dialog, with a theme-aware backdrop, a safe-area inset, an
-accessible title and description, and position dots for multi-step guides. Focus moves to the
-step heading, wraps among actions, and returns to the opener on dismissal. Escape and Skip use
-the dismissal callback, as does Got it on the last step.
+`GuideSheet` renders one registry step at a time in a native modal dialog. The default is a
+small theme-aware sheet; `presentation: 'full'` fills the viewport for the opening story and
+major system reveals. Both respect safe areas, focus the active heading, trap keyboard focus,
+and complete only through the last action. Escape and backdrop clicks do not skip a step.
 
-`App.jsx` chooses the highest-priority pending guide on a visible page or handles a replay from
-Settings or the Manual. It waits for save and Sleep mode notices, confirmation dialogs, and
-achievement toasts. New guides never open during the first Foundry taps or over a challenge start.
-Dev Mode can explicitly preview any registry entry without recording a dismissal. The live tick
-continues while a card is open.
+The Last Bit runs before the first Ping only for a new game. Its pending scene is stored in
+`guides.openingScene` so a reload resumes it. Finishing records the per-guide acknowledgment
+without firing a Ping. Returning games without an opening scene do not receive it retroactively.
+Compile, the Factory, Power, Purge, and Reboot use full-screen guides; smaller controls retain sheets.
+The Factory reveal uses a three-card production diagram. It can open over the Foundry once
+the Factory unlocks; its final action opens the Factory without triggering a purchase. The prologue
+shares the Factory chapter layout, status pill, cards, and primary action, with a scene counter.
+Milestones reads the major guide triggers, keeps one next goal visible, and records the opening
+only for players who took the shift. Go Googol and completing the first Purge are separate events.
+
+`App.jsx` chooses the highest-priority pending guide for a visible page and waits for notices,
+confirmations, and toasts. Dev Mode can preview guide entries without consuming progress.
+The live tick continues, and the native iOS tab bar uses the existing dialog blocker.

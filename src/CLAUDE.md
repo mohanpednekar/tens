@@ -62,7 +62,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    import) — the **only** in-app version surface. Reached via AppNav → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
    milestones live once, on Firmware → Automation — not repeated here). A timeline with no version numbers:
-   The first Kilobyte, Go Googol, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
+   The Last Bit (only if played), First Compile, Byte Factory unlocked, Power unlocked, Go Googol, First Purge, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
    reachable, including during the Foundry gate. `{ game }`. Pure renderer.
 7. **`SettingsPage/index.jsx`** — always-reachable utilities via the Settings destination in AppNav (`page = 'settings'`), laid out as a
     grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Game / Data / Display / Danger zone captions; each `SettingsItem` row shows its
@@ -73,8 +73,8 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     (`StoreSection.jsx`, only when IAP is on), multi-slot saves, System log, Reboot
     (Reboots/Kernels display + confirm-guarded `actions.eraAscend()`), Appearance (theme preference), Task
     Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
-    Storage / Compute + upgrades wipe to scratch; Compile / Upgrade Capacity / Upgrade Bitrate
-    convenience-auto up to prior highs; smaller Disk sizes re-provision with no provisioning cost (one buffer fill per disk); Factory + Prestige kept). Takes `{ game, onReset,
+    Storage rebuild with upgrades replayed up to prior highs; smaller Disk sizes re-provision for one buffer fill each.
+    Power tiers with Auto-charge reset their held units/Cell purchases; manual tiers keep both. Charger unlocks, paid Boosts, Factory and Prestige stay). Takes `{ game, onReset,
     onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange }` (`onReset`/
     `onResetByteFoundry`/`onRestartPurge` = confirm-guarded callbacks owned by `App.jsx`). Pure renderer
     aside from local form state.
@@ -114,7 +114,7 @@ only shrink); every requirement/reward text fits one line (≤ 48 characters, te
 `details` (Manual only); reveal (`isAchievementRevealed`) is display-only and never spoils; **stars** and
 **effects** (`getAchievementEffect`) are derived, never stored — each star adds `ACHIEVEMENT_STAR_PRODUCTION_BONUS`
 (0.01, additive) via `getAchievementProductionMultiplier` in `tickGameCore`; Trial runs read effect bases;
-secret achievements reward only bragging rights (`SECRET_ACHIEVEMENT_REWARD`, test-enforced) and may read the
+secret achievements show distinct fictional reward text with no gameplay effect (test-enforced) and may read the
 device clock; the hook's `achievementBaseline` epoch bumps on every wholesale state replacement (silent rebaseline,
 toasts dropped); saves lacking `intro.bitrateGainLevel` load at full level 3. **Achievement design rule:**
 earning an achievement through a challenge's modified rules is a valid strategy, and some achievements may even
@@ -127,11 +127,13 @@ toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — rea
 
 `game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual. `App.jsx` queues
 the active page's guide behind higher-priority overlays, including on split layouts. Each guide
-requires all its steps and explicit acknowledgment. `guides: { seen, catalog }` lives in each
-save; copy changes don't replay acknowledged IDs. Old skips are ignored and legacy device
-marks are folded into older saves without affecting new slots. Replay is not offered to
-players. Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives
-in the Manual.
+requires all its steps and explicit acknowledgment. `guides: { seen, catalog, openingScene? }` lives
+in each save; copy changes don't replay acknowledged IDs. `computeInitialGame` starts The Last Bit
+for a new game, preserves the current scene on reload, and does not introduce it into existing games.
+It hands off to Foundry without performing a Ping. The opening and the Compile, Factory, Power,
+Purge, and Reboot guides use full-screen presentation; other guides stay in sheets. Old skips
+are ignored and legacy device marks are folded into older saves. Replay is not offered to players.
+Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives in the Manual.
 
 ### Daily challenges (epic #1062)
 
@@ -152,7 +154,7 @@ challenges" — read it before touching Sprint code or UI.
 
 ### Hackathon (epic #1374)
 
-Weekly 10-level ladder, `src/game/hackathon.js` (pure, `nowMs` passed in), behind `HACKATHON_FEATURE` (off) + Sprints availability; state `hackathon` survives every reset but a full Reset. Everyone starts at level 0 (`getWeekMove`): an empty week drops to 0, a scoring week lifts 0 → 1 and keeps 1+ at ≥ 1. Seeded rivals sit behind `HACKATHON_RIVALS` (off, kept for later — maintainer); off, they score nothing, so any score at 1+ ranks 1st and moves up. One problem per UTC day (the Daily Sprint generator in the `'hackathon'` seed namespace, `getHackathonProblem`), playable only that day (no catch-up; `seenDay`/`settledAt` are high-water marks against a clock set back), 11 − level attempts, best counts; Practice from level 8. Runs use the shared tracked-run stepper in `dailyChallenges.js`; `tickHackathon(nowMs)` (hook, every second) joins, advances/ends and settles. **Hard rules:** every start (attempt or Practice) needs a fresh host time sync (`services/timeSync`, `hasFreshTimeSync`, used up by any start, even a refused one), and the hook ticks/plays only on host time from a sync this session (re-sync on a >5 s device-clock jump); `actions.hackathonStart` is async, first requires a Game Center / Play Games account (`ensureArenaAccount`, else `'account_required'`; Dev Mode in a dev build exempt — so native-only; Sprints need no account), and drops a start whose save changed while waiting (`'save_changed'`). Results go to `services/gameServices` when `GAME_SERVICES_ENABLED` (off; `docs/NATIVE_APPS_REFERENCE.md`). Hook actions `hackathonStart`/`hackathonPlay`/`hackathonFinish`. Rewards and the Arena tab are not built yet. Bands, scoring, rivals, sync gaps, state shape: `docs/ECONOMY_REFERENCE.md` "Hackathon ladder" — read it before touching Hackathon code.
+Weekly 10-level ladder, `src/game/hackathon.js` (pure, `nowMs` passed in), behind `HACKATHON_FEATURE` (off) + Sprints availability; state `hackathon` survives every reset but a full Reset. Everyone starts at level 0 (`getWeekMove`): an empty week drops to 0, a scoring week lifts 0 → 1 and keeps 1+ at ≥ 1. Seeded rivals sit behind `HACKATHON_RIVALS` (off, kept for later — maintainer); off, they score nothing, so any score at 1+ ranks 1st and moves up. One problem per UTC day (the Daily Sprint generator in the `'hackathon'` seed namespace, `getHackathonProblem`), playable only that day (no catch-up; `seenDay`/`settledAt` are high-water marks against a clock set back), 11 − level attempts, best counts; Practice from level 8. Runs use the shared tracked-run stepper in `dailyChallenges.js`; `tickHackathon(nowMs)` (hook, every second) joins, advances/ends and settles. **Hard rules:** every start (attempt or Practice) needs a fresh host time sync (`services/timeSync`, `hasFreshTimeSync`, used up by any start, even a refused one), and the hook ticks/plays/finishes only on host time from a sync this session (re-sync on a >5 s device-clock jump); `actions.hackathonStart` is async, first requires a Game Center / Play Games account (`ensureArenaAccount`, else `'account_required'`; Dev Mode in a dev build exempt — so native-only; Sprints need no account), and drops a start whose save changed while waiting (`'save_changed'`). Results go to `services/gameServices` when `GAME_SERVICES_ENABLED` (off; `docs/NATIVE_APPS_REFERENCE.md`). Hook actions `hackathonStart`/`hackathonPlay`/`hackathonFinish`. Rewards and the Arena tab are not built yet. Bands, scoring, rivals, sync gaps, state shape: `docs/ECONOMY_REFERENCE.md` "Hackathon ladder" — read it before touching Hackathon code.
 
 ### Tiers, Prestige, Reboot (Era ascension)
 
@@ -229,8 +231,8 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   From MB onward, tap the Data Stream title to reveal the slider. An expanded pool can set a local
   speed or follow the Data Stream. Both use the same 10-hour base cooldown, reducible by three
   achievements earned through ordinary Staging fills, disk
-  funding, and slider changes. Before Compile, each Ping adds one bit. During first-run upgrades,
-  Ping spends a charge to advance the running job by up to five seconds. Capacity and Bitrate use
+  funding, and slider changes. Before Compile, each Ping adds one bit. After Compile and before
+  Storage, each Ping adds about one second of base production to the Buffer. Capacity and Bitrate use
   first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
   Provision Disk appears at KB. **Tap bonuses speed consumers** ×(1 + bonus%),
   decaying 1%/s: Data Stream ping → Upgrade Capacity/Bitrate drains (`getDataStreamTapMultiplier`); pool ping →
@@ -312,6 +314,8 @@ Isolated Daily runs keep their fixed zero-owned-first rule to preserve generated
 
 **Firmware reveal:** `isPerksPageRevealed` = `isChallengesPageRevealed` (first Purge / Reboot / a Power Auto-charge boundary) OR `isBuyMaxUnlocked`; Challenges keeps the narrower `isChallengesPageRevealed`. Inside `PerksPage` each tab/category shows only once usable (`hasPurged`, `isAnyAutoChargeUnlocked`, `buyMaxOwned`); the active tab falls back to the first visible one.
 
+**Player-facing copy:** Use “progress,” “game,” or “backup” instead of “save” in the game UI, including accessibility labels, dialogs, guides, and Settings. Use specific action labels such as “Apply,” “Store,” or “Restore.” Use the same terms in the Manual and its answers. Explain technical details where useful without renaming things. Say “shown once” in ordinary onboarding; explain how independent Game slots work only where relevant. Internal keys, types, and persisted formats are not copy.
+
 **Spoiler rule (standing, all player-facing text):** never name or hint at a layer the player has not reached — e.g. Flops and Kernels stay unknown until the Compute screen is revealed, and that screen stays unknown until its minimum PP. Gate by the same reveal conditions the nav uses (`isAchievementConditionMet` kinds such as `computeFlopsPageUnlocked`, `rebootReached`, `powerPageUnlocked`). Manual bullets in an earlier topic use the `seePower`/`seeFlops`/`seeReboot`/`seeLatePurge` flags in `InfoPage`; the Achievements page lists a group only once its `reveal` holds or one of its members is earned (so no group, achievement name, or star total leaks); "future layer" teasers are never written. Run this audit on every new text, toast, tooltip, achievement or Manual entry.
 
 **Expand/collapse convention:** only a disclosure's name/label (pool title, tier label, Accelerate/Overclock
@@ -331,14 +335,14 @@ game/
   engine.js             ← pure state functions (no React, no side effects); being split one domain per PR into
                           `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers, `format.js` number/currency formatters) that
                           never import engine.js; engine.js re-exports their public names, so importers don't change
-  navAttention.js       ← pure predicates for AppNav attention dots (high/normal; Factory cues muted while their automation is enabled and <1 s; Storage cues fold into Foundry;
-                          Compute Flops affordability → `compute`)
+  navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
+                          enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")
   manualAssistant.js    ← Ask AI harness: reviewed Manual excerpt catalog, reveal-gated selection, bounded answers (docs/MANUAL_ASSISTANT.md)
   sandboxStorage.js     ← per-slot Sandbox fork persistence (localStorage; native `SandboxFile` plugin)
   guideDeviceStorage.js ← read the old device-guide record once when upgrading older save data
-  guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, catalog }`
+  guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, catalog, openingScene? }`
   stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
   challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
                           by Firmware and the Factory banner
@@ -354,12 +358,12 @@ game/
   save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                           load (DESIGN_HISTORY.md "Save persistence")
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
-  AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Upgrades (Firmware) → Challenges → Arena → Progress → Stats → Manual → Settings; Factory omitted
-                          during the Foundry gate; attention dots via navAttention.js
+  AppNav                ← compact bar with fixed Data / Systems / Arena / Progress / Tools labels and icons; reselect cycles unlocked views.
+                          Per-page rail on wide screens. Attention dots via navAttention.js.
   PageHeader            ← every page's header: `PageHeader` (centered display-font h1, `hidden` = SR-only, children =
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
-  AppMenu               ← Progress page: "Progress" PageHeader + PageTabs ⭐ Achievements (default) / 🚩 Milestones / 🧅 Dark web (once a secret is earned)
+  AppMenu               ← compact full screen heading with decorative icon; wide "Progress" heading with PageTabs for Achievements / Milestones / Dark web.
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
                           disk → `actions.expediteDiskFill(size)`; shared by ByteFoundryPage and StoragePage (why standalone:
