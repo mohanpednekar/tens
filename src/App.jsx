@@ -6,7 +6,7 @@ import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
 import { loadAchievementNotificationSeconds, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
-import { NavGroupTabs, isProgressPage } from 'components/AppMenu'
+import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
@@ -283,7 +283,7 @@ function App() {
     }
     if (nextPage === 'progress') {
       // Reselecting Progress cycles its visible subtabs with wraparound.
-      const cycle = ['achievements', 'milestones', 'darkweb'].filter(id => available.has(id))
+      const cycle = progressViews(showDarkWeb).map(view => view.id).filter(id => available.has(id))
       navigate(showingProgress && cycle.includes(page) ? cycle[(cycle.indexOf(page) + 1) % cycle.length] : progressDefaultPage())
       return
     }
@@ -523,6 +523,9 @@ function App() {
           showPaneControls={showPaneControls}
           onFitChange={setPanesFit}
           primary={currentPage}
+          swipeViews={compactGroup?.pages ?? (rail && isProgressPage(currentPage) && ACHIEVEMENTS_FEATURE.enabled
+            ? progressViews(showDarkWeb) : undefined)}
+          onSwipeView={navigate}
           centerPrimary={currentPage === 'foundry' && !mainGameUnlocked}
           secondary={secondary}
           ratio={layout.ratio}
