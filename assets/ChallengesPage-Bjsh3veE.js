@@ -1,4 +1,4 @@
-import{ac as e,is as t,lc as n,n as r}from"./PageHeader-BqEnI5Lf.js";import{i,t as a}from"./react-sySUN5R7.js";import{o,s}from"./index-DC6jdPSB.js";var c=i(a(),1),l=e(),u=n.main`
+import{ac as e,is as t,lc as n,n as r}from"./PageHeader-BqEnI5Lf.js";import{i,t as a}from"./react-sySUN5R7.js";import{o,s}from"./index-DTiIVxmE.js";var c=i(a(),1),l=e(),u=n.main`
   width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
