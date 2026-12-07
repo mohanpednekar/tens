@@ -20,7 +20,7 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-Compact navigation scrolls horizontally when it overflows. Every screen opens with the shared
+Compact tabs use stable group labels and icons; reselecting cycles pages. Every screen opens with the shared
 `components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label; scrolls sideways with the selected tab centred when tabs don't fit) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
@@ -416,7 +416,7 @@ Strict three-layer separation:
    resetByteFoundry, restartPurge, offlineProgress, dismissOfflineProgress, incompatibleSaveReason,
    dismissIncompatibleSaveNotice, achievementBaseline, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
-   exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
+   exportSaveJson, prepareManualBackup, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
    changeSandbox, restoringSandbox, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
    Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from

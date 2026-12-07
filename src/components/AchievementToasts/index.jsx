@@ -2,12 +2,10 @@ import { getAchievementShortReward } from 'game/engine'
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS_FEATURE } from 'game/layers'
 import { useEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
+import { DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS } from './preference'
 
-// UI chrome timings (not economy constants): each toast is visible 5 s; consecutive toasts start 0.25 s apart.
-export const ACHIEVEMENT_TOAST_VISIBLE_MS = 5000
+// Consecutive toasts start at least 0.25 s apart. Both styles use the player's duration.
 export const ACHIEVEMENT_TOAST_STAGGER_MS = 250
-// Secret achievements stay up longer, in an incognito-style card (same dark palette in both themes).
-export const SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS = 8000
 // Cap on simultaneously shown toasts (fits a short phone viewport); the rest wait pending until a slot frees.
 export const ACHIEVEMENT_TOAST_MAX_VISIBLE = 5
 
@@ -78,10 +76,11 @@ const getEarnedIds = state => Object.keys(state.achievements?.earned ?? {}).filt
 const isTabHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
 
 // Plain scheduler (no React): a pending queue feeds the visible list. A toast starts when (a) the tab is
-// visible, (b) fewer than MAX_VISIBLE are shown and (c) >= STAGGER ms passed since the previous start; its 5 s
+// visible, (b) fewer than MAX_VISIBLE are shown and (c) >= STAGGER ms passed since the previous start; its
 // lifetime begins only when it starts. unmount() cancels every timer; mount() re-arms hide timers of toasts
 // still showing, so StrictMode's simulated unmount/remount loses nothing.
 const createScheduler = onChange => {
+  let durationMs = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS * 1000
   let queue = []
   let visible = []
   let lastStartAt = 0
@@ -113,7 +112,7 @@ const createScheduler = onChange => {
     const id = queue.shift()
     const now = Date.now()
     seq += 1
-    const entry = { key: `${id}-${seq}`, id, hideAt: now + (ACHIEVEMENT_BY_ID[id]?.secret ? SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS : ACHIEVEMENT_TOAST_VISIBLE_MS) }
+    const entry = { key: `${id}-${seq}`, id, hideAt: now + durationMs }
     visible = [...visible, entry]
     lastStartAt = now
     publish()
@@ -137,6 +136,9 @@ const createScheduler = onChange => {
       pumpTimer = null
       document.removeEventListener('visibilitychange', onVisibility)
     },
+    setDuration(seconds) {
+      durationMs = seconds * 1000
+    },
     enqueue(ids) {
       queue.push(...ids)
       pump()
@@ -150,12 +152,14 @@ const createScheduler = onChange => {
 // Toasts every newly earned achievement. `baseline` = { epoch, earned }: the earned map of the loaded save
 // BEFORE its offline catch-up, so away-time unlocks are announced; a new `epoch` (slot switch, import,
 // reset, Dev Mode) rebaselines explicitly and drops still-queued toasts of the older save.
-function AchievementToasts({ state, baseline }) {
+function AchievementToasts({ state, baseline, durationSeconds = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS }) {
   const [visible, setVisible] = useState([])
   const seen = useRef(null)
   const seenEpoch = useRef(null)
   const scheduler = useRef(null)
   if (scheduler.current === null) scheduler.current = createScheduler(setVisible)
+
+  useEffect(() => { scheduler.current.setDuration(durationSeconds) }, [durationSeconds])
 
   useEffect(() => {
     scheduler.current.mount()

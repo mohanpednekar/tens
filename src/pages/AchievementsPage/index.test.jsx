@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'styled-components'
 import { NavGroupTabs } from 'components/AppMenu'
 import { createInitialGameState } from 'game/engine'
-import { ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, SECRET_ACHIEVEMENT_REWARD, ACHIEVEMENT_STAR_PRODUCTION_BONUS } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_STAR_PRODUCTION_BONUS } from 'game/layers'
 import InfoPage from 'pages/InfoPage'
 import { buildTheme } from 'theme/tokens'
 import AchievementsPage from '.'
@@ -354,8 +354,10 @@ describe('Progress achievements subtab', () => {
   it('every achievement defines a group, witty name, short requirement and reward (long requirement optional)', () => {
     const groupIds = new Set(ACHIEVEMENT_GROUPS.map(group => group.id))
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !groupIds.has(def.group) || !def.name || !def.short).map(def => def.id)).toEqual([])
-    // Secret achievements reward nothing but bragging rights.
-    expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.shortBonus !== SECRET_ACHIEVEMENT_REWARD).map(def => def.id)).toEqual([])
+    // Dark web reward text is unique and carries no gameplay effect.
+    const secrets = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'secrets')
+    expect(secrets.every(def => def.secret && def.shortBonus && !def.effect && !def.bonus)).toBe(true)
+    expect(new Set(secrets.map(def => def.shortBonus)).size).toBe(secrets.length)
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
       'kibiNotKilo', 'tier01Bought', 'tier02Bought',
@@ -367,6 +369,14 @@ describe('Progress achievements subtab', () => {
       'bit64', 'devOps', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'broadband', 'popcorn',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
+  })
+
+  it('shows fictional reward text only on earned Dark web rows', () => {
+    const game = gameInMain({ notFound: true })
+    renderWithTheme(<AchievementsPage game={game} darkWeb />)
+    const group = screen.getByLabelText('Dark web achievement group')
+    expect(within(group).getByText('An empty box marked “Cheat Codes”')).toBeInTheDocument()
+    expect(within(group).queryByText('An onion that refuses to identify itself')).not.toBeInTheDocument()
   })
 
   it('shows no (0/1) on level-1 one-shot steps', () => {

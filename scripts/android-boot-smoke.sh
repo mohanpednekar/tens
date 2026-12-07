@@ -23,11 +23,16 @@ if ! adb shell pidof "$package" >/dev/null; then
   echo "App process is not running after launch." >&2
   exit 1
 fi
-# Capacitor's own logging is off in release builds, so prove the game rendered by finding its
-# bottom-nav label in the WebView's accessibility tree.
+# Capacitor's logging is off in release builds. Require two accessibility
+# markers from the actual game. A clean install opens The Last Bit in a
+# full-screen modal, which makes the underlying Foundry UI inaccessible.
+# A launch with existing progress can instead land directly in the Foundry.
 rendered=false
+tree=""
 for _ in $(seq 1 12); do
-  if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q 'Foundry'; then
+  tree="$(adb exec-out uiautomator dump /dev/tty 2>/dev/null || true)"
+  if { grep -qi 'The Last Bit' <<<"$tree" && grep -qi 'No response' <<<"$tree"; } ||
+     { grep -qi 'Byte Foundry' <<<"$tree" && grep -qi 'Ping' <<<"$tree"; }; then
     rendered=true
     break
   fi
@@ -35,7 +40,8 @@ for _ in $(seq 1 12); do
 done
 if [[ "$rendered" != true ]]; then
   adb logcat -d | grep -iE "capacitor|chromium|AndroidRuntime" | tail -40 || true
-  echo "The game UI never appeared in the WebView." >&2
+  echo "The WebView never exposed The Last Bit opening or the playable Foundry." >&2
+  printf '%s\n' "$tree" | cut -c 1-2000 >&2
   exit 1
 fi
 echo "Boot smoke test passed: $package is running and the game UI rendered."

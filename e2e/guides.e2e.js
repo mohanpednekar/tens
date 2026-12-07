@@ -4,7 +4,7 @@ const saveKey = 'tens_game_state'
 const foundryGuide = page => page.getByRole('dialog', { name: 'Byte Foundry', exact: true })
 const openToolsView = async (page, view) => {
   const tools = page.getByRole('button', { name: 'open tools' })
-  const active = tools.getByText(view, { exact: true })
+  const active = page.getByRole('heading', { level: 1, name: view, exact: true })
   for (let i = 0; i < 3 && !await active.isVisible(); i++) await tools.click()
   await expect(active).toBeVisible()
 }
@@ -12,7 +12,9 @@ const openSettings = page => openToolsView(page, 'Settings')
 const openFoundry = page => page.getByRole('button', { name: 'open data' }).click()
 const acknowledgeFoundry = async page => {
   await foundryGuide(page).getByRole('button', { name: 'Next' }).click()
-  await page.getByRole('dialog', { name: 'Upgrade the Data Stream' }).getByRole('button', { name: 'Got it' }).click()
+  const guide = page.getByRole('dialog', { name: 'Upgrade the Data Stream' })
+  await expect(guide.getByText(/upgrade draws bits from the Data Stream/i)).toBeVisible()
+  await guide.getByRole('button', { name: 'Got it' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 
@@ -27,18 +29,49 @@ const seed = async (page, entries) => {
 
 test.use({ viewport: { width: 430, height: 932 } })
 
-test('Compile requires acknowledging every guide step and Escape cannot dismiss it', async ({ page }) => {
+test('The Last Bit is full-screen, resumes before the first Ping, and never repeats after finishing', async ({ page }) => {
   await page.goto('')
+  const opening = page.getByRole('dialog', { name: 'No response' })
+  await expect(opening).toHaveAttribute('data-guide-presentation', 'full')
+  const bounds = await opening.boundingBox()
+  await expect(opening.getByText('The Last Bit', { exact: true })).toBeVisible()
+  await expect(opening.getByText('Scene 1 of 5')).toBeVisible()
+  expect(bounds).toMatchObject({ x: 0, y: 0, width: 430, height: 932 })
+  await page.keyboard.press('Escape')
+  await expect(opening).toBeVisible()
+  await opening.getByRole('button', { name: 'Next' }).click()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.openingScene, saveKey)).toBe(1)
+  await page.reload()
+  for (const title of ['The smallest possible reply', 'A very small Foundry', 'A note from the night shift']) {
+    const scene = page.getByRole('dialog', { name: title })
+    await expect(scene.getByRole('heading')).toBeFocused()
+    await scene.getByRole('button', { name: 'Next' }).click()
+  }
+  await page.getByRole('button', { name: 'Take the shift' }).click()
+  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await expect(ping).toBeVisible()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.lastBit, saveKey)).toBeTruthy()
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings ?? 0, saveKey)).toBe(0)
+  await page.reload()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await ping.click()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(1)
+})
+
+test('Compile requires acknowledging every guide step and Escape cannot dismiss it', async ({ page }) => {
+  await seed(page, { [saveKey]: { intro: { byteCreated: false } } })
   const ping = page.getByRole('button', { name: 'ping to generate a bit' })
   const compile = page.getByRole('button', { name: 'compile 8 bits into a Byte' })
   for (let i = 0; i < 8; i += 1) await ping.click()
   await expect(foundryGuide(page)).toHaveCount(0)
 
   await compile.click()
+  await expect(page.locator('[data-manual-feedback="compile"]')).toHaveAttribute('data-first-manual-feedback', 'true')
   const guide = foundryGuide(page)
   await expect(page.getByRole('status', { name: 'achievement notifications' })).toContainText('It compiles, ship it')
   await expect(guide).toHaveCount(0)
   await expect(guide).toBeVisible({ timeout: 12000 })
+  await expect(guide).toHaveAttribute('data-guide-presentation', 'full')
   await expect(guide.getByRole('heading')).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(guide.getByRole('button', { name: 'Next' })).toBeFocused()
@@ -61,7 +94,7 @@ test('Compile requires acknowledging every guide step and Escape cannot dismiss 
 
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.byteFoundry, saveKey)).toBeTruthy()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'ping to advance upgrade' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'ping to generate a bit' })).toBeVisible()
   await expect(foundryGuide(page)).toHaveCount(0)
 })
 
@@ -81,7 +114,7 @@ test('each save acknowledges a guide once, with no replay or skip controls', asy
   await openToolsView(page, 'Manual')
   await page.getByRole('button', { name: 'Byte Foundry topic' }).click()
   await page.getByRole('button', { name: 'The loop subtopic' }).click()
-  await expect(page.getByText(/Compile the first/)).toBeVisible()
+  await expect(page.getByText(/Compile spends 8 collected bits immediately/)).toBeVisible()
   await expect(page.getByRole('button', { name: /Replay.*guide/i })).toHaveCount(0)
 
   await openSettings(page)
@@ -123,7 +156,7 @@ test('existing saves back-fill mechanics already reached before guides shipped',
 })
 
 test('Dev Mode previews any guide without consuming its seen state', async ({ page }) => {
-  await page.goto('')
+  await seed(page, { [saveKey]: { intro: { byteCreated: false } } })
   await openToolsView(page, 'Dev Mode')
   await page.getByRole('button', { name: 'dev mode', exact: true }).click()
   await page.getByRole('combobox', { name: 'Guide to preview' }).selectOption('reboot')
@@ -133,4 +166,43 @@ test('Dev Mode previews any guide without consuming its seen state', async ({ pa
   await guide.getByRole('button', { name: 'Got it' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tens_dev_state'))?.guides?.seen?.reboot)).toBeUndefined()
+})
+
+test('the Factory handoff explains the Data Stream while a smaller guide remains a sheet', async ({ page }) => {
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { storage: '0.45.0', byteFoundry: '0.47.0' } },
+    achievements: { earned: { kibiNotKilo: true } },
+  } })
+  const factory = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
+  await expect(factory).toHaveAttribute('data-guide-presentation', 'full', { timeout: 12000 })
+  const chain = factory.getByRole('region', { name: 'How data becomes Factory production' })
+  await expect(chain.getByRole('heading')).toHaveText(['Byte Foundry', '8,000 bits → 1 KB unit', 'Byte Factory'])
+  await expect(chain.getByText('Automatic transfer')).toBeVisible()
+  await expect(chain.getByText(/Tap Buy to spend that balance immediately/)).toBeVisible()
+  await expect(factory.getByText('1 KiB unlocks the Factory.')).toBeVisible()
+  await expect(factory.getByRole('button')).toHaveCount(1)
+  await factory.getByRole('button', { name: 'Open Byte Factory', exact: true }).click()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.factory, saveKey)).toBeTruthy()
+  await expect(page.getByRole('dialog', { name: 'Scale Up', exact: true })).toHaveAttribute('data-guide-presentation', 'sheet', { timeout: 15000 })
+})
+
+
+test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
+  await page.clock.install()
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
+    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0', scaleUp: '0.41.0' } },
+    achievements: { earned: { kibiNotKilo: true, itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
+  } })
+  await expect(page.getByRole('dialog', { name: 'Foundry feeds the Factory' })).toHaveCount(0)
+  await openFoundry(page)
+  await page.getByRole('button', { name: 'upgrade data stream capacity', exact: true }).click()
+  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await expect(ping).toHaveText('👆 Ping')
+  await page.clock.runFor(60_000)
+  const reveal = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
+  await expect(reveal).toBeVisible({ timeout: 25000 })
+  await reveal.getByRole('button', { name: 'Open Byte Factory' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
 })
