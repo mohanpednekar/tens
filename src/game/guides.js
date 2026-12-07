@@ -126,7 +126,7 @@ export const GUIDE_DEFINITIONS = [
   {
     id: 'purge', presentation: 'full', introducedIn: '0.2.0', updatedIn: '0.42.0',
     page: 'game', manualSection: 'prestige section', priority: 95,
-    steps: [step('Purge', 'The console offers to clear the production floor. It doesn’t offer to make the decision for you. A Purge restarts the Factory in exchange for Purge Points, which buy lasting upgrades in Firmware. The Foundry keeps producing. Nothing resets until you choose to Purge.', '💿')],
+    steps: [step('Purge', 'The console offers to clear the production floor. It doesn’t offer to make the decision for you. A Purge restarts the Factory in exchange for Purge Points, which buy lasting upgrades in Firmware. The Foundry keeps producing. Reading this doesn’t start a Purge.', '💿')],
   },
   {
     id: 'firmware', introducedIn: '0.2.0', updatedIn: '0.43.0',
