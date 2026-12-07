@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The first Compile, Factory, Power, Purge, and Reboot guides are full-screen. Smaller guides still open as cards.
 
 - Choose how long achievement notifications stay on screen under Settings → Display. The default is 10 seconds.
-- Added more discoverable Dark Web achievements, including a hidden Manual entry.
+- Added more discoverable Dark Web achievements, some tucked into other parts of the game.
 
 ### Changed
 

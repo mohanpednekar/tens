@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createInitialGameState } from 'game/engine'
-import { saveGameState, serializeSaveForExport, setActiveSaveSlot } from 'game/storage'
+import { loadGameState, saveGameState, serializeSaveForExport, setActiveSaveSlot } from 'game/storage'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 
 const withEarned = earned => ({ ...createInitialGameState(), achievements: { earned, counters: { pings: 0 } } })
@@ -43,5 +43,42 @@ describe('useIncrementalGame achievementBaseline', () => {
     act(() => { result.current.resetGame() })
     expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: {} })
     unmount()
+  })
+})
+
+
+describe('useIncrementalGame manual backup achievement', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('does not award a plain export or a backup snapshot until it completes, and then persists it once', () => {
+    const { result } = renderHook(useIncrementalGame)
+    const original = JSON.parse(result.current.exportSaveJson())
+    const backup = result.current.prepareManualBackup()
+    expect(JSON.parse(backup.json)).toEqual(original)
+    expect(original.achievements.earned.writeThatDown).toBeUndefined()
+    expect(result.current.state.achievements.earned.writeThatDown).toBeUndefined()
+    act(backup.complete)
+    expect(result.current.state.achievements.earned.writeThatDown).toBe(true)
+    expect(result.current.state.achievements.counters.manualBackupMade).toBe(1)
+    act(result.current.prepareManualBackup().complete)
+    expect(loadGameState().achievements.counters.manualBackupMade).toBe(1)
+    expect(JSON.parse(backup.json).achievements.earned.writeThatDown).toBeUndefined()
+  })
+
+  it('does not credit a pending clipboard write after restoring other progress', () => {
+    const { result } = renderHook(useIncrementalGame)
+    const backup = result.current.prepareManualBackup()
+    act(() => { result.current.applyCloudSave(serializeSaveForExport(withEarned({ helloWorld: true }))) })
+    act(backup.complete)
+    expect(result.current.state.achievements.earned.writeThatDown).toBeUndefined()
+    expect(result.current.state.achievements.counters.manualBackupMade).toBeUndefined()
+  })
+
+  it('does not credit Dev Mode exports', () => {
+    const { result } = renderHook(useIncrementalGame)
+    act(() => result.current.toggleDevMode())
+    expect(result.current.devModeActive).toBe(true)
+    act(result.current.prepareManualBackup().complete)
+    expect(result.current.state.achievements.earned.writeThatDown).toBeUndefined()
   })
 })
