@@ -1,4 +1,4 @@
-import{i as e,t}from"./react-sySUN5R7.js";import{t as n}from"./StatCard-DlcNbjYt.js";import{Ct as r,Et as i,Kt as a,St as o,Tt as s,Xo as c,Yo as l,Zo as u,bt as ee,dc as d,di as f,fc as p,fi as m,n as h,oc as g,pi as _,uc as v,wt as y,xt as b,yt as x}from"./PageHeader-CNmntQmx.js";import{t as S}from"./manualReveals-Djpdy-n2.js";import{d as C,f as te}from"./index-CaVLlJ3u.js";var w=e(t(),1),T=g(),E=`tens2dkwebq7ylr3x.onion`,ne=v.div`
+import{i as e,t}from"./react-sySUN5R7.js";import{t as n}from"./StatCard-DlcNbjYt.js";import{Ct as r,Et as i,Kt as a,St as o,Tt as s,Xo as c,Yo as l,Zo as u,bt as ee,dc as d,di as f,fc as p,fi as m,n as h,oc as g,pi as _,uc as v,wt as y,xt as b,yt as x}from"./PageHeader-CNmntQmx.js";import{t as S}from"./manualReveals-Djpdy-n2.js";import{d as C,f as te}from"./index-ClYSlUZV.js";var w=e(t(),1),T=g(),E=`tens2dkwebq7ylr3x.onion`,ne=v.div`
   background: linear-gradient(145deg, #1c122b, ${C.surface});
   border: 2px dotted ${C.accent};
   border-radius: ${e=>e.theme.radius.lg};
