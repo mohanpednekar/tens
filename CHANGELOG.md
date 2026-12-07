@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Remove extra space under the shared titles on Byte Foundry, Power, and Dark web.
+
 - Reformat keeps Power units and the next Cell price in tiers without Auto-charge. Tiers with Auto-charge reset and rebuild.
 
 ### Security

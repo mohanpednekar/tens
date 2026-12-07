@@ -15,7 +15,10 @@ const Top = styled.div`
 
 const Panel = styled.div`
   ${props => props.$grouped && css`
-    > main { padding-top: ${props.$compact ? '0.65rem' : '0.85rem'}; }
+    /* The shared title already owns the top safe-area inset. Custom page
+       wrappers can consume the same content gap without adding it again. */
+    --tens-grouped-page-gap: ${props.$compact ? '0.65rem' : '0.85rem'};
+    > main { padding-top: var(--tens-grouped-page-gap); }
   `}
 `
 

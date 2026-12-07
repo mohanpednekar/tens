@@ -449,3 +449,40 @@ test('desktop-mode iPad keeps gameplay panes without inline layout controls', as
   await page.getByRole('button', { name: 'open byte factory' }).click()
   await expect(side).toBeVisible()
 })
+
+test('grouped phone titles use one content gap on Foundry, Power and Dark web with a top safe area', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, topMax: 47 } })
+  const state = SEEDS.mid()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(seed => localStorage.setItem('tens_game_state', JSON.stringify(seed)), {
+    ...state,
+    achievements: { ...state.achievements, earned: { ...state.achievements.earned, notFound: 1 } },
+    guides: guidesAcknowledged,
+  })
+  await page.goto('')
+  const gap = async (title, content) => {
+    const heading = page.getByRole('heading', { level: 1, name: title, exact: true })
+    await expect(heading).toBeVisible()
+    await expect(content).toBeVisible()
+    const [head, body] = await Promise.all([heading.boundingBox(), content.boundingBox()])
+    expect(head.y).toBeGreaterThanOrEqual(47)
+    const amount = body.y - (head.y + head.height)
+    expect(amount).toBeGreaterThanOrEqual(8)
+    expect(amount).toBeLessThanOrEqual(15)
+  }
+  const data = page.getByRole('button', { name: 'open data', exact: true })
+  await data.click()
+  await gap('Byte Foundry', page.getByLabel('Data Stream', { exact: true }))
+  await data.click()
+  await gap('Power', page.getByText('No boost running', { exact: true }))
+  await expect(data).toHaveText('🔥Data')
+
+  const progress = page.getByRole('button', { name: 'open progress', exact: true })
+  for (const title of ['Achievements', 'Milestones', 'Game Statistics', 'Dark web']) {
+    await progress.click()
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
+  }
+  await gap('Dark web', page.getByRole('main'))
+  await expect(progress).toHaveText('🏅Progress')
+})
