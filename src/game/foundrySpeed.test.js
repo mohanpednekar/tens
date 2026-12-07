@@ -1,10 +1,10 @@
 import { INTRO_DISK_UNLOCK_CAPACITY, PURGE_THRESHOLD } from './layers.js'
 import { loadGameState, saveGameState } from './storage.js'
 import {
-  applyOfflineProgress, combineIntroByte, createInitialGameState, getIntroPingCharges, getRunningUpgradeDraw, getFillCurveDelta, getFillCurveSeconds, getFoundrySpeed,
+  combineIntroByte, createInitialGameState, getRunningUpgradeDraw, getFillCurveDelta, getFillCurveSeconds, getFoundrySpeed,
   getFoundrySpeedCooldownSeconds, getFoundrySpeedRemainingSeconds, getPoolAvailableFillRate,
   getPoolBaseMultiplierPercent, getPoolBufferCapacity, getPoolCapacityUnlockThresholdBits, getPoolFoundrySpeed, provisionDisk, purgeGame, resetByteFoundry,
-  queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
+  queueIntroCapacityUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
 } from './engine.js'
 
 const SECOND = 1000
@@ -30,47 +30,32 @@ describe('Foundry speed progression', () => {
     expect(combineIntroByte(state).intro.byteCreated).toBe(true)
   })
 
-  it('recharges Ping during passive progress, including after loading a save', () => {
+  it('fills the same buffer with or without an armed upgrade, without changing its funded progress', () => {
     const initial = createInitialGameState()
     const compiled = combineIntroByte({ ...initial, intro: { ...initial.intro, bits: 8 } })
-    expect(tapIntroBit(compiled)).toBe(compiled)
-    const pinged = tapIntroBit(queueIntroCapacityUpgrade(compiled))
-    expect(getRunningUpgradeDraw(pinged.intro)).toMatchObject({ cost: 10, progress: 5 })
-    expect(pinged.intro.bits).toBe(0)
-    // Compile earned It compiles, ship it: a third charge, so a second Ping still lands.
-    expect(getIntroPingCharges(pinged)).toMatchObject({ available: 1, max: 3 })
-    const twice = tapIntroBit(pinged)
-    expect(tapIntroBit(twice)).toBe(twice)
-    const partway = tickGame(7)(twice)
-    saveGameState(partway)
+    const idlePing = tapIntroBit(compiled)
+    expect(idlePing.intro.bits).toBe(1)
+    const running = queueIntroCapacityUpgrade(idlePing)
+    const runningPing = tapIntroBit(running)
+    expect(runningPing.intro.bits).toBe(2)
+    expect(getRunningUpgradeDraw(runningPing.intro)).toMatchObject({ cost: 10, progress: 0 })
+    expect(getRunningUpgradeDraw(tickGame(1)(runningPing).intro).progress).toBeCloseTo(1)
+  })
+
+  it('strips the old recharge field on load without resetting progress', () => {
+    const initial = createInitialGameState()
+    const paid = { ...initial, intro: { ...initial.intro, bits: 4, byteCreated: true,
+      capacityUpgradeQueued: true, capacityUpgradeProgress: 3, introPingRechargeRemaining: 15 } }
+    saveGameState(withEarned(paid, 'itCompiles'))
     try {
       const loaded = loadGameState()
-      expect(getIntroPingCharges(loaded)).toEqual({ available: 0, max: 3, nextChargeSeconds: 8 })
-      const resumed = applyOfflineProgress(38)(loaded)
-      expect(getIntroPingCharges(resumed)).toEqual({ available: 3, max: 3, nextChargeSeconds: 0 })
+      expect(loaded.intro).not.toHaveProperty('introPingRechargeRemaining')
+      expect(loaded.intro).toMatchObject({ bits: 4, capacityUpgradeQueued: true, capacityUpgradeProgress: 3 })
+      expect(loaded.achievements.earned.itCompiles).toBe(true)
+      expect(tapIntroBit(loaded).intro.bits).toBe(5)
     } finally {
       localStorage.clear()
     }
-  })
-
-  it('can complete Bitrate and Capacity upgrades immediately without crediting the buffer', () => {
-    const initial = createInitialGameState()
-    const ready = { ...initial, intro: { ...initial.intro, capacity: 16, speedCapacity: 8, byteCreated: true } }
-    const running = tickGame(2)(queueIntroSpeedUpgrade(ready))
-    const spedUp = tapIntroBit(running)
-    expect(spedUp.intro.speedCapacity).toBe(16)
-    expect(spedUp.intro.speedUpgradeQueued).toBe(false)
-
-    const last = queueIntroCapacityUpgrade({
-      ...ready,
-      intro: { ...ready.intro, capacity: INTRO_DISK_UNLOCK_CAPACITY / 2, speedCapacity: 512 },
-    })
-    const draw = getRunningUpgradeDraw(last.intro)
-    const nearUnlock = { ...last, intro: { ...last.intro, capacityUpgradeProgress: draw.cost - 1 } }
-    const unlocked = tapIntroBit(nearUnlock)
-    expect(unlocked.intro.capacity).toBe(INTRO_DISK_UNLOCK_CAPACITY)
-    expect(unlocked.intro.mainGameUnlocked).toBe(true)
-    expect(tapIntroBit(unlocked).intro.dataStreamTapBonusPercent).toBe(5)
   })
 
   it('starts at 1×, follows the maximum, and preserves a lower choice across unlocks and Reformat', () => {

@@ -187,8 +187,8 @@ scale primary delivery only. From MB onward, the Data Stream title reveals its s
 pools can save a local override. Both use 1× steps and share the same cooldown. Pools start by
 following the Data Stream.
 Cooldown achievements use ordinary Staging fills, disk funding and slider saves. Provision Disk appears at KB,
-and Pings before Compile add one bit. During the first trip to 1 KiB, charged Pings advance the
-running upgrade directly. After Storage unlocks, a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
+and Pings before Compile add one bit. After Compile and before Storage, Ping adds about one second
+of base production to the Buffer. It does not fund upgrades directly. After Storage unlocks, a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
 consumers (disks, merges, provisioning, lake). Disks fill from their pool buffer and pull into Factory
 automatically (no redeem step; clicking an empty disk expedites it, drawing on smaller disks too), and
 each pool's overflow feeds its own Data Lake. Lake units buy Boosters/Cells for Power (`ComputePage`)

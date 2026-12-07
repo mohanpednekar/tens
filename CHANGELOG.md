@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
+- The tutorials and Manual explain when Foundry and Factory purchases are paid.
+
 - Swiping within a section slides both screens together. Temporary page dots float above the content without moving it, using native Liquid Glass on iOS 26+.
 - Navigation dots count distinct manual actions. Routine actions are green; urgent blockers pulse orange. Automated actions no longer light a dot.
 
