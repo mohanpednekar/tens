@@ -114,7 +114,7 @@ only shrink); every requirement/reward text fits one line (≤ 48 characters, te
 `details` (Manual only); reveal (`isAchievementRevealed`) is display-only and never spoils; **stars** and
 **effects** (`getAchievementEffect`) are derived, never stored — each star adds `ACHIEVEMENT_STAR_PRODUCTION_BONUS`
 (0.01, additive) via `getAchievementProductionMultiplier` in `tickGameCore`; Trial runs read effect bases;
-secret achievements reward only bragging rights (`SECRET_ACHIEVEMENT_REWARD`, test-enforced) and may read the
+secret achievements show distinct fictional reward text with no gameplay effect (test-enforced) and may read the
 device clock; the hook's `achievementBaseline` epoch bumps on every wholesale state replacement (silent rebaseline,
 toasts dropped); saves lacking `intro.bitrateGainLevel` load at full level 3. **Achievement design rule:**
 earning an achievement through a challenge's modified rules is a valid strategy, and some achievements may even

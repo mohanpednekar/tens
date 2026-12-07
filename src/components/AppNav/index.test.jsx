@@ -37,3 +37,17 @@ test('iOS uses group IDs and labels for its symbols without losing native resele
   act(() => { select(); select() })
   expect(navigate.mock.calls).toEqual([['foundry'], ['foundry']])
 })
+
+test('Dark web takes the native bar dark and restores normal light mode on exit', async () => {
+  const navigate = vi.fn()
+  const view = darkWeb => (
+    <ThemeProvider mode="light">
+      <AppNav currentPage="progress" groups={NAV_GROUPS} onNavigate={navigate} themeMode="light" darkWeb={darkWeb} />
+    </ThemeProvider>
+  )
+  const { rerender } = render(view(true))
+  const snapshot = () => JSON.parse(nativeRender.mock.lastCall[0].snapshot)
+  await waitFor(() => expect(snapshot()).toMatchObject({ dark: true, darkWeb: true }))
+  rerender(view(false))
+  await waitFor(() => expect(snapshot()).toMatchObject({ dark: false, darkWeb: false }))
+})

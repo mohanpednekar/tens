@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The Dark web’s violet theme reaches the screen edges and navigation without removing the dotted achievements frame.
+- Dark web achievements show a different punchline when earned, without affecting gameplay.
+
 - The Last Bit uses the Factory reveal’s full-screen design. Milestones now records the prologue, first Compile, Factory unlock, Power unlock, and the first Purge, and marks Go Googol as soon as you reach it.
 
 - The Factory unlock shows how Foundry bits automatically fund the first Factory tier and how that price differs from the unlock capacity.

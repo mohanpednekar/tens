@@ -36,6 +36,7 @@ private struct NavigationSnapshot: Decodable {
     }
 
     let dark: Bool
+    let darkWeb: Bool?
     let items: [Item]
 }
 
@@ -59,6 +60,9 @@ private final class GameTabBarController: UITabBarController, UITabBarController
 
     func apply(_ snapshot: NavigationSnapshot) {
         overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
+        tabBar.tintColor = snapshot.darkWeb == true
+            ? UIColor(red: 201.0 / 255, green: 170.0 / 255, blue: 1, alpha: 1)
+            : .systemBlue
         let ids = snapshot.items.map(\.id)
         if tabIDs != ids {
             // Keep surviving tab controllers when an unlocked section appears.
@@ -158,7 +162,6 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let tabs = GameTabBarController()
         tabs.delegate = tabs
-        tabs.tabBar.tintColor = .systemBlue
         tabs.onSelect = { [weak self] id in
             guard let data = try? JSONEncoder().encode(["id": id]),
                   let json = String(data: data, encoding: .utf8) else { return }
