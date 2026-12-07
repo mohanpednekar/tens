@@ -172,6 +172,26 @@ const openSettings = async user => {
 }
 
 
+test('choosing a five-second achievement notification unlocks the secret and keeps the device preference', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  const { unmount } = render(<App />)
+  await openSettings(user)
+  const duration = () => within(screen.getByRole('group', { name: 'achievement notification duration' }))
+  const notifications = () => within(screen.getByRole('status', { name: 'achievement notifications' }))
+  expect(duration().getByRole('button', { name: '10 seconds' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(duration().getByRole('button', { name: '3 seconds' }))
+  expect(duration().getByRole('button', { name: '3 seconds' })).toHaveAttribute('aria-pressed', 'true')
+  expect(notifications().queryByText('This message will self-destruct in 5 seconds')).not.toBeInTheDocument()
+  await user.click(duration().getByRole('button', { name: '5 seconds' }))
+  expect(await notifications().findByText('This message will self-destruct in 5 seconds')).toBeInTheDocument()
+  unmount()
+  render(<App />)
+  await openSettings(user)
+  expect(duration().getByRole('button', { name: '5 seconds' })).toHaveAttribute('aria-pressed', 'true')
+  expect(notifications().queryByText('This message will self-destruct in 5 seconds')).not.toBeInTheDocument()
+})
+
 test('discards open Sandbox confirmations when a long absence returns to the regular game', async () => {
   const user = userEvent.setup()
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')

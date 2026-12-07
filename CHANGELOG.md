@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Choose how long achievement notifications stay on screen under Settings → Display. The default is 10 seconds.
+- Added two discoverable Dark Web achievements.
+
 ### Changed
 
 ### Deprecated

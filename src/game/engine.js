@@ -7895,6 +7895,12 @@ const siCleanSeriesCost = (base, level) => {
 export const getAutobuyerIntervalUpgradeCost = (level, tierId = TIER_DEFINITIONS[0].id) =>
   ((TIER_INDEX_BY_ID[tierId] ?? 0) + 1) * siCleanSeriesCost(AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, level)
 
+// Require an actual interval reduction. Bulk-only purchases past the floor, reloads, and toggles do not count.
+const markFastAutobuyerUpgrade = (state, previousInterval, nextInterval) =>
+  nextInterval <= 0.1 && nextInterval < previousInterval
+    ? bumpAchievementCounter(state, 'fastAutobuyerUpgrade', 1, 'max')
+    : state
+
 export const buyAutobuyerIntervalUpgrade = tierId => state => {
   if (isProductionFrozen(state)) return state
   if (isSpeedUpgradeChallengeGated(state, 'tierAutobuyer', tierId)) return state
@@ -7906,11 +7912,12 @@ export const buyAutobuyerIntervalUpgrade = tierId => state => {
   if (clampNonNegative(state.purge.points) < cost) return state
 
   const latched = latchComputeFlopsPageUnlocked(state)
-  return {
+  const next = {
     ...latched,
     purge: { ...latched.purge, points: latched.purge.points - cost },
     autobuyerIntervalLevels: { ...latched.autobuyerIntervalLevels, [tierId]: level + 1 },
   }
+  return markFastAutobuyerUpgrade(next, getAutobuyerIntervalSeconds(state, tierId), getAutobuyerIntervalSeconds(next, tierId))
 }
 
 const getIntervalMaxLevelForBase = baseSeconds =>
@@ -7948,11 +7955,13 @@ export const buyAutomationIntervalUpgrade = key => state => {
   if (clampNonNegative(state.purge.points) < cost) return state
 
   const latched = latchComputeFlopsPageUnlocked(state)
-  return {
+  const next = {
     ...latched,
     purge: { ...latched.purge, points: latched.purge.points - cost },
     automationIntervalLevels: { ...latched.automationIntervalLevels, [key]: level + 1 },
   }
+  if (key !== 'speedUp') return next // Reset automations are not autobuyers.
+  return markFastAutobuyerUpgrade(next, getAutomationIntervalSeconds(state, key), getAutomationIntervalSeconds(next, key))
 }
 
 // Per-tier tickspeed autobuyer chain: TIER_TICKSPEED_INTERVAL_CONFIG.
@@ -7976,11 +7985,12 @@ export const buyTierTickspeedIntervalUpgrade = tierId => state => {
   if (clampNonNegative(state.purge.points) < cost) return state
 
   const latched = latchComputeFlopsPageUnlocked(state)
-  return {
+  const next = {
     ...latched,
     purge: { ...latched.purge, points: latched.purge.points - cost },
     tierTickspeedIntervalLevels: { ...latched.tierTickspeedIntervalLevels, [tierId]: level + 1 },
   }
+  return markFastAutobuyerUpgrade(next, getTierTickspeedIntervalSeconds(state, tierId), getTierTickspeedIntervalSeconds(next, tierId))
 }
 
 // Auto-charge pause preference (permanent, one switch for every Power boundary) — see computeAutoChargeEnabled.
