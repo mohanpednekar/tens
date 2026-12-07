@@ -36,7 +36,7 @@ const LogCard = styled(Card)`
 
 const OpeningScene = ({ body, copyId, finishLabel, heading, icon, index, onAction, title, titleId, total }) => (
   <Layout>
-    <SceneStatus>Prologue · The Last Bit</SceneStatus>
+    <SceneStatus>The Last Bit</SceneStatus>
     <Hero>
       <Tile aria-hidden="true">{icon}</Tile>
       <SceneTitle id={titleId} ref={heading} tabIndex={-1}>{title}</SceneTitle>
