@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.51.0] - 2026-12-07
+
+### Added
 - Thought for the day shows a short pun on the first session of each local day, without interrupting play. Reread it in Settings → Display.
 
 - Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.
@@ -21,7 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Added more discoverable Dark Web achievements, some tucked into other parts of the game.
 
 ### Changed
-
 - Tens now runs full screen like other games. The iPhone and Android apps hide the status bar and navigation bar (swipe from the edge to see them), and an installed web app opens full screen where the browser allows it. Both apps also tell the system they're a game, so features like Game Mode recognise them.
 - The game now says progress, game and backup instead of save in Settings, guides, dialogs and the Manual. Game slots that still have their default name show as Game 1, Game 2 and so on; custom names are kept. Foundry speed's confirm button now reads **Apply**, and Sprint rewards use **Store**.
 - Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
@@ -40,18 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Phone tabs keep their group labels and icons while you tap through screens. The heading shows the screen’s icon and full name.
 - iPad game panes no longer show layout controls or a draggable divider. Layout mode is still available in Settings.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
-
 - Remove extra space under the shared titles on Byte Foundry, Power, and Dark web.
 
 - Reformat keeps Power units and the next Cell price in tiers without Auto-charge. Tiers with Auto-charge reset and rebuild.
-
-### Security
-
 
 ## [0.50.1] - 2026-12-06
 
