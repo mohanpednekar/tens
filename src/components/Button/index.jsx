@@ -112,21 +112,30 @@ export const progressFill = ({ disabled, $progress, $secondaryProgress, $progres
   if ($progress == null && $secondaryProgress == null) return null
   const progressColor = $progressColor ?? theme.color.good
   const secondaryProgressColor = $secondaryProgressColor ?? theme.color.warn
-  const start = clampPercent($progress)
-  const end = clampPercent(start + ($secondaryProgress ?? 0))
   const primaryAlpha = disabled ? '20' : '61'
   const secondaryAlpha = disabled ? '20' : '52'
+  // The fill's stops come from --fill-start/--fill-end, set inline by withProgressVars, so a
+  // ticking progress value only changes an inline style and never mints a new CSS class.
   return css`
     background: linear-gradient(
       to right,
       ${progressColor}${primaryAlpha} 0%,
-      ${progressColor}${primaryAlpha} ${start}%,
-      ${secondaryProgressColor}${secondaryAlpha} ${start}%,
-      ${secondaryProgressColor}${secondaryAlpha} ${end}%,
-      transparent ${end}%,
+      ${progressColor}${primaryAlpha} var(--fill-start, 0%),
+      ${secondaryProgressColor}${secondaryAlpha} var(--fill-start, 0%),
+      ${secondaryProgressColor}${secondaryAlpha} var(--fill-end, 0%),
+      transparent var(--fill-end, 0%),
       transparent 100%
     ), ${theme.color.surfaceSunken};
   `
+}
+
+// styled-components `.attrs` helper that pairs with progressFill: puts the clamped fill stops on
+// the element's inline style. Anything that uses progressFill must also use this.
+export const withProgressVars = ({ style, $progress, $secondaryProgress }) => {
+  if ($progress == null && $secondaryProgress == null) return { style }
+  const start = clampPercent($progress)
+  const end = clampPercent(start + ($secondaryProgress ?? 0))
+  return { style: { ...style, '--fill-start': `${start}%`, '--fill-end': `${end}%` } }
 }
 
 // Disabled state is signaled by color (every caller pairs `disabled` with a muted/disabled
@@ -137,7 +146,7 @@ export const progressFill = ({ disabled, $progress, $secondaryProgress, $progres
 // progress fill involved).
 const Button = styled.button.withConfig({
   shouldForwardProp: prop => prop !== 'variant',
-})`
+}).attrs(withProgressVars)`
   position: relative;
   display: flex;
   align-items: center;

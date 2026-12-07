@@ -540,6 +540,9 @@ spec list): **`docs/TESTING_REFERENCE.md`** — read it before writing or restru
 - Tests sit beside their source (`*.test.js`/`*.test.jsx`), Vitest's default glob, jsdom, globals enabled, setup
   file `src/setupTests.js`. Component tests use Testing Library and query by role/label text, never test IDs
   (buttons/panels carry explicit `aria-label`s for this).
+- Vitest runs styled-components in speedy (CSSOM) mode (`SC_DISABLE_SPEEDY=false` in `viteConfigFactory.js`), so
+  injected rules are not in `<style>` text. A test that reads raw CSS wraps its render in
+  `<StyleSheetManager disableCSSOMInjection>` (see `src/theme/game.test.jsx`).
 - Tests that seed `localStorage` must clear it in `beforeEach`; a mocked `window.confirm`
   (`vi.spyOn`) is restored in `afterEach`.
 - Fake timers: advance `TICK_RATE_MS` **once per tick** inside `act`, and **unmount before

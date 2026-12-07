@@ -1,6 +1,6 @@
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { boostGlow } from 'components/BoostBadge'
-import Button, { ButtonIcon, ButtonLabel, progressFill } from 'components/Button'
+import Button, { ButtonIcon, ButtonLabel, progressFill, withProgressVars } from 'components/Button'
 import Money from 'components/Money'
 import StatCard from 'components/StatCard'
 import { BITS_PER_BYTE, PURGE_THRESHOLD } from 'game/layers'
@@ -419,7 +419,7 @@ export const PurgeProgressBar = styled.div`
 // same low-alpha progressFill gradient the Buy/Upgrade buttons use for their own cost-progress
 // fills (see components/Button) — already contrast-validated for `theme.color.text` on top of it
 // (see tokens.contrast.test.js), rather than a separate label rendered below a solid fill bar.
-export const PurgeProgressTrack = styled.div`
+export const PurgeProgressTrack = styled.div.attrs(props => withProgressVars({ style: props.style, $progress: props.$percent }))`
   ${props => progressFill({ $progress: props.$percent, $progressColor: props.theme.color.accent, theme: props.theme })}
   align-items: center;
   border-radius: ${props => props.theme.radius.pill};

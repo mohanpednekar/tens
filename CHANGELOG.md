@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Progress fills on buttons and tiles now update through inline CSS variables instead of new style classes each tick, and the test suite runs styled-components in its faster CSSOM mode (about 3x quicker App tests).
 - The game now says progress, game and backup instead of save in Settings, guides, dialogs and the Manual. Game slots that still have their default name show as Game 1, Game 2 and so on; custom names are kept. Foundry speed's confirm button now reads **Apply**, and Sprint rewards use **Store**.
 - Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
 - The tutorials and Manual explain when Foundry and Factory purchases are paid.
