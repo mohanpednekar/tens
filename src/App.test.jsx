@@ -198,7 +198,7 @@ test('choosing a five-second achievement notification unlocks the secret and kee
   await openSettings(user)
   expect(duration()).toHaveValue('5')
   expect(notifications().queryByText(secret)).not.toBeInTheDocument()
-})
+}, 15000)
 
 test('discards open Sandbox confirmations when a long absence returns to the regular game', async () => {
   const user = userEvent.setup()
@@ -438,6 +438,21 @@ test('Dark mode enjoyer: 10 theme switches in one session toast the secret', asy
   for (let i = 0; i < 10; i++) await user.click(screen.getByRole('button', { name: i % 2 ? /use dark theme/i : /use light theme/i }))
   expect(await secretToast('Dark mode enjoyer')).toBeInTheDocument()
 }, 15000)
+
+test('Settings → Style switches to a game style, persists it, and Tens is the default', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  const { unmount } = render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('button', { name: /use tens style/i })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: /use arcade style/i }))
+  expect(screen.getByRole('button', { name: /use arcade style/i })).toHaveAttribute('aria-pressed', 'true')
+  expect(localStorage.getItem('tens_theme_style')).toBe('arcade')
+  unmount()
+  render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('button', { name: /^style settings$/i })).toHaveTextContent('Arcade')
+}, 20000)
 
 test('Web crawler: visiting every menu page in one session toasts the secret', async () => {
   const user = userEvent.setup()
@@ -2621,7 +2636,7 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
   expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.1$/)
-})
+}, 15000)
 
 test('Firmware → Prestige upgrade names expand their description; values show now → after', async () => {
   const user = userEvent.setup()

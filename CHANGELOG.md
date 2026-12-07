@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours (with a few made easier to read) and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge, Circuit, Beige, BIOS, Amber, Blueprint, Silicon, RPG Menu, Sci-fi HUD, Fantasy, Voxel and Candy do the same with their own colours and textures, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
+
 ### Changed
 
 - Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.

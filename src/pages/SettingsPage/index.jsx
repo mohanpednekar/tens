@@ -7,7 +7,9 @@ import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
-import styled, { css } from 'styled-components'
+import styled, { css, useTheme } from 'styled-components'
+import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_IDS, buildTheme, styledThemes } from 'theme/tokens'
+import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
 import ManualSaveSection from './ManualSaveSection'
 import LegalSection from './LegalSection'
@@ -110,6 +112,102 @@ const ThemeOptionRow = styled.div`
   }
 `
 
+// Style picker (Settings → Style): one preview tile per theme style, drawn in that style's own
+// colors for the current light/dark mode so the player sees what they're picking.
+const StyleGrid = styled.div`
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+`
+
+const StyleOption = styled.button`
+  align-items: stretch;
+  background: ${props => props.$preview.color.page};
+  border: 2px solid ${props => (props.$selected ? props.$preview.color.accent : props.$preview.color.border)};
+  border-radius: ${props => props.theme.radius.md};
+  box-shadow: ${props => (props.$selected ? `0 0 0 2px ${props.$preview.color.accent}55` : 'none')};
+  color: ${props => props.$preview.color.text};
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  text-align: start;
+
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.color.accent};
+    outline-offset: 2px;
+  }
+`
+
+const StylePreviewPanel = styled.span`
+  align-items: center;
+  background: ${props => props.$preview.color.surface};
+  border: ${props => (props.$preview.game ? `1.5px solid ${props.$preview.game.frame}` : `1px solid ${props.$preview.color.border}`)};
+  border-radius: ${props => (props.$preview.game ? (props.$preview.game.corner ?? '8px') : '5px')};
+  box-shadow: ${props => (props.$preview.game ? `inset 0 1px 0 ${props.$preview.game.bevelHigh}, 0 2px 0 ${props.$preview.game.depth}` : 'none')};
+  display: flex;
+  gap: 0.3rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+`
+
+const StylePreviewChip = styled.span`
+  background: ${props => props.$color};
+  border-radius: 999px;
+  box-shadow: ${props => (props.$glow ? `0 0 6px ${props.$color}` : 'none')};
+  height: 0.55rem;
+  width: ${props => props.$width ?? '0.55rem'};
+`
+
+const StyleName = styled.span`
+  font-size: 0.85rem;
+  font-weight: 600;
+`
+
+const StyleBlurb = styled.span`
+  color: ${props => props.$preview.color.textMuted};
+  font-size: 0.72rem;
+`
+
+const StyleHint = styled.p`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.75rem;
+  margin: 0.5rem 0 0;
+`
+
+const StylePicker = memo(({ value, onChange }) => {
+  const theme = useTheme()
+  return (
+    <StyleGrid role="group" aria-label="theme style">
+      {THEME_STYLE_IDS.map(id => {
+        const preview = styledThemes[`${id}:${theme?.mode}`] ?? buildTheme(theme?.mode, id)
+        const { label, description } = THEME_STYLES[id]
+        return (
+          <StyleOption
+            key={id}
+            $preview={preview}
+            $selected={value === id}
+            aria-label={`use ${label} style`}
+            aria-pressed={value === id}
+            onClick={() => onChange?.(id)}
+            type="button"
+          >
+            <StylePreviewPanel aria-hidden="true" $preview={preview}>
+              <StylePreviewChip $color={preview.color.accent} $glow={Boolean(preview.game)} />
+              <StylePreviewChip $color={preview.color.good} $width="1.4rem" />
+              <StylePreviewChip $color={preview.color.warn} />
+            </StylePreviewPanel>
+            <StyleName>{value === id && <span aria-hidden="true">✓ </span>}{label}</StyleName>
+            <StyleBlurb $preview={preview}>{description}</StyleBlurb>
+          </StyleOption>
+        )
+      })}
+    </StyleGrid>
+  )
+})
+StylePicker.displayName = 'StylePicker'
+
 const buildSparklinePath = (samples, key) => {
   if (!samples.length) return ''
   const values = samples.map(s => Math.max(0, Number(s[key]) || 0))
@@ -146,6 +244,7 @@ const Group = styled.div`
   border: 1px solid ${props => props.theme.color.border};
   border-radius: ${props => props.theme.radius.lg};
   overflow: hidden;
+  ${gamePanel}
 `
 
 const SettingsGroup = ({ label, danger = false, children }) => (
@@ -323,7 +422,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
+const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -746,6 +845,15 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
           )}
           label="Theme"
         />
+        {onThemeStyleChange && (
+          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[themeStyle]?.label ?? THEME_STYLES[DEFAULT_THEME_STYLE].label}>
+            <Section aria-label="style settings">
+              <VisuallyHidden as="h2">Style</VisuallyHidden>
+              <StylePicker value={themeStyle} onChange={onThemeStyleChange} />
+              <StyleHint>Each style has a light and a dark version, picked by Theme above.</StyleHint>
+            </Section>
+          </SettingsItem>
+        )}
         {onLayoutModeChange && (
           <SettingsItem
             icon="◫"

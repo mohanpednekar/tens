@@ -27,7 +27,7 @@ import PerksPage from 'pages/PerksPage'
 import { getActiveChallenge, isAchievementConditionMet, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttentionDetails } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
+import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
 import { withDarkWebColors } from 'theme/darkWeb'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -112,6 +112,7 @@ function App() {
   const [achievementNotificationSeconds, setAchievementNotificationSeconds] = useState(loadAchievementNotificationSeconds)
   const [themePreference, setThemePreference] = useState(loadThemePreference)
   const [themeMode, setThemeMode] = useState(resolveInitialThemeMode)
+  const [themeStyle, setThemeStyle] = useState(loadThemeStyle)
 
   // Local page toggle — not a router. Defaults to 'game'; the gate override below forces Foundry
   // whenever mainGameUnlocked is false and the player isn't on a gate-exempt utility page.
@@ -385,6 +386,12 @@ function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [themePreference])
 
+  // Stable so Settings' memoized StylePicker doesn't re-render its 15 previews every tick.
+  const handleThemeStyleChange = useCallback(style => {
+    saveThemeStyle(style)
+    setThemeStyle(style)
+  }, [])
+
   // Dark mode enjoyer (secret): theme switches this session. Flashbang (secret): light theme chosen at night.
   const handleThemePreferenceChange = preference => {
     if (preference !== themePreference) {
@@ -496,6 +503,8 @@ function App() {
             onSandboxOpened={() => { setUtilityPage(null); setPage('game') }}
             onThemePreferenceChange={handleThemePreferenceChange}
             themePreference={themePreference}
+            onThemeStyleChange={handleThemeStyleChange}
+            themeStyle={themeStyle}
           />
         )
         break
@@ -522,7 +531,7 @@ function App() {
   const autoOpening = visibleGuide?.id === OPENING_GUIDE_ID && !(alreadyOpen ? openGuide.preview : preview)
 
   return (
-    <ThemeProvider mode={themeMode}>
+    <ThemeProvider mode={themeMode} themeStyle={themeStyle}>
       <GlobalStyle $darkWeb={currentPage === 'darkweb'} />
       {!game.restoringSandbox && <>
         <AppLayout

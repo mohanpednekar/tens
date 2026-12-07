@@ -177,6 +177,11 @@ export function createViteConfig({
       environment: 'jsdom',
       globals: true,
       setupFiles: './src/setupTests.js',
+      // styled-components defaults to its non-"speedy" mode outside production, appending each
+      // new rule as text to one <style> tag. jsdom re-parses that whole sheet on every append, so
+      // App tests slowed down as the stylesheet grew. Speedy mode uses insertRule, which jsdom
+      // parses one rule at a time, roughly 3x faster on the App suites.
+      env: { SC_DISABLE_SPEEDY: 'false' },
     },
   }
 }

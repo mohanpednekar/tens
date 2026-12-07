@@ -16,7 +16,8 @@ export const DARK_WEB_COLORS = {
 }
 
 export const DARK_WEB_BACKGROUND = `linear-gradient(145deg, #372052 0, ${DARK_WEB_COLORS.page} 28rem)`
-export const withDarkWebColors = theme => ({ ...theme, color: { ...theme.color, ...DARK_WEB_COLORS } })
+// The Dark web keeps its own look in every theme style, so game chrome is switched off there.
+export const withDarkWebColors = theme => ({ ...theme, game: null, color: { ...theme.color, ...DARK_WEB_COLORS } })
 export const withDarkWebMonospace = theme => ({
   ...withDarkWebColors(theme),
   font: { ...theme.font, display: theme.font.mono, body: theme.font.mono },

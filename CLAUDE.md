@@ -486,13 +486,16 @@ directory's `index.jsx`/`index.js` (e.g. `import { ThemeProvider } from 'theme'`
 ## Theming
 
 All component styling resolves to **semantic design tokens** defined once in `src/theme/tokens.js`
-(`buildTheme(mode)` + `themes.dark`/`themes.light`); the evolved **dark** (default) and **light** themes
+(`buildTheme(mode, style)` + `themes.dark`/`themes.light`); the evolved **dark** (default) and **light** themes
 differ only in palette values, never by forking components on mode (UI-revamp epic #132, complete; light
 mode activated in #140). Fonts (`font.display` = Space Grotesk, `font.body` = Inter) are bundled locally via
 `theme/fonts.js` — no runtime CDN fetch. Settings → Appearance drives `<ThemeProvider mode>` from
 `tens_theme_preference` (`system` default — follows `prefers-color-scheme` — or `light`/`dark`); Reset /
-`clearGameState` don't clear it. Per-file breakdown: `docs/THEMING_REFERENCE.md` — read it before touching
-`src/theme/*`.
+`clearGameState` don't clear it. **Theme styles** (`tokens.js` `THEME_STYLES`, `buildTheme(mode, style)`): Tens
+(default — the original palette, with higher-contrast danger/info and a deeper light accent, plus game chrome), Classic (the original flat look, `theme.game` null, renders unchanged)
+and Arcade/Forge/Circuit/Beige/BIOS/Amber/Blueprint/Silicon/RPG Menu/Sci-fi HUD/Fantasy/Voxel/Candy, which also swap the ground/surface/accent palette; game styles set `theme.game` so components add framed/beveled game chrome via `theme/game.js`
+`gameOnly`/`gamePanel`; Settings → Style persists `tens_theme_style`; every style has dark and light variants picked by the Theme mode (System follows the OS). Per-file breakdown: `docs/THEMING_REFERENCE.md` — read
+it before touching `src/theme/*`.
 
 **Layout classes (#1153, epic #1152):** size-only, never platform-based — `theme/layout.js`
 `getLayoutClass`/`isSplitEligible`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`
@@ -537,6 +540,9 @@ spec list): **`docs/TESTING_REFERENCE.md`** — read it before writing or restru
 - Tests sit beside their source (`*.test.js`/`*.test.jsx`), Vitest's default glob, jsdom, globals enabled, setup
   file `src/setupTests.js`. Component tests use Testing Library and query by role/label text, never test IDs
   (buttons/panels carry explicit `aria-label`s for this).
+- Vitest runs styled-components in speedy (CSSOM) mode (`SC_DISABLE_SPEEDY=false` in `viteConfigFactory.js`), so
+  injected rules are not in `<style>` text. A test that reads raw CSS wraps its render in
+  `<StyleSheetManager disableCSSOMInjection>` (see `src/theme/game.test.jsx`).
 - Tests that seed `localStorage` must clear it in `beforeEach`; a mocked `window.confirm`
   (`vi.spyOn`) is restored in `afterEach`.
 - Fake timers: advance `TICK_RATE_MS` **once per tick** inside `act`, and **unmount before

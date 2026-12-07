@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from 'styled-components'
+import { gameOnly } from 'theme/game'
 
 // Semantic variant → theme color-token key. A small, closed vocabulary so callers can express
 // *intent* ("this is the primary action", "this is dangerous") rather than picking a raw hex —
@@ -60,6 +61,41 @@ const pulse = keyframes`
   50% { box-shadow: 0 0 8px 2px rgba(var(--glow-rgb), 0.55); }
 `
 
+// Game styles keep the chunky "depth" ledge under the button while it pulses.
+const gamePulse = keyframes`
+  0%, 100% { box-shadow: var(--game-bevel), 0 3px 0 var(--game-ledge), 0 0 0 0 rgba(var(--glow-rgb), 0); }
+  50% { box-shadow: var(--game-bevel), 0 3px 0 var(--game-ledge), 0 0 10px 2px rgba(var(--glow-rgb), 0.6); }
+`
+
+// Game-style chrome (theme.game set — never in Classic): a beveled face with a solid ledge under
+// it (the button's own color, darkened) that the button sinks into when pressed, a slightly
+// rounder 2px frame, and a faint top sheen layered over whatever fill (plain or progress) is set.
+const gameButton = gameOnly`
+  --game-bevel: inset 0 1px 0 ${p => p.theme.game.bevelHigh};
+  --game-ledge: color-mix(in srgb, ${p => resolveColor(p) ?? p.theme.color.borderStrong} 45%, ${p => p.theme.game.depth});
+  border-width: 2px;
+  border-radius: ${p => p.theme.game.corner ?? '9px'};
+  background-image: ${p => (p.$progress == null && p.$secondaryProgress == null
+    ? `linear-gradient(to bottom, ${p.theme.game.bevelHigh}, transparent 60%)`
+    : null)};
+  box-shadow: var(--game-bevel), 0 3px 0 var(--game-ledge);
+  animation: ${p => (p.$pulse && !p.disabled ? css`${gamePulse} 1.8s ease-in-out infinite` : 'none')};
+  transition: filter 0.15s ease, transform 0.06s ease, box-shadow 0.06s ease;
+
+  &:disabled {
+    box-shadow: var(--game-bevel), 0 2px 0 var(--game-ledge);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: var(--game-bevel), 0 0 0 var(--game-ledge);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`
+
 const clampPercent = value => Math.min(100, Math.max(0, value ?? 0))
 
 // Renders $progress/$secondaryProgress as a two-stop gradient fill painted behind the
@@ -76,21 +112,30 @@ export const progressFill = ({ disabled, $progress, $secondaryProgress, $progres
   if ($progress == null && $secondaryProgress == null) return null
   const progressColor = $progressColor ?? theme.color.good
   const secondaryProgressColor = $secondaryProgressColor ?? theme.color.warn
-  const start = clampPercent($progress)
-  const end = clampPercent(start + ($secondaryProgress ?? 0))
   const primaryAlpha = disabled ? '20' : '61'
   const secondaryAlpha = disabled ? '20' : '52'
+  // The fill's stops come from --fill-start/--fill-end, set inline by withProgressVars, so a
+  // ticking progress value only changes an inline style and never mints a new CSS class.
   return css`
     background: linear-gradient(
       to right,
       ${progressColor}${primaryAlpha} 0%,
-      ${progressColor}${primaryAlpha} ${start}%,
-      ${secondaryProgressColor}${secondaryAlpha} ${start}%,
-      ${secondaryProgressColor}${secondaryAlpha} ${end}%,
-      transparent ${end}%,
+      ${progressColor}${primaryAlpha} var(--fill-start, 0%),
+      ${secondaryProgressColor}${secondaryAlpha} var(--fill-start, 0%),
+      ${secondaryProgressColor}${secondaryAlpha} var(--fill-end, 0%),
+      transparent var(--fill-end, 0%),
       transparent 100%
     ), ${theme.color.surfaceSunken};
   `
+}
+
+// styled-components `.attrs` helper that pairs with progressFill: puts the clamped fill stops on
+// the element's inline style. Anything that uses progressFill must also use this.
+export const withProgressVars = ({ style, $progress, $secondaryProgress }) => {
+  if ($progress == null && $secondaryProgress == null) return { style }
+  const start = clampPercent($progress)
+  const end = clampPercent(start + ($secondaryProgress ?? 0))
+  return { style: { ...style, '--fill-start': `${start}%`, '--fill-end': `${end}%` } }
 }
 
 // Disabled state is signaled by color (every caller pairs `disabled` with a muted/disabled
@@ -101,7 +146,7 @@ export const progressFill = ({ disabled, $progress, $secondaryProgress, $progres
 // progress fill involved).
 const Button = styled.button.withConfig({
   shouldForwardProp: prop => prop !== 'variant',
-})`
+}).attrs(withProgressVars)`
   position: relative;
   display: flex;
   align-items: center;
@@ -136,6 +181,8 @@ const Button = styled.button.withConfig({
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+
+  ${gameButton}
 `
 
 // A button's leading icon glyph, pinned to a fixed-width flex slot on the left — paired with
