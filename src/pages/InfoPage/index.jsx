@@ -96,7 +96,7 @@ const Section = styled.section`
     font-weight: 500;
   }
 
-  h3 {
+  h3, h4 {
     color: ${props => props.theme.color.text};
     font-size: ${props => props.theme.type.scale.md.size};
     font-weight: 600;
@@ -160,22 +160,26 @@ const HeadingButton = styled.button`
 `
 
 // A sub-topic inside an open section, collapsed by default (heading is the only toggle).
-const ManualSub = ({ title, onOpen, children }) => {
+const ManualSub = ({ title, heading: Heading = 'h3', onOpen, children }) => {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <h3>
+      <Heading>
         <HeadingButton aria-expanded={open} aria-label={`${title} subtopic`} onClick={() => {
           if (!open) onOpen?.()
           setOpen(prev => !prev)
         }} type="button">
           {open ? '▾' : '▸'} {title}
         </HeadingButton>
-      </h3>
+      </Heading>
       {open && children}
     </>
   )
 }
+
+const NestedTopic = styled.div`
+  margin-inline-start: 0.75rem;
+`
 
 const TopicCard = styled.div`
   background: ${p => p.theme.color.surface};
@@ -402,24 +406,16 @@ const InfoPage = ({ focus = null, game }) => {
   const normalSave = !game?.sandboxActive && !game?.devModeActive
   const { iapAvailable, adsAvailable } = getMonetizationService()
   const seeLatePurge = shown({ kind: 'lifetimePurges', min: 1 })
-  const section = (label, title, icon, keywords, { alwaysRevealed = false, onOpen } = {}) => ({
+  const section = (label, title, icon, keywords) => ({
     icon,
     label,
     title,
-    revealed: (alwaysRevealed || isManualSectionRevealed(state, label)) && matches(title, keywords),
+    revealed: isManualSectionRevealed(state, label) && matches(title, keywords),
     open: !!openSections[label],
     onToggle: () => {
-      if (!openSections[label]) {
-        recordTitleDescriptionOpened?.()
-        onOpen?.()
-      }
+      if (!openSections[label]) recordTitleDescriptionOpened?.()
       setOpenSections(prev => ({ ...prev, [label]: !prev[label] }))
     },
-  })
-  // Match the visible title only; the filler itself is not searchable or in Ask AI's registry.
-  const buttonSpacingSection = section('button spacing section', 'The space between buttons', '↔️', '', {
-    alwaysRevealed: true,
-    onOpen: () => game?.actions?.recordEasterEgg?.('manualPlaceholderOpened'),
   })
   const firstTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[0].id)
   const lastTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[TIER_DEFINITIONS.length - 1].id)
@@ -491,7 +487,7 @@ const InfoPage = ({ focus = null, game }) => {
           </TopicCard>
         )}
       </> : <>
-        {query.trim() && !buttonSpacingSection.revealed && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone sprint streak'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
+        {query.trim() && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone sprint streak'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
         <ManualGroup title="Getting started">
           <ManualSection {...section('overview section', 'Overview', '📖', 'help troubleshooting backup save')}>
           <ul>
@@ -562,6 +558,15 @@ const InfoPage = ({ focus = null, game }) => {
                 </li>
               )}
             </ul>
+            {/* A browse-only Easter egg, not a top-level topic or an Ask AI source. */}
+            <NestedTopic>
+              <ManualSub heading="h4" title="The space between buttons" onOpen={() => {
+                recordTitleDescriptionOpened?.()
+                game?.actions?.recordEasterEgg?.('manualPlaceholderOpened')
+              }}>
+                <p lang="la">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+              </ManualSub>
+            </NestedTopic>
           </ManualSub>
           {normalSave && (CLOUD_SAVE_ENABLED || iapAvailable) && (
             <ManualSub onOpen={recordTitleDescriptionOpened} title="Cloud save and purchases">
@@ -797,9 +802,6 @@ const InfoPage = ({ focus = null, game }) => {
 
           </ManualSub>
         </ManualSection>
-          <ManualSection {...buttonSpacingSection}>
-            <p lang="la">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-          </ManualSection>
         </ManualGroup>
 
         <ManualGroup title="Factory & automation">
