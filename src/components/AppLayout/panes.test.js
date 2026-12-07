@@ -35,6 +35,13 @@ describe('Split companions', () => {
     expect(getPair('game', available, { ...active, pins: { game: null } })).toBeNull()
   })
 
+  test('a device without pane controls ignores a saved Close but respects a valid manual pairing', () => {
+    const available = ['game', 'compute', 'boosters']
+    expect(getPair('game', available, { honorClosedSide: false, pins: { game: null } })).toBe('compute')
+    expect(getPair('game', available, { honorClosedSide: false, pins: { game: 'boosters' } })).toBe('boosters')
+    expect(getPair('game', available, { pins: { game: null } })).toBeNull()
+  })
+
   test('invalid pins fall back to the nearest revealed page, and the gate never pairs with Factory', () => {
     const options = { gated: true, pins: { foundry: 'game' } }
     expect(getPair('foundry', ['game', 'foundry', 'boosters'], options)).toBe('boosters')

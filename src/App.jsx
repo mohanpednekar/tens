@@ -224,6 +224,8 @@ function App() {
     available,
     gated: !mainGameUnlocked,
     challengeActive: Boolean(getActiveChallenge(game.state)),
+    // A device without inline pane controls must not get stuck with a previously closed side.
+    honorClosedSide: showPaneControls,
     ...options,
   })
   const secondary = splitAllowed ? companion({ pins: layout.pins }) : null

@@ -30,12 +30,12 @@ const AFFINITY = {
 
 export const isPairable = page => Object.hasOwn(AFFINITY, page)
 
-export const getCompanionPage = (primary, { available, gated, challengeActive, pins }) => {
+export const getCompanionPage = (primary, { available, gated, challengeActive, pins, honorClosedSide = true }) => {
   if (!isPairable(primary)) return null
   const allowed = page => page !== primary && available.has(page) &&
     isPairable(page) && (!gated || (primary === 'foundry' && page === 'boosters'))
   const pin = pins[primary]
-  if (pin === null) return null
+  if (pin === null && honorClosedSide) return null
   if (allowed(pin)) return pin
   if (primary === 'game' && challengeActive && allowed('challenges')) return 'challenges'
   return AFFINITY[primary].find(allowed) ?? null
