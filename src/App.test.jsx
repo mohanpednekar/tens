@@ -206,7 +206,7 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   seedMainGameState({ purge: { points: ERA_ELIGIBILITY_PP } })
   render(<App />)
   await openSettings(user)
-  await user.click(await screen.findByRole('button', { name: 'Fork current save' }))
+  await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }))
   expect(await screen.findByRole('button', { name: 'Exit Sandbox' })).toBeInTheDocument()
 
   await openSettings(user)
@@ -295,15 +295,15 @@ test('shows a blocking notice and starts fresh when an incompatible save is dete
 
   render(<App />)
 
-  expect(screen.getByRole('dialog', { name: /save not compatible/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: /save not compatible/i })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: /progress not compatible/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /progress not compatible/i })).toBeInTheDocument()
   const persisted = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(persisted.resources.Ones).toBeUndefined()
   expect(persisted.saveSchemaVersion).toBe(3)
 
-  await user.click(screen.getByRole('button', { name: /start fresh with a new save/i }))
+  await user.click(screen.getByRole('button', { name: /start fresh/i }))
 
-  expect(screen.queryByRole('dialog', { name: /save not compatible/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: /progress not compatible/i })).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
 })
 
@@ -416,7 +416,7 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.getByLabelText(/danger zone/i)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /reset game/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/supporter pack section/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/save slots section/i)).toBeInTheDocument()
+  expect(screen.getByLabelText(/game slots section/i)).toBeInTheDocument()
   // Progressive reveal: rows for layers a fresh save hasn't reached stay hidden.
   expect(screen.queryByLabelText(/system log section/i)).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/task manager section/i)).not.toBeInTheDocument()
@@ -513,7 +513,7 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   expect(findCheatCodes()).not.toBeInTheDocument()
   await user.click(troubleshoot)
   expect(screen.getByText('Factory still locked?')).toBeInTheDocument()
-  expect(screen.getByText('Opened the wrong save?')).toBeInTheDocument()
+  expect(screen.getByText('Progress looks different?')).toBeInTheDocument()
   expect(screen.queryByText('No cheat codes found.')).not.toBeInTheDocument()
 
   const cheatCodes = screen.getByRole('button', { name: 'cheat codes', exact: true })
@@ -3379,23 +3379,21 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
   expect(upgradeButton).toHaveTextContent('97.65 KiB') // its cost = current capacity
 })
 
-test('the first Capacity upgrade takes 10 seconds and Ping immediately advances half the bar', () => {
+test('the first Capacity upgrade keeps its timed cost and Ping has no charges', () => {
   vi.useFakeTimers()
   seedIntroState({ bits: 8, byteCreated: true })
   const { unmount } = render(<App />)
 
-  const ping = screen.getByRole('button', { name: /ping to advance upgrade/i })
-  expect(ping).toBeDisabled()
-  expect(ping).toHaveTextContent('1/2')
+  const ping = screen.getByRole('button', { name: /ping to generate a bit/i })
+  expect(ping).toBeDisabled() // The buffer is full.
+  expect(ping).not.toHaveTextContent(/\d+\/\d+/)
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
-  expect(ping).toBeEnabled()
-  fireEvent.click(ping)
-  // Compile has earned It compiles, ship it by now: a third charge, so one Ping leaves one charge of three.
-  expect(ping).toBeEnabled()
-  expect(ping).toHaveTextContent('1/3')
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  act(() => { vi.advanceTimersByTime(4_900) })
+  act(() => { vi.advanceTimersByTime(500) })
+  expect(ping).toBeEnabled()
+  fireEvent.click(ping)
+  act(() => { vi.advanceTimersByTime(9_400) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
   act(() => { vi.advanceTimersByTime(100) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
@@ -3580,7 +3578,7 @@ test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
   act(() => { vi.advanceTimersByTime(2_500) })
   expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '16')
   expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('2 B')
-  expect(screen.queryByRole('button', { name: /ping to advance upgrade/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).not.toHaveTextContent(/\d+\/\d+/)
 
   unmount()
   vi.useRealTimers()

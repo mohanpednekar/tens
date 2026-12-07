@@ -557,9 +557,9 @@ function App() {
               </Button>
               {sandboxExitFailed && (
                 <>
-                  <span role="status">Could not save Sandbox.</span>
+                  <span role="status">Could not keep your latest Sandbox progress.</span>
                   <Button disabled={sandboxExitPending} onClick={() => exitSandbox(true)} type="button" variant="ghost">
-                    <ButtonContent>Exit without saving…</ButtonContent>
+                    <ButtonContent>Exit and discard latest progress…</ButtonContent>
                   </Button>
                 </>
               )}

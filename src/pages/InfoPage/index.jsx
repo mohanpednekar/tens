@@ -494,13 +494,17 @@ const InfoPage = ({ focus = null, game }) => {
             <li>Everything scales by powers of ten — costs, production, and most upgrades.</li>
             {(!IS_NATIVE_BUILD || IAP_ENABLED) && (
               <li>
-                <strong>Sandbox</strong> (Settings) copies your current save for experiments. You can
-                resume or replace the fork for each save slot. Both saves keep running when you switch.
-                After more than 10 minutes away, the game opens your regular save. Sandbox progress
-                counts only within its fork. Access is free on web and a one-time purchase in the native app.
+                <strong>Sandbox</strong> (Settings) copies your current progress so you can experiment.
+                Your main game and Sandbox both keep running when you switch. After more than
+                10 minutes away, you return to your main game. Sandbox progress stays on this device
+                and does not carry back to the main game. Access is free on web and a one-time purchase in the native app.
               </li>
             )}
-            <li>Buy every tier with <strong>Bits</strong> (the base currency; 8 Bits = 1 Byte).</li>
+            <li>
+              <strong>Factory Buy</strong> spends existing Factory Bits immediately (8 Bits = 1 Byte).
+              It doesn’t queue a purchase. By default, one tap buys what you can afford toward the
+              current level. Automatic grants from the Foundry don’t spend this balance.
+            </li>
             <li>
               Each owned tier produces the tier below it, so production cascades down the ladder;{' '}
               {firstTierName} produce Bytes, which are added to your Bits.
@@ -517,7 +521,7 @@ const InfoPage = ({ focus = null, game }) => {
               <li>
                 Once you earn the <strong>Click fast, buy max</strong> achievement (click any one button 10 times within a second), the <strong>Buy max</strong> toggle on Firmware → ✦ Prestige makes
                 each purchase buy as many levels as you can afford. Tiers buy full levels only — a
-                partly bought level takes its own click.
+                partly bought level takes its own click. A batch purchase charges its full total immediately.
               </li>
             )}
           </ul>
@@ -553,8 +557,9 @@ const InfoPage = ({ focus = null, game }) => {
               </li>
               {!game?.sandboxActive && (
                 <li>
-                  <strong>Opened the wrong save?</strong> Check Settings → Save slots before resetting.
-                  Use Settings → Backup / Restore → Download file to keep a copy first.
+                  <strong>Progress looks different?</strong> Check Settings → Game slots before resetting.
+                  Each game slot keeps its own progress. Use Settings → Backup / Restore → Download file
+                  to keep a copy of your current progress.
                 </li>
               )}
             </ul>
@@ -569,15 +574,15 @@ const InfoPage = ({ focus = null, game }) => {
             </NestedTopic>
           </ManualSub>
           {normalSave && (CLOUD_SAVE_ENABLED || iapAvailable) && (
-            <ManualSub onOpen={recordTitleDescriptionOpened} title="Cloud save and purchases">
-              {CLOUD_SAVE_ENABLED && <p>Sign in under Settings → Cloud save to upload your active save. Sign in on another device to download it.</p>}
+            <ManualSub onOpen={recordTitleDescriptionOpened} title="Cloud backup and purchases">
+              {CLOUD_SAVE_ENABLED && <p>In Settings → Cloud backup, sign in and choose Back up progress. On another device, sign in with the same account and choose Restore from cloud. Restoring replaces progress in the current game slot.</p>}
               {iapAvailable && <p>Find optional purchases in Settings → Store. Use Restore purchases to recover purchases tied to your store account.</p>}
             </ManualSub>
           )}
         </ManualSection>
           <ManualSection {...section('byte foundry section', 'Byte Foundry', '🔥', 'capacity bitrate ping compile')}>
           <p>
-            Every new save starts here, before any {firstTierName} exist. Unlocking the main game is
+            You start here, before any {firstTierName} exist. Unlocking the main game is
             permanent — no Purge{seeReboot ? ' or Reboot' : ''} sends you back through this gate. Reopen the
             Foundry any time from the bottom nav. The Data Stream’s Capacity uses binary units (KiB,
             MiB, …; 1 KiB = 1,024 Bytes); Storage pools, Disks and Data Lakes use decimal units (KB,
@@ -587,15 +592,14 @@ const InfoPage = ({ focus = null, game }) => {
           <ManualSub onOpen={recordTitleDescriptionOpened} title="The loop">
           <ul>
             <li>
-              <strong>Ping</strong> the Data Stream to make one bit per ping until you Compile. On your
-              first trip to 1 KiB, Compile gives you one Ping charge. Spend a charge to advance a running upgrade by up to five
-              seconds. One charge refills every 15 seconds, and you can hold up to two. Once Storage
-              appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), a ping
-              instead adds a temporary ping bonus to what it feeds (below).
+              <strong>Ping</strong> to add one bit to the Data Stream before Compile. After Compile, a
+              Ping adds about one second of base production, up to the buffer’s capacity. Once Storage
+              appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), Pinging the
+              Data Stream adds a temporary speed bonus to what it feeds (below).
             </li>
             <li>
-              <strong>Compile</strong> the first {INTRO_BYTE_COMBINE_COST} bits into a permanent Byte
-              generator that produces on its own from then on. Capacity starts at{' '}
+              <strong>Compile</strong> spends {INTRO_BYTE_COMBINE_COST} collected bits immediately to
+              create a permanent Byte generator that produces on its own from then on. Capacity starts at{' '}
               {formatBitsInNearestUnit(getStoragePoolMemoryBounds(1).startBits)} and doubles with each
               Capacity upgrade, up to the last storage pool’s limit.
             </li>
@@ -612,10 +616,10 @@ const InfoPage = ({ focus = null, game }) => {
             <li>
               <strong>Upgrade Capacity</strong> doubles Capacity. <strong>Upgrade Bitrate</strong> makes
               future upgrades run faster. On the first trip to 1 KiB, Capacity upgrades cost more as you
-              climb, so buying Bitrate can save time on the longer ones. After the first unlock, the costs
+              climb, so buying Bitrate can shorten the longer ones. After the first unlock, the costs
               are your current Capacity and Bitrate level respectively. Only one upgrade runs at a time.
-              Its progress bar draws at the Data Stream’s base Bitrate from the Buffer, ahead of
-              everything else, and applies when full. Base Bitrate is (Bitrate level in Bytes)
+              Tap to start without paying up front. The bar draws bits from the Data Stream Buffer
+              over time, ahead of everything else, and the upgrade applies when the bar fills. Base Bitrate is (Bitrate level in Bytes)
               <sup>exponent</sup> per second and can never exceed Capacity<sup>exponent</sup>, so raise
               Capacity to unlock more Bitrate. The exponent starts at {DATA_STREAM_SPEED_EXPONENT_BASE} (a
               square root); pool Bandwidth is capped by the same exponent.
@@ -644,10 +648,10 @@ const InfoPage = ({ focus = null, game }) => {
                 and at half speed near full. Go higher when you need a partial fill quickly.
                 Go lower when you want to fill up sooner.</p>
               <p>Tap the Data Stream title to open the slider. Choose a whole-number speed from 1×
-                up to the number of unlocked pools. The Data Stream follows the maximum if you save it.
-                Open a pool to save a speed for that pool or return it to the Data Stream setting.
+                up to the number of unlocked pools. Choose Apply to confirm. If you apply the maximum, the Data Stream follows it as it rises.
+                Open a pool to set its own speed or return it to the Data Stream setting.
                 Pool overrides keep their chosen speed as new pools unlock.
-                Saving a Data Stream or pool speed starts the same cooldown, initially 10 hours. Foundry speed achievements shorten it to
+                Applying a Data Stream or pool speed starts the same cooldown, initially 10 hours. Foundry speed achievements shorten it to
                 1 hour, 10 minutes, then 1 minute.</p>
             </ManualSub>
           )}
@@ -754,9 +758,9 @@ const InfoPage = ({ focus = null, game }) => {
               full to <em>start</em>; after that it no longer waits for Staging to refill — it only needs every built
               disk in that pool full, nothing being provisioned there, and Staging holding more than the read
               cache’s share — until the Cell is bought. A Cell is paid with whole disks that add up
-              to exactly its cost; disks are never broken, so the lake keeps filling until exact change exists. Clicking its 🏷️ cost control fills the same way until the next Cell is
-              affordable, buys one, then stops. Once all of the pool’s disks are built, its overflow
-              also pours into the lake.
+              to exactly its cost; disks are never broken. Tap the 🏷️ cost control to buy one immediately
+              if the lake already has exact change. Otherwise it fills until it can pay, buys one, then stops.
+              Once all of the pool’s disks are built, its overflow also pours into the lake.
             </li>
             <li>
               A lake shows its contents as disk squares, filled smallest first: up to{' '}
@@ -767,7 +771,7 @@ const InfoPage = ({ focus = null, game }) => {
             <li>
               Lake capacity starts at 1 unit and can be raised ×10 per level (
               {DATA_LAKE_CAPACITY_BY_LEVEL.map(units => units.toLocaleString()).join(', ')}). Each level
-              unlocks once the matching Storage array is fully built, and buying it empties the lake.
+              unlocks once the matching Storage array is fully built. Scale Out empties the lake immediately.
             </li>
             <li>
               The nth Cell bought from a lake costs n units and instantly grants 1 compute entity of
@@ -1009,7 +1013,7 @@ const InfoPage = ({ focus = null, game }) => {
             </li>
             <li>Progress → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
             {seeSprints && (
-              <li><strong>Sprints:</strong> Daily, Weekly, and Monthly Sprints live in Arena and run alongside your main save. Win them for rewards. Keep a Daily streak for a speed bonus.</li>
+              <li><strong>Sprints:</strong> Daily, Weekly, and Monthly Sprints live in Arena and run alongside your main game. Win them for rewards. Keep a Daily streak for a speed bonus.</li>
             )}
           </ul>
         </ManualSection>

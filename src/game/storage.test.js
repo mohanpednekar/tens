@@ -813,6 +813,22 @@ describe('supporter unlock + save slots', () => {
     expect(listSaveSlots().filter(s => s.unlocked)).toHaveLength(FREE_SLOT_COUNT)
   })
 
+  it('uses game labels for older numbered defaults and preserves custom labels', () => {
+    localStorage.setItem('tens_saves_meta', JSON.stringify({
+      activeSlotId: '1',
+      supporterUnlocked: true,
+      slots: [{ id: '0', name: 'Save 1' }, { id: '1', name: 'Factory experiment' }],
+    }))
+
+    expect(loadSavesMeta()).toMatchObject({
+      activeSlotId: '1',
+      slots: expect.arrayContaining([
+        { id: '0', name: 'Game 1' },
+        { id: '1', name: 'Factory experiment' },
+      ]),
+    })
+  })
+
   it('sanitizes a corrupted tens_saves_meta payload on load', () => {
     localStorage.setItem(
       'tens_saves_meta',
@@ -829,7 +845,7 @@ describe('supporter unlock + save slots', () => {
     // Non-numeric and out-of-range ids are dropped; only slot 0 survives.
     expect(meta.slots.map(s => s.id)).toEqual(['0'])
     // A whitespace-only name falls back to the default slot name.
-    expect(meta.slots[0].name).toBe('Save 1')
+    expect(meta.slots[0].name).toBe('Game 1')
     // An activeSlotId that doesn't match any surviving slot falls back to '0'.
     expect(meta.activeSlotId).toBe('0')
   })
@@ -998,7 +1014,7 @@ describe('supporter unlock + save slots', () => {
     renameSaveSlot('0', 'Main run')
     const message = buildResetActiveSlotConfirmMessage()
     expect(message).toContain('Main run')
-    expect(message).toMatch(/other save slots/i)
+    expect(message).toMatch(/other game slots/i)
     expect(message).toMatch(/supporter unlock/i)
     expect(buildEraseAllSavesConfirmMessage()).toMatch(/supporter unlock/i)
   })

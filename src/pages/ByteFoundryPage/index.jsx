@@ -1,7 +1,7 @@
 import FoundrySpeed from './FoundrySpeed.jsx'
 import {
-  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getIntroPingCharges, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
-  getTimedCapacityUpgradeCostBits, isIntroUpgradePacingActive,
+  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
+  getTimedCapacityUpgradeCostBits,
 } from 'game/engine'
 import { boostGlow, isDataStreamBoosted, isPoolBoosted } from 'components/BoostBadge'
 import Button, { ButtonContent, progressFill, VisuallyHidden } from 'components/Button'
@@ -852,11 +852,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const upgradeRunning = capacityUpgradeQueued || speedUpgradeQueued
   const capacityUpgradeCost = getTimedCapacityUpgradeCostBits(intro)
   const speedUpgradeCost = getTimedBitrateUpgradeCostBits(intro)
-  const hasIntroPingCharges = isIntroUpgradePacingActive(intro)
-  const { available: pingCharges, max: pingMaxCharges, nextChargeSeconds } = getIntroPingCharges(state)
-  const pingStatus = nextChargeSeconds > 0
-    ? `${pingCharges}/${pingMaxCharges} · ${Math.ceil(nextChargeSeconds)}s`
-    : `${pingCharges}/${pingMaxCharges}`
   // Capacity doubles on its own button; Speed (derived from its own basis, which trails Capacity)
   // grows ×2^exponent per upgrade (see getDataStreamSpeedBytesPerSecond / getDataStreamSpeedExponent).
   const nextCapacity = intro.capacity * INTRO_CAPACITY_DOUBLING_STEP
@@ -1468,17 +1463,12 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
 
       {!intro.mainGameUnlocked && (
         <TapArea
-          aria-label={hasIntroPingCharges ? 'ping to advance upgrade' : 'ping to generate a bit'}
-          aria-description={hasIntroPingCharges
-            ? `${pingCharges} of ${pingMaxCharges} charges${nextChargeSeconds > 0
-              ? `, next charge in ${Math.ceil(nextChargeSeconds)} seconds` : ''}${upgradeRunning
-              ? '' : '. Start an upgrade to use Ping'}`
-            : undefined}
-          disabled={hasIntroPingCharges ? !upgradeRunning || pingCharges === 0 : isFull || dataStreamMultiplierCapped}
+          aria-label="ping to generate a bit"
+          disabled={isFull || dataStreamMultiplierCapped}
           onClick={actions.tapIntroBit}
           type="button"
         >
-          👆 Ping{hasIntroPingCharges && ` · ${pingStatus}`}
+          👆 Ping
         </TapArea>
       )}
     </RootDiv>

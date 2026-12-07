@@ -87,8 +87,8 @@ tile: a `DataStreamTile` div with a stretched `PoolTapButton` behind its readout
 The Foundry heading, Data Stream, and controls are centered in the available play area until
 the first 1 KiB unlock. The play area can scroll on short screens. The full-width Ping button
 (`aria-label="ping to generate a bit"`) supplies the eight one-bit Pings before Compile. It stays
-the same size after Compile (`aria-label="ping to advance upgrade"`), shows the charge count and
-recharge time, and enables with a charge and a running upgrade. The standalone button disappears
+the same size and label after Compile, adds about one second of base production to the Buffer,
+and only disables when the Buffer is full. The standalone button disappears
 with the Factory unlock.
 
 Compile (`aria-label="compile 8 bits into a Byte"`, `actions.combineIntroByte`) consumes the
@@ -1134,10 +1134,10 @@ Two stacked `SpeedCardsRow` groups of full-width rows: `global accelerate panel`
 
 **Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Display ·
 Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
-icon tile · name · key value (Supporter `Free`/`Unlocked`, Save slots = active slot name, Reboot = Kernels, System
+icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
 log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
-`save slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-save / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
+`game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
+backup / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

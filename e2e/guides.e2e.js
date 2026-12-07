@@ -12,7 +12,9 @@ const openSettings = page => openToolsView(page, 'Settings')
 const openFoundry = page => page.getByRole('button', { name: 'open data' }).click()
 const acknowledgeFoundry = async page => {
   await foundryGuide(page).getByRole('button', { name: 'Next' }).click()
-  await page.getByRole('dialog', { name: 'Upgrade the Data Stream' }).getByRole('button', { name: 'Got it' }).click()
+  const guide = page.getByRole('dialog', { name: 'Upgrade the Data Stream' })
+  await expect(guide.getByText(/upgrade draws bits from the Data Stream/i)).toBeVisible()
+  await guide.getByRole('button', { name: 'Got it' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 
@@ -92,7 +94,7 @@ test('Compile requires acknowledging every guide step and Escape cannot dismiss 
 
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.byteFoundry, saveKey)).toBeTruthy()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'ping to advance upgrade' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'ping to generate a bit' })).toBeVisible()
   await expect(foundryGuide(page)).toHaveCount(0)
 })
 
@@ -112,19 +114,19 @@ test('each save acknowledges a guide once, with no replay or skip controls', asy
   await openToolsView(page, 'Manual')
   await page.getByRole('button', { name: 'Byte Foundry topic' }).click()
   await page.getByRole('button', { name: 'The loop subtopic' }).click()
-  await expect(page.getByText(/Compile the first/)).toBeVisible()
+  await expect(page.getByText(/Compile spends 8 collected bits immediately/)).toBeVisible()
   await expect(page.getByRole('button', { name: /Replay.*guide/i })).toHaveCount(0)
 
   await openSettings(page)
-  await page.getByRole('button', { name: 'Save slots settings' }).click()
-  await page.getByRole('button', { name: 'switch to Save 2' }).click()
+  await page.getByRole('button', { name: 'Game slots settings' }).click()
+  await page.getByRole('button', { name: 'switch to Game 2' }).click()
   await openFoundry(page)
   await expect(foundryGuide(page)).toBeVisible()
   await acknowledgeFoundry(page)
 
   await openSettings(page)
-  await page.getByRole('button', { name: 'Save slots settings' }).click()
-  await page.getByRole('button', { name: 'switch to Save 1' }).click()
+  await page.getByRole('button', { name: 'Game slots settings' }).click()
+  await page.getByRole('button', { name: 'switch to Game 1' }).click()
   await openFoundry(page)
   await expect(foundryGuide(page)).toHaveCount(0)
 })
@@ -177,6 +179,7 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
   const chain = factory.getByRole('region', { name: 'How data becomes Factory production' })
   await expect(chain.getByRole('heading')).toHaveText(['Byte Foundry', '8,000 bits → 1 KB unit', 'Byte Factory'])
   await expect(chain.getByText('Automatic transfer')).toBeVisible()
+  await expect(chain.getByText(/Tap Buy to spend that balance immediately/)).toBeVisible()
   await expect(factory.getByText('1 KiB unlocks the Factory.')).toBeVisible()
   await expect(factory.getByRole('button')).toHaveCount(1)
   await factory.getByRole('button', { name: 'Open Byte Factory', exact: true }).click()
@@ -186,6 +189,7 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
 
 
 test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
+  await page.clock.install()
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
     guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0', scaleUp: '0.41.0' } },
@@ -194,9 +198,9 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await expect(page.getByRole('dialog', { name: 'Foundry feeds the Factory' })).toHaveCount(0)
   await openFoundry(page)
   await page.getByRole('button', { name: 'upgrade data stream capacity', exact: true }).click()
-  const ping = page.getByRole('button', { name: 'ping to advance upgrade' })
-  await ping.click()
-  await ping.click()
+  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await expect(ping).toHaveText('👆 Ping')
+  await page.clock.runFor(60_000)
   const reveal = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
   await expect(reveal).toBeVisible({ timeout: 25000 })
   await reveal.getByRole('button', { name: 'Open Byte Factory' }).click()

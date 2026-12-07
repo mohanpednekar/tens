@@ -46,7 +46,7 @@ export const GUIDE_DEFINITIONS = [
     trigger: byteCreated,
     steps: [
       step('Byte Foundry', `Compile turns your first ${INTRO_BYTE_COMBINE_COST} Bits into a generator. It fills the Data Stream on its own.`, '🔥'),
-      step('Upgrade the Data Stream', 'Upgrade Capacity to store more or Bitrate to fill faster. Use a charged Ping to speed up a running upgrade.', '⚡'),
+      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to store more, or Upgrade Bitrate to fill faster. You don’t pay up front: the upgrade draws bits from the Data Stream until the bar fills. Ping adds bits to the stream.', '⚡'),
     ],
   },
   {
@@ -150,7 +150,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'trials', introducedIn: '0.35.0', updatedIn: '0.50.0', whatsNew: { '0.49.0': 'Trial wins now pay rewards and build a streak that speeds up your Factory.', '0.50.0': 'Trials are now Sprints, in the new Arena. Auto-pause is now set per Sprint, in its details.' },
     page: 'arena', manualSection: 'milestones section', priority: 90,
     trigger: { kind: 'dailyChallengesUnlocked' },
-    steps: [step('Sprints', 'The Daily, Weekly, and Monthly Sprints run alongside your main save. Win them for rewards, and keep a Daily streak for a speed bonus.', '🏆')],
+    steps: [step('Sprints', 'The Daily, Weekly, and Monthly Sprints run alongside your main game. Win them for rewards, and keep a Daily streak for a speed bonus.', '🏆')],
   },
   {
     id: 'compute', introducedIn: '0.14.0', updatedIn: '0.41.0',
@@ -164,7 +164,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the Sleep mode cap in Firmware to catch up for longer.`, '💤')],
   },
   {
-    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings and an extra charge. A few joke achievements moved to the secret Dark web.' },
+    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings. A few joke achievements moved to the secret Dark web.' },
     page: 'achievements', manualSection: 'achievements section', priority: 90,
     availability: 'achievements',
     steps: [step('Achievements', 'Earn stars for reaching goals and pick up bonuses from some achievements. New groups appear as you progress.', '⭐')],
@@ -190,7 +190,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'cloudSave', introducedIn: '0.29.0', updatedIn: '0.29.0',
     page: 'settings', manualSection: 'overview section', priority: 50,
     trigger: always, legacyDeviceScoped: true, availability: 'cloudSave',
-    steps: [step('Cloud save', 'Sign in under Settings → Cloud save to upload your active save. Sign in on another device to download it.', '☁')],
+    steps: [step('Cloud backup', 'Sign in under Settings → Cloud backup to back up your progress. Sign in on another device to restore it.', '☁')],
   },
 ].map(def => ({ ...def, trigger: def.trigger ?? MANUAL_SECTION_REVEALS[def.manualSection] ?? always }))
 

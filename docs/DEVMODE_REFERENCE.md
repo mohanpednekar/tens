@@ -89,7 +89,7 @@ the numbered player slots it checks against).
 explicit numbered slot or iterate every real slot, bypassing `getActiveSlotId`'s dev-mode redirect
 (which only helps `loadGameState`/`saveGameState`/`clearGameState`). All three now refuse to run
 (`{ ok: false, reason: 'dev_mode_active' }`) whenever `isDevModeActive()` is true, so Settings'
-"Play"/"Clear"/"Erase all save progress" can never destroy or repoint a real save while Dev Mode shows
+"Play"/"Clear"/"Erase all game progress" can never destroy or repoint a real save while Dev Mode shows
 the dev save — a real bug this feature's adversarial review caught before merge.
 `useIncrementalGame`'s `eraseAllSaveProgress`/`clearSlot`/`switchSaveSlot` check that `ok` flag before
 touching React state. `SettingsPage` additionally disables those buttons
@@ -97,7 +97,7 @@ touching React state. `SettingsPage` additionally disables those buttons
 `import.meta.env.DEV && Boolean(game.devModeActive)` so Terser/Rollup fold the branch (and its "Dev
 Mode" copy) out of a production build — `SettingsPage` isn't itself dev-gated. `clearGameState` (used
 by `resetGame`) routes to `clearDevGameState` instead of the now-guarded
-`clearSaveSlot(getActiveSlotId())` while Dev Mode is active, so "Reset active save" still wipes the dev
+`clearSaveSlot(getActiveSlotId())` while Dev Mode is active, so "Reset current game" still wipes the dev
 save rather than no-op-ing against a refused call.
 
 ### Guide previews

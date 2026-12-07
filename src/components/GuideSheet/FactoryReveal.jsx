@@ -78,7 +78,7 @@ const FactoryReveal = ({ copyId, heading, onAcknowledge, title, titleId }) => (
       <Connector><span aria-hidden="true">↓</span>Starts producing</Connector>
       <ChainCard>
         <Tile aria-hidden="true">🏭</Tile>
-        <div><h3>Byte Factory</h3><p>KB units produce <strong>bits for the Factory balance</strong>, shown in Bytes as it grows. Spend that balance to build more units.</p></div>
+        <div><h3>Byte Factory</h3><p>KB units produce <strong>bits for the Factory balance</strong>, shown in Bytes as it grows. Tap Buy to spend that balance immediately.</p></div>
       </ChainCard>
     </Chain>
     <CapacityNote><strong>{unlockKiB} KiB unlocks the Factory.</strong> That’s Data Stream capacity. It isn’t the price of a KB unit.</CapacityNote>
