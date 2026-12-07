@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.
+- Swipe left or right on a section’s content to switch between its unlocked views without leaving the section.
 
 - New players open with The Last Bit, a five-scene story that leads into their first Ping.
 - The first Compile, Factory, Power, Purge, and Reboot guides are full-screen. Smaller guides still open as cards.

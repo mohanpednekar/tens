@@ -1,4 +1,5 @@
 import Button from 'components/Button'
+import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
@@ -6,7 +7,7 @@ import { DARK_WEB_BACKGROUND } from 'theme/darkWeb'
 import { clampDivider, DIVIDER_WIDTH, MIN_PANE_WIDTH, PAGE_LABELS } from 'components/AppLayout/panes'
 
 const Frame = styled.div`
-  ${props => (props.$rail || props.$centerPrimary) && css`
+  ${props => (props.$rail || props.$centerPrimary || props.$swipe) && css`
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
@@ -23,7 +24,7 @@ const Panes = styled.div`
   grid-template-columns: ${props => props.$split
     ? `minmax(0, ${props.$primaryWidth}px) ${DIVIDER_WIDTH}px minmax(0, 1fr)`
     : 'minmax(0, 1fr)'};
-  ${props => (props.$rail || props.$centerPrimary) && css`
+  ${props => (props.$rail || props.$centerPrimary || props.$swipe) && css`
     flex: 1;
     min-height: 0;
   `}
@@ -148,10 +149,10 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 const AppLayout = ({
   rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
   onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner, navClearance,
-  showPaneControls = true,
+  showPaneControls = true, swipeViews, onSwipeView,
 }) => {
   const panes = useRef(null)
-  const primaryPane = useRef(null)
+  const { ref: primaryPane, enabled: swipeEnabled } = useSwipeViews(swipeViews, primary, onSwipeView)
   const scrollPosition = useRef(0)
   const lastRail = useRef(rail)
   useLayoutEffect(() => {
@@ -208,11 +209,11 @@ const AppLayout = ({
   } : undefined
 
   return (
-    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary}
+    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary} $swipe={swipeEnabled}
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
-      <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
-        <Pane ref={primaryPane} $darkWeb={primary === 'darkweb'} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
+      <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $swipe={swipeEnabled} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
+        <Pane ref={primaryPane} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
           {showPaneControls && fits && !split && pinTarget && (
             <PaneTools>
               <Button type="button" variant="ghost" onClick={() => onPin(pinTarget)}>Pin to side</Button>
