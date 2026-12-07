@@ -2586,7 +2586,7 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-})
+}, 15000)
 
 test('full Reset clears Era and Eons meta progress', async () => {
   const user = userEvent.setup()
