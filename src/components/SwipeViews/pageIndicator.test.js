@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { hidePageIndicator, showPageIndicator } from './pageIndicator'
+import { hidePageIndicator, showPageIndicator } from './pageIndicator.js'
 
 const native = vi.hoisted(() => ({
   showPageIndicator: vi.fn(async () => {}),

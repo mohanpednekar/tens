@@ -82,7 +82,7 @@ import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageSubtitle, PageTabs } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
-import { PageIndicator } from 'components/SwipeViews/PageIndicator'
+import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
 import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 
 // Firmware (formerly Perks) — its own AppNav destination (page id 'perks', revealed by isPerksPageRevealed), grouped by

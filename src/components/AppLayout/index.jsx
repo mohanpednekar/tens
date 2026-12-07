@@ -1,6 +1,6 @@
 import Button from 'components/Button'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
-import { PageIndicator } from 'components/SwipeViews/PageIndicator'
+import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
 import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { useLayoutEffect, useRef, useState } from 'react'
