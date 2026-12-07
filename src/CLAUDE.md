@@ -127,11 +127,13 @@ toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — rea
 
 `game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual. `App.jsx` queues
 the active page's guide behind higher-priority overlays, including on split layouts. Each guide
-requires all its steps and explicit acknowledgment. `guides: { seen, catalog }` lives in each
-save; copy changes don't replay acknowledged IDs. Old skips are ignored and legacy device
-marks are folded into older saves without affecting new slots. Replay is not offered to
-players. Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives
-in the Manual.
+requires all its steps and explicit acknowledgment. `guides: { seen, catalog, openingScene? }` lives
+in each save; copy changes don't replay acknowledged IDs. `computeInitialGame` starts The Last Bit
+for a new game, preserves the current scene on reload, and does not introduce it into existing games.
+It hands off to Foundry without performing a Ping. The opening and the Compile, Factory, Power,
+Purge, and Reboot guides use full-screen presentation; other guides stay in sheets. Old skips
+are ignored and legacy device marks are folded into older saves. Replay is not offered to players.
+Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives in the Manual.
 
 ### Daily challenges (epic #1062)
 
@@ -338,7 +340,7 @@ game/
   manualAssistant.js    ← Ask AI harness: reviewed Manual excerpt catalog, reveal-gated selection, bounded answers (docs/MANUAL_ASSISTANT.md)
   sandboxStorage.js     ← per-slot Sandbox fork persistence (localStorage; native `SandboxFile` plugin)
   guideDeviceStorage.js ← read the old device-guide record once when upgrading older save data
-  guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, catalog }`
+  guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, catalog, openingScene? }`
   stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
   challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
                           by Firmware and the Factory banner

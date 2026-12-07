@@ -327,14 +327,16 @@ styled card container used for every panel; background/border/text/ `border-radi
 
 ## GuideSheet
 
-`GuideSheet` takes a registry `guide`, `onDismiss`, and an optional `onSkipAll`. It renders one
-step at a time as a native modal dialog, with a theme-aware backdrop, a safe-area inset, an
-accessible title and description, and position dots for multi-step guides. Focus moves to the
-step heading, wraps among actions, and returns to the opener on dismissal. Escape and Skip use
-the dismissal callback, as does Got it on the last step.
+`GuideSheet` renders one registry step at a time in a native modal dialog. The default is a
+small theme-aware sheet; `presentation: 'full'` fills the viewport for the opening story and
+major system reveals. Both respect safe areas, focus the active heading, trap keyboard focus,
+and complete only through the last action. Escape and backdrop clicks do not skip a step.
 
-`App.jsx` chooses the highest-priority pending guide on a visible page or handles a replay from
-Settings or the Manual. It waits for save and Sleep mode notices, confirmation dialogs, and
-achievement toasts. New guides never open during the first Foundry taps or over a challenge start.
-Dev Mode can explicitly preview any registry entry without recording a dismissal. The live tick
-continues while a card is open.
+The Last Bit runs before the first Ping only for a new game. Its pending scene is stored in
+`guides.openingScene` so a reload resumes it. Finishing records the per-guide acknowledgment
+without firing a Ping. Returning games without an opening scene do not receive it retroactively.
+Compile, the Factory, Power, Purge, and Reboot use full-screen guides; smaller controls retain sheets.
+
+`App.jsx` chooses the highest-priority pending guide for a visible page and waits for notices,
+confirmations, and toasts. Dev Mode can preview guide entries without consuming progress.
+The live tick continues, and the native iOS tab bar uses the existing dialog blocker.

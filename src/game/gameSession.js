@@ -1,3 +1,4 @@
+import { beginOpeningStory } from './guides.js'
 import { createInitialGameState, getMaxOfflineSeconds, getOfflineEffectiveSeconds, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
 import { isAnyTrialAutoPauseOn, syncDailyViewing } from './dailyChallenges'
 import { OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS } from './layers'
@@ -68,7 +69,7 @@ export const computeInitialGame = () => {
   const loaded = loadGameState()
   if (!loaded) {
     return {
-      state: createInitialGameState(),
+      state: incompatibleSaveReason ? createInitialGameState() : beginOpeningStory(createInitialGameState()),
       offlineProgress: null,
       incompatibleSaveReason,
       baselineEarned: {},

@@ -31,9 +31,8 @@ const loadSeededPage = async (page, { theme, state }) => {
 
 for (const theme of ['dark', 'light']) {
   test(`Byte Foundry page — ${theme} theme`, async ({ page }) => {
-    // No seeded save: a fresh save is gated behind the Byte Foundry until it unlocks the main
-    // game, so this captures the Foundry exactly as a brand-new player sees it.
-    await loadSeededPage(page, { theme })
+    // Keep the snapshot on the untouched Foundry screen, after the story handoff.
+    await loadSeededPage(page, { theme, state: { intro: { byteCreated: false } } })
     await expect(page.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeVisible()
     await expect(page).toHaveScreenshot(`byte-foundry-${theme}.png`, { fullPage: true })
   })
