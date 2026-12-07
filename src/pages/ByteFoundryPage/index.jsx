@@ -4,7 +4,7 @@ import {
   getTimedCapacityUpgradeCostBits,
 } from 'game/engine'
 import { boostGlow, isDataStreamBoosted, isPoolBoosted } from 'components/BoostBadge'
-import Button, { ButtonContent, progressFill, VisuallyHidden } from 'components/Button'
+import Button, { ButtonContent, progressFill, VisuallyHidden, withProgressVars } from 'components/Button'
 import { COST_ICON } from 'components/icons'
 import DiskArrayRow from 'components/DiskArrayRow'
 import LeadIcon from 'components/LeadIcon'
@@ -499,7 +499,7 @@ const SpeedButton = styled(SpeedText).attrs({ as: 'button', type: 'button' })`
 // either boosts that specific Data Stream/pool's own
 // fill-based multiplier bonus (see FILL_MULTIPLIER_* in game/layers), it never credits bits
 // directly. The fill sits behind the title, balance and speed row and the capacity and bonus row.
-const FillableStatCard = styled.div`
+const FillableStatCard = styled.div.attrs(withProgressVars)`
   width: 100%;
   display: flex;
   flex-direction: column;
