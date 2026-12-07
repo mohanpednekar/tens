@@ -4,6 +4,7 @@ import { GUIDE_BY_ID, getPendingGuides } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
+import { loadAchievementNotificationSeconds, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
@@ -24,7 +25,7 @@ import { getNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
@@ -100,6 +101,7 @@ const SandboxBar = styled.aside`
 
 function App() {
   const game = useIncrementalGame()
+  const [achievementNotificationSeconds, setAchievementNotificationSeconds] = useState(loadAchievementNotificationSeconds)
   const [themePreference, setThemePreference] = useState(loadThemePreference)
   const [themeMode, setThemeMode] = useState(resolveInitialThemeMode)
 
@@ -180,6 +182,11 @@ function App() {
   // Session-scoped secret tallies (theme switches, unaffordable Buy taps, menu pages visited) restart whenever the loaded
   // state is replaced wholesale (slot switch, import, reset, Sandbox, Dev Mode) so one save's session never completes another's.
   const { recordEasterEgg } = game.actions
+  const changeAchievementNotificationSeconds = useCallback(seconds => {
+    if (!saveAchievementNotificationSeconds(seconds)) return
+    setAchievementNotificationSeconds(seconds)
+    if (seconds === SELF_DESTRUCT_NOTIFICATION_SECONDS) recordEasterEgg('selfDestructMessage')
+  }, [recordEasterEgg])
   const themeSwitches = useRef(0)
   const unaffordableTaps = useRef(0)
   const visitedNav = useRef(new Set())
@@ -462,6 +469,8 @@ function App() {
       case 'settings':
         content = (
           <SettingsPage
+            achievementNotificationSeconds={achievementNotificationSeconds}
+            onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
             layoutMode={layout.mode}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
@@ -568,7 +577,7 @@ function App() {
             onAcknowledge={acknowledgeGuide}
           />
         )}
-        <AchievementToasts baseline={game.achievementBaseline} state={game.state} />
+        <AchievementToasts baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}

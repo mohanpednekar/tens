@@ -1,10 +1,11 @@
 import Switch from 'components/Switch'
+import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
 import { useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
-import { MUSEUM_PIN_CAP } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
 import styled, { css } from 'styled-components'
 import CloudSaveSection from './CloudSaveSection'
@@ -284,7 +285,7 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
   )
 }
 
-const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
+const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -665,6 +666,18 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
       </SettingsGroup>
 
       <SettingsGroup label="Display">
+        {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
+          <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>
+            <Section aria-label="achievement notification settings">
+              <h2>Achievement notifications</h2>
+              <p>How long each achievement notification stays on screen.</p>
+              <NotificationDurationSlider
+                seconds={achievementNotificationSeconds}
+                onCommit={onAchievementNotificationSecondsChange}
+              />
+            </Section>
+          </SettingsItem>
+        )}
         <SettingsItem
           icon="🎨"
           inline={(
