@@ -11,12 +11,12 @@ const errorStatus = error => ({ error: true, text: describeCloudError(error?.cod
 
 const DELETE_STEP_MESSAGES = {
   reauthenticate: 'Password is incorrect — nothing was deleted.',
-  delete_data: 'Could not delete your cloud save — your account was kept so you can retry.',
-  delete_user: 'Your cloud save was deleted, but the account could not be removed. Please try again.',
+  delete_data: 'Could not delete your cloud backup — your account was kept so you can retry.',
+  delete_user: 'Your cloud backup was deleted, but the account could not be removed. Please try again.',
 }
 
 /**
- * Cross-device cloud save (Firebase Auth email/password + Firestore) and the store-required
+ * Cross-device cloud backup (Firebase Auth email/password + Firestore) and the store-required
  * "Delete account and data" flow. Renders nothing unless a Firebase config was supplied at build
  * time (CLOUD_SAVE_ENABLED); `enabled`/`loadBackend` exist for tests.
  */
@@ -39,7 +39,7 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
       setBackend(loaded)
       unsubscribe = loaded.onUserChange(setUser)
     }).catch(() => {
-      if (live) setStatus({ error: true, text: 'Cloud save is unavailable right now.' })
+      if (live) setStatus({ error: true, text: 'Cloud backup is unavailable right now.' })
     })
     return () => {
       live = false
@@ -74,19 +74,19 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
       payload,
       schemaVersion: SAVE_SCHEMA_VERSION,
       platform: Capacitor.getPlatform(),
-    }), 'This save was uploaded to the cloud.')
+    }), 'Your progress was backed up.')
   }
 
   // Confirm before the fetch: a blocking prompt after the await would stall the tick loop's clock
   // while the downloaded state is still uncommitted (see applyCloudSave in useIncrementalGame).
   const handleDownload = () => {
-    if (!window.confirm('Replace the current save slot with your cloud save? Unsaved local progress in this slot will be lost.')) return
+    if (!window.confirm('Replace the progress in this slot with your cloud backup? Your current progress in this slot will be lost.')) return
     run(async () => {
       const remote = await backend.downloadSave()
-      if (!remote) return 'No cloud save yet — upload one first.'
+      if (!remote) return 'No cloud backup yet. Upload your progress first.'
       const result = game.applyCloudSave(remote.payload)
       if (!result.ok) throw Object.assign(new Error('bad payload'), { code: 'cloud/incompatible-save' })
-      return 'Cloud save loaded into this slot.'
+      return 'Cloud backup loaded into this slot.'
     })
   }
 
@@ -99,20 +99,20 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
     setDeletePassword('')
     setDeleteOpen(false)
     setStatus(result.ok
-      ? { error: false, text: 'Your account and cloud save were deleted. Saves on this device were not touched.' }
+      ? { error: false, text: 'Your account and cloud backup were deleted. Progress on this device was not touched.' }
       : { error: true, text: DELETE_STEP_MESSAGES[result.step] ?? describeCloudError(result.code) })
   }
 
   return (
-    <Section aria-label="cloud save section">
-      <h2>Cloud save</h2>
+    <Section aria-label="cloud backup section">
+      <h2>Cloud backup</h2>
       {!backend && !status && <p>Connecting…</p>}
       {backend && !user && (
         <>
-          <p>Sign in to keep a copy of your save in the cloud and continue on another device.</p>
+          <p>Sign in to keep a copy of your progress in the cloud and continue on another device.</p>
           <CodeForm onSubmit={handleSignIn}>
             <CodeInput
-              aria-label="cloud save email"
+              aria-label="cloud backup email"
               autoComplete="email"
               inputMode="email"
               onChange={event => setEmail(event.target.value)}
@@ -121,7 +121,7 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
               value={email}
             />
             <CodeInput
-              aria-label="cloud save password"
+              aria-label="cloud backup password"
               autoComplete="current-password"
               onChange={event => setPassword(event.target.value)}
               placeholder="Password"
@@ -129,11 +129,11 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
               value={password}
             />
             <Row>
-              <Button aria-label="sign in to cloud save" disabled={busy} type="submit" variant="primary">
+              <Button aria-label="sign in to cloud backup" disabled={busy} type="submit" variant="primary">
                 <ButtonContent>Sign in</ButtonContent>
               </Button>
               <Button
-                aria-label="create cloud save account"
+                aria-label="create cloud backup account"
                 disabled={busy}
                 onClick={() => run(() => backend.signUp(email.trim(), password).then(() => setPassword('')), 'Account created — you are signed in.')}
                 type="button"
@@ -142,7 +142,7 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
                 <ButtonContent>Create account</ButtonContent>
               </Button>
               <Button
-                aria-label="reset cloud save password"
+                aria-label="reset cloud backup password"
                 disabled={busy || !email.trim()}
                 onClick={() => run(() => backend.resetPassword(email.trim()), 'Password reset email sent.')}
                 type="button"
@@ -158,13 +158,13 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
         <>
           <p>Signed in as {user.email}.</p>
           <Row>
-            <Button aria-label="upload save to cloud" disabled={busy} onClick={handleUpload} type="button" variant="primary">
-              <ButtonContent>Upload this save</ButtonContent>
+            <Button aria-label="back up progress to the cloud" disabled={busy} onClick={handleUpload} type="button" variant="primary">
+              <ButtonContent>Back up progress</ButtonContent>
             </Button>
-            <Button aria-label="download cloud save" disabled={busy} onClick={handleDownload} type="button" variant="neutral">
-              <ButtonContent>Download cloud save</ButtonContent>
+            <Button aria-label="restore from cloud backup" disabled={busy} onClick={handleDownload} type="button" variant="neutral">
+              <ButtonContent>Restore from cloud</ButtonContent>
             </Button>
-            <Button aria-label="sign out of cloud save" disabled={busy} onClick={() => run(() => backend.signOutUser(), 'Signed out.')} type="button" variant="ghost">
+            <Button aria-label="sign out of cloud backup" disabled={busy} onClick={() => run(() => backend.signOutUser(), 'Signed out.')} type="button" variant="ghost">
               <ButtonContent>Sign out</ButtonContent>
             </Button>
           </Row>
@@ -186,8 +186,8 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
         title="Delete account and data?"
       >
         <p>
-          Permanently deletes your cloud save account ({user?.email}) and the save stored with it.
-          This cannot be undone. Saves on this device stay until you erase them in the Danger zone.
+          Permanently deletes your cloud backup account ({user?.email}) and its backup.
+          This cannot be undone. Progress on this device stays until you erase it in the Danger zone.
         </p>
         <CodeInput
           aria-label="confirm password to delete account"

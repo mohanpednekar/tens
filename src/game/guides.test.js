@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { createInitialGameState, isAchievementConditionMet, purgeGame, eraGame, scaleUpGame, overclockGame, resetByteFoundry } from './engine.js'
 import {
   GUIDE_DEFINITIONS, compareVersions, getNextGuide, getPendingGuides, isGuideSeen,
-  markGuideSeen, mergeGuides, createInitialGuides,
+  markGuideSeen, mergeGuides, createInitialGuides, advanceOpeningStory, beginOpeningStory, OPENING_GUIDE_ID,
 } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
 import { loadGameState, saveGameState } from './storage.js'
@@ -23,13 +23,36 @@ test('the registry covers the Manual and uses valid release versions', () => {
   expect(new Set(GUIDE_DEFINITIONS.map(def => def.id)).size).toBe(GUIDE_DEFINITIONS.length)
   for (const def of GUIDE_DEFINITIONS) {
     expect(def.steps.length).toBeGreaterThanOrEqual(1)
-    expect(def.steps.length).toBeLessThanOrEqual(4)
+    expect(def.steps.length).toBeLessThanOrEqual(def.firstRunOnly ? 5 : 4)
     for (const field of [def.introducedIn, def.updatedIn, ...Object.keys(def.whatsNew ?? {})]) {
       expect(field).toMatch(/^(?:next|(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/)
       if (field !== 'next') expect(compareVersions(field, version)).toBeLessThanOrEqual(0)
     }
     expect(compareVersions(def.introducedIn, def.updatedIn)).toBeLessThanOrEqual(0)
   }
+})
+
+test('The Last Bit belongs to a fresh first run, resumes in order, and stays seen once finished', () => {
+  const fresh = beginOpeningStory(createInitialGameState())
+  expect(getNextGuide(fresh, 'foundry')?.id).toBe(OPENING_GUIDE_ID)
+  expect(advanceOpeningStory(3)(fresh)).toBe(fresh)
+  expect(advanceOpeningStory(1)(fresh).guides.openingScene).toBe(1)
+  saveGameState(advanceOpeningStory(1)(fresh))
+  const loaded = loadGameState()
+  expect(loaded.guides.openingScene).toBe(1)
+  saveGameState(markGuideSeen(OPENING_GUIDE_ID)(loaded))
+  const done = loadGameState()
+  expect(done.guides.openingScene).toBeUndefined()
+  expect(getNextGuide(done, 'foundry')).toBeNull()
+  expect(getNextGuide(mergeGuides(fresh, { catalog: 2, seen: {} }), 'foundry')).toBeNull()
+  expect(getNextGuide(mergeGuides(fresh, { catalog: 2, openingScene: 99 }), 'foundry')).toBeNull()
+})
+
+test('major system changes are full-screen but minor guides remain sheets', () => {
+  const full = GUIDE_DEFINITIONS.filter(def => def.presentation === 'full').map(def => def.id)
+  expect(full).toEqual([OPENING_GUIDE_ID, 'byteFoundry', 'factory', 'power', 'purge', 'reboot'])
+  const returning = { ...afterCompile(), guides: { ...createInitialGuides(), seen: { byteFoundry: '0.47.0' } } }
+  expect(getNextGuide(returning, 'foundry')).toBeNull()
 })
 
 describe('compareVersions', () => {

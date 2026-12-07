@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createInitialGameState,
   getAutomationIntervalUpgradeCost,
+  getDataLakeCapacity,
   getIntroKilobyteConversionCost,
   getPrestigeDoublePpUpgradeCost,
 } from 'game/engine'
@@ -9,6 +10,7 @@ import {
   COMPUTE_FLOPS_FIRST_TIER_COST_PP,
   COMPUTE_FLOPS_REVEAL_PP,
   COMPUTE_MERGE_RATIO,
+  DISK_LADDER_BASE_SIZE_BITS,
   DEFAULT_PURCHASE_BLOCK_SIZE,
   INTRO_BYTE_COMBINE_COST,
   INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
@@ -17,6 +19,7 @@ import {
   INTRO_STARTING_CAPACITY,
   BITS_PER_BYTE,
   MONEY_ID,
+  ERA_ELIGIBILITY_PP,
   PURGE_THRESHOLD,
   TIER_DEFINITIONS,
 } from 'game/layers'
@@ -24,10 +27,12 @@ import {
   ATTENTION_HIGH,
   ATTENTION_NORMAL,
   getNavAttention,
+  getNavAttentionDetails,
   hasAffordableComputeFlopsTier,
   hasAffordableFullLevel,
   hasAffordableGlobalTickspeed,
   hasAffordableAutomationPerk,
+  hasAffordableKernelPerk,
   hasAffordablePrestigePerk,
   hasAffordablePpUpgrade,
   hasComputeAttention,
@@ -37,7 +42,7 @@ import {
   hasTiersAttention,
   hasTiersGameAttention,
   maxAttention,
-} from './navAttention'
+} from 'game/navAttention'
 
 const withIntro = (introOverrides = {}) => {
   const state = createInitialGameState()
@@ -71,12 +76,22 @@ describe('navAttention arena key', () => {
     const NOW = Date.UTC(2026, 0, 5, 12)
     const initial = createInitialGameState()
     const state = { ...initial, purge: { ...initial.purge, count: 1 }, daily: { runs: {}, results: {} } }
-    expect(getNavAttention(state, NOW).arena).toBe('high')
+    expect(getNavAttention(state, NOW).arena).toBe('normal')
     expect(getNavAttention({ ...state, purge: { count: 0 } }, NOW).arena).toBe(false)
   })
 })
 
 describe('navAttention', () => {
+  it('does not count a purchase that Auto Hyperscaler will make; pausing it restores the cue', () => {
+    const initial = createInitialGameState()
+    const state = { ...initial, eons: { ...initial.eons, balance: 1 }, eonsUpgrades: {
+      ...initial.eonsUpgrades, autoHyperscalerUnlocked: true, hyperscalerEfficiencyLevel: 10,
+    } }
+    expect(hasAffordableKernelPerk(state)).toBe(false)
+    expect(getNavAttentionDetails(state).perks.weight).toBe(0)
+    expect(hasAffordableKernelPerk({ ...state, eonsUpgrades: { ...state.eonsUpgrades, autoHyperscalerEnabled: false } })).toBe(true)
+  })
+
   it('lights Foundry when a full unlocked disk array can be unlocked further by a Foundry reset', () => {
     const state = withIntro({
       byteCreated: true,
@@ -115,7 +130,7 @@ describe('navAttention', () => {
     expect(hasFoundryAttention(state)).toBe(true)
   })
 
-  it('lights Foundry when a transfer block is affordable', () => {
+  it('does not count an affordable automatic transfer as a separate action', () => {
     const base = withIntro({
       capacity: INTRO_CONVERSION_UNLOCK_CAPACITY,
       byteCreated: true,
@@ -127,7 +142,7 @@ describe('navAttention', () => {
       byteCreated: true,
       mainGameUnlocked: false,
     })
-    expect(hasFoundryAttention(state)).toBe(true)
+    expect(getNavAttentionDetails(state).foundry).toEqual({ level: ATTENTION_HIGH, weight: 1 })
   })
 
   it('stays quiet on Foundry with empty Memory and nothing else pending', () => {
@@ -167,7 +182,7 @@ describe('navAttention', () => {
     expect(hasAffordableFullLevel(state)).toBe(true)
     expect(hasTiersGameAttention(state)).toBe(true)
     expect(hasTiersAttention(state)).toBe(true)
-    expect(getNavAttention(state).game).toBe('high')
+    expect(getNavAttention(state).game).toBe('normal')
   })
 
   it('lights Factory when prestige is required (production frozen)', () => {
@@ -206,7 +221,7 @@ describe('navAttention', () => {
     expect(getNavAttention(state).storage).toBeUndefined()
   })
 
-  it('lights Foundry at normal when a transfer block is affordable but Memory is not full', () => {
+  it('stays quiet when only an automatic transfer is affordable', () => {
     const capacity = INTRO_CONVERSION_UNLOCK_CAPACITY * 10
     const base = withIntro({
       capacity,
@@ -218,11 +233,12 @@ describe('navAttention', () => {
     const state = withIntro({
       bits: cost,
       capacity,
+      speedCapacity: capacity,
+      diskBuildQueued: true,
       byteCreated: true,
       mainGameUnlocked: false,
     })
-    expect(hasFoundryAttention(state)).toBe(true)
-    expect(getNavAttention(state).foundry).toBe(ATTENTION_NORMAL)
+    expect(getNavAttentionDetails(state).foundry).toEqual({ level: false, weight: 0 })
   })
 
   it('lights Foundry at high when Upgrade Data Stream is available on a full Memory balance', () => {
@@ -243,9 +259,10 @@ describe('navAttention', () => {
     expect(getNavAttention(state).boosters).toBe(false)
   })
 
-  it('lights Compute (normal) when an automated tier can be charged (8+ held, no charge running)', () => {
+  it('lights manual Charge when there is no automatic supply or Auto-charge is paused', () => {
     const base = {
       capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      computeMergePageUnlocked: true,
       bits: 0,
       byteCreated: true,
       productionMilestoneTierClaims: 2,
@@ -253,11 +270,33 @@ describe('navAttention', () => {
       computeNodes: 0,
       autoMergeCoresIntoNode: true,
     }
-    const state = withIntro(base)
+    const state = { ...withIntro(base), computeAutoChargeEnabled: false }
+    expect(hasComputeAttention(withIntro(base))).toBe(true)
+    const supplied = withIntro({ ...base, disksBuiltTotal: { [DISK_LADDER_BASE_SIZE_BITS]: 1 },
+      dataLakes: { 1: { boosterAuto: true, capacityLevel: 1 } } })
+    expect(hasComputeAttention(supplied)).toBe(false)
+    const almostAtWall = getDataLakeCapacity(supplied, 1) - 1
+    expect(hasComputeAttention({ ...supplied, intro: { ...supplied.intro,
+      dataLakes: { 1: { boosterAuto: true, capacityLevel: 1, purchased: almostAtWall } },
+    } })).toBe(true) // one automatic purchase cannot take 8 to 18
     expect(hasComputeAttention(state)).toBe(true)
     expect(getNavAttention(state).boosters).toBe(ATTENTION_NORMAL)
-    expect(hasComputeAttention(withIntro({ ...base, computeCores: COMPUTE_MERGE_RATIO - 1 }))).toBe(false)
-    expect(hasComputeAttention(withIntro({ ...base, computeChargeSeconds: { 0: 2 } }))).toBe(false)
+    expect(hasComputeAttention({ ...state, intro: { ...state.intro, computeCores: COMPUTE_MERGE_RATIO - 1 } })).toBe(false)
+    expect(hasComputeAttention({ ...state, intro: { ...state.intro, computeChargeSeconds: { 0: 2 } } })).toBe(false)
+  })
+
+  it('does not mistake a preceding one-off merger for enough downstream supply to auto-charge', () => {
+    const state = withIntro({
+      capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY * 100,
+      computeMergePageUnlocked: true,
+      byteCreated: true,
+      computeCores: 10,
+      computeNodes: COMPUTE_MERGE_RATIO,
+      autoMergeCoresIntoNode: true,
+      autoMergeNodesIntoCluster: true,
+      computeCoresMergeRemainingSeconds: 1,
+    })
+    expect(getNavAttentionDetails(state).boosters).toEqual({ level: ATTENTION_NORMAL, weight: 1 })
   })
 
   it('does not light Compute before Compute unlocks', () => {
@@ -270,9 +309,10 @@ describe('navAttention', () => {
     expect(getNavAttention(state).boosters).toBe(false)
   })
 
-  it('lights Compute at high when an instant Core→Node merge is available', () => {
+  it('lights Compute at normal when an instant Core→Node merge is available', () => {
     const state = withIntro({
       capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      computeMergePageUnlocked: true,
       bits: 0,
       byteCreated: true,
       productionMilestoneTierClaims: 2,
@@ -281,15 +321,16 @@ describe('navAttention', () => {
       autoMergeCoresIntoNode: false,
     })
     expect(hasComputeAttention(state)).toBe(true)
-    expect(getNavAttention(state).boosters).toBe(ATTENTION_HIGH)
+    expect(getNavAttention(state).boosters).toBe(ATTENTION_NORMAL)
   })
 
-  it('lights Compute at high for an instant merge into an output reserve open past 10 (#740)', () => {
+  it('lights Compute at normal for an instant merge into an output reserve open past 10 (#740)', () => {
     // Nodes at 10 with Node→Cluster auto-merge unlocked (cap 18), so 8 Cores can still merge.
     // Boosts are blocked (max-stacked Core boost) and the Node reserve merge is in flight, so only
-    // the instant merge (high) and Core→Node auto-merge unlock (normal) remain.
+    // the instant merge (normal) and Core→Node auto-merge unlock (normal) remain.
     const state = withIntro({
       capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      computeMergePageUnlocked: true,
       bits: 0,
       byteCreated: true,
       productionMilestoneTierClaims: 2,
@@ -303,7 +344,7 @@ describe('navAttention', () => {
       computeBoostStacks: 10,
       computeBoostRemainingSeconds: 60,
     })
-    expect(getNavAttention(state).boosters).toBe(ATTENTION_HIGH)
+    expect(getNavAttention(state).boosters).toBe(ATTENTION_NORMAL)
   })
 
   it('lights Compute at normal when Core→Node auto-merge unlock is available', () => {
@@ -311,6 +352,7 @@ describe('navAttention', () => {
     // active max-stacked boost blocks starting a new one; zero Cores blocks Stack / Core merges.
     const state = withIntro({
       capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      computeMergePageUnlocked: true,
       bits: 0,
       byteCreated: true,
       productionMilestoneTierClaims: 2,
@@ -341,7 +383,7 @@ describe('navAttention', () => {
     expect(getNavAttention(state).game).toBe(ATTENTION_NORMAL)
   })
 
-  it('suppresses the Scale Up cue only while its automation is enabled and faster than 1 s', () => {
+  it('suppresses the Scale Up cue while its automation is enabled at any speed', () => {
     const base = {
       ...createInitialGameState(),
       intro: { ...createInitialGameState().intro, mainGameUnlocked: true, byteCreated: true },
@@ -353,10 +395,10 @@ describe('navAttention', () => {
     const withLevel = level => ({ ...base, automationIntervalLevels: { ...base.automationIntervalLevels, scaleUp: level } })
     expect(hasScaleUpAvailable(withLevel(60))).toBe(false) // 64 × 0.9^60 < 1 s, enabled
     expect(hasScaleUpAvailable({ ...withLevel(60), autoScaleUpEnabled: false })).toBe(true) // fast but toggled off
-    expect(hasScaleUpAvailable(withLevel(0))).toBe(true) // enabled but 64 s
+    expect(hasScaleUpAvailable(withLevel(0))).toBe(false) // enabled but 64 s
   })
 
-  it('suppresses the Accelerate and Overclock cues only while enabled and faster than 1 s', () => {
+  it('suppresses the Accelerate and Overclock cues while enabled at any speed', () => {
     const initial = createInitialGameState()
     const tier01 = TIER_DEFINITIONS[0]
     const clockBase = {
@@ -368,7 +410,7 @@ describe('navAttention', () => {
       autoGlobalTickspeed: true,
     }
     const withLevel = level => ({ ...clockBase, automationIntervalLevels: { ...clockBase.automationIntervalLevels, speedUp: level } })
-    expect(hasAffordableGlobalTickspeed(withLevel(0))).toBe(true) // exactly 1 s is not < 1 s
+    expect(hasAffordableGlobalTickspeed(withLevel(0))).toBe(false) // enabled even at 1 s
     expect(hasAffordableGlobalTickspeed(withLevel(1))).toBe(false) // 0.9 s, enabled
     expect(hasAffordableGlobalTickspeed({ ...withLevel(1), autoGlobalTickspeedEnabled: false })).toBe(true)
     const oc = { ...initial, intro: { ...initial.intro, mainGameUnlocked: true }, purchaseLevels: { [lastTierId]: 6 }, everUnlockedTierIds: { [lastTierId]: true }, autoOverclock: true, automationIntervalLevels: { ...initial.automationIntervalLevels, overclock: 60 } }
@@ -376,7 +418,7 @@ describe('navAttention', () => {
     expect(hasOverclockAvailable({ ...oc, autoOverclockEnabled: false })).toBe(true)
   })
 
-  it('suppresses the affordable-level cue for a tier whose enabled autobuyer is faster than 1 s', () => {
+  it('suppresses the affordable-level cue for a tier at any enabled autobuyer speed', () => {
     const tierId = TIER_DEFINITIONS[0].id
     const base = {
       ...createInitialGameState(),
@@ -385,7 +427,7 @@ describe('navAttention', () => {
       autobuyers: { ...createInitialGameState().autobuyers, [tierId]: 1 },
     }
     const fast = { ...base, autobuyerIntervalLevels: { ...base.autobuyerIntervalLevels, [tierId]: 80 } }
-    expect(hasAffordableFullLevel({ ...base })).toBe(true)
+    expect(hasAffordableFullLevel(base)).toBe(false)
     expect(hasAffordableFullLevel(fast)).toBe(false)
     expect(hasAffordableFullLevel({ ...fast, autobuyersEnabled: { ...fast.autobuyersEnabled, [tierId]: false } })).toBe(true)
   })
@@ -564,5 +606,35 @@ describe('Speed upgrade attention', () => {
     const ready = seeded({ capacity: 512, speedCapacity: 256, bits: 288 })
     expect(hasFoundryAttention(ready)).toBe(true)
     expect(hasFoundryAttention({ ...ready, intro: { ...ready.intro, speedUpgradeQueued: true, bits: 0 } })).toBe(false)
+  })
+})
+
+describe('weighted manual attention', () => {
+  it('suppresses replayed Foundry progress, then counts distinct manual upgrades at the end of replay', () => {
+    const stream = { byteCreated: true, capacity: 128, speedCapacity: 64, bits: 128 }
+    const replay = withIntro({ ...stream, foundryResetCaps: { byteCreated: true, capacity: 256, speedCapacity: 128 } })
+    const compile = withIntro({ bits: INTRO_BYTE_COMBINE_COST, foundryResetCaps: { byteCreated: true } })
+    const ready = withIntro({ ...stream, foundryResetCaps: { byteCreated: true, capacity: 128, speedCapacity: 64 } })
+    expect(getNavAttentionDetails(compile).foundry).toEqual({ level: false, weight: 0 })
+    expect(getNavAttentionDetails(replay).foundry).toEqual({ level: false, weight: 0 })
+    expect(getNavAttentionDetails(ready).foundry).toEqual({ level: 'high', weight: 2 })
+    expect(getNavAttentionDetails({ ...ready, intro: { ...ready.intro, speedUpgradeQueued: true } }).foundry)
+      .toEqual({ level: false, weight: 0 })
+  })
+
+  it('shows ready Reboot as routine and caps the five fast-affordable Prestige actions at four', () => {
+    const state = createInitialGameState()
+    const ready = { ...state, purge: { ...state.purge, count: 1, points: ERA_ELIGIBILITY_PP } }
+    expect(getNavAttentionDetails(state).settings).toEqual({ level: false, weight: 0 })
+    expect(getNavAttentionDetails(ready)).toMatchObject({
+      settings: { level: 'normal', weight: 1 },
+      perks: { level: 'normal', weight: 4 },
+    })
+  })
+
+  it('keeps frozen manual Purge orange and suppresses it only while Auto Purge is enabled', () => {
+    const state = { ...withIntro({ mainGameUnlocked: true }), resources: { [MONEY_ID]: PURGE_THRESHOLD }, autoPurge: 0 }
+    expect(getNavAttentionDetails(state).game).toEqual({ level: false, weight: 0 })
+    expect(getNavAttentionDetails({ ...state, autoPurgeEnabled: false }).game).toEqual({ level: 'high', weight: 1 })
   })
 })

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Rewarded videos load only after your ad consent allows them. Changing your privacy choices discards any video that was already loaded. A skipped or failed video gives no bonus and never removes your normal offline progress.
 - **Remove ads** is hidden in builds that show no ads. Tips and restoring purchases are still there.
+- Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.
 
 ### Deprecated
 
@@ -24,6 +25,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.51.0] - 2026-12-07
+
+### Added
+- Thought for the day shows a short pun on the first session of each local day, without interrupting play. Reread it in Settings → Display.
+
+- Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.
+- Swipe left or right on a section’s content to switch between its unlocked views without leaving the section.
+
+- New players open with The Last Bit, a five-scene story that leads into their first Ping.
+- The first Compile, Factory, Power, Purge, and Reboot guides are full-screen. Smaller guides still open as cards.
+
+- Choose how long achievement notifications stay on screen under Settings → Display. The default is 10 seconds.
+- Added more discoverable Dark Web achievements, some tucked into other parts of the game.
+
+### Changed
+- Tens now runs full screen like other games. The iPhone and Android apps hide the status bar and navigation bar (swipe from the edge to see them), and an installed web app opens full screen where the browser allows it. Both apps also tell the system they're a game, so features like Game Mode recognise them.
+- The game now says progress, game and backup instead of save in Settings, guides, dialogs and the Manual. Game slots that still have their default name show as Game 1, Game 2 and so on; custom names are kept. Foundry speed's confirm button now reads **Apply**, and Sprint rewards use **Store**.
+- Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
+- The tutorials and Manual explain when Foundry and Factory purchases are paid.
+
+- Swiping within a section slides both screens together. Temporary page dots float above the content without moving it, using native Liquid Glass on iOS 26+.
+- Navigation dots count distinct manual actions. Routine actions are green; urgent blockers pulse orange. Automated actions no longer light a dot.
+
+- The Dark web’s violet theme reaches the screen edges and navigation without removing the dotted achievements frame.
+- Dark web achievements show a different punchline when earned, without affecting gameplay.
+
+- The Last Bit uses the Factory reveal’s full-screen design. Milestones now records the prologue, first Compile, Factory unlock, Power unlock, and the first Purge, and marks Go Googol as soon as you reach it.
+
+- The Factory unlock shows how Foundry bits automatically fund the first Factory tier and how that price differs from the unlock capacity.
+
+- Phone tabs keep their group labels and icons while you tap through screens. The heading shows the screen’s icon and full name.
+- iPad game panes no longer show layout controls or a draggable divider. Layout mode is still available in Settings.
+
+### Fixed
+- Remove extra space under the shared titles on Byte Foundry, Power, and Dark web.
+
+- Reformat keeps Power units and the next Cell price in tiers without Auto-charge. Tiers with Auto-charge reset and rebuild.
 
 ## [0.50.1] - 2026-12-06
 

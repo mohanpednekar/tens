@@ -20,11 +20,11 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-Compact navigation scrolls horizontally when it overflows. Every screen opens with the shared
+The compact bar has five stable groups (Data, Systems, Arena, Progress, Tools); reselecting cycles unlocked views, and swiping moves to an adjacent view within eligible sections. Every screen opens with the shared
 `components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label; scrolls sideways with the selected tab centred when tabs don't fit) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
-(Foundry → Power → Compute → Factory → Upgrades → Challenges → Arena → Progress → Stats → Manual → Settings; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
+(wide rail destinations in progression order; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige
@@ -416,7 +416,7 @@ Strict three-layer separation:
    resetByteFoundry, restartPurge, offlineProgress, dismissOfflineProgress, incompatibleSaveReason,
    dismissIncompatibleSaveNotice, achievementBaseline, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
-   exportSaveJson, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
+   exportSaveJson, prepareManualBackup, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
    changeSandbox, restoringSandbox, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
    Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
@@ -424,7 +424,7 @@ Strict three-layer separation:
    cost-block boundary (docs/ECONOMY_REFERENCE.md) via `BUY_QUANTITY` (`Number.MAX_SAFE_INTEGER`, a "buy as
    many as fit" sentinel, not a batch size; deliberately not `Infinity`, which `clampNonNegative` silently
    clamps to 0 — incident in `docs/DESIGN_HISTORY.md`), passed to `tickGame` as `autobuyerBatchSize` and to
-   `actions.buyTierQuantity` (no persisted bulk preference). On mount, a one-time `computeInitialGame` calls
+   `actions.buyTierQuantity` (no persisted bulk preference). On mount, a one-time `computeInitialGame` (React-free, in `game/gameSession.js` with the offline/Sandbox catch-up helpers) calls
    `discardIncompatibleActiveSaveIfNeeded()` (clears the active slot when its payload fails
    `getSaveIncompatibilityReason`), loads any save, and folds in offline progress (`applyOfflineProgress`,
    elapsed since `loadLastSaveTimestamp()`) before first render. The `offlineProgress` summary (dismissed via
@@ -435,9 +435,8 @@ Strict three-layer separation:
    "Offline progress".
 3–8. **Page renderers** (`MainPage`, `ByteFoundryPage`, `StoragePage`, `ComputePage`, `ComputeFlopsPage`,
    `InfoPage`, `MilestonesPage`, `SettingsPage`, `DevModePage`) — render the hook's state (mostly
-   `{ game }`; engine re-validates, UI mirrors it). The Manual also has grouped topic search and a
-   read-only on-device selection across unlocked Manual topics where available; see `docs/MANUAL_ASSISTANT.md`. Roles, props and
-   gates: **`src/CLAUDE.md`** "Architecture — page renderers".
+   `{ game }`; engine re-validates, UI mirrors it). Manual search/on-device topic
+   selection: `docs/MANUAL_ASSISTANT.md`. Roles, props and gates: **`src/CLAUDE.md`** "Architecture — page renderers".
 
 ## Foundry buffer summaries
 
@@ -501,7 +500,7 @@ and applies the saved layout preference via `AppLayout`. Detail: `docs/THEMING_R
 
 ## PWA support
 
-Installable as a PWA on Android Chrome and iOS Safari — home-screen icon, standalone display, offline after
+Installable as a PWA on Android Chrome and iOS Safari — home-screen icon, full-screen display (standalone fallback), offline after
 a first visit — via `vite-plugin-pwa` (`generateSW`, no custom runtime caching). The PWA was originally
 chosen over app-store publishing or a React Native rewrite (`docs/DESIGN_HISTORY.md`); the Capacitor wrap
 below was added later and coexists with it. Manifest/icons/meta tags, and why the service worker's precache

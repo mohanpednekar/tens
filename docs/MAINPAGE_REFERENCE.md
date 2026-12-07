@@ -87,8 +87,8 @@ tile: a `DataStreamTile` div with a stretched `PoolTapButton` behind its readout
 The Foundry heading, Data Stream, and controls are centered in the available play area until
 the first 1 KiB unlock. The play area can scroll on short screens. The full-width Ping button
 (`aria-label="ping to generate a bit"`) supplies the eight one-bit Pings before Compile. It stays
-the same size after Compile (`aria-label="ping to advance upgrade"`), shows the charge count and
-recharge time, and enables with a charge and a running upgrade. The standalone button disappears
+the same size and label after Compile, adds about one second of base production to the Buffer,
+and only disables when the Buffer is full. The standalone button disappears
 with the Factory unlock.
 
 Compile (`aria-label="compile 8 bits into a Byte"`, `actions.combineIntroByte`) consumes the
@@ -686,8 +686,8 @@ automation pause toggle live on the separate **Firmware** page (below). Mileston
 
 **Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open upgrades`, 🔧,
 between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
-Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttention().perks` (`hasAffordablePpUpgrade` — no longer part of Factory's
-attention). Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`
+Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttentionDetails().perks` for affordable manual PP and Kernel purchases, separate from Factory’s
+attention. Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`
 (icon + label, roving tabindex; Automation after a Purge or with a Power automation, Prestige after a Purge or with Buy max, Kernels after a Reboot; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="firmware view"`; full description in
 `aria-label`/`title`). Entering Firmware opens Automation when it is visible. Reselecting the active
 Firmware destination cycles through its visible tabs in display order, including Kernels when unlocked.
@@ -1063,8 +1063,9 @@ the Googol freeze" below.
 hidden until the permanent `intro.mainGameUnlocked` latch is set. While the gate is active, Foundry
 can pair with Power if revealed. Utilities remain accessible from the navigation.
 
-Compact viewports use five bottom navigation groups (Foundry, Factory, Arena, Progress, Settings)
-with unlocked pages as subtabs. Larger viewports keep the detailed side rail and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
+Compact viewports use fixed bottom tabs (Data, Systems, Arena, Progress, Tools).
+Tapping the selected tab cycles its unlocked pages; only the page heading changes its title and icon.
+The native iOS tab bar has the same stable group identity. Larger viewports keep the detailed side rail and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
 allows two panes in eligible near-square windows below 900 CSS px. Each pane has its own scrolling region and stays at least 360 CSS px wide.
 The primary page stays mounted during rotation, including when the companion is temporarily hidden.
 The offline-progress notice belongs to the primary Factory or Foundry page so both panes cannot
@@ -1117,7 +1118,7 @@ After the cards: a `sprint rewards to claim` row (Save / Spend per unpaid booste
 display type (wraps, never truncated) and a `sprint <id> reward` line (`🎁 1 <Power tier>` — hidden until Power is reached — or `🎁 1 Checkpoint`; `✓` once paid; no `+` sign), `sprint <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
 Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
 or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open sprint <id>`
-(▶ Resume) while running, else `start|replay sprint <id>`. No details toggle. A settled tile (result, no run) also shows `reattempt sprint <id>` (↻ Replay: starts the current period's run and opens it; the Monthly asks first via `ConfirmDialog` "Replay Monthly Sprint?"). An unplayed tile's Open button pulses (`Button` `$pulse`) until its details are opened for the current period — a per-device mark (`game/sprintOpenedStorage.js`, localStorage `tens_sprints_opened` = `{ [formatId]: periodId }`). `RunView` is unchanged.
+(▶ Resume) while running, else `start|replay sprint <id>`. No details toggle. A settled tile (result, no run) also shows `reattempt sprint <id>` (↻ Replay: starts the current period's run and opens it; the Monthly asks first via `ConfirmDialog` "Replay Monthly Sprint?"). An unplayed tile's Open button pulses (`Button` `$pulse`) until its details are opened for the current period — a per-device mark (`game/sprintOpenedStorage.js`, localStorage `tens_sprints_opened` = `{ [formatId]: periodId }`). In `RunView`, the Factory starts just below a compact Back button. The pinned objective bar shows progress and time left and opens a non-modal, pane-contained popover with the full objective, live count, automation switches and the existing Details sheet entry. Both tier groups always list all ten tiers and all four global automation buttons are visible; automations not assigned to the run are disabled. Keyboard focus enters the popover and returns to the bar on dismissal; Escape, tapping outside and leaving the popover close it. The popover never changes the running or paused state.
 
 ### Firmware → Automation (#1140)
 
@@ -1133,10 +1134,10 @@ Two stacked `SpeedCardsRow` groups of full-width rows: `global accelerate panel`
 
 **Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Display ·
 Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
-icon tile · name · key value (Supporter `Free`/`Unlocked`, Save slots = active slot name, Reboot = Kernels, System
+icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
 log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
-`save slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-save / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
+`game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
+backup / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

@@ -24,10 +24,15 @@ const fakeBackend = (user = null) => {
   }
 }
 
-const fakeGame = () => ({
-  exportSaveJson: vi.fn(() => '{"local":true}'),
-  applyCloudSave: vi.fn(() => ({ ok: true })),
-})
+const fakeGame = () => {
+  const manualBackupComplete = vi.fn()
+  return {
+    exportSaveJson: vi.fn(() => '{"local":true}'),
+    applyCloudSave: vi.fn(() => ({ ok: true })),
+    manualBackupComplete,
+    prepareManualBackup: vi.fn(() => ({ json: '{"local":true}', complete: manualBackupComplete })),
+  }
+}
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -85,9 +90,9 @@ describe('CloudSaveSection', () => {
   it('signs in with email and password', async () => {
     const backend = fakeBackend()
     renderInTheme(<CloudSaveSection enabled game={fakeGame()} loadBackend={async () => backend} />)
-    await userEvent.type(await screen.findByLabelText('cloud save email'), 'p@example.com')
-    await userEvent.type(screen.getByLabelText('cloud save password'), 'hunter22')
-    await userEvent.click(screen.getByRole('button', { name: 'sign in to cloud save' }))
+    await userEvent.type(await screen.findByLabelText('cloud backup email'), 'p@example.com')
+    await userEvent.type(screen.getByLabelText('cloud backup password'), 'hunter22')
+    await userEvent.click(screen.getByRole('button', { name: 'sign in to cloud backup' }))
     expect(backend.signIn).toHaveBeenCalledWith('p@example.com', 'hunter22')
   })
 
@@ -96,9 +101,9 @@ describe('CloudSaveSection', () => {
     const game = fakeGame()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderInTheme(<CloudSaveSection enabled game={game} loadBackend={async () => backend} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'upload save to cloud' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'back up progress to the cloud' }))
     expect(backend.uploadSave).toHaveBeenCalledWith(expect.objectContaining({ payload: '{"local":true}', platform: 'web' }))
-    await userEvent.click(screen.getByRole('button', { name: 'download cloud save' }))
+    await userEvent.click(screen.getByRole('button', { name: 'restore from cloud backup' }))
     await waitFor(() => expect(game.applyCloudSave).toHaveBeenCalledWith('{"saved":true}'))
   })
 
@@ -109,7 +114,7 @@ describe('CloudSaveSection', () => {
     await userEvent.type(screen.getByLabelText('confirm password to delete account'), 'hunter22')
     await userEvent.click(screen.getByRole('button', { name: 'Delete forever' }))
     expect(backend.deleteAccount).toHaveBeenCalledWith('hunter22')
-    expect(await screen.findByText(/account and cloud save were deleted/)).toBeInTheDocument()
+    expect(await screen.findByText(/account and cloud backup were deleted/)).toBeInTheDocument()
   })
 
   it('explains a failed delete without claiming success', async () => {
@@ -137,24 +142,50 @@ describe('CloudSaveSection delete re-entry', () => {
 })
 
 describe('ManualSaveSection', () => {
+  it('credits a successful clipboard copy but not a rejected copy or missing snapshot', async () => {
+    const user = userEvent.setup()
+    const write = vi.spyOn(navigator.clipboard, 'writeText')
+      .mockRejectedValueOnce(new Error('clipboard blocked'))
+      .mockResolvedValue(undefined)
+    const game = fakeGame()
+    renderInTheme(<ManualSaveSection game={game} />)
+    const copy = screen.getByRole('button', { name: 'Copy backup' })
+
+    await user.click(copy)
+    expect(await screen.findByText(/copy it manually/)).toBeInTheDocument()
+    expect(game.manualBackupComplete).not.toHaveBeenCalled()
+    expect(screen.getByRole('textbox', { name: 'backup contents' })).toHaveValue('{"local":true}')
+
+    await user.click(copy)
+    expect(await screen.findByText(/copied to clipboard/)).toBeInTheDocument()
+    expect(game.manualBackupComplete).toHaveBeenCalledTimes(1)
+    expect(write).toHaveBeenLastCalledWith('{"local":true}')
+
+    game.prepareManualBackup.mockReturnValueOnce(null)
+    await user.click(copy)
+    expect(write).toHaveBeenCalledTimes(2)
+    expect(game.manualBackupComplete).toHaveBeenCalledTimes(1)
+  })
+
   it('imports pasted JSON into the active slot after confirmation', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const game = fakeGame()
     renderInTheme(<ManualSaveSection game={game} />)
-    await userEvent.click(screen.getByRole('textbox', { name: 'save JSON' }))
+    await userEvent.click(screen.getByRole('textbox', { name: 'backup contents' }))
     await userEvent.paste('{"a":1}')
     await userEvent.click(screen.getByRole('button', { name: /import/i }))
     expect(game.applyCloudSave).toHaveBeenCalledWith('{"a":1}')
-    expect(screen.getByText('Save imported.')).toBeInTheDocument()
+    expect(screen.getByText('Progress restored.')).toBeInTheDocument()
+    expect(game.manualBackupComplete).not.toHaveBeenCalled()
   })
 
   it('shows an error for an invalid save', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const game = { ...fakeGame(), applyCloudSave: vi.fn(() => ({ ok: false, reason: 'invalid_json' })) }
     renderInTheme(<ManualSaveSection game={game} />)
-    await userEvent.click(screen.getByRole('textbox', { name: 'save JSON' }))
+    await userEvent.click(screen.getByRole('textbox', { name: 'backup contents' }))
     await userEvent.paste('nope')
     await userEvent.click(screen.getByRole('button', { name: /import/i }))
-    expect(screen.getByText('That is not valid save JSON.')).toBeInTheDocument()
+    expect(screen.getByText('That is not a valid backup.')).toBeInTheDocument()
   })
 })

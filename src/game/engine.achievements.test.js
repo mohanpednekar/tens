@@ -13,12 +13,14 @@ import {
   getAchievementLongRequirement,
   getAchievementShortRequirement,
   getAchievementShortReward,
+  buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade,
+  getAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutomationIntervalSeconds, getTierTickspeedIntervalSeconds,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
   getLevelMultiplierBase, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
   activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, INTRO_PING_MAX_CHARGES, INTRO_PING_ACHIEVEMENT_MAX_CHARGES, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -381,14 +383,65 @@ describe('Overclock step achievements', () => {
 
 describe('secret achievements', () => {
   const base = () => ({ ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } })
+  it.each([['titleDescriptionOpened', 'titleDeed'], ['manualPlaceholderOpened', 'loremIpsum'], ['manualBackupMade', 'writeThatDown']])(
+    '%s unlocks its secret only once and grants no stars',
+    (key, id) => {
+      const before = base()
+      expect(isAchievementEarned(detectAchievements(before), id)).toBe(false)
+      const after = withEasterEggCounter(key)(before)
+      expect(isAchievementEarned(after, id)).toBe(true)
+      expect(getAchievementStars(after)).toBe(getAchievementStars(detectAchievements(before)))
+      expect(withEasterEggCounter(key)(after)).toBe(after)
+    },
+  )
   it('Dark mode enjoyer needs 10 theme switches in one session (a session max, never summed)', () => {
     expect(isAchievementEarned(withEasterEggCounter('themeSwitches', 9)(base()), 'darkModeEnjoyer')).toBe(false)
     const state = withEasterEggCounter('themeSwitches', 10)(withEasterEggCounter('themeSwitches', 9)(base()))
     expect(isAchievementEarned(state, 'darkModeEnjoyer')).toBe(true)
     expect(withEasterEggCounter('themeSwitches', 3)(state).achievements.counters.themeSwitches).toBe(10)
   })
-  it.each([['nightOwl', 'nightOwl'], ['webCrawler', 'webCrawler'], ['taskManagerOpened', 'ctrlAltDel'], ['termsSkimmed', 'agreeToTerms'], ['confirmCancels', 'areYouSure']])('%s is earned from its UI counter', (key, id) => {
+  it.each([['nightOwl', 'nightOwl'], ['webCrawler', 'webCrawler'], ['taskManagerOpened', 'ctrlAltDel'], ['termsSkimmed', 'agreeToTerms'], ['confirmCancels', 'areYouSure'], ['selfDestructMessage', 'selfDestructMessage']])('%s is earned from its UI counter', (key, id) => {
     expect(isAchievementEarned(withEasterEggCounter(key)(base()), id)).toBe(true)
+  })
+  it.each([
+    ['Factory', 'tierAutobuyer', 'tier01', 'autobuyerIntervalLevels', 20, buyAutobuyerIntervalUpgrade, getAutobuyerIntervalSeconds],
+    ['tier Speed Up', 'tierTickspeed', 'tier01', 'tierTickspeedIntervalLevels', 47, buyTierTickspeedIntervalUpgrade, getTierTickspeedIntervalSeconds],
+    ['global Speed Up', 'global', 'speedUp', 'automationIntervalLevels', 20, buyAutomationIntervalUpgrade, getAutomationIntervalSeconds],
+  ])('Blink of an eye needs a successful %s autobuyer interval upgrade', (_name, kind, key, field, level, purchase, interval) => {
+    const start = base()
+    const gate = CHALLENGE_DEFINITIONS.find(def => def.automation?.kind === kind && def.automation.key === key)
+    const state = {
+      ...start,
+      challenges: { ...start.challenges, completed: gate ? { [gate.id]: true } : {} },
+      purge: { ...start.purge, points: 1e30 },
+      autobuyers: { ...start.autobuyers, tier01: 1 },
+      tierTickspeedAutobuyer: { ...start.tierTickspeedAutobuyer, tier01: true },
+      autoGlobalTickspeed: true,
+      [field]: { [key]: level },
+    }
+    const justAbove = purchase(key)(state)
+    expect(interval(justAbove, key)).toBeGreaterThan(0.1)
+    expect(isAchievementEarned(justAbove, 'blinkOfAnEye')).toBe(false)
+    const unaffordable = { ...justAbove, purge: { ...justAbove.purge, points: 0 } }
+    const justBelow = { ...justAbove, [field]: { [key]: level + 2 } }
+    expect(purchase(key)(unaffordable)).toBe(unaffordable)
+    expect(isAchievementEarned(detectAchievements(justBelow), 'blinkOfAnEye')).toBe(false)
+    const earned = purchase(key)(justAbove)
+    expect(interval(earned, key)).toBeLessThanOrEqual(0.1)
+    expect(isAchievementEarned(earned, 'blinkOfAnEye')).toBe(true)
+  })
+  it('does not count bulk-only upgrades which leave the autobuyer interval unchanged', () => {
+    const start = base()
+    const state = {
+      ...start,
+      challenges: { ...start.challenges, completed: Object.fromEntries(CHALLENGE_DEFINITIONS.map(def => [def.id, true])) },
+      purge: { ...start.purge, points: 1e30 },
+      autobuyers: { ...start.autobuyers, tier01: 1 },
+      autobuyerIntervalLevels: { tier01: getAutobuyerIntervalMaxLevel('tier01') },
+    }
+    const upgraded = buyAutobuyerIntervalUpgrade('tier01')(state)
+    expect(upgraded.autobuyerIntervalLevels.tier01).toBe(state.autobuyerIntervalLevels.tier01 + 1)
+    expect(isAchievementEarned(upgraded, 'blinkOfAnEye')).toBe(false)
   })
   it('404 Not Found now needs the menu tap; legacy unlocks are retained', () => {
     const state = base()
@@ -428,8 +481,6 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     ['pingDecay', [], FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND],
     ['pingDecay', ['helloWorld'], PING_DECAY_ACHIEVEMENT_RATES[0]],
     ['pingDecay', ['helloWorld', 'pingOfDeath'], PING_DECAY_ACHIEVEMENT_RATES[1]],
-    ['pingCharges', [], INTRO_PING_MAX_CHARGES],
-    ['pingCharges', ['itCompiles'], INTRO_PING_ACHIEVEMENT_MAX_CHARGES],
     ['pingTap', [], FILL_MULTIPLIER_TAP_BONUS_PERCENT],
     ['pingTap', ['pressAnyKey'], PING_ACHIEVEMENT_TAP_BONUS_PERCENT],
   ])('%s with %j earned is %d', (kind, ids, expected) => {

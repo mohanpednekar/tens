@@ -1,10 +1,11 @@
 import Switch from 'components/Switch'
+import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
-import { MUSEUM_PIN_CAP } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
 import styled, { css } from 'styled-components'
 import CloudSaveSection from './CloudSaveSection'
@@ -16,9 +17,10 @@ import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import PageHeader from 'components/PageHeader'
+import { DAILY_THOUGHT_KEY, localThoughtDay, readDailyThought } from 'components/DailyThought/thoughts'
 
 // Always-reachable Settings screen (via AppNav). Holds Supporter pack
-// (unlock code / dummy checkout), save slots, System log, Task Manager, and Reset —
+// (unlock code / dummy checkout), game slots, System log, Task Manager, and Reset —
 // utilities that must not depend on unlocking Byte Factory or any other progress gate.
 
 const RootDiv = styled.main`
@@ -284,7 +286,44 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
   )
 }
 
-const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
+const DailyThoughtItem = memo(function DailyThoughtItem() {
+  const [thought, setThought] = useState(() => readDailyThought(localThoughtDay(new Date())))
+
+  useEffect(() => {
+    let timer
+    const refresh = () => {
+      window.clearTimeout(timer)
+      const now = new Date()
+      setThought(readDailyThought(localThoughtDay(now)))
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      timer = window.setTimeout(refresh, tomorrow.getTime() - now.getTime())
+    }
+    const onStorage = event => {
+      if (!event.key || event.key.endsWith(DAILY_THOUGHT_KEY)) refresh()
+    }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('storage', onStorage)
+    refresh()
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
+
+  return thought ? (
+    <SettingsItem icon="💭" label="Thought for the day">
+      <Section aria-label="today’s thought">
+        <h2>Thought for the day</h2>
+        <p>{thought}</p>
+      </Section>
+    </SettingsItem>
+  ) : null
+})
+
+const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -333,7 +372,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
   }
 
   const handleRename = slot => {
-    const next = window.prompt('Rename save slot', slot.name)
+    const next = window.prompt('Rename game slot', slot.name)
     if (next == null) return
     game.renameSaveSlot(slot.id, next)
   }
@@ -380,7 +419,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             <Section aria-label="test supporter section">
               <h2>Test Supporter</h2>
               {supporter ? (
-                <StatusText>Unlocked for the Dev Mode save.</StatusText>
+                <StatusText>Unlocked in Dev Mode.</StatusText>
               ) : (
                 <Button
                   aria-label="dummy supporter checkout"
@@ -392,7 +431,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
                 </Button>
               )}
               {dummyPurchaseFailed && (
-                <StatusText $error role="alert">Couldn’t save the test unlock. Try again.</StatusText>
+                <StatusText $error role="alert">Couldn’t apply the test unlock. Try again.</StatusText>
               )}
             </Section>
           </SettingsItem>
@@ -401,13 +440,13 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           <SettingsItem icon="💛" label="Supporter" value={supporter ? 'Unlocked' : 'Free'}>
             <Section aria-label="supporter pack section">
               <h2>Supporter pack</h2>
-              <p>Optional extras for save slots, the System log, and Task Manager.</p>
+              <p>Optional extras for game slots, the System log, and Task Manager.</p>
               {supporter ? (
-                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} save slots · System log · Task Manager.</StatusText>
+                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} game slots · System log · Task Manager.</StatusText>
               ) : (
                 <>
                   <LockedNote>
-                    Free: {FREE_SLOT_COUNT} save slot. Unlock code (placeholder): <code>{UNLOCK_CODE}</code>
+                    Free: {FREE_SLOT_COUNT} game slot. Unlock code (placeholder): <code>{UNLOCK_CODE}</code>
                   </LockedNote>
                   <CodeForm onSubmit={handleRedeem}>
                     <CodeInput
@@ -427,17 +466,17 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             </Section>
           </SettingsItem>
         )}
-        {!sandboxActive && <SettingsItem icon="💾" label="Save slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
-          <Section aria-label="save slots section">
-            <h2>Save slots</h2>
+        {!sandboxActive && <SettingsItem icon="💾" label="Game slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
+          <Section aria-label="game slots section">
+            <h2>Game slots</h2>
             <p>
-              Independent runs on this device. Switching saves the current slot first. Reset / Clear
+              Independent runs on this device. Your progress is kept when you switch. Reset / Clear
               wipe progress only — your Supporter unlock is never removed here.
             </p>
             {devModeActive && (
               <LockedNote>
                 Dev Mode is active — Play/Clear are disabled here so a dev-only session can't touch a
-                real save. Disable Dev Mode first.
+                regular game. Disable Dev Mode first.
               </LockedNote>
             )}
             {(game.saveSlots ?? []).map(slot => (
@@ -449,7 +488,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
                       ? (canRedeemSupporterCode ? 'Locked — unlock Supporter pack' : 'Locked')
                       : slot.isEmpty
                         ? 'Empty (starts at Byte Foundry)'
-                        : 'Has saved progress'}
+                        : 'Has progress'}
                   </span>
                 </SlotLabel>
                 {slot.unlocked && (
@@ -639,7 +678,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
 
       <SettingsGroup label="Data">
         {CLOUD_SAVE_ENABLED && !sandboxActive && (
-          <SettingsItem icon="☁" label="Cloud save">
+          <SettingsItem icon="☁" label="Cloud backup">
             <CloudSaveSection game={game} />
           </SettingsItem>
         )}
@@ -665,6 +704,24 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
       </SettingsGroup>
 
       <SettingsGroup label="Display">
+        <DailyThoughtItem />
+        {gameHaptics?.supported && (
+          <SettingsItem icon="◈" label="Haptics" inline={(
+            <Switch $on={gameHaptics.enabled} aria-label="Haptics" aria-pressed={gameHaptics.enabled} onClick={() => gameHaptics.change(!gameHaptics.enabled)} />
+          )} />
+        )}
+        {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
+          <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>
+            <Section aria-label="achievement notification settings">
+              <h2>Achievement notifications</h2>
+              <p>How long each achievement notification stays on screen.</p>
+              <NotificationDurationSlider
+                seconds={achievementNotificationSeconds}
+                onCommit={onAchievementNotificationSecondsChange}
+              />
+            </Section>
+          </SettingsItem>
+        )}
         <SettingsItem
           icon="🎨"
           inline={(
@@ -720,7 +777,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             <p>
               {sandboxActive
                 ? 'Reset Sandbox progress and start from the Byte Foundry.'
-                : <>Erase the <strong>active</strong> save (“{game.saveSlots?.find(s => s.isActive)?.name ?? 'Save 1'}”)
+                : <>Erase progress in “{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”
                     and start from the Byte Foundry. Other slots and your Supporter unlock stay.</>}
             </p>
             <Button
@@ -731,14 +788,14 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               title={
                 frozen
                   ? 'Purge first — production is frozen at 1 Googol Bytes'
-                  : 'Erases the active save slot and starts over (asks for confirmation)'
+                  : 'Erases the active game slot and starts over (asks for confirmation)'
               }
               type="button"
               variant="danger"
             >
-              <ButtonContent>↺ {sandboxActive ? "Reset Sandbox…" : "Reset active save…"}</ButtonContent>
+              <ButtonContent>↺ {sandboxActive ? "Reset Sandbox…" : "Reset current game…"}</ButtonContent>
               <VisuallyHidden id="settings-reset-description">
-                {sandboxActive ? 'Erases Sandbox progress and starts over' : 'Erases the active save slot and starts over; other slots and Supporter unlock stay'}
+                {sandboxActive ? 'Erases Sandbox progress and starts over' : 'Erases the active game slot and starts over; other slots and Supporter unlock stay'}
               </VisuallyHidden>
             </Button>
             {game.state.intro?.mainGameUnlocked && (
@@ -757,10 +814,8 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               </>
             )}
             <p>
-              Restart the Byte Foundry on the active save — Data Stream Capacity, Disks, Data Lakes and
-              Compute entities. Compile, Upgrade Capacity, Upgrade Bitrate, Provision Disk and Data Lake
-              upgrades/Cells then replay automatically up to your pre-reset highs.
-              Byte Factory and Purge progress stay.
+              Restart the Data Stream, Disks and Data Lakes. Foundry upgrades rebuild automatically
+              up to their previous levels. Power tiers with Auto-charge reset; other Power tiers, Factory and Purge progress stay.
             </p>
             <Button
               aria-describedby="settings-reset-foundry-description"
@@ -777,14 +832,14 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             >
               <ButtonContent>↺ Reformat Byte Foundry…</ButtonContent>
               <VisuallyHidden id="settings-reset-foundry-description">
-                Restarts Capacity, Storage, Data Lakes and Compute from scratch, then replays upgrades,
-                Disks and Data Lakes automatically up to pre-reset highs; Byte Factory and Purge progress stay
+                Restarts Capacity, Storage and Data Lakes, then rebuilds previous Foundry upgrades automatically.
+                Power tiers without Auto-charge, Factory and Purge progress stay.
               </VisuallyHidden>
             </Button>
             {!sandboxActive && <>
             <p>Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.</p>
             <Button
-              aria-label="Erase all save progress"
+              aria-label="Erase all game progress"
               disabled={frozen || devModeActive}
               onClick={handleEraseAll}
               title={
@@ -797,7 +852,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               type="button"
               variant="danger"
             >
-              <ButtonContent>Erase all save progress…</ButtonContent>
+              <ButtonContent>Erase all game progress…</ButtonContent>
             </Button>
             </>}
           </Section>

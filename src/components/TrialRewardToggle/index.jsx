@@ -25,7 +25,7 @@ const ChoiceButton = styled(Button)`
 
 const OPTIONS = [
   { id: 'ask', icon: '❓', label: 'Ask', title: 'Ask each time a booster reward arrives with room to store it.' },
-  { id: 'save', icon: '💾', label: 'Save', title: 'Always store the reward as a unit.' },
+  { id: 'save', icon: '💾', label: 'Store', title: 'Always store the reward as a unit.' },
   { id: 'spend', icon: '⚡', label: 'Spend', title: 'Always use the reward at once as a boost (your Auto Boost preset).' },
 ]
 

@@ -1,4 +1,4 @@
-import { clampDivider, getCompanionPage, loadLayoutPreference, saveLayoutPreference } from 'components/AppLayout/panes'
+import { clampDivider, getCompanionPage, isIPadDevice, loadLayoutPreference, saveLayoutPreference } from 'components/AppLayout/panes'
 
 const getPair = (primary, available, options = {}) => getCompanionPage(primary, {
   available: new Set(available), gated: false, challengeActive: false, pins: {}, ...options,
@@ -35,6 +35,13 @@ describe('Split companions', () => {
     expect(getPair('game', available, { ...active, pins: { game: null } })).toBeNull()
   })
 
+  test('a device without pane controls ignores a saved Close but respects a valid manual pairing', () => {
+    const available = ['game', 'compute', 'boosters']
+    expect(getPair('game', available, { honorClosedSide: false, pins: { game: null } })).toBe('compute')
+    expect(getPair('game', available, { honorClosedSide: false, pins: { game: 'boosters' } })).toBe('boosters')
+    expect(getPair('game', available, { pins: { game: null } })).toBeNull()
+  })
+
   test('invalid pins fall back to the nearest revealed page, and the gate never pairs with Factory', () => {
     const options = { gated: true, pins: { foundry: 'game' } }
     expect(getPair('foundry', ['game', 'foundry', 'boosters'], options)).toBe('boosters')
@@ -58,5 +65,17 @@ describe('Split companions', () => {
     } finally {
       saveLayoutPreference(original)
     }
+  })
+})
+
+describe('iPad pane controls detection', () => {
+  test.each([
+    ['native-style iPad', { userAgent: 'Mozilla/5.0 (iPad; CPU OS 27_0 like Mac OS X)' }, true],
+    ['desktop-mode iPad', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 5 }, true],
+    ['desktop Mac', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 0 }, false],
+    ['iPhone', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X)', platform: 'iPhone', maxTouchPoints: 5 }, false],
+    ['touch Windows', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', platform: 'Win32', maxTouchPoints: 10 }, false],
+  ])('%s is treated appropriately', (_name, agent, expected) => {
+    expect(isIPadDevice(agent)).toBe(expected)
   })
 })

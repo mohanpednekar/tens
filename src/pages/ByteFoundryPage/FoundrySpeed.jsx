@@ -72,7 +72,7 @@ export default function FoundrySpeed({
       {pending && (
         <SettingRow>
           <span>Pending {pair(selection)}</span>
-          <Button variant="primary" disabled={locked} onClick={() => onSave(selection)}>Save</Button>
+          <Button variant="primary" disabled={locked} onClick={() => onSave(selection)}>Apply</Button>
         </SettingRow>
       )}
       {!pending && !locked && onFollowDataStream && (
