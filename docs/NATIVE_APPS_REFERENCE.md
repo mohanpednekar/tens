@@ -24,8 +24,12 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
   supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
-  Web dialogs take precedence over the native overlay. Android uses the shared five-group bar
-  with Material 3 styling for the selection indicator.
+  Web dialogs take precedence over the native overlays. Tab attention marks retain the UIKit
+  bar and use a size-capped green/orange dot next to the symbol, rather than a numbered system badge.
+  The page-position indicator is separate: a hit-test-transparent UIKit overlay shown on entering
+  or swiping a multi-page section, with a genuine `UIGlassEffect` on iOS 26+ and plain native dots
+  on older iOS. It does not reserve layout space or replace the system's tab interactions. Android
+  uses the shared five-group bar with Material 3 styling for the selection indicator.
 - Native icons/splash come from `yarn gen-pwa-icons` (see `docs/PWA_REFERENCE.md`). Splash hides on
   React mount (`services/nativeShell.js`); edge-to-edge via `SystemBars.insetsHandling: 'native'` +
   `viewport-fit=cover` + per-page `env(safe-area-inset-*)` padding.

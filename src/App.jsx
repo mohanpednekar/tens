@@ -24,7 +24,7 @@ import DevModePage from 'pages/DevModePage'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
 import { getActiveChallenge, isAchievementConditionMet, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
-import { getNavAttention } from 'game/navAttention'
+import { getNavAttentionDetails } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
@@ -440,14 +440,14 @@ function App() {
     setGuidePreview(null)
   }
 
-  const renderPage = (id, primary) => {
+  const renderPage = (id, primary, swipePreview = false) => {
     let content
     switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} showOfflineProgress={primary} />
+        content = <ByteFoundryPage focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} />
         break
       case 'info':
-        content = <InfoPage focus={manualFocus} game={game} />
+        content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} />
         break
       case 'boosters':
         content = <ComputePage game={game} />
@@ -456,7 +456,7 @@ function App() {
         content = <ComputeFlopsPage game={game} />
         break
       case 'perks':
-        content = <PerksPage game={game} ref={primary ? pageTabs : undefined} />
+        content = <PerksPage game={game} ref={primary && !swipePreview ? pageTabs : undefined} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
@@ -499,10 +499,10 @@ function App() {
         )
         break
       default:
-        content = <MainPage game={game} showOfflineProgress={primary} />
+        content = <MainPage game={game} showOfflineProgress={primary && !swipePreview} />
     }
 
-    const view = <Suspense fallback={null}>{content}</Suspense>
+    const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
     const paneView = primary ? (
       <NavGroupTabs
         group={compactGroup}
@@ -517,7 +517,7 @@ function App() {
     return <ScopedThemeProvider theme={id === 'darkweb' ? withDarkWebColors : keepTheme}>{paneView}</ScopedThemeProvider>
   }
 
-  const navAttention = getNavAttention(game.state)
+  const navAttention = getNavAttentionDetails(game.state)
   const autoOpening = visibleGuide?.id === OPENING_GUIDE_ID && !(alreadyOpen ? openGuide.preview : preview)
 
   return (
@@ -536,6 +536,7 @@ function App() {
           swipeViews={compactGroup?.pages ?? (rail && isProgressPage(currentPage) && ACHIEVEMENTS_FEATURE.enabled
             ? progressViews(showDarkWeb) : undefined)}
           onSwipeView={navigate}
+          swipeBlocked={Boolean(utilityPage || visibleGuide || manualFeedback || game.incompatibleSaveReason)}
           centerPrimary={currentPage === 'foundry' && !mainGameUnlocked}
           secondary={secondary}
           ratio={layout.ratio}

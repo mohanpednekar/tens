@@ -23,10 +23,7 @@ same screen.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate,
-showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, attention, themeMode }`. `attention` is a map of page
-id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (Storage cues fold
-into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; Daily challenges use `challenges` (`getDailyAttention`: high = today untouched, normal = a format still unwon); high =
-larger pulsing green dot).
+showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, attention, themeMode }`. `attention` maps page IDs to `{ level, weight }` from `getNavAttentionDetails`. Compact groups combine the visible pages' distinct manual actions, up to four; iOS receives the combined severity and `attentionWeight`. Routine actions use green dots (4/6/8/10 px on web). A genuine blocker uses an orange dot (10–12 px), pulsing unless reduced motion is enabled. Automated, queued, replayed, or unavailable actions do not count.
 
 ## iPad pane controls
 
@@ -52,6 +49,13 @@ unlocked view within the current compact group or the visible wide Progress tabs
 the main groups never change. Firmware consumes swipes within its own tab content instead, including when
 it is in a split pane. Vertical drags, interactive controls, horizontal scrollers, pinch and native
 viewport-edge gestures remain available. The existing tap and keyboard paths work as before.
+The two adjacent screens slide together with the finger, then settle or return to the original
+screen on release. Only the selected screen is live: the incoming view is an inert snapshot
+prepared without mounting its effects. Reduced-motion devices switch instantly on release.
+A temporary overlay above the bar (or at the foot of the swiped wide pane) shows one dot per unlocked
+view, highlights the current one, and fades after about one second. These are separate from the
+navigation attention badges. The iOS wrapper can draw the overlay natively; older wrappers and
+the web use the same web fallback.
 
 Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
 🚩 Milestones and 🧅 Dark web, and the panel.

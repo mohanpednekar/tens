@@ -8200,6 +8200,20 @@ const isDiskBuildBelowCap = (state, caps) => {
   return passesCollected < passesCap
 }
 
+// Pending Reformat replay is not a player action. Retain the high-water
+// marks after restoration, but stop masking actions as each mark is met.
+export const getFoundryReplayActions = state => {
+  const intro = state.intro
+  const caps = intro?.foundryResetCaps
+  if (!caps) return { compile: false, capacity: false, bitrate: false, provision: false }
+  return {
+    compile: Boolean(caps.byteCreated && !intro.byteCreated),
+    capacity: (caps.capacity ?? 0) > (intro.capacity ?? 0),
+    bitrate: !isBitrateSyncedToCapacity(intro) && (caps.speedCapacity ?? caps.capacity ?? 0) > (intro.speedCapacity ?? intro.capacity ?? 0),
+    provision: !isLowerDiskSizePending(state) && isDiskBuildBelowCap(state, caps),
+  }
+}
+
 // How many more (fractional) passes toward `size`'s CURRENTLY in-progress disk an active
 // foundryResetCaps replay is still entitled to fund — Infinity (unrestricted) unless this exact
 // size is at the boundary between a fully pre-earned run of completed disks and a NEXT disk that

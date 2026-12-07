@@ -77,10 +77,12 @@ import {
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
-import { hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/navAttention'
+import { hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageSubtitle, PageTabs } from 'components/PageHeader'
+import { SwipeStage } from 'components/SwipeViews/SwipeStage'
+import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
 import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 
 // Firmware (formerly Perks) — its own AppNav destination (page id 'perks', revealed by isPerksPageRevealed), grouped by
@@ -741,9 +743,8 @@ const PerksPage = ({ game, ref }) => {
     ...(showKernels ? [KERNELS_TAB] : []),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
-  const swipe = useSwipeViews(tabs, tab, setTab)
-  const kernelsAffordable = canBuyHyperscaler(state) || canBuyAutoHyperscaler(state)
-    || Object.keys(EON_UPGRADE_BY_ID).some(id => canBuyEonUpgrade(state, id))
+  const swipe = useSwipeViews(tabs, tab, setTab, { inner: true, dark: theme.mode === 'dark' })
+  const kernelsAffordable = hasAffordableKernelPerk(state)
   useImperativeHandle(ref, () => ({
     cycleTab() {
       if (tabs.length < 2) return
@@ -1381,6 +1382,12 @@ const PerksPage = ({ game, ref }) => {
     )
   }
 
+  const renderTab = view => ({
+    automation: renderAutomation,
+    prestige: renderPrestige,
+    kernels: renderKernels,
+  }[view]?.())
+
   return (
     <RootDiv ref={swipe.ref} data-swipe-views={swipe.enabled ? true : undefined}>
       <PageHeader title="Firmware Upgrades">
@@ -1394,9 +1401,8 @@ const PerksPage = ({ game, ref }) => {
         tabs={tabs.map(item => ({ ...item, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
         value={tab}
       />
-      {tab === 'automation' && renderAutomation()}
-      {tab === 'prestige' && renderPrestige()}
-      {tab === 'kernels' && showKernels && renderKernels()}
+      <SwipeStage swipe={swipe} renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
+      <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom, 12px)" />
       <ChallengeStartDialog
         def={pendingChallengeId ? CHALLENGE_DEFINITIONS.find(def => def.id === pendingChallengeId) : null}
         onCancel={() => setPendingChallengeId(null)}

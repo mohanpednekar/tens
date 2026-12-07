@@ -1,8 +1,8 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { vi } from 'vitest'
-import AppNav from './index'
-import { NAV_GROUPS } from './groups'
+import AppNav from 'components/AppNav'
+import { NAV_GROUPS } from 'components/AppNav/groups'
 
 const { nativeRender, nativeHide } = vi.hoisted(() => ({
   nativeRender: vi.fn().mockResolvedValue(undefined),
@@ -30,6 +30,7 @@ test('iOS uses group IDs and labels for its symbols without losing native resele
     active: group.id === 'foundry',
     canCycle: group.id === 'foundry',
     attention: '',
+    attentionWeight: 0,
   })))
 
   // Capacitor sends the selected group ID even on a repeat tap.
@@ -50,4 +51,23 @@ test('Dark web takes the native bar dark and restores normal light mode on exit'
   await waitFor(() => expect(snapshot()).toMatchObject({ dark: true, darkWeb: true }))
   rerender(view(false))
   await waitFor(() => expect(snapshot()).toMatchObject({ dark: false, darkWeb: false }))
+})
+
+test('native and web use the same combined bounded weight and orange priority', async () => {
+  const { container } = render(
+    <ThemeProvider mode="dark">
+      <AppNav currentPage="foundry" groups={NAV_GROUPS} onNavigate={vi.fn()} attention={{
+        foundry: { level: 'high', weight: 2 },
+        boosters: { level: 'normal', weight: 3 },
+        game: { level: 'normal', weight: 1 },
+      }} />
+    </ThemeProvider>,
+  )
+  const snapshot = () => JSON.parse(nativeRender.mock.lastCall[0].snapshot)
+  await waitFor(() => expect(snapshot().items[0]).toMatchObject({ attention: 'high', attentionWeight: 4 }))
+  expect(snapshot().items[1]).toMatchObject({ attention: 'normal', attentionWeight: 1 })
+  expect(container.querySelector('[data-nav-id="foundry"] [data-attention-weight="4"]'))
+    .toHaveAttribute('data-attention-level', 'high')
+  expect(container.querySelector('[data-nav-id="game"] [data-attention-weight="1"]'))
+    .toHaveAttribute('data-attention-level', 'normal')
 })

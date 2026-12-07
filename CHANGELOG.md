@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Swiping within a section slides both screens together. Temporary page dots float above the content without moving it, using native Liquid Glass on iOS 26+.
+- Navigation dots count distinct manual actions. Routine actions are green; urgent blockers pulse orange. Automated actions no longer light a dot.
+
 - The Dark web’s violet theme reaches the screen edges and navigation without removing the dotted achievements frame.
 - Dark web achievements show a different punchline when earned, without affecting gameplay.
 

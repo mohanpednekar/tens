@@ -1,8 +1,10 @@
 import Button from 'components/Button'
+import { SwipeStage } from 'components/SwipeViews/SwipeStage'
+import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
 import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { useLayoutEffect, useRef, useState } from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled, { css, keyframes, useTheme } from 'styled-components'
 import { DARK_WEB_BACKGROUND } from 'theme/darkWeb'
 import { clampDivider, DIVIDER_WIDTH, MIN_PANE_WIDTH, PAGE_LABELS } from 'components/AppLayout/panes'
 
@@ -39,11 +41,19 @@ const Pane = styled.section`
     background: ${props.theme.color.page};
   `}
   min-width: 0;
+  --tens-page-indicator-bottom: ${props => props.$rail ? 'calc(12px + env(safe-area-inset-bottom))' : `calc(${APP_NAV_BOTTOM_PAD} + 8px)`};
   padding-bottom: ${props => props.$rail ? '0' : APP_NAV_BOTTOM_PAD};
   ${props => props.$rail && css`
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+  `}
+
+  ${props => props.$swipe && !props.$center && css`
+    display: flex;
+    flex-direction: column;
+
+    > [data-swipe-stage] { flex: 1 0 auto; }
   `}
 
   ${props => props.$center && css`
@@ -149,10 +159,12 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 const AppLayout = ({
   rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
   onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner, navClearance,
-  showPaneControls = true, swipeViews, onSwipeView,
+  showPaneControls = true, swipeViews, onSwipeView, swipeBlocked,
 }) => {
   const panes = useRef(null)
-  const { ref: primaryPane, enabled: swipeEnabled } = useSwipeViews(swipeViews, primary, onSwipeView)
+  const theme = useTheme()
+  const swipe = useSwipeViews(swipeViews, primary, onSwipeView, { blocked: swipeBlocked, rail, dark: primary === 'darkweb' || theme.mode === 'dark' })
+  const { ref: primaryPane, enabled: swipeEnabled } = swipe
   const scrollPosition = useRef(0)
   const lastRail = useRef(rail)
   useLayoutEffect(() => {
@@ -209,17 +221,20 @@ const AppLayout = ({
   } : undefined
 
   return (
-    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary} $swipe={swipeEnabled}
+    <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
-      <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $swipe={swipeEnabled} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
-        <Pane ref={primaryPane} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
+      <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
+        <Pane ref={primaryPane} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
           {showPaneControls && fits && !split && pinTarget && (
             <PaneTools>
               <Button type="button" variant="ghost" onClick={() => onPin(pinTarget)}>Pin to side</Button>
             </PaneTools>
           )}
-          {renderPage(primary, true)}
+          <SwipeStage swipe={swipe} renderPreview={id => renderPage(id, true, true)}>
+            {renderPage(primary, true)}
+          </SwipeStage>
+          <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom)" />
         </Pane>
         {split && (
           <>
