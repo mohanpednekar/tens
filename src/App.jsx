@@ -12,7 +12,7 @@ import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmD
 import AppNav from 'components/AppNav'
 import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
-import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
+import { getCompanionPage, isIPadDevice, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
 import ByteFoundryPage from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
@@ -117,6 +117,7 @@ function App() {
   // A modal utility page makes the split panes inert without unmounting their contents.
   useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
   const [layout, setLayout] = useState(loadLayoutPreference)
+  const [showPaneControls] = useState(() => !isIPadDevice())
   const [panesFit, setPanesFit] = useState(false)
   const [navClearance, setNavClearance] = useState(null)
   const viewport = useViewportLayout()
@@ -223,6 +224,8 @@ function App() {
     available,
     gated: !mainGameUnlocked,
     challengeActive: Boolean(getActiveChallenge(game.state)),
+    // A device without inline pane controls must not get stuck with a previously closed side.
+    honorClosedSide: showPaneControls,
     ...options,
   })
   const secondary = splitAllowed ? companion({ pins: layout.pins }) : null
@@ -513,6 +516,7 @@ function App() {
           navClearance={navClearance}
           labels={railLabels}
           viewportWidth={viewport.width}
+          showPaneControls={showPaneControls}
           onFitChange={setPanesFit}
           primary={currentPage}
           centerPrimary={currentPage === 'foundry' && !mainGameUnlocked}
@@ -550,7 +554,7 @@ function App() {
               currentView={compactGroups ? currentPage : undefined}
               groups={compactGroups}
               onNavigate={selectNavPage}
-              onPin={splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
+              onPin={showPaneControls && splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
               canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
               rail={rail}
               railLabels={railLabels}

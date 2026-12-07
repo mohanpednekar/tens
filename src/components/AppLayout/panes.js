@@ -30,16 +30,22 @@ const AFFINITY = {
 
 export const isPairable = page => Object.hasOwn(AFFINITY, page)
 
-export const getCompanionPage = (primary, { available, gated, challengeActive, pins }) => {
+export const getCompanionPage = (primary, { available, gated, challengeActive, pins, honorClosedSide = true }) => {
   if (!isPairable(primary)) return null
   const allowed = page => page !== primary && available.has(page) &&
     isPairable(page) && (!gated || (primary === 'foundry' && page === 'boosters'))
   const pin = pins[primary]
-  if (pin === null) return null
+  if (pin === null && honorClosedSide) return null
   if (allowed(pin)) return pin
   if (primary === 'game' && challengeActive && allowed('challenges')) return 'challenges'
   return AFFINITY[primary].find(allowed) ?? null
 }
+
+// iPadOS Safari may present itself as a Mac when using desktop-class browsing.
+// This controls the visibility of pane tools only; split eligibility remains size-based.
+export const isIPadDevice = (agent = globalThis.navigator) =>
+  /\biPad\b/i.test(agent?.userAgent ?? '') ||
+  ((agent?.maxTouchPoints ?? 0) > 1 && (/^Mac/i.test(agent?.platform ?? '') || /\bMacintosh\b/i.test(agent?.userAgent ?? '')))
 
 const KEY = 'tens_layout_preference'
 export const LAYOUT_MODES = ['auto', 'single', 'split']

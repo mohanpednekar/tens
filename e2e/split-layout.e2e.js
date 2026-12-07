@@ -385,3 +385,44 @@ test('Foundry and Upgrades use short tab labels and full page titles', async ({ 
   await systems.click()
   await expect(systems.getByText('Upgrades', { exact: true })).toBeVisible()
 })
+
+test('desktop-mode iPad keeps gameplay panes without inline layout controls', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator, {
+      platform: { value: 'MacIntel', configurable: true },
+      userAgent: { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15', configurable: true },
+      maxTouchPoints: { value: 5, configurable: true },
+    })
+  })
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('tens_layout_preference')) {
+      localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'auto', ratio: 0.5, pins: { game: null } }))
+    }
+  })
+  await loadStage(page, 's2', { width: 1133, height: 744 })
+  const primary = page.getByRole('region', { name: 'Primary: Factory' })
+  const side = page.getByRole('region', { name: 'Side: Power' })
+  await expect(primary).toBeVisible()
+  await expect(side).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tens_layout_preference')).pins.game)).toBeNull()
+  for (const pane of [primary, side]) {
+    await expect(pane.getByRole('button', { name: /^(pin to side|unpin|swap|close)$/i })).toHaveCount(0)
+  }
+  await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'open byte foundry' }).click({ button: 'right' })
+  await expect(side).toBeVisible()
+
+  await page.getByRole('button', { name: 'open settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+  await settings.getByRole('button', { name: 'use single layout' }).click()
+  await settings.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(primary).toBeVisible()
+  await expect(side).toHaveCount(0)
+  await expect(primary.getByRole('button', { name: 'Pin to side' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'open settings' }).click()
+  const singlePaneSettings = page.getByRole('region', { name: 'Primary: Settings' })
+  await singlePaneSettings.getByRole('button', { name: 'use split layout' }).click()
+  await page.getByRole('button', { name: 'open byte factory' }).click()
+  await expect(side).toBeVisible()
+})
