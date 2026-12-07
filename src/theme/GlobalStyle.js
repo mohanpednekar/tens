@@ -20,6 +20,16 @@ const GlobalStyle = createGlobalStyle`
     color: ${props => props.theme.color.text};
   }
 
+  ${props => !props.$darkWeb && props.theme.game && `
+    body {
+      background:
+        radial-gradient(120% 60% at 50% 0%, ${props.theme.game.backdrop[0]} 0%, transparent 70%) fixed,
+        linear-gradient(transparent 31px, color-mix(in srgb, ${props.theme.game.frame} 7%, transparent) 32px) 0 0 / 100% 32px fixed,
+        linear-gradient(90deg, transparent 31px, color-mix(in srgb, ${props.theme.game.frame} 7%, transparent) 32px) 0 0 / 32px 100% fixed,
+        ${props.theme.game.backdrop[1]};
+    }
+  `}
+
   button,
   input,
   textarea,

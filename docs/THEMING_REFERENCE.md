@@ -67,6 +67,24 @@ component consumes these tokens.
   was darkened to `#875600` so prestige (`variant="prestige"`) button text clears 4.5:1 on light
   `surfaceSunken` (`#dfe4ec`).
 
+## Theme styles
+
+A **style** is orthogonal to the light/dark mode. `tokens.js` `THEME_STYLES` holds `classic` (default), `arcade`,
+`forge` and `circuit`; `buildTheme(mode, style)` merges a style's per-mode palette overrides (ground/surface/border/
+accent/muted text only — semantic `good`/`warn`/`info`/`violet`/`danger` and `text` are shared) over the base palette and
+sets `theme.style` plus `theme.game`. **Classic overrides nothing and sets `game: null`**, so it is the original look,
+byte-for-byte; `styledThemes` pre-builds every `style:mode` pair for `<ThemeProvider mode themeStyle>`.
+
+`theme.game` (game styles only) = shared per-mode bevel tones (`bevelHigh`/`bevelLow`/`depth`) + the style's `frame`,
+`glow`, `heading` and `backdrop` colors. Components opt in through `theme/game.js`: `gameOnly` (a `css` tag) emits CSS only when
+`theme.game` is set, `gamePanel` is the framed card treatment. Current consumers: `StatCard` (so every card/tier row/
+dialog), `Button` (2px frame, bevel, press-down ledge, game pulse), `PageHeader` title banner, `AppNav` bar + active item,
+`Switch`, `GlobalStyle` page backdrop, Settings groups, and MainPage's HUD (`MoneyHero`, `HudGoldText`, Byte segments,
+Purge bar, `StickyBalances`, `FullScreenCard`). The Dark web (`withDarkWebColors`) sets `game: null` so it keeps its own
+look. Settings → Style persists the choice to `tens_theme_style` (`game/storage.js` `loadThemeStyle`/`saveThemeStyle`,
+survives reset like the mode preference). `tokens.contrast.test.js` runs its audit for every style × mode, plus accent
+and `textMuted` on game-style surfaces; `game.test.jsx` checks each style renders valid CSS and Classic emits no game CSS.
+
 ## Layout classes (#1153, epic #1152)
 
 Size-only layout classes (never platform/UA/touch): `src/theme/layout.js` exports `getLayoutClass({ width, height })`

@@ -145,17 +145,100 @@ const type = {
   numeric: 'tabular-nums',
 }
 
+// ---- Theme styles (skins) ----------------------------------------------------------------------
+// A *style* is orthogonal to the light/dark mode: it swaps the ground/surface/border/accent palette
+// and, for game styles, turns on the game-UI chrome (framed panels, beveled press-down buttons,
+// glowing headings/numbers) via `theme.game`. `classic` is the original look and the default — it
+// overrides nothing and sets `game: null`, so every component renders exactly as before unless a
+// player picks another style (Settings → Style, `tens_theme_style`). Semantic hues (good/warn/
+// info/violet/danger) and text tones stay shared so affordability coloring means the same thing in
+// every style; tokens.contrast.test.js audits every style × mode.
+const gameChrome = {
+  dark: { bevelHigh: 'rgba(255, 255, 255, 0.09)', bevelLow: 'rgba(0, 0, 0, 0.45)', depth: 'rgba(0, 0, 0, 0.55)' },
+  light: { bevelHigh: 'rgba(255, 255, 255, 0.85)', bevelLow: 'rgba(20, 20, 50, 0.10)', depth: 'rgba(20, 20, 60, 0.22)' },
+}
+
+export const THEME_STYLES = {
+  classic: {
+    label: 'Classic',
+    description: 'The original clean look',
+    palette: { dark: {}, light: {} },
+    game: null,
+  },
+  arcade: {
+    label: 'Arcade',
+    description: 'Neon cabinet glow',
+    palette: {
+      dark: {
+        page: '#0a0820', surface: '#141036', surfaceRaised: '#1b1645', surfaceSunken: '#241d55',
+        border: '#382d78', borderStrong: '#5a4bb0', accent: '#2ee6ff', textMuted: '#a7a2cf', textFaint: '#7d77a8',
+      },
+      light: {
+        page: '#ebe8ff', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#e6e2fb',
+        border: '#cfc7f5', borderStrong: '#a99ce8', accent: '#5124d6', textMuted: '#57527a',
+      },
+    },
+    game: {
+      dark: { frame: '#7b5cff', glow: '#2ee6ff', heading: '#ffffff', backdrop: ['#2a1a6b', '#0a0820'] },
+      light: { frame: '#8c72ff', glow: '#5124d6', heading: '#2c1580', backdrop: ['#ffffff', '#ebe8ff'] },
+    },
+  },
+  forge: {
+    label: 'Forge',
+    description: 'Brass, embers and iron',
+    palette: {
+      dark: {
+        page: '#130c07', surface: '#1f150d', surfaceRaised: '#291c11', surfaceSunken: '#332315',
+        border: '#4d341f', borderStrong: '#77532f', accent: '#ff9b42', textMuted: '#b3a08c', textFaint: '#86735f',
+      },
+      light: {
+        page: '#f1e6d6', surface: '#fffaf2', surfaceRaised: '#fffaf2', surfaceSunken: '#f3e8d8',
+        border: '#dcc6a6', borderStrong: '#c2a37c', accent: '#a8470a', textMuted: '#655645',
+      },
+    },
+    game: {
+      dark: { frame: '#c98d42', glow: '#ffb35c', heading: '#ffe2b8', backdrop: ['#3a220f', '#130c07'] },
+      light: { frame: '#b8843a', glow: '#a8470a', heading: '#5b2c08', backdrop: ['#fffaf2', '#f1e6d6'] },
+    },
+  },
+  circuit: {
+    label: 'Circuit',
+    description: 'Phosphor-green terminal',
+    palette: {
+      dark: {
+        page: '#05110b', surface: '#0c1d15', surfaceRaised: '#11271c', surfaceSunken: '#163024',
+        border: '#214b37', borderStrong: '#2e6e50', accent: '#45e6c8', textMuted: '#95b3a5', textFaint: '#6c8c7d',
+      },
+      light: {
+        page: '#e2f0e7', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#e1efe6',
+        border: '#bcdcc7', borderStrong: '#8fc1a0', accent: '#0a6e5a', textMuted: '#4d6358',
+      },
+    },
+    game: {
+      dark: { frame: '#2fa36b', glow: '#45e6c8', heading: '#d8ffe9', backdrop: ['#0f3322', '#05110b'] },
+      light: { frame: '#3a9a68', glow: '#0a6e5a', heading: '#0c3d2a', backdrop: ['#ffffff', '#e2f0e7'] },
+    },
+  },
+}
+export const THEME_STYLE_IDS = Object.keys(THEME_STYLES)
+export const DEFAULT_THEME_STYLE = 'classic'
+
 // ---- Assembly ----------------------------------------------------------------------------------
 export const MODES = ['dark', 'light']
 export const DEFAULT_MODE = 'dark'
 
-export const buildTheme = mode => {
+export const buildTheme = (mode, style = DEFAULT_THEME_STYLE) => {
   const resolved = MODES.includes(mode) ? mode : DEFAULT_MODE
+  const styleId = THEME_STYLES[style] ? style : DEFAULT_THEME_STYLE
+  const skin = THEME_STYLES[styleId]
+  const game = skin.game ? { ...gameChrome[resolved], ...skin.game[resolved] } : null
   return {
     mode: resolved,
-    color: palette[resolved],
+    style: styleId,
+    color: { ...palette[resolved], ...skin.palette[resolved] },
     shadow: shadow[resolved],
     tierAccents: tierAccents[resolved],
+    game,
     space,
     radius,
     motion,
@@ -169,3 +252,9 @@ export const themes = {
   dark: buildTheme('dark'),
   light: buildTheme('light'),
 }
+
+// Every style × mode, pre-built (keyed `${style}:${mode}`) so ThemeProvider hands styled-components
+// a stable object per choice.
+export const styledThemes = Object.fromEntries(
+  THEME_STYLE_IDS.flatMap(style => MODES.map(mode => [`${style}:${mode}`, buildTheme(mode, style)])),
+)

@@ -5,6 +5,7 @@ import Money from 'components/Money'
 import StatCard from 'components/StatCard'
 import { BITS_PER_BYTE, PURGE_THRESHOLD } from 'game/layers'
 import styled, { css, keyframes } from 'styled-components'
+import { gameOnly } from 'theme/game'
 
 // index.html sets viewport-fit=cover so the installed-on-homescreen iOS app (black-translucent
 // status bar, see docs/PWA_REFERENCE.md) draws edge-to-edge; without this padding the bottom-most
@@ -307,6 +308,7 @@ export const HudMutedText = styled.p`
 export const HudGoldText = styled.b`
   color: ${props => props.theme.color.warn};
   font-size: 1.25em;
+  ${gameOnly`text-shadow: 0 0 10px color-mix(in srgb, ${p => p.theme.color.warn} 55%, transparent);`}
 `
 
 // The money hero figure — Money's own default size stays a smaller, general-purpose default (it's
@@ -319,6 +321,11 @@ export const MoneyHero = styled(Money)`
   font-size: ${props => props.theme.type.scale.hero.size};
   line-height: ${props => props.theme.type.scale.hero.lineHeight};
   padding: 0;
+  ${gameOnly`
+    font-family: ${p => p.theme.font.display};
+    letter-spacing: 0.02em;
+    text-shadow: 0 2px 0 ${p => p.theme.game.depth}, 0 0 18px color-mix(in srgb, ${p => p.theme.game.glow} 45%, transparent);
+  `}
 `
 
 // Small exact-Bits readout under the hero balance (shown once the hero switches to Bytes,
@@ -358,6 +365,11 @@ export const BytePowerSegment = styled.span`
   border-radius: 2px;
   flex: 1;
   height: 0.4rem;
+  ${gameOnly`
+    border-radius: 3px;
+    box-shadow: inset 0 1px 2px ${p => p.theme.game.bevelLow};
+    height: 0.55rem;
+  `}
   min-width: 0;
   overflow: hidden;
 `
@@ -368,6 +380,10 @@ export const BytePowerSegmentFill = styled.span`
   height: 100%;
   transition: width ${props => props.theme.motion.duration.slow} ${props => props.theme.motion.easing.out};
   width: ${props => props.$fraction * 100}%;
+  ${gameOnly`
+    background: linear-gradient(to bottom, color-mix(in srgb, ${p => p.theme.game.glow} 70%, #fff), ${p => p.theme.game.glow});
+    box-shadow: 0 0 8px color-mix(in srgb, ${p => p.theme.game.glow} 70%, transparent);
+  `}
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -387,6 +403,10 @@ export const PurgeProgressBar = styled.div`
   position: fixed;
   right: 0;
   z-index: 39;
+  ${gameOnly`
+    border-top: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 60%, ${p => p.theme.color.border});
+    box-shadow: 0 -4px 14px ${p => p.theme.game.depth};
+  `}
 
   [data-pane] & {
     bottom: env(safe-area-inset-bottom);
@@ -409,6 +429,10 @@ export const PurgeProgressTrack = styled.div`
   margin: 0 auto;
   max-width: min(880px, calc(100vw - 2rem));
   width: 100%;
+  ${gameOnly`
+    border: 1.5px solid color-mix(in srgb, ${p => p.theme.game.frame} 55%, ${p => p.theme.color.border});
+    box-shadow: inset 0 2px 3px ${p => p.theme.game.bevelLow};
+  `}
 `
 
 export const PurgeProgressLabel = styled.span`
@@ -465,6 +489,9 @@ export const StickyBalances = styled.div`
      sticky element with a background fill (needed here so scrolled tier rows don't show through
      the gap between the two cards) can visibly flicker/flash during scroll. */
   will-change: transform;
+  ${gameOnly`
+    background: ${p => (p.$compressed ? p.theme.color.page : 'transparent')};
+  `}
 
   ${props => props.$compressed && css`
     box-shadow: ${props.theme.shadow.md};
@@ -592,6 +619,9 @@ export const FullScreenCard = styled.div`
   padding: ${props => props.theme.space.xl} ${props => props.theme.space.lg} ${props => props.theme.space.lg};
   text-align: center;
   width: 100%;
+  ${gameOnly`
+    box-shadow: inset 0 1px 0 ${p => p.theme.game.bevelHigh}, 0 0 0 3px color-mix(in srgb, ${p => p.theme.color.warn} 25%, transparent), 0 12px 32px ${p => p.theme.game.depth};
+  `}
 
   h2 {
     color: ${props => props.theme.color.warn};

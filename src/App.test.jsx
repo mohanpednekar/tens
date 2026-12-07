@@ -439,6 +439,21 @@ test('Dark mode enjoyer: 10 theme switches in one session toast the secret', asy
   expect(await secretToast('Dark mode enjoyer')).toBeInTheDocument()
 }, 15000)
 
+test('Settings → Style switches to a game style, persists it, and Classic stays the default', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  const { unmount } = render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('button', { name: /use classic style/i })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: /use arcade style/i }))
+  expect(screen.getByRole('button', { name: /use arcade style/i })).toHaveAttribute('aria-pressed', 'true')
+  expect(localStorage.getItem('tens_theme_style')).toBe('arcade')
+  unmount()
+  render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('button', { name: /^style settings$/i })).toHaveTextContent('Arcade')
+})
+
 test('Web crawler: visiting every menu page in one session toasts the secret', async () => {
   const user = userEvent.setup()
   seedMainGameState()

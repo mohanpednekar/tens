@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from 'styled-components'
+import { gameOnly } from 'theme/game'
 
 // Semantic variant → theme color-token key. A small, closed vocabulary so callers can express
 // *intent* ("this is the primary action", "this is dangerous") rather than picking a raw hex —
@@ -58,6 +59,41 @@ const getGlowRgb = color => {
 const pulse = keyframes`
   0%, 100% { box-shadow: 0 0 0 0 rgba(var(--glow-rgb), 0); }
   50% { box-shadow: 0 0 8px 2px rgba(var(--glow-rgb), 0.55); }
+`
+
+// Game styles keep the chunky "depth" ledge under the button while it pulses.
+const gamePulse = keyframes`
+  0%, 100% { box-shadow: var(--game-bevel), 0 3px 0 var(--game-ledge), 0 0 0 0 rgba(var(--glow-rgb), 0); }
+  50% { box-shadow: var(--game-bevel), 0 3px 0 var(--game-ledge), 0 0 10px 2px rgba(var(--glow-rgb), 0.6); }
+`
+
+// Game-style chrome (theme.game set — never in Classic): a beveled face with a solid ledge under
+// it (the button's own color, darkened) that the button sinks into when pressed, a slightly
+// rounder 2px frame, and a faint top sheen layered over whatever fill (plain or progress) is set.
+const gameButton = gameOnly`
+  --game-bevel: inset 0 1px 0 ${p => p.theme.game.bevelHigh};
+  --game-ledge: color-mix(in srgb, ${p => resolveColor(p) ?? p.theme.color.borderStrong} 45%, ${p => p.theme.game.depth});
+  border-width: 2px;
+  border-radius: 9px;
+  background-image: ${p => (p.$progress == null && p.$secondaryProgress == null
+    ? `linear-gradient(to bottom, ${p.theme.game.bevelHigh}, transparent 60%)`
+    : null)};
+  box-shadow: var(--game-bevel), 0 3px 0 var(--game-ledge);
+  animation: ${p => (p.$pulse && !p.disabled ? css`${gamePulse} 1.8s ease-in-out infinite` : 'none')};
+  transition: filter 0.15s ease, transform 0.06s ease, box-shadow 0.06s ease;
+
+  &:disabled {
+    box-shadow: var(--game-bevel), 0 2px 0 var(--game-ledge);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: var(--game-bevel), 0 0 0 var(--game-ledge);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `
 
 const clampPercent = value => Math.min(100, Math.max(0, value ?? 0))
@@ -136,6 +172,8 @@ const Button = styled.button.withConfig({
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+
+  ${gameButton}
 `
 
 // A button's leading icon glyph, pinned to a fixed-width flex slot on the left — paired with

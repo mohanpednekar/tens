@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { gameOnly } from 'theme/game'
 
 // Accessible on/off switch (a <button> with aria-pressed): a pill track + sliding knob, used for
 // every Firmware automation pause/resume control and Buy max. Callers pass `$on` (visual state) alongside
@@ -30,6 +31,15 @@ const Switch = styled.button.attrs({ type: 'button' })`
     transition: left ${props => props.theme.motion.duration.base} ${props => props.theme.motion.easing.standard};
     width: 1.1rem;
   }
+
+  ${gameOnly`
+    box-shadow: inset 0 2px 3px ${p => p.theme.game.bevelLow}, 0 0 0 1.5px color-mix(in srgb, ${p => p.theme.game.frame} 50%, transparent);
+
+    &::after {
+      background: linear-gradient(to bottom, #fff, #d9dce6);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+  `}
 
   &:focus-visible {
     outline: 2px solid ${props => props.theme.color.accent};

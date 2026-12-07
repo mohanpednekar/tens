@@ -492,8 +492,11 @@ differ only in palette values, never by forking components on mode (UI-revamp ep
 mode activated in #140). Fonts (`font.display` = Space Grotesk, `font.body` = Inter) are bundled locally via
 `theme/fonts.js` — no runtime CDN fetch. Settings → Appearance drives `<ThemeProvider mode>` from
 `tens_theme_preference` (`system` default — follows `prefers-color-scheme` — or `light`/`dark`); Reset /
-`clearGameState` don't clear it. Per-file breakdown: `docs/THEMING_REFERENCE.md` — read it before touching
-`src/theme/*`.
+`clearGameState` don't clear it. **Theme styles** (`tokens.js` `THEME_STYLES`, `buildTheme(mode, style)`): Classic
+(default — the original look, `theme.game` null, renders unchanged) plus game styles Arcade/Forge/Circuit, which swap the
+ground/surface/accent palette and set `theme.game` so components add framed/beveled game chrome via `theme/game.js`
+`gameOnly`/`gamePanel`; Settings → Style persists `tens_theme_style`. Per-file breakdown: `docs/THEMING_REFERENCE.md` — read
+it before touching `src/theme/*`.
 
 **Layout classes (#1153, epic #1152):** size-only, never platform-based — `theme/layout.js`
 `getLayoutClass`/`isSplitEligible`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`

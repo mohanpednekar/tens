@@ -1,6 +1,7 @@
 import Button, { VisuallyHidden } from 'components/Button'
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
+import { gameOnly } from 'theme/game'
 
 // One page-header structure for every screen: a centered display-font title, an optional muted
 // subtitle/extra line(s), then (optionally) a full-width row of icon + label sub-tabs — the layout
@@ -16,12 +17,31 @@ const Header = styled.header`
   width: 100%;
 `
 
+// Game styles: an all-caps, glowing banner title with a tapered frame rule underneath.
+const gameTitle = gameOnly`
+  color: ${p => p.theme.game.heading};
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 ${p => p.theme.game.depth}, 0 0 14px color-mix(in srgb, ${p => p.theme.game.glow} 55%, transparent);
+  text-transform: uppercase;
+
+  &::after {
+    background: linear-gradient(90deg, transparent, ${p => p.theme.game.frame}, ${p => p.theme.game.glow}, ${p => p.theme.game.frame}, transparent);
+    border-radius: 2px;
+    content: '';
+    display: block;
+    height: 3px;
+    margin: 0.35rem auto 0.15rem;
+    width: min(14rem, 70%);
+  }
+`
+
 export const PageTitle = styled.h1`
   font-family: ${props => props.theme.font.display};
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.2;
   margin: 0;
+  ${gameTitle}
 `
 
 const TitleIcon = styled.span`
