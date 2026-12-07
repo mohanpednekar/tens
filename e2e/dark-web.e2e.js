@@ -200,7 +200,7 @@ test('downloading a real local backup earns Write that down! once and saves the 
   const settings = page.getByRole('button', { name: 'Backup / Restore settings', exact: true })
   for (let i = 0; i < 3 && !await settings.isVisible(); i++) await tools.click()
   await settings.click()
-  const section = page.getByRole('region', { name: 'manual save section' })
+  const section = page.getByRole('region', { name: 'backup and restore section' })
   const toasts = page.getByLabel('achievement notifications', { exact: true })
   const toast = toasts.getByText('Write that down!', { exact: true })
   await expect(toast).toHaveCount(0)
@@ -210,7 +210,7 @@ test('downloading a real local backup earns Write that down! once and saves the 
     section.getByRole('button', { name: 'Download file', exact: true }).click(),
   ]).then(([file]) => file)
   const file = await download()
-  expect(file.suggestedFilename()).toBe('tens-save.json')
+  expect(file.suggestedFilename()).toBe('tens-backup.json')
   const stream = await file.createReadStream()
   const chunks = []
   for await (const chunk of stream) chunks.push(chunk)

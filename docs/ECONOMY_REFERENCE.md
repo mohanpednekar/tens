@@ -2253,7 +2253,7 @@ identically regardless of `purge.count`.
 
 ### Reset
 
-The "↺ Reset active save…" button (`resetGame`, wipes the active save and starts a fresh game) is
+The "↺ Reset current game…" button (`resetGame`, wipes the active save and starts a fresh game) is
 always rendered in Settings → Danger zone. It gates the actual `resetGame()` call behind a native
 `window.confirm(...)` prompt (`buildResetActiveSlotConfirmMessage`). Cancelling leaves state
 untouched. On acceptance, alongside `resetGame()`, the App handler navigates back toward the default

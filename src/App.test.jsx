@@ -206,7 +206,7 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   seedMainGameState({ purge: { points: ERA_ELIGIBILITY_PP } })
   render(<App />)
   await openSettings(user)
-  await user.click(await screen.findByRole('button', { name: 'Fork current save' }))
+  await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }))
   expect(await screen.findByRole('button', { name: 'Exit Sandbox' })).toBeInTheDocument()
 
   await openSettings(user)
@@ -295,15 +295,15 @@ test('shows a blocking notice and starts fresh when an incompatible save is dete
 
   render(<App />)
 
-  expect(screen.getByRole('dialog', { name: /save not compatible/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: /save not compatible/i })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: /progress not compatible/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /progress not compatible/i })).toBeInTheDocument()
   const persisted = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(persisted.resources.Ones).toBeUndefined()
   expect(persisted.saveSchemaVersion).toBe(3)
 
-  await user.click(screen.getByRole('button', { name: /start fresh with a new save/i }))
+  await user.click(screen.getByRole('button', { name: /start fresh/i }))
 
-  expect(screen.queryByRole('dialog', { name: /save not compatible/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: /progress not compatible/i })).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
 })
 
@@ -416,7 +416,7 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.getByLabelText(/danger zone/i)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /reset game/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/supporter pack section/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/save slots section/i)).toBeInTheDocument()
+  expect(screen.getByLabelText(/game slots section/i)).toBeInTheDocument()
   // Progressive reveal: rows for layers a fresh save hasn't reached stay hidden.
   expect(screen.queryByLabelText(/system log section/i)).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/task manager section/i)).not.toBeInTheDocument()
@@ -513,7 +513,7 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   expect(findCheatCodes()).not.toBeInTheDocument()
   await user.click(troubleshoot)
   expect(screen.getByText('Factory still locked?')).toBeInTheDocument()
-  expect(screen.getByText('Opened the wrong save?')).toBeInTheDocument()
+  expect(screen.getByText('Progress looks different?')).toBeInTheDocument()
   expect(screen.queryByText('No cheat codes found.')).not.toBeInTheDocument()
 
   const cheatCodes = screen.getByRole('button', { name: 'cheat codes', exact: true })
