@@ -285,7 +285,7 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
   )
 }
 
-const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
+const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -666,6 +666,11 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
       </SettingsGroup>
 
       <SettingsGroup label="Display">
+        {gameHaptics?.supported && (
+          <SettingsItem icon="◈" label="Haptics" inline={(
+            <Switch $on={gameHaptics.enabled} aria-label="Haptics" aria-pressed={gameHaptics.enabled} onClick={() => gameHaptics.change(!gameHaptics.enabled)} />
+          )} />
+        )}
         {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
           <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>
             <Section aria-label="achievement notification settings">

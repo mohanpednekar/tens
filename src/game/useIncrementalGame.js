@@ -1,3 +1,4 @@
+import { clearManualFeedback, getManualProductionPause, MANUAL_FEEDBACK, withManualFeedback } from './manualFeedback.js'
 import { advanceOpeningStory, markGuideSeen } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -75,7 +76,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const saveGeneration = useRef(0)
     const replaceState = next => {
       saveGeneration.current += 1
-      setState(next)
+      setState(clearManualFeedback(next))
     }
     const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
     const supporterUnlocked = import.meta.env.DEV && devModeActive
@@ -99,6 +100,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const refreshSavesUi = useCallback(() => {
       setSavesMeta(loadSavesMeta())
       setSaveSlots(listSaveSlots())
+    }, [])
+
+    const manualAction = useCallback((id, action) => {
+      const at = performance.now()
+      const visible = document.visibilityState === 'visible'
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
+      setState(withManualFeedback(id, action, { at, visible, reducedMotion }))
     }, [])
 
     // Read Buy controls through refs so each mode uses its own settings without rebuilding actions.
@@ -209,8 +217,11 @@ const GAME_SERVICES_MAX_RETRIES = 10
           const backgroundBatch = autobuyerBatchFor(backgroundGame.current.buyUnitMode)
           tickBackgroundGame(tickGame(elapsed, backgroundBatch, { isActivePlay: false }))
         }
+        const mono = performance.now()
         setState(prev => {
-          const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay, observeFoundryBuffers: true })(prev)
+          const productionPause = getManualProductionPause(prev, mono, isActivePlay)
+          const input = prev[MANUAL_FEEDBACK]?.until <= mono ? clearManualFeedback(prev) : prev
+          const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay, observeFoundryBuffers: true, productionPause })(input)
           return isActivePlay ? addActivePlaySeconds(elapsed)(next) : next
         })
         lastTickRealTime = Date.now()
@@ -223,7 +234,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // fully suspended timer may never reach on its own until some other event wakes the page.
       const pauseViewedTrial = () => {
         trialPageHiddenRef.current = true
-        setState(syncDailyViewing(null, Date.now()))
+        const stop = syncDailyViewing(null, Date.now())
+        setState(prev => stop(clearManualFeedback(prev)))
       }
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
@@ -445,10 +457,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
       buyEonUpgrade: upgradeId => setState(buyEonUpgrade(upgradeId)),
       buyAutoHyperscaler: () => setState(buyAutoHyperscaler),
       setAutoHyperscalerEnabled: enabled => setState(setAutoHyperscalerEnabled(enabled)),
-      eraAscend: () => setState(eraGame),
+      eraAscend: () => manualAction('reboot', eraGame),
       enterChallenge: id => setState(enterChallenge(id)),
       exitChallenge: () => setState(exitChallenge),
-      purge: () => setState(purgeGame),
+      purge: () => manualAction('purge', purgeGame),
       dailyStart: formatId => setState(startDailyRun(formatId, Date.now())),
       setTrialViewing,
       setTrialObscured,
@@ -485,8 +497,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
       },
       dailyClaimReward: (key, mode) => setState(claimDailyReward(key, mode, Date.now())),
       setTrialRewardChoice: choice => setState(setRewardChoice(choice)),
-      scaleUp: () => setState(scaleUpGame),
-      overclock: () => setState(overclockGame),
+      scaleUp: () => manualAction('scaleUp', scaleUpGame),
+      overclock: () => manualAction('overclock', overclockGame),
       setComputeAutoBoostEnabled: enabled => setState(setComputeAutoBoostEnabled(enabled)),
       setComputeAutoBoostType: boostType => setState(setComputeAutoBoostType(boostType)),
       // Manual Restage can earn Quetta broke after the player buys QB and spends their balance.
@@ -502,10 +514,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
       saveFoundrySpeed: selection => setState(saveFoundrySpeed(selection, Date.now())),
       savePoolFoundrySpeed: (poolIndex, selection) => setState(savePoolFoundrySpeed(poolIndex, selection, Date.now())),
       tapPoolBuffer: poolIndex => setState(tapPoolBuffer(poolIndex)),
-      combineIntroByte: () => setState(combineIntroByte),
+      combineIntroByte: () => manualAction('compile', combineIntroByte),
       pickIntroCapacityMilestone: () => setState(pickIntroCapacityMilestone),
       queueIntroSpeedUpgrade: () => setState(queueIntroSpeedUpgrade),
-      unlockNextDiskSize: () => setState(unlockNextDiskSizeByFoundryReset),
+      unlockNextDiskSize: () => manualAction('reformat', unlockNextDiskSizeByFoundryReset),
       clearIntroCapacityUpgradeQueue: () => setState(clearIntroCapacityUpgradeQueue),
       convertIntroBitsToKilobytes: () => setState(convertIntroBitsToKilobytes),
       provisionDisk: () => setState(provisionDisk),
@@ -549,7 +561,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       pinMuseumEntry: entryId => setState(pinMuseumEntry(entryId)),
       unpinMuseumEntry: entryId => setState(unpinMuseumEntry(entryId)),
     }
-  }, [getViewedTrial, setTrialObscured, setTrialViewing])
+  }, [getViewedTrial, manualAction, setTrialObscured, setTrialViewing])
 
   const resetGame = useCallback(() => {
     if (!sandboxIdRef.current) clearGameState()
@@ -564,8 +576,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
   // Narrower than resetGame: only wipes Byte Foundry / Storage / Compute (state.intro), keeping
   // Tiers + Prestige intact. Persists via the ordinary save effect — does not clear the slot.
   const resetByteFoundryProgress = useCallback(() => {
-    setState(resetByteFoundry)
-  }, [])
+    manualAction('reformat', resetByteFoundry)
+  }, [manualAction])
 
   const restartPurgeProgress = useCallback(() => {
     setState(restartPurge)

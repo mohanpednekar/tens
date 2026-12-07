@@ -1,3 +1,6 @@
+import ManualGameFeedback from 'components/ManualGameFeedback'
+import { useGameHaptics } from 'components/ManualGameFeedback/haptics'
+import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getPendingGuides, OPENING_GUIDE_ID } from 'game/guides'
@@ -104,6 +107,7 @@ const SandboxBar = styled.aside`
 
 function App() {
   const game = useIncrementalGame()
+  const haptics = useGameHaptics()
   const [achievementNotificationSeconds, setAchievementNotificationSeconds] = useState(loadAchievementNotificationSeconds)
   const [themePreference, setThemePreference] = useState(loadThemePreference)
   const [themeMode, setThemeMode] = useState(resolveInitialThemeMode)
@@ -417,7 +421,8 @@ function App() {
   const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
   const guideBlocked = useGuideBlocker(Boolean(candidate))
   const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
-  const guideToOpen = !guideBlocked && !game.incompatibleSaveReason ? candidate : null
+  const manualFeedback = game.state[MANUAL_FEEDBACK]
+  const guideToOpen = !guideBlocked && !manualFeedback && !game.incompatibleSaveReason ? candidate : null
   const visibleGuide = alreadyOpen ? GUIDE_BY_ID[openGuide.id] : guideToOpen
   // A toast can delay a guide, but must not interrupt or restart one already open.
   useLayoutEffect(() => {
@@ -481,6 +486,7 @@ function App() {
             achievementNotificationSeconds={achievementNotificationSeconds}
             onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
+            gameHaptics={haptics}
             layoutMode={layout.mode}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
             onReset={handleReset}
@@ -593,6 +599,7 @@ function App() {
             onAcknowledge={acknowledgeGuide}
           />
         )}
+        <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.enabled} />
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
