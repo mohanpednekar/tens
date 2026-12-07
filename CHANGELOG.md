@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- New players open with The Last Bit, a five-scene story that leads into their first Ping.
+- The first Compile, Factory, Power, Purge, and Reboot guides are full-screen. Smaller guides still open as cards.
+
 - Choose how long achievement notifications stay on screen under Settings → Display. The default is 10 seconds.
 - Added two discoverable Dark Web achievements.
 

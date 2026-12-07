@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 import Button from 'components/Button'
 
 const Sheet = styled.dialog`
@@ -16,9 +16,60 @@ const Sheet = styled.dialog`
   padding: ${({ theme }) => theme.space.lg};
   width: 27rem;
 
+  ${({ $full, theme }) => $full && css`
+    background: radial-gradient(ellipse at 50% 0%, ${theme.color.surfaceRaised}, ${theme.color.page} 72%);
+    border: 0;
+    border-radius: 0;
+    box-sizing: border-box;
+    height: 100dvh;
+    inset: 0;
+    margin: 0;
+    max-height: none;
+    max-width: none;
+    padding: 0;
+    width: 100%;
+
+    &[open] { display: flex; }
+  `}
+
   &::backdrop {
     background: color-mix(in srgb, ${({ theme }) => theme.color.page} 68%, transparent);
   }
+`
+
+const FullScene = styled.div`
+  margin: auto;
+  max-width: 36rem;
+  padding: calc(clamp(1.5rem, 6vh, 4rem) + env(safe-area-inset-top))
+    calc(1.25rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom))
+    calc(1.25rem + env(safe-area-inset-left));
+  width: 100%;
+`
+
+const SceneLabel = styled.div`
+  color: ${({ theme }) => theme.color.textMuted};
+  font-family: ${({ theme }) => theme.font.mono};
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+`
+
+const Terminal = styled.p`
+  background: ${({ theme }) => theme.color.surfaceSunken};
+  border-inline-start: 2px solid ${({ theme }) => theme.color.accent};
+  color: ${({ theme }) => theme.color.text};
+  font: 0.85rem/1.6 ${({ theme }) => theme.font.mono};
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0.55rem 0.8rem;
+  white-space: pre-line;
+`
+
+const SceneCopy = styled.div`
+  display: grid;
+  gap: 0.75rem;
 `
 
 const Icon = styled.span`
@@ -34,7 +85,7 @@ const Icon = styled.span`
 
 const Title = styled.h2`
   font-family: ${({ theme }) => theme.font.display};
-  font-size: ${({ theme }) => theme.type.scale.lg.size};
+  font-size: ${({ $full, theme }) => $full ? 'clamp(1.65rem, 6vw, 2.7rem)' : theme.type.scale.lg.size};
   margin: ${({ theme }) => theme.space.md} 0 ${({ theme }) => theme.space.xs};
   outline: none;
 `
@@ -69,13 +120,14 @@ const Actions = styled.div`
   }
 `
 
-const GuideSheet = ({ guide, onAcknowledge }) => {
+const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const titleId = useId()
   const copyId = useId()
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(initialIndex)
   const { title, body, icon } = guide.steps[index]
+  const full = guide.presentation === 'full'
   const finalStep = index === guide.steps.length - 1
 
   useLayoutEffect(() => {
@@ -91,7 +143,10 @@ const GuideSheet = ({ guide, onAcknowledge }) => {
     }
   }, [])
 
-  useLayoutEffect(() => { heading.current.focus() }, [index])
+  useLayoutEffect(() => {
+    dialog.current.scrollTop = 0
+    heading.current.focus()
+  }, [index])
 
   const handleKey = event => {
     if (event.key === 'Escape') {
@@ -111,34 +166,50 @@ const GuideSheet = ({ guide, onAcknowledge }) => {
     }
   }
 
-  return (
-    <Sheet
-      aria-describedby={copyId}
-      aria-labelledby={titleId}
-      aria-modal="true"
-      data-guide-sheet
-      onCancel={event => event.preventDefault()}
-      onKeyDown={handleKey}
-      ref={dialog}
-      role="dialog"
-    >
+  const advance = () => {
+    const next = index + 1
+    setIndex(next)
+    onAdvance?.(next)
+  }
+
+  const contents = (
+    <>
+      {full && <SceneLabel>{guide.firstRunOnly ? 'TENS / The Last Bit' : 'TENS / Field guide'}</SceneLabel>}
       <Icon aria-hidden="true">{icon}</Icon>
-      <Title id={titleId} ref={heading} tabIndex={-1}>{title}</Title>
-      <Copy id={copyId}>{body}</Copy>
+      <Title $full={full} id={titleId} ref={heading} tabIndex={-1}>{title}</Title>
+      {full ? (
+        <SceneCopy id={copyId}>
+          {body.split('\n\n').map((paragraph, i) =>
+            paragraph.includes('\n') ? <Terminal key={i}>{paragraph}</Terminal> : <Copy key={i}>{paragraph}</Copy>)}
+        </SceneCopy>
+      ) : <Copy id={copyId}>{body}</Copy>}
       {guide.steps.length > 1 && (
         <Dots aria-label={`Step ${index + 1} of ${guide.steps.length}`} role="img">
           {guide.steps.map((entry, stepIndex) => <Dot key={entry.title} $current={index === stepIndex} />)}
         </Dots>
       )}
       <Actions>
-        <Button
-          onClick={finalStep ? onAcknowledge : () => setIndex(prev => prev + 1)}
-          type="button"
-          variant="primary"
-        >
-          {finalStep ? 'Got it' : 'Next'}
+        <Button onClick={finalStep ? onAcknowledge : advance} type="button" variant="primary">
+          {finalStep ? guide.finishLabel ?? 'Got it' : 'Next'}
         </Button>
       </Actions>
+    </>
+  )
+
+  return (
+    <Sheet
+      $full={full}
+      aria-describedby={copyId}
+      aria-labelledby={titleId}
+      aria-modal="true"
+      data-guide-sheet
+      data-guide-presentation={full ? 'full' : 'sheet'}
+      onCancel={event => event.preventDefault()}
+      onKeyDown={handleKey}
+      ref={dialog}
+      role="dialog"
+    >
+      {full ? <FullScene>{contents}</FullScene> : contents}
     </Sheet>
   )
 }

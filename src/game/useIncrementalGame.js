@@ -1,4 +1,4 @@
-import { markGuideSeen } from './guides.js'
+import { advanceOpeningStory, markGuideSeen } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
@@ -419,6 +419,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       openManualLink: () => setState(withManualLinkOpened),
       recordEasterEgg: (key, value = 1) => setState(withEasterEggCounter(key, value)),
       markGuideSeen: id => setState(markGuideSeen(id)),
+      advanceOpeningStory: scene => setState(advanceOpeningStory(scene)),
       buyTierQuantity: tierId => (buyUnitModeRef.current
         ? setState(withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH))
         : buyOneOrMax(

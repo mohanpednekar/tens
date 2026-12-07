@@ -16,9 +16,32 @@ const step = (title, body, icon) => ({ title, body, icon })
 
 // Version fields refer to the mechanic's history, independent of when its guide was written.
 // Use 'next' for unreleased changes. Higher priority guides are shown first on the same page.
+export const OPENING_GUIDE_ID = 'lastBit'
+const opening = {
+  id: OPENING_GUIDE_ID, introducedIn: 'next', updatedIn: 'next',
+  page: 'foundry', manualSection: 'overview section', priority: 1000,
+  trigger: always, firstRunOnly: true, presentation: 'full', finishLabel: 'Take the shift',
+  steps: [
+    step('No response', 'The machine had been silent for so long that the night shift stopped logging it as a fault. Then, at 03:17, a light came on behind the glass.\n\nARCHIVE UNREADABLE\nSURVIVORS: 1 BIT\n\nThe incident report called this “better than zero.” It was the only part of the report anyone agreed on.', '📟'),
+    step('The smallest possible reply', 'A bit couldn’t tell you who built the machine, what it had been counting, or why someone had left in such a hurry. But the bit was a 1.\n\nSomeone, somewhere, had answered yes. The machine had lost the question.', '01'),
+    step('A very small Foundry', 'Under the console sat a workbench labelled BYTE FOUNDRY. Its manual had been stripped for parts. Somebody had pencilled a note on the cover:\n\nIf the big machine won’t start, build a smaller machine that will.\n\nBeside it was a single button. The label had worn down to four letters: PING.', '🔥'),
+    step('A note from the night shift', 'Beyond the workbench were ten dark inspection windows. You could just make out a production line behind the first. The others were too far away to see.\n\nA note was stuck to the glass: If a machine further down the line starts up before you’ve built it, don’t panic. It did that to me too.\n\nThere was no signature. On the back, someone had written your shift number.', '▤'),
+    step('Awaiting operator', 'The console flickered again.\n\nESTIMATED REPAIR TIME: OUT OF RANGE\nOPERATOR PRESENT. THAT HELPS.\n\nFor the first time all night, the machine was waiting for something it couldn’t do by itself.', '⏻'),
+  ],
+}
+
+export const beginOpeningStory = state => ({ ...state, guides: { ...state.guides, openingScene: 0 } })
+const hasOpeningScene = scene => Number.isInteger(scene) && scene >= 0 && scene < opening.steps.length
+export const advanceOpeningStory = scene => state => (
+  state.guides?.openingScene === scene - 1 && hasOpeningScene(scene)
+    ? { ...state, guides: { ...state.guides, openingScene: scene } }
+    : state
+)
+
 export const GUIDE_DEFINITIONS = [
+  opening,
   {
-    id: 'byteFoundry', introducedIn: '0.9.0', updatedIn: '0.47.0',
+    id: 'byteFoundry', presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [
@@ -43,10 +66,14 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'factory', introducedIn: '0.1.0', updatedIn: '0.41.0',
+    id: 'factory', presentation: 'full', introducedIn: '0.1.0', updatedIn: '0.41.0',
     page: 'game', manualSection: 'overview section', priority: 100,
     trigger: { kind: 'factoryUnlocked' },
-    steps: [step('Factory tiers', 'Buy Kilobytes to turn Bits into more production. Each higher tier produces the tier below it.', '🏭')],
+    steps: [
+      step('Factory tiers', 'The first inspection window lights up. The Foundry hasn’t finished its job; it’s found somewhere to send its work.', '🏭'),
+      step('From Foundry to Factory', 'The Foundry makes Bits and holds them in the Data Stream. It can spend those Bits to build Kilobyte units, the Factory’s first tier. Those units then produce Bits in the Factory. The labels describe different things: one is the input, the other is the machine you’re building.', '▤'),
+      step('Production has a second floor', 'In the Factory, spend Bits on more Kilobyte units. As higher tiers open, each makes the tier below it. The Foundry keeps working alongside the Factory.', '📈'),
+    ],
   },
   {
     id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.43.0',
@@ -65,11 +92,11 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Overclock', 'Complete levels of the final tier to Overclock. It restarts the Factory and strengthens future Accelerate purchases.', '🌐')],
   },
   {
-    id: 'power', introducedIn: '0.10.0', updatedIn: 'next',
+    id: 'power', presentation: 'full', introducedIn: '0.10.0', updatedIn: 'next',
     whatsNew: { next: 'Reformat only resets Power tiers that have unlocked Auto-charge.' },
     page: 'boosters', manualSection: 'power section', priority: 100,
     steps: [
-      step('Power', 'Data Lakes turn stored data into Cells and other Power units. Spend those units on Boosts or charge them into the next tier.', '⚡'),
+      step('Power', 'The console shows a new reading. Storage wasn’t only keeping a record; it was charging the machine. Data Lakes turn stored data into Power units, starting with Cells. Spend them on Boosts or charge them into the next tier.', '⚡'),
       step('Charge up', `Charge ups use ${COMPUTE_MERGE_RATIO} units of the same tier. Build its Charger to unlock Auto-charge, then manage it in Firmware → Automation.`, '🔋'),
     ],
   },
@@ -97,9 +124,9 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Prestige ladder', 'Scale Up, Overclock, and Purge restart different parts of a run. Each trades progress for a lasting boost or new unlock.', '📈')],
   },
   {
-    id: 'purge', introducedIn: '0.2.0', updatedIn: '0.42.0',
+    id: 'purge', presentation: 'full', introducedIn: '0.2.0', updatedIn: '0.42.0',
     page: 'game', manualSection: 'prestige section', priority: 95,
-    steps: [step('Purge', 'A Purge restarts the Factory in exchange for Purge Points. Your Foundry keeps producing across Purges.', '💿')],
+    steps: [step('Purge', 'The console offers to clear the production floor. It doesn’t offer to make the decision for you. A Purge restarts the Factory in exchange for Purge Points, which buy lasting upgrades in Firmware. The Foundry keeps producing. Nothing resets until you choose to Purge.', '💿')],
   },
   {
     id: 'firmware', introducedIn: '0.2.0', updatedIn: '0.43.0',
@@ -147,9 +174,9 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Achievements', 'Earn stars for reaching goals and pick up bonuses from some achievements. New groups appear as you progress.', '⭐')],
   },
   {
-    id: 'reboot', introducedIn: '0.14.0', updatedIn: '0.43.0',
+    id: 'reboot', presentation: 'full', introducedIn: '0.14.0', updatedIn: '0.43.0',
     page: 'settings', manualSection: 'reboot section', priority: 90,
-    steps: [step('Reboot & Kernels', 'Reboot begins a new era and awards Kernels. Use them for upgrades that last across Reboots.', '⏻')],
+    steps: [step('Reboot & Kernels', 'The machine is ready to start a new era. This time, it knows what to carry forward. A Reboot awards Kernels for upgrades that last across Reboots. You decide when to begin; the guide does not start a Reboot.', '⏻')],
   },
   {
     id: 'rewardedAds', introducedIn: '0.29.0', updatedIn: '0.45.0',
@@ -213,7 +240,8 @@ const isAvailable = (def, capabilities) => {
 }
 
 export const getReachedGuides = (state, capabilities = {}) =>
-  GUIDE_DEFINITIONS.filter(def => isAvailable(def, capabilities) && isAchievementConditionMet(state, def.trigger))
+  GUIDE_DEFINITIONS.filter(def => (!def.firstRunOnly || (hasOpeningScene(state.guides?.openingScene) && !state.intro?.byteCreated && !state.intro?.mainGameUnlocked))
+    && isAvailable(def, capabilities) && isAchievementConditionMet(state, def.trigger))
 
 // Acknowledged guide IDs stay seen even when the copy changes.
 export const getPendingGuides = (state, { capabilities } = {}) =>
@@ -227,7 +255,8 @@ export const getNextGuide = (state, page, context) =>
 export const markGuideSeen = id => state => {
   const def = GUIDE_BY_ID[id]
   if (!def || isGuideSeen(state, id)) return state
-  const guides = state.guides ?? createInitialGuides()
+  const guides = { ...(state.guides ?? createInitialGuides()) }
+  if (id === OPENING_GUIDE_ID) delete guides.openingScene
   return { ...state, guides: { ...guides, seen: { ...guides.seen, [id]: getGuideVersionMark(def) } } }
 }
 
@@ -251,5 +280,6 @@ export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
     }
   }
   // Legacy skip-all is deliberately discarded. Unacknowledged guides remain eligible.
-  return { ...state, guides: { ...createInitialGuides(), seen } }
+  const openingScene = savedGuides?.openingScene
+  return { ...state, guides: { ...createInitialGuides(), seen, ...(hasOpeningScene(openingScene) && !seen[OPENING_GUIDE_ID] ? { openingScene } : {}) } }
 }

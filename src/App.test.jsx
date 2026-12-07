@@ -392,7 +392,8 @@ test('Dark web is a third Progress subtab once a secret is earned, and reselecti
 
 test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
   const user = userEvent.setup()
-  render(<App />) // fresh gate — no mainGameUnlocked yet
+  localStorage.setItem('tens_game_state', JSON.stringify(createInitialGameState()))
+  render(<App />) // returning to the Foundry gate — no mainGameUnlocked yet
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /open byte factory/i })).not.toBeInTheDocument()

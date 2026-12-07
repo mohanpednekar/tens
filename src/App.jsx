@@ -1,6 +1,6 @@
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
-import { GUIDE_BY_ID, getPendingGuides } from 'game/guides'
+import { GUIDE_BY_ID, getPendingGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
@@ -505,6 +505,7 @@ function App() {
   }
 
   const navAttention = getNavAttention(game.state)
+  const autoOpening = visibleGuide?.id === OPENING_GUIDE_ID && !(alreadyOpen ? openGuide.preview : preview)
 
   return (
     <ThemeProvider mode={themeMode}>
@@ -577,6 +578,8 @@ function App() {
           <GuideSheet
             key={`${guideEpoch}:${visibleGuide.id}`}
             guide={visibleGuide}
+            initialIndex={autoOpening ? game.state.guides.openingScene : 0}
+            onAdvance={autoOpening ? game.actions.advanceOpeningStory : undefined}
             onAcknowledge={acknowledgeGuide}
           />
         )}
