@@ -4,8 +4,8 @@ import { ThemeProvider } from 'theme'
 import AchievementToasts from 'components/AchievementToasts'
 
 const mk = ids => ({ achievements: { earned: Object.fromEntries(ids.map(id => [id, true])), counters: {} } })
-const ui = (state, baseline = { epoch: 0, earned: {} }) => (
-  <ThemeProvider mode="dark"><AchievementToasts baseline={baseline} state={state} /></ThemeProvider>
+const ui = (state, baseline = { epoch: 0, earned: {} }, durationSeconds) => (
+  <ThemeProvider mode="dark"><AchievementToasts baseline={baseline} durationSeconds={durationSeconds} state={state} /></ThemeProvider>
 )
 const toasts = () => within(screen.getByRole('status', { name: 'achievement notifications' })).queryAllByText('Achievement unlocked')
 
@@ -13,7 +13,7 @@ describe('AchievementToasts', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  it('staggers simultaneous toasts 250 ms apart and shows each for 5 s', () => {
+  it('staggers simultaneous toasts 250 ms apart and shows each for the default 10 s', () => {
     const { rerender, unmount } = render(ui(mk([])))
     rerender(ui(mk(['helloWorld', 'itCompiles'])))
     expect(toasts()).toHaveLength(1)
@@ -21,25 +21,37 @@ describe('AchievementToasts', () => {
     expect(toasts()).toHaveLength(1)
     act(() => { vi.advanceTimersByTime(1) })
     expect(toasts()).toHaveLength(2)
-    act(() => { vi.advanceTimersByTime(4750) })
+    act(() => { vi.advanceTimersByTime(9750) })
     expect(toasts()).toHaveLength(1)
     act(() => { vi.advanceTimersByTime(250) })
     expect(toasts()).toHaveLength(0)
     unmount()
   })
 
-  it('announces a secret in the incognito card for 8 s', () => {
+  it('announces a secret in the incognito card for the selected 5 s', () => {
     const { rerender, unmount } = render(ui(mk([])))
-    rerender(ui(mk(['rtfm'])))
+    rerender(ui(mk(['rtfm']), undefined, 5))
     const region = screen.getByRole('status', { name: 'achievement notifications' })
     expect(within(region).getByText('🕵️ Secret unlocked')).toBeInTheDocument()
     expect(within(region).getByText('RTFM').closest('[data-achievement-toast]')).toHaveAttribute('data-secret', 'true')
-    expect(within(region).getByText('Bragging rights 😎')).toBeInTheDocument()
-    act(() => { vi.advanceTimersByTime(7999) })
+    expect(within(region).getByText('A bookmark for the page you won’t read')).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(4999) })
     expect(within(region).queryByText('RTFM')).toBeInTheDocument()
     act(() => { vi.advanceTimersByTime(1) })
     expect(within(region).queryByText('RTFM')).toBeNull()
     unmount()
+  })
+
+  it('keeps an existing toast deadline and starts subsequent toasts with the new duration', () => {
+    const { rerender } = render(ui(mk(['helloWorld'])))
+    act(() => { vi.advanceTimersByTime(300) })
+    rerender(ui(mk(['helloWorld', 'itCompiles']), undefined, 3))
+    expect(toasts()).toHaveLength(2)
+    act(() => { vi.advanceTimersByTime(2999) })
+    expect(toasts()).toHaveLength(2)
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(toasts()).toHaveLength(1)
+    expect(screen.getByText('Hello, World')).toBeInTheDocument()
   })
 
   it('announces achievements earned offline versus the pre-catch-up baseline', () => {
@@ -80,7 +92,7 @@ describe('AchievementToasts', () => {
     rerender(ui(mk([]), { epoch: 1, earned: {} }))
     act(() => { vi.advanceTimersByTime(1000) })
     expect(toasts()).toHaveLength(1)
-    act(() => { vi.advanceTimersByTime(5000) })
+    act(() => { vi.advanceTimersByTime(9000) })
     expect(toasts()).toHaveLength(0)
     unmount()
   })
@@ -116,7 +128,7 @@ describe('AchievementToasts', () => {
     rerender(ui(mk(ids)))
     const shown = new Set()
     let maxAtOnce = 0
-    for (let t = 0; t < 12000; t += 250) {
+    for (let t = 0; t < 22000; t += 250) {
       const region = screen.getByRole('status', { name: 'achievement notifications' })
       maxAtOnce = Math.max(maxAtOnce, toasts().length)
       Array.from(region.children).forEach(el => shown.add(el.textContent))

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
   getDailyAttention,
+  getDailyAttentionCount,
   DAILY_AUTOMATIONS,
   DAILY_BOT_ACTION_ORDER,
   DAILY_FORMATS,
@@ -36,7 +37,7 @@ import {
   tickDailyRuns,
 } from './dailyChallenges'
 import { createInitialGameState, getComputeBoostLanes, getDailyStreakMultiplier } from './engine'
-import { COMPUTE_MERGE_BOUNDARIES, DAILY_CHALLENGES_FEATURE } from './layers'
+import { COMPUTE_MERGE_BOUNDARIES, DAILY_CHALLENGES_FEATURE, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY } from './layers'
 
 const T0 = Date.UTC(2026, 10, 12, 10, 0, 0)
 const purged = () => ({ ...createInitialGameState(), purge: { ...createInitialGameState().purge, count: 1 } })
@@ -683,8 +684,8 @@ describe('getDailyAttention', () => {
   const base = { purge: { count: 1 }, daily: { runs: {}, results: {} } }
   const won = { won: true }
   const withResults = results => ({ ...base, daily: { runs: {}, results } })
-  test('high while the Daily is untouched, normal while only Weekly/Monthly remain, false when all won or unavailable', () => {
-    expect(getDailyAttention(base, NOW)).toBe('high')
+  test('normal while an untouched Sprint is available, false when all have an outcome or Sprints are unavailable', () => {
+    expect(getDailyAttention(base, NOW)).toBe('normal')
     expect(getDailyAttention(withResults({ '2026-01-05': { '10m': won } }), NOW)).toBe('normal')
     expect(getDailyAttention(withResults({ '2026-01-05': { '10m': won }, '2026-W02': { '1h': won }, '2026-01': { '10h': won } }), NOW)).toBe(false)
     expect(getDailyAttention({ purge: { count: 0 }, daily: base.daily }, NOW)).toBe(false)
@@ -698,4 +699,27 @@ describe('getDailyAttention', () => {
     expect(getDailyAttention({ ...base, daily: { runs: { '10h': run }, results: { '2026-01-05': { '10m': won }, '2026-W02': { '1h': won } } } }, NOW)).toBe(false)
     expect(getDailyAttention({ ...base, daily: { runs: { '10h': run }, results: { '2026-01-05': { '10m': won } } } }, NOW)).toBe('normal')
   })
+})
+
+test('Arena counts only an unhandled Save/Spend decision, not opted-in autopay or optional replays', () => {
+  const NOW = Date.UTC(2026, 0, 5, 12)
+  const state = purged()
+  const ready = {
+    ...state,
+    intro: { ...state.intro, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY },
+    daily: {
+      ...state.daily,
+      results: {
+        '2026-01-05': { '10m': { won: true } },
+        '2026-W02': { '1h': { won: false, lastOutcome: 'failed' } },
+        '2026-01': { '10h': { won: false, lastOutcome: 'forfeited' } },
+      },
+    },
+  }
+  expect(getDailyAttentionCount(ready, NOW)).toBe(1)
+  expect(getDailyAttentionCount(setRewardChoice('save')(ready), NOW)).toBe(0)
+  expect(getDailyAttentionCount(setRewardChoice('spend')(ready), NOW)).toBe(0)
+  expect(getDailyAttentionCount({ ...ready, intro: { ...ready.intro, computeCores: 10 } }, NOW)).toBe(0)
+  const claimed = claimDailyReward('2026-01-05|10m', 'save', NOW)(ready)
+  expect(getDailyAttentionCount(claimed, NOW)).toBe(0)
 })

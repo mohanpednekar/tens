@@ -1,10 +1,11 @@
 import Switch from 'components/Switch'
+import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
-import { MUSEUM_PIN_CAP } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
 import styled, { css } from 'styled-components'
 import CloudSaveSection from './CloudSaveSection'
@@ -16,6 +17,7 @@ import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import PageHeader from 'components/PageHeader'
+import { DAILY_THOUGHT_KEY, localThoughtDay, readDailyThought } from 'components/DailyThought/thoughts'
 
 // Always-reachable Settings screen (via AppNav). Holds Supporter pack
 // (unlock code / dummy checkout), save slots, System log, Task Manager, and Reset —
@@ -284,7 +286,44 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
   )
 }
 
-const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
+const DailyThoughtItem = memo(function DailyThoughtItem() {
+  const [thought, setThought] = useState(() => readDailyThought(localThoughtDay(new Date())))
+
+  useEffect(() => {
+    let timer
+    const refresh = () => {
+      window.clearTimeout(timer)
+      const now = new Date()
+      setThought(readDailyThought(localThoughtDay(now)))
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      timer = window.setTimeout(refresh, tomorrow.getTime() - now.getTime())
+    }
+    const onStorage = event => {
+      if (!event.key || event.key.endsWith(DAILY_THOUGHT_KEY)) refresh()
+    }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('storage', onStorage)
+    refresh()
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
+
+  return thought ? (
+    <SettingsItem icon="💭" label="Thought for the day">
+      <Section aria-label="today’s thought">
+        <h2>Thought for the day</h2>
+        <p>{thought}</p>
+      </Section>
+    </SettingsItem>
+  ) : null
+})
+
+const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -665,6 +704,24 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
       </SettingsGroup>
 
       <SettingsGroup label="Display">
+        <DailyThoughtItem />
+        {gameHaptics?.supported && (
+          <SettingsItem icon="◈" label="Haptics" inline={(
+            <Switch $on={gameHaptics.enabled} aria-label="Haptics" aria-pressed={gameHaptics.enabled} onClick={() => gameHaptics.change(!gameHaptics.enabled)} />
+          )} />
+        )}
+        {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
+          <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>
+            <Section aria-label="achievement notification settings">
+              <h2>Achievement notifications</h2>
+              <p>How long each achievement notification stays on screen.</p>
+              <NotificationDurationSlider
+                seconds={achievementNotificationSeconds}
+                onCommit={onAchievementNotificationSecondsChange}
+              />
+            </Section>
+          </SettingsItem>
+        )}
         <SettingsItem
           icon="🎨"
           inline={(
@@ -757,10 +814,8 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               </>
             )}
             <p>
-              Restart the Byte Foundry on the active save — Data Stream Capacity, Disks, Data Lakes and
-              Compute entities. Compile, Upgrade Capacity, Upgrade Bitrate, Provision Disk and Data Lake
-              upgrades/Cells then replay automatically up to your pre-reset highs.
-              Byte Factory and Purge progress stay.
+              Restart the Data Stream, Disks and Data Lakes. Foundry upgrades rebuild automatically
+              up to their previous levels. Power tiers with Auto-charge reset; other Power tiers, Factory and Purge progress stay.
             </p>
             <Button
               aria-describedby="settings-reset-foundry-description"
@@ -777,8 +832,8 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             >
               <ButtonContent>↺ Reformat Byte Foundry…</ButtonContent>
               <VisuallyHidden id="settings-reset-foundry-description">
-                Restarts Capacity, Storage, Data Lakes and Compute from scratch, then replays upgrades,
-                Disks and Data Lakes automatically up to pre-reset highs; Byte Factory and Purge progress stay
+                Restarts Capacity, Storage and Data Lakes, then rebuilds previous Foundry upgrades automatically.
+                Power tiers without Auto-charge, Factory and Purge progress stay.
               </VisuallyHidden>
             </Button>
             {!sandboxActive && <>

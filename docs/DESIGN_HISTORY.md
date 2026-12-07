@@ -9955,3 +9955,11 @@ and keeping every intermediate economy and save shape alive would constrain it m
 of an unreleased game. The per-issue Explicit Authorizations list stays, so `economy-change-review` still
 catches drift between what an issue approved and what a PR did; the rule widens what an issue may approve,
 not who approves it. Breaking changes keep their `**Breaking:**` CHANGELOG bullet.
+
+### Reformat spares Power tiers without Auto-charge (2026-12)
+
+Foundry Reformat distinguishes Power Auto-charge from Data Lake auto-buy. Tiers whose own
+outbound Charger has unlocked automation reset their balances and replay lake purchases. Other
+tiers retain their balances and next purchase price so earned manual progress does not have to
+be repeated. Power unlocks, in-progress Charger unlock progress, and paid Boosts survive.
+Rebuilding the Data Stream to its old Capacity is not an expansion and does not erase Power.

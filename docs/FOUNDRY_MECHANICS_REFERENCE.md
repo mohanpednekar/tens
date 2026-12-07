@@ -129,12 +129,12 @@ page/feature only, not any entity) — are all permanent across every real Prest
 main-game-unlock gate once latched; only tier01's purchase-block progress resets (Data Stream balance is kept)
 each cycle. Nothing here ever fully freezes — every action stays live indefinitely, every cycle.
 
-**First trip to 1 KiB**. Before Compile each Ping produces exactly one bit, capacity permitting.
-After Compile it credits roughly one second of base production, still capped by the buffer.
-Capacity and Bitrate upgrades keep their normal intro funding costs and progress through the usual
-timed drains. Once Storage is available, the four Ping and Compile achievement rewards provide
-passive Bitrate or pool Bandwidth. Each reward lane uses the stronger earned effect. Manual Ping
-bonuses in Storage keep their fixed strength and decay.
+**First trip to 1 KiB** (#1296). Before Compile each Ping produces exactly one bit, capacity
+permitting. After Compile, each Ping adds about one second of base production to the Buffer
+whether or not an upgrade is running. Upgrades draw from the Buffer over time; Ping does not
+advance the bar directly. Capacity funding grows with the ladder. An optional
+Bitrate upgrade takes roughly six seconds of current production and makes later jobs faster. The
+one-time Factory latch ends this pacing, including on all later Foundry rebuilds.
 
 **Foundry speed** (#1261).
 Provision Disk is visible from KB. Primary fill stays at 1× through KB. From MB onward, tap the
@@ -299,7 +299,7 @@ that smaller disk (Factory gets first crack at a disk it could pull this exact t
 waits for the next real Prestige to reopen its pull window. Full overflow-segment math, the
 disk-breakdown mixed-radix proof, and every gating predicate: `docs/ECONOMY_REFERENCE.md`.
 
-**Booster auto latch & lake replay.** `dataLakes[n].boosterAuto` latches (in `tickDataLakeAutoConvert`) the first time the pool is fully built (9/9/9); the lake then auto-buys every affordable Booster for the whole Era, through pool resets, `resetByteFoundry` (carried into the fresh lakes) and Prestige; only Reboot clears it. `foundryResetCaps.lakes[n] = { capacityLevel, purchased }` records lake highs, and `tickFoundryResetConvenience` replays Booster buys, then capacity upgrades, up to them (an upgrade waits until the Booster target is met, the entity is capped, or the next Booster cost exceeds lake capacity).
+**Booster auto latch & lake replay.** `dataLakes[n].boosterAuto` latches (in `tickDataLakeAutoConvert`) the first time the pool is fully built (9/9/9); the lake then auto-buys every affordable Booster for the whole Era, through pool resets, `resetByteFoundry` (carried into the fresh lakes) and Prestige; only Reboot clears it. `foundryResetCaps.lakes[n] = { capacityLevel, purchased }` records lake highs, and `tickFoundryResetConvenience` rebuilds lake capacity and replays Booster buys for Power tiers with Auto-charge unlocked. Other Power tiers keep their units and purchase counts even when their lake has auto-buy; they wait for the next Cell at its existing price.
 
 **Display conventions.** Disk/cache cells carry no text; each row states its size once, with its unit, in a
 label column (`1 Kb` cache blocks, `1 KB` disks, `→ 10 KB` write cache — #1142); aria-labels/tooltips keep

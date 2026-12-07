@@ -1,5 +1,5 @@
 // Compact destinations share one registry for the native bar and the HTML bar.
-// Use short labels in the bar and title overrides for the full page names.
+// Group labels and icons stay fixed in the bar; page metadata belongs to the heading.
 // Page IDs remain unchanged so unlocks, links, guides and pane preferences still work.
 export const NAV_GROUPS = [
   { id: 'foundry', label: 'Data', ariaLabel: 'open data', icon: '🔥', pages: [

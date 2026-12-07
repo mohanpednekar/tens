@@ -1,18 +1,17 @@
 import { test, expect } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => {
-    window.localStorage.clear()
-    // 8e100 (PURGE_THRESHOLD = GOOGOL * BITS_PER_BYTE — "1 Googol Bytes," in Bits) is the real
-    // freeze/Prestige trigger now, not the bare 1e100 GOOGOL value. mainGameUnlocked: true lands
-    // this seed directly on MainPage rather than the Byte Foundry intro screen.
-    window.localStorage.setItem('tens_game_state', JSON.stringify({
+  await page.addInitScript(() => {
+    localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+    if (sessionStorage.getItem('purge-test-seeded')) return
+    sessionStorage.setItem('purge-test-seeded', 'yes')
+    // One Googol Bytes in Bits hits the real Purge threshold.
+    localStorage.setItem('tens_game_state', JSON.stringify({
       intro: { mainGameUnlocked: true },
       resources: { base: 8e100 },
     }))
   })
-  await page.reload()
+  await page.goto('')
 })
 
 test('prestiging from the first-time overlay resets resources, awards Purge Points, and stays on MainPage', async ({ page }) => {
@@ -32,4 +31,29 @@ test('prestiging from the first-time overlay resets resources, awards Purge Poin
   const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('tens_game_state')))
   expect(saved.intro.mainGameUnlocked).toBe(true)
   expect(saved.purge.points).toBeGreaterThan(0)
+})
+
+test('first manual Purge shows its two beats, saves before settling, and does not replay on reload', async ({ page }) => {
+  const now = Date.now()
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(now + 1000)
+  await page.reload()
+  const cue = page.locator('[data-manual-feedback="purge"]')
+  await page.getByRole('dialog', { name: /purge required/i }).getByRole('button', { name: /purge now/i }).click()
+  await expect(cue).toHaveAttribute('data-first-manual-feedback', 'true')
+  await expect(cue).toContainText('Factory cleared')
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.count)).toBe(1)
+  await page.clock.runFor(420)
+  await expect(cue).toContainText('Purge Points awarded')
+  await page.reload()
+  await expect(cue).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: /purge required/i })).toHaveCount(0)
+})
+
+test('Reduce Motion shows a steady Purge cue instead of the first-time sequence', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const cue = page.locator('[data-manual-feedback="purge"]')
+  await page.getByRole('dialog', { name: /purge required/i }).getByRole('button', { name: /purge now/i }).click()
+  await expect(cue).toContainText('Purge Points awarded')
+  await expect(cue).not.toHaveAttribute('data-first-manual-feedback', 'true')
 })

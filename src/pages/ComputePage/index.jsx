@@ -13,7 +13,7 @@ const RootDiv = styled.div`
   gap: ${props => props.theme.space.lg};
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(${props => props.theme.space.xl} + env(safe-area-inset-top))
+  padding: var(--tens-grouped-page-gap, calc(${props => props.theme.space.xl} + env(safe-area-inset-top)))
     ${props => props.theme.space.lg} ${props => props.theme.space.xl};
   color: ${props => props.theme.color.text};
 `

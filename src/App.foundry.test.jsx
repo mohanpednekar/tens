@@ -782,16 +782,16 @@ describe('Byte Foundry Storage', () => {
   test('Data Stream shows capacity during steady churn even when a tick cannot refill the gap', () => {
     vi.useFakeTimers()
     const capacity = 16 * 1024 * BITS_PER_BYTE
-    const bits = capacity - 80
+    const bits = capacity - 74
     seedIntroState({
       capacity, bits, speedCapacity: capacity / 2, byteCreated: true, mainGameUnlocked: true,
-    }, { purchaseLevels: { tier01: 10 }, achievements: { earned: { itCompiles: true, helloWorld: true } } })
+    }, { purchaseLevels: { tier01: 10 } })
     const { unmount } = render(<App />)
     openStorage()
     const stream = screen.getByRole('region', { name: 'Data Stream' })
     expect(stream.querySelector('p')).toHaveTextContent('15.99 KiB')
 
-    // Both passive bonuses are already earned; supply and draw stay balanced near the cap.
+    // Production adds 72 bits per tick and pool 1 draws just over 72 back out.
     for (let tick = 0; tick < 2; tick += 1) {
       act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
       expect(stream.querySelector('p')).toHaveTextContent('16 KiB')
@@ -1090,11 +1090,13 @@ describe('Byte Foundry Storage', () => {
     fireEvent.click(unlockButton)
     expect(confirmSpy).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: /reformat to unlock disk size/i })).toBeInTheDocument()
+    expect(screen.queryByText('Foundry reformatted')).not.toBeInTheDocument()
 
     confirmSpy.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: /reformat to unlock disk size/i }))
     expect(screen.queryByRole('button', { name: /reformat to unlock disk size/i })).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.unlockedDiskSteps).toBe(2)
+    expect(screen.getByText('Foundry reformatted')).toBeInTheDocument()
     confirmSpy.mockRestore()
   })
 
@@ -2470,10 +2472,7 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
 })
 
 // --- Chapters (Milestones page) ---
-// Chapter rows read intro.mainGameUnlocked, purge.count, computeFlops.pageUnlocked,
-// isOverflowModeUnlocked, and era.count — see CLAUDE.md / MAINPAGE_REFERENCE. "The first Kilobyte"
-// is always ✅ once this view is reachable; Go Googol varies with purge.count; separate tests cover
-// Open Compute / Go DeGoogol / Ascend an Era and the Compute autobuyer category.
+// The Milestones timeline tracks durable progress.
 test.each([
   { purgeCount: 0, reached: false },
   { purgeCount: 1, reached: true },
@@ -2483,6 +2482,7 @@ test.each([
 
   seedMainGameState({
     resources: { base: 10 },
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192, computeMergePageUnlocked: true },
     purge: { xp: 0, points: 0, count: purgeCount, highestMilestone: 1 },
   })
   render(<App />)
@@ -2490,7 +2490,7 @@ test.each([
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/^the first kilobyte milestone reached$/i)).toHaveTextContent('The first Kilobyte')
+  expect(screen.getByLabelText(/^byte factory unlocked milestone reached$/i)).toHaveTextContent('Byte Factory unlocked')
   expect(screen.getByLabelText(reached ? /^go googol milestone reached$/i : /^go googol milestone not yet reached$/i)).toBeInTheDocument()
   // No version numbers on the timeline (#1143).
   expect(screen.getByLabelText(/^milestones category$/i)).not.toHaveTextContent(/v\d\.0/)

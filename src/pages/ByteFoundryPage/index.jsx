@@ -1,6 +1,6 @@
 import FoundrySpeed from './FoundrySpeed.jsx'
 import {
-  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getFoundryBitrateMultiplier, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
+  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
   getTimedCapacityUpgradeCostBits,
 } from 'game/engine'
 import { boostGlow, isDataStreamBoosted, isPoolBoosted } from 'components/BoostBadge'
@@ -26,7 +26,7 @@ const RootDiv = styled.div`
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(1.25rem + env(safe-area-inset-top))
+  padding: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)))
     ${props => props.theme.space.md} ${props => props.theme.space.lg};
   color: ${props => props.theme.color.text};
 `
@@ -776,8 +776,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const closeSpeedDetails = useCallback(() => setSpeedDetailsKey(null), [])
   const toggleSpeedDetails = key => setSpeedDetailsKey(current => (current === key ? null : key))
   const formatStreamRate = bits => `${formatSpeedText(formatBitsInNearestUnit(bits))}/s`
-  const bitrateMultiplier = getFoundryBitrateMultiplier(state)
-  const productionRate = getIntroProductionRate(intro, bitrateMultiplier)
+  const productionRate = getIntroProductionRate(intro)
   const boostMultiplier = getComputeBoostMultiplier(intro)
   // Bottom-left-half figure (see "Speed/Bandwidth at bottom centre of left half" in CLAUDE.md) —
   // plain text, same convention a pool's own Bandwidth figure uses in its own footer row. Reuses
@@ -788,7 +787,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // longer "bytes/sec" this used to spell out.
   // Shows what the stream actually delivers (getDataStreamDeliveredRate: base Speed × Compute Boost
   // × fill multiplier), not the theoretical base Speed.
-  const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro, bitrateMultiplier))
+  const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro))
   const dataStreamMultiplierPercent = getDataStreamMultiplierPercent(intro)
   const streamTapPercent = intro.dataStreamTapBonusPercent ?? 0
   const dataStreamTimeLeftText = formatBufferTimeToFull(intro.bits, intro.capacity, productionRate * boostMultiplier, foundrySpeed)
@@ -822,7 +821,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const nextUnlockDiskSizeText = formatDiskSize(getDiskLadderSizeBits(getUnlockedDiskSteps(intro) + 1))
   const handleUnlockDiskSizeClick = () => {
     const confirmed = typeof window === 'undefined' || typeof window.confirm !== 'function' || window.confirm(
-      `Reformat to unlock ${nextUnlockDiskSizeText} disks? The Foundry restarts from scratch (Capacity, Disks, Data Lakes, pool compactions and Compute entities); Compile, Capacity, Bitrate, Disks and Data Lake upgrades/Cells are then auto-rebuilt up to your prior highs. Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}.`
+      `Reformat to unlock ${nextUnlockDiskSizeText} disks? The Data Stream, Disks and Data Lakes rebuild automatically up to their previous upgrade levels. Pool compactions and Power tiers with Auto-charge reset. Other Power tiers keep their units and next Cell prices. Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}.`
     )
     if (confirmed) actions.unlockNextDiskSize()
   }
@@ -860,8 +859,8 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // Reclamation V syncs Bitrate to Capacity: the one Upgrade raises both and there is no Upgrade Bitrate.
   const bitrateSynced = isBitrateSyncedToCapacity(intro)
   const nextRate = bitrateSynced
-    ? getIntroProductionRate({ ...intro, capacity: nextCapacity }, getFoundryBitrateMultiplier({ ...state, intro: { ...intro, capacity: nextCapacity } }))
-    : getIntroProductionRate({ ...intro, speedCapacity: getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP }, bitrateMultiplier)
+    ? getIntroProductionRate({ ...intro, capacity: nextCapacity })
+    : getIntroProductionRate({ ...intro, speedCapacity: getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP })
   const nextRateText = `${formatBitsInNearestUnit(nextRate)}/s`
   const speedGainText = productionRate > 0 ? `×${Number((nextRate / productionRate).toFixed(2))}` : ''
 
@@ -870,7 +869,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const speedUpgradeProgress = clampPercent(((intro.speedUpgradeProgress ?? 0) / speedUpgradeCost) * 100)
   const runningProgress = speedUpgradeQueued ? speedUpgradeProgress : capacityUpgradeProgress
   // The bar draws at base Speed × the Data Stream tap bonus (getRunningUpgradeDraw), so the time left is linear.
-  const runningDraw = getRunningUpgradeDraw(intro, bitrateMultiplier)
+  const runningDraw = getRunningUpgradeDraw(intro)
   const runningCost = runningDraw?.cost ?? 0
   const runningDone = runningDraw?.progress ?? 0
   const runningMultiplierPercent = runningDraw?.multiplierPercent ?? 100
@@ -962,7 +961,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
     <Button
       aria-label="reformat to unlock disk size"
       onClick={handleUnlockDiskSizeClick}
-      title={`Reformat the Byte Foundry to unlock ${nextUnlockDiskSizeText} disks. The Foundry restarts from scratch, then Compile, Capacity, Bitrate, Disks and Data Lake upgrades/Cells are auto-rebuilt up to your prior highs; Compute entities and pool compactions are not. The bitrate exponent rises ${speedExponentText} → ${nextSpeedExponentText}.`}
+      title={`Reformat the Byte Foundry to unlock ${nextUnlockDiskSizeText} disks. The Foundry rebuilds automatically up to its previous upgrade levels. Power tiers with Auto-charge and pool compactions restart. The bitrate exponent rises ${speedExponentText} → ${nextSpeedExponentText}.`}
       type="button"
       variant="prestige"
     >

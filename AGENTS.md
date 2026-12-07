@@ -33,7 +33,7 @@ production bundle; `yarn build:dev` builds a Dev-Mode-enabled variant published 
 Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
 each wipes/keeps). No backend — state lives in React and persists to `localStorage`.
 
-On compact screens these pages sit under five groups: Data (Byte Foundry, Power), Systems (Factory, Compute, Upgrades), Arena (Challenges, Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Tools (Settings, Manual, and Dev Mode only in dev builds). One bar shows the active view’s short label and icon, while the page shows its full title. Other groups use their usual labels. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail keeps its existing direct page and pairing controls.
+On compact screens these pages sit under five groups: Data (Byte Foundry, Power), Systems (Factory, Compute, Upgrades), Arena (Challenges, Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Tools (Settings, Manual, and Dev Mode only in dev builds). The bar keeps each group’s label and icon fixed; each screen’s heading shows its full title and icon. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail keeps its existing direct page and pairing controls.
 
 ## Tech stack
 
@@ -92,6 +92,7 @@ src/
   game/
     layers.js             ← TIER_DEFINITIONS array + all constants (single source of truth)
     engine.js              ← pure state functions (no React, no side effects); domains being split into engine/*.js leaf modules, re-exported by engine.js
+    gameSession.js         ← React-free initial-load / offline / Sandbox catch-up helpers used by the hook
     useIncrementalGame.js  ← React hook; wires the engine to useState + localStorage
     save-migration/        ← offloads save adaptation; adaptSaveForCurrentSchema returns current-compatible state
     storage.js             ← localStorage persistence; calls save-migration on every load, then mergeState.
@@ -186,8 +187,8 @@ scale primary delivery only. From MB onward, the Data Stream title reveals its s
 pools can save a local override. Both use 1× steps and share the same cooldown. Pools start by
 following the Data Stream.
 Cooldown achievements use ordinary Staging fills, disk funding and slider saves. Provision Disk appears at KB,
-and Pings before Compile add one bit. Post-Compile taps before Storage credit about one second of
-production, capped at the buffer; upgrades still run on their own timers. After Storage unlocks, a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
+and Pings before Compile add one bit. After Compile and before Storage, Ping adds about one second
+of base production to the Buffer. It does not fund upgrades directly. After Storage unlocks, a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
 consumers (disks, merges, provisioning, lake). Disks fill from their pool buffer and pull into Factory
 automatically (no redeem step; clicking an empty disk expedites it, drawing on smaller disks too), and
 each pool's overflow feeds its own Data Lake. Lake units buy Boosters/Cells for Power (`ComputePage`)
@@ -417,8 +418,9 @@ Data Lakes (#1087): permanent 1-unit buffer (`fillBits`) + ×1/×10/×100/×1000
 Challenge mode (epic #1037): state `challenges`, registry `CHALLENGE_DEFINITIONS` and rollout Set `LIVE_CHALLENGE_IDS` (F1–F25 live; UI: Challenges page 🏁 Factory tab + Factory `ChallengeBanner`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits` in `engine.js`; a challenge unlocks at 5× its automation's unlock Purge (tier autobuyer n at Purge n, tier tickspeed n + 10); the three speed-upgrade buyers refuse until a live challenge is completed; definitions may carry run-wide `levers` (production / Accelerate & Scale Up powers / cost multiplier), and F9's corruption falls with unlocked Foundry disk sizes. See `docs/ECONOMY_REFERENCE.md` "Challenge mode".
 
 Guide screens (#1228) use the Manual's reveal grammar and wait behind other notices. A guide is
-acknowledged once per save via Got it, after its last step. No player replay, reset, or skip
-controls; reference help lives in the Manual. Add a guide with `introducedIn: 'next'` and
+acknowledged once per save via its final action (Got it, or Take the shift in the prologue).
+Major transitions and the new-game prologue use full-screen guides; smaller guides use the sheet.
+No player replay, reset, or skip controls; reference help lives in the Manual. Add a guide with `introducedIn: 'next'` and
 `updatedIn: 'next'` for a new mechanic, and update its Manual topic. See `CLAUDE.md` and `src/CLAUDE.md`.
 
 Daily challenges (epic #1062, switch `DAILY_CHALLENGES_FEATURE` + first Purge): `src/game/dailyChallenges.js` (time-dependent functions take `nowMs`; none reads the clock itself), state `daily`; three seeded Factory-only Sprints (player label; formerly Trials): Daily 10 min (per UTC date), Weekly 1 h (per ISO week), Monthly 10 h (per UTC month); wins pay rewards (Daily: highest automated Power tier unit; Weekly: one tier higher; Monthly: Checkpoint; 10 unbroken Dailies add a checkpoint, paid with the Monthly; a full tier spends a booster at once, else Firmware Ask/Save/Spend) and feed a streak speed bonus (`reconcileDaily`, `getDailyStreak`); each has modified conditions (`DAILY_MODIFIER_POOL` levers via `runLevers`), a seeded head start and starting balance, and a seeded objective (reach a balance / own tier units / complete tier levels / Accelerate level / Overclock level) whose target is calculated from a reference-bot simulation (bot wins after half the limit, by 9 min / 50 min / 8 h). Runs carry engine automations by format (10 min a seeded mix, 1 h buying only, 10 h everything, with switches). UI: Arena page (Sprints); a run is played on the `MainPage` component itself, fed the run's own state. Bump `DAILY_GENERATOR_VERSION` whenever the generator, reference bot or simulated engine behavior changes. See `src/CLAUDE.md` and `docs/ECONOMY_REFERENCE.md` "Daily challenges".
