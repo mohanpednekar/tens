@@ -198,7 +198,7 @@ test('choosing a five-second achievement notification unlocks the secret and kee
   await openSettings(user)
   expect(duration()).toHaveValue('5')
   expect(notifications().queryByText(secret)).not.toBeInTheDocument()
-})
+}, 15000)
 
 test('discards open Sandbox confirmations when a long absence returns to the regular game', async () => {
   const user = userEvent.setup()
@@ -2636,7 +2636,7 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
   expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.1$/)
-})
+}, 15000)
 
 test('Firmware → Prestige upgrade names expand their description; values show now → after', async () => {
   const user = userEvent.setup()

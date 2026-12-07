@@ -8,7 +8,7 @@ import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAch
 import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
 import styled, { css, useTheme } from 'styled-components'
-import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_IDS, buildTheme } from 'theme/tokens'
+import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_IDS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
 import ManualSaveSection from './ManualSaveSection'
@@ -176,12 +176,12 @@ const StyleHint = styled.p`
   margin: 0.5rem 0 0;
 `
 
-const StylePicker = ({ value, onChange }) => {
+const StylePicker = memo(({ value, onChange }) => {
   const theme = useTheme()
   return (
     <StyleGrid role="group" aria-label="theme style">
       {THEME_STYLE_IDS.map(id => {
-        const preview = buildTheme(theme?.mode, id)
+        const preview = styledThemes[`${id}:${theme?.mode}`] ?? buildTheme(theme?.mode, id)
         const { label, description } = THEME_STYLES[id]
         return (
           <StyleOption
@@ -205,7 +205,8 @@ const StylePicker = ({ value, onChange }) => {
       })}
     </StyleGrid>
   )
-}
+})
+StylePicker.displayName = 'StylePicker'
 
 const buildSparklinePath = (samples, key) => {
   if (!samples.length) return ''
