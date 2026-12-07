@@ -1,4 +1,4 @@
-import PageHeader, { NestedPageContext, PageTabs } from 'components/PageHeader'
+import PageHeader, { NestedPageContext, PageIconContext, PageTabs } from 'components/PageHeader'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
 import { useId } from 'react'
 import styled, { css } from 'styled-components'
@@ -46,7 +46,7 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
     <>
       {enabled && (
         <Top>
-          <PageHeader title={title} />
+          <PageHeader icon={currentView?.icon} title={title} />
           {progress && <PageTabs label="progress views" onChange={onNavigate} panelId={panelId} tabs={tabs} value={currentPage} />}
         </Top>
       )}
@@ -58,7 +58,9 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
         aria-labelledby={progress ? `${id}-${currentPage}` : undefined}
         tabIndex={progress ? 0 : undefined}
       >
-        <NestedPageContext.Provider value={enabled}>{children}</NestedPageContext.Provider>
+        <NestedPageContext.Provider value={enabled}>
+          <PageIconContext.Provider value={currentView?.icon}>{children}</PageIconContext.Provider>
+        </NestedPageContext.Provider>
       </Panel>
     </>
   )

@@ -551,7 +551,6 @@ function App() {
               onClearanceChange={setNavClearance}
               attention={navAttention}
               currentPage={compactGroupID ?? currentNavPage}
-              currentView={compactGroups ? currentPage : undefined}
               groups={compactGroups}
               onNavigate={selectNavPage}
               onPin={showPaneControls && splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}

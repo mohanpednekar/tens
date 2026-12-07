@@ -24,6 +24,12 @@ export const PageTitle = styled.h1`
   margin: 0;
 `
 
+const TitleIcon = styled.span`
+  font-size: 0.82em;
+  margin-inline-end: 0.36em;
+  vertical-align: 0.04em;
+`
+
 export const PageSubtitle = styled.p`
   color: ${props => props.theme.color.textMuted};
   font-size: 0.9rem;
@@ -33,15 +39,19 @@ export const PageSubtitle = styled.p`
 // True inside a tab group (Progress) whose own header already shows the section title: a nested
 // page then keeps its heading for screen readers only, so the visible title never repeats.
 export const NestedPageContext = createContext(false)
+export const PageIconContext = createContext(undefined)
 
 /**
  * @param {object} props
  * @param {string} props.title
+ * @param {string} [props.icon] decorative screen icon
  * @param {boolean} [props.hidden] keep the h1 for screen readers only (something else owns the top slot)
  * @param {import('react').ReactNode} [props.children] subtitle / extra header lines
  */
-const PageHeader = ({ title, hidden = false, children }) => {
+const PageHeader = ({ title, icon, hidden = false, children }) => {
   const nested = useContext(NestedPageContext)
+  const inheritedIcon = useContext(PageIconContext)
+  const titleIcon = icon ?? inheritedIcon
   if (nested) {
     return (
       <>
@@ -53,7 +63,10 @@ const PageHeader = ({ title, hidden = false, children }) => {
   if (hidden) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
   return (
     <Header>
-      <PageTitle>{title}</PageTitle>
+      <PageTitle>
+        {titleIcon && <TitleIcon aria-hidden="true">{titleIcon}</TitleIcon>}
+        {title}
+      </PageTitle>
       {children}
     </Header>
   )

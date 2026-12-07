@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Phone tabs keep their group labels and icons while you tap through screens. The heading shows the screen’s icon and full name.
 - iPad game panes no longer show layout controls or a draggable divider. Layout mode is still available in Settings.
 
 ### Deprecated
