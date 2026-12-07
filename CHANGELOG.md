@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge, Circuit, Beige, BIOS, Amber, Blueprint, Silicon, RPG Menu, Sci-fi HUD, Fantasy, Voxel and Candy do the same with their own colours and textures, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
+- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours (with slightly deeper accent and warning reds for readability) and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge, Circuit, Beige, BIOS, Amber, Blueprint, Silicon, RPG Menu, Sci-fi HUD, Fantasy, Voxel and Candy do the same with their own colours and textures, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
 - Thought for the day shows a short pun on the first session of each local day, without interrupting play. Reread it in Settings → Display.
 
 - Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.
@@ -23,7 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Progress fills on buttons and tiles now update through inline CSS variables instead of new style classes each tick, and the test suite runs styled-components in its faster CSSOM mode (about 3x quicker App tests).
 - The game now says progress, game and backup instead of save in Settings, guides, dialogs and the Manual. Game slots that still have their default name show as Game 1, Game 2 and so on; custom names are kept. Foundry speed's confirm button now reads **Apply**, and Sprint rewards use **Store**.
 - Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
 - The tutorials and Manual explain when Foundry and Factory purchases are paid.

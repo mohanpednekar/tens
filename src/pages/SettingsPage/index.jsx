@@ -198,7 +198,7 @@ const StylePicker = memo(({ value, onChange }) => {
               <StylePreviewChip $color={preview.color.good} $width="1.4rem" />
               <StylePreviewChip $color={preview.color.warn} />
             </StylePreviewPanel>
-            <StyleName>{label}</StyleName>
+            <StyleName>{value === id && <span aria-hidden="true">✓ </span>}{label}</StyleName>
             <StyleBlurb $preview={preview}>{description}</StyleBlurb>
           </StyleOption>
         )

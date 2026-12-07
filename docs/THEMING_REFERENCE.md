@@ -13,8 +13,9 @@ values rather than forking any component on mode. This was the foundation for th
 UI-revamp epic (#132, all 8 sub-issues shipped, including light mode's activation in #140); every
 component consumes these tokens.
 
-- **`tokens.js`** exports `buildTheme(mode)` (flattens the right palette for styled-components'
-  `ThemeProvider`) and the two pre-built `themes.dark` / `themes.light`. A theme object exposes:
+- **`tokens.js`** exports `buildTheme(mode, style)` (flattens the right palette for styled-components'
+  `ThemeProvider`), `styledThemes` (every `style:mode` pair pre-built) and `themes.dark` / `themes.light`
+  (the default Tens style's two results). A theme object exposes:
   `color` (per-mode: `page`, `surface`, `surfaceRaised`, `surfaceSunken`, `border`, `borderStrong`,
   `text`, `textMuted`, `textFaint`, `accent` (indigo brand), `good`/`warn`/`info`/`violet`/`danger`
   semantics kept distinct from the accent, `disabled`), `shadow` (`sm`/`md`, per-mode), `tierAccents`
@@ -44,9 +45,9 @@ component consumes these tokens.
 - **`GlobalStyle.js`** (`createGlobalStyle`) replaces the removed `src/index.css` + `src/App.css`: the
   `box-sizing` reset, base font/smoothing, the form-control `font: inherit` rule, and the token-driven
   page background + text color (so the whole page repaints on a mode change).
-- **`theme/index.jsx`** exports `<ThemeProvider mode>` (wrapping styled-components' `ThemeProvider`) and
+- **`theme/index.jsx`** exports `<ThemeProvider mode themeStyle>` (wrapping styled-components' `ThemeProvider`) and
   re-exports `GlobalStyle`/`themes`/`buildTheme`/`MODES`/`DEFAULT_MODE`/`resolveThemeMode`.
-  `App.jsx` renders `<ThemeProvider mode={…}><GlobalStyle/>…</ThemeProvider>`. **`mode`** is the
+  `App.jsx` renders `<ThemeProvider mode={…} themeStyle={…}><GlobalStyle/>…</ThemeProvider>`. **`mode`** is the
   resolved palette (`light`/`dark`); **`tens_theme_preference`** in `localStorage` stores
   `system` (default), `light`, or `dark`. System follows `prefers-color-scheme: light` (defaulting
   to `dark` when unknown). OS theme changes apply only while preference is System. Settings →
@@ -71,9 +72,12 @@ component consumes these tokens.
 
 A **style** is orthogonal to the light/dark mode. `tokens.js` `THEME_STYLES` holds `tens` (default), `classic`,
 `arcade`, `forge`, `circuit`, `beige`, `bios`, `amber`, `blueprint`, `silicon`, `rpg`, `scifi`, `fantasy`, `voxel` and `candy` (genre-inspired, not modelled on any one game); `buildTheme(mode, style)` merges a style's per-mode palette overrides (ground/surface/border/
-accent/muted text only — semantic `good`/`warn`/`info`/`violet`/`danger` and `text` are shared) over the base palette and
+accent/muted text only — semantic `good`/`warn`/`violet` and `text` are shared) over the base palette and
 sets `theme.style` plus `theme.game`. **Tens keeps the original palette (light accent deepened to `#3451c7` for button-text contrast) and sets `theme.game`**;
-**Classic overrides nothing and sets `game: null`**, so it is the original flat look, byte-for-byte. Every style has a
+Every game style also takes the shared `gameStatusColors` (deeper `danger`, and in light mode `info`) so danger
+button text and info text stay AA on its tinted surfaces; the contrast audit checks those pairs and the Purge bar label
+over its accent fill for every game style. **Classic overrides nothing and sets `game: null`**, so it renders the
+original flat look (progress fills now use inline `--fill-start`/`--fill-end` stops, which render the same). Every style has a
 dark and a light variant, chosen by the Settings → Theme mode (System follows the OS); `styledThemes` pre-builds every `style:mode` pair for `<ThemeProvider mode themeStyle>`.
 
 `theme.game` (game styles only) = shared per-mode bevel tones (`bevelHigh`/`bevelLow`/`depth`) + the style's `frame`,

@@ -386,10 +386,11 @@ function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [themePreference])
 
-  const handleThemeStyleChange = style => {
+  // Stable so Settings' memoized StylePicker doesn't re-render its 15 previews every tick.
+  const handleThemeStyleChange = useCallback(style => {
     saveThemeStyle(style)
     setThemeStyle(style)
-  }
+  }, [])
 
   // Dark mode enjoyer (secret): theme switches this session. Flashbang (secret): light theme chosen at night.
   const handleThemePreferenceChange = preference => {

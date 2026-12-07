@@ -64,11 +64,28 @@ describe('theme token AA contrast', () => {
     }
   })
 
-  // Game styles also render accent text (primary buttons, active nav) on their own surfaces.
-  test.each([['accent', 'surface'], ['accent', 'surfaceSunken'], ['textMuted', 'surfaceSunken']])('%s on %s meets 4.5:1 in every game style', (fg, bg) => {
-    for (const [style, mode] of VARIANTS.filter(([style]) => style !== 'classic')) {
+  // Game styles also render accent text (primary buttons, active nav), danger button text and info
+  // text on their own tinted surfaces.
+  const GAME_VARIANTS = VARIANTS.filter(([style]) => style !== 'classic')
+  test.each([
+    ['accent', 'surface'], ['accent', 'surfaceSunken'], ['textMuted', 'surfaceSunken'],
+    ['danger', 'surfaceSunken'], ['info', 'surface'],
+  ])('%s on %s meets 4.5:1 in every game style', (fg, bg) => {
+    for (const [style, mode] of GAME_VARIANTS) {
       const c = buildTheme(mode, style).color
-      expect({ style, mode, ratio: Number(getContrastRatio(c[fg], c[bg]).toFixed(2)) >= AA_NORMAL_TEXT }).toEqual({ style, mode, ratio: true })
+      expect({ style, mode, ratio: getContrastRatio(c[fg], c[bg]) >= AA_NORMAL_TEXT }).toEqual({ style, mode, ratio: true })
+    }
+  })
+
+  // The Purge bar's label is `text` over the accent progress fill (alpha 0x61 on surfaceSunken,
+  // see progressFill in components/Button and PurgeProgressTrack in MainPage/styles).
+  it('text on the Purge bar accent fill meets 4.5:1 in every game style', () => {
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+    const blend = (fg, alpha, bg) => `#${rgb(fg).map((v, i) => Math.round(v * alpha + rgb(bg)[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`
+    for (const [style, mode] of GAME_VARIANTS) {
+      const c = buildTheme(mode, style).color
+      const fill = blend(c.accent, 0x61 / 255, c.surfaceSunken)
+      expect({ style, mode, ok: getContrastRatio(c.text, fill) >= AA_NORMAL_TEXT }).toEqual({ style, mode, ok: true })
     }
   })
 })

@@ -4,8 +4,9 @@
 // See CLAUDE.md → "Theming" for the full rationale and the token vocabulary.
 //
 // Structure: per-mode color/shadow/tier-accent sets, plus mode-independent scales (space, radius,
-// motion, font, type). `buildTheme(mode)` flattens the right set for styled-components'
-// ThemeProvider; `themes.dark` / `themes.light` are the two pre-built results.
+// motion, font, type). `buildTheme(mode, style)` flattens the right set for styled-components'
+// ThemeProvider; `styledThemes` holds every style × mode pre-built, and `themes.dark` /
+// `themes.light` are the default (Tens) style's two results.
 
 // ---- Per-mode color palettes -------------------------------------------------------------------
 // Semantic roles, not literal color names. Brand `accent` (indigo) is deliberately kept distinct
@@ -295,7 +296,7 @@ export const THEME_STYLES = {
     palette: {
       dark: {
         page: '#0b2a4a', surface: '#0d3057', surfaceRaised: '#10365f', surfaceSunken: '#133c68',
-        border: '#3d6a9a', borderStrong: '#6d97c4', accent: '#9fd3ff', textMuted: '#b9d0e8', textFaint: '#86a6c8',
+        border: '#3d6a9a', borderStrong: '#6d97c4', accent: '#7cc2ff', textMuted: '#b9d0e8', textFaint: '#86a6c8',
       },
       light: {
         page: '#e4eef8', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#dde9f5',
@@ -335,7 +336,7 @@ export const THEME_STYLES = {
     label: 'RPG Menu',
     description: 'Classic adventure menu windows',
     palette: {
-      dark: { page: '#05082a', surface: '#0e1a5c', surfaceRaised: '#12206b', surfaceSunken: '#16277a', border: '#3a4fa8', borderStrong: '#8091d6', accent: '#ffe9a8', textMuted: '#c3ccf2', textFaint: '#8f9ad0' },
+      dark: { page: '#05082a', surface: '#0e1a5c', surfaceRaised: '#12206b', surfaceSunken: '#16277a', border: '#3a4fa8', borderStrong: '#8091d6', accent: '#f5d77a', textMuted: '#c3ccf2', textFaint: '#8f9ad0' },
       light: { page: '#dfe4fb', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#e6eafb', border: '#a7b2e6', borderStrong: '#6c7bcc', accent: '#1a2a8c', textMuted: '#3f4a85' },
     },
     game: {
@@ -395,6 +396,14 @@ export const THEME_STYLES = {
 export const THEME_STYLE_IDS = Object.keys(THEME_STYLES)
 export const DEFAULT_THEME_STYLE = 'tens'
 
+// Status colors every game style shares, deeper than Classic's so danger button text (on
+// surfaceSunken) and info text (on surface) stay AA on the game styles' tinted surfaces. A style's
+// own palette can still override them. Classic keeps the original values.
+const gameStatusColors = {
+  dark: { danger: '#ff8f8f' },
+  light: { danger: '#b42323', info: '#165f99' },
+}
+
 // ---- Assembly ----------------------------------------------------------------------------------
 export const MODES = ['dark', 'light']
 export const DEFAULT_MODE = 'dark'
@@ -407,7 +416,7 @@ export const buildTheme = (mode, style = DEFAULT_THEME_STYLE) => {
   return {
     mode: resolved,
     style: styleId,
-    color: { ...palette[resolved], ...skin.palette[resolved] },
+    color: { ...palette[resolved], ...(skin.game ? gameStatusColors[resolved] : {}), ...skin.palette[resolved] },
     shadow: shadow[resolved],
     tierAccents: tierAccents[resolved],
     game,

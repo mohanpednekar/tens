@@ -135,7 +135,7 @@ const NavItem = styled.button`
   }
 
   ${props => props.$active && gameOnly`
-    background: linear-gradient(to bottom, color-mix(in srgb, ${p => p.theme.game.glow} 18%, ${p => p.theme.color.surfaceSunken}), ${p => p.theme.color.surfaceSunken});
+    background: linear-gradient(to bottom, color-mix(in srgb, ${p => p.theme.game.glow} 18%, ${p => p.theme.color.surfaceSunken}), ${p => p.theme.color.surfaceSunken} 35%);
     border-color: color-mix(in srgb, ${p => p.theme.game.glow} 60%, ${p => p.theme.color.borderStrong});
     box-shadow: inset 0 1px 0 ${p => p.theme.game.bevelHigh}, 0 0 10px color-mix(in srgb, ${p => p.theme.game.glow} 35%, transparent);
     text-shadow: 0 0 8px color-mix(in srgb, ${p => p.theme.game.glow} 60%, transparent);

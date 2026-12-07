@@ -7,9 +7,11 @@ describe('theme styles', () => {
     for (const mode of MODES) {
       const tens = buildTheme(mode, 'tens')
       expect(buildTheme(mode)).toEqual(tens)
-      const { accent, ...rest } = tens.color
-      const { accent: classicAccent, ...classicRest } = buildTheme(mode, 'classic').color
+      // Only the accent and the shared game status colors (danger, info) differ from Classic.
+      const { accent, danger, info, ...rest } = tens.color
+      const { accent: classicAccent, danger: _d, info: _i, ...classicRest } = buildTheme(mode, 'classic').color
       expect(rest).toEqual(classicRest)
+      expect(danger).toBe(mode === 'dark' ? '#ff8f8f' : '#b42323')
       expect(accent).toBe(mode === 'dark' ? classicAccent : '#3451c7')
       expect(tens.game).not.toBeNull()
     }

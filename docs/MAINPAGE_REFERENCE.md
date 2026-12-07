@@ -60,7 +60,7 @@ title and Speed. An earlier
 iteration rendered this header row as a separate element ABOVE the `FillableStatCard` instead of
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
-`progressFill` gradient directly via its `$progress` prop (`= bits / capacity`), so the tile fills
+`progressFill` gradient via its `$progress` prop (`= bits / capacity`, set inline by `.attrs(withProgressVars)`), so the tile fills
 toward Capacity and shows a centered balance (`BalanceText`, using
 `formatMemoryBalanceValue`; see "Numbers are formatted"
 below — `useTrimBalanceWhenSettled` switches it to the ordinary trimmed form once its padded text is an
@@ -597,7 +597,7 @@ live inside the selected tier):
   page content never scrolls out from underneath it. Its `PurgeProgressTrack` renders the
   `"N% to Purge"` label (`PurgeProgressLabel`) INSIDE the bar itself, centered over a
   `progressFill` gradient (imported from `components/Button`, `$progressColor:
-  theme.color.accent`) — the same low-alpha progress-fill convention the Buy/Upgrade buttons use
+  theme.color.accent`; its `$percent` reaches the fill stops through `.attrs(withProgressVars)`) — the same low-alpha progress-fill convention the Buy/Upgrade buttons use
   for their own cost-progress fills, already contrast-validated for `theme.color.text` on top of
   it (see `tokens.contrast.test.js`) — rather than a separate label rendered below a solid fill
   bar. Its own `VisuallyHidden role="progressbar"` reuses `getPurgePercent`. When the `game` prop carries `goal` (`{ percent, label, ariaLabel }` — a Daily challenge run rendered through this page), the bar shows that goal instead (`aria-label="goal progress"`).
