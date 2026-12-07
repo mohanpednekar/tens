@@ -256,7 +256,6 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
 
 const AppNav = ({
   currentPage,
-  currentView,
   groups = null,
   onNavigate,
   onPin,
@@ -289,10 +288,7 @@ const AppNav = ({
     { id: 'settings', ariaLabel: 'open settings', icon: '⚙️', label: 'Settings', title: 'Game settings' },
     showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
-  const viewFor = item => item.id === currentPage ? item.pages?.find(page => page.id === currentView) : undefined
   const canCycle = item => item.id === currentPage && (item.pages?.length ?? 0) > 1
-  const labelFor = item => viewFor(item)?.label ?? item.label
-  const accessibleLabelFor = item => viewFor(item) ? `${item.ariaLabel}: ${labelFor(item)}` : item.ariaLabel
   const levelFor = item => {
     if (!item.pages) return attention[item.id] || ''
     const levels = item.pages.map(tab => attention[tab.id]).filter(Boolean)
@@ -314,11 +310,10 @@ const AppNav = ({
     dark: themeMode === 'dark',
     items: items.map(item => ({
       id: item.id,
-      label: labelFor(item),
-      accessibilityLabel: accessibleLabelFor(item),
+      label: item.label,
+      accessibilityLabel: item.ariaLabel,
       canCycle: canCycle(item),
       active: currentPage === item.id,
-      viewID: viewFor(item)?.id,
       attention: levelFor(item),
     })),
   }, id => {
@@ -380,7 +375,7 @@ const AppNav = ({
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
-          const longLabel = active && labelFor(item).length > 10
+          const longLabel = item.label.length > 10
           const level = levelFor(item)
           return (
             <NavItem
@@ -388,7 +383,7 @@ const AppNav = ({
               data-nav-id={item.id}
               ref={active ? activeItem : undefined}
               aria-current={active ? 'page' : undefined}
-              aria-label={accessibleLabelFor(item)}
+              aria-label={item.ariaLabel}
               aria-description={canCycle(item) ? 'Activate again to switch views' : undefined}
               $active={active}
               $longLabel={longLabel}
@@ -432,8 +427,8 @@ const AppNav = ({
                   aria-label={level === ATTENTION_HIGH ? 'important action available' : 'action available'}
                 />
               )}
-              <Icon $active={active} aria-hidden="true">{viewFor(item)?.icon ?? item.icon}</Icon>
-              <Label $long={longLabel}>{labelFor(item)}</Label>
+              <Icon $active={active} aria-hidden="true">{item.icon}</Icon>
+              <Label $long={longLabel}>{item.label}</Label>
             </NavItem>
           )
         })}

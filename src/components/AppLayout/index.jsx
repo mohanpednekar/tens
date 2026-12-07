@@ -64,6 +64,11 @@ const PaneTools = styled.div`
   }
 `
 
+// Retain the grid gutter on iPad without making it look or behave like a handle.
+const PaneSeam = styled.div`
+  background: linear-gradient(${props => props.theme.color.border}, ${props => props.theme.color.border}) center / 1px 100% no-repeat;
+`
+
 const Divider = styled.div`
   align-self: stretch;
   background: ${props => props.theme.color.border};
@@ -135,6 +140,7 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 const AppLayout = ({
   rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
   onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner, navClearance,
+  showPaneControls = true,
 }) => {
   const panes = useRef(null)
   const primaryPane = useRef(null)
@@ -199,7 +205,7 @@ const AppLayout = ({
       {banner}
       <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
         <Pane ref={primaryPane} $rail={rail} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
-          {fits && !split && pinTarget && (
+          {showPaneControls && fits && !split && pinTarget && (
             <PaneTools>
               <Button type="button" variant="ghost" onClick={() => onPin(pinTarget)}>Pin to side</Button>
             </PaneTools>
@@ -208,7 +214,7 @@ const AppLayout = ({
         </Pane>
         {split && (
           <>
-            <Divider
+            {showPaneControls ? <Divider
               aria-label="Resize panes"
               aria-orientation="vertical"
               aria-valuemin={Math.round((bounds.left + MIN_PANE_WIDTH + DIVIDER_WIDTH / 2) / viewportWidth * 100)}
@@ -232,15 +238,15 @@ const AppLayout = ({
               onLostPointerCapture={() => setDragPosition(null)}
               role="separator"
               tabIndex={0}
-            />
+            /> : <PaneSeam aria-hidden="true" />}
             <Pane $rail aria-label={`Side: ${PAGE_LABELS[secondary]}`} data-pane="side" style={sideStyle}>
-              <PaneTools key={secondary}>
+              {showPaneControls && <PaneTools key={secondary}>
                 <Button type="button" variant="ghost" onClick={pinned ? onUnpin : () => onPin(secondary)}>
                   {pinned ? 'Unpin' : 'Pin to side'}
                 </Button>
                 {onSwap && <Button type="button" variant="ghost" onClick={onSwap}>Swap</Button>}
                 <Button type="button" variant="ghost" onClick={onCloseSide}>Close</Button>
-              </PaneTools>
+              </PaneTools>}
               {renderPage(secondary, false)}
             </Pane>
           </>

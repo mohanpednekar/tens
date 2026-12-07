@@ -73,8 +73,8 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     (`StoreSection.jsx`, only when IAP is on), multi-slot saves, System log, Reboot
     (Reboots/Kernels display + confirm-guarded `actions.eraAscend()`), Appearance (theme preference), Task
     Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
-    Storage / Compute + upgrades wipe to scratch; Compile / Upgrade Capacity / Upgrade Bitrate
-    convenience-auto up to prior highs; smaller Disk sizes re-provision with no provisioning cost (one buffer fill per disk); Factory + Prestige kept). Takes `{ game, onReset,
+    Storage rebuild with upgrades replayed up to prior highs; smaller Disk sizes re-provision for one buffer fill each.
+    Power tiers with Auto-charge reset their held units/Cell purchases; manual tiers keep both. Charger unlocks, paid Boosts, Factory and Prestige stay). Takes `{ game, onReset,
     onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange }` (`onReset`/
     `onResetByteFoundry`/`onRestartPurge` = confirm-guarded callbacks owned by `App.jsx`). Pure renderer
     aside from local form state.
@@ -354,12 +354,12 @@ game/
   save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                           load (DESIGN_HISTORY.md "Save persistence")
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
-  AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Upgrades (Firmware) → Challenges → Arena → Progress → Stats → Manual → Settings; Factory omitted
-                          during the Foundry gate; attention dots via navAttention.js
+  AppNav                ← compact bar with fixed Data / Systems / Arena / Progress / Tools labels and icons; reselect cycles unlocked views.
+                          Per-page rail on wide screens. Attention dots via navAttention.js.
   PageHeader            ← every page's header: `PageHeader` (centered display-font h1, `hidden` = SR-only, children =
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
-  AppMenu               ← Progress page: "Progress" PageHeader + PageTabs ⭐ Achievements (default) / 🚩 Milestones / 🧅 Dark web (once a secret is earned)
+  AppMenu               ← compact full screen heading with decorative icon; wide "Progress" heading with PageTabs for Achievements / Milestones / Dark web.
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
                           disk → `actions.expediteDiskFill(size)`; shared by ByteFoundryPage and StoragePage (why standalone:

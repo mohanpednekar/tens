@@ -23,6 +23,7 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 - The compact iOS app hosts Apple's `UITabBarController` over the Capacitor WebView. Its five or
   fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
   supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
+  The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
   Web dialogs take precedence over the native overlay. Android uses the shared five-group bar
   with Material 3 styling for the selection indicator.
 - Native icons/splash come from `yarn gen-pwa-icons` (see `docs/PWA_REFERENCE.md`). Splash hides on

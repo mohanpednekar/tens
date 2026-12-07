@@ -1063,8 +1063,9 @@ the Googol freeze" below.
 hidden until the permanent `intro.mainGameUnlocked` latch is set. While the gate is active, Foundry
 can pair with Power if revealed. Utilities remain accessible from the navigation.
 
-Compact viewports use five bottom navigation groups (Foundry, Factory, Arena, Progress, Settings)
-with unlocked pages as subtabs. Larger viewports keep the detailed side rail and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
+Compact viewports use fixed bottom tabs (Data, Systems, Arena, Progress, Tools).
+Tapping the selected tab cycles its unlocked pages; only the page heading changes its title and icon.
+The native iOS tab bar has the same stable group identity. Larger viewports keep the detailed side rail and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
 allows two panes in eligible near-square windows below 900 CSS px. Each pane has its own scrolling region and stays at least 360 CSS px wide.
 The primary page stays mounted during rotation, including when the companion is temporarily hidden.
 The offline-progress notice belongs to the primary Factory or Foundry page so both panes cannot
