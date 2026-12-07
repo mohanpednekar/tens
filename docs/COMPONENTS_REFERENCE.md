@@ -28,6 +28,10 @@ id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (S
 into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; Daily challenges use `challenges` (`getDailyAttention`: high = today untouched, normal = a format still unwon); high =
 larger pulsing green dot).
 
+## iPad pane controls
+
+Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes still use the saved pairing and a non-interactive visual seam. Settings layout modes and the utility sheet's Close button are unchanged. iPad detection controls presentation only; responsive breakpoints remain size-based.
+
 ## `PageHeader/index.jsx`
 
 The one page-header structure (Challenges' layout). `PageHeader({ title, hidden, children })`: centered

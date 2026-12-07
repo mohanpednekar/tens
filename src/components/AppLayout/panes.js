@@ -41,6 +41,12 @@ export const getCompanionPage = (primary, { available, gated, challengeActive, p
   return AFFINITY[primary].find(allowed) ?? null
 }
 
+// iPadOS Safari may present itself as a Mac when using desktop-class browsing.
+// This controls the visibility of pane tools only; split eligibility remains size-based.
+export const isIPadDevice = (agent = globalThis.navigator) =>
+  /\biPad\b/i.test(agent?.userAgent ?? '') ||
+  ((agent?.maxTouchPoints ?? 0) > 1 && (/^Mac/i.test(agent?.platform ?? '') || /\bMacintosh\b/i.test(agent?.userAgent ?? '')))
+
 const KEY = 'tens_layout_preference'
 export const LAYOUT_MODES = ['auto', 'single', 'split']
 export const MIN_PANE_WIDTH = 360

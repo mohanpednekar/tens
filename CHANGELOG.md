@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- iPad game panes no longer show layout controls or a draggable divider. Layout mode is still available in Settings.
+
 ### Deprecated
 
 ### Removed
