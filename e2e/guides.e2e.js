@@ -32,7 +32,7 @@ test('The Last Bit is full-screen, resumes before the first Ping, and never repe
   const opening = page.getByRole('dialog', { name: 'No response' })
   await expect(opening).toHaveAttribute('data-guide-presentation', 'full')
   const bounds = await opening.boundingBox()
-  await expect(opening.getByText('Prologue · The Last Bit')).toBeVisible()
+  await expect(opening.getByText('The Last Bit', { exact: true })).toBeVisible()
   await expect(opening.getByText('Scene 1 of 5')).toBeVisible()
   expect(bounds).toMatchObject({ x: 0, y: 0, width: 430, height: 932 })
   await page.keyboard.press('Escape')
