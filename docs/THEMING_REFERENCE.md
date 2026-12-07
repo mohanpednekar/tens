@@ -76,7 +76,9 @@ accent/muted text only — semantic `good`/`warn`/`violet` and `text` are shared
 sets `theme.style` plus `theme.game`. **Tens keeps the original palette (light accent deepened to `#3451c7` for button-text contrast) and sets `theme.game`**;
 Every game style also takes the shared `gameStatusColors` (deeper `danger`, and in light mode `info`) so danger
 button text and info text stay AA on its tinted surfaces; the contrast audit checks those pairs and the Purge bar label
-over its accent fill for every game style. **Classic overrides nothing and sets `game: null`**, so it renders the
+over its accent fill for every game style. Beige and Fantasy light also deepen `good` to `#08632c` so the
+Sprint "on" chips (`good` text on an 18% `good` tint) stay AA on their cream surfaces; the audit checks that pair in
+every style. **Classic overrides nothing and sets `game: null`**, so it renders the
 original flat look (progress fills now use inline `--fill-start`/`--fill-end` stops, which render the same). Every style has a
 dark and a light variant, chosen by the Settings → Theme mode (System follows the OS); `styledThemes` pre-builds every `style:mode` pair for `<ThemeProvider mode themeStyle>`.
 

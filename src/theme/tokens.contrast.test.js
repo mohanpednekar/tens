@@ -88,4 +88,16 @@ describe('theme token AA contrast', () => {
       expect({ style, mode, ok: getContrastRatio(c.text, fill) >= AA_NORMAL_TEXT }).toEqual({ style, mode, ok: true })
     }
   })
+
+  // Sprint automation "on" chips (ArenaPage/SprintsTab Chip) draw `good` text on an 18% `good`
+  // tint over `surface` (color-mix in srgb), at 0.8rem / 600, so normal-text AA applies.
+  it('good on its 18% tint over surface meets 4.5:1 in every style', () => {
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+    const blend = (fg, alpha, bg) => `#${rgb(fg).map((v, i) => Math.round(v * alpha + rgb(bg)[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`
+    for (const [style, mode] of VARIANTS) {
+      const c = buildTheme(mode, style).color
+      const tint = blend(c.good, 0.18, c.surface)
+      expect({ style, mode, ok: getContrastRatio(c.good, tint) >= AA_NORMAL_TEXT }).toEqual({ style, mode, ok: true })
+    }
+  })
 })

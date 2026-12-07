@@ -437,7 +437,8 @@ export const PurgeProgressTrack = styled.div.attrs(props => withProgressVars({ s
 
 export const SprintGoalButton = styled(PurgeProgressTrack).attrs({ as: 'button' })`
   appearance: none;
-  border: 1px solid ${props => props.theme.color.border};
+  // Game styles keep PurgeProgressTrack's frame; only Classic gets the plain border.
+  ${props => (props.theme.game ? '' : `border: 1px solid ${props.theme.color.border};`)}
   color: ${props => props.theme.color.text};
   cursor: pointer;
   font: inherit;

@@ -247,6 +247,8 @@ export const THEME_STYLES = {
       light: {
         page: '#d6d1c4', surface: '#f0ece2', surfaceRaised: '#f5f2ea', surfaceSunken: '#e2ddd0',
         border: '#b4ad9c', borderStrong: '#8f8877', accent: '#1f3a8a', textMuted: '#4f4a40',
+        // Deeper green so the tinted "on" chips (good text on an 18% good tint) stay at 4.5:1 on this cream.
+        good: '#08632c',
       },
     },
     game: {
@@ -361,7 +363,7 @@ export const THEME_STYLES = {
     description: 'Parchment, wood and gold',
     palette: {
       dark: { page: '#1a120a', surface: '#2a1e12', surfaceRaised: '#322416', surfaceSunken: '#3a2a19', border: '#5c4326', borderStrong: '#8a6a3a', accent: '#e8c36a', textMuted: '#cbb796', textFaint: '#957f5e' },
-      light: { page: '#e9dcbc', surface: '#f7eed6', surfaceRaised: '#faf3e0', surfaceSunken: '#efe2c2', border: '#cdb486', borderStrong: '#a88a55', accent: '#7a4a10', textMuted: '#5c4a2e' },
+      light: { page: '#e9dcbc', surface: '#f7eed6', surfaceRaised: '#faf3e0', surfaceSunken: '#efe2c2', border: '#cdb486', borderStrong: '#a88a55', accent: '#7a4a10', textMuted: '#5c4a2e', good: '#08632c' },
     },
     game: {
       dark: { frame: '#c9a24a', glow: '#f0cf73', heading: '#f6e3b4', backdrop: ['#3d2a14', '#1a120a'], pattern: 'none', frameWidth: '2px' },
