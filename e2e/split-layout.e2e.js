@@ -392,6 +392,23 @@ test('Data and Systems use fixed icons and full titles across reselects', async 
   await checkTitle('Firmware Upgrades', '🔧')
 })
 
+test('a boost does not hide the only Systems screen’s title on phones', async ({ page }) => {
+  const state = SEEDS.s2()
+  state.intro.computeBoosts = { standard: { queue: [1], remainingSeconds: 600 } }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(seed => localStorage.setItem('tens_game_state', JSON.stringify(seed)), {
+    ...state, guides: guidesAcknowledged,
+  })
+  await page.goto('')
+  const systems = page.getByRole('button', { name: 'open systems', exact: true })
+  await expect(systems).toHaveAttribute('aria-current', 'page')
+  await expect(systems).not.toHaveAttribute('aria-description')
+  await expect(page.getByRole('group', { name: 'active boost controls' })).toBeVisible()
+  const heading = page.getByRole('heading', { level: 1, name: 'Byte Factory', exact: true })
+  await expect(heading.locator('[aria-hidden=true]')).toHaveText('🏭')
+  await expect(heading).toBeInViewport()
+})
+
 test('desktop-mode iPad keeps gameplay panes without inline layout controls', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperties(navigator, {

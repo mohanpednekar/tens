@@ -45,7 +45,7 @@ export const PageIconContext = createContext(undefined)
  * @param {object} props
  * @param {string} props.title
  * @param {string} [props.icon] decorative screen icon
- * @param {boolean} [props.hidden] keep the h1 for screen readers only (something else owns the top slot)
+ * @param {boolean} [props.hidden] keep the h1 for screen readers only, except in a compact view with its own icon
  * @param {import('react').ReactNode} [props.children] subtitle / extra header lines
  */
 const PageHeader = ({ title, icon, hidden = false, children }) => {
@@ -60,7 +60,9 @@ const PageHeader = ({ title, icon, hidden = false, children }) => {
       </>
     )
   }
-  if (hidden) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
+  // A standalone compact view still needs to identify itself when a status bar appears:
+  // its fixed group tab cannot identify this screen in place of the header.
+  if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
   return (
     <Header>
       <PageTitle>
