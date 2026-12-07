@@ -107,6 +107,10 @@ one signed macOS build per successful push and does not backfill previously merg
 
 ## External TestFlight distribution for tagged releases
 
+Fastlane creates the signed archive, then Xcode 27 exports it using the App Store Connect
+method. Tagged and manual uploads pass that exact IPA to Fastlane and keep it as a workflow
+artifact. Internal Only uses Xcode's native upload and never falls back to the IPA upload.
+
 After creating the external group in App Store Connect and filling in its TestFlight beta review
 contact and test information, set the GitHub Actions variable `TENS_TESTFLIGHT_EXTERNAL_GROUP` to
 the group's exact name or ID. Leave it unset for upload-only behavior. With `STORE_AUTO_RELEASE=true`,
