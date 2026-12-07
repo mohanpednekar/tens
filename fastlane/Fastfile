@@ -329,13 +329,31 @@ platform :ios do
     uploaded = wait_for_testflight_build(app, version, build, internal_only: internal_only)
     if internal_only
       assigned = -> { internal_group.fetch_builds.any? { |entry| entry.id == uploaded.id } }
+      # ASC can attach an Internal Only build to the group on its own, or briefly 404 the build
+      # resource right after processing. Retry the add a bounded number of times, re-checking
+      # membership after any failure; a build that shows up in the group counts as success.
       unless assigned.call
-        uploaded.add_beta_groups(beta_groups: [internal_group])
+        last_error = nil
+        3.times do |attempt|
+          sleep 20 unless attempt.zero?
+          begin
+            uploaded.add_beta_groups(beta_groups: [internal_group])
+            last_error = nil
+            break
+          rescue Spaceship::UnexpectedResponse => e
+            last_error = e
+            UI.important("Adding #{version} (#{build}) to Tens Internal failed (attempt #{attempt + 1}/3): #{e.message}")
+            break if assigned.call
+          end
+        end
         confirmed = 6.times.any? do |attempt|
           sleep 10 unless attempt.zero?
           assigned.call
         end
-        UI.user_error!("Could not verify #{version} (#{build}) in Tens Internal after assignment.") unless confirmed
+        unless confirmed
+          detail = last_error ? " Last App Store Connect error: #{last_error.message}" : ''
+          UI.user_error!("Could not verify #{version} (#{build}) in Tens Internal after assignment.#{detail}")
+        end
       end
       UI.success("Verified TestFlight Internal Only #{version} (#{build}) for Tens Internal.")
     end
