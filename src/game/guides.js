@@ -18,7 +18,7 @@ const step = (title, body, icon) => ({ title, body, icon })
 // Use 'next' for unreleased changes. Higher priority guides are shown first on the same page.
 export const OPENING_GUIDE_ID = 'lastBit'
 const opening = {
-  id: OPENING_GUIDE_ID, introducedIn: 'next', updatedIn: 'next',
+  id: OPENING_GUIDE_ID, introducedIn: '0.51.0', updatedIn: '0.51.0',
   page: 'foundry', manualSection: 'overview section', priority: 1000,
   trigger: always, firstRunOnly: true, presentation: 'full', finishLabel: 'Take the shift',
   steps: [
@@ -88,8 +88,8 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Overclock', 'Complete levels of the final tier to Overclock. It restarts the Factory and strengthens future Accelerate purchases.', '🌐')],
   },
   {
-    id: 'power', milestone: 'Power unlocked', presentation: 'full', introducedIn: '0.10.0', updatedIn: 'next',
-    whatsNew: { next: 'Reformat only resets Power tiers that have unlocked Auto-charge.' },
+    id: 'power', milestone: 'Power unlocked', presentation: 'full', introducedIn: '0.10.0', updatedIn: '0.51.0',
+    whatsNew: { '0.51.0': 'Reformat only resets Power tiers that have unlocked Auto-charge.' },
     page: 'boosters', manualSection: 'power section', priority: 100,
     steps: [
       step('Power', 'The console shows a new reading. Storage wasn’t only keeping a record; it was charging the machine. Data Lakes turn stored data into Power units, starting with Cells. Spend them on Boosts or charge them into the next tier.', '⚡'),
