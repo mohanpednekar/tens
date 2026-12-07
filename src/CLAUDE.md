@@ -354,12 +354,12 @@ game/
   save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                           load (DESIGN_HISTORY.md "Save persistence")
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
-  AppNav                ← fixed bottom bar Foundry → Power → Compute → Factory → Upgrades (Firmware) → Challenges → Arena → Progress → Stats → Manual → Settings; Factory omitted
-                          during the Foundry gate; attention dots via navAttention.js
+  AppNav                ← compact bar with fixed Data / Systems / Arena / Progress / Tools labels and icons; reselect cycles unlocked views.
+                          Per-page rail on wide screens. Attention dots via navAttention.js.
   PageHeader            ← every page's header: `PageHeader` (centered display-font h1, `hidden` = SR-only, children =
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
-  AppMenu               ← Progress page: "Progress" PageHeader + PageTabs ⭐ Achievements (default) / 🚩 Milestones / 🧅 Dark web (once a secret is earned)
+  AppMenu               ← compact full screen heading with decorative icon; wide "Progress" heading with PageTabs for Achievements / Milestones / Dark web.
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
                           disk → `actions.expediteDiskFill(size)`; shared by ByteFoundryPage and StoragePage (why standalone:
