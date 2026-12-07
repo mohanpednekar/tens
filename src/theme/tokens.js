@@ -154,7 +154,9 @@ const type = {
 // under Settings → Style (`tens_theme_style`); every style has a dark and a light variant, chosen by
 // the Settings → Theme mode (System follows the OS). Semantic hues (good/warn/
 // info/violet/danger) and text tones stay shared so affordability coloring means the same thing in
-// every style; tokens.contrast.test.js audits every style × mode.
+// every style; tokens.contrast.test.js audits every style × mode. A style's `game` may also set
+// `corner` (panel/button radius, e.g. '0' for BIOS), `pattern` (page texture: 'grid' default,
+// 'scanlines', 'dots' or 'none') and `edge` (a CSS gradient drawn as a 2px top stripe on panels).
 const gameChrome = {
   dark: { bevelHigh: 'rgba(255, 255, 255, 0.09)', bevelLow: 'rgba(0, 0, 0, 0.45)', depth: 'rgba(0, 0, 0, 0.55)' },
   light: { bevelHigh: 'rgba(255, 255, 255, 0.85)', bevelLow: 'rgba(20, 20, 50, 0.10)', depth: 'rgba(20, 20, 60, 0.22)' },
@@ -230,6 +232,102 @@ export const THEME_STYLES = {
     game: {
       dark: { frame: '#2fa36b', glow: '#45e6c8', heading: '#d8ffe9', backdrop: ['#0f3322', '#05110b'] },
       light: { frame: '#3a9a68', glow: '#0a6e5a', heading: '#0c3d2a', backdrop: ['#ffffff', '#e2f0e7'] },
+    },
+  },
+  beige: {
+    label: 'Beige',
+    description: 'A 90s desktop PC',
+    palette: {
+      dark: {
+        page: '#1d1b17', surface: '#2a2722', surfaceRaised: '#333029', surfaceSunken: '#3b3730',
+        border: '#4f4a40', borderStrong: '#6d6658', accent: '#8fb0ff', textMuted: '#bdb6a6', textFaint: '#8f8877',
+      },
+      light: {
+        page: '#d6d1c4', surface: '#f0ece2', surfaceRaised: '#f5f2ea', surfaceSunken: '#e2ddd0',
+        border: '#b4ad9c', borderStrong: '#8f8877', accent: '#1f3a8a', textMuted: '#4f4a40',
+      },
+    },
+    game: {
+      dark: { frame: '#a39b88', glow: '#5fc4bc', heading: '#f1ead8', backdrop: ['#1f4a47', '#1d1b17'], corner: '3px' },
+      light: { frame: '#8f8877', glow: '#1f3a8a', heading: '#1c2b5e', backdrop: ['#7fb9b3', '#d6d1c4'], corner: '3px' },
+    },
+  },
+  bios: {
+    label: 'BIOS',
+    description: 'A blue setup screen',
+    palette: {
+      dark: {
+        page: '#000a4f', surface: '#00106b', surfaceRaised: '#001478', surfaceSunken: '#001a85',
+        border: '#2a3aa8', borderStrong: '#5566cc', accent: '#ffe14d', textMuted: '#b8c4ff', textFaint: '#8090dd',
+      },
+      light: {
+        page: '#d9def5', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#e3e7f8',
+        border: '#aab3e0', borderStrong: '#7d88c9', accent: '#0018a8', textMuted: '#3d4580',
+      },
+    },
+    game: {
+      dark: { frame: '#c0c8ff', glow: '#ffe14d', heading: '#ffffff', backdrop: ['#001a99', '#000a4f'], corner: '0', pattern: 'none' },
+      light: { frame: '#3344b8', glow: '#0018a8', heading: '#000f73', backdrop: ['#ffffff', '#d9def5'], corner: '0', pattern: 'none' },
+    },
+  },
+  amber: {
+    label: 'Amber',
+    description: 'A monochrome amber monitor',
+    palette: {
+      dark: {
+        page: '#0d0800', surface: '#1a1100', surfaceRaised: '#221700', surfaceSunken: '#2a1c02',
+        border: '#4a3208', borderStrong: '#6e4b0e', accent: '#ffb000', textMuted: '#d1a35a', textFaint: '#9a7638',
+      },
+      light: {
+        page: '#f5ead2', surface: '#fffaf0', surfaceRaised: '#fffaf0', surfaceSunken: '#f2e6cc',
+        border: '#e0c896', borderStrong: '#c9a560', accent: '#8a5200', textMuted: '#6b5330',
+      },
+    },
+    game: {
+      dark: { frame: '#b87a00', glow: '#ffb000', heading: '#ffcc66', backdrop: ['#2e1d00', '#0d0800'], pattern: 'scanlines' },
+      light: { frame: '#c18a2a', glow: '#8a5200', heading: '#5c3600', backdrop: ['#fffaf0', '#f5ead2'], pattern: 'scanlines' },
+    },
+  },
+  blueprint: {
+    label: 'Blueprint',
+    description: 'A chip schematic',
+    palette: {
+      dark: {
+        page: '#0b2a4a', surface: '#0d3057', surfaceRaised: '#10365f', surfaceSunken: '#133c68',
+        border: '#3d6a9a', borderStrong: '#6d97c4', accent: '#9fd3ff', textMuted: '#b9d0e8', textFaint: '#86a6c8',
+      },
+      light: {
+        page: '#e4eef8', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#dde9f5',
+        border: '#a9c4e0', borderStrong: '#6f97c2', accent: '#0b4f94', textMuted: '#3b5675',
+      },
+    },
+    game: {
+      dark: { frame: '#d8ecff', glow: '#9fd3ff', heading: '#ffffff', backdrop: ['#14457a', '#0b2a4a'], corner: '4px', pattern: 'dots' },
+      light: { frame: '#2f6db0', glow: '#0b4f94', heading: '#0b2a4a', backdrop: ['#ffffff', '#e4eef8'], corner: '4px', pattern: 'dots' },
+    },
+  },
+  silicon: {
+    label: 'Silicon',
+    description: 'A polished wafer',
+    palette: {
+      dark: {
+        page: '#101215', surface: '#1a1d22', surfaceRaised: '#22262c', surfaceSunken: '#2a2f36',
+        border: '#3a4049', borderStrong: '#59616d', accent: '#9ad8ff', textMuted: '#aab3c0', textFaint: '#7a8391',
+      },
+      light: {
+        page: '#e6e9ee', surface: '#fbfcfd', surfaceRaised: '#fbfcfd', surfaceSunken: '#e2e6ec',
+        border: '#c4cad3', borderStrong: '#9aa3b0', accent: '#3a4fb8', textMuted: '#4d5562',
+      },
+    },
+    game: {
+      dark: {
+        frame: '#9aa4b2', glow: '#d29bff', heading: '#eef2f7', backdrop: ['#2a2140', '#101215'],
+        edge: 'linear-gradient(90deg, #ff7eb3, #ffd36e, #7dffb0, #6ec8ff, #c98bff)',
+      },
+      light: {
+        frame: '#8d97a6', glow: '#7a3fd6', heading: '#262c36', backdrop: ['#ffffff', '#e6e9ee'],
+        edge: 'linear-gradient(90deg, #e0457f, #d99a00, #1fae63, #1f8fd6, #8a4fe0)',
+      },
     },
   },
 }

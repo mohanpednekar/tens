@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge and Circuit do the same with their own colours, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
+- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge, Circuit, Beige, BIOS, Amber, Blueprint and Silicon do the same with their own colours and textures, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
 - Thought for the day shows a short pun on the first session of each local day, without interrupting play. Reread it in Settings → Display.
 
 - Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.

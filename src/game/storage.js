@@ -987,7 +987,7 @@ export const loadThemePreference = () => {
 
 /** Visual theme style (Tens default = original colours with game chrome; Classic = the original flat look; see theme/tokens.js). UI-only, like the preference above. */
 export const THEME_STYLE_KEY = 'tens_theme_style'
-export const THEME_STYLE_VALUES = ['tens', 'classic', 'arcade', 'forge', 'circuit']
+export const THEME_STYLE_VALUES = ['tens', 'classic', 'arcade', 'forge', 'circuit', 'beige', 'bios', 'amber', 'blueprint', 'silicon']
 
 export const loadThemeStyle = () => {
   try {

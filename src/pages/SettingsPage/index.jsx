@@ -144,7 +144,7 @@ const StylePreviewPanel = styled.span`
   align-items: center;
   background: ${props => props.$preview.color.surface};
   border: ${props => (props.$preview.game ? `1.5px solid ${props.$preview.game.frame}` : `1px solid ${props.$preview.color.border}`)};
-  border-radius: ${props => (props.$preview.game ? '8px' : '5px')};
+  border-radius: ${props => (props.$preview.game ? (props.$preview.game.corner ?? '8px') : '5px')};
   box-shadow: ${props => (props.$preview.game ? `inset 0 1px 0 ${props.$preview.game.bevelHigh}, 0 2px 0 ${props.$preview.game.depth}` : 'none')};
   display: flex;
   gap: 0.3rem;

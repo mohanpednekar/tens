@@ -70,14 +70,16 @@ component consumes these tokens.
 ## Theme styles
 
 A **style** is orthogonal to the light/dark mode. `tokens.js` `THEME_STYLES` holds `tens` (default), `classic`,
-`arcade`, `forge` and `circuit`; `buildTheme(mode, style)` merges a style's per-mode palette overrides (ground/surface/border/
+`arcade`, `forge`, `circuit`, `beige`, `bios`, `amber`, `blueprint` and `silicon`; `buildTheme(mode, style)` merges a style's per-mode palette overrides (ground/surface/border/
 accent/muted text only — semantic `good`/`warn`/`info`/`violet`/`danger` and `text` are shared) over the base palette and
 sets `theme.style` plus `theme.game`. **Tens keeps the original palette (light accent deepened to `#3451c7` for button-text contrast) and sets `theme.game`**;
 **Classic overrides nothing and sets `game: null`**, so it is the original flat look, byte-for-byte. Every style has a
 dark and a light variant, chosen by the Settings → Theme mode (System follows the OS); `styledThemes` pre-builds every `style:mode` pair for `<ThemeProvider mode themeStyle>`.
 
 `theme.game` (game styles only) = shared per-mode bevel tones (`bevelHigh`/`bevelLow`/`depth`) + the style's `frame`,
-`glow`, `heading` and `backdrop` colors. Components opt in through `theme/game.js`: `gameOnly` (a `css` tag) emits CSS only when
+`glow`, `heading` and `backdrop` colors, plus optional `corner` (panel/button radius), `pattern` (page texture: `grid`
+default, `scanlines`, `dots`, `none`; `GlobalStyle` `backdropPattern`) and `edge` (a gradient drawn as a 2px top stripe
+by `gamePanel`). Components opt in through `theme/game.js`: `gameOnly` (a `css` tag) emits CSS only when
 `theme.game` is set, `gamePanel` is the framed card treatment. Current consumers: `StatCard` (so every card/tier row/
 dialog), `Button` (2px frame, bevel, press-down ledge, game pulse), `PageHeader` title banner, `AppNav` bar + active item,
 `Switch`, `GlobalStyle` page backdrop, Settings groups, and MainPage's HUD (`MoneyHero`, `HudGoldText`, Byte segments,

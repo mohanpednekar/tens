@@ -49,6 +49,18 @@ describe('theme styles', () => {
     }
   })
 
+  it('keeps optional game chrome fields to known values', () => {
+    for (const style of THEME_STYLE_IDS) {
+      for (const mode of MODES) {
+        const { game } = buildTheme(mode, style)
+        if (!game) continue
+        if (game.pattern !== undefined) expect(['grid', 'scanlines', 'dots', 'none']).toContain(game.pattern)
+        if (game.corner !== undefined) expect(game.corner).toMatch(/^(0|\d+px)$/)
+        if (game.edge !== undefined) expect(game.edge).toMatch(/^linear-gradient\(/)
+      }
+    }
+  })
+
   it('pre-builds every style × mode and keeps storage ids in sync', () => {
     expect(Object.keys(styledThemes)).toHaveLength(THEME_STYLE_IDS.length * MODES.length)
     expect(THEME_STYLE_VALUES).toEqual(THEME_STYLE_IDS)

@@ -74,7 +74,7 @@ const gameButton = gameOnly`
   --game-bevel: inset 0 1px 0 ${p => p.theme.game.bevelHigh};
   --game-ledge: color-mix(in srgb, ${p => resolveColor(p) ?? p.theme.color.borderStrong} 45%, ${p => p.theme.game.depth});
   border-width: 2px;
-  border-radius: 9px;
+  border-radius: ${p => p.theme.game.corner ?? '9px'};
   background-image: ${p => (p.$progress == null && p.$secondaryProgress == null
     ? `linear-gradient(to bottom, ${p.theme.game.bevelHigh}, transparent 60%)`
     : null)};
