@@ -603,9 +603,9 @@ const InfoPage = ({ focus = null, game }) => {
             <li>
               <strong>Reformat</strong> — when every unlocked disk size is complete, this button
               replaces Provision Disk. It unlocks the next disk size. Each new pool closes{' '}
-              {Math.round((1 - DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED) * 100)}% of the exponent’s remaining gap to 1.0; within a pool, new disk sizes initially close 10% of the gap to the next pool’s exponent. The Foundry restarts from scratch, then Compile,
-              Capacity, Bitrate, Disks and Data Lake upgrades/Cells are replayed automatically up to
-              your previous highs.
+              {Math.round((1 - DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED) * 100)}% of the exponent’s remaining gap to 1.0; within a pool, new disk sizes initially close 10% of the gap to the next pool’s exponent. Compile, Capacity,
+              Bitrate, Disks and Data Lake upgrades rebuild automatically. Power tiers with Auto-charge
+              restart their Cell purchases; other tiers keep their units and next Cell price.
             </li>
             <li>
               <strong>Auto-convert</strong> turns Data Stream bits into free {firstTierName} at their

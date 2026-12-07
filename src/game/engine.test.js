@@ -2422,6 +2422,17 @@ describe('resetByteFoundry', () => {
     expect(expanded.intro.computeCores).toBe(0)
   })
 
+  it('preserves Power on the last rebuild doubling for an older off-ladder Capacity high', () => {
+    const capacity = INTRO_COMPUTE_CORE_UNLOCK_CAPACITY * 2
+    const originalHigh = capacity * 1.5
+    const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: originalHigh, computeCores: 5 })
+    const rebuilding = withIntro(resetByteFoundry(state), { byteCreated: true, capacity, bits: capacity })
+    const restored = upgradePoolCapacity(rebuilding)
+    expect(restored.intro.capacity).toBe(capacity * 2)
+    expect(restored.intro.computeCores).toBe(5)
+    expect(upgradePoolCapacity(withIntro(restored, { bits: restored.intro.capacity })).intro.computeCores).toBe(0)
+  })
+
   it('keeps the manual tier’s next price even with lake auto-buy, but restarts the Auto-charge tier’s price', () => {
     const initial = createInitialGameState()
     const state = withIntro(initial, {

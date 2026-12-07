@@ -2269,8 +2269,9 @@ A further Danger-zone control, **"↺ Reformat Byte Foundry…"**, calls `resetB
 Compile, Bitrate, Disks and lake contents restart. Power tiers with their outbound Auto-charge
 unlocked reset their held units, in-flight charges and purchase count. The others keep their held
 units and next Cell price, independent of lake auto-buy. Charger unlocks and progress, Power reveal,
-lifetime counters and paid-for Boosts survive. Capacity doublings up to the recorded high do not
-wipe Power; the normal wipe still applies to a new high. Reformat records replay targets in
+lifetime counters and paid-for Boosts survive. Capacity doublings to restore the recorded high
+do not wipe Power, even if the last doubling rounds an old off-ladder high up. Later expansions
+still apply the normal wipe. Reformat records replay targets in
 `intro.foundryResetCaps` (Compile, Bitrate, disk highs, Capacity and lake highs).
 `tickFoundryResetConvenience` (from `tickGame`, after Disk auto-fill) then auto-presses Combine,
    bit-funded Speed / Invest, and Provision Disk whenever their normal turn gates allow, capped at those

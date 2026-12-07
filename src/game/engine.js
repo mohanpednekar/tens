@@ -4454,6 +4454,7 @@ const doubleIntroCapacity = state => {
   const capacity = state.intro.capacity
   // A doubling that restores pre-Reformat Capacity is not a new expansion. In particular,
   // the automatic rebuild must not erase the Power progress the Reformat preserved.
+  // A legacy off-ladder high is restored by the first doubling that reaches or passes it.
   const isRestoringCapacity = capacity < (state.intro.foundryResetCaps?.capacity ?? 0)
   const afterWipe = capacity >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY && !isRestoringCapacity
     ? eraseAllComputeTokens(state)
