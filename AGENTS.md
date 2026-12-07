@@ -127,7 +127,7 @@ src/
                               hand-maintained field list — see stateFields.js), raw state-JSON editor;
                               via AppNav, gated behind `import.meta.env.DEV` (absent from `yarn
                               build`'s output)
-  theme/                   ← design tokens (dark+light; Tens default + Classic + eight more game styles) + ThemeProvider + GlobalStyle
+  theme/                   ← design tokens (dark+light; Tens default + Classic + thirteen more game styles) + ThemeProvider + GlobalStyle
   App.jsx                  ← root component; selects primary and companion pages for AppLayout
   index.jsx                ← ReactDOM.createRoot entry
   services/                ← config.js (feature flags ADS/IAP/CLOUD_SAVE, store ids, policy URLs),

@@ -156,7 +156,8 @@ const type = {
 // info/violet/danger) and text tones stay shared so affordability coloring means the same thing in
 // every style; tokens.contrast.test.js audits every style × mode. A style's `game` may also set
 // `corner` (panel/button radius, e.g. '0' for BIOS), `pattern` (page texture: 'grid' default,
-// 'scanlines', 'dots' or 'none') and `edge` (a CSS gradient drawn as a 2px top stripe on panels).
+// 'scanlines', 'dots' or 'none'), `frameWidth` (panel frame thickness, 1.5px by default) and `edge`
+// (a CSS gradient drawn as a 2px top stripe on panels).
 const gameChrome = {
   dark: { bevelHigh: 'rgba(255, 255, 255, 0.09)', bevelLow: 'rgba(0, 0, 0, 0.45)', depth: 'rgba(0, 0, 0, 0.55)' },
   light: { bevelHigh: 'rgba(255, 255, 255, 0.85)', bevelLow: 'rgba(20, 20, 50, 0.10)', depth: 'rgba(20, 20, 60, 0.22)' },
@@ -328,6 +329,66 @@ export const THEME_STYLES = {
         frame: '#8d97a6', glow: '#7a3fd6', heading: '#262c36', backdrop: ['#ffffff', '#e6e9ee'],
         edge: 'linear-gradient(90deg, #e0457f, #d99a00, #1fae63, #1f8fd6, #8a4fe0)',
       },
+    },
+  },
+  rpg: {
+    label: 'RPG Menu',
+    description: 'Classic adventure menu windows',
+    palette: {
+      dark: { page: '#05082a', surface: '#0e1a5c', surfaceRaised: '#12206b', surfaceSunken: '#16277a', border: '#3a4fa8', borderStrong: '#8091d6', accent: '#ffe9a8', textMuted: '#c3ccf2', textFaint: '#8f9ad0' },
+      light: { page: '#dfe4fb', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#e6eafb', border: '#a7b2e6', borderStrong: '#6c7bcc', accent: '#1a2a8c', textMuted: '#3f4a85' },
+    },
+    game: {
+      dark: { frame: '#f2f4ff', glow: '#ffffff', heading: '#ffffff', backdrop: ['#1b2a8a', '#05082a'], corner: '6px', pattern: 'none', frameWidth: '2px' },
+      light: { frame: '#2b3ba3', glow: '#1a2a8c', heading: '#0e1a5c', backdrop: ['#ffffff', '#dfe4fb'], corner: '6px', pattern: 'none', frameWidth: '2px' },
+    },
+  },
+  scifi: {
+    label: 'Sci-fi HUD',
+    description: 'A starship cockpit display',
+    palette: {
+      dark: { page: '#03090f', surface: '#07141f', surfaceRaised: '#0a1a28', surfaceSunken: '#0d2131', border: '#164a63', borderStrong: '#2a7899', accent: '#3ff0ff', textMuted: '#8fb8c8', textFaint: '#5f8a9a' },
+      light: { page: '#e3f2f6', surface: '#fafeff', surfaceRaised: '#fafeff', surfaceSunken: '#ddeef3', border: '#a3d0dc', borderStrong: '#5fa8bd', accent: '#006b80', textMuted: '#3c5a64' },
+    },
+    game: {
+      dark: { frame: '#2bd4e6', glow: '#3ff0ff', heading: '#e6fdff', backdrop: ['#06324a', '#03090f'], corner: '2px' },
+      light: { frame: '#1497ad', glow: '#006b80', heading: '#03323d', backdrop: ['#ffffff', '#e3f2f6'], corner: '2px' },
+    },
+  },
+  fantasy: {
+    label: 'Fantasy',
+    description: 'Parchment, wood and gold',
+    palette: {
+      dark: { page: '#1a120a', surface: '#2a1e12', surfaceRaised: '#322416', surfaceSunken: '#3a2a19', border: '#5c4326', borderStrong: '#8a6a3a', accent: '#e8c36a', textMuted: '#cbb796', textFaint: '#957f5e' },
+      light: { page: '#e9dcbc', surface: '#f7eed6', surfaceRaised: '#faf3e0', surfaceSunken: '#efe2c2', border: '#cdb486', borderStrong: '#a88a55', accent: '#7a4a10', textMuted: '#5c4a2e' },
+    },
+    game: {
+      dark: { frame: '#c9a24a', glow: '#f0cf73', heading: '#f6e3b4', backdrop: ['#3d2a14', '#1a120a'], pattern: 'none', frameWidth: '2px' },
+      light: { frame: '#9a7a3a', glow: '#7a4a10', heading: '#4a2c08', backdrop: ['#fbf4e2', '#e9dcbc'], pattern: 'none', frameWidth: '2px' },
+    },
+  },
+  voxel: {
+    label: 'Voxel',
+    description: 'Blocks of grass and dirt',
+    palette: {
+      dark: { page: '#141a10', surface: '#222b1a', surfaceRaised: '#283320', surfaceSunken: '#2f3b25', border: '#4a5a38', borderStrong: '#6f8552', accent: '#8fdc5a', textMuted: '#b5c2a2', textFaint: '#7f8f6c' },
+      light: { page: '#d9e4c8', surface: '#f6f9ef', surfaceRaised: '#f6f9ef', surfaceSunken: '#e3ebd4', border: '#b4c69a', borderStrong: '#86a064', accent: '#2f6b12', textMuted: '#4a5a38' },
+    },
+    game: {
+      dark: { frame: '#8a7450', glow: '#8fdc5a', heading: '#eef5e2', backdrop: ['#2a3a1c', '#141a10'], corner: '0', frameWidth: '3px' },
+      light: { frame: '#8a7048', glow: '#2f6b12', heading: '#24400c', backdrop: ['#f6f9ef', '#d9e4c8'], corner: '0', frameWidth: '3px' },
+    },
+  },
+  candy: {
+    label: 'Candy',
+    description: 'Bright, glossy and sweet',
+    palette: {
+      dark: { page: '#1d0f22', surface: '#2b1533', surfaceRaised: '#331a3d', surfaceSunken: '#3b1f47', border: '#5e3570', borderStrong: '#8d55a6', accent: '#ff8fd0', textMuted: '#d6b5e0', textFaint: '#a07cab' },
+      light: { page: '#ffe6f3', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#ffeaf5', border: '#f5bcdc', borderStrong: '#e88bc0', accent: '#b0186e', textMuted: '#6e3a5c' },
+    },
+    game: {
+      dark: { frame: '#ff7ac4', glow: '#ffb3e1', heading: '#fff0fa', backdrop: ['#4a1a52', '#1d0f22'], corner: '16px', pattern: 'dots' },
+      light: { frame: '#f06aae', glow: '#b0186e', heading: '#7a0c4a', backdrop: ['#ffffff', '#ffe6f3'], corner: '16px', pattern: 'dots' },
     },
   },
 }

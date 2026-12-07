@@ -56,6 +56,7 @@ describe('theme styles', () => {
         if (!game) continue
         if (game.pattern !== undefined) expect(['grid', 'scanlines', 'dots', 'none']).toContain(game.pattern)
         if (game.corner !== undefined) expect(game.corner).toMatch(/^(0|\d+px)$/)
+        if (game.frameWidth !== undefined) expect(game.frameWidth).toMatch(/^\d+(\.\d+)?px$/)
         if (game.edge !== undefined) expect(game.edge).toMatch(/^linear-gradient\(/)
       }
     }
