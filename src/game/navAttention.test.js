@@ -42,7 +42,7 @@ import {
   hasTiersAttention,
   hasTiersGameAttention,
   maxAttention,
-} from './navAttention'
+} from 'game/navAttention'
 
 const withIntro = (introOverrides = {}) => {
   const state = createInitialGameState()

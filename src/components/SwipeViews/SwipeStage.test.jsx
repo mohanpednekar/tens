@@ -3,7 +3,7 @@ import { render, waitFor, within } from '@testing-library/react'
 import { createRef, useEffect, useLayoutEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'theme'
-import { SwipeStage } from './SwipeStage'
+import { SwipeStage } from 'components/SwipeViews/SwipeStage'
 
 describe('SwipeStage', () => {
   it('copies neighboring screen markup without activating its effects or disturbing the live outgoing screen', async () => {

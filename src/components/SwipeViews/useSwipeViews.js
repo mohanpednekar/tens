@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { hidePageIndicator, showPageIndicator, SWIPE_BLOCKER } from './pageIndicator.js'
+import { hidePageIndicator, showPageIndicator, SWIPE_BLOCKER } from 'components/SwipeViews/pageIndicator.js'
 
 const SURFACE = '[data-swipe-views]'
 const INTERACTIVE = [

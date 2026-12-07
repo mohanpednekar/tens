@@ -1,8 +1,8 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { vi } from 'vitest'
-import AppNav from './index'
-import { NAV_GROUPS } from './groups'
+import AppNav from 'components/AppNav'
+import { NAV_GROUPS } from 'components/AppNav/groups'
 
 const { nativeRender, nativeHide } = vi.hoisted(() => ({
   nativeRender: vi.fn().mockResolvedValue(undefined),

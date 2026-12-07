@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { NativeAppNav } from './nativePlugin'
+import { NativeAppNav } from 'components/AppNav/nativePlugin'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ATTENTION_HIGH, MAX_NAV_ATTENTION_WEIGHT, maxAttention } from 'game/navAttention'
