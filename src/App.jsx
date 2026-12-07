@@ -1,3 +1,6 @@
+import ManualGameFeedback from 'components/ManualGameFeedback'
+import { useGameHaptics } from 'components/ManualGameFeedback/haptics'
+import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getPendingGuides, OPENING_GUIDE_ID } from 'game/guides'
@@ -101,6 +104,7 @@ const SandboxBar = styled.aside`
 
 function App() {
   const game = useIncrementalGame()
+  const haptics = useGameHaptics()
   const [achievementNotificationSeconds, setAchievementNotificationSeconds] = useState(loadAchievementNotificationSeconds)
   const [themePreference, setThemePreference] = useState(loadThemePreference)
   const [themeMode, setThemeMode] = useState(resolveInitialThemeMode)
@@ -478,6 +482,7 @@ function App() {
             achievementNotificationSeconds={achievementNotificationSeconds}
             onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
+            gameHaptics={haptics}
             layoutMode={layout.mode}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
             onReset={handleReset}
@@ -586,6 +591,7 @@ function App() {
             onAcknowledge={acknowledgeGuide}
           />
         )}
+        <ManualGameFeedback event={game.state[MANUAL_FEEDBACK]} haptics={haptics.supported && haptics.enabled} />
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />

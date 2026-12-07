@@ -33,3 +33,23 @@ test('prestiging from the first-time overlay resets resources, awards Purge Poin
   expect(saved.intro.mainGameUnlocked).toBe(true)
   expect(saved.purge.points).toBeGreaterThan(0)
 })
+
+test('first manual Purge shows its two beats, saves before settling, and does not replay on reload', async ({ page }) => {
+  const cue = page.locator('[data-manual-feedback="purge"]')
+  await page.getByRole('dialog', { name: /purge required/i }).getByRole('button', { name: /purge now/i }).click()
+  await expect(cue).toHaveAttribute('data-first-manual-feedback', 'true')
+  await expect(cue).toContainText('Factory cleared')
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.count)).toBe(1)
+  await expect(cue).toContainText('Purge Points awarded')
+  await page.reload()
+  await expect(cue).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: /purge required/i })).toHaveCount(0)
+})
+
+test('Reduce Motion shows a steady Purge cue instead of the first-time sequence', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const cue = page.locator('[data-manual-feedback="purge"]')
+  await page.getByRole('dialog', { name: /purge required/i }).getByRole('button', { name: /purge now/i }).click()
+  await expect(cue).toContainText('Purge Points awarded')
+  await expect(cue).not.toHaveAttribute('data-first-manual-feedback', 'true')
+})

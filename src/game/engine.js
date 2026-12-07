@@ -2316,7 +2316,7 @@ const runGlobalIntervalAutomation = (state, elapsedSeconds, key, attempt) => {
 // Buy mode "Single" (see useIncrementalGame's buyUnitMode): passed as autobuyerBatchSize, each autobuyer attempt buys ONE unit
 // instead of finishing a whole level — same interval, so a block of PURCHASE_BLOCK units takes that many times longer.
 export const AUTOBUYER_UNIT_BATCH = 'unit'
-const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers) => state => {
+const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause) => state => {
   // The Byte Foundry intro runs first, every tick: passive production, then any in-progress disk
   // array build counts down (tickProvisionDisk — unconditional, bypasses nothing), then Storage's own
   // auto-fill (Memory -> each array's cache -> empty disks) gets first claim on the resulting
@@ -2346,7 +2346,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // itself, so tickIntroProduction/tickPoolBufferFill below both read this tick's already-decayed
   // multiplier rather than lagging a tick behind.
   const stateAfterFillMultiplierDecay = tickFillMultiplierDecay(elapsedSeconds)(stateAfterPingRecharge)
-  const stateAfterProduction = tickIntroProduction(elapsedSeconds)(stateAfterFillMultiplierDecay)
+  const stateAfterProduction = productionPause === 'compile'
+    ? stateAfterFillMultiplierDecay : tickIntroProduction(elapsedSeconds)(stateAfterFillMultiplierDecay)
   const stateAfterProvision = tickPoolResetReprovision(tickProvisionDisk(elapsedSeconds)(tickSpeedUpgradeDrain(elapsedSeconds)(tickCapacityUpgradeDrain(elapsedSeconds)(stateAfterProduction))))
   // First pass advances in-flight read-cache flushes and refills the read cache, so write caches
   // (which draw the pool buffer after the read cache's claim) run second. The last pass uses 0
@@ -2371,7 +2372,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // Counts an active Compute Boost's remaining duration down (auto Boost itself fires at each automated merge start, see
   // autoBoostFromTier).
   const stateAfterComputeBoost = tickComputeBoost(elapsedSeconds)(stateAfterAutoMerges)
-  const stateAfterIntro = tickIntroAutoInvest(stateAfterComputeBoost)
+  const stateAfterIntro = productionPause === 'factory' ? stateAfterComputeBoost : tickIntroAutoInvest(stateAfterComputeBoost)
   // Each unlocked pool's own local buffer (see tickPoolBufferFill) tops up from whatever's left of
   // the shared Data Stream AFTER tier01's own bootstrap conversion (tickIntroAutoInvest) and Queued
   // Capacity above have already had first claim this tick — pools fill from genuine leftover
@@ -2415,8 +2416,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // built disk or cache is via a fresh, zero-progress start; a level with partial progress waits
   // for the tier's next level instead of being topped off.
   const tickStorage = beforeStorage => {
-    const afterPull = tickDiskPull(beforeStorage)
-    const afterCache = tickDiskLevelOneCachePull(afterPull)
+    const afterCache = productionPause === 'factory' ? beforeStorage
+      : tickDiskLevelOneCachePull(tickDiskPull(beforeStorage))
     // A queued Provision Disk build (see queueDiskBuild) takes its turn here, once this tick's own
     // disk pull/cache pull have had first claim on the forced-priority state.
     const afterQueuedBuild = tickQueuedDiskBuild(elapsedSeconds)(tickAutoProvisionLowerDiskSizes(elapsedSeconds)(afterCache))
@@ -2441,6 +2442,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // pool and deliberately bypass this freeze entirely, so a player who's crossed the Prestige
   // threshold hasn't manually purged yet still gets disks pulled into fresh tier levels
   // automatically.
+  // A first manual Purge holds the Factory without stopping Foundry/Power/Flops.
+  if (productionPause === 'factory') return tickStorage(stateAfterFlops)
   if (isProductionFrozen(stateAfterFlops)) {
     if (!autoPurgeActive) return tickStorage(stateAfterFlops)
     const nextBudget = (stateAfterFlops.autoPurgeAttemptBudget ?? 0) + getAutoPurgeAttemptRate(stateAfterFlops) * elapsedSeconds
@@ -2767,15 +2770,19 @@ const trackPurgeWait = (elapsedSeconds, before, after) => {
 }
 
 // Ordinary tick, or — inside a live challenge — the challenge-aware stepper (clock, boundaries, rule effects).
-export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false, isActivePlay = true, observeFoundryBuffers = false } = {}) => initialState => {
+export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false, isActivePlay = true, observeFoundryBuffers = false, productionPause: requestedPause = null } = {}) => initialState => {
+  const productionPause = isActivePlay ? requestedPause : null
   const state = observeFoundryBuffers ? initialState : clearFoundryBufferObservation(initialState)
+  // Only live manual presentation can hold production. Sprint and Hackathon
+  // wall clocks are reconciled outside this engine step and are never held.
+  if (productionPause === 'reboot') return detectAchievements(state)
   const stepped = getActiveChallenge(state) && elapsedSeconds > 0
     ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority, observeFoundryBuffers)
-    : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(state)
+    : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause)(state)
   const next = detectAchievements(isActivePlay ? trackPurgeWait(elapsedSeconds, state, stepped) : clearPurgeWait(stepped))
   // Auto-Purge's cycle clock only advances when the game step runs production or automation.
   // Achievement tracking can advance independently while the Factory is frozen.
-  if (stepped === state || elapsedSeconds <= 0 || next.purge?.count !== state.purge?.count) return next
+  if (productionPause === 'factory' || stepped === state || elapsedSeconds <= 0 || next.purge?.count !== state.purge?.count) return next
   return { ...next, purge: { ...next.purge, cycleSeconds: clampNonNegative(next.purge.cycleSeconds ?? 0) + elapsedSeconds } }
 }
 
