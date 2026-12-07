@@ -336,6 +336,8 @@ The Last Bit runs before the first Ping only for a new game. Its pending scene i
 `guides.openingScene` so a reload resumes it. Finishing records the per-guide acknowledgment
 without firing a Ping. Returning games without an opening scene do not receive it retroactively.
 Compile, the Factory, Power, Purge, and Reboot use full-screen guides; smaller controls retain sheets.
+The Factory reveal uses a three-card production diagram. It can open over the Foundry once
+the Factory unlocks; its final action opens the Factory without triggering a purchase.
 
 `App.jsx` chooses the highest-priority pending guide for a visible page and waits for notices,
 confirmations, and toasts. Dev Mode can preview guide entries without consuming progress.

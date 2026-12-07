@@ -66,14 +66,10 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'factory', presentation: 'full', introducedIn: '0.1.0', updatedIn: '0.41.0',
+    id: 'factory', presentation: 'full', layout: 'factoryChain', introducedIn: '0.1.0', updatedIn: '0.41.0',
     page: 'game', manualSection: 'overview section', priority: 100,
     trigger: { kind: 'factoryUnlocked' },
-    steps: [
-      step('Factory tiers', 'The first inspection window lights up. The Foundry hasn’t finished its job; it’s found somewhere to send its work.', '🏭'),
-      step('From Foundry to Factory', 'The Foundry makes Bits and holds them in the Data Stream. It can spend those Bits to build Kilobyte units, the Factory’s first tier. Those units then produce Bits in the Factory. The labels describe different things: one is the input, the other is the machine you’re building.', '▤'),
-      step('Production has a second floor', 'In the Factory, spend Bits on more Kilobyte units. As higher tiers open, each makes the tier below it. The Foundry keeps working alongside the Factory.', '📈'),
-    ],
+    steps: [step('Foundry feeds the Factory', 'Your first production chain starts here. The two screens do different jobs.', '🏭')],
   },
   {
     id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.43.0',

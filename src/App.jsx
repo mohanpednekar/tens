@@ -410,7 +410,7 @@ function App() {
   const guidePages = new Set([guidePage])
   if (!utilityPage && panesFit && secondary) guidePages.add(secondary)
   if (factoryChallenge) guidePages.delete('game')
-  const pendingGuide = canAutoGuide && getPendingGuides(game.state, guideContext).find(def => guidePages.has(def.page))
+  const pendingGuide = canAutoGuide && getPendingGuides(game.state, guideContext).find(def => guidePages.has(def.page) || (!factoryChallenge && def.layout === 'factoryChain' && guidePage === 'foundry'))
   const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
   const guideBlocked = useGuideBlocker(Boolean(candidate))
   const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
@@ -424,7 +424,10 @@ function App() {
   }, [alreadyOpen, guideToOpen, guideEpoch, guidePage, preview])
 
   const acknowledgeGuide = () => {
-    if (!(alreadyOpen ? openGuide.preview : preview)) game.actions.markGuideSeen(visibleGuide.id)
+    if (!(alreadyOpen ? openGuide.preview : preview)) {
+      game.actions.markGuideSeen(visibleGuide.id)
+      if (visibleGuide.layout === 'factoryChain' && currentPage !== 'game') navigate('game')
+    }
     setOpenGuide(null)
     setGuidePreview(null)
   }

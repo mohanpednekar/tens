@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
 import Button from 'components/Button'
+import FactoryReveal from './FactoryReveal'
 
 const Sheet = styled.dialog`
   background: ${({ theme }) => theme.color.surfaceRaised};
@@ -16,8 +17,8 @@ const Sheet = styled.dialog`
   padding: ${({ theme }) => theme.space.lg};
   width: 27rem;
 
-  ${({ $full, theme }) => $full && css`
-    background: radial-gradient(ellipse at 50% 0%, ${theme.color.surfaceRaised}, ${theme.color.page} 72%);
+  ${({ $full, $factory, theme }) => $full && css`
+    background: ${$factory ? theme.color.page : `radial-gradient(ellipse at 50% 0%, ${theme.color.surfaceRaised}, ${theme.color.page} 72%)`};
     border: 0;
     border-radius: 0;
     box-sizing: border-box;
@@ -127,6 +128,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
   const copyId = useId()
   const [index, setIndex] = useState(initialIndex)
   const { title, body, icon } = guide.steps[index]
+  const factoryChain = guide.layout === 'factoryChain'
   const full = guide.presentation === 'full'
   const finalStep = index === guide.steps.length - 1
 
@@ -198,6 +200,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
 
   return (
     <Sheet
+      $factory={factoryChain}
       $full={full}
       aria-describedby={copyId}
       aria-labelledby={titleId}
@@ -209,7 +212,8 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
       ref={dialog}
       role="dialog"
     >
-      {full ? <FullScene>{contents}</FullScene> : contents}
+      {factoryChain ? <FactoryReveal copyId={copyId} heading={heading} onAcknowledge={onAcknowledge} title={title} titleId={titleId} />
+        : full ? <FullScene>{contents}</FullScene> : contents}
     </Sheet>
   )
 }

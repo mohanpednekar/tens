@@ -169,12 +169,33 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
     guides: { catalog: 2, seen: { storage: '0.45.0', byteFoundry: '0.47.0' } },
     achievements: { earned: { kibiNotKilo: true } },
   } })
-  const factory = page.getByRole('dialog', { name: 'Factory tiers' })
+  const factory = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
   await expect(factory).toHaveAttribute('data-guide-presentation', 'full', { timeout: 12000 })
-  await factory.getByRole('button', { name: 'Next' }).click()
-  const handoff = page.getByRole('dialog', { name: 'From Foundry to Factory' })
-  await expect(handoff).toContainText('It can spend those Bits to build Kilobyte units')
-  await handoff.getByRole('button', { name: 'Next' }).click()
-  await page.getByRole('button', { name: 'Got it', exact: true }).click()
+  const chain = factory.getByRole('region', { name: 'How data becomes Factory production' })
+  await expect(chain.getByRole('heading')).toHaveText(['Byte Foundry', '8,000 bits → 1 KB unit', 'Byte Factory'])
+  await expect(chain.getByText('Automatic transfer')).toBeVisible()
+  await expect(factory.getByText('1 KiB unlocks the Factory.')).toBeVisible()
+  await expect(factory.getByRole('button')).toHaveCount(1)
+  await factory.getByRole('button', { name: 'Open Byte Factory', exact: true }).click()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.factory, saveKey)).toBeTruthy()
   await expect(page.getByRole('dialog', { name: 'Scale Up', exact: true })).toHaveAttribute('data-guide-presentation', 'sheet', { timeout: 15000 })
+})
+
+
+test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
+    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0', scaleUp: '0.41.0' } },
+    achievements: { earned: { kibiNotKilo: true, itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
+  } })
+  await expect(page.getByRole('dialog', { name: 'Foundry feeds the Factory' })).toHaveCount(0)
+  await openFoundry(page)
+  await page.getByRole('button', { name: 'upgrade data stream capacity', exact: true }).click()
+  const ping = page.getByRole('button', { name: 'ping to advance upgrade' })
+  await ping.click()
+  await ping.click()
+  const reveal = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
+  await expect(reveal).toBeVisible({ timeout: 25000 })
+  await reveal.getByRole('button', { name: 'Open Byte Factory' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
 })
