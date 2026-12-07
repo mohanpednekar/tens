@@ -17,12 +17,12 @@ import { gameOnly } from 'theme/game'
 const PURGE_PROGRESS_BAR_HEIGHT = '2.5rem'
 
 export const RootDiv = styled.main`
-  width: min(880px, calc(100% - 2rem));
+  width: ${props => props.$sprint ? "100%" : "min(880px, calc(100% - 2rem))"};
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom) + ${PURGE_PROGRESS_BAR_HEIGHT});
+  padding: ${props => props.$sprint ? props.theme.space.xs : "calc(1.25rem + env(safe-area-inset-top))"} 0 calc(1.25rem + env(safe-area-inset-bottom) + ${PURGE_PROGRESS_BAR_HEIGHT});
   font-variant-numeric: tabular-nums;
 `
 
@@ -399,7 +399,7 @@ export const PurgeProgressBar = styled.div`
   border-top: 1px solid ${props => props.theme.color.border};
   bottom: ${APP_NAV_BOTTOM_PAD};
   left: 0;
-  padding: 0.5rem calc(0.75rem + env(safe-area-inset-left)) 0.5rem calc(0.75rem + env(safe-area-inset-right));
+  padding: ${props => props.$interactive ? "0.25rem" : "0.5rem"} calc(0.75rem + env(safe-area-inset-left)) ${props => props.$interactive ? "0.25rem" : "0.5rem"} calc(0.75rem + env(safe-area-inset-right));
   position: fixed;
   right: 0;
   z-index: 39;
@@ -433,6 +433,34 @@ export const PurgeProgressTrack = styled.div.attrs(props => withProgressVars({ s
     border: 1.5px solid color-mix(in srgb, ${p => p.theme.game.frame} 55%, ${p => p.theme.color.border});
     box-shadow: inset 0 2px 3px ${p => p.theme.game.bevelLow};
   `}
+`
+
+export const SprintGoalButton = styled(PurgeProgressTrack).attrs({ as: 'button' })`
+  appearance: none;
+  border: 1px solid ${props => props.theme.color.border};
+  color: ${props => props.theme.color.text};
+  cursor: pointer;
+  font: inherit;
+  gap: 0.45rem;
+  height: 2rem;
+  padding: 0 0.65rem;
+
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.color.accent};
+    outline-offset: 1px;
+  }
+
+  > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  > span + span {
+    flex: none;
+    font-size: ${props => props.theme.type.scale.xs.size};
+    white-space: nowrap;
+  }
 `
 
 export const PurgeProgressLabel = styled.span`
