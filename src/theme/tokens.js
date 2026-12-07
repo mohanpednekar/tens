@@ -149,13 +149,13 @@ const type = {
 // ---- Theme styles (skins) ----------------------------------------------------------------------
 // A *style* is orthogonal to the light/dark mode: it swaps the ground/surface/border/accent palette
 // and, for game styles, turns on the game-UI chrome (framed panels, beveled press-down buttons,
-// glowing headings/numbers) via `theme.game`. `tens` is the default: the original palette untouched
-// plus the game chrome. `classic` is the original flat look — it overrides nothing and sets
+// glowing headings/numbers) via `theme.game`. `tens` is the default: the original palette (light accent
+// deepened, shared game status colors below) plus the game chrome. `classic` is the original flat look — it overrides nothing and sets
 // `game: null`, so every component renders exactly as before the styles existed. The player picks
 // under Settings → Style (`tens_theme_style`); every style has a dark and a light variant, chosen by
 // the Settings → Theme mode (System follows the OS). Semantic hues (good/warn/
-// info/violet/danger) and text tones stay shared so affordability coloring means the same thing in
-// every style; tokens.contrast.test.js audits every style × mode. A style's `game` may also set
+// violet) and text tones stay shared so affordability coloring means the same thing in every style;
+// game styles share higher-contrast danger/info (gameStatusColors); tokens.contrast.test.js audits every style × mode. A style's `game` may also set
 // `corner` (panel/button radius, e.g. '0' for BIOS), `pattern` (page texture: 'grid' default,
 // 'scanlines', 'dots' or 'none'), `frameWidth` (panel frame thickness, 1.5px by default) and `edge`
 // (a CSS gradient drawn as a 2px top stripe on panels).
@@ -396,7 +396,7 @@ export const THEME_STYLES = {
 export const THEME_STYLE_IDS = Object.keys(THEME_STYLES)
 export const DEFAULT_THEME_STYLE = 'tens'
 
-// Status colors every game style shares, deeper than Classic's so danger button text (on
+// Status colors every game style shares, higher-contrast than Classic's so danger button text (on
 // surfaceSunken) and info text (on surface) stay AA on the game styles' tinted surfaces. A style's
 // own palette can still override them. Classic keeps the original values.
 const gameStatusColors = {
