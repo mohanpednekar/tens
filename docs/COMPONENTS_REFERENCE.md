@@ -47,6 +47,12 @@ When the shared header renders, it owns the top safe-area inset. Its panel publi
 
 On phones, the main bar keeps five fixed group labels and icons. The heading shows the current screen’s full title and icon. Activating the selected tab again cycles unlocked views, without a visible repeat cue; the sticky Purge meter stays above the bar. Wide Progress tabs and the rail are unchanged.
 
+A horizontal touch swipe on the content surface opens the next (left swipe) or previous (right swipe)
+unlocked view within the current compact group or the visible wide Progress tabs. Swipes stop at the ends;
+the main groups never change. Firmware consumes swipes within its own tab content instead, including when
+it is in a split pane. Vertical drags, interactive controls, horizontal scrollers, pinch and native
+viewport-edge gestures remain available. The existing tap and keyboard paths work as before.
+
 Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
 🚩 Milestones and 🧅 Dark web, and the panel.
 Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is

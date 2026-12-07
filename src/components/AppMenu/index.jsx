@@ -28,6 +28,7 @@ const PROGRESS_TABS = [
   { id: 'darkweb', icon: '🧅', label: 'Dark web' },
 ]
 
+export const progressViews = showDarkWeb => PROGRESS_TABS.filter(tab => tab.id !== 'darkweb' || showDarkWeb)
 export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
 
 // Keep the active page at the same React tree position while folding/unfolding.
@@ -39,7 +40,7 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
   const enabled = compact || progress
   const currentView = group?.pages.find(tab => tab.id === currentPage)
   const title = currentView?.title ?? currentView?.label ?? 'Progress'
-  const tabs = progress ? PROGRESS_TABS.filter(tab => tab.id !== 'darkweb' || showDarkWeb).map(tab => ({
+  const tabs = progress ? progressViews(showDarkWeb).map(tab => ({
     ...tab,
     tabId: `${id}-${tab.id}`,
     ariaLabel: `open ${tab.id}`,

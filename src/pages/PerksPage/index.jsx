@@ -81,6 +81,7 @@ import { hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/nav
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageSubtitle, PageTabs } from 'components/PageHeader'
+import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 
 // Firmware (formerly Perks) — its own AppNav destination (page id 'perks', revealed by isPerksPageRevealed), grouped by
 // feature rather than by purchase kind, in two icon tabs:
@@ -740,6 +741,7 @@ const PerksPage = ({ game, ref }) => {
     ...(showKernels ? [KERNELS_TAB] : []),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
+  const swipe = useSwipeViews(tabs, tab, setTab)
   const kernelsAffordable = canBuyHyperscaler(state) || canBuyAutoHyperscaler(state)
     || Object.keys(EON_UPGRADE_BY_ID).some(id => canBuyEonUpgrade(state, id))
   useImperativeHandle(ref, () => ({
@@ -1380,7 +1382,7 @@ const PerksPage = ({ game, ref }) => {
   }
 
   return (
-    <RootDiv>
+    <RootDiv ref={swipe.ref} data-swipe-views={swipe.enabled ? true : undefined}>
       <PageHeader title="Firmware Upgrades">
         {tab === 'kernels' && showKernels
           ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
