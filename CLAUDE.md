@@ -501,7 +501,7 @@ and applies the saved layout preference via `AppLayout`. Detail: `docs/THEMING_R
 
 ## PWA support
 
-Installable as a PWA on Android Chrome and iOS Safari — home-screen icon, standalone display, offline after
+Installable as a PWA on Android Chrome and iOS Safari — home-screen icon, full-screen display (standalone fallback), offline after
 a first visit — via `vite-plugin-pwa` (`generateSW`, no custom runtime caching). The PWA was originally
 chosen over app-store publishing or a React Native rewrite (`docs/DESIGN_HISTORY.md`); the Capacitor wrap
 below was added later and coexists with it. Manifest/icons/meta tags, and why the service worker's precache

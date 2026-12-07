@@ -27,6 +27,10 @@ const config = {
       // pads with env(safe-area-inset-*) (GlobalStyle, AppNav, overlays).
       insetsHandling: 'native',
       initialViewportFitValueHint: 'cover',
+      // Immersive, like any game: hides the status bar on both platforms, auto-hides the iOS home
+      // indicator, and hides Android's navigation bar (a swipe from the edge shows the bars briefly —
+      // MainActivity sets that behaviour). Safe-area padding still clears the notch and rounded corners.
+      hidden: true,
     },
     SplashScreen: {
       // Hidden as soon as React mounts (services/nativeShell.js); auto-hide is only a fallback.
