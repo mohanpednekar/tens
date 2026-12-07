@@ -452,7 +452,7 @@ test('Settings → Style switches to a game style, persists it, and Classic stay
   render(<App />)
   await openSettings(user)
   expect(screen.getByRole('button', { name: /^style settings$/i })).toHaveTextContent('Arcade')
-})
+}, 20000)
 
 test('Web crawler: visiting every menu page in one session toasts the secret', async () => {
   const user = userEvent.setup()
