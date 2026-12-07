@@ -418,7 +418,8 @@ function App() {
   const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
   const guideBlocked = useGuideBlocker(Boolean(candidate))
   const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
-  const guideToOpen = !guideBlocked && !game.incompatibleSaveReason ? candidate : null
+  const manualFeedback = game.state[MANUAL_FEEDBACK]
+  const guideToOpen = !guideBlocked && !manualFeedback && !game.incompatibleSaveReason ? candidate : null
   const visibleGuide = alreadyOpen ? GUIDE_BY_ID[openGuide.id] : guideToOpen
   // A toast can delay a guide, but must not interrupt or restart one already open.
   useLayoutEffect(() => {
@@ -591,7 +592,7 @@ function App() {
             onAcknowledge={acknowledgeGuide}
           />
         )}
-        <ManualGameFeedback event={game.state[MANUAL_FEEDBACK]} haptics={haptics.supported && haptics.enabled} />
+        <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.enabled} />
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />

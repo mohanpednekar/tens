@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import styled, { css, keyframes } from 'styled-components'
 import { formatAmount } from 'game/engine'
 import { playGameHaptic } from './haptics'
@@ -97,11 +98,40 @@ const symbols = {
   compile: '◈', scaleUp: '↗', overclock: '⚡', purge: '▣', reformat: '◫', reboot: '⏻',
 }
 
+// Fixed elements in the document cannot paint over native modal dialogs. Keep
+// one event scheduler but render the cue inside the current top-layer dialog
+// (e.g. the wide Settings sheet) when it is open.
+const useFeedbackHost = event => {
+  const [host, setHost] = useState(null)
+  useLayoutEffect(() => {
+    if (!event) return undefined
+    const sync = () => {
+      const node = Array.from(document.querySelectorAll('dialog[open]')).at(-1)
+      if (!node) { setHost(null); return }
+      const rect = node.getBoundingClientRect()
+      if (!rect.width || !rect.height) { setHost(null); return }
+      const left = Math.max(0, rect.left)
+      const right = Math.max(0, window.innerWidth - rect.right)
+      const top = Math.max(0, rect.top)
+      const bottom = Math.max(0, window.innerHeight - rect.bottom)
+      setHost(last => last?.node === node && last.left === left && last.right === right
+        && last.top === top && last.bottom === bottom ? last : { node, left, right, top, bottom })
+    }
+    const observer = new MutationObserver(sync)
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
+    window.addEventListener('resize', sync)
+    sync()
+    return () => { observer.disconnect(); window.removeEventListener('resize', sync) }
+  }, [event])
+  return host
+}
+
 // The same phase commit both updates the visible cue and emits its optional
 // native pulse. Timers never play on their own: a hidden, replaced, or expired
 // event cannot emit a delayed pulse or replay when the app returns.
 const ManualGameFeedback = ({ event, haptics }) => {
   const [frame, setFrame] = useState(null)
+  const host = useFeedbackHost(event)
   const played = useRef(null)
   useLayoutEffect(() => {
     if (!event) return undefined
@@ -146,8 +176,10 @@ const ManualGameFeedback = ({ event, haptics }) => {
   const last = phase === event.beats.length - 1
   const award = last && event.delta > 0
     ? ` · +${formatAmount(event.delta)} ${event.id === 'purge' ? 'PP' : 'Kernels'}` : ''
-  return (
-    <Effect $first={Boolean(event.scope)} $kind={event.id} $phase={phase}
+  const bounds = host && { left: host.left, right: host.right,
+    top: event.scope ? host.top : 'auto', bottom: host.bottom + (event.scope ? 0 : 12) }
+  const visual = (
+    <Effect style={bounds ?? undefined} $first={Boolean(event.scope)} $kind={event.id} $phase={phase}
       data-manual-feedback={event.id} data-first-manual-feedback={event.scope ? 'true' : undefined}>
       <Beat $first={Boolean(event.scope)} $kind={event.id} key={phase} role="status">
         <Glyph $kind={event.id} $first={Boolean(event.scope)} aria-hidden="true">{symbols[event.id]}</Glyph>
@@ -156,6 +188,7 @@ const ManualGameFeedback = ({ event, haptics }) => {
       </Beat>
     </Effect>
   )
+  return host ? createPortal(visual, host.node) : visual
 }
 
 export default ManualGameFeedback

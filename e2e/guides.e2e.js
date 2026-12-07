@@ -64,6 +64,7 @@ test('Compile requires acknowledging every guide step and Escape cannot dismiss 
   await expect(foundryGuide(page)).toHaveCount(0)
 
   await compile.click()
+  await expect(page.locator('[data-manual-feedback="compile"]')).toHaveAttribute('data-first-manual-feedback', 'true')
   const guide = foundryGuide(page)
   await expect(page.getByRole('status', { name: 'achievement notifications' })).toContainText('It compiles, ship it')
   await expect(guide).toHaveCount(0)
