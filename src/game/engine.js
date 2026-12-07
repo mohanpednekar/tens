@@ -674,7 +674,7 @@ export const createInitialGameState = () => ({
     computeDatacentersMergeRemainingSeconds: 0,
     computeSupercomputersMergeRemainingSeconds: 0,
     // Manual Charge in progress per merge boundary (#1033): { [boundaryIndex]: seconds elapsed }; absent = idle.
-    // Unlike the merge timers above this is RUN-scoped: a Purge/Reboot/Reformat drops it (nothing is spent until the merge).
+    // RUN-scoped: Purge/Reboot/Reformat drop it (nothing is spent until the merge).
     computeChargeSeconds: {},
     // PERMANENT — preferred Compute Boost preset for auto-activation (issue #380): each time a tier's automated
     // merge starts, autoBoostFromTier spends one of that tier's tokens using this preset (queued behind that
@@ -4451,7 +4451,11 @@ export const upgradePoolCapacity = state => {
 // Shared capacity doubling (plus its compute wipe and main-game latch) for both the instant
 // full-Buffer upgrade above and the progress-bar upgrade fired from tickCapacityUpgradeDrain.
 const doubleIntroCapacity = state => {
-  const afterWipe = isComputeCoreConversionUnlocked(state)
+  const capacity = state.intro.capacity
+  // A doubling that restores pre-Reformat Capacity is not a new expansion. In particular,
+  // the automatic rebuild must not erase the Power progress the Reformat preserved.
+  const isRestoringCapacity = capacity < (state.intro.foundryResetCaps?.capacity ?? 0)
+  const afterWipe = capacity >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY && !isRestoringCapacity
     ? eraseAllComputeTokens(state)
     : state
   const newCapacity = afterWipe.intro.capacity * INTRO_CAPACITY_DOUBLING_STEP
@@ -4975,7 +4979,7 @@ export const isDiskSizeUnlockAvailable = state => {
   return getUnlockedDiskSteps(state.intro) < getPoolReachableDiskLadderStep(state)
 }
 
-// The Foundry reset that unlocks the next disk size: a Reset Byte Foundry (Capacity, Disks, Lakes, Compute
+// The Foundry reset that unlocks the next disk size: a Reset Byte Foundry (Capacity, Disks, Lakes
 // wipe; Combine / Upgrade Capacity / Upgrade Speed convenience-replay up to prior highs; every smaller Disk size
 // re-provisions itself via tickAutoProvisionLowerDiskSizes — one buffer fill per disk, no provisioning cost)
 // plus one more unlocked disk step, which closes 10% of the exponent's remaining gap to 1.0.
@@ -7197,7 +7201,9 @@ export const doubleDataLakeCapacity = tierIndex => state => {
 // through its doubling ladder, so this unlocks once the Data Stream has grown sufficiently. Same
 // capacity-magnitude reveal convention as isIntroConversionUnlocked / isStorageUnlocked;
 // historically one Sacrifice stage later than Storage.
-export const isComputeCoreConversionUnlocked = state => (state.intro?.capacity ?? 0) >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
+// A Reformat retains the reveal while Capacity rebuilds. New purchases still use their lake's own gates.
+export const isComputeCoreConversionUnlocked = state =>
+  Math.max(state.intro?.capacity ?? 0, state.intro?.foundryResetCaps?.capacity ?? 0) >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
 
 // Shared shape for the 9-boundary Core → Node → Cluster → Network → Grid → Fabric → Cloud →
 // Datacenter → Supercomputer → Megacomputer merge chain below (see ComputePage and issues
@@ -8253,9 +8259,8 @@ export const tickFoundryResetConvenience = state => {
     }
   }
 
-  // Data Lake operations (capacity upgrades, Booster purchases) replay automatically up to their
-  // prior highs; each goes through its ordinary availability gate and engine action. Boosters are
-  // bought before a capacity upgrade, since the upgrade empties the lake.
+  // Lake Capacity and any reset Booster purchases replay up to their prior highs. Boosters
+  // are bought before a capacity upgrade, since the upgrade empties the lake.
   for (const [tierKey, lakeCaps] of Object.entries(caps.lakes ?? {})) {
     const tierIndex = Number(tierKey)
     if ((getDataLakeTier(next, tierIndex)?.purchased ?? 0) < (lakeCaps.purchased ?? 0) &&
@@ -8283,29 +8288,43 @@ export const tickFoundryResetConvenience = state => {
   return changed ? next : state
 }
 
-// Settings → Danger zone "Reset Byte Foundry" — for when Capacity (and the Storage/Compute that
-// came with it) was pushed too far. Wipes Data Stream Buffer, pool Memory, Disks/Storage, Compute,
-// and every Foundry upgrade (Combine restarts from scratch). Records high-water caps in
-// intro.foundryResetCaps so tickFoundryResetConvenience can auto-press Combine / Provision Disk /
-// Upgrade Data Stream again up to the prior highs. Preserves mainGameUnlocked when already true.
-// Leaves every non-intro field untouched.
+// Reformat resets and replays the Foundry and Auto-charge-enabled Power tiers. Manual tiers
+// keep their held units and purchase counters, so their lakes must fund the actual next Cell.
 const resetByteFoundryCore = state => {
   const initialIntro = createInitialGameState().intro
   const prev = state.intro ?? {}
-  const keepMainUnlocked = prev.mainGameUnlocked === true
   const foundryResetCaps = mergeFoundryUpgradeCaps(prev.foundryResetCaps, captureFoundryUpgradeCaps(prev))
-  // Booster auto status is kept for the whole era, even through a Foundry reset.
   const dataLakes = { ...initialIntro.dataLakes }
-  for (const [tierKey, lake] of Object.entries(prev.dataLakes ?? {})) {
-    if (lake?.boosterAuto && dataLakes[tierKey]) dataLakes[tierKey] = { ...dataLakes[tierKey], boosterAuto: true }
+  const resetsTier = tierIndex => isComputeEntityAutoMergeUnlocked(state, tierIndex)
+  for (const [tierKey, lake] of Object.entries(dataLakes)) {
+    const prior = prev.dataLakes?.[tierKey]
+    const resets = resetsTier(Number(tierKey))
+    const purchased = resets ? 0 : (prior?.purchased ?? 0)
+    dataLakes[tierKey] = { ...lake, boosterAuto: prior?.boosterAuto ?? false, purchased }
+    // A manual Power tier keeps its cost and never replays cheaper Cells, including when
+    // the lake itself has auto-buy or a legacy Reformat recorded an older purchase target.
+    if (!resets && foundryResetCaps.lakes[tierKey]) foundryResetCaps.lakes[tierKey].purchased = purchased
   }
+  const powerFields = [
+    ...COMPUTE_BOOST_TIER_FIELDS.filter((_, index) => !resetsTier(index + 1)),
+    ...COMPUTE_MERGE_BOUNDARIES.map(({ autoFlagField }) => autoFlagField),
+    'computeCoresEverEarned', 'computeMergePageUnlocked', 'chargerUnlockProgress',
+    'computeAutoBoostType', 'computeAutoBoostEnabled',
+  ]
+  const power = Object.fromEntries(powerFields.map(field => [field, prev[field] ?? initialIntro[field]]))
+  // Also canonicalizes any legacy, single-lane boost before the old intro is discarded.
+  const computeBoosts = Object.fromEntries(
+    getComputeBoostLanes(prev).map(({ type, queue, remainingSeconds }) => [type, { queue, remainingSeconds }]),
+  )
 
   return {
     ...state,
     intro: {
       ...initialIntro,
+      ...power,
+      computeBoosts,
       dataLakes,
-      mainGameUnlocked: keepMainUnlocked,
+      mainGameUnlocked: prev.mainGameUnlocked === true,
       foundryResetCaps,
       foundrySpeedSelection: prev.foundrySpeedSelection ?? null,
       poolFoundrySpeedSelections: prev.poolFoundrySpeedSelections ?? {},

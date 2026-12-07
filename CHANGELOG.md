@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Reformat keeps Power units and the next Cell price in tiers without Auto-charge. Tiers with Auto-charge reset and rebuild.
+
 ### Security
 
 

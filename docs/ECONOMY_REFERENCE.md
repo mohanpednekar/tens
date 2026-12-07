@@ -2266,10 +2266,12 @@ page (`'game'`, which the Foundry gate then overrides until `mainGameUnlocked`).
 A further Danger-zone control, **"↺ Reformat Byte Foundry…"**, calls `resetByteFoundry` (also behind
 `window.confirm` via `buildResetByteFoundryConfirmMessage`). It replaces `state.intro` with a fresh
 `createInitialGameState().intro` — Data Stream balance → 0, Buffer → `INTRO_STARTING_CAPACITY`,
-Combine / Speed multipliers and Disks/Storage and every Compute ladder entity / boost /
-auto-claim / auto-merge unlock / reveal latch wiped — so Foundry progress genuinely restarts from
-scratch. It records high-water marks in `intro.foundryResetCaps` (Combine, Speed/Invest ladder
-progress, per-size `disksBuiltTotal`, Capacity itself for merge compatibility, and per-lake `lakes[n] = { capacityLevel, purchased }`).
+Compile, Bitrate, Disks and lake contents restart. Power tiers with their outbound Auto-charge
+unlocked reset their held units, in-flight charges and purchase count. The others keep their held
+units and next Cell price, independent of lake auto-buy. Charger unlocks and progress, Power reveal,
+lifetime counters and paid-for Boosts survive. Capacity doublings up to the recorded high do not
+wipe Power; the normal wipe still applies to a new high. Reformat records replay targets in
+`intro.foundryResetCaps` (Compile, Bitrate, disk highs, Capacity and lake highs).
 `tickFoundryResetConvenience` (from `tickGame`, after Disk auto-fill) then auto-presses Combine,
    bit-funded Speed / Invest, and Provision Disk whenever their normal turn gates allow, capped at those
 highs — Combine leaves Capacity on its doubling ladder; Capacity ×2 remains available up to the
@@ -2825,7 +2827,7 @@ purchases were manual or automatic.
 | `clearIntroCapacityUpgradeQueue` | `state → state` | Clears a running upgrade (flag + progress), returning the progress bits to the Buffer; used internally (cap reached). Exposed as `actions.clearIntroCapacityUpgradeQueue` but no UI calls it. Same-reference no-op when not running |
 | `eraseAllComputeTokens` | `state → state` | Zeros every `COMPUTE_BOOST_TIER_FIELDS` balance, clears active Boost fields, and zeros in-flight merge timers. Does **not** touch permanent auto-claim/auto-merge unlocks or `computeCoresEverEarned`/`computeMergePageUnlocked` |
 | `restartPurge` | `state → state` | Settings → Danger zone: Factory-cycle reset with no PP/count/log entry (+ Cache Warm outside a challenge); an active challenge restarts its run. Same reference before the main game unlock or while frozen |
-| `resetByteFoundry` | `state → state` | Settings → Danger zone: fresh `intro` (Data Stream Buffer/upgrades/Disks/Compute wiped to scratch), records `foundryResetCaps` high-water marks. Preserves `mainGameUnlocked` when already true. Leaves every non-`intro` field untouched |
+| `resetByteFoundry` | `state → state` | Settings → Danger zone: fresh `intro` (Data Stream Buffer/upgrades/Disks reset; only Auto-charge Power tiers reset), records `foundryResetCaps` high-water marks. Preserves `mainGameUnlocked` when already true. Leaves every non-`intro` field untouched |
 | `tickFoundryResetConvenience` | `state → state` | While `foundryResetCaps` is set: auto-press Combine, queue the cheapest pending Capacity / Speed upgrade through the ordinary progress-bar mechanism (`queueIntroCapacityUpgrade` / `queueIntroSpeedUpgrade`, one at a time, increasing cost; the bar pulls at a constant 1× Speed like any other upgrade, ahead of the other consumers), Provision Disk up to those caps, and Data Lake Booster buys / capacity upgrades up to the recorded lake highs (all affordable Boosters are bought first, since an upgrade empties the lake; the upgrade waits until the Booster target is met, the entity is at its cap, or the next Booster cost exceeds lake capacity) (sizes below the newest unlocked one re-provision with no provisioning cost — one buffer fill per disk — instead, via `tickAutoProvisionLowerDiskSizes`). Its Provision Disk step just ARMS the ordinary buffer-funded build (`provisionDisk`) marked replay-owned (`diskBuildQueuedByReplay`), so `tickQueuedDiskBuild` stops at the pre-reset high-water mark (`getDiskReplayPassAllowance`). Same-reference no-op when caps are inactive or nothing is eligible. |
 | `getDiskReplayPassAllowance` | `(state, size) → number` | How many more passes toward `size`'s in-progress disk an active `foundryResetCaps` replay may still fund — `Infinity` unless `size` sits exactly at the boundary between a fully pre-earned run of completed disks and a next disk only partially paid before the reset, in which case `max(0, passesCap - passesCollected)`. Used by `normalizePoolMemoryCapacity`'s load-time `diskBuildQueued` auto-arm and by `tickQueuedDiskBuild` when `diskBuildQueuedByReplay` is set. |
 | `isIntroConversionUnlocked` | `state → bool` | Byte Foundry predicate (not a reducer): `intro.capacity >= INTRO_CONVERSION_UNLOCK_CAPACITY` (8000). No longer wired into any UI (the manual transfer-block row it used to gate was removed — see `docs/DESIGN_HISTORY.md`) — kept as a pure, tested export only |

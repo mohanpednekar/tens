@@ -1015,7 +1015,7 @@ describe('supporter unlock + save slots', () => {
     expect(message).not.toMatch(/bandwidth progress/i)
     expect(message).not.toMatch(/\binvest\b/i)
     expect(message).toMatch(/disks\/storage/i)
-    expect(message).toMatch(/compute/i)
+    expect(message).toMatch(/power/i)
     expect(message).toMatch(/also kept:\s*byte factory\b/i)
     expect(message).toMatch(/purge points/i)
   })

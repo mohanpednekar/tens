@@ -825,7 +825,7 @@ test('cancelling the reset confirm dialog leaves the game state untouched', asyn
   expect(saved.owned.tier01).toBe(1)
 })
 
-test('Reformat Byte Foundry wipes upgrades to scratch and stores convenience caps', async () => {
+test('Reformat Byte Foundry rebuilds upgrades while keeping Power accessible', async () => {
   const user = userEvent.setup()
   vi.spyOn(window, 'confirm').mockReturnValue(true)
 
@@ -878,12 +878,12 @@ test('Reformat Byte Foundry wipes upgrades to scratch and stores convenience cap
   expect(saved.intro.capacity).toBe(INTRO_STARTING_CAPACITY)
   expect(saved.intro.disks).toEqual({})
   expect(saved.intro.disksBuiltTotal).toEqual({})
-  expect(saved.intro.computeCores).toBe(0)
+  expect(saved.intro.computeCores).toBe(6)
   // …but caps remember prior highs for convenience auto-clicks.
   expect(saved.intro.foundryResetCaps.byteCreated).toBe(true)
   expect(saved.intro.foundryResetCaps.capacity).toBe(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)
   expect(saved.intro.foundryResetCaps.disksBuiltTotal['8000']).toBe(4)
-  expect(screen.queryByRole('button', { name: /open power/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /open power/i })).toBeInTheDocument()
 })
 
 test('cancelling Reformat Byte Foundry leaves Foundry progress untouched', async () => {

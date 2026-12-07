@@ -65,7 +65,8 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Overclock', 'Complete levels of the final tier to Overclock. It restarts the Factory and strengthens future Accelerate purchases.', '🌐')],
   },
   {
-    id: 'power', introducedIn: '0.10.0', updatedIn: '0.38.0',
+    id: 'power', introducedIn: '0.10.0', updatedIn: 'next',
+    whatsNew: { next: 'Reformat only resets Power tiers that have unlocked Auto-charge.' },
     page: 'boosters', manualSection: 'power section', priority: 100,
     steps: [
       step('Power', 'Data Lakes turn stored data into Cells and other Power units. Spend those units on Boosts or charge them into the next tier.', '⚡'),

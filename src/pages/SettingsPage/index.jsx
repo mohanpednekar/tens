@@ -770,10 +770,8 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
               </>
             )}
             <p>
-              Restart the Byte Foundry on the active save — Data Stream Capacity, Disks, Data Lakes and
-              Compute entities. Compile, Upgrade Capacity, Upgrade Bitrate, Provision Disk and Data Lake
-              upgrades/Cells then replay automatically up to your pre-reset highs.
-              Byte Factory and Purge progress stay.
+              Restart the Data Stream, Disks and Data Lakes. Foundry upgrades rebuild automatically
+              up to their previous levels. Power tiers with Auto-charge reset; other Power tiers, Factory and Purge progress stay.
             </p>
             <Button
               aria-describedby="settings-reset-foundry-description"
@@ -790,8 +788,8 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
             >
               <ButtonContent>↺ Reformat Byte Foundry…</ButtonContent>
               <VisuallyHidden id="settings-reset-foundry-description">
-                Restarts Capacity, Storage, Data Lakes and Compute from scratch, then replays upgrades,
-                Disks and Data Lakes automatically up to pre-reset highs; Byte Factory and Purge progress stay
+                Restarts Capacity, Storage and Data Lakes, then rebuilds previous Foundry upgrades automatically.
+                Power tiers without Auto-charge, Factory and Purge progress stay.
               </VisuallyHidden>
             </Button>
             {!sandboxActive && <>

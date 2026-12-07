@@ -791,6 +791,11 @@ const InfoPage = ({ focus = null, game }) => {
             {formatBitsInNearestUnit(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)}. Open it from the bottom
             nav’s Power item. Cells come from the Data Lakes described under Storage.
           </p>
+          <p>
+            Reformat keeps your Chargers and running Boosts. Power tiers without Auto-charge keep
+            their units and next Cell prices, even if the lake buys Cells automatically. Tiers with
+            Auto-charge reset and rebuild their units.
+          </p>
 
           <ManualSub title="Cells and the charge chain">
           <ul>

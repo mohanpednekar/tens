@@ -821,7 +821,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const nextUnlockDiskSizeText = formatDiskSize(getDiskLadderSizeBits(getUnlockedDiskSteps(intro) + 1))
   const handleUnlockDiskSizeClick = () => {
     const confirmed = typeof window === 'undefined' || typeof window.confirm !== 'function' || window.confirm(
-      `Reformat to unlock ${nextUnlockDiskSizeText} disks? The Foundry restarts from scratch (Capacity, Disks, Data Lakes, pool compactions and Compute entities); Compile, Capacity, Bitrate, Disks and Data Lake upgrades/Cells are then auto-rebuilt up to your prior highs. Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}.`
+      `Reformat to unlock ${nextUnlockDiskSizeText} disks? The Data Stream, Disks and Data Lakes rebuild automatically up to their previous upgrade levels. Pool compactions and Power tiers with Auto-charge reset. Other Power tiers keep their units and next Cell prices. Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}.`
     )
     if (confirmed) actions.unlockNextDiskSize()
   }
@@ -966,7 +966,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
     <Button
       aria-label="reformat to unlock disk size"
       onClick={handleUnlockDiskSizeClick}
-      title={`Reformat the Byte Foundry to unlock ${nextUnlockDiskSizeText} disks. The Foundry restarts from scratch, then Compile, Capacity, Bitrate, Disks and Data Lake upgrades/Cells are auto-rebuilt up to your prior highs; Compute entities and pool compactions are not. The bitrate exponent rises ${speedExponentText} → ${nextSpeedExponentText}.`}
+      title={`Reformat the Byte Foundry to unlock ${nextUnlockDiskSizeText} disks. The Foundry rebuilds automatically up to its previous upgrade levels. Power tiers with Auto-charge and pool compactions restart. The bitrate exponent rises ${speedExponentText} → ${nextSpeedExponentText}.`}
       type="button"
       variant="prestige"
     >
