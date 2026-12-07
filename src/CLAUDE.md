@@ -73,8 +73,8 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     (`StoreSection.jsx`, only when IAP is on), multi-slot saves, System log, Reboot
     (Reboots/Kernels display + confirm-guarded `actions.eraAscend()`), Appearance (theme preference), Task
     Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
-    Storage / Compute + upgrades wipe to scratch; Compile / Upgrade Capacity / Upgrade Bitrate
-    convenience-auto up to prior highs; smaller Disk sizes re-provision with no provisioning cost (one buffer fill per disk); Factory + Prestige kept). Takes `{ game, onReset,
+    Storage rebuild with upgrades replayed up to prior highs; smaller Disk sizes re-provision for one buffer fill each.
+    Power tiers with Auto-charge reset their held units/Cell purchases; manual tiers keep both. Charger unlocks, paid Boosts, Factory and Prestige stay). Takes `{ game, onReset,
     onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange }` (`onReset`/
     `onResetByteFoundry`/`onRestartPurge` = confirm-guarded callbacks owned by `App.jsx`). Pure renderer
     aside from local form state.
