@@ -142,7 +142,7 @@ possibly out of PR-number order, and a later push by a write-access agent doesn'
 daily run. Workflows, autonomous runs and other agents never enable it.
 
 **Direct merge (maintainer standing rule):** maintainer-driven interactive sessions and the PR babysitter
-merge any PR here directly (`gh pr merge --merge`; REST `gh api -X PUT repos/{o}/{r}/pulls/N/merge -f merge_method=merge` where `gh` porcelain/GraphQL is refused, e.g. Claude Code Remote) once it is green: mergeable (no
+merge any PR here directly (`gh pr merge --merge`; REST `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=merge` where `gh` porcelain/GraphQL is refused, e.g. Claude Code Remote / `merge_pull_request`) once it is green: mergeable (no
 conflicts; bring a "behind" branch up to date first, then re-run the reviewer for the new head), every
 required check complete and passing, nothing still running, no unresolved review threads, and an
 adversarial `APPROVE` marker for the **current head SHA**. Never for workflow-control diffs
@@ -433,7 +433,7 @@ Strict three-layer separation:
    live tick loop also replays any wall-clock gap past `BACKGROUND_TICK_GAP_THRESHOLD_SECONDS` (2s) through
    the same path — `offlineProgress` is **not** mount-time-only. Detail: `docs/ECONOMY_REFERENCE.md`
    "Offline progress".
-3. **Page renderers** (every `src/pages/<Page>/index.jsx`) — render the hook's state (mostly
+3–8. **Page renderers** (every `src/pages/<Page>/index.jsx`) — render the hook's state (mostly
    `{ game }`; engine re-validates, UI mirrors it). Manual search/on-device topic
    selection: `docs/MANUAL_ASSISTANT.md`. Roles, props and gates: **`src/CLAUDE.md`** "Architecture — page renderers".
 

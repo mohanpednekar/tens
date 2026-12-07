@@ -11,7 +11,7 @@ explicit pass/fail per check.
 
 ## 1. Scope check
 
-Get the diff (`git diff main...HEAD`, or `gh pr diff <number>` — REST `gh api repos/{o}/{r}/pulls/<number> -H 'Accept: application/vnd.github.diff'` where porcelain is refused — if reviewing an already-open PR).
+Get the diff (`git diff main...HEAD`, or `gh pr diff <number>` — REST `gh api repos/{owner}/{repo}/pulls/<number> -H 'Accept: application/vnd.github.diff'` where porcelain is refused — if reviewing an already-open PR).
 If it does not touch `src/game/layers.js`'s `TIER_DEFINITIONS` array or any economy constant
 (`MONEY_ID`, `GOOGOL`, `MONEY_STARTING_AMOUNT`, `PRESTIGE_SPEED_BONUS_UNLOCK_COST`, or similar), this
 skill doesn't apply — say so and stop rather than forcing the rest of the checklist.
@@ -19,7 +19,7 @@ skill doesn't apply — say so and stop rather than forcing the rest of the chec
 ## 2. Find the originating issue
 
 Read the PR body for a `Closes #N` or `Part of #N` line. If neither is present, ask the user
-which issue this diff is meant to implement rather than guessing. Then `gh issue view N` (REST: `gh api repos/{o}/{r}/issues/N`) and pull
+which issue this diff is meant to implement rather than guessing. Then `gh issue view N` (REST: `gh api repos/{owner}/{repo}/issues/N`) and pull
 out two things verbatim:
 - The **Spec / acceptance criteria** section — specifically any approved table of tier
   `id`/`name`/`symbol`/`baseCost`/`costResourceId`/`producesResourceId`/`baseTickSpeedSeconds`
