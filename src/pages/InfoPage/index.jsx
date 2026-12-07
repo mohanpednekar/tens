@@ -96,7 +96,7 @@ const Section = styled.section`
     font-weight: 500;
   }
 
-  h3 {
+  h3, h4 {
     color: ${props => props.theme.color.text};
     font-size: ${props => props.theme.type.scale.md.size};
     font-weight: 600;
@@ -160,19 +160,26 @@ const HeadingButton = styled.button`
 `
 
 // A sub-topic inside an open section, collapsed by default (heading is the only toggle).
-const ManualSub = ({ title, children }) => {
+const ManualSub = ({ title, heading: Heading = 'h3', onOpen, children }) => {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <h3>
-        <HeadingButton aria-expanded={open} aria-label={`${title} subtopic`} onClick={() => setOpen(prev => !prev)} type="button">
+      <Heading>
+        <HeadingButton aria-expanded={open} aria-label={`${title} subtopic`} onClick={() => {
+          if (!open) onOpen?.()
+          setOpen(prev => !prev)
+        }} type="button">
           {open ? '▾' : '▸'} {title}
         </HeadingButton>
-      </h3>
+      </Heading>
       {open && children}
     </>
   )
 }
+
+const NestedTopic = styled.div`
+  margin-inline-start: 0.75rem;
+`
 
 const TopicCard = styled.div`
   background: ${p => p.theme.color.surface};
@@ -372,6 +379,7 @@ const InlineCheatCode = styled.button`
 
 const InfoPage = ({ focus = null, game }) => {
   const state = game?.state ?? {}
+  const recordTitleDescriptionOpened = game?.actions?.recordTitleDescriptionOpened
   const [query, setQuery] = useState('')
   const assistant = useManualAssistant(game)
   const { aiMode, reply } = assistant
@@ -404,7 +412,10 @@ const InfoPage = ({ focus = null, game }) => {
     title,
     revealed: isManualSectionRevealed(state, label) && matches(title, keywords),
     open: !!openSections[label],
-    onToggle: () => setOpenSections(prev => ({ ...prev, [label]: !prev[label] })),
+    onToggle: () => {
+      if (!openSections[label]) recordTitleDescriptionOpened?.()
+      setOpenSections(prev => ({ ...prev, [label]: !prev[label] }))
+    },
   })
   const firstTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[0].id)
   const lastTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[TIER_DEFINITIONS.length - 1].id)
@@ -489,7 +500,11 @@ const InfoPage = ({ focus = null, game }) => {
                 counts only within its fork. Access is free on web and a one-time purchase in the native app.
               </li>
             )}
-            <li>Buy every tier with <strong>Bits</strong> (the base currency; 8 Bits = 1 Byte).</li>
+            <li>
+              <strong>Factory Buy</strong> spends existing Factory Bits immediately (8 Bits = 1 Byte).
+              It doesn’t queue a purchase. By default, one tap buys what you can afford toward the
+              current level. Automatic grants from the Foundry don’t spend this balance.
+            </li>
             <li>
               Each owned tier produces the tier below it, so production cascades down the ladder;{' '}
               {firstTierName} produce Bytes, which are added to your Bits.
@@ -506,11 +521,11 @@ const InfoPage = ({ focus = null, game }) => {
               <li>
                 Once you earn the <strong>Click fast, buy max</strong> achievement (click any one button 10 times within a second), the <strong>Buy max</strong> toggle on Firmware → ✦ Prestige makes
                 each purchase buy as many levels as you can afford. Tiers buy full levels only — a
-                partly bought level takes its own click.
+                partly bought level takes its own click. A batch purchase charges its full total immediately.
               </li>
             )}
           </ul>
-          <ManualSub title="Troubleshooting">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Troubleshooting">
             <ul>
               <li>
                 <strong>Factory still locked?</strong> In Byte Foundry, use Upgrade Capacity until
@@ -547,9 +562,18 @@ const InfoPage = ({ focus = null, game }) => {
                 </li>
               )}
             </ul>
+            {/* A browse-only Easter egg, not a top-level topic or an Ask AI source. */}
+            <NestedTopic>
+              <ManualSub heading="h4" title="The space between buttons" onOpen={() => {
+                recordTitleDescriptionOpened?.()
+                game?.actions?.recordEasterEgg?.('manualPlaceholderOpened')
+              }}>
+                <p lang="la">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+              </ManualSub>
+            </NestedTopic>
           </ManualSub>
           {normalSave && (CLOUD_SAVE_ENABLED || iapAvailable) && (
-            <ManualSub title="Cloud save and purchases">
+            <ManualSub onOpen={recordTitleDescriptionOpened} title="Cloud save and purchases">
               {CLOUD_SAVE_ENABLED && <p>Sign in under Settings → Cloud save to upload your active save. Sign in on another device to download it.</p>}
               {iapAvailable && <p>Find optional purchases in Settings → Store. Use Restore purchases to recover purchases tied to your store account.</p>}
             </ManualSub>
@@ -564,18 +588,17 @@ const InfoPage = ({ focus = null, game }) => {
             MB, …; 1 KB = 1,000 Bytes).
           </p>
 
-          <ManualSub title="The loop">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="The loop">
           <ul>
             <li>
-              <strong>Ping</strong> the Data Stream to make one bit per ping until you Compile. On your
-              first trip to 1 KiB, Compile gives you one Ping charge. Spend a charge to advance a running upgrade by up to five
-              seconds. One charge refills every 15 seconds, and you can hold up to two. Once Storage
-              appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), a ping
-              instead adds a temporary ping bonus to what it feeds (below).
+              <strong>Ping</strong> to add one bit to the Data Stream before Compile. After Compile, a
+              Ping adds about one second of base production, up to the buffer’s capacity. Once Storage
+              appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), Pinging the
+              Data Stream adds a temporary speed bonus to what it feeds (below).
             </li>
             <li>
-              <strong>Compile</strong> the first {INTRO_BYTE_COMBINE_COST} bits into a permanent Byte
-              generator that produces on its own from then on. Capacity starts at{' '}
+              <strong>Compile</strong> spends {INTRO_BYTE_COMBINE_COST} collected bits immediately to
+              create a permanent Byte generator that produces on its own from then on. Capacity starts at{' '}
               {formatBitsInNearestUnit(getStoragePoolMemoryBounds(1).startBits)} and doubles with each
               Capacity upgrade, up to the last storage pool’s limit.
             </li>
@@ -594,8 +617,8 @@ const InfoPage = ({ focus = null, game }) => {
               future upgrades run faster. On the first trip to 1 KiB, Capacity upgrades cost more as you
               climb, so buying Bitrate can save time on the longer ones. After the first unlock, the costs
               are your current Capacity and Bitrate level respectively. Only one upgrade runs at a time.
-              Its progress bar draws at the Data Stream’s base Bitrate from the Buffer, ahead of
-              everything else, and applies when full. Base Bitrate is (Bitrate level in Bytes)
+              Tap to start without paying up front. The bar draws bits from the Data Stream Buffer
+              over time, ahead of everything else, and the upgrade applies when the bar fills. Base Bitrate is (Bitrate level in Bytes)
               <sup>exponent</sup> per second and can never exceed Capacity<sup>exponent</sup>, so raise
               Capacity to unlock more Bitrate. The exponent starts at {DATA_STREAM_SPEED_EXPONENT_BASE} (a
               square root); pool Bandwidth is capped by the same exponent.
@@ -618,7 +641,7 @@ const InfoPage = ({ focus = null, game }) => {
           </ManualSub>
 
           {getFoundrySpeedMaximum(state?.intro) >= 2 && (
-            <ManualSub title="Foundry speed">
+            <ManualSub onOpen={recordTitleDescriptionOpened} title="Foundry speed">
               <p>Higher settings deliver data faster at the start and slow it sharply near full.
                 At 2× / 0.5×, the buffer fills twice as fast when empty, at 1× when half full,
                 and at half speed near full. Go higher when you need a partial fill quickly.
@@ -632,7 +655,7 @@ const InfoPage = ({ focus = null, game }) => {
             </ManualSub>
           )}
 
-          <ManualSub title="What resets vs. what stays">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="What resets vs. what stays">
           <ul>
             <li>
               <strong>Resets each Purge:</strong> any partly bought{' '}
@@ -647,7 +670,7 @@ const InfoPage = ({ focus = null, game }) => {
 
           </ManualSub>
 
-          <ManualSub title="Forced priority">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Forced priority">
           <p>When more than one of these is available, only the highest-ranked one can be used:</p>
           <ul>
             <li>Disk Fill → Provision Disk{seePower ? ' → Compute Boost' : ''}</li>
@@ -668,7 +691,7 @@ const InfoPage = ({ focus = null, game }) => {
             have built.
           </p>
 
-          <ManualSub title="Provisioning Disks">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Provisioning Disks">
           <ul>
             <li>
               Click Provision Disk once to start a build; it draws its cost from the pool’s Staging at
@@ -685,7 +708,7 @@ const InfoPage = ({ focus = null, game }) => {
 
           </ManualSub>
 
-          <ManualSub title="Cache and automatic pulling">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Cache and automatic pulling">
           <ul>
             <li>
               Each pool’s smallest array keeps a read Cache of {DISK_CACHE_BLOCK_COUNT} blocks that
@@ -722,7 +745,7 @@ const InfoPage = ({ focus = null, game }) => {
 
           </ManualSub>
 
-          <ManualSub title="Data Lakes">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Data Lakes">
           <ul>
             <li>
               Each pool has its own Data Lake (KB … QB), shown in its pool card. A lake unlocks once its
@@ -734,9 +757,9 @@ const InfoPage = ({ focus = null, game }) => {
               full to <em>start</em>; after that it no longer waits for Staging to refill — it only needs every built
               disk in that pool full, nothing being provisioned there, and Staging holding more than the read
               cache’s share — until the Cell is bought. A Cell is paid with whole disks that add up
-              to exactly its cost; disks are never broken, so the lake keeps filling until exact change exists. Clicking its 🏷️ cost control fills the same way until the next Cell is
-              affordable, buys one, then stops. Once all of the pool’s disks are built, its overflow
-              also pours into the lake.
+              to exactly its cost; disks are never broken. Tap the 🏷️ cost control to buy one immediately
+              if the lake already has exact change. Otherwise it fills until it can pay, buys one, then stops.
+              Once all of the pool’s disks are built, its overflow also pours into the lake.
             </li>
             <li>
               A lake shows its contents as disk squares, filled smallest first: up to{' '}
@@ -747,7 +770,7 @@ const InfoPage = ({ focus = null, game }) => {
             <li>
               Lake capacity starts at 1 unit and can be raised ×10 per level (
               {DATA_LAKE_CAPACITY_BY_LEVEL.map(units => units.toLocaleString()).join(', ')}). Each level
-              unlocks once the matching Storage array is fully built, and buying it empties the lake.
+              unlocks once the matching Storage array is fully built. Scale Out empties the lake immediately.
             </li>
             <li>
               The nth Cell bought from a lake costs n units and instantly grants 1 compute entity of
@@ -759,7 +782,7 @@ const InfoPage = ({ focus = null, game }) => {
 
           </ManualSub>
 
-          <ManualSub title="Flushing">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Flushing">
           <ul>
             <li>
               When a pool has every disk built, its lake is completely full, and the next Cell costs
@@ -797,7 +820,7 @@ const InfoPage = ({ focus = null, game }) => {
             Auto-charge reset and rebuild their units.
           </p>
 
-          <ManualSub title="Cells and the charge chain">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Cells and the charge chain">
           <ul>
             <li>
               Chain: Cell → Battery → Pack → Bank → Generator → Turbine → Plant → Grid →
@@ -828,7 +851,7 @@ const InfoPage = ({ focus = null, game }) => {
 
           </ManualSub>
 
-          <ManualSub title="Compute Boost">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Compute Boost">
           <ul>
             <li>
               Select a tier on Power to show its Turbo / Balanced / Eco presets; activating one

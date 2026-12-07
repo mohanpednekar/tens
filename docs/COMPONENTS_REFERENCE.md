@@ -339,6 +339,22 @@ they already receive.
 
 Props `{ state, baseline, durationSeconds }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays for the device-local Settings duration (3–15 s, in 1 s steps; default 10 s), counted from when it starts. The Settings slider previews while dragged and commits on release; crossing 5 s without selecting it does not award the secret. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast also shows the achievement's very short reward (`getAchievementShortReward`) when it has one. A secret achievement's toast is an incognito card instead (`$secret`, `data-secret`): fixed dark private-window palette in both themes, dashed violet edge, mono font, title `🕵️ Secret unlocked`, the name "decrypting" from a blur (static under `prefers-reduced-motion`), with the same duration as regular notifications.
 
+## DailyThought
+
+A nonmodal, dismissible pun that does not capture focus or intercept input outside its close button.
+App only enables it on the normal Foundry or Factory and defers to guides, critical feedback,
+achievement toasts, modal/utility UI and offline notices. It waits for 750 ms of clear foreground,
+then announces politely and auto-dismisses after 10 seconds. The rotation index, exact last-shown
+copy and its **local calendar day** live solely in device storage (`tens_daily_thought`); loading,
+switching or importing progress cannot replay it. Settings → Display → Thought for the day reads
+the same copy without claiming another day or replaying the card. The row only exists for a shown
+thought on the current local date. Suspended tabs do not claim it; a foreground resume on the next
+day can show the next thought, but midnight during continuous play does not inject a new toast.
+Web Locks serialize the claim across browser tabs, and a queued claim is canceled when the screen
+ceases to be eligible. The native single-WebView app can fall back to a local claim if Web Locks
+are unavailable; a browser without coordination support does not show the card.
+
+
 ## `IncompatibleSaveNotice/index.jsx`
 
 Blocking overlay (`.jsx`) shown when the active save slot was cleared on load because its on-disk

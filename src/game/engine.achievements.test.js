@@ -20,7 +20,7 @@ import {
   activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, INTRO_PING_MAX_CHARGES, INTRO_PING_ACHIEVEMENT_MAX_CHARGES, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -383,6 +383,17 @@ describe('Overclock step achievements', () => {
 
 describe('secret achievements', () => {
   const base = () => ({ ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } })
+  it.each([['titleDescriptionOpened', 'titleDeed'], ['manualPlaceholderOpened', 'loremIpsum'], ['manualBackupMade', 'writeThatDown']])(
+    '%s unlocks its secret only once and grants no stars',
+    (key, id) => {
+      const before = base()
+      expect(isAchievementEarned(detectAchievements(before), id)).toBe(false)
+      const after = withEasterEggCounter(key)(before)
+      expect(isAchievementEarned(after, id)).toBe(true)
+      expect(getAchievementStars(after)).toBe(getAchievementStars(detectAchievements(before)))
+      expect(withEasterEggCounter(key)(after)).toBe(after)
+    },
+  )
   it('Dark mode enjoyer needs 10 theme switches in one session (a session max, never summed)', () => {
     expect(isAchievementEarned(withEasterEggCounter('themeSwitches', 9)(base()), 'darkModeEnjoyer')).toBe(false)
     const state = withEasterEggCounter('themeSwitches', 10)(withEasterEggCounter('themeSwitches', 9)(base()))
@@ -470,8 +481,6 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     ['pingDecay', [], FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND],
     ['pingDecay', ['helloWorld'], PING_DECAY_ACHIEVEMENT_RATES[0]],
     ['pingDecay', ['helloWorld', 'pingOfDeath'], PING_DECAY_ACHIEVEMENT_RATES[1]],
-    ['pingCharges', [], INTRO_PING_MAX_CHARGES],
-    ['pingCharges', ['itCompiles'], INTRO_PING_ACHIEVEMENT_MAX_CHARGES],
     ['pingTap', [], FILL_MULTIPLIER_TAP_BONUS_PERCENT],
     ['pingTap', ['pressAnyKey'], PING_ACHIEVEMENT_TAP_BONUS_PERCENT],
   ])('%s with %j earned is %d', (kind, ids, expected) => {

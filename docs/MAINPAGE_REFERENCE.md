@@ -87,8 +87,8 @@ tile: a `DataStreamTile` div with a stretched `PoolTapButton` behind its readout
 The Foundry heading, Data Stream, and controls are centered in the available play area until
 the first 1 KiB unlock. The play area can scroll on short screens. The full-width Ping button
 (`aria-label="ping to generate a bit"`) supplies the eight one-bit Pings before Compile. It stays
-the same size after Compile (`aria-label="ping to advance upgrade"`), shows the charge count and
-recharge time, and enables with a charge and a running upgrade. The standalone button disappears
+the same size and label after Compile, adds about one second of base production to the Buffer,
+and only disables when the Buffer is full. The standalone button disappears
 with the Factory unlock.
 
 Compile (`aria-label="compile 8 bits into a Byte"`, `actions.combineIntroByte`) consumes the

@@ -430,6 +430,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       recordButtonClick,
       openManualLink: () => setState(withManualLinkOpened),
       recordEasterEgg: (key, value = 1) => setState(withEasterEggCounter(key, value)),
+      recordTitleDescriptionOpened: () => setState(withEasterEggCounter('titleDescriptionOpened')),
       markGuideSeen: id => setState(markGuideSeen(id)),
       advanceOpeningStory: scene => setState(advanceOpeningStory(scene)),
       buyTierQuantity: tierId => (buyUnitModeRef.current
@@ -727,6 +728,22 @@ const GAME_SERVICES_MAX_RETRIES = 10
   // replace the active slot from a downloaded payload.
   const exportSaveJson = useCallback(() => sandboxIdRef.current ? null : serializeSaveForExport(stateRef.current), [])
 
+  // A clipboard write can finish after a slot switch or restore. Credit only the same real
+  // progress that supplied the pre-backup snapshot, never a newly loaded slot or Dev Mode.
+  const prepareManualBackup = () => {
+    const json = exportSaveJson()
+    if (json === null) return null
+    const owner = getSaveIdentity()
+    const canEarn = !isDevModeActive() && !sandboxTransition.current
+    return {
+      json,
+      complete: () => {
+        if (!canEarn || isDevModeActive() || getSaveIdentity() !== owner) return
+        setState(withEasterEggCounter('manualBackupMade'))
+      },
+    }
+  }
+
   const applyCloudSave = useCallback(jsonText => {
     if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     const result = importSaveJson(jsonText)
@@ -917,6 +934,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     offlineProgress,
     achievementBaseline,
     opsSamples,
+    prepareManualBackup,
     purchaseSupporterDummy,
     redeemUnlockCode,
     renameSaveSlot: renameActiveSaveSlot,

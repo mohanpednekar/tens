@@ -549,6 +549,7 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
     buyMaxMode: false,
     buyUnitMode: false,
     actions: {
+      recordTitleDescriptionOpened: actions.recordTitleDescriptionOpened,
       buyTierQuantity: tierId => play('buyTier', tierId),
       buyTickspeedMultiplier: tierId => play('tierTickspeed', tierId),
       buyGlobalTickspeedMultiplier: () => play('clockSpeed'),

@@ -1,7 +1,6 @@
 import {
   INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
-  BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITS_CARRY_RATE_LIMIT, INTRO_BITRATE_UPGRADE_SECONDS, INTRO_PING_MAX_CHARGES, INTRO_PING_RECHARGE_SECONDS,
-  INTRO_PING_ADVANCE_SECONDS,
+  BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITS_CARRY_RATE_LIMIT, INTRO_BITRATE_UPGRADE_SECONDS,
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
@@ -460,7 +459,6 @@ export const createInitialGameState = () => ({
     foundrySpeedSavedAtMs: null,
     foundrySpeedFills: {},
     foundrySpeedFillTimes: {},
-    introPingRechargeRemaining: INTRO_PING_RECHARGE_SECONDS, // starts with one of two charges
     byteCreated: false,        // PERMANENT — one persistent Byte generator, a flag not a counter
     // Set by resetByteFoundry: high-water marks for Convenience auto-replay (Combine, Provision
     // Disk, Capacity) after a Foundry wipe. null when inactive. Survives Prestige like other
@@ -2341,11 +2339,10 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // tick of capacity changing however that happened (a manual Capacity ×2 claim between ticks, a
   // queued upgrade firing later this same tick, a save load, or a Dev Mode edit).
   const stateAfterMainGameLatch = latchMainGameUnlocked(state)
-  const stateAfterPingRecharge = tickIntroPingRecharge(stateAfterMainGameLatch, elapsedSeconds)
   // Decays any live Data Stream/pool tap bonus (see tickFillMultiplierDecay) ahead of production
   // itself, so tickIntroProduction/tickPoolBufferFill below both read this tick's already-decayed
   // multiplier rather than lagging a tick behind.
-  const stateAfterFillMultiplierDecay = tickFillMultiplierDecay(elapsedSeconds)(stateAfterPingRecharge)
+  const stateAfterFillMultiplierDecay = tickFillMultiplierDecay(elapsedSeconds)(stateAfterMainGameLatch)
   const stateAfterProduction = productionPause === 'compile'
     ? stateAfterFillMultiplierDecay : tickIntroProduction(elapsedSeconds)(stateAfterFillMultiplierDecay)
   const stateAfterProvision = tickPoolResetReprovision(tickProvisionDisk(elapsedSeconds)(tickSpeedUpgradeDrain(elapsedSeconds)(tickCapacityUpgradeDrain(elapsedSeconds)(stateAfterProduction))))
@@ -3222,37 +3219,6 @@ export const getTimedBitrateUpgradeCostBits = intro => isIntroUpgradePacingActiv
   ? Math.ceil(getIntroProductionRate(intro) * INTRO_BITRATE_UPGRADE_SECONDS)
   : getSpeedUpgradeCostBits(intro)
 
-// Charges the first-run upgrade Ping holds (It compiles, ship it raises it).
-export const getIntroPingMaxCharges = state => getAchievementEffect(state, 'pingCharges')
-
-const getIntroPingRechargeRemaining = (intro, maxCharges = INTRO_PING_MAX_CHARGES) => {
-  const remaining = intro?.introPingRechargeRemaining
-  return Number.isFinite(remaining)
-    ? Math.max(0, Math.min(maxCharges * INTRO_PING_RECHARGE_SECONDS, remaining))
-    : INTRO_PING_RECHARGE_SECONDS
-}
-
-export const getIntroPingCharges = state => {
-  const maxCharges = getIntroPingMaxCharges(state)
-  const remaining = getIntroPingRechargeRemaining(state.intro, maxCharges)
-  const missing = Math.ceil(remaining / INTRO_PING_RECHARGE_SECONDS)
-  return {
-    available: maxCharges - missing,
-    max: maxCharges,
-    nextChargeSeconds: missing ? remaining - (missing - 1) * INTRO_PING_RECHARGE_SECONDS : 0,
-  }
-}
-
-const tickIntroPingRecharge = (state, elapsedSeconds) => {
-  if (!isIntroUpgradePacingActive(state.intro)) return state
-  const remaining = getIntroPingRechargeRemaining(state.intro, getIntroPingMaxCharges(state))
-  if (remaining === 0) return state
-  const next = remaining - elapsedSeconds
-  const rounded = Math.round(next / INTRO_PING_RECHARGE_SECONDS) * INTRO_PING_RECHARGE_SECONDS
-  const rechargeRemaining = Math.abs(next - rounded) < TICK_ACCUMULATION_EPSILON ? rounded : next
-  return { ...state, intro: { ...state.intro, introPingRechargeRemaining: Math.max(0, rechargeRemaining) } }
-}
-
 // The running Upgrade Capacity / Upgrade Speed bar's draw (null when none runs), mirroring
 // tickCapacityUpgradeDrain/tickSpeedUpgradeDrain: base Speed × the Data Stream tap bonus (the fill
 // multiplier does not apply to upgrades). The drains run right after production, so the draw is never supply-limited.
@@ -3268,19 +3234,6 @@ export const getRunningUpgradeDraw = intro => {
   const multiplierPercent = UPGRADE_DRAW_MULTIPLIER_PERCENT * tapMultiplier
   const rate = getIntroProductionRate(intro) * tapMultiplier
   return { kind: speed ? 'speed' : 'capacity', cost, progress, multiplierPercent, rate }
-}
-
-// Compile starts the first-run rechargeable upgrade Ping. After the Storage reveal, Ping
-// uses the decaying consumer bonus. Rebuilds below Storage retain the direct bit credit.
-const pingIntroUpgrade = state => {
-  const draw = getRunningUpgradeDraw(state.intro)
-  if (!draw || draw.progress >= draw.cost || !getIntroPingCharges(state).available) return state
-  const fundedBits = Math.min(draw.cost - draw.progress, draw.rate * INTRO_PING_ADVANCE_SECONDS)
-  const intro = {
-    ...state.intro,
-    introPingRechargeRemaining: getIntroPingRechargeRemaining(state.intro, getIntroPingMaxCharges(state)) + INTRO_PING_RECHARGE_SECONDS,
-  }
-  return advanceTimedIntroUpgrade({ ...state, intro }, draw, fundedBits, 0)
 }
 
 const tapIntroBitCore = state => {
@@ -3301,7 +3254,6 @@ const tapIntroBitCore = state => {
       },
     }
   }
-  if (isIntroUpgradePacingActive(state.intro)) return pingIntroUpgrade(state)
   if (state.intro.bits >= state.intro.capacity) return state
   const tapAmount = state.intro.byteCreated ? Math.max(1, Math.floor(getIntroProductionRate(state.intro))) : 1
   return { ...state, intro: { ...state.intro, bits: Math.min(state.intro.capacity, state.intro.bits + tapAmount) } }
@@ -4863,7 +4815,7 @@ export const convertIntroBitsToKilobytes = state => {
 export const latchMainGameUnlocked = state => {
   if (state.intro?.mainGameUnlocked) return state
   if (!isStorageUnlocked(state)) return state
-  return { ...state, intro: { ...state.intro, mainGameUnlocked: true, introPingRechargeRemaining: 0 } }
+  return { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
 }
 
 // Tick-time passive production for the Byte generator — no-op immediately before byteCreated (a

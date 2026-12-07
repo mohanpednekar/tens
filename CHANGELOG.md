@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge and Circuit do the same with their own colours, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
+- Thought for the day shows a short pun on the first session of each local day, without interrupting play. Reread it in Settings → Display.
+
 - Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.
 - Swipe left or right on a section’s content to switch between its unlocked views without leaving the section.
 
@@ -17,9 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The first Compile, Factory, Power, Purge, and Reboot guides are full-screen. Smaller guides still open as cards.
 
 - Choose how long achievement notifications stay on screen under Settings → Display. The default is 10 seconds.
-- Added two discoverable Dark Web achievements.
+- Added more discoverable Dark Web achievements, some tucked into other parts of the game.
 
 ### Changed
+
+- Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
+- The tutorials and Manual explain when Foundry and Factory purchases are paid.
 
 - Swiping within a section slides both screens together. Temporary page dots float above the content without moving it, using native Liquid Glass on iOS 26+.
 - Navigation dots count distinct manual actions. Routine actions are green; urgent blockers pulse orange. Automated actions no longer light a dot.

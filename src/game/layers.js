@@ -306,14 +306,12 @@ export const BUY_MAX_RUSH_WINDOW_MS = 1000
 export const INTRO_BITS_CARRY_RATE_LIMIT = 100
 export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
 // Base Ping values that achievement rewards change (read the live value through getAchievementEffect in engine.js):
-// charges the first-run upgrade Ping holds, the bonus one Ping adds and its fade per second.
-export const INTRO_PING_MAX_CHARGES = 2
+// the Storage consumer bonus one Ping adds and its fade per second.
 export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
 export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
-// Achievement rewards (#1349 PR 1). Hello, World → Ping of Death replace the fade rate; It compiles adds a charge;
+// Achievement rewards (#1349 PR 1). Hello, World → Ping of Death replace the fade rate;
 // Press any key (Ping ×PRESS_ANY_KEY_PINGS) raises the per-Ping bonus.
 export const PING_DECAY_ACHIEVEMENT_RATES = [0.9, 0.5]
-export const INTRO_PING_ACHIEVEMENT_MAX_CHARGES = 3
 export const PING_ACHIEVEMENT_TAP_BONUS_PERCENT = 10
 export const PRESS_ANY_KEY_PINGS = 1024
 // Broadband: lifetime Foundry Reformats (its reward lands with #1349 PR 5).
@@ -322,7 +320,6 @@ export const BROADBAND_REFORMATS = 5
 // use 'min' or 'max' in the improving direction). Trial runs (state.runLevers) and the feature off read the base.
 export const ACHIEVEMENT_EFFECT_KINDS = {
   pingDecay: { base: FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, combine: 'min' },
-  pingCharges: { base: INTRO_PING_MAX_CHARGES, combine: 'max' },
   pingTap: { base: FILL_MULTIPLIER_TAP_BONUS_PERCENT, combine: 'max' },
 }
 // Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
@@ -337,7 +334,7 @@ export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
 export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
-  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Ping charges +1', bonus: `Hold ${INTRO_PING_ACHIEVEMENT_MAX_CHARGES} Ping charges (was ${INTRO_PING_MAX_CHARGES})`, effect: { kind: 'pingCharges', value: INTRO_PING_ACHIEVEMENT_MAX_CHARGES }, condition: { kind: 'byteCreated' } },
+  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Permanent Byte generator', condition: { kind: 'byteCreated' } },
   { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', shortBonus: 'Ping bonus lasts 2× as long', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[1]}%/s (was ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[1] }, condition: { kind: 'counter', key: 'pings', min: 256 } },
   { id: 'pressAnyKey', name: 'Press any key', group: 'firstSession', trigger: `Ping ${PRESS_ANY_KEY_PINGS} times`, short: `Ping ×${PRESS_ANY_KEY_PINGS}`, shortBonus: `Each Ping +${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}%`, bonus: `Each Ping adds ${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}% bonus (was ${FILL_MULTIPLIER_TAP_BONUS_PERCENT}%)`, effect: { kind: 'pingTap', value: PING_ACHIEVEMENT_TAP_BONUS_PERCENT }, condition: { kind: 'counter', key: 'pings', min: PRESS_ANY_KEY_PINGS } },
   ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
@@ -448,6 +445,9 @@ export const ACHIEVEMENT_DEFINITIONS = [
   // Secrets: earned by curiosity; shown as ??? until earned; their reward text is fictional, with no gameplay effects. RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
   { id: 'blinkOfAnEye', name: 'Blink of an eye', group: 'secrets', secret: true, short: 'Upgrade any autobuyer to 100 ms or less', shortBonus: "A photo of your eyelids, from the inside", condition: { kind: 'counter', key: 'fastAutobuyerUpgrade', min: 1 } },
   { id: 'selfDestructMessage', name: 'This message will self-destruct in 5 seconds', group: 'secrets', secret: true, short: 'Set achievement notifications to 5 seconds', shortBonus: "A receipt that’s already ash", condition: { kind: 'counter', key: 'selfDestructMessage', min: 1 } },
+  { id: 'titleDeed', name: 'Title Deed', group: 'secrets', secret: true, short: 'Expand a title to read its description', shortBonus: 'A deed to one square pixel', condition: { kind: 'counter', key: 'titleDescriptionOpened', min: 1 } },
+  { id: 'loremIpsum', name: 'Lorem Ipsum', group: 'secrets', secret: true, short: 'Find the filler text in the Manual', shortBonus: 'Placeholder reward goes here', condition: { kind: 'counter', key: 'manualPlaceholderOpened', min: 1 } },
+  { id: 'writeThatDown', name: 'Write that down!', group: 'secrets', secret: true, short: 'Make a local backup of your progress', shortBonus: 'A pen with unlimited undo', condition: { kind: 'counter', key: 'manualBackupMade', min: 1 } },
   { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: "A bookmark for the page you won’t read", condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
   { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: "Sunglasses for your monitor", condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
   { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, short: 'Tap Cheat Codes in the Manual', shortBonus: "An empty box marked “Cheat Codes”", condition: { kind: 'counter', key: 'cheatCodesTapped', min: 1 } },
@@ -501,9 +501,6 @@ export const INTRO_STARTING_CAPACITY = 8
 export const INTRO_CAPACITY_UPGRADE_BASE_SECONDS = 10
 export const INTRO_CAPACITY_UPGRADE_STEP_SECONDS = 3.5
 export const INTRO_BITRATE_UPGRADE_SECONDS = 6
-// INTRO_PING_MAX_CHARGES is defined with the achievement reward constants (It compiles, ship it raises it).
-export const INTRO_PING_RECHARGE_SECONDS = 15
-export const INTRO_PING_ADVANCE_SECONDS = 5
 // Step between adjacent levels on the shared binary Capacity ladder (1 Byte → 2 → 4 → …). Used to
 // describe the common level table pools draw start/end bounds from — not a player-facing Sacrifice
 // multiplier anymore (#506 / Revision 2 of #456). Kept so docs/tests can name the ladder spacing.

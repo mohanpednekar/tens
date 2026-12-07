@@ -1,7 +1,7 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
@@ -19,6 +19,7 @@ import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import PageHeader from 'components/PageHeader'
+import { DAILY_THOUGHT_KEY, localThoughtDay, readDailyThought } from 'components/DailyThought/thoughts'
 
 // Always-reachable Settings screen (via AppNav). Holds Supporter pack
 // (unlock code / dummy checkout), save slots, System log, Task Manager, and Reset —
@@ -382,6 +383,43 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
     </Item>
   )
 }
+
+const DailyThoughtItem = memo(function DailyThoughtItem() {
+  const [thought, setThought] = useState(() => readDailyThought(localThoughtDay(new Date())))
+
+  useEffect(() => {
+    let timer
+    const refresh = () => {
+      window.clearTimeout(timer)
+      const now = new Date()
+      setThought(readDailyThought(localThoughtDay(now)))
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      timer = window.setTimeout(refresh, tomorrow.getTime() - now.getTime())
+    }
+    const onStorage = event => {
+      if (!event.key || event.key.endsWith(DAILY_THOUGHT_KEY)) refresh()
+    }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('storage', onStorage)
+    refresh()
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
+
+  return thought ? (
+    <SettingsItem icon="💭" label="Thought for the day">
+      <Section aria-label="today’s thought">
+        <h2>Thought for the day</h2>
+        <p>{thought}</p>
+      </Section>
+    </SettingsItem>
+  ) : null
+})
 
 const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }) => {
   const frozen = isProductionFrozen(game.state)
@@ -764,6 +802,7 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
       </SettingsGroup>
 
       <SettingsGroup label="Display">
+        <DailyThoughtItem />
         {gameHaptics?.supported && (
           <SettingsItem icon="◈" label="Haptics" inline={(
             <Switch $on={gameHaptics.enabled} aria-label="Haptics" aria-pressed={gameHaptics.enabled} onClick={() => gameHaptics.change(!gameHaptics.enabled)} />

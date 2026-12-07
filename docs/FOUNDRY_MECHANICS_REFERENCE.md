@@ -130,9 +130,9 @@ main-game-unlock gate once latched; only tier01's purchase-block progress resets
 each cycle. Nothing here ever fully freezes — every action stays live indefinitely, every cycle.
 
 **First trip to 1 KiB** (#1296). Before Compile each Ping produces exactly one bit, capacity
-permitting. After Compile, the first run starts with one charged Ping and can bank two. Each use
-funds up to five seconds of the running upgrade directly. One charge returns every 15 simulated
-seconds, including during offline progress. Capacity funding grows with the ladder. An optional
+permitting. After Compile, each Ping adds about one second of base production to the Buffer
+whether or not an upgrade is running. Upgrades draw from the Buffer over time; Ping does not
+advance the bar directly. Capacity funding grows with the ladder. An optional
 Bitrate upgrade takes roughly six seconds of current production and makes later jobs faster. The
 one-time Factory latch ends this pacing, including on all later Foundry rebuilds.
 

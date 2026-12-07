@@ -601,6 +601,7 @@ const mergeState = rawSaved => {
   // rather than carried forward as dead keys; Capacity itself already encodes the full purchased
   // progression. productionAccumulator likewise — production is continuous, not batched.
   const {
+    introPingRechargeRemaining: _legacyPingRecharge,
     tickSpeedSeconds: _legacyTickSpeed,
     productionMultiplier: _legacyProductionMultiplier,
     productionAccumulator: _legacyProductionAccumulator,
