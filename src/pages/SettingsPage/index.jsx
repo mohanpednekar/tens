@@ -14,7 +14,8 @@ import CloudSaveSection from './CloudSaveSection'
 import ManualSaveSection from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
-import StoreSection from './StoreSection'
+import PurchaseAction from './PurchaseAction'
+import AboutSection from './AboutSection'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
@@ -387,6 +388,10 @@ const Body = styled.div`
   }
 `
 
+const PurchaseRowBody = styled(Body)`
+  border-top: 0;
+`
+
 const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, children }) => {
   const [open, setOpen] = useState(false)
   if (inline) {
@@ -531,6 +536,7 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
     setEraConfirmOpen(false)
   }
 
+  const [purchaseRevision, setPurchaseRevision] = useState(0)
   const storeAvailable = Boolean(getMonetizationService().iapAvailable)
   const moneyPath = buildSparklinePath(game.opsSamples ?? [], 'money')
   const ppPath = buildSparklinePath(game.opsSamples ?? [], 'prestigePoints')
@@ -546,6 +552,7 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
               changeSandbox={game.changeSandbox}
               key={game.savesMeta?.activeSlotId}
               onOpened={onSandboxOpened}
+              purchaseRevision={purchaseRevision}
               slotId={game.savesMeta?.activeSlotId ?? '0'}
             />
           </SettingsItem>
@@ -824,15 +831,14 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
           </SettingsItem>
         )}
         {storeAvailable && (
-          <SettingsItem icon="🛒" label="Store">
-            <StoreSection />
-          </SettingsItem>
+          <Item>
+            <PurchaseRowBody>
+              <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
+            </PurchaseRowBody>
+          </Item>
         )}
         <SettingsItem icon="ℹ" label="About">
-          <Section aria-label="about section">
-            <h2>About</h2>
-            <p>Tens — an incremental game themed around powers of ten.</p>
-          </Section>
+          <AboutSection />
         </SettingsItem>
         <SettingsItem icon="⚖" label="Legal">
           <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />

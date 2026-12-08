@@ -6,7 +6,7 @@ import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { Row, Section, StatusText } from './styles'
 
-const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
+const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) => {
   const [hasSave, setHasSave] = useState(false)
   const [unlocked, setUnlocked] = useState(!IS_NATIVE_BUILD)
   const [ready, setReady] = useState(false)
@@ -28,7 +28,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
       if (live) setStatus('Sandbox is unavailable right now.')
     })
     return () => { live = false }
-  }, [slotId])
+  }, [slotId, purchaseRevision])
 
   const openSandbox = async action => {
     setConfirmOpen(false)
@@ -47,12 +47,12 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
     }
   }
 
-  const checkout = async action => {
+  const checkout = async () => {
     const service = getMonetizationService()
     setBusy(true)
     setStatus('')
     try {
-      const result = await (action === 'restore' ? service.restore() : service.purchase('sandbox'))
+      const result = await service.purchase('sandbox')
       if (result.entitlements?.sandbox) setUnlocked(true)
       else if (!result.cancelled) setStatus(result.ok ? 'No Sandbox purchase found.' : 'The store could not complete that.')
     } catch {
@@ -79,12 +79,10 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
       )}
       {ready && IS_NATIVE_BUILD && IAP_ENABLED && !unlocked && (
         <Row>
-          <Button disabled={busy} onClick={() => checkout('purchase')} type="button" variant="primary">
+          <Button disabled={busy} onClick={() => checkout()} type="button" variant="primary">
             <ButtonContent>Buy Sandbox</ButtonContent>
           </Button>
-          <Button disabled={busy} onClick={() => checkout('restore')} type="button" variant="neutral">
-            <ButtonContent>Restore purchases</ButtonContent>
-          </Button>
+          <p>Already bought Sandbox? Use Restore purchases in Settings.</p>
         </Row>
       )}
       {status && <StatusText $error role="status">{status}</StatusText>}

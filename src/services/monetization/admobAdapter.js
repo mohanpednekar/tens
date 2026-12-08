@@ -11,6 +11,7 @@ export const createAdMobAdapter = () => {
   const cache = createRewardedAdCache(() => AdMob.prepareRewardVideoAd({ adId: unit.adId, isTesting: unit.isTesting }))
 
   return {
+    isDemo: unit.isTesting,
     init: async () => {
       // iOS App Tracking Transparency prompt (NSUserTrackingUsageDescription is only added to
       // Info.plist when ads are enabled — scripts/configure-ios-plist.mjs).
