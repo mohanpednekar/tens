@@ -176,13 +176,17 @@ describe('OfflineProgressNotice layout and ad-free offer', () => {
     const dismiss = vi.fn()
     const claim = vi.fn()
     const monetization = adsService(async () => ({ shown: true, rewarded: true }))
-    const { unmount } = renderNotice({ claimOfflineAdReward: claim, dismissOfflineProgress: dismiss, monetization })
-    await act(async () => { vi.advanceTimersByTime(10_500) })
-    expect(dismiss).toHaveBeenCalled()
-    expect(claim).not.toHaveBeenCalled()
-    expect(monetization.showRewarded).not.toHaveBeenCalled()
-    unmount()
-    vi.useRealTimers()
+    try {
+      const { unmount } = renderNotice({ claimOfflineAdReward: claim, dismissOfflineProgress: dismiss, monetization })
+      await act(async () => { vi.advanceTimersByTime(10_100) }) // countdown done → fading
+      await act(async () => { vi.advanceTimersByTime(400) }) // fade done → dismissed
+      expect(dismiss).toHaveBeenCalled()
+      expect(claim).not.toHaveBeenCalled()
+      expect(monetization.showRewarded).not.toHaveBeenCalled()
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('offers an ad-free player the bonus without a video, even with no ad network', async () => {
