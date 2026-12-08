@@ -83,6 +83,12 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    stats: [{ id, label, value, progress?, wide? }] }`; `tone` = a `theme.color` key). Factory / Purge / Compute / Reboot /
    Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. Layout:
    `docs/MAINPAGE_REFERENCE.md` "Stats page".
+7b. **`PerksPage/index.jsx`** — Firmware (page id `'perks'`), `{ game }` (+ `ref` for `PageTabs` cycling); 🤖 Automation /
+   ✦ Prestige tabs, one row per automation (unlock → pause → speed). Gates: root `CLAUDE.md` "Project".
+7c. **`ChallengesPage/`** (`'challenges'`, `FactoryTab.jsx`) and **`ArenaPage/`** (`'arena'`, `SprintsTab.jsx`) — `{ game }`;
+   🏁 Factory challenges and 🏆 Sprints ("Challenge mode"/"Daily challenges" below). Further types join as `PageTabs`.
+7d. **`AchievementsPage/index.jsx`** — `'achievements'` and, with the `darkWeb` prop, `'darkweb'` (secrets only, dark-web
+   theme; shown once a secret is earned); `{ game, onOpenManual }`, keyed by the state epoch. Gate-exempt. "Achievements" below.
 8. **`DevModePage/index.jsx`** — dev-build-only sandbox, see "Dev Mode". Reached via the Dev Mode destination in AppNav
    (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game }`.
 
@@ -380,7 +386,8 @@ pages/                  ← StatsPage (`'stats'`, direct destination), Challenge
                           InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
                           Variables-tree helpers) — roles in "Architecture — page renderers" above; layout in MAINPAGE_REFERENCE.
                           Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),
-                          `'game'` (Factory), `'perks'` (Firmware), `'milestones'`, `'stats'`, `'info'`, `'settings'`, `'dev'`
+                          `'game'` (Factory), `'perks'` (Firmware), `'challenges'`, `'arena'`, `'milestones'`, `'stats'`,
+                          `'achievements'`, `'darkweb'` (AchievementsPage `darkWeb`), `'info'`, `'settings'`, `'dev'`
 theme/                  ← tokens.js (design-token source of truth: per-mode color/shadow/tier-accent +
                           mode-independent space/radius/motion/breakpoints/font/type; `buildTheme(mode, style)`, `themes.{dark,light}`,
                           `THEME_STYLES` Tens (default)/Classic + thirteen game styles), game.js (`gameOnly`/`gamePanel` game-style chrome),
