@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { Capacitor } from '@capacitor/core'
 import { getMonetizationService } from 'services/monetization'
 import { SITE_URL } from 'services/config'
 import styled from 'styled-components'
 import PurchaseAction from './PurchaseAction'
 import { Section } from './styles'
+
+const PROJECT_URL = 'https://www.mohanpednekar.com/projects/tens/'
+const TRAILER_URL = `${PROJECT_URL}just-one-more-upgrade.mp4`
 
 const Masthead = styled.div`
   align-items: center;
@@ -32,6 +37,7 @@ const Wordmark = styled.strong`
 `
 
 const Credit = styled.small`
+  display: block;
   color: ${props => props.theme.color.textMuted};
   font-size: ${props => props.theme.type.scale.sm.size};
 `
@@ -47,12 +53,14 @@ const Links = styled.div`
   flex-wrap: wrap;
   gap: 0.4rem;
 
-  a {
+  a, button {
     align-items: center;
+    background: transparent;
     border: 1px solid ${props => props.theme.color.border};
     border-radius: ${props => props.theme.radius.sm};
     color: ${props => props.theme.color.accent};
     display: inline-flex;
+    font: inherit;
     font-size: ${props => props.theme.type.scale.sm.size};
     min-height: 2.75rem;
     padding-inline: 0.7rem;
@@ -60,6 +68,18 @@ const Links = styled.div`
 
     &:focus-visible { outline: 2px solid currentColor; }
   }
+
+  button { cursor: pointer; }
+`
+
+const TrailerVideo = styled.video`
+  aspect-ratio: 9 / 16;
+  background: #000;
+  border-radius: ${props => props.theme.radius.sm};
+  display: block;
+  &[hidden] { display: none; }
+  margin-inline: auto;
+  width: min(100%, 13rem);
 `
 
 const Support = styled.div`
@@ -83,6 +103,22 @@ const TipGrid = styled.div`
 
 const AboutSection = ({ service = getMonetizationService() }) => {
   const [offers, setOffers] = useState([])
+  const [trailerOpen, setTrailerOpen] = useState(false)
+  const [trailerError, setTrailerError] = useState(false)
+  const trailerId = useId()
+  const videoRef = useRef(null)
+  const toggleTrailer = () => {
+    if (trailerOpen) {
+      setTrailerOpen(false)
+      return
+    }
+    // Attach the remote media only on request and keep play() in iOS's tap activation.
+    flushSync(() => {
+      setTrailerError(false)
+      setTrailerOpen(true)
+    })
+    videoRef.current?.play()?.catch(() => {}) // Native controls remain usable if playback is blocked.
+  }
   useEffect(() => {
     if (!service.iapAvailable) return undefined
     let live = true
@@ -108,6 +144,7 @@ const AboutSection = ({ service = getMonetizationService() }) => {
         <Mark aria-hidden="true">10</Mark>
         <div>
           <Wordmark>TENS</Wordmark>
+          <Credit>The Exponential Number Sequence</Credit>
           <Credit>Made by Mohan Pednekar</Credit>
         </div>
       </Masthead>
@@ -116,9 +153,29 @@ const AboutSection = ({ service = getMonetizationService() }) => {
         <p>One tap starts an incremental game built around powers of ten.</p>
       </Intro>
       <Links>
-        <a href="https://www.mohanpednekar.com/projects/tens/" target="_blank" rel="noopener noreferrer">Project website</a>
+        <a href={PROJECT_URL} target="_blank" rel="noopener noreferrer">Project website</a>
         <a href={`${SITE_URL}support`} target="_blank" rel="noopener noreferrer">Get help</a>
+        {Capacitor.getPlatform() === 'ios' && (
+          <button type="button" aria-expanded={trailerOpen} aria-controls={trailerId} onClick={toggleTrailer}>
+            {trailerOpen ? 'Close trailer' : 'Watch trailer'}
+          </button>
+        )}
       </Links>
+      <div id={trailerId} hidden={!trailerOpen}>
+        {trailerOpen && (
+          <TrailerVideo
+            ref={videoRef}
+            aria-label="TENS trailer"
+            src={TRAILER_URL}
+            controls
+            playsInline
+            preload="none"
+            hidden={trailerError}
+            onError={() => setTrailerError(true)}
+          />
+        )}
+        {trailerOpen && trailerError && <p role="status">Trailer unavailable. Try again or watch on the project website.</p>}
+      </div>
       {offers.length > 0 && (
         <Support aria-label="Support TENS" role="group">
           <h3>Support TENS</h3>

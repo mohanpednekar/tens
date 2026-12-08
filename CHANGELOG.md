@@ -9,22 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Under Settings → Display → Achievements, choose whether to swipe to dismiss or tap to expand achievement notifications. Closing an expanded notification restarts the stack’s staggered dismissal timers.
-- Nine new theme styles, each in light and dark:
-  - High Contrast: black and white with bold outlines, with text and status colours at the AAA reading level on its panels and buttons.
-  - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
-  - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
+- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
 
 ### Changed
-
-- Two separate secret achievements now reward different discoveries. Previously earned secrets stay unlocked.
-
-- Sandbox checkout lives in its own section, Remove ads beside the optional offline reward video, and Restore purchases stays separate from game backups. About includes an introduction, creator credit, and project and help links. Eligible Full Stack owners can tip via Fund or Sponsor when those products are available.
-
-- On supported iPhones, ordinary accepted taps get a softer tick. Settings → Display → Haptics lets you control taps and game-event feedback separately.
-- A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
-
-- Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
 
 ### Deprecated
 
@@ -32,12 +19,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+### Security
+
+
+## [0.53.0] - 2026-12-08
+
+### Added
+- On iPhone and iPad, Settings → About → Watch trailer streams the trailer without adding a video to the app download.
+- Under Settings → Display → Achievements, choose whether to swipe to dismiss or tap to expand achievement notifications. Closing an expanded notification restarts the stack’s staggered dismissal timers.
+- Nine new theme styles, each in light and dark:
+  - High Contrast: black and white with bold outlines, with text and status colours at the AAA reading level on its panels and buttons.
+  - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
+  - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
+
+### Changed
+- Two separate secret achievements now reward different discoveries. Previously earned secrets stay unlocked.
+
+- Sandbox checkout lives in its own section, Remove ads beside the optional offline reward video, and Restore purchases stays separate from game backups. About includes an introduction, creator credit, the full name The Exponential Number Sequence, and project and help links. Eligible Full Stack owners can tip via Fund or Sponsor when those products are available.
+
+- On supported iPhones, ordinary accepted taps get a softer tick. Settings → Display → Haptics lets you control taps and game-event feedback separately.
+- A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
+
+- Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
+
+### Fixed
 - Sandbox Settings no longer shows an empty Game panel.
 - On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
 - The Firmware autobuyer dot is now a hollow ring when off and filled when on, so its state doesn't depend on colour alone.
-
-### Security
-
 
 ## [0.52.0] - 2026-12-08
 
