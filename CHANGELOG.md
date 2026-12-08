@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.53.0] - 2026-12-08
+
+### Added
 - On iPhone and iPad, Settings → About → Watch trailer streams the trailer without adding a video to the app download.
 - Under Settings → Display → Achievements, choose whether to swipe to dismiss or tap to expand achievement notifications. Closing an expanded notification restarts the stack’s staggered dismissal timers.
 - Nine new theme styles, each in light and dark:
@@ -17,7 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
 
 ### Changed
-
 - Two separate secret achievements now reward different discoveries. Previously earned secrets stay unlocked.
 
 - Sandbox checkout lives in its own section, Remove ads beside the optional offline reward video, and Restore purchases stays separate from game backups. About includes an introduction, creator credit, the full name The Exponential Number Sequence, and project and help links. Eligible Full Stack owners can tip via Fund or Sponsor when those products are available.
@@ -27,18 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
-
 - Sandbox Settings no longer shows an empty Game panel.
 - On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
 - The Firmware autobuyer dot is now a hollow ring when off and filled when on, so its state doesn't depend on colour alone.
-
-### Security
-
 
 ## [0.52.0] - 2026-12-08
 
