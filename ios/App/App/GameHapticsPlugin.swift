@@ -25,6 +25,11 @@ final class GameHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve()
                 return
             }
+            if pulse == "tap" {
+                UISelectionFeedbackGenerator().selectionChanged()
+                call.resolve()
+                return
+            }
             let style: UIImpactFeedbackGenerator.FeedbackStyle
             switch pulse {
             case "light": style = .light

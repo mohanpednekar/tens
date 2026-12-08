@@ -73,9 +73,11 @@ Successful manual Compile, Scale Up, Overclock, Purge, Reformat and Reboot play 
 The same committed visual beat triggers optional native iPhone haptics. Auto-Purge, Auto Scale Up and
 Auto Overclock silence the corresponding feedback while enabled, even for a manual override; pausing
 automation restores it. Eligibility is evaluated before the action, so the manual Purge that unlocks
-Auto-Purge still plays. No feedback is issued for ordinary purchases, Pings, simulation, blocked
-actions, offline progress or background play. Settings → Display shows one Haptics switch only on
-supported hardware. Reduce Motion uses a steady cue without any wait.
+Auto-Purge still plays. Accepted taps on other controls, including Pings and ordinary buys,
+give a gentle selection tick on supported iPhones. They do not add a pulse to a dedicated
+cue. Disabled controls, rejected activations, swipes, automation, offline progress and background
+play stay quiet. Settings → Display has one Haptics switch for both types of feedback.
+Reduce Motion uses a steady cue without any wait.
 
 The first Compile, Purge and Reboot get a longer sequence, up to 780 ms, 900 ms and 1450 ms
 respectively. Only their affected production is briefly held: the new Data Stream, the Factory, or

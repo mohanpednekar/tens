@@ -3,20 +3,66 @@ import { useEffect, useState } from 'react'
 
 const native = registerPlugin('GameHaptics')
 const key = 'tens_game_haptics'
+const tapControl = [
+  'button', 'a[href]', 'summary', 'input[type="button"]', 'input[type="submit"]',
+  'input[type="reset"]', 'input[type="checkbox"]', 'input[type="radio"]',
+  '[role="button"]', '[role="tab"]', '[role="switch"]', '[role="checkbox"]',
+  '[role="radio"]', '[role="menuitem"]',
+].join(', ')
+let pendingTap
 
 const nativeAvailable = () => Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('GameHaptics')
 
+const isEnabled = () => {
+  try { return window.localStorage.getItem(key) !== 'off' } catch { return true }
+}
+
+export const playTapHaptic = () => {
+  if (document.visibilityState === 'visible' && isEnabled()) playGameHaptic('tap')
+}
+
+// Use activation, not touchstart: intentional taps and accessibility activation
+// count; swipes, arbitrary background taps, and script-generated clicks do not.
+export const getAcceptedTapControl = event => {
+  if (!event.isTrusted || event.button !== 0) return null
+  const control = event.target?.closest?.(tapControl)
+  return control && !control.matches(':disabled') && !control.closest('[aria-disabled="true"], [inert]')
+    ? control : null
+}
+
+// Significant actions already own their haptic timing (or deliberate silence
+// when automated). Reserve the originating click before updating game state.
+export const skipTapHaptic = () => {
+  if (pendingTap) pendingTap.handled = true
+}
+
+export const trackTapHaptic = (event, play = playTapHaptic) => {
+  if (!getAcceptedTapControl(event)) return
+  const tap = { handled: false }
+  pendingTap = tap
+  // Wait for the click handlers: they can reject the activation or own its cue.
+  window.setTimeout(() => {
+    if (pendingTap === tap) pendingTap = undefined
+    if (!tap.handled && !event.defaultPrevented) play()
+  }, 0)
+}
+
 export const useGameHaptics = () => {
   const [supported, setSupported] = useState(false)
-  const [enabled, setEnabled] = useState(() => {
-    try { return window.localStorage.getItem(key) !== 'off' } catch { return true }
-  })
+  const [enabled, setEnabled] = useState(isEnabled)
   useEffect(() => {
     if (!nativeAvailable()) return undefined
     let live = true
     native.supports().then(result => { if (live) setSupported(result?.supported === true) }).catch(() => {})
     return () => { live = false }
   }, [])
+  useEffect(() => {
+    if (!supported || !enabled) return undefined
+    let live = true
+    const onClick = event => trackTapHaptic(event, () => { if (live) playTapHaptic() })
+    window.addEventListener('click', onClick, true)
+    return () => { live = false; window.removeEventListener('click', onClick, true) }
+  }, [supported, enabled])
   const change = next => {
     setEnabled(Boolean(next))
     try { window.localStorage.setItem(key, next ? 'on' : 'off') } catch { /* optional preference */ }
