@@ -50,6 +50,23 @@ describe('AchievementsPage', () => {
     expect(within(screen.getByLabelText('First session achievement group')).getAllByRole('img', { name: 'done' })[0].textContent).toBe('✓')
   })
 
+  it('hides the latest name on a finished group while it is collapsed', () => {
+    const firstSession = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'firstSession').map(def => [def.id, true]))
+    renderWithTheme(<AchievementsPage game={gameInMain({ ...firstSession, reclaim1: true })} />)
+    const heading = name => screen.getByRole('button', { name: groupButton(name) })
+    // Finished and collapsed: the heading keeps only its count.
+    expect(heading('First session').getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByLabelText(/^First session latest /)).toBeNull()
+    expect(heading('First session').getAttribute('aria-label')).toMatch(/^First session · \d+\/\d+/)
+    // Opened, the latest name comes back.
+    fireEvent.click(heading('First session'))
+    expect(screen.getByLabelText(/^First session latest /)).toBeTruthy()
+    // An in-progress group still shows it, open or collapsed.
+    fireEvent.click(heading('Foundry'))
+    expect(heading('Foundry').getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByLabelText('Foundry latest Flush with success')).toBeTruthy()
+  })
+
   it('keeps each group default open state when an achievement is earned while the page is shown', () => {
     const { rerender } = renderWithTheme(<AchievementsPage game={gameInMain({ reclaim1: true })} />)
     const all = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'foundry').map(def => [def.id, true]))
@@ -375,7 +392,7 @@ describe('Progress achievements subtab', () => {
     const game = gameInMain({ notFound: true })
     renderWithTheme(<AchievementsPage game={game} darkWeb />)
     const group = screen.getByLabelText('Dark web achievement group')
-    expect(within(group).getByText('An empty box marked “Cheat Codes”')).toBeInTheDocument()
+    expect(within(group).getByText('An onion with no forwarding address')).toBeInTheDocument()
     expect(within(group).queryByText('An onion that refuses to identify itself')).not.toBeInTheDocument()
   })
 

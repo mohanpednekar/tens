@@ -73,15 +73,30 @@ Successful manual Compile, Scale Up, Overclock, Purge, Reformat and Reboot play 
 The same committed visual beat triggers optional native iPhone haptics. Auto-Purge, Auto Scale Up and
 Auto Overclock silence the corresponding feedback while enabled, even for a manual override; pausing
 automation restores it. Eligibility is evaluated before the action, so the manual Purge that unlocks
-Auto-Purge still plays. No feedback is issued for ordinary purchases, Pings, simulation, blocked
-actions, offline progress or background play. Settings → Display shows one Haptics switch only on
-supported hardware. Reduce Motion uses a steady cue without any wait.
+Auto-Purge still plays. Accepted taps on other controls, including Pings and ordinary buys,
+give one soft, low-intensity tick on supported iPhones. They do not add a pulse to a dedicated
+cue. Disabled controls, rejected activations, swipes, automation, offline progress and background
+play stay quiet. A Factory tier balance rising from zero gives one subtle game-event tick
+per live update, including when production or an autobuyer fills it. Each tier stays quiet until
+three seconds have passed since its last refill; a suppressed refill restarts that wait. A purchase that already
+has a tap tick does not add a second one. Loading progress and offline catch-up are silent.
+Settings → Display → Haptics has separate switches for taps and game events.
+Existing players inherit their old Haptics setting for both until they customize either switch.
+Turning off game-event feedback does not replace those cues with the tap tick.
+Reduce Motion uses a steady cue without any wait.
 
 The first Compile, Purge and Reboot get a longer sequence, up to 780 ms, 900 ms and 1450 ms
 respectively. Only their affected production is briefly held: the new Data Stream, the Factory, or
 the systems Reboot resets. Other programs and Sprint/Hackathon wall-clock deadlines continue.
 The action saves normally at commit. The short-lived presentation marker is not written to saves
 and is cancelled on backgrounding, so reload does not replay it or repeat the operation.
+
+## Achievement notification controls
+
+Settings → Display → Achievements keeps the toast duration slider beside two device-local
+options, both on by default. Swipe left or right across a toast to dismiss it, or use its close
+button. Expanding a toast holds new notifications and pauses all visible dismiss timers. Closing it restarts every remaining toast’s full display time, with dismissals staggered by 250 ms in arrival order.
+With both options off, notifications are read-only and taps pass through to the game.
 
 ## `Button/index.jsx`
 

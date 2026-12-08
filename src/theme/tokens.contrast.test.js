@@ -1,5 +1,6 @@
 import { getContrastRatio, AA_LARGE_TEXT, AA_NORMAL_TEXT, AA_UI_COMPONENT } from './contrast'
 import { MODES, THEME_STYLE_IDS, buildTheme } from './tokens'
+import { GLOSS } from './game'
 
 // Every theme style (Classic + the game styles) in both modes must pass the same audit.
 const VARIANTS = THEME_STYLE_IDS.flatMap(style => MODES.map(mode => [style, mode]))
@@ -98,6 +99,24 @@ describe('theme token AA contrast', () => {
       const c = buildTheme(mode, style).color
       const tint = blend(c.good, 0.18, c.surface)
       expect({ style, mode, ok: getContrastRatio(c.good, tint) >= AA_NORMAL_TEXT }).toEqual({ style, mode, ok: true })
+    }
+  })
+
+  // Glossy styles (game.gloss) lay a frame + white sheen over a panel's top edge (gamePanel in
+  // theme/game.js, color-mix in srgb). Text and status colors must stay AA at the strongest point.
+  it('text stays 4.5:1 on the gloss sheen at the top of a panel', () => {
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+    for (const [style, mode] of VARIANTS) {
+      const { color: c, game } = buildTheme(mode, style)
+      if (!game?.gloss) continue
+      const f = GLOSS[mode].frame / 100
+      const w = (1 - f) * (GLOSS[mode].white / 100)
+      for (const bg of ['surface', 'surfaceRaised']) {
+        const top = `#${rgb(c[bg]).map((v, i) => Math.round(f * rgb(game.frame)[i] + w * 255 + v * (1 - f - w)).toString(16).padStart(2, '0')).join('')}`
+        for (const fg of ['text', 'textMuted', 'accent', 'good', 'warn', 'danger']) {
+          expect({ style, mode, bg, fg, ok: getContrastRatio(c[fg], top) >= AA_NORMAL_TEXT }).toEqual({ style, mode, bg, fg, ok: true })
+        }
+      }
     }
   })
 })

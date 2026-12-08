@@ -8,6 +8,7 @@ import Button, { ButtonContent, progressFill, VisuallyHidden, withProgressVars }
 import { COST_ICON } from 'components/icons'
 import DiskArrayRow from 'components/DiskArrayRow'
 import LeadIcon from 'components/LeadIcon'
+import { skipTapHaptic } from 'components/ManualGameFeedback/haptics.js'
 import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
@@ -1363,8 +1364,11 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
             <PoolTile $progress={poolBufferPercent}>
               <PoolTapButton
                 type="button"
-                // Always tappable: every tap grants the bonus (up to its cap), whether or not it can help.
-                onClick={() => actions.tapPoolBuffer(poolIndex)}
+                // A full buffer can still benefit from Ping, but the engine rejects capped bonuses.
+                onClick={() => {
+                  if (poolTapBonusPercent >= FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT) skipTapHaptic()
+                  actions.tapPoolBuffer(poolIndex)
+                }}
                 aria-label={`ping pool ${poolIndex} staging`}
               />
               <PoolTileContent>

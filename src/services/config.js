@@ -5,6 +5,8 @@
 // VITE_TENS_ADS_ENABLED / VITE_TENS_IAP_ENABLED=true, GAME_SERVICES_ENABLED likewise with
 // VITE_TENS_GAME_SERVICES_ENABLED=true, and CLOUD_SAVE_ENABLED only when a Firebase web config is supplied. With a flag off, that feature's code is never bundled, so the GitHub
 // Pages web build can never load ad or purchase code.
+import { THEME_STYLE_IDS } from 'theme/tokens'
+
 export { ADS_ENABLED, CLOUD_SAVE_ENABLED, GAME_SERVICES_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'virtual:tens-features'
 
 export const FIREBASE_CONFIG = {
@@ -41,12 +43,28 @@ export const REVENUECAT_API_KEYS = {
 /** RevenueCat entitlement unlocked by the remove-ads purchase. */
 export const REMOVE_ADS_ENTITLEMENT = 'remove_ads'
 export const SANDBOX_ENTITLEMENT = 'sandbox'
+export const FULL_STACK_ENTITLEMENT = 'full_stack'
+
+/** Theme styles everyone gets. Every other style in THEME_STYLES is sold, in native IAP builds only. */
+export const FREE_THEME_STYLES = Object.freeze(['tens', 'classic', 'highcontrast'])
+export const PAID_THEME_STYLES = Object.freeze(THEME_STYLE_IDS.filter(id => !FREE_THEME_STYLES.includes(id)))
+export const themeProductKey = style => `theme:${style}`
 
 /** Store product ids — must match Play Console / App Store Connect / RevenueCat. */
 export const IAP_PRODUCTS = {
   removeAds: { id: import.meta.env.VITE_IAP_REMOVE_ADS_ID || 'tens_remove_ads', type: 'non_consumable' },
   sandbox: { id: 'tens_sandbox', type: 'non_consumable' },
+  // Keep the existing Fund product ID; only its player-facing name changes.
   supportTip: { id: import.meta.env.VITE_IAP_SUPPORT_TIP_ID || 'tens_support_tip', type: 'consumable' },
+  sponsorTip: { id: import.meta.env.VITE_IAP_SPONSOR_TIP_ID || 'tens_sponsor_tip', type: 'consumable' },
+  // All themes, once: every paid style, styles added later included, and no ads, for good.
+  themeBundle: { id: 'tens_theme_all', type: 'non_consumable' },
+  // One non-consumable per paid style, keyed `theme:<style>` → `tens_theme_<style>`. A single style
+  // does not remove ads.
+  ...Object.fromEntries(PAID_THEME_STYLES.map(style => [
+    themeProductKey(style),
+    { id: `tens_theme_${style}`, type: 'non_consumable' },
+  ])),
 }
 
 // Hosted on the TENS website (public/privacy.html, public/terms.html). Absolute so the native
