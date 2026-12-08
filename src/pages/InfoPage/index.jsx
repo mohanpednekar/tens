@@ -538,7 +538,7 @@ const InfoPage = ({ focus = null, game }) => {
                     Before you look for{' '}
                     <InlineCheatCode
                       onClick={() => {
-                        game?.actions?.recordEasterEgg?.('cheatCodesTapped')
+                        game?.actions?.recordEasterEgg?.('manualCheatCodesOpened')
                         setTriedCheatCodes(true)
                       }}
                       type="button"

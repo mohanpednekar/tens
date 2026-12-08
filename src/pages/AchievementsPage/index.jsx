@@ -14,7 +14,7 @@ import styled, { ThemeProvider, useTheme } from 'styled-components'
 // ones this platform cannot earn are hidden (none registered yet — no platform probe exists, so the
 // flag is honoured by hiding them all).
 
-// A made-up onion address under the title; purely decorative.
+// Fictional address: the button is an in-game easter egg, not a link.
 export const DARK_WEB_ADDRESS = 'tens2dkwebq7ylr3x.onion'
 
 const OnionWindow = styled.div`
@@ -33,8 +33,24 @@ const OnionWindow = styled.div`
   }
 `
 
-const OnionAddress = styled.span`
+const OnionAddress = styled.button`
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0 0.5rem;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  &:focus-visible { outline: 2px solid ${DARK_WEB_COLORS.accent}; }
   color: ${DARK_WEB_COLORS.textFaint};
+  font-size: 0.75rem;
+`
+
+const OnionStatus = styled.span`
+  color: ${DARK_WEB_COLORS.text};
   font-size: 0.75rem;
 `
 
@@ -415,6 +431,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
   // Each group's default is fixed when first shown, so earning an achievement never opens or closes a group under the player.
   const defaultOpen = useRef({})
   const [openRows, setOpenRows] = useState({})
+  const [attemptedOnionAddress, setAttemptedOnionAddress] = useState(false)
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
   const toggleDescription = id => {
     if (!openRows[id]) actions?.recordTitleDescriptionOpened?.()
@@ -445,7 +462,16 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
       {darkWeb ? (
         <Header>
           <PageHeader title="Dark web">
-            <OnionAddress aria-hidden="true">{DARK_WEB_ADDRESS}</OnionAddress>
+            <OnionAddress
+              type="button"
+              onClick={() => {
+                actions?.recordEasterEgg?.('darkWebAddressTapped')
+                setAttemptedOnionAddress(true)
+              }}
+            >
+              {DARK_WEB_ADDRESS}
+            </OnionAddress>
+            <OnionStatus role="status">{attemptedOnionAddress ? '404 · Address not found.' : ''}</OnionStatus>
             <StarSummary aria-label={`secrets ${secretsEarned} of ${secretsTotal}`}>
               {secretsEarned}/{secretsTotal} leaks
             </StarSummary>
