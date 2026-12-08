@@ -22,6 +22,9 @@ import { THEME_STYLES } from '../src/theme/tokens.js'
 
 export const BUNDLE_ID = 'com.mohanpednekar.tens'
 export const ALL_THEMES_ID = 'all'
+// Styles the game gives away (FREE_THEME_STYLES in src/services/config.js, which Node can't import here);
+// a test keeps the two lists equal. They never get a product.
+export const FREE_STYLE_IDS = Object.freeze(['tens', 'classic', 'highcontrast'])
 const API = 'https://api.appstoreconnect.apple.com'
 const LIMITS = { referenceName: 64, displayName: 30, description: 45 }
 // App Store Connect's placeholder id for a resource created in the same request.
@@ -43,6 +46,7 @@ export const productSpec = (id, { price, bundlePrice, styles = THEME_STYLES } = 
   } else {
     const style = styles[id]
     if (!style) throw new Error(`Unknown theme style '${id}'`)
+    if (FREE_STYLE_IDS.includes(id)) throw new Error(`'${id}' is a free style and has no product`)
     spec = {
       productId: productIdFor(id),
       referenceName: `Theme: ${style.label}`,

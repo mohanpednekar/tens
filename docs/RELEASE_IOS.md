@@ -76,7 +76,8 @@ iOS keys: `VITE_ADMOB_REWARDED_ID_IOS`, `TENS_ADMOB_APP_ID_IOS`, `VITE_REVENUECA
    `tens_theme_<style>` (`PAID_THEME_STYLES` in `src/services/config.js`), and the All themes
    Non-Consumable `tens_theme_all`. Add each to the RevenueCat App Store app as a product; no entitlement
    or offering is needed. These must exist before TestFlight testers can buy. The
-   `asc-iap-products.yml` workflow (docs/AUTOMATION.md) creates them in App Store Connect with their review screenshot.
+   `asc-iap-products.yml` workflow (docs/AUTOMATION.md) creates the styles it is given, with their review
+   screenshot; its default list is the eight styles from PR 1466 plus `tens_theme_all`.
 5. Select the build, add review notes (no login required; cloud save is optional — provide a demo
    account if it is enabled), **Submit for Review**.
 

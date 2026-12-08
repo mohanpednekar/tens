@@ -1,6 +1,7 @@
 import { generateKeyPairSync, createVerify } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { addReviewScreenshot, findPricePoint, makeToken, parseArgs, productIdFor, productSpec, uploadParts } from './asc-iap-products.mjs'
+import { FREE_THEME_STYLES } from '../src/services/config.js'
+import { FREE_STYLE_IDS, addReviewScreenshot, findPricePoint, makeToken, parseArgs, productIdFor, productSpec, uploadParts } from './asc-iap-products.mjs'
 
 const PAID_STYLES = ['tenspop', 'tensneon', 'tensretro', 'sherbet', 'mintchip', 'jelly', 'lagoon', 'lemonade']
 
@@ -21,6 +22,11 @@ describe('asc-iap-products', () => {
     expect(spec).toMatchObject({ productId: 'tens_theme_all', displayName: 'All themes', price: '9.99' })
     expect(spec.description).toMatch(/future/)
     expect(spec.description).toMatch(/no ads/)
+  })
+
+  it('makes no product for a free style, matching the game\'s free list', () => {
+    expect([...FREE_STYLE_IDS].sort()).toEqual([...FREE_THEME_STYLES].sort())
+    for (const id of FREE_STYLE_IDS) expect(() => productSpec(id, { price: '0.99' })).toThrow(/free style/)
   })
 
   it('rejects unknown styles, bad prices and over-long text', () => {
