@@ -6,8 +6,8 @@ const supportKeys = ['supportTip', 'sponsorTip']
 /**
  * Composes the enabled adapters behind the MonetizationService contract (see ./noop.js). Adapters
  * are injected as loaders so tests can exercise the composition without the native plugins.
- * Owning remove-ads turns every rewarded placement into an instant reward (no ad shown) — ads are
- * opt-in and never block content.
+ * Being ad-free (remove-ads, All themes, or any active subscription) turns every rewarded placement
+ * into an instant reward (no ad shown) — ads are opt-in and never block content.
  */
 export const createMonetizationService = ({ loadAds = null, loadIap = null } = {}) => {
   if (!loadAds && !loadIap) return createNoopMonetizationService()
@@ -29,7 +29,8 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
         try {
           await iapAdapter.init()
           iap = iapAdapter
-          entitlements = await iap.getEntitlements()
+          setEntitlements(await iap.getEntitlements())
+          iap.listen?.(setEntitlements)
         } catch {
           iap = null
         }
@@ -46,11 +47,13 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
     return initPromise
   }
 
+  const setEntitlements = next => {
+    entitlements = next
+    entitlementListeners.forEach(listener => listener(entitlements))
+  }
+
   const withEntitlements = result => {
-    if (result?.entitlements) {
-      entitlements = result.entitlements
-      entitlementListeners.forEach(listener => listener(entitlements))
-    }
+    if (result?.entitlements) setEntitlements(result.entitlements)
     return result
   }
 
@@ -60,7 +63,7 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
     init,
     showRewarded: async placement => {
       await init()
-      if (entitlements.removeAds) return { shown: false, rewarded: true, reason: 'ad_free' }
+      if (entitlements.adFree || entitlements.removeAds) return { shown: false, rewarded: true, reason: 'ad_free' }
       if (!ads) return { shown: false, rewarded: false, reason: 'ads_unavailable' }
       return ads.showRewarded(placement)
     },
@@ -96,9 +99,14 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
     },
     getRemoveAdsOffer: async () => {
       await init()
-      if (entitlements.removeAds) return 'owned'
+      if (entitlements.removeAds || entitlements.themeBundle) return 'owned'
       if (!iap || ads?.isDemo !== false) return 'unavailable'
       return await iap.hasProduct('removeAds') ? 'available' : 'unavailable'
+    },
+    getPrices: async productKeys => {
+      await init()
+      if (!iap?.getPrices) return {}
+      return iap.getPrices(productKeys)
     },
     getEntitlements: async () => {
       await init()
