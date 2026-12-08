@@ -1,7 +1,7 @@
 # Graph Report - tens  (2026-12-08)
 
 ## Corpus Check
-- 355 files · ~757,656 words
+- 355 files · ~757,757 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 34 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0e1564ce`
+- Built from commit: `7f0d678a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -313,15 +313,15 @@
 10. `tickGame()` - 95 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
-  docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
+- `Pool Bandwidth cap exponent 0.5 → 0.8 (2026-10)` --references--> `getStoragePoolBandwidth()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
 - `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
-  CHANGELOG.md → src/game/engine.js
-- `Kernel shop (#414) — 2026-11-23` --references--> `getEonsAwarded()`  [INFERRED]
+- `Security` --references--> `safeJsonParse()`  [INFERRED]
+  CHANGELOG.md → src/game/storage.js
+- `Reintroducing the 1s-10s tickspeed ladder` --references--> `getEffectiveTierTickSpeedSeconds()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Data Stream balance kept through Prestige (#1096)` --references--> `buildEraIntroReset()`  [INFERRED]
+- `Quetta broke keys off a Restage clicked at 0 QB, not a 0 QB balance (2026-11)` --references--> `restageManually()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
 
 ## Import Cycles
@@ -1270,7 +1270,7 @@ Cohesion: 0.11
 Nodes (30): Fixed, ACHIEVEMENT_GOALS, DEFAULT_BUDGET, earnedIds(), simulateCycleWithAchievements(), actPlayer(), actSoftResets(), actSpeedBonus() (+22 more)
 
 ## Knowledge Gaps
-- **18 isolated node(s):** `CoreHaptics`, `FoundationModels`, `.symbol`, `.showsCycle`, `.unselectedTint` (+13 more)
+- **18 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+13 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1546 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **61 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1278,15 +1278,15 @@ Nodes (30): Fixed, ACHIEVEMENT_GOALS, DEFAULT_BUDGET, earnedIds(), simulateCycle
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Changelog` connect `Changelog` to `[0.42.0] - 2026-11-26`, `[0.46.0] - 2026-12-01`, `[0.14.1] - 2026-08-23`, `[0.20.3] - 2026-09-07`, `[0.50.1] - 2026-12-06`, `[0.6.0] - 2026-07-28`, `[0.30.5] - 2026-11-01`, `[0.26.1] - 2026-10-17`, `[0.36.2] - 2026-11-16`, `[0.18.0] - 2026-09-02`, `[0.23.5] - 2026-09-17`, `[0.23.7] - 2026-09-19`, `[0.30.0] - 2026-10-27`, `[0.24.0] - 2026-09-20`, `[0.30.4] - 2026-10-31`, `[0.32.2] - 2026-11-09`, `[0.33.0] - 2026-11-10`, `[0.35.1] - 2026-11-13`, `[0.37.0] - 2026-11-19`, `[0.47.1] - 2026-12-02`, `[0.48.1] - 2026-12-02`, `[0.9.2] - 2026-08-12`, `tickPoolBufferFill`, `normalizePoolMemoryCapacity`, `[0.20.1] - 2026-09-05`, `[0.11.0] - 2026-08-19`, `[0.23.6] - 2026-09-18`, `[0.24.3] - 2026-09-26`, `[0.25.1] - 2026-10-13`, `[0.26.0] - 2026-10-16`, `[0.26.4] - 2026-10-20`, `[0.30.2] - 2026-10-29`, `[0.48.2] - 2026-12-03`, `[0.5.1] - 2026-07-27`, `[0.52.0] - 2026-12-08`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.48.0] - 2026-12-02`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `formatCurrency`, `[0.21.1] - 2026-09-09`, `[0.31.0] - 2026-11-02`, `[0.23.3] - 2026-09-15`, `[0.34.0] - 2026-11-11`, `[0.47.0] - 2026-12-02`, `mergeState`, `[0.50.0] - 2026-12-06`, `[0.29.0] - 2026-10-25`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.27.0] - 2026-10-22`, `[0.36.0] - 2026-11-14`, `[0.10.0] - 2026-08-18`, `[0.40.0] - 2026-11-22`, `[0.15.3] - 2026-08-30`, `[0.15.0] - 2026-08-25`, `[0.15.2] - 2026-08-27`, `[0.26.2] - 2026-10-18`, `[0.45.0] - 2026-12-01`, `[0.51.0] - 2026-12-07`, `[0.16.0] - 2026-08-31`?**
-  _High betweenness centrality (0.058) - this node is a cross-community bridge._
+  _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `CoreHaptics`, `FoundationModels`, `.symbol` to the rest of the system?**
+- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _18 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `config.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10344827586206896 - nodes in this community are weakly interconnected._
-- **Why does `jobs` connect `steps` to `Copilot Instructions`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Why does `Design history & rationale` connect `Design history & rationale` to `ByteFoundryPage/index.jsx`, `layers.js`, `engine.test.js`, `FactoryTab.jsx`, `Documentation`, `Pre-1.0 freedom to restructure (2026-12-05, #1392)`, `tickGame`, `Foundry multiplier bar: one diverging bar tried and dropped (2026-10)`, `normalizePoolMemoryCapacity`, `featureCard`, `adaptSaveForCurrentSchema`, `getTierCost`, `MainPage reference`, `determineBumpType`, `One-shot auto-convert`, `capacitor.settings.gradle`, `Economy model — Byte Foundry (full text)`, `dailyChallenges.js`, `Pool-local reset loop`, `getComputeBoostLanes`, `Economy model`, `MainPage reference`, `Distribution`?**
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Are the 46 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 46 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**

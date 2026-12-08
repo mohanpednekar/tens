@@ -209,7 +209,19 @@ const ensureProduct = async (api, appId, spec, territories, log, screenshot = nu
   if (screenshot) await addReviewScreenshot(api, iap, screenshot, log, spec.productId)
 
   const final = await api.call('GET', `/v2/inAppPurchases/${iap.id}`)
-  return { productId: spec.productId, state: final?.data?.attributes?.state ?? 'unknown' }
+  const state = final?.data?.attributes?.state ?? 'unknown'
+  if (state === 'MISSING_METADATA') {
+    // Say what Apple still has: the parts that can leave a product at Missing Metadata.
+    const shot = await api.call('GET', `/v2/inAppPurchases/${iap.id}/appStoreReviewScreenshot`)
+    const locs = await api.all(`/v2/inAppPurchases/${iap.id}/inAppPurchaseLocalizations`)
+    const prices = await api.call('GET', `/v2/inAppPurchases/${iap.id}/iapPriceSchedule?include=manualPrices`)
+    const avail = await api.call('GET', `/v2/inAppPurchases/${iap.id}/inAppPurchaseAvailability`)
+    const delivery = shot?.data?.attributes?.assetDeliveryState
+    log(`${spec.productId}: still Missing Metadata. Screenshot ${delivery ? `${delivery.state}${delivery.errors?.length ? ` (${delivery.errors.map(e => e.description ?? e.code).join('; ')})` : ''}` : 'none'}; ` +
+      `localizations ${locs.map(l => `${l.attributes?.locale}=${l.attributes?.state}`).join(', ') || 'none'}; ` +
+      `manual prices ${prices?.included?.length ?? 0}; availability ${avail?.data ? 'set' : 'none'}; review note ${final.data.attributes.reviewNote ? 'set' : 'none'}`)
+  }
+  return { productId: spec.productId, state }
 }
 
 const main = async () => {
