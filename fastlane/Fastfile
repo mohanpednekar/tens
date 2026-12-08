@@ -329,11 +329,12 @@ platform :ios do
     uploaded = wait_for_testflight_build(app, version, build, internal_only: internal_only)
     if internal_only
       assigned = -> { internal_group.fetch_builds.any? { |entry| entry.id == uploaded.id } }
-      # ASC can attach an Internal Only build to the group on its own, or briefly 404 the build
-      # resource right after processing. Retry the add a bounded number of times, re-checking
-      # membership after any failure; a build that shows up in the group counts as success.
+      # Two ASC failures were seen on the add: a brief 404 on the processed build (retry the add), and
+      # "Cannot add internal group to a build" when the group auto-receives builds (adding can never work,
+      # so stop adding and poll membership for longer). A build visible in the group counts as success.
       unless assigned.call
         last_error = nil
+        auto_assigned = false
         3.times do |attempt|
           sleep 20 unless attempt.zero?
           begin
@@ -344,9 +345,13 @@ platform :ios do
             last_error = e
             UI.important("Adding #{version} (#{build}) to Tens Internal failed (attempt #{attempt + 1}/3): #{e.message}")
             break if assigned.call
+            if e.message.include?('Cannot add internal group')
+              auto_assigned = true
+              break
+            end
           end
         end
-        confirmed = 6.times.any? do |attempt|
+        confirmed = (auto_assigned ? 18 : 6).times.any? do |attempt|
           sleep 10 unless attempt.zero?
           assigned.call
         end

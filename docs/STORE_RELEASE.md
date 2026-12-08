@@ -220,7 +220,7 @@ the certificate inventory before and after both runs; neither run should create 
 Tagged releases still use the existing external TestFlight path, and uploads for the App Store remain
 subject to the same existing release gates.
 
-If App Store Connect briefly 404s the processed build when the lane adds it to **Tens Internal** (or attaches it itself first), the lane retries the add up to 3 times, 20 s apart, and passes as soon as the build is visible in the group; otherwise it fails with the last App Store Connect error.
+If adding the build to **Tens Internal** fails, the lane retries on a transient 404 (up to 3 adds, 20 s apart). On "Cannot add internal group to a build" (the group auto-receives builds) it stops adding and polls the group for up to ~3 min. It passes as soon as the build is visible in the group; otherwise it fails, including the last App Store Connect error when there was one.
 
 ### GitHub variables (same page → Variables)
 
