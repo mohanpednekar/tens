@@ -15,7 +15,7 @@ describe('theme shop', () => {
       // App Store product ids: letters, digits, underscores and periods only.
       expect(IAP_PRODUCTS[themeProductKey(style)].id).toMatch(/^[A-Za-z0-9_.]+$/)
     }
-    expect(IAP_PRODUCTS.themeBundle).toEqual({ id: 'tens_theme_bundle', type: 'non_consumable' })
+    expect(IAP_PRODUCTS.themeBundle).toEqual({ id: 'tens_theme_all', type: 'non_consumable' })
     expect(Object.values(IAP_PRODUCTS).some(product => product.type === 'subscription')).toBe(false)
   })
 

@@ -58,7 +58,7 @@ export const IAP_PRODUCTS = {
   supportTip: { id: import.meta.env.VITE_IAP_SUPPORT_TIP_ID || 'tens_support_tip', type: 'consumable' },
   sponsorTip: { id: import.meta.env.VITE_IAP_SPONSOR_TIP_ID || 'tens_sponsor_tip', type: 'consumable' },
   // All themes, once: every paid style, styles added later included, and no ads, for good.
-  themeBundle: { id: 'tens_theme_bundle', type: 'non_consumable' },
+  themeBundle: { id: 'tens_theme_all', type: 'non_consumable' },
   // One non-consumable per paid style, keyed `theme:<style>` → `tens_theme_<style>`. A single style
   // does not remove ads.
   ...Object.fromEntries(PAID_THEME_STYLES.map(style => [

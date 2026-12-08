@@ -30,7 +30,7 @@ describe('RevenueCat adapter', () => {
   })
 
   it('makes All themes, remove-ads or any active subscription ad-free', () => {
-    expect(toEntitlements({ allPurchasedProductIdentifiers: ['tens_theme_bundle'] })).toMatchObject({ adFree: true, themeBundle: true, removeAds: false })
+    expect(toEntitlements({ allPurchasedProductIdentifiers: ['tens_theme_all'] })).toMatchObject({ adFree: true, themeBundle: true, removeAds: false })
     expect(toEntitlements({ entitlements: { active: { remove_ads: {} } } })).toMatchObject({ adFree: true, removeAds: true, themeBundle: false })
     expect(toEntitlements({ activeSubscriptions: ['some_future_sub'] })).toMatchObject({ adFree: true, themeBundle: false })
   })
@@ -38,16 +38,16 @@ describe('RevenueCat adapter', () => {
   it('buys styles and All themes as one-time products', async () => {
     const adapter = createRevenueCatAdapter()
     purchases.getProducts.mockResolvedValue({ products: [{ identifier: 'x' }] })
-    purchases.purchaseStoreProduct.mockResolvedValue({ customerInfo: { allPurchasedProductIdentifiers: ['tens_theme_bundle'] } })
+    purchases.purchaseStoreProduct.mockResolvedValue({ customerInfo: { allPurchasedProductIdentifiers: ['tens_theme_all'] } })
     expect(await adapter.purchase('themeBundle')).toMatchObject({ ok: true, entitlements: { themeBundle: true, adFree: true } })
-    expect(purchases.getProducts).toHaveBeenLastCalledWith({ productIdentifiers: ['tens_theme_bundle'], type: 'NON_SUBSCRIPTION' })
+    expect(purchases.getProducts).toHaveBeenLastCalledWith({ productIdentifiers: ['tens_theme_all'], type: 'NON_SUBSCRIPTION' })
     await adapter.purchase('theme:arcade')
     expect(purchases.getProducts).toHaveBeenLastCalledWith({ productIdentifiers: ['tens_theme_arcade'], type: 'NON_SUBSCRIPTION' })
   })
 
   it('returns the store price for each known product key in one lookup', async () => {
     purchases.getProducts.mockResolvedValue({
-      products: [{ identifier: 'tens_theme_bundle', priceString: '$9.99' }, { identifier: 'tens_theme_arcade', priceString: '$0.99' }],
+      products: [{ identifier: 'tens_theme_all', priceString: '$9.99' }, { identifier: 'tens_theme_arcade', priceString: '$0.99' }],
     })
     expect(await createRevenueCatAdapter().getPrices(['themeBundle', 'theme:arcade', 'theme:forge', 'nope']))
       .toEqual({ themeBundle: '$9.99', 'theme:arcade': '$0.99' })
@@ -59,7 +59,7 @@ describe('RevenueCat adapter', () => {
   it('forwards store-side customer info changes as entitlements', () => {
     const onChange = vi.fn()
     createRevenueCatAdapter().listen(onChange)
-    purchases.addCustomerInfoUpdateListener.mock.calls[0][0]({ allPurchasedProductIdentifiers: ['tens_theme_bundle'] })
+    purchases.addCustomerInfoUpdateListener.mock.calls[0][0]({ allPurchasedProductIdentifiers: ['tens_theme_all'] })
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ themeBundle: true, adFree: true }))
   })
 })
