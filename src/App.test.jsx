@@ -402,6 +402,25 @@ test('Dark web is a third Progress subtab once a secret is earned, and reselecti
   expect(within(tabs).getByRole('tab', { name: 'open achievements' })).toHaveAttribute('aria-selected', 'true')
 })
 
+test('The Dark Web onion address awards 404 locally without opening a link', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({ achievements: { earned: { titleDeed: true }, counters: {} } })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
+  const tabs = await screen.findByRole('tablist', { name: 'progress views' })
+  await user.click(within(tabs).getByRole('tab', { name: 'open darkweb' }))
+  const address = await screen.findByRole('button', { name: /\.onion$/ })
+  const originalUrl = window.location.href
+  expect(address).not.toHaveAttribute('href')
+  await user.click(address)
+  expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(screen.getByText('404 · Address not found.')).toBeInTheDocument()
+  expect(screen.queryByText('The Code Is a Lie')).not.toBeInTheDocument()
+  expect(address).toHaveFocus()
+  expect(window.location.href).toBe(originalUrl)
+}, 15000)
+
+
 test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
   const user = userEvent.setup()
   localStorage.setItem('tens_game_state', JSON.stringify(createInitialGameState()))
@@ -553,7 +572,8 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   const originalUrl = window.location.href
   await user.click(cheatCodes)
 
-  expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(await secretToast('The Code Is a Lie')).toBeInTheDocument()
+  expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
   expect(screen.getByText('No cheat codes found.')).toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   expect(troubleshoot).toHaveAttribute('aria-expanded', 'true')
