@@ -74,7 +74,7 @@ The same committed visual beat triggers optional native iPhone haptics. Auto-Pur
 Auto Overclock silence the corresponding feedback while enabled, even for a manual override; pausing
 automation restores it. Eligibility is evaluated before the action, so the manual Purge that unlocks
 Auto-Purge still plays. Accepted taps on other controls, including Pings and ordinary buys,
-give a gentle selection tick on supported iPhones. They do not add a pulse to a dedicated
+give one soft, low-intensity tick on supported iPhones. They do not add a pulse to a dedicated
 cue. Disabled controls, rejected activations, swipes, automation, offline progress and background
 play stay quiet. Settings → Display has one Haptics switch for both types of feedback.
 Reduce Motion uses a steady cue without any wait.
