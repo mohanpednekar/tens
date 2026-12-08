@@ -13,8 +13,9 @@ export const gamePanel = gameOnly`
   border-radius: ${p => p.theme.game.corner ?? p.theme.radius.lg};
   background-image: ${p => (p.theme.game.edge ? `${p.theme.game.edge}, ` : '')}linear-gradient(
     to bottom,
-    color-mix(in srgb, ${p => p.theme.game.frame} 9%, transparent),
-    transparent 2.5rem
+    ${p => (p.theme.game.gloss
+    ? `color-mix(in srgb, ${p.theme.game.frame} 14%, color-mix(in srgb, white 20%, transparent)), transparent 1.4rem`
+    : `color-mix(in srgb, ${p.theme.game.frame} 9%, transparent), transparent 2.5rem`)}
   );
   ${p => p.theme.game.edge && 'background-size: 100% 2px, auto; background-repeat: no-repeat;'}
   box-shadow:

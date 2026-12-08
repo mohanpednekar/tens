@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Six new theme styles: Tens Pop (the Tens colours with round, glossy panels and a dotted backdrop) and five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade, each in light and dark.
+
 ### Changed
+
+- Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
 
 ### Deprecated
 

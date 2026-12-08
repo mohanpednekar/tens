@@ -493,8 +493,8 @@ mode activated in #140). Fonts (`font.display` = Space Grotesk, `font.body` = In
 `tens_theme_preference` (`system` default — follows `prefers-color-scheme` — or `light`/`dark`); Reset /
 `clearGameState` don't clear it. **Theme styles** (`tokens.js` `THEME_STYLES`, `buildTheme(mode, style)`): Tens
 (default — the original palette, with higher-contrast danger/info and a deeper light accent, plus game chrome), Classic (the original flat look, `theme.game` null, renders unchanged)
-and Arcade/Forge/Circuit/Beige/BIOS/Amber/Blueprint/Silicon/RPG Menu/Sci-fi HUD/Fantasy/Voxel/Candy, which also swap the ground/surface/accent palette; game styles set `theme.game` so components add framed/beveled game chrome via `theme/game.js`
-`gameOnly`/`gamePanel`; Settings → Style persists `tens_theme_style`; every style has dark and light variants picked by the Theme mode (System follows the OS). Per-file breakdown: `docs/THEMING_REFERENCE.md` — read
+Tens Pop (Tens colours, rounder glossy chrome) and Arcade/Forge/Circuit/Beige/BIOS/Amber/Blueprint/Silicon/RPG Menu/Sci-fi HUD/Fantasy/Voxel/Candy/Sherbet/Mint Chip/Jelly/Lagoon/Lemonade, which also swap the ground/surface/accent palette; game styles set `theme.game` so components add framed/beveled game chrome via `theme/game.js`
+`gameOnly`/`gamePanel`; Settings → Style groups them into `THEME_STYLE_SECTIONS` and persists `tens_theme_style`; every style has dark and light variants picked by the Theme mode (System follows the OS). Per-file breakdown: `docs/THEMING_REFERENCE.md` — read
 it before touching `src/theme/*`.
 
 **Layout classes (#1153, epic #1152):** size-only, never platform-based — `theme/layout.js`

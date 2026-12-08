@@ -444,7 +444,10 @@ test('Settings → Style switches to a game style, persists it, and Tens is the 
   seedMainGameState()
   const { unmount } = render(<App />)
   await openSettings(user)
-  expect(screen.getByRole('button', { name: /use tens style/i })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: /^use tens style$/i })).toHaveAttribute('aria-pressed', 'true')
+  // Styles are grouped into titled sections.
+  expect(within(screen.getByRole('region', { name: /^bright & playful$/i })).getByRole('button', { name: /use lagoon style/i })).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: /^tens$/i })).getByRole('button', { name: /use tens pop style/i })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /use arcade style/i }))
   expect(screen.getByRole('button', { name: /use arcade style/i })).toHaveAttribute('aria-pressed', 'true')
   expect(localStorage.getItem('tens_theme_style')).toBe('arcade')

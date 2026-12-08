@@ -1,4 +1,4 @@
-import { DEFAULT_THEME_STYLE, MODES, THEME_STYLE_IDS, buildTheme, styledThemes, themes } from './tokens'
+import { DEFAULT_THEME_STYLE, MODES, THEME_STYLE_IDS, THEME_STYLE_SECTIONS, buildTheme, styledThemes, themes } from './tokens'
 import { THEME_STYLE_VALUES } from 'game/storage'
 
 describe('theme styles', () => {
@@ -56,7 +56,7 @@ describe('theme styles', () => {
       for (const mode of MODES) {
         const { game } = buildTheme(mode, style)
         if (!game) continue
-        if (game.pattern !== undefined) expect(['grid', 'scanlines', 'dots', 'none']).toContain(game.pattern)
+        if (game.pattern !== undefined) expect(['grid', 'scanlines', 'dots', 'stripes', 'bubbles', 'chips', 'none']).toContain(game.pattern)
         if (game.corner !== undefined) expect(game.corner).toMatch(/^(0|\d+px)$/)
         if (game.frameWidth !== undefined) expect(game.frameWidth).toMatch(/^\d+(\.\d+)?px$/)
         if (game.edge !== undefined) expect(game.edge).toMatch(/^linear-gradient\(/)
@@ -67,5 +67,19 @@ describe('theme styles', () => {
   it('pre-builds every style × mode and keeps storage ids in sync', () => {
     expect(Object.keys(styledThemes)).toHaveLength(THEME_STYLE_IDS.length * MODES.length)
     expect(THEME_STYLE_VALUES).toEqual(THEME_STYLE_IDS)
+  })
+
+  it('puts every style in exactly one Settings section', () => {
+    const listed = THEME_STYLE_SECTIONS.flatMap(section => section.styles)
+    expect([...listed].sort()).toEqual([...THEME_STYLE_IDS].sort())
+    expect(new Set(listed).size).toBe(listed.length)
+  })
+
+  it('keeps Tens Pop on the Tens palette with round, glossy, dotted chrome', () => {
+    for (const mode of MODES) {
+      const pop = buildTheme(mode, 'tenspop')
+      expect(pop.color).toEqual(buildTheme(mode, 'tens').color)
+      expect(pop.game).toMatchObject({ corner: '16px', pattern: 'dots', gloss: true })
+    }
   })
 })

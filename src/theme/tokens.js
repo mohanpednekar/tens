@@ -157,8 +157,9 @@ const type = {
 // violet) and text tones stay shared so affordability coloring means the same thing in every style;
 // game styles share higher-contrast danger/info (gameStatusColors); tokens.contrast.test.js audits every style × mode. A style's `game` may also set
 // `corner` (panel/button radius, e.g. '0' for BIOS), `pattern` (page texture: 'grid' default,
-// 'scanlines', 'dots' or 'none'), `frameWidth` (panel frame thickness, 1.5px by default) and `edge`
-// (a CSS gradient drawn as a 2px top stripe on panels).
+// 'scanlines', 'dots', 'stripes', 'bubbles', 'chips' or 'none'), `frameWidth` (panel frame thickness,
+// 1.5px by default), `edge` (a CSS gradient drawn as a 2px top stripe on panels) and `gloss` (a
+// candy-like white sheen across the top of panels in place of the faint frame tint).
 const gameChrome = {
   dark: { bevelHigh: 'rgba(255, 255, 255, 0.09)', bevelLow: 'rgba(0, 0, 0, 0.45)', depth: 'rgba(0, 0, 0, 0.55)' },
   light: { bevelHigh: 'rgba(255, 255, 255, 0.85)', bevelLow: 'rgba(20, 20, 50, 0.10)', depth: 'rgba(20, 20, 60, 0.22)' },
@@ -174,6 +175,16 @@ export const THEME_STYLES = {
     game: {
       dark: { frame: '#5b74d6', glow: '#7c9bff', heading: '#ffffff', backdrop: ['#1c2340', '#0c0d11'] },
       light: { frame: '#7088e2', glow: '#3b5bdb', heading: '#1e2f7a', backdrop: ['#ffffff', '#e8ecf2'] },
+    },
+  },
+  tenspop: {
+    label: 'Tens Pop',
+    description: 'Tens colours with round, glossy candy panels',
+    // Same palette as Tens (including its deeper light accent); only the chrome changes.
+    palette: { dark: {}, light: { accent: '#3451c7' } },
+    game: {
+      dark: { frame: '#6f88ff', glow: '#8fb0ff', heading: '#ffffff', backdrop: ['#25306a', '#0c0d11'], corner: '16px', pattern: 'dots', gloss: true },
+      light: { frame: '#6f8bff', glow: '#3b5bdb', heading: '#1e2f7a', backdrop: ['#ffffff', '#e4eaff'], corner: '16px', pattern: 'dots', gloss: true },
     },
   },
   classic: {
@@ -390,12 +401,81 @@ export const THEME_STYLES = {
       light: { page: '#ffe6f3', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#ffeaf5', border: '#f5bcdc', borderStrong: '#e88bc0', accent: '#b0186e', textMuted: '#6e3a5c' },
     },
     game: {
-      dark: { frame: '#ff7ac4', glow: '#ffb3e1', heading: '#fff0fa', backdrop: ['#4a1a52', '#1d0f22'], corner: '16px', pattern: 'dots' },
-      light: { frame: '#f06aae', glow: '#b0186e', heading: '#7a0c4a', backdrop: ['#ffffff', '#ffe6f3'], corner: '16px', pattern: 'dots' },
+      dark: { frame: '#ff7ac4', glow: '#ffb3e1', heading: '#fff0fa', backdrop: ['#4a1a52', '#1d0f22'], corner: '16px', pattern: 'dots', gloss: true },
+      light: { frame: '#f06aae', glow: '#b0186e', heading: '#7a0c4a', backdrop: ['#ffffff', '#ffe6f3'], corner: '16px', pattern: 'dots', gloss: true },
+    },
+  },
+  sherbet: {
+    label: 'Sherbet',
+    description: 'Peach, orange and raspberry stripes',
+    palette: {
+      dark: { page: '#22120d', surface: '#311a13', surfaceRaised: '#3a2018', surfaceSunken: '#43251c', border: '#69402f', borderStrong: '#9a6048', accent: '#ff9cb5', textMuted: '#e0bfae', textFaint: '#a8836f' },
+      light: { page: '#ffe9dc', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#fff0e6', border: '#f7c9ad', borderStrong: '#eb9f78', accent: '#b3264f', textMuted: '#6e4232' },
+    },
+    game: {
+      dark: { frame: '#ff9a6b', glow: '#ffc09e', heading: '#fff1e8', backdrop: ['#5a2a1a', '#22120d'], corner: '16px', pattern: 'stripes', gloss: true },
+      light: { frame: '#f08a5d', glow: '#b3264f', heading: '#7a1834', backdrop: ['#ffffff', '#ffe9dc'], corner: '16px', pattern: 'stripes', gloss: true },
+    },
+  },
+  mintchip: {
+    label: 'Mint Chip',
+    description: 'Mint green with chocolate chips',
+    palette: {
+      dark: { page: '#0f1a15', surface: '#16261f', surfaceRaised: '#1b2e25', surfaceSunken: '#20362c', border: '#2f5242', borderStrong: '#4a7a63', accent: '#5fc596', textMuted: '#bcd6c8', textFaint: '#86a597' },
+      light: { page: '#e3f7ee', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#eafaf3', border: '#b5e5d0', borderStrong: '#7fc9aa', accent: '#5a3418', textMuted: '#4f4034' },
+    },
+    game: {
+      dark: { frame: '#7fdcb2', glow: '#a8f0cf', heading: '#eafff5', backdrop: ['#1d4a38', '#0f1a15'], corner: '16px', pattern: 'chips', gloss: true },
+      light: { frame: '#6cc79e', glow: '#5a3418', heading: '#3b200c', backdrop: ['#ffffff', '#e3f7ee'], corner: '16px', pattern: 'chips', gloss: true },
+    },
+  },
+  jelly: {
+    label: 'Jelly',
+    description: 'Shiny teal and lime gummies',
+    palette: {
+      dark: { page: '#06191a', surface: '#0c2426', surfaceRaised: '#102c2e', surfaceSunken: '#143437', border: '#1f5458', borderStrong: '#2f8a8a', accent: '#94d140', textMuted: '#a9d4cf', textFaint: '#77a39e' },
+      light: { page: '#e2faf6', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#e8fbf7', border: '#a9e8dc', borderStrong: '#5fcdb9', accent: '#00706a', textMuted: '#2f5752' },
+    },
+    game: {
+      dark: { frame: '#3fe0c8', glow: '#c4ff6b', heading: '#effff9', backdrop: ['#0d4a46', '#06191a'], corner: '20px', pattern: 'dots', frameWidth: '2px', gloss: true },
+      light: { frame: '#2cc4ad', glow: '#00706a', heading: '#00403c', backdrop: ['#ffffff', '#e2faf6'], corner: '20px', pattern: 'dots', frameWidth: '2px', gloss: true },
+    },
+  },
+  lagoon: {
+    label: 'Lagoon',
+    description: 'Aqua and coral with bubbles',
+    palette: {
+      dark: { page: '#071722', surface: '#0d2230', surfaceRaised: '#112a3a', surfaceSunken: '#153244', border: '#225066', borderStrong: '#36809e', accent: '#ff9a85', textMuted: '#a9cfdd', textFaint: '#76a0b0' },
+      light: { page: '#e0f6fb', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#e9f8fc', border: '#a8dfec', borderStrong: '#62bfd6', accent: '#b33a26', textMuted: '#2f5361' },
+    },
+    game: {
+      dark: { frame: '#4fd2ee', glow: '#ffb4a3', heading: '#ecfbff', backdrop: ['#0d4660', '#071722'], corner: '16px', pattern: 'bubbles', gloss: true },
+      light: { frame: '#35b9d8', glow: '#b33a26', heading: '#0b3f52', backdrop: ['#ffffff', '#e0f6fb'], corner: '16px', pattern: 'bubbles', gloss: true },
+    },
+  },
+  lemonade: {
+    label: 'Lemonade',
+    description: 'Lemon yellow and sky blue',
+    palette: {
+      dark: { page: '#181606', surface: '#24210c', surfaceRaised: '#2b2810', surfaceSunken: '#332f13', border: '#58501f', borderStrong: '#8a7d30', accent: '#8fd0ff', textMuted: '#ddd3a6', textFaint: '#a69d70' },
+      light: { page: '#fff8cf', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#fffbe3', border: '#f2e08a', borderStrong: '#e0c547', accent: '#1d5fa8', textMuted: '#5a5130' },
+    },
+    game: {
+      dark: { frame: '#ffe04d', glow: '#9fd8ff', heading: '#fffbe6', backdrop: ['#4a4210', '#181606'], corner: '16px', pattern: 'dots', gloss: true },
+      light: { frame: '#f5c900', glow: '#1d5fa8', heading: '#0f3d73', backdrop: ['#ffffff', '#fff8cf'], corner: '16px', pattern: 'dots', gloss: true },
     },
   },
 }
 export const THEME_STYLE_IDS = Object.keys(THEME_STYLES)
+
+// Settings → Style groups the styles into these sections, in this order. Every style id appears in
+// exactly one section (styles.test.js checks it), so a new style needs a section here too.
+export const THEME_STYLE_SECTIONS = [
+  { id: 'tens', label: 'Tens', styles: ['tens', 'tenspop', 'classic'] },
+  { id: 'computers', label: 'Computers', styles: ['circuit', 'beige', 'bios', 'amber', 'blueprint', 'silicon'] },
+  { id: 'worlds', label: 'Game worlds', styles: ['arcade', 'forge', 'rpg', 'scifi', 'fantasy', 'voxel'] },
+  { id: 'playful', label: 'Bright & playful', styles: ['candy', 'sherbet', 'mintchip', 'jelly', 'lagoon', 'lemonade'] },
+]
 export const DEFAULT_THEME_STYLE = 'tens'
 
 // Status colors every game style shares, higher-contrast than Classic's so danger button text (on
