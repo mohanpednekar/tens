@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
 
 ### Deprecated
 
