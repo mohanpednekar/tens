@@ -1,6 +1,6 @@
 import { generateKeyPairSync, createVerify } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { findPricePoint, makeToken, parseArgs, productIdFor, productSpec } from './asc-iap-products.mjs'
+import { findPricePoint, makeToken, parseArgs, productIdFor, productSpec, uploadParts } from './asc-iap-products.mjs'
 
 const PAID_STYLES = ['tenspop', 'tensneon', 'tensretro', 'sherbet', 'mintchip', 'jelly', 'lagoon', 'lemonade']
 
@@ -31,8 +31,25 @@ describe('asc-iap-products', () => {
   })
 
   it('parses arguments with defaults', () => {
-    expect(parseArgs(['--products=tenspop, all', '--dry-run'])).toEqual({ products: ['tenspop', 'all'], price: '0.99', bundlePrice: '9.99', dryRun: true })
+    expect(parseArgs(['--products=tenspop, all', '--dry-run'])).toEqual({ products: ['tenspop', 'all'], price: '0.99', bundlePrice: '9.99', reviewScreenshot: null, dryRun: true })
     expect(() => parseArgs([])).toThrow(/--products/)
+  })
+
+  it('takes an optional review screenshot path', () => {
+    expect(parseArgs(['--products=all']).reviewScreenshot).toBeNull()
+    expect(parseArgs(['--products=all', '--review-screenshot=fastlane/iap-review/theme-styles.png']).reviewScreenshot)
+      .toBe('fastlane/iap-review/theme-styles.png')
+  })
+
+  it('splits the screenshot into the byte ranges Apple asks for', () => {
+    const file = Buffer.from('abcdefghij')
+    const parts = uploadParts([
+      { method: 'PUT', url: 'https://upload.example/1', offset: 0, length: 6, requestHeaders: [{ name: 'Content-Type', value: 'image/png' }] },
+      { method: 'PUT', url: 'https://upload.example/2', offset: 6, length: 4, requestHeaders: [] },
+    ], file)
+    expect(parts.map(p => p.body.toString())).toEqual(['abcdef', 'ghij'])
+    expect(parts[0].headers).toEqual({ 'Content-Type': 'image/png' })
+    expect(uploadParts(undefined, file)).toEqual([])
   })
 
   it('finds the exact price point', () => {

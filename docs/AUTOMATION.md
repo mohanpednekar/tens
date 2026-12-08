@@ -670,9 +670,10 @@ get a fresh screenshot/feature-graphic bundle (`docs/STORE_RELEASE.md`).
 Creates paid theme products in App Store Connect with the `store-release` environment's API key
 (`scripts/asc-iap-products.mjs`): one Non-Consumable `tens_theme_<style>` per listed style ($0.99 by
 default) and `all` as the one-time `tens_theme_all` bundle ($9.99: every theme, including future ones,
-and ad-free). Idempotent: existing products are kept and only a missing English name, price or
-availability is added; subscriptions are left alone. Manual dispatch (products/price inputs), or a push
-to an `ops/asc-iap-*` branch. Review screenshots are not added (needed before an App Store submission).
+and ad-free). Idempotent: existing products are kept and only a missing English name, price,
+availability or App Store review screenshot (`fastlane/iap-review/theme-styles.png`, the style picker)
+is added; subscriptions are left alone. Manual dispatch (products/price/screenshot inputs), or a push
+to an `ops/asc-iap-*` branch.
 
 ### Store release (`store-release.yml`)
 

@@ -10,9 +10,12 @@
  * A style id becomes `tens_theme_<id>` with the style's label and description from src/theme/tokens.js.
  * `all` is the one-time bundle `tens_theme_all`: every theme style, including future ones, and ad-free play
  * (Mohan, 2026-12-08). The app grants those; this tool only creates the product.
- * No App Store review screenshot is added; App Store Connect asks for one before an app submission.
+ * --review-screenshot=<png> adds that picture as the App Store review screenshot of each product that has
+ * none; without one, App Store Connect keeps a new product at Missing Metadata.
  */
-import { createSign } from 'node:crypto'
+import { createHash, createSign } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { THEME_STYLES } from '../src/theme/tokens.js'
 
@@ -65,7 +68,13 @@ export const parseArgs = argv => {
   }))
   const products = (args.products ?? '').split(',').map(s => s.trim()).filter(Boolean)
   if (products.length === 0) throw new Error('Pass --products=<style ids, or all>')
-  return { products, price: args.price ?? '0.99', bundlePrice: args['bundle-price'] ?? '9.99', dryRun: args['dry-run'] === 'true' }
+  return {
+    products,
+    price: args.price ?? '0.99',
+    bundlePrice: args['bundle-price'] ?? '9.99',
+    reviewScreenshot: args['review-screenshot'] || null,
+    dryRun: args['dry-run'] === 'true',
+  }
 }
 
 /** An App Store Connect API token (ES256 JWT, 15 minutes). */
@@ -76,6 +85,14 @@ export const makeToken = ({ keyId, issuerId, privateKey, now = Math.floor(Date.n
   signer.update(unsigned)
   return `${unsigned}.${signer.sign({ key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`
 }
+
+/** The byte ranges App Store Connect asked for, each with the headers to send it with. */
+export const uploadParts = (operations, file) => (operations ?? []).map(op => ({
+  method: op.method,
+  url: op.url,
+  headers: Object.fromEntries((op.requestHeaders ?? []).map(h => [h.name, h.value])),
+  body: file.subarray(op.offset, op.offset + op.length),
+}))
 
 const client = token => {
   const call = async (method, path, body) => {
@@ -106,7 +123,29 @@ const client = token => {
   return { call, all }
 }
 
-const ensureProduct = async (api, appId, spec, territories, log) => {
+// Reserves the screenshot, sends its bytes to the upload URLs Apple gives (they take no API token),
+// then commits it with the file's MD5 so Apple can check it.
+const addReviewScreenshot = async (api, iap, screenshot, log, productId) => {
+  const existing = await api.call('GET', `/v2/inAppPurchases/${iap.id}/appStoreReviewScreenshot`)
+  if (existing?.data) return
+  const reserved = (await api.call('POST', '/v1/inAppPurchaseAppStoreReviewScreenshots', { data: {
+    type: 'inAppPurchaseAppStoreReviewScreenshots',
+    attributes: { fileName: screenshot.name, fileSize: screenshot.bytes.length },
+    relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iap.id } } },
+  } })).data
+  for (const part of uploadParts(reserved.attributes.uploadOperations, screenshot.bytes)) {
+    const response = await fetch(part.url, { method: part.method, headers: part.headers, body: part.body })
+    if (!response.ok) throw new Error(`${productId}: screenshot upload -> ${response.status}`)
+  }
+  await api.call('PATCH', `/v1/inAppPurchaseAppStoreReviewScreenshots/${reserved.id}`, { data: {
+    type: 'inAppPurchaseAppStoreReviewScreenshots',
+    id: reserved.id,
+    attributes: { uploaded: true, sourceFileChecksum: screenshot.md5 },
+  } })
+  log(`${productId}: review screenshot ${screenshot.name} added`)
+}
+
+const ensureProduct = async (api, appId, spec, territories, log, screenshot = null) => {
   const existing = await api.call('GET', `/v1/apps/${appId}/inAppPurchasesV2?filter[productId]=${spec.productId}`)
   let iap = existing?.data?.[0]
   if (iap) {
@@ -167,6 +206,8 @@ const ensureProduct = async (api, appId, spec, territories, log) => {
     log(`${spec.productId}: available in all ${territories.length} territories`)
   }
 
+  if (screenshot) await addReviewScreenshot(api, iap, screenshot, log, spec.productId)
+
   const final = await api.call('GET', `/v2/inAppPurchases/${iap.id}`)
   return { productId: spec.productId, state: final?.data?.attributes?.state ?? 'unknown' }
 }
@@ -175,6 +216,12 @@ const main = async () => {
   const options = parseArgs(process.argv.slice(2))
   const specs = options.products.map(id => productSpec(id, options))
   for (const spec of specs) console.log(`${spec.productId} | ${spec.referenceName} | ${spec.displayName} | ${spec.description} | $${spec.price}`)
+  let screenshot = null
+  if (options.reviewScreenshot) {
+    const bytes = readFileSync(options.reviewScreenshot)
+    screenshot = { name: basename(options.reviewScreenshot), bytes, md5: createHash('md5').update(bytes).digest('hex') }
+    console.log(`Review screenshot: ${screenshot.name} (${bytes.length} bytes)`)
+  }
   if (options.dryRun) return
 
   const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 } = process.env
@@ -191,7 +238,7 @@ const main = async () => {
   let failed = 0
   for (const spec of specs) {
     try {
-      results.push(await ensureProduct(api, app.id, spec, territories, console.log))
+      results.push(await ensureProduct(api, app.id, spec, territories, console.log, screenshot))
     } catch (error) {
       failed += 1
       console.error(`::error::${error.message}`)
