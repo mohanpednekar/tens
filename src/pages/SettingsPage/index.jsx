@@ -196,7 +196,7 @@ const StylePicker = memo(({ value, onChange }) => {
   return (
     <StyleSections role="group" aria-label="theme style">
       {THEME_STYLE_SECTIONS.map(section => (
-        <section key={section.id} aria-labelledby={`style-section-${section.id}`}>
+        <div key={section.id} role="group" aria-labelledby={`style-section-${section.id}`}>
           <StyleSectionTitle id={`style-section-${section.id}`}>{section.label}</StyleSectionTitle>
           <StyleGrid>
             {section.styles.map(id => {
@@ -223,7 +223,7 @@ const StylePicker = memo(({ value, onChange }) => {
               )
             })}
           </StyleGrid>
-        </section>
+        </div>
       ))}
     </StyleSections>
   )

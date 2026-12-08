@@ -91,11 +91,20 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         return rendered.withRenderingMode(.alwaysOriginal)
     }
 
+    // One colour for every unselected glyph. A dotted tab is a pre-rendered image, so it can't take
+    // the bar's own tint; pinning the bar to this colour and drawing dotted glyphs in it keeps a tab
+    // with a dot exactly as bright as its neighbours (secondaryLabel's 60% alpha made them look dull).
+    private var unselectedTint: UIColor {
+        if #available(iOS 26.0, *) { return .label }
+        return .systemGray
+    }
+
     func apply(_ snapshot: NavigationSnapshot) {
         overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
         tabBar.tintColor = snapshot.darkWeb == true
             ? UIColor(red: 201.0 / 255, green: 170.0 / 255, blue: 1, alpha: 1)
             : .systemBlue
+        tabBar.unselectedItemTintColor = unselectedTint
         let ids = snapshot.items.map(\.id)
         if tabIDs != ids {
             // Keep surviving tab controllers when an unlocked section appears.
@@ -125,7 +134,7 @@ private final class GameTabBarController: UITabBarController, UITabBarController
             if appliedIcons[item.id] != iconState {
                 if weight > 0 {
                     let traits = UITraitCollection(userInterfaceStyle: snapshot.dark ? .dark : .light)
-                    let normal = UIColor.secondaryLabel.resolvedColor(with: traits)
+                    let normal = unselectedTint.resolvedColor(with: traits)
                     let selected = tabBar.tintColor.resolvedColor(with: traits)
                     tab?.image = icon(iconState, tint: normal)
                     tab?.selectedImage = icon(iconState, tint: selected)

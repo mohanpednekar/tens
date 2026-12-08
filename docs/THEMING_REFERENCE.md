@@ -87,7 +87,7 @@ dark and a light variant, chosen by the Settings → Theme mode (System follows 
 `glow`, `heading` and `backdrop` colors, plus optional `corner` (panel/button radius), `pattern` (page texture: `grid`
 default, `scanlines`, `dots`, `stripes`, `bubbles`, `chips` (scattered dots in the `heading` colour), `none`; `GlobalStyle`
 `backdropPattern`), `frameWidth` (panel frame, 1.5px default), `edge` (a gradient drawn as a 2px top stripe by `gamePanel`)
-and `gloss` (a white candy sheen across the top of `gamePanel` instead of the faint frame tint). Components opt in through `theme/game.js`: `gameOnly` (a `css` tag) emits CSS only when
+and `gloss` (a white candy sheen across the top of `gamePanel` instead of the faint frame tint; `GLOSS` in `theme/game.js` keeps it faint in dark mode, and the contrast audit checks text against it). Components opt in through `theme/game.js`: `gameOnly` (a `css` tag) emits CSS only when
 `theme.game` is set, `gamePanel` is the framed card treatment. Current consumers: `StatCard` (so every card/tier row/
 dialog), `Button` (2px frame, bevel, press-down ledge, game pulse), `PageHeader` title banner, `AppNav` bar + active item,
 `Switch`, `GlobalStyle` page backdrop, Settings groups, and MainPage's HUD (`MoneyHero`, `HudGoldText`, Byte segments,

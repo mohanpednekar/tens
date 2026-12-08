@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
+
 ### Security
 
 

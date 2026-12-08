@@ -419,7 +419,7 @@ export const THEME_STYLES = {
   },
   mintchip: {
     label: 'Mint Chip',
-    description: 'Mint green with chocolate chips',
+    description: 'Mint green, flecked with chips',
     palette: {
       dark: { page: '#0f1a15', surface: '#16261f', surfaceRaised: '#1b2e25', surfaceSunken: '#20362c', border: '#2f5242', borderStrong: '#4a7a63', accent: '#5fc596', textMuted: '#bcd6c8', textFaint: '#86a597' },
       light: { page: '#e3f7ee', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#eafaf3', border: '#b5e5d0', borderStrong: '#7fc9aa', accent: '#5a3418', textMuted: '#4f4034' },

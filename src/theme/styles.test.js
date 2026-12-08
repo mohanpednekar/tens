@@ -60,6 +60,7 @@ describe('theme styles', () => {
         if (game.corner !== undefined) expect(game.corner).toMatch(/^(0|\d+px)$/)
         if (game.frameWidth !== undefined) expect(game.frameWidth).toMatch(/^\d+(\.\d+)?px$/)
         if (game.edge !== undefined) expect(game.edge).toMatch(/^linear-gradient\(/)
+        if (game.gloss !== undefined) expect(typeof game.gloss).toBe('boolean')
       }
     }
   })
