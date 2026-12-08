@@ -72,7 +72,7 @@ component consumes these tokens.
 
 A **style** is orthogonal to the light/dark mode. `tokens.js` `THEME_STYLES` holds `tens` (default), `tenspop`, `tensneon`, `tensretro`, `highcontrast`, `classic`,
 `arcade`, `forge`, `circuit`, `beige`, `bios`, `amber`, `blueprint`, `silicon`, `rpg`, `scifi`, `fantasy`, `voxel`, `candy`, `sherbet`, `mintchip`, `jelly`, `lagoon` and `lemonade` (genre-inspired, not modelled on any one game); `buildTheme(mode, style)` merges a style's per-mode palette overrides (ground/surface/border/
-accent/muted text only — semantic `good`/`warn`/`violet` and `text` are shared) over the base palette and
+accent/muted text only — semantic `good`/`warn`/`violet` and `text` are shared, except in High Contrast) over the base palette and
 sets `theme.style` plus `theme.game`. **Tens keeps the original palette (light accent deepened to `#3451c7` for button-text contrast) and sets `theme.game`**;
 **Tens Pop**, **Tens Neon** and **Tens Retro** share Tens's palette and only swap the chrome (round glossy dotted panels; a neon `edge` stripe; square scanlined panels). **High Contrast** overrides every colour, `text` and the status hues included: black/white grounds, white/black borders and frame, and all text/status colours at AAA (7:1) on its surfaces (`styles.test.js`).
 Every game style also takes the shared `gameStatusColors` (deeper `danger`, and in light mode `info`) so danger

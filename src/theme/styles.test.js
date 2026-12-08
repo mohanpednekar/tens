@@ -95,11 +95,11 @@ describe('theme styles', () => {
     }
   })
 
-  it('keeps every High Contrast text and status color at AAA (7:1) on its surfaces', () => {
+  it('keeps every High Contrast text and status color at AAA (7:1) on its surfaces and button faces', () => {
     for (const mode of MODES) {
       const c = buildTheme(mode, 'highcontrast').color
       for (const fg of ['text', 'textMuted', 'accent', 'good', 'warn', 'info', 'violet', 'danger']) {
-        for (const bg of ['page', 'surface', 'surfaceRaised']) {
+        for (const bg of ['page', 'surface', 'surfaceRaised', 'surfaceSunken']) {
           expect({ mode, fg, bg, ok: getContrastRatio(c[fg], c[bg]) >= 7 }).toEqual({ mode, fg, bg, ok: true })
         }
       }

@@ -208,18 +208,19 @@ export const THEME_STYLES = {
   highcontrast: {
     label: 'High Contrast',
     description: 'Black and white with bold outlines, for easy reading',
-    // Pure black/white grounds, white/black borders and stronger status colours: every text pair
-    // clears AAA (7:1) on surface; the frame matches the text so panel edges read clearly.
+    // Pure black/white grounds, white/black borders and stronger status colours: text, muted text and
+    // status colours clear AAA (7:1) on page, surfaces and the sunken button face (styles.test.js);
+    // muted text stays a clear step below text so the off track of a Switch still stands apart.
     palette: {
       dark: {
-        page: '#000000', surface: '#000000', surfaceRaised: '#0a0a0a', surfaceSunken: '#1a1a1a',
-        border: '#ffffff', borderStrong: '#ffffff', text: '#ffffff', textMuted: '#f0f0f0', textFaint: '#d0d0d0',
-        accent: '#ffe14d', good: '#4dff88', warn: '#ffc233', info: '#66ccff', violet: '#d4b8ff', danger: '#ff8080', disabled: '#b0b0b0',
+        page: '#000000', surface: '#000000', surfaceRaised: '#0a0a0a', surfaceSunken: '#121212',
+        border: '#ffffff', borderStrong: '#ffffff', text: '#ffffff', textMuted: '#a6a6a6', textFaint: '#8f8f8f',
+        accent: '#ffe14d', good: '#4dff88', warn: '#ffc233', info: '#66ccff', violet: '#d4b8ff', danger: '#ff8080', disabled: '#8c8c8c',
       },
       light: {
         page: '#ffffff', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#ececec',
-        border: '#000000', borderStrong: '#000000', text: '#000000', textMuted: '#1f1f1f', textFaint: '#3d3d3d',
-        accent: '#0033b3', good: '#005a1f', warn: '#6b3d00', info: '#00467f', violet: '#4b1fa6', danger: '#a30000', disabled: '#555555',
+        border: '#000000', borderStrong: '#000000', text: '#000000', textMuted: '#4a4a4a', textFaint: '#5c5c5c',
+        accent: '#0033b3', good: '#005a1f', warn: '#6b3d00', info: '#00467f', violet: '#4b1fa6', danger: '#990000', disabled: '#6e6e6e',
       },
     },
     game: {

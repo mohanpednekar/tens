@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Nine new theme styles, each in light and dark:
-  - High Contrast: black and white with bold outlines, every text colour at the AAA reading level.
+  - High Contrast: black and white with bold outlines, with text and status colours at the AAA reading level on its panels and buttons.
   - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
   - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
 
@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
+- The Firmware autobuyer dot is now a hollow ring when off and filled when on, so its state doesn't depend on colour alone.
 
 ### Security
 
