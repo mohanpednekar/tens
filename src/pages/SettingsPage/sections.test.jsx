@@ -5,7 +5,7 @@ import { ThemeProvider } from 'theme'
 import CloudSaveSection from './CloudSaveSection'
 import LegalSection from './LegalSection'
 import ManualSaveSection from './ManualSaveSection'
-import StoreSection from './StoreSection'
+import PurchaseAction from './PurchaseAction'
 
 const renderInTheme = ui => render(<ThemeProvider mode="dark">{ui}</ThemeProvider>)
 
@@ -44,26 +44,37 @@ describe('LegalSection', () => {
   })
 })
 
-describe('StoreSection', () => {
-  it('renders nothing with the default (no-op) monetization service', () => {
-    const { container } = renderInTheme(<StoreSection />)
+describe('PurchaseAction', () => {
+  it('renders nothing with the default no-op monetization service', () => {
+    const { container } = renderInTheme(<PurchaseAction kind="support" />)
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('offers remove ads, a tip and restore when purchases are available', async () => {
+  it('offers a tip inside About without an unrelated purchase or restore', async () => {
     const service = {
       iapAvailable: true,
-      getEntitlements: vi.fn(async () => ({ removeAds: false })),
-      purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
-      restore: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
+      purchase: vi.fn(async () => ({ ok: true })),
     }
-    renderInTheme(<StoreSection service={service} />)
-    await userEvent.click(screen.getByRole('button', { name: 'buy remove ads' }))
-    expect(service.purchase).toHaveBeenCalledWith('removeAds')
-    expect(await screen.findByText(/Ads removed — rewards/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'buy remove ads' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: 'restore purchases' }))
-    expect(service.restore).toHaveBeenCalled()
+    renderInTheme(<PurchaseAction kind="support" service={service} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Support TENS' }))
+    expect(service.purchase).toHaveBeenCalledWith('supportTip')
+    expect(await screen.findByText(/Thank you for supporting Tens/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /restore purchases/i })).toBeNull()
+  })
+
+  it('restores purchases without starting checkout and refreshes entitlements', async () => {
+    const service = {
+      iapAvailable: true,
+      purchase: vi.fn(),
+      restore: vi.fn(async () => ({ ok: true, entitlements: { sandbox: true } })),
+    }
+    const onRestored = vi.fn()
+    renderInTheme(<PurchaseAction kind="restore" service={service} onRestored={onRestored} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Restore purchases' }))
+    expect(service.restore).toHaveBeenCalledOnce()
+    expect(service.purchase).not.toHaveBeenCalled()
+    expect(await screen.findByText('Purchases restored.')).toBeInTheDocument()
+    expect(onRestored).toHaveBeenCalledOnce()
   })
 })
 

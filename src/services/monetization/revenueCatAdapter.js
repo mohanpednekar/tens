@@ -13,22 +13,31 @@ export const toEntitlements = customerInfo => ({
 export const createRevenueCatAdapter = () => {
   const apiKey = REVENUECAT_API_KEYS[Capacitor.getPlatform()]
 
+  const findProduct = async productKey => {
+    const product = IAP_PRODUCTS[productKey]
+    if (!product) return undefined
+    const { products } = await Purchases.getProducts({
+      productIdentifiers: [product.id],
+      type: PRODUCT_CATEGORY.NON_SUBSCRIPTION,
+    })
+    return products[0]
+  }
+
   return {
     init: async () => {
       if (!apiKey) throw new Error('RevenueCat API key missing for this platform')
       await Purchases.configure({ apiKey })
     },
     getEntitlements: async () => toEntitlements((await Purchases.getCustomerInfo()).customerInfo),
+    hasProduct: async productKey => {
+      try { return Boolean(await findProduct(productKey)) } catch { return false }
+    },
     purchase: async productKey => {
-      const product = IAP_PRODUCTS[productKey]
-      if (!product) return { ok: false, reason: 'unknown_product' }
+      if (!IAP_PRODUCTS[productKey]) return { ok: false, reason: 'unknown_product' }
       try {
-        const { products } = await Purchases.getProducts({
-          productIdentifiers: [product.id],
-          type: PRODUCT_CATEGORY.NON_SUBSCRIPTION,
-        })
-        if (!products.length) return { ok: false, reason: 'product_not_found' }
-        const { customerInfo } = await Purchases.purchaseStoreProduct({ product: products[0] })
+        const product = await findProduct(productKey)
+        if (!product) return { ok: false, reason: 'product_not_found' }
+        const { customerInfo } = await Purchases.purchaseStoreProduct({ product })
         return { ok: true, entitlements: toEntitlements(customerInfo) }
       } catch (error) {
         if (error?.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR || error?.userCancelled) {

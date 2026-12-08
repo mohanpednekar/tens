@@ -67,6 +67,12 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
       if (!iap) return { ok: false, reason: 'iap_unavailable' }
       return withEntitlements(await iap.restore())
     },
+    getRemoveAdsOffer: async () => {
+      await init()
+      if (entitlements.removeAds) return 'owned'
+      if (!iap || ads?.isDemo !== false) return 'unavailable'
+      return await iap.hasProduct('removeAds') ? 'available' : 'unavailable'
+    },
     getEntitlements: async () => {
       await init()
       return entitlements

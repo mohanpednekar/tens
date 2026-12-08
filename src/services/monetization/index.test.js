@@ -11,6 +11,7 @@ const fakeAds = (overrides = {}) => ({
 const fakeIap = (overrides = {}) => ({
   init: vi.fn(async () => {}),
   getEntitlements: vi.fn(async () => ({ removeAds: false })),
+  hasProduct: vi.fn(async () => true),
   purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
   restore: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
   ...overrides,
@@ -50,6 +51,25 @@ describe('MonetizationService', () => {
     })
     expect(await service.showRewarded('bonus')).toEqual({ shown: false, rewarded: true, reason: 'ad_free' })
     expect(ads.showRewarded).not.toHaveBeenCalled()
+  })
+
+  it('only offers Remove ads with a real ad adapter and an initialized purchase adapter', async () => {
+    for (const isDemo of [true, false]) {
+      const service = createMonetizationService({
+        loadAds: async () => fakeAds({ isDemo }),
+        loadIap: async () => fakeIap(),
+      })
+      expect(await service.getRemoveAdsOffer()).toBe(isDemo ? 'unavailable' : 'available')
+    }
+    const adsOnly = createMonetizationService({ loadAds: async () => fakeAds({ isDemo: false }) })
+    expect(await adsOnly.getRemoveAdsOffer()).toBe('unavailable')
+    const iapOnly = createMonetizationService({ loadIap: async () => fakeIap() })
+    expect(await iapOnly.getRemoveAdsOffer()).toBe('unavailable')
+    const missingProduct = createMonetizationService({
+      loadAds: async () => fakeAds({ isDemo: false }),
+      loadIap: async () => fakeIap({ hasProduct: async () => false }),
+    })
+    expect(await missingProduct.getRemoveAdsOffer()).toBe('unavailable')
   })
 
   it('tracks entitlements returned by purchase and restore', async () => {

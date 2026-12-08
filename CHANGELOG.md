@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Purchases live with the feature they relate to: Sandbox in its own section, Remove ads beside the optional offline reward video, and tips under About → Support TENS. Restore purchases is a separate Settings action. The expanded About panel now includes an introduction, creator credit, project site and help.
+
 - On supported iPhones, accepted taps get a gentle tick when they don’t already have haptic feedback.
 - A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
 

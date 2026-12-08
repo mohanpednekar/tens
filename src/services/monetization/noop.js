@@ -7,6 +7,7 @@
  *   purchase(productKey): Promise<{ ok, cancelled?, reason?, entitlements? }>
  *                                               — productKey is a key of IAP_PRODUCTS
  *   restore(): Promise<{ ok, reason?, entitlements? }>
+ *   getRemoveAdsOffer(): Promise<'available' | 'owned' | 'unavailable'>
  *   getEntitlements(): Promise<{ removeAds: boolean, sandbox: boolean }>
  *   adsAvailable / iapAvailable: boolean        — whether UI should offer those actions at all
  *
@@ -21,5 +22,6 @@ export const createNoopMonetizationService = () => ({
   showRewarded: async () => ({ shown: false, rewarded: false, reason: 'ads_disabled' }),
   purchase: async () => ({ ok: false, reason: 'iap_disabled' }),
   restore: async () => ({ ok: false, reason: 'iap_disabled' }),
+  getRemoveAdsOffer: async () => 'unavailable',
   getEntitlements: async () => NO_ENTITLEMENTS,
 })
