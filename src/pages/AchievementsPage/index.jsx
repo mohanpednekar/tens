@@ -97,7 +97,7 @@ const UpNextHeading = styled.h2`
   text-transform: uppercase;
 `
 
-// The heading's right side: the latest earned witty name and the n/m count, in running-text case.
+// The heading's right side: the latest earned witty name (not on a collapsed finished group) and the n/m count, in running-text case.
 // Only the latest name gives way (ellipsis) when space is short; the count and chevron always show in full.
 const GroupMeta = styled.span`
   align-items: baseline;
