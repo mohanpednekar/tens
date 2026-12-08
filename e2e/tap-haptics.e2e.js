@@ -14,7 +14,7 @@ const openFoundry = async (page, { enabled = true, state = { intro: { byteCreate
         delay, ...args,
       )
     }
-    localStorage.setItem('tens_game_state', JSON.stringify(state))
+    if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
     localStorage.setItem('tens_game_haptics', enabled ? 'on' : 'off')
     window.CapacitorCustomPlatform = { name: 'ios' }
     window.tensTestPulses = []
@@ -89,3 +89,37 @@ test('a capped pool Ping stays silent until its bonus decays', async ({ page }) 
   await poolPing.tap()
   await expect.poll(() => pulses(page)).toEqual(['tap', 'tap'])
 })
+
+for (const { disabled, expected } of [
+  { disabled: 'Tap haptics', expected: ['light'] },
+  { disabled: 'Game event haptics', expected: Array(8).fill('tap') },
+]) {
+  test(`disabling ${disabled} leaves the other feedback enabled after reload`, async ({ page }) => {
+    const ping = await openFoundry(page)
+    const controls = async () => {
+      const tools = page.getByRole('button', { name: 'open tools', exact: true })
+      const haptics = page.getByRole('button', { name: 'Haptics settings', exact: true })
+      for (let i = 0; i < 3 && !await haptics.isVisible(); i++) await tools.evaluate(button => button.click())
+      await expect(haptics).toHaveAttribute('aria-expanded', 'false')
+      const displaySwitch = page.getByRole('switch', { name: disabled, exact: true })
+      await expect(displaySwitch).toHaveCount(0)
+      await haptics.evaluate(button => button.click())
+      await expect(haptics).toHaveAttribute('aria-expanded', 'true')
+      return displaySwitch
+    }
+    const setting = await controls()
+    await expect(setting).toHaveAttribute('aria-checked', 'true')
+    await setting.tap()
+    await expect(setting).toHaveAttribute('aria-checked', 'false')
+    await page.reload()
+    await expect(await controls()).toHaveAttribute('aria-checked', 'false')
+    const other = disabled === 'Tap haptics' ? 'Game event haptics' : 'Tap haptics'
+    await expect(page.getByRole('switch', { name: other, exact: true })).toHaveAttribute('aria-checked', 'true')
+    await page.getByRole('button', { name: 'open data', exact: true }).evaluate(button => button.click())
+    for (let i = 0; i < 8; i++) await ping.tap()
+    await page.getByRole('button', { name: 'compile 8 bits into a Byte' }).tap()
+    await expect(page.locator('[data-manual-feedback="compile"]')).toBeVisible()
+    await expect(page.locator('[data-manual-feedback="compile"]')).toHaveCount(0)
+    expect(await pulses(page)).toEqual(expected)
+  })
+}

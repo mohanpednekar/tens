@@ -25,7 +25,7 @@ describe('MonetizationService', () => {
     expect(await service.showRewarded('any')).toEqual({ shown: false, rewarded: false, reason: 'ads_disabled' })
     expect(await service.purchase('removeAds')).toEqual({ ok: false, reason: 'iap_disabled' })
     expect(await service.restore()).toEqual({ ok: false, reason: 'iap_disabled' })
-    expect(await service.getEntitlements()).toEqual({ removeAds: false, sandbox: false })
+    expect(await service.getEntitlements()).toEqual({ removeAds: false, sandbox: false, fullStack: false })
   })
 
   it('falls back to the no-op service when no adapter loader is given', () => {
@@ -70,6 +70,29 @@ describe('MonetizationService', () => {
       loadIap: async () => fakeIap({ hasProduct: async () => false }),
     })
     expect(await missingProduct.getRemoveAdsOffer()).toBe('unavailable')
+  })
+
+  it('gates both optional tips on permanent Full Stack ownership, including after restore', async () => {
+    const iap = fakeIap({
+      restore: async () => ({ ok: true, entitlements: { fullStack: true, removeAds: true } }),
+    })
+    const service = createMonetizationService({ loadIap: async () => iap })
+    const notify = vi.fn()
+    const unsubscribe = service.subscribeEntitlements(notify)
+    expect(await service.getSupportOffers()).toEqual([])
+    for (const tip of ['supportTip', 'sponsorTip']) {
+      expect(await service.purchase(tip)).toEqual({ ok: false, reason: 'full_stack_required' })
+    }
+    expect(iap.purchase).not.toHaveBeenCalled()
+    iap.hasProduct.mockImplementation(async key => key === 'supportTip')
+    await service.restore()
+    expect(notify).toHaveBeenCalledWith({ fullStack: true, removeAds: true })
+    expect(await service.getSupportOffers()).toEqual(['supportTip'])
+    iap.hasProduct.mockResolvedValue(true)
+    expect(await service.getSupportOffers()).toEqual(['supportTip', 'sponsorTip'])
+    await service.purchase('sponsorTip')
+    expect(iap.purchase).toHaveBeenCalledWith('sponsorTip')
+    unsubscribe()
   })
 
   it('tracks entitlements returned by purchase and restore', async () => {

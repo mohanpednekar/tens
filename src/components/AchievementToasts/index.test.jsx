@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { ThemeProvider } from 'theme'
 import AchievementToasts from 'components/AchievementToasts'
@@ -151,6 +151,48 @@ describe('AchievementToasts', () => {
     expect(toasts()).toHaveLength(1)
     spy.mockRestore()
     unmount()
+  })
+
+  it('pauses all visible timers and gives each its full duration again when details close', () => {
+    const { rerender } = render(ui(mk(['helloWorld', 'itCompiles']), undefined, 3))
+    act(() => { vi.advanceTimersByTime(2500) })
+    fireEvent.click(screen.getByRole('button', { name: 'Details for Hello, World' }))
+    expect(screen.getByText('Ping for the first time')).toBeVisible()
+    rerender(ui(mk(['helloWorld', 'itCompiles', 'kibiNotKilo']), undefined, 3))
+    act(() => { vi.advanceTimersByTime(15000) })
+    expect(toasts()).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Hello, World' }))
+    expect(screen.queryByText('Kibi, not Kilo')).toBeNull()
+    act(() => { vi.advanceTimersByTime(250) })
+    expect(screen.getByText('Kibi, not Kilo')).toBeVisible()
+    act(() => { vi.advanceTimersByTime(2749) })
+    expect(toasts()).toHaveLength(2)
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(screen.queryByText('It compiles, ship it')).toBeNull()
+    expect(screen.getByText('Kibi, not Kilo')).toBeVisible()
+    act(() => { vi.advanceTimersByTime(250) })
+    expect(toasts()).toHaveLength(0)
+  })
+
+  it('switching which toast is expanded keeps timers paused; collapsing restarts them', () => {
+    render(ui(mk(['helloWorld', 'itCompiles']), undefined, 3))
+    act(() => { vi.advanceTimersByTime(250) })
+    const first = screen.getByRole('button', { name: 'Details for Hello, World' })
+    const next = screen.getByRole('button', { name: 'Details for It compiles, ship it' })
+    fireEvent.click(first)
+    fireEvent.click(next)
+    expect(first).toHaveAttribute('aria-expanded', 'false')
+    expect(next).toHaveAttribute('aria-expanded', 'true')
+    act(() => { vi.advanceTimersByTime(4000) })
+    expect(toasts()).toHaveLength(2)
+    fireEvent.click(next)
+    act(() => { vi.advanceTimersByTime(3000) })
+    expect(screen.queryByText('Hello, World')).toBeNull()
+    expect(screen.getByText('It compiles, ship it')).toBeVisible()
+    act(() => { vi.advanceTimersByTime(249) })
+    expect(toasts()).toHaveLength(1)
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(toasts()).toHaveLength(0)
   })
 
   it('cancels every timer on unmount', () => {

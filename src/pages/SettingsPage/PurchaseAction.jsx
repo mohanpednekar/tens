@@ -9,14 +9,16 @@ const PurchaseAction = ({ kind, service = getMonetizationService(), onRestored }
   if (!service.iapAvailable) return null
 
   const restore = kind === 'restore'
+  const productKey = kind === 'sponsor' ? 'sponsorTip' : 'supportTip'
+  const label = restore ? 'Restore purchases' : kind === 'sponsor' ? 'Sponsor' : 'Fund'
   const run = async () => {
     setBusy(true)
     setStatus(null)
     try {
-      const result = await (restore ? service.restore() : service.purchase('supportTip'))
+      const result = await (restore ? service.restore() : service.purchase(productKey))
       if (result.ok) {
         if (restore) onRestored?.()
-        const hasPurchases = Boolean(result.entitlements?.sandbox || result.entitlements?.removeAds)
+        const hasPurchases = Boolean(result.entitlements?.sandbox || result.entitlements?.removeAds || result.entitlements?.fullStack)
         setStatus({ text: restore ? (hasPurchases ? 'Purchases restored.' : 'No restorable purchases found.') : 'Thank you for supporting Tens!' })
       } else if (!result.cancelled) {
         setStatus({ error: true, text: restore ? 'Couldn’t restore purchases. Please try again.' : 'Couldn’t complete the tip. Please try again.' })
@@ -32,7 +34,7 @@ const PurchaseAction = ({ kind, service = getMonetizationService(), onRestored }
     <>
       <Row>
         <Button disabled={busy} onClick={run} type="button" variant={restore ? 'ghost' : 'neutral'}>
-          <ButtonContent>{busy ? (restore ? 'Restoring…' : 'Opening Store…') : restore ? 'Restore purchases' : 'Support TENS'}</ButtonContent>
+          <ButtonContent>{busy ? (restore ? 'Restoring…' : 'Opening Store…') : label}</ButtonContent>
         </Button>
       </Row>
       {status && <StatusText $error={status.error} role="status">{status.text}</StatusText>}

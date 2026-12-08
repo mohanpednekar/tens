@@ -8,12 +8,14 @@
  *                                               — productKey is a key of IAP_PRODUCTS
  *   restore(): Promise<{ ok, reason?, entitlements? }>
  *   getRemoveAdsOffer(): Promise<'available' | 'owned' | 'unavailable'>
- *   getEntitlements(): Promise<{ removeAds: boolean, sandbox: boolean }>
+ *   getSupportOffers(): Promise<string[]>     — tip product keys available to permanent Full Stack owners
+ *   subscribeEntitlements(callback): () => void
+ *   getEntitlements(): Promise<{ removeAds: boolean, sandbox: boolean, fullStack: boolean }>
  *   adsAvailable / iapAvailable: boolean        — whether UI should offer those actions at all
  *
  * The no-op implementation backs web builds and native builds with both flags off.
  */
-export const NO_ENTITLEMENTS = Object.freeze({ removeAds: false, sandbox: false })
+export const NO_ENTITLEMENTS = Object.freeze({ removeAds: false, sandbox: false, fullStack: false })
 
 export const createNoopMonetizationService = () => ({
   adsAvailable: false,
@@ -22,6 +24,8 @@ export const createNoopMonetizationService = () => ({
   showRewarded: async () => ({ shown: false, rewarded: false, reason: 'ads_disabled' }),
   purchase: async () => ({ ok: false, reason: 'iap_disabled' }),
   restore: async () => ({ ok: false, reason: 'iap_disabled' }),
+  getSupportOffers: async () => [],
+  subscribeEntitlements: () => () => {},
   getRemoveAdsOffer: async () => 'unavailable',
   getEntitlements: async () => NO_ENTITLEMENTS,
 })

@@ -71,6 +71,22 @@ describe('Remove ads beside the offline bonus', () => {
     await waitFor(() => expect(claim).toHaveBeenCalledWith(summary))
   })
 
+  it('replaces the purchase action if Remove ads is restored while the same notice is open', async () => {
+    let updates
+    const monetization = {
+      ...adsService(async () => ({ shown: false, rewarded: true, reason: 'ad_free' })),
+      getRemoveAdsOffer: vi.fn(async () => 'available'),
+      subscribeEntitlements: callback => { updates = callback; return () => {} },
+      purchase: vi.fn(),
+    }
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization })
+    expect(await screen.findByRole('button', { name: 'Remove ads' })).toBeVisible()
+    await act(async () => { updates({ removeAds: true }) })
+    expect(screen.queryByRole('button', { name: 'Remove ads' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Claim 100% offline speed without a video' })).toBeVisible()
+    expect(monetization.purchase).not.toHaveBeenCalled()
+  })
+
   it('never offers a purchase for demo, unavailable ads, or an ineligible bonus', async () => {
     const monetization = {
       ...adsService(async () => ({ shown: false })),

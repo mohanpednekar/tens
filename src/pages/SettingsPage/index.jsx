@@ -314,6 +314,18 @@ const HeadStatic = styled.div`
   ${headRow}
 `
 
+const NotificationOption = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+
+  & + & {
+    border-top: 1px solid ${props => props.theme.color.border};
+  }
+`
+
 const IconTile = styled.span`
   align-items: center;
   background: ${props => props.theme.color.surfaceSunken};
@@ -452,7 +464,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }) => {
+const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -826,7 +838,7 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
           </Item>
         )}
         <SettingsItem icon="ℹ" label="About">
-          <AboutSection canTip={storeAvailable} />
+          <AboutSection />
         </SettingsItem>
         <SettingsItem icon="⚖" label="Legal">
           <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
@@ -836,19 +848,41 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
       <SettingsGroup label="Display">
         <DailyThoughtItem />
         {gameHaptics?.supported && (
-          <SettingsItem icon="◈" label="Haptics" inline={(
-            <Switch $on={gameHaptics.enabled} aria-label="Haptics" aria-pressed={gameHaptics.enabled} onClick={() => gameHaptics.change(!gameHaptics.enabled)} />
-          )} />
+          <SettingsItem icon="◈" label="Haptics">
+            <Section aria-label="haptic feedback">
+              <h2>Haptics</h2>
+              <NotificationOption>
+                <span>Taps</span>
+                <Switch type="button" $on={gameHaptics.taps} role="switch" aria-label="Tap haptics" aria-checked={gameHaptics.taps} onClick={() => gameHaptics.change('taps', !gameHaptics.taps)} />
+              </NotificationOption>
+              <NotificationOption>
+                <span>Game events</span>
+                <Switch type="button" $on={gameHaptics.events} role="switch" aria-label="Game event haptics" aria-checked={gameHaptics.events} onClick={() => gameHaptics.change('events', !gameHaptics.events)} />
+              </NotificationOption>
+            </Section>
+          </SettingsItem>
         )}
         {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
-          <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>
+          <SettingsItem icon="🏆" label="Achievements" value={`${achievementNotificationSeconds} s`}>
             <Section aria-label="achievement notification settings">
-              <h2>Achievement notifications</h2>
+              <h2>Achievements</h2>
               <p>How long each achievement notification stays on screen.</p>
               <NotificationDurationSlider
                 seconds={achievementNotificationSeconds}
                 onCommit={onAchievementNotificationSecondsChange}
               />
+              {onAchievementGestureChange && (
+                <>
+                  <NotificationOption>
+                    <span>Swipe to dismiss</span>
+                    <Switch type="button" $on={achievementGestures.swipeDismiss} role="switch" aria-label="Swipe to dismiss" aria-checked={achievementGestures.swipeDismiss} onClick={() => onAchievementGestureChange('swipeDismiss', !achievementGestures.swipeDismiss)} />
+                  </NotificationOption>
+                  <NotificationOption>
+                    <span>Tap to expand</span>
+                    <Switch type="button" $on={achievementGestures.tapExpand} role="switch" aria-label="Tap to expand" aria-checked={achievementGestures.tapExpand} onClick={() => onAchievementGestureChange('tapExpand', !achievementGestures.tapExpand)} />
+                  </NotificationOption>
+                </>
+              )}
             </Section>
           </SettingsItem>
         )}

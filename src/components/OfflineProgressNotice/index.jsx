@@ -95,10 +95,23 @@ const OfflineProgressNotice = ({
   useEffect(() => {
     if (!canWatchForBonus || !monetization.getRemoveAdsOffer) return undefined
     let live = true
-    monetization.getRemoveAdsOffer().then(next => {
-      if (live) setOffer(next)
-    }).catch(() => {})
-    return () => { live = false }
+    let revision = 0
+    const refresh = entitlements => {
+      const request = ++revision
+      if (entitlements?.removeAds) {
+        setOffer('owned')
+        return
+      }
+      monetization.getRemoveAdsOffer().then(next => {
+        if (live && request === revision) setOffer(next)
+      }).catch(() => {})
+    }
+    const unsubscribe = monetization.subscribeEntitlements?.(refresh)
+    refresh()
+    return () => {
+      live = false
+      unsubscribe?.()
+    }
   }, [canWatchForBonus, monetization])
   const [offlineNoticeTiming, setOfflineNoticeTiming] = useState(null)
   const [offlineNoticeFading, setOfflineNoticeFading] = useState(false)

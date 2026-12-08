@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'theme'
@@ -6,6 +6,7 @@ import CloudSaveSection from './CloudSaveSection'
 import LegalSection from './LegalSection'
 import ManualSaveSection from './ManualSaveSection'
 import PurchaseAction from './PurchaseAction'
+import AboutSection from './AboutSection'
 
 const renderInTheme = ui => render(<ThemeProvider mode="dark">{ui}</ThemeProvider>)
 
@@ -46,7 +47,7 @@ describe('LegalSection', () => {
 
 describe('PurchaseAction', () => {
   it('renders nothing with the default no-op monetization service', () => {
-    const { container } = renderInTheme(<PurchaseAction kind="support" />)
+    const { container } = renderInTheme(<PurchaseAction kind="fund" />)
     expect(container).toBeEmptyDOMElement()
   })
 
@@ -55,11 +56,30 @@ describe('PurchaseAction', () => {
       iapAvailable: true,
       purchase: vi.fn(async () => ({ ok: true })),
     }
-    renderInTheme(<PurchaseAction kind="support" service={service} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Support TENS' }))
+    renderInTheme(<PurchaseAction kind="fund" service={service} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Fund' }))
     expect(service.purchase).toHaveBeenCalledWith('supportTip')
     expect(await screen.findByText(/Thank you for supporting Tens/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /restore purchases/i })).toBeNull()
+  })
+
+  it('shows the two named tips only when available and uses different products', async () => {
+    const service = {
+      iapAvailable: true,
+      getSupportOffers: vi.fn(async () => []),
+      subscribeEntitlements: vi.fn(() => () => {}),
+      purchase: vi.fn(async () => ({ ok: true })),
+    }
+    renderInTheme(<AboutSection service={service} />)
+    expect(screen.queryByRole('group', { name: 'Support TENS' })).not.toBeInTheDocument()
+    await waitFor(() => expect(service.subscribeEntitlements).toHaveBeenCalled())
+    const notify = service.subscribeEntitlements.mock.calls[0][0]
+    service.getSupportOffers.mockResolvedValue(['supportTip', 'sponsorTip'])
+    await act(async () => { notify({ fullStack: true }) })
+    const support = screen.getByRole('group', { name: 'Support TENS' })
+    await userEvent.click(within(support).getByRole('button', { name: 'Fund' }))
+    await userEvent.click(within(support).getByRole('button', { name: 'Sponsor' }))
+    expect(service.purchase.mock.calls).toEqual([['supportTip'], ['sponsorTip']])
   })
 
   it('restores purchases without starting checkout and refreshes entitlements', async () => {

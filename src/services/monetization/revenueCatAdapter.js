@@ -1,11 +1,12 @@
 import { Capacitor } from '@capacitor/core'
 import { PRODUCT_CATEGORY, PURCHASES_ERROR_CODE, Purchases } from '@revenuecat/purchases-capacitor'
-import { IAP_PRODUCTS, REMOVE_ADS_ENTITLEMENT, REVENUECAT_API_KEYS, SANDBOX_ENTITLEMENT } from 'services/config'
+import { FULL_STACK_ENTITLEMENT, IAP_PRODUCTS, REMOVE_ADS_ENTITLEMENT, REVENUECAT_API_KEYS, SANDBOX_ENTITLEMENT } from 'services/config'
 
 // Loaded only when IAP_ENABLED (services/config.js) — never part of a web bundle. RevenueCat's
 // Android SDK (purchases-capacitor 13.x) uses Play Billing Library 8; android/app/build.gradle
 // fails the release build if an older billing client ever resolves.
 export const toEntitlements = customerInfo => ({
+  fullStack: Boolean(customerInfo?.entitlements?.active?.[FULL_STACK_ENTITLEMENT]),
   sandbox: Boolean(customerInfo?.entitlements?.active?.[SANDBOX_ENTITLEMENT]),
   removeAds: Boolean(customerInfo?.entitlements?.active?.[REMOVE_ADS_ENTITLEMENT]),
 })
