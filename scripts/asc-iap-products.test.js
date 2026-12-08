@@ -31,7 +31,7 @@ describe('asc-iap-products', () => {
   })
 
   it('parses arguments with defaults', () => {
-    expect(parseArgs(['--products=tenspop, all', '--dry-run'])).toEqual({ products: ['tenspop', 'all'], price: '0.99', bundlePrice: '9.99', reviewScreenshot: null, dryRun: true })
+    expect(parseArgs(['--products=tenspop, all', '--dry-run'])).toEqual({ products: ['tenspop', 'all'], price: '0.99', bundlePrice: '9.99', reviewScreenshot: null, replaceRefusedScreenshot: false, dryRun: true })
     expect(() => parseArgs([])).toThrow(/--products/)
   })
 

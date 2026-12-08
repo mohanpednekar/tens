@@ -19,6 +19,10 @@ on:
       review_screenshot:
         description: PNG added as the App Store review screenshot of products that have none (empty for none)
         default: fastlane/iap-review/theme-styles.png
+      replace_refused_screenshot:
+        description: Remove and replace a review screenshot Apple refused (deletes that screenshot only)
+        type: boolean
+        default: false
   push:
     branches: ['ops/asc-iap-*']
     paths: ['scripts/asc-iap-products.mjs', '.github/workflows/asc-iap-products.yml', 'fastlane/iap-review/**']
@@ -39,6 +43,8 @@ jobs:
       PRODUCTS: ${{ inputs.products || 'tenspop,tensneon,tensretro,sherbet,mintchip,jelly,lagoon,lemonade,all' }}
       PRICE: ${{ inputs.price || '0.99' }}
       BUNDLE_PRICE: ${{ inputs.bundle_price || '9.99' }}
+      # A push run only swaps refused screenshots when this file says so.
+      REPLACE_REFUSED: ${{ inputs.replace_refused_screenshot || 'false' }}
       REVIEW_SCREENSHOT: ${{ github.event_name == 'push' && 'fastlane/iap-review/theme-styles.png' || inputs.review_screenshot }}
     steps:
       - uses: actions/checkout@v7
@@ -54,4 +60,4 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: node scripts/asc-iap-products.mjs "--products=$PRODUCTS" "--price=$PRICE" "--bundle-price=$BUNDLE_PRICE" "--review-screenshot=$REVIEW_SCREENSHOT"
+        run: node scripts/asc-iap-products.mjs "--products=$PRODUCTS" "--price=$PRICE" "--bundle-price=$BUNDLE_PRICE" "--review-screenshot=$REVIEW_SCREENSHOT" "--replace-refused-screenshot=$REPLACE_REFUSED"

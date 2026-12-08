@@ -11,7 +11,7 @@
  * `all` is the one-time bundle `tens_theme_all`: every theme style, including future ones, and ad-free play
  * (Mohan, 2026-12-08). The app grants those; this tool only creates the product.
  * --review-screenshot=<png> adds that picture as the App Store review screenshot of each product that has
- * none, or whose screenshot Apple refused; without one, App Store Connect keeps a product at Missing
+ * none (and, with --replace-refused-screenshot, removes and replaces one Apple refused); without one, App Store Connect keeps a product at Missing
  * Metadata. Apple only takes iPhone screenshot sizes (the committed one is 1290x2796).
  */
 import { createHash, createSign } from 'node:crypto'
@@ -74,6 +74,7 @@ export const parseArgs = argv => {
     price: args.price ?? '0.99',
     bundlePrice: args['bundle-price'] ?? '9.99',
     reviewScreenshot: args['review-screenshot'] || null,
+    replaceRefusedScreenshot: args['replace-refused-screenshot'] === 'true',
     dryRun: args['dry-run'] === 'true',
   }
 }
@@ -128,8 +129,17 @@ const client = token => {
 // then commits it with the file's MD5 so Apple can check it.
 const addReviewScreenshot = async (api, iap, screenshot, log, productId) => {
   const existing = await api.call('GET', `/v2/inAppPurchases/${iap.id}/appStoreReviewScreenshot`)
-  // A screenshot Apple accepted, or is still processing, stays. One it refused is replaced; this never deletes it.
-  if (existing?.data && existing.data.attributes?.assetDeliveryState?.state !== 'FAILED') return
+  // A screenshot Apple accepted, or is still processing, stays. One it refused (state FAILED) blocks a new
+  // upload; it is removed only with --replace-refused-screenshot, which Mohan has to okay.
+  if (existing?.data) {
+    if (existing.data.attributes?.assetDeliveryState?.state !== 'FAILED') return
+    if (!screenshot.replaceRefused) {
+      log(`${productId}: Apple refused its review screenshot; rerun with --replace-refused-screenshot to swap it`)
+      return
+    }
+    await api.call('DELETE', `/v1/inAppPurchaseAppStoreReviewScreenshots/${existing.data.id}`)
+    log(`${productId}: refused review screenshot removed`)
+  }
   const reserved = (await api.call('POST', '/v1/inAppPurchaseAppStoreReviewScreenshots', { data: {
     type: 'inAppPurchaseAppStoreReviewScreenshots',
     attributes: { fileName: screenshot.name, fileSize: screenshot.bytes.length },
@@ -233,7 +243,12 @@ const main = async () => {
   let screenshot = null
   if (options.reviewScreenshot) {
     const bytes = readFileSync(options.reviewScreenshot)
-    screenshot = { name: basename(options.reviewScreenshot), bytes, md5: createHash('md5').update(bytes).digest('hex') }
+    screenshot = {
+      name: basename(options.reviewScreenshot),
+      bytes,
+      md5: createHash('md5').update(bytes).digest('hex'),
+      replaceRefused: options.replaceRefusedScreenshot,
+    }
     console.log(`Review screenshot: ${screenshot.name} (${bytes.length} bytes)`)
   }
   if (options.dryRun) return

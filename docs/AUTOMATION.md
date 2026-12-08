@@ -672,7 +672,8 @@ Creates paid theme products in App Store Connect with the `store-release` enviro
 default) and `all` as the one-time `tens_theme_all` bundle ($9.99: every theme, including future ones,
 and ad-free). Idempotent: existing products are kept and only a missing English name, price,
 availability or App Store review screenshot (`fastlane/iap-review/theme-styles.png`, the style picker)
-is added; subscriptions are left alone. Manual dispatch (products/price/screenshot inputs), or a push
+is added; subscriptions are left alone. A review screenshot Apple refused is replaced only with the
+`replace_refused_screenshot` input (it deletes that screenshot). Manual dispatch, or a push
 to an `ops/asc-iap-*` branch.
 
 ### Store release (`store-release.yml`)
