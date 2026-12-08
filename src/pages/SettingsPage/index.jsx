@@ -1,18 +1,21 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { memo, useEffect, useState } from 'react'
+import { Children, memo, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
-import styled, { css } from 'styled-components'
+import styled, { css, useTheme } from 'styled-components'
+import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
+import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
 import ManualSaveSection from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
-import StoreSection from './StoreSection'
+import PurchaseAction from './PurchaseAction'
+import AboutSection from './AboutSection'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
@@ -110,6 +113,124 @@ const ThemeOptionRow = styled.div`
   }
 `
 
+// Style picker (Settings → Style): one preview tile per theme style, drawn in that style's own
+// colors for the current light/dark mode so the player sees what they're picking.
+const StyleGrid = styled.div`
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+`
+
+const StyleSections = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+`
+
+const StyleSectionTitle = styled.h3`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+`
+
+const StyleOption = styled.button`
+  align-items: stretch;
+  background: ${props => props.$preview.color.page};
+  border: 2px solid ${props => (props.$selected ? props.$preview.color.accent : props.$preview.color.border)};
+  border-radius: ${props => props.theme.radius.md};
+  box-shadow: ${props => (props.$selected ? `0 0 0 2px ${props.$preview.color.accent}55` : 'none')};
+  color: ${props => props.$preview.color.text};
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  text-align: start;
+
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.color.accent};
+    outline-offset: 2px;
+  }
+`
+
+const StylePreviewPanel = styled.span`
+  align-items: center;
+  background: ${props => props.$preview.color.surface};
+  border: ${props => (props.$preview.game ? `1.5px solid ${props.$preview.game.frame}` : `1px solid ${props.$preview.color.border}`)};
+  border-radius: ${props => (props.$preview.game ? (props.$preview.game.corner ?? '8px') : '5px')};
+  box-shadow: ${props => (props.$preview.game ? `inset 0 1px 0 ${props.$preview.game.bevelHigh}, 0 2px 0 ${props.$preview.game.depth}` : 'none')};
+  display: flex;
+  gap: 0.3rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+`
+
+const StylePreviewChip = styled.span`
+  background: ${props => props.$color};
+  border-radius: 999px;
+  box-shadow: ${props => (props.$glow ? `0 0 6px ${props.$color}` : 'none')};
+  height: 0.55rem;
+  width: ${props => props.$width ?? '0.55rem'};
+`
+
+const StyleName = styled.span`
+  font-size: 0.85rem;
+  font-weight: 600;
+`
+
+const StyleBlurb = styled.span`
+  color: ${props => props.$preview.color.textMuted};
+  font-size: 0.72rem;
+`
+
+const StyleHint = styled.p`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.75rem;
+  margin: 0.5rem 0 0;
+`
+
+const StylePicker = memo(({ value, onChange }) => {
+  const theme = useTheme()
+  return (
+    <StyleSections role="group" aria-label="theme style">
+      {THEME_STYLE_SECTIONS.map(section => (
+        <div key={section.id} role="group" aria-labelledby={`style-section-${section.id}`}>
+          <StyleSectionTitle id={`style-section-${section.id}`}>{section.label}</StyleSectionTitle>
+          <StyleGrid>
+            {section.styles.map(id => {
+              const preview = styledThemes[`${id}:${theme?.mode}`] ?? buildTheme(theme?.mode, id)
+              const { label, description } = THEME_STYLES[id]
+              return (
+                <StyleOption
+                  key={id}
+                  $preview={preview}
+                  $selected={value === id}
+                  aria-label={`use ${label} style`}
+                  aria-pressed={value === id}
+                  onClick={() => onChange?.(id)}
+                  type="button"
+                >
+                  <StylePreviewPanel aria-hidden="true" $preview={preview}>
+                    <StylePreviewChip $color={preview.color.accent} $glow={Boolean(preview.game)} />
+                    <StylePreviewChip $color={preview.color.good} $width="1.4rem" />
+                    <StylePreviewChip $color={preview.color.warn} />
+                  </StylePreviewPanel>
+                  <StyleName>{value === id && <span aria-hidden="true">✓ </span>}{label}</StyleName>
+                  <StyleBlurb $preview={preview}>{description}</StyleBlurb>
+                </StyleOption>
+              )
+            })}
+          </StyleGrid>
+        </div>
+      ))}
+    </StyleSections>
+  )
+})
+StylePicker.displayName = 'StylePicker'
+
 const buildSparklinePath = (samples, key) => {
   if (!samples.length) return ''
   const values = samples.map(s => Math.max(0, Number(s[key]) || 0))
@@ -146,13 +267,17 @@ const Group = styled.div`
   border: 1px solid ${props => props.theme.color.border};
   border-radius: ${props => props.theme.radius.lg};
   overflow: hidden;
+  ${gamePanel}
 `
 
+// A group with nothing to show (the Game group in Sandbox, say) is left out, not drawn as an empty frame.
 const SettingsGroup = ({ label, danger = false, children }) => (
-  <div>
-    <Caption $danger={danger}>{label}</Caption>
-    <Group>{children}</Group>
-  </div>
+  Children.toArray(children).length === 0 ? null : (
+    <div>
+      <Caption $danger={danger}>{label}</Caption>
+      <Group>{children}</Group>
+    </div>
+  )
 )
 
 const Item = styled.div`
@@ -187,6 +312,18 @@ const HeadButton = styled.button`
 
 const HeadStatic = styled.div`
   ${headRow}
+`
+
+const NotificationOption = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+
+  & + & {
+    border-top: 1px solid ${props => props.theme.color.border};
+  }
 `
 
 const IconTile = styled.span`
@@ -249,6 +386,10 @@ const Body = styled.div`
     white-space: nowrap;
     width: 1px;
   }
+`
+
+const PurchaseRowBody = styled(Body)`
+  border-top: 0;
 `
 
 const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, children }) => {
@@ -323,7 +464,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
+const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -395,6 +536,7 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
     setEraConfirmOpen(false)
   }
 
+  const [purchaseRevision, setPurchaseRevision] = useState(0)
   const storeAvailable = Boolean(getMonetizationService().iapAvailable)
   const moneyPath = buildSparklinePath(game.opsSamples ?? [], 'money')
   const ppPath = buildSparklinePath(game.opsSamples ?? [], 'prestigePoints')
@@ -410,6 +552,7 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
               changeSandbox={game.changeSandbox}
               key={game.savesMeta?.activeSlotId}
               onOpened={onSandboxOpened}
+              purchaseRevision={purchaseRevision}
               slotId={game.savesMeta?.activeSlotId ?? '0'}
             />
           </SettingsItem>
@@ -688,15 +831,14 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
           </SettingsItem>
         )}
         {storeAvailable && (
-          <SettingsItem icon="🛒" label="Store">
-            <StoreSection />
-          </SettingsItem>
+          <Item>
+            <PurchaseRowBody>
+              <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
+            </PurchaseRowBody>
+          </Item>
         )}
         <SettingsItem icon="ℹ" label="About">
-          <Section aria-label="about section">
-            <h2>About</h2>
-            <p>Tens — an incremental game themed around powers of ten.</p>
-          </Section>
+          <AboutSection />
         </SettingsItem>
         <SettingsItem icon="⚖" label="Legal">
           <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
@@ -706,19 +848,41 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
       <SettingsGroup label="Display">
         <DailyThoughtItem />
         {gameHaptics?.supported && (
-          <SettingsItem icon="◈" label="Haptics" inline={(
-            <Switch $on={gameHaptics.enabled} aria-label="Haptics" aria-pressed={gameHaptics.enabled} onClick={() => gameHaptics.change(!gameHaptics.enabled)} />
-          )} />
+          <SettingsItem icon="◈" label="Haptics">
+            <Section aria-label="haptic feedback">
+              <h2>Haptics</h2>
+              <NotificationOption>
+                <span>Taps</span>
+                <Switch type="button" $on={gameHaptics.taps} role="switch" aria-label="Tap haptics" aria-checked={gameHaptics.taps} onClick={() => gameHaptics.change('taps', !gameHaptics.taps)} />
+              </NotificationOption>
+              <NotificationOption>
+                <span>Game events</span>
+                <Switch type="button" $on={gameHaptics.events} role="switch" aria-label="Game event haptics" aria-checked={gameHaptics.events} onClick={() => gameHaptics.change('events', !gameHaptics.events)} />
+              </NotificationOption>
+            </Section>
+          </SettingsItem>
         )}
         {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
-          <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>
+          <SettingsItem icon="🏆" label="Achievements" value={`${achievementNotificationSeconds} s`}>
             <Section aria-label="achievement notification settings">
-              <h2>Achievement notifications</h2>
+              <h2>Achievements</h2>
               <p>How long each achievement notification stays on screen.</p>
               <NotificationDurationSlider
                 seconds={achievementNotificationSeconds}
                 onCommit={onAchievementNotificationSecondsChange}
               />
+              {onAchievementGestureChange && (
+                <>
+                  <NotificationOption>
+                    <span>Swipe to dismiss</span>
+                    <Switch type="button" $on={achievementGestures.swipeDismiss} role="switch" aria-label="Swipe to dismiss" aria-checked={achievementGestures.swipeDismiss} onClick={() => onAchievementGestureChange('swipeDismiss', !achievementGestures.swipeDismiss)} />
+                  </NotificationOption>
+                  <NotificationOption>
+                    <span>Tap to expand</span>
+                    <Switch type="button" $on={achievementGestures.tapExpand} role="switch" aria-label="Tap to expand" aria-checked={achievementGestures.tapExpand} onClick={() => onAchievementGestureChange('tapExpand', !achievementGestures.tapExpand)} />
+                  </NotificationOption>
+                </>
+              )}
             </Section>
           </SettingsItem>
         )}
@@ -746,6 +910,15 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
           )}
           label="Theme"
         />
+        {onThemeStyleChange && (
+          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[themeStyle]?.label ?? THEME_STYLES[DEFAULT_THEME_STYLE].label}>
+            <Section aria-label="style settings">
+              <VisuallyHidden as="h2">Style</VisuallyHidden>
+              <StylePicker value={themeStyle} onChange={onThemeStyleChange} />
+              <StyleHint>Each style has a light and a dark version, picked by Theme above.</StyleHint>
+            </Section>
+          </SettingsItem>
+        )}
         {onLayoutModeChange && (
           <SettingsItem
             icon="◫"

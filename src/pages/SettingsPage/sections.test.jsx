@@ -1,11 +1,12 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'theme'
 import CloudSaveSection from './CloudSaveSection'
 import LegalSection from './LegalSection'
 import ManualSaveSection from './ManualSaveSection'
-import StoreSection from './StoreSection'
+import PurchaseAction from './PurchaseAction'
+import AboutSection from './AboutSection'
 
 const renderInTheme = ui => render(<ThemeProvider mode="dark">{ui}</ThemeProvider>)
 
@@ -44,26 +45,56 @@ describe('LegalSection', () => {
   })
 })
 
-describe('StoreSection', () => {
-  it('renders nothing with the default (no-op) monetization service', () => {
-    const { container } = renderInTheme(<StoreSection />)
+describe('PurchaseAction', () => {
+  it('renders nothing with the default no-op monetization service', () => {
+    const { container } = renderInTheme(<PurchaseAction kind="fund" />)
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('offers remove ads, a tip and restore when purchases are available', async () => {
+  it('offers a tip inside About without an unrelated purchase or restore', async () => {
     const service = {
       iapAvailable: true,
-      getEntitlements: vi.fn(async () => ({ removeAds: false })),
-      purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
-      restore: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
+      purchase: vi.fn(async () => ({ ok: true })),
     }
-    renderInTheme(<StoreSection service={service} />)
-    await userEvent.click(screen.getByRole('button', { name: 'buy remove ads' }))
-    expect(service.purchase).toHaveBeenCalledWith('removeAds')
-    expect(await screen.findByText(/Ads removed — rewards/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'buy remove ads' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: 'restore purchases' }))
-    expect(service.restore).toHaveBeenCalled()
+    renderInTheme(<PurchaseAction kind="fund" service={service} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Fund' }))
+    expect(service.purchase).toHaveBeenCalledWith('supportTip')
+    expect(await screen.findByText(/Thank you for supporting Tens/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /restore purchases/i })).toBeNull()
+  })
+
+  it('shows the two named tips only when available and uses different products', async () => {
+    const service = {
+      iapAvailable: true,
+      getSupportOffers: vi.fn(async () => []),
+      subscribeEntitlements: vi.fn(() => () => {}),
+      purchase: vi.fn(async () => ({ ok: true })),
+    }
+    renderInTheme(<AboutSection service={service} />)
+    expect(screen.queryByRole('group', { name: 'Support TENS' })).not.toBeInTheDocument()
+    await waitFor(() => expect(service.subscribeEntitlements).toHaveBeenCalled())
+    const notify = service.subscribeEntitlements.mock.calls[0][0]
+    service.getSupportOffers.mockResolvedValue([{ key: 'supportTip', price: '19,00 €' }, { key: 'sponsorTip', price: '99,00 €' }])
+    await act(async () => { notify({ fullStack: true }) })
+    const support = screen.getByRole('group', { name: 'Support TENS' })
+    await userEvent.click(within(support).getByRole('button', { name: 'Fund 19,00 €' }))
+    await userEvent.click(within(support).getByRole('button', { name: 'Sponsor 99,00 €' }))
+    expect(service.purchase.mock.calls).toEqual([['supportTip'], ['sponsorTip']])
+  })
+
+  it('restores purchases without starting checkout and refreshes entitlements', async () => {
+    const service = {
+      iapAvailable: true,
+      purchase: vi.fn(),
+      restore: vi.fn(async () => ({ ok: true, entitlements: { sandbox: true } })),
+    }
+    const onRestored = vi.fn()
+    renderInTheme(<PurchaseAction kind="restore" service={service} onRestored={onRestored} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Restore purchases' }))
+    expect(service.restore).toHaveBeenCalledOnce()
+    expect(service.purchase).not.toHaveBeenCalled()
+    expect(await screen.findByText('Purchases restored.')).toBeInTheDocument()
+    expect(onRestored).toHaveBeenCalledOnce()
   })
 })
 

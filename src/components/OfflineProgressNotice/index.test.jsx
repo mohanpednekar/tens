@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
@@ -53,6 +53,54 @@ describe('OfflineProgressNotice rewarded bonus', () => {
   })
 })
 
+describe('Remove ads beside the offline bonus', () => {
+  it('offers the purchase only when eligible and lets owners claim without a video label', async () => {
+    const claim = vi.fn()
+    const monetization = {
+      ...adsService(async () => ({ shown: false, rewarded: true, reason: 'ad_free' })),
+      getRemoveAdsOffer: vi.fn(async () => 'available'),
+      purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
+    }
+    renderNotice({ claimOfflineAdReward: claim, monetization })
+    expect(screen.getByRole('button', { name: WATCH })).toBeVisible()
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove ads' }))
+    expect(monetization.purchase).toHaveBeenCalledWith('removeAds')
+    expect(claim).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Remove ads' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Claim 100% offline speed without a video' }))
+    await waitFor(() => expect(claim).toHaveBeenCalledWith(summary))
+  })
+
+  it('replaces the purchase action if Remove ads is restored while the same notice is open', async () => {
+    let updates
+    const monetization = {
+      ...adsService(async () => ({ shown: false, rewarded: true, reason: 'ad_free' })),
+      getRemoveAdsOffer: vi.fn(async () => 'available'),
+      subscribeEntitlements: callback => { updates = callback; return () => {} },
+      purchase: vi.fn(),
+    }
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization })
+    expect(await screen.findByRole('button', { name: 'Remove ads' })).toBeVisible()
+    await act(async () => { updates({ removeAds: true }) })
+    expect(screen.queryByRole('button', { name: 'Remove ads' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Claim 100% offline speed without a video' })).toBeVisible()
+    expect(monetization.purchase).not.toHaveBeenCalled()
+  })
+
+  it('never offers a purchase for demo, unavailable ads, or an ineligible bonus', async () => {
+    const monetization = {
+      ...adsService(async () => ({ shown: false })),
+      getRemoveAdsOffer: vi.fn(async () => 'unavailable'),
+    }
+    const { rerender } = renderNotice({ claimOfflineAdReward: vi.fn(), monetization })
+    await waitFor(() => expect(monetization.getRemoveAdsOffer).toHaveBeenCalledOnce())
+    expect(screen.queryByRole('button', { name: 'Remove ads' })).toBeNull()
+    rerender(<ThemeProvider mode="dark"><OfflineProgressNotice offlineProgress={{...summary, rewardClaimed: true}} claimOfflineAdReward={vi.fn()} monetization={monetization} /></ThemeProvider>)
+    expect(screen.queryByRole('button', { name: 'Remove ads' })).toBeNull()
+    expect(monetization.getRemoveAdsOffer).toHaveBeenCalledOnce()
+  })
+})
+
 describe('OfflineProgressNotice countdown during a video', () => {
   it('does not auto-dismiss while the rewarded video is playing', async () => {
     vi.useFakeTimers()
@@ -68,7 +116,7 @@ describe('OfflineProgressNotice countdown during a video', () => {
     await act(async () => { vi.advanceTimersByTime(30_000) })
     expect(dismiss).not.toHaveBeenCalled()
     await act(async () => { finish({ shown: true, rewarded: false }) })
-    await act(async () => { vi.advanceTimersByTime(21_000) }) // 20 s while the offer still shows
+    await act(async () => { vi.advanceTimersByTime(11_000) })
     expect(dismiss).toHaveBeenCalled()
     unmount()
     vi.useRealTimers()
@@ -86,7 +134,7 @@ describe('OfflineProgressNotice fade during a video', () => {
         <OfflineProgressNotice claimOfflineAdReward={vi.fn()} dismissOfflineProgress={dismiss} monetization={monetization} offlineProgress={summary} />
       </ThemeProvider>,
     )
-    await act(async () => { vi.advanceTimersByTime(20_100) }) // offer countdown done → fading
+    await act(async () => { vi.advanceTimersByTime(10_100) }) // countdown done → fading
     await act(async () => { screen.getByRole('button', { name: WATCH }).click() })
     await act(async () => { vi.advanceTimersByTime(5_000) }) // well past the 400 ms fade
     expect(dismiss).not.toHaveBeenCalled()
@@ -96,7 +144,7 @@ describe('OfflineProgressNotice fade during a video', () => {
   })
 })
 
-const CLAIM = 'Claim your time away at 100% speed, no video needed'
+const CLAIM = 'Claim 100% offline speed without a video'
 
 describe('OfflineProgressNotice layout and ad-free offer', () => {
   it('shows time away, progress made and the catch-up speed', () => {
@@ -115,10 +163,26 @@ describe('OfflineProgressNotice layout and ad-free offer', () => {
     expect(screen.getByRole('meter', { name: 'Offline progress speed' })).toHaveAttribute('aria-valuenow', '50')
   })
 
-  it('names the extra progress on the video offer', () => {
+  it('makes the offer the only button: it names the extra progress and carries the countdown', () => {
     renderNotice({ claimOfflineAdReward: vi.fn(), monetization: adsService(async () => ({ rewarded: true })) })
-    expect(screen.getByRole('button', { name: WATCH })).toHaveTextContent('+1h 0m more progress')
-    expect(screen.getByRole('button', { name: 'Dismiss offline progress notice' })).toHaveTextContent('No thanks')
+    const offer = screen.getByRole('button', { name: WATCH })
+    expect(offer).toHaveTextContent('+1h 0m more progress · or keep 50%')
+    expect(within(offer).getByRole('progressbar', { name: 'Time until this notice auto-dismisses' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Dismiss offline progress notice' })).toBeNull()
+  })
+
+  it('keeps 50% when the offer is left to run out', async () => {
+    vi.useFakeTimers()
+    const dismiss = vi.fn()
+    const claim = vi.fn()
+    const monetization = adsService(async () => ({ shown: true, rewarded: true }))
+    const { unmount } = renderNotice({ claimOfflineAdReward: claim, dismissOfflineProgress: dismiss, monetization })
+    await act(async () => { vi.advanceTimersByTime(10_500) })
+    expect(dismiss).toHaveBeenCalled()
+    expect(claim).not.toHaveBeenCalled()
+    expect(monetization.showRewarded).not.toHaveBeenCalled()
+    unmount()
+    vi.useRealTimers()
   })
 
   it('offers an ad-free player the bonus without a video, even with no ad network', async () => {
@@ -141,7 +205,7 @@ describe('OfflineProgressNotice layout and ad-free offer', () => {
     const monetization = {
       adsAvailable: false,
       getEntitlements: async () => ({ removeAds: false }),
-      subscribe: listener => { notify = listener; return () => {} },
+      subscribeEntitlements: listener => { notify = listener; return () => {} },
       showRewarded: vi.fn(),
     }
     renderNotice({ claimOfflineAdReward: vi.fn(), monetization })

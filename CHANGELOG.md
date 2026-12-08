@@ -11,8 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The "Resumed from sleep" notice is easier to read. It dims the screen behind it and shows time away and progress made as large figures, with a bar for the catch-up speed and a hint when the Sleep mode cap cut the time short. The 100% speed offer is a full-width button that says how much more progress it adds, and it stays up for 20 seconds. Ad-free players (remove ads or any subscription) see "Claim 100% speed" with no video. Tap outside the card to close it.
-- Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.
+- The "Resumed from sleep" notice is easier to read. It dims the screen behind it and shows time away and progress made as large figures, with a bar for the catch-up speed and a hint when the Sleep mode cap cut the time short. Where the 100% speed bonus is on offer, it replaces Dismiss: one full-width button that says how much more progress it adds and counts down 10 seconds. Tap it to watch a video (or claim it with no video if you're ad-free); let it run out, or tap outside the card, to keep 50%.
 
 ### Deprecated
 
@@ -22,6 +21,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.53.0] - 2026-12-08
+
+### Added
+- On iPhone and iPad, Settings → About → Watch trailer streams the trailer without adding a video to the app download.
+- Under Settings → Display → Achievements, choose whether to swipe to dismiss or tap to expand achievement notifications. Closing an expanded notification restarts the stack’s staggered dismissal timers.
+- Nine new theme styles, each in light and dark:
+  - High Contrast: black and white with bold outlines, with text and status colours at the AAA reading level on its panels and buttons.
+  - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
+  - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
+
+### Changed
+- Two separate secret achievements now reward different discoveries. Previously earned secrets stay unlocked.
+
+- Sandbox checkout lives in its own section, Remove ads beside the optional offline reward video, and Restore purchases stays separate from game backups. About includes an introduction, creator credit, the full name The Exponential Number Sequence, and project and help links. Eligible Full Stack owners can tip via Fund or Sponsor when those products are available.
+
+- On supported iPhones, ordinary accepted taps get a softer tick. Settings → Display → Haptics lets you control taps and game-event feedback separately.
+- A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
+
+- Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
+
+### Fixed
+- Sandbox Settings no longer shows an empty Game panel.
+- On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
+- The Firmware autobuyer dot is now a hollow ring when off and filled when on, so its state doesn't depend on colour alone.
+
+## [0.52.0] - 2026-12-08
+
+### Added
+- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours (with a few made easier to read) and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge, Circuit, Beige, BIOS, Amber, Blueprint, Silicon, RPG Menu, Sci-fi HUD, Fantasy, Voxel and Candy do the same with their own colours and textures, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
+
+### Changed
+- Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.
 
 ## [0.51.0] - 2026-12-07
 

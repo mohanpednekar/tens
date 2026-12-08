@@ -1,8 +1,10 @@
+import { skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { Capacitor } from '@capacitor/core'
 import { NativeAppNav } from 'components/AppNav/nativePlugin'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ATTENTION_HIGH, MAX_NAV_ATTENTION_WEIGHT, maxAttention } from 'game/navAttention'
+import { gameOnly } from 'theme/game'
 
 // Bottom bar order follows play progression, then the Progress group and direct utility destinations.
 // Storage is folded into Foundry as continuous Memory + Disk sections (same Memory pool +
@@ -26,6 +28,16 @@ const Bar = styled.nav`
   right: 0;
   z-index: 40;
   visibility: ${props => props.$nativeVisible ? 'hidden' : 'visible'};
+  ${gameOnly`
+    background: linear-gradient(to bottom, ${p => p.theme.color.surfaceRaised}, ${p => p.theme.color.surface});
+    border-top: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 65%, ${p => p.theme.color.border});
+    box-shadow: 0 -6px 18px ${p => p.theme.game.depth};
+
+    &[data-rail] {
+      border-inline-end: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 65%, ${p => p.theme.color.border});
+      box-shadow: 6px 0 18px ${p => p.theme.game.depth};
+    }
+  `}
 
   &[data-rail] {
     border-inline-end: 1px solid ${props => props.theme.color.border};
@@ -122,6 +134,13 @@ const NavItem = styled.button`
     max-width: none;
     min-width: 0;
   }
+
+  ${props => props.$active && gameOnly`
+    background: linear-gradient(to bottom, color-mix(in srgb, ${p => p.theme.game.glow} 18%, ${p => p.theme.color.surfaceSunken}), ${p => p.theme.color.surfaceSunken} 35%);
+    border-color: color-mix(in srgb, ${p => p.theme.game.glow} 60%, ${p => p.theme.color.borderStrong});
+    box-shadow: inset 0 1px 0 ${p => p.theme.game.bevelHigh}, 0 0 10px color-mix(in srgb, ${p => p.theme.game.glow} 35%, transparent);
+    text-shadow: 0 0 8px color-mix(in srgb, ${p => p.theme.game.glow} 60%, transparent);
+  `}
 
   [data-platform='ios']:not([data-rail]) & {
     border-color: transparent;
@@ -334,6 +353,8 @@ const AppNav = ({
   }, id => {
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
+    // UIKit owns the native tab bar's touch feedback. The synthetic DOM click
+    // only applies the navigation and never starts another haptic.
     button?.click()
   }, !rail)
 
@@ -409,6 +430,7 @@ const AppNav = ({
               onClick={event => {
                 const suppressed = suppressClick.current === item.id
                 suppressClick.current = null
+                if ((suppressed && event.detail !== 0) || (active && !canCycle(item))) skipTapHaptic()
                 if (!suppressed || event.detail === 0) onNavigate(item.id)
               }}
               onContextMenu={event => {

@@ -6,10 +6,8 @@ import { getMonetizationService } from 'services/monetization'
 import styled, { useTheme } from 'styled-components'
 
 // Offline-progress notice auto-dismiss timing (UI chrome only — not a game/economy constant, so
-// it lives here rather than in layers.js). The notice stays up twice as long while it offers the
-// 100% bonus, so there's time to read it and decide.
+// it lives here rather than in layers.js).
 const OFFLINE_NOTICE_AUTO_DISMISS_MS = 10_000
-const OFFLINE_NOTICE_OFFER_AUTO_DISMISS_MS = 20_000
 const OFFLINE_NOTICE_FADE_MS = 400
 const OFFLINE_NOTICE_PROGRESS_INTERVAL_MS = 100
 
@@ -145,7 +143,7 @@ const OfferDetail = styled.span`
   font-weight: 500;
 `
 
-const DismissButton = styled(Button)`
+const CloseButton = styled(Button)`
   width: 100%;
 `
 
@@ -160,11 +158,14 @@ const DismissButton = styled(Button)`
 // initializer, so a later mid-session event restarts the countdown instead of inheriting the
 // first one's already-elapsed (or already dismissed) timing.
 //
-// When the absence ran at reduced speed and rewarded ads are available (services/monetization), a
-// "Watch a video" action tops it up to 100% via `claimOfflineAdReward`; ad-free players (remove-ads
-// or any active subscription — `adFree`/`removeAds` entitlements) get a "Claim" action instead,
-// with no video, in any build with purchases. Web builds have neither, so no offer shows there. The
-// countdown pauses while the video plays, and the claim is keyed on the summary captured at click time.
+// When the absence ran at reduced speed and the bonus can be granted, the 100% offer *is* the
+// close button: one full-width button carrying the 10 s countdown fill. Tapping it plays a rewarded
+// video ("Watch a video") or, for remove-ads owners, claims with no video ("Claim"), via
+// `claimOfflineAdReward`; letting the countdown run out (or tapping the dimmed area) keeps 50%.
+// The offer shows where rewarded ads are built in (monetization.adsAvailable) or the player owns
+// remove-ads; the web build has neither, so it shows a plain "Continue" countdown instead. The
+// countdown pauses while the video plays, and the claim is keyed on the summary captured at click
+// time. A "Remove ads" purchase sits under the offer while the store has the product.
 const isAdFree = entitlements => Boolean(entitlements?.adFree || entitlements?.removeAds)
 
 const OfflineProgressNotice = ({
@@ -174,52 +175,66 @@ const OfflineProgressNotice = ({
   monetization = getMonetizationService(),
 }) => {
   const theme = useTheme()
-  const [adPending, setAdPending] = useState(false)
+  const [pendingAction, setPendingAction] = useState(null)
   const [adFree, setAdFree] = useState(false)
+  const [removeAdsOffer, setRemoveAdsOffer] = useState('unavailable')
+  const [purchaseError, setPurchaseError] = useState(false)
   const [offlineNoticeTiming, setOfflineNoticeTiming] = useState(null)
   const [offlineNoticeFading, setOfflineNoticeFading] = useState(false)
   const [offlineNoticeRemainingPercent, setOfflineNoticeRemainingPercent] = useState(100)
+  const adPending = pendingAction !== null
 
   const bonusSeconds = offlineProgress
     ? getOfflineRewardBonusSeconds(offlineProgress.elapsedRealSeconds, offlineProgress.capSeconds)
     : 0
-  // Ad-free players (remove-ads, or any active subscription) get the bonus without a video, so the
-  // offer shows for them even in a build without the ad network.
-  const canClaimBonus = Boolean(claimOfflineAdReward)
+  const bonusEligible = Boolean(claimOfflineAdReward)
     && Boolean(offlineProgress)
     && !offlineProgress.rewardClaimed
     && bonusSeconds > 0
-    && (monetization.adsAvailable || adFree)
-  const autoDismissMs = canClaimBonus ? OFFLINE_NOTICE_OFFER_AUTO_DISMISS_MS : OFFLINE_NOTICE_AUTO_DISMISS_MS
+  const canClaimBonus = bonusEligible && (monetization.adsAvailable || adFree)
 
   useEffect(() => {
+    if (!bonusEligible) return undefined
     let live = true
-    monetization.getEntitlements?.()
-      .then(entitlements => { if (live) setAdFree(isAdFree(entitlements)) })
-      .catch(() => {})
-    const unsubscribe = monetization.subscribe?.(entitlements => { if (live) setAdFree(isAdFree(entitlements)) })
+    let revision = 0
+    const refresh = entitlements => {
+      const request = ++revision
+      if (entitlements) setAdFree(isAdFree(entitlements))
+      if (isAdFree(entitlements)) {
+        setRemoveAdsOffer('owned')
+        return
+      }
+      monetization.getEntitlements?.()
+        .then(next => { if (live && request === revision) setAdFree(isAdFree(next)) })
+        .catch(() => {})
+      if (!monetization.adsAvailable || !monetization.getRemoveAdsOffer) return
+      monetization.getRemoveAdsOffer()
+        .then(next => { if (live && request === revision) setRemoveAdsOffer(next) })
+        .catch(() => {})
+    }
+    const unsubscribe = monetization.subscribeEntitlements?.(next => { if (live) refresh(next) })
+    refresh()
     return () => {
       live = false
       unsubscribe?.()
     }
-  }, [monetization])
+  }, [bonusEligible, monetization])
 
   useEffect(() => {
     if (!offlineProgress) return
     const now = Date.now()
-    setOfflineNoticeTiming({ start: now, end: now + autoDismissMs })
+    setOfflineNoticeTiming({ start: now, end: now + OFFLINE_NOTICE_AUTO_DISMISS_MS })
     setOfflineNoticeFading(false)
     setOfflineNoticeRemainingPercent(100)
-    // Only a new summary re-arms the whole notice; offer changes just restart the clock (below).
-  }, [offlineProgress]) // eslint-disable-line react-hooks/exhaustive-deps
+    setPurchaseError(false)
+  }, [offlineProgress])
 
   useEffect(() => {
-    // Restart the countdown from full once a video finishes (rather than resuming mid-way), and when
-    // the offer appears or goes (the ad-free check answers late, or the bonus was claimed).
+    // Restart the countdown from full once a video or purchase finishes, rather than resuming mid-way.
     if (adPending || !offlineProgress) return
     const now = Date.now()
-    setOfflineNoticeTiming(timing => (timing ? { start: now, end: now + autoDismissMs } : timing))
-  }, [adPending, offlineProgress, autoDismissMs])
+    setOfflineNoticeTiming(timing => (timing ? { start: now, end: now + OFFLINE_NOTICE_AUTO_DISMISS_MS } : timing))
+  }, [adPending, offlineProgress])
 
   useEffect(() => {
     // Guarded on offlineProgress (not just offlineNoticeTiming) so this effect re-runs — and its
@@ -260,18 +275,45 @@ const OfflineProgressNotice = ({
   const claimBonus = async () => {
     const summary = offlineProgress
     setOfflineNoticeFading(false)
-    setAdPending(true)
+    setPendingAction('video')
     try {
       const result = await monetization.showRewarded('offline_full_speed')
       if (result.rewarded) claimOfflineAdReward(summary)
     } finally {
-      setAdPending(false)
+      setPendingAction(null)
+    }
+  }
+
+  const buyRemoveAds = async () => {
+    setOfflineNoticeFading(false)
+    setPurchaseError(false)
+    setPendingAction('purchase')
+    try {
+      const result = await monetization.purchase('removeAds')
+      if (result.ok && result.entitlements?.removeAds) {
+        setAdFree(true)
+        setRemoveAdsOffer('owned')
+      } else if (!result.cancelled) setPurchaseError(true)
+    } catch {
+      setPurchaseError(true)
+    } finally {
+      setPendingAction(null)
     }
   }
 
   const dismissFromBackdrop = event => {
     if (event.target === event.currentTarget && !adPending) dismissOfflineProgress()
   }
+
+  const countdown = (
+    <VisuallyHidden
+      role="progressbar"
+      aria-label="Time until this notice auto-dismisses"
+      aria-valuenow={offlineNoticeRemainingPercent}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    />
+  )
 
   return (
     <OfflineNoticeOverlay data-nav-overlay $fading={offlineNoticeFading} onClick={dismissFromBackdrop}>
@@ -309,44 +351,49 @@ const OfflineProgressNotice = ({
           </NoticeHint>
         )}
         <NoticeActions>
-          {canClaimBonus && (
+          {canClaimBonus ? (
             <OfferButton
               aria-label={adFree
-                ? 'Claim your time away at 100% speed, no video needed'
+                ? 'Claim 100% offline speed without a video'
                 : 'Watch a video to simulate your time away at 100% speed'}
               disabled={adPending}
               onClick={claimBonus}
               title={adFree
-                ? 'Ad-free: get the full 100% speed without a video'
-                : 'Watch a short video to double your offline progress to 100% speed'}
+                ? 'Claim the bonus without a video. If you leave it, you keep 50%.'
+                : 'Watch a short video for 100% speed. If you leave it, you keep 50%.'}
               type="button"
               variant="primary"
+              $progress={offlineNoticeRemainingPercent}
+              $progressColor={theme.color.textFaint}
             >
-              {adPending
+              {pendingAction === 'video'
                 ? (adFree ? 'Claiming…' : 'Loading video…')
                 : (adFree ? '⚡ Claim 100% speed' : '▶ Watch a video for 100% speed')}
-              {!adPending && <OfferDetail>+{formatOfflineDuration(bonusSeconds)} more progress</OfferDetail>}
+              {!adPending && <OfferDetail>+{formatOfflineDuration(bonusSeconds)} more progress · or keep 50%</OfferDetail>}
+              {countdown}
             </OfferButton>
+          ) : (
+            <CloseButton
+              aria-label="Dismiss offline progress notice"
+              disabled={adPending}
+              variant="neutral"
+              onClick={dismissOfflineProgress}
+              title="Close this notice"
+              type="button"
+              $progress={offlineNoticeRemainingPercent}
+              $progressColor={theme.color.textFaint}
+            >
+              Continue
+              {countdown}
+            </CloseButton>
           )}
-          <DismissButton
-            aria-label="Dismiss offline progress notice"
-            variant="neutral"
-            onClick={dismissOfflineProgress}
-            title="Close this notice"
-            type="button"
-            $progress={offlineNoticeRemainingPercent}
-            $progressColor={theme.color.textFaint}
-          >
-            {canClaimBonus ? 'No thanks' : 'Continue'}
-            <VisuallyHidden
-              role="progressbar"
-              aria-label="Time until this notice auto-dismisses"
-              aria-valuenow={offlineNoticeRemainingPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            />
-          </DismissButton>
+          {canClaimBonus && removeAdsOffer === 'available' && (
+            <Button disabled={adPending} onClick={buyRemoveAds} type="button" variant="ghost">
+              {pendingAction === 'purchase' ? 'Opening Store…' : 'Remove ads'}
+            </Button>
+          )}
         </NoticeActions>
+        {purchaseError && <NoticeHint role="alert">Couldn’t complete the purchase. Please try again.</NoticeHint>}
       </OfflineNoticeCard>
     </OfflineNoticeOverlay>
   )

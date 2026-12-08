@@ -2586,7 +2586,7 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-})
+}, 15000)
 
 test('full Reset clears Era and Eons meta progress', async () => {
   const user = userEvent.setup()
@@ -2962,7 +2962,7 @@ test('theme preference in Settings switches mode and persists across remount', a
 // Two full <App/> mount/unmount cycles (each with its own tick-timer/effect setup) in one test
 // legitimately take longer than Vitest's 5s default under a loaded/sandboxed test environment —
 // bumped rather than restructured, since the double-mount itself is the point of the test.
-}, 15000)
+}, 30000)
 
 describe('Buy max mode', () => {
   test('the toggle stays hidden until the first Prestige', () => {

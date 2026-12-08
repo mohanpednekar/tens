@@ -1,0 +1,125 @@
+import { expect, test } from '@playwright/test'
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, TICK_RATE_MS } from '../src/game/layers.js'
+import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+
+test.use({ viewport: { width: 430, height: 932 }, hasTouch: true, reducedMotion: 'reduce' })
+
+const openFoundry = async (page, { enabled = true, state = { intro: { byteCreated: false } }, holdTicks = false } = {}) => {
+  await page.addInitScript(({ enabled, state, holdTicks, tickRate }) => {
+    if (holdTicks) {
+      const setInterval = window.setInterval.bind(window)
+      window.setInterval = (callback, delay, ...args) => setInterval(
+        delay === tickRate ? (...args) => { if (window.tensAllowTicks) callback(...args) } : callback,
+        delay, ...args,
+      )
+    }
+    if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
+    localStorage.setItem('tens_game_haptics', enabled ? 'on' : 'off')
+    window.CapacitorCustomPlatform = { name: 'ios' }
+    window.tensTestPulses = []
+    window.Capacitor = {
+      PluginHeaders: [{
+        name: 'GameHaptics',
+        methods: [{ name: 'supports', rtype: 'promise' }, { name: 'play', rtype: 'promise' }],
+      }],
+      nativePromise: async (plugin, method, options) => {
+        if (plugin === 'GameHaptics' && method === 'supports') {
+          return { supported: true }
+        }
+        if (plugin === 'GameHaptics' && method === 'play') window.tensTestPulses.push(options.pulse)
+      },
+    }
+  }, { enabled, state, holdTicks, tickRate: TICK_RATE_MS })
+  await page.goto('')
+  return page.getByRole('button', { name: 'ping to generate a bit' })
+}
+
+const pulses = page => page.evaluate(() => window.tensTestPulses)
+
+test('accepted Ping taps tick; synthetic, blocked and background taps do not; Compile retains its own pulse', async ({ page }) => {
+  const ping = await openFoundry(page)
+  // This invokes game logic but is not a player activation.
+  await ping.evaluate(button => button.click())
+  for (let i = 0; i < 7; i++) await ping.tap()
+  await expect(ping).toBeDisabled()
+  await expect.poll(() => pulses(page)).toEqual(Array(7).fill('tap'))
+  const box = await ping.boundingBox()
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await page.touchscreen.tap(2, 2)
+  await page.getByRole('button', { name: 'compile 8 bits into a Byte' }).tap()
+  await expect(page.locator('[data-manual-feedback="compile"]')).toBeVisible()
+  await expect.poll(() => pulses(page)).toEqual([...Array(7).fill('tap'), 'light'])
+  // Let any fallback scheduled by the same activation and passive ticks run.
+  await expect(page.locator('[data-manual-feedback="compile"]')).toHaveCount(0)
+  expect(await pulses(page)).toEqual([...Array(7).fill('tap'), 'light'])
+})
+
+test('the existing Haptics preference also silences fallback taps', async ({ page }) => {
+  const ping = await openFoundry(page, { enabled: false })
+  for (let i = 0; i < 8; i++) await ping.tap()
+  await expect(ping).toBeDisabled()
+  expect(await pulses(page)).toEqual([])
+})
+
+test('a capped pool Ping stays silent until its bonus decays', async ({ page }) => {
+  const cap = FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT
+  const seed = SEEDS.s2()
+  await openFoundry(page, {
+    holdTicks: true,
+    state: {
+      ...seed,
+      intro: { ...seed.intro, poolTapBonusPercents: { 1: cap } },
+      guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
+    },
+  })
+  await page.getByRole('button', { name: 'open data' }).evaluate(button => button.click())
+  const poolPing = page.getByRole('button', { name: 'ping pool 1 staging' })
+  const bonus = page.getByRole('progressbar', { name: 'pool 1 fill-based bandwidth multiplier ping bonus' })
+  await page.getByRole('button', { name: /^(expand|collapse) pool 1$/ }).tap()
+  // Ensure the native bridge and click listener are ready before testing a silent action.
+  await expect.poll(() => pulses(page)).toEqual(['tap'])
+  await expect(bonus).toHaveAttribute('aria-valuenow', String(cap))
+  await poolPing.tap()
+  await page.evaluate(() => new Promise(resolve => window.setTimeout(resolve, 0)))
+  expect(await pulses(page)).toEqual(['tap'])
+  // Enable decay so that the next tap is accepted; the tally detects any extra capped tick.
+  await page.evaluate(() => { window.tensAllowTicks = true })
+  await expect(bonus).not.toHaveAttribute('aria-valuenow', String(cap))
+  await poolPing.tap()
+  await expect.poll(() => pulses(page)).toEqual(['tap', 'tap'])
+})
+
+for (const { disabled, expected } of [
+  { disabled: 'Tap haptics', expected: ['light'] },
+  { disabled: 'Game event haptics', expected: Array(8).fill('tap') },
+]) {
+  test(`disabling ${disabled} leaves the other feedback enabled after reload`, async ({ page }) => {
+    const ping = await openFoundry(page)
+    const controls = async () => {
+      const tools = page.getByRole('button', { name: 'open tools', exact: true })
+      const haptics = page.getByRole('button', { name: 'Haptics settings', exact: true })
+      for (let i = 0; i < 3 && !await haptics.isVisible(); i++) await tools.evaluate(button => button.click())
+      await expect(haptics).toHaveAttribute('aria-expanded', 'false')
+      const displaySwitch = page.getByRole('switch', { name: disabled, exact: true })
+      await expect(displaySwitch).toHaveCount(0)
+      await haptics.evaluate(button => button.click())
+      await expect(haptics).toHaveAttribute('aria-expanded', 'true')
+      return displaySwitch
+    }
+    const setting = await controls()
+    await expect(setting).toHaveAttribute('aria-checked', 'true')
+    await setting.tap()
+    await expect(setting).toHaveAttribute('aria-checked', 'false')
+    await page.reload()
+    await expect(await controls()).toHaveAttribute('aria-checked', 'false')
+    const other = disabled === 'Tap haptics' ? 'Game event haptics' : 'Tap haptics'
+    await expect(page.getByRole('switch', { name: other, exact: true })).toHaveAttribute('aria-checked', 'true')
+    await page.getByRole('button', { name: 'open data', exact: true }).evaluate(button => button.click())
+    for (let i = 0; i < 8; i++) await ping.tap()
+    await page.getByRole('button', { name: 'compile 8 bits into a Byte' }).tap()
+    await expect(page.locator('[data-manual-feedback="compile"]')).toBeVisible()
+    await expect(page.locator('[data-manual-feedback="compile"]')).toHaveCount(0)
+    expect(await pulses(page)).toEqual(expected)
+  })
+}

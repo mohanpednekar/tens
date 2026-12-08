@@ -1,3 +1,4 @@
+import { skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, getManualProductionPause, MANUAL_FEEDBACK, withManualFeedback } from './manualFeedback.js'
 import { advanceOpeningStory, markGuideSeen } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
@@ -103,6 +104,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }, [])
 
     const manualAction = useCallback((id, action) => {
+      skipTapHaptic()
       const at = performance.now()
       const visible = document.visibilityState === 'visible'
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true

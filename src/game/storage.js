@@ -986,6 +986,27 @@ export const loadThemePreference = () => {
   }
 }
 
+/** Visual theme style (Tens default = original colours with game chrome; Classic = the original flat look; see theme/tokens.js). UI-only, like the preference above. */
+export const THEME_STYLE_KEY = 'tens_theme_style'
+export const THEME_STYLE_VALUES = ['tens', 'tenspop', 'tensneon', 'tensretro', 'highcontrast', 'classic', 'arcade', 'forge', 'circuit', 'beige', 'bios', 'amber', 'blueprint', 'silicon', 'rpg', 'scifi', 'fantasy', 'voxel', 'candy', 'sherbet', 'mintchip', 'jelly', 'lagoon', 'lemonade']
+
+export const loadThemeStyle = () => {
+  try {
+    const raw = localStorage.getItem(THEME_STYLE_KEY)
+    return THEME_STYLE_VALUES.includes(raw) ? raw : 'tens'
+  } catch {
+    return 'tens'
+  }
+}
+
+export const saveThemeStyle = style => {
+  try {
+    if (THEME_STYLE_VALUES.includes(style)) localStorage.setItem(THEME_STYLE_KEY, style)
+  } catch {
+    // Silently ignore (quota / private browsing)
+  }
+}
+
 export const saveThemePreference = mode => {
   try {
     if (mode === 'dark' || mode === 'light' || mode === 'system') {

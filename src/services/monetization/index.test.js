@@ -11,6 +11,8 @@ const fakeAds = (overrides = {}) => ({
 const fakeIap = (overrides = {}) => ({
   init: vi.fn(async () => {}),
   getEntitlements: vi.fn(async () => ({ removeAds: false })),
+  hasProduct: vi.fn(async () => true),
+  getProductPrice: vi.fn(async key => key === 'supportTip' ? '$19.00' : '$99.00'),
   purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
   restore: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
   ...overrides,
@@ -24,7 +26,7 @@ describe('MonetizationService', () => {
     expect(await service.showRewarded('any')).toEqual({ shown: false, rewarded: false, reason: 'ads_disabled' })
     expect(await service.purchase('removeAds')).toEqual({ ok: false, reason: 'iap_disabled' })
     expect(await service.restore()).toEqual({ ok: false, reason: 'iap_disabled' })
-    expect(await service.getEntitlements()).toEqual({ removeAds: false, sandbox: false })
+    expect(await service.getEntitlements()).toEqual({ removeAds: false, sandbox: false, fullStack: false })
   })
 
   it('falls back to the no-op service when no adapter loader is given', () => {
@@ -50,6 +52,48 @@ describe('MonetizationService', () => {
     })
     expect(await service.showRewarded('bonus')).toEqual({ shown: false, rewarded: true, reason: 'ad_free' })
     expect(ads.showRewarded).not.toHaveBeenCalled()
+  })
+
+  it('only offers Remove ads with a real ad adapter and an initialized purchase adapter', async () => {
+    for (const isDemo of [true, false]) {
+      const service = createMonetizationService({
+        loadAds: async () => fakeAds({ isDemo }),
+        loadIap: async () => fakeIap(),
+      })
+      expect(await service.getRemoveAdsOffer()).toBe(isDemo ? 'unavailable' : 'available')
+    }
+    const adsOnly = createMonetizationService({ loadAds: async () => fakeAds({ isDemo: false }) })
+    expect(await adsOnly.getRemoveAdsOffer()).toBe('unavailable')
+    const iapOnly = createMonetizationService({ loadIap: async () => fakeIap() })
+    expect(await iapOnly.getRemoveAdsOffer()).toBe('unavailable')
+    const missingProduct = createMonetizationService({
+      loadAds: async () => fakeAds({ isDemo: false }),
+      loadIap: async () => fakeIap({ hasProduct: async () => false }),
+    })
+    expect(await missingProduct.getRemoveAdsOffer()).toBe('unavailable')
+  })
+
+  it('gates both optional tips on permanent Full Stack ownership, including after restore', async () => {
+    const iap = fakeIap({
+      restore: async () => ({ ok: true, entitlements: { fullStack: true, removeAds: true } }),
+    })
+    const service = createMonetizationService({ loadIap: async () => iap })
+    const notify = vi.fn()
+    const unsubscribe = service.subscribeEntitlements(notify)
+    expect(await service.getSupportOffers()).toEqual([])
+    for (const tip of ['supportTip', 'sponsorTip']) {
+      expect(await service.purchase(tip)).toEqual({ ok: false, reason: 'full_stack_required' })
+    }
+    expect(iap.purchase).not.toHaveBeenCalled()
+    iap.getProductPrice.mockImplementation(async key => key === 'supportTip' ? '19,00 €' : null)
+    await service.restore()
+    expect(notify).toHaveBeenCalledWith({ fullStack: true, removeAds: true })
+    expect(await service.getSupportOffers()).toEqual([{ key: 'supportTip', price: '19,00 €' }])
+    iap.getProductPrice.mockImplementation(async key => key === 'supportTip' ? '$19.00' : '$99.00')
+    expect(await service.getSupportOffers()).toEqual([{ key: 'supportTip', price: '$19.00' }, { key: 'sponsorTip', price: '$99.00' }])
+    await service.purchase('sponsorTip')
+    expect(iap.purchase).toHaveBeenCalledWith('sponsorTip')
+    unsubscribe()
   })
 
   it('tracks entitlements returned by purchase and restore', async () => {

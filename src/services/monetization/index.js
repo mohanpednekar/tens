@@ -1,6 +1,8 @@
 import { loadAdsModule, loadIapModule } from 'virtual:tens-features'
 import { NO_ENTITLEMENTS, createNoopMonetizationService } from './noop'
 
+const supportKeys = ['supportTip', 'sponsorTip']
+
 /**
  * Composes the enabled adapters behind the MonetizationService contract (see ./noop.js). Adapters
  * are injected as loaders so tests can exercise the composition without the native plugins.
@@ -13,7 +15,9 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
   let initPromise = null
   let ads = null
   let iap = null
+  let checkoutPending = false
   let entitlements = NO_ENTITLEMENTS
+  const entitlementListeners = new Set()
 
   const init = () => {
     initPromise ??= (async () => {
@@ -43,7 +47,10 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
   }
 
   const withEntitlements = result => {
-    if (result?.entitlements) entitlements = result.entitlements
+    if (result?.entitlements) {
+      entitlements = result.entitlements
+      entitlementListeners.forEach(listener => listener(entitlements))
+    }
     return result
   }
 
@@ -60,12 +67,38 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
     purchase: async productKey => {
       await init()
       if (!iap) return { ok: false, reason: 'iap_unavailable' }
-      return withEntitlements(await iap.purchase(productKey))
+      if (productKey === 'removeAds' && entitlements.removeAds) return { ok: true, entitlements }
+      if (supportKeys.includes(productKey) && !entitlements.fullStack) {
+        return { ok: false, reason: 'full_stack_required' }
+      }
+      if (checkoutPending) return { ok: false, cancelled: true, reason: 'checkout_in_progress' }
+      checkoutPending = true
+      try {
+        return withEntitlements(await iap.purchase(productKey))
+      } finally {
+        checkoutPending = false
+      }
     },
     restore: async () => {
       await init()
       if (!iap) return { ok: false, reason: 'iap_unavailable' }
       return withEntitlements(await iap.restore())
+    },
+    subscribeEntitlements: listener => {
+      entitlementListeners.add(listener)
+      return () => { entitlementListeners.delete(listener) }
+    },
+    getSupportOffers: async () => {
+      await init()
+      if (!iap || !entitlements.fullStack) return []
+      const offers = await Promise.all(supportKeys.map(async key => ({ key, price: await iap.getProductPrice(key) })))
+      return entitlements.fullStack ? offers.filter(offer => offer.price) : []
+    },
+    getRemoveAdsOffer: async () => {
+      await init()
+      if (entitlements.removeAds) return 'owned'
+      if (!iap || ads?.isDemo !== false) return 'unavailable'
+      return await iap.hasProduct('removeAds') ? 'available' : 'unavailable'
     },
     getEntitlements: async () => {
       await init()

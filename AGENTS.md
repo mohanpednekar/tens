@@ -20,6 +20,13 @@ or missing input prevents progress, or a concrete blocker remains after reasonab
 Finish independent work first. Ask for the specific decision or input, explain its consequences,
 and report exactly what remains blocked. Respect the requested scope and existing approval gates.
 
+## Shared handoff with Claude Code
+
+For every substantive TENS task, automatically follow [Shared handoff](CLAUDE.md#shared-handoff-claude-code-and-codex)
+before edits, during material changes, and before pausing or pushing. Check the existing GitHub
+issue and PR first; keep their checkpoint current so Claude Code can resume without a separate
+handoff request. Do not overwrite another agent's work or bypass review and approval rules.
+
 ## Project
 
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Page destinations via
@@ -127,7 +134,7 @@ src/
                               hand-maintained field list — see stateFields.js), raw state-JSON editor;
                               via AppNav, gated behind `import.meta.env.DEV` (absent from `yarn
                               build`'s output)
-  theme/                   ← design tokens (dark+light) + ThemeProvider + GlobalStyle
+  theme/                   ← design tokens (dark+light; Tens default + Classic + thirteen more game styles) + ThemeProvider + GlobalStyle
   App.jsx                  ← root component; selects primary and companion pages for AppLayout
   index.jsx                ← ReactDOM.createRoot entry
   services/                ← config.js (feature flags ADS/IAP/CLOUD_SAVE, store ids, policy URLs),

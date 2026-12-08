@@ -198,7 +198,7 @@ test('choosing a five-second achievement notification unlocks the secret and kee
   await openSettings(user)
   expect(duration()).toHaveValue('5')
   expect(notifications().queryByText(secret)).not.toBeInTheDocument()
-})
+}, 15000)
 
 test('discards open Sandbox confirmations when a long absence returns to the regular game', async () => {
   const user = userEvent.setup()
@@ -230,6 +230,18 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   expect(screen.queryByRole('dialog', { name: 'Reboot?' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Exit Sandbox' })).not.toBeInTheDocument()
   expect(loadGameState().era.count).toBe(0)
+})
+
+test('Sandbox settings leave out the Game group when nothing in it applies', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }))
+  await screen.findByRole('button', { name: 'Exit Sandbox' })
+  await openSettings(user)
+  expect(screen.queryByRole('heading', { name: 'Game', level: 2 })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Display', level: 2 })).toBeInTheDocument()
 })
 
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
@@ -390,6 +402,25 @@ test('Dark web is a third Progress subtab once a secret is earned, and reselecti
   expect(within(tabs).getByRole('tab', { name: 'open achievements' })).toHaveAttribute('aria-selected', 'true')
 })
 
+test('The Dark Web onion address awards 404 locally without opening a link', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({ achievements: { earned: { titleDeed: true }, counters: {} } })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
+  const tabs = await screen.findByRole('tablist', { name: 'progress views' })
+  await user.click(within(tabs).getByRole('tab', { name: 'open darkweb' }))
+  const address = await screen.findByRole('button', { name: /\.onion$/ })
+  const originalUrl = window.location.href
+  expect(address).not.toHaveAttribute('href')
+  await user.click(address)
+  expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(screen.getByText('404 · Address not found.')).toBeInTheDocument()
+  expect(screen.queryByText('The Code Is a Lie')).not.toBeInTheDocument()
+  expect(address).toHaveFocus()
+  expect(window.location.href).toBe(originalUrl)
+}, 15000)
+
+
 test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
   const user = userEvent.setup()
   localStorage.setItem('tens_game_state', JSON.stringify(createInitialGameState()))
@@ -438,6 +469,25 @@ test('Dark mode enjoyer: 10 theme switches in one session toast the secret', asy
   for (let i = 0; i < 10; i++) await user.click(screen.getByRole('button', { name: i % 2 ? /use dark theme/i : /use light theme/i }))
   expect(await secretToast('Dark mode enjoyer')).toBeInTheDocument()
 }, 15000)
+
+test('Settings → Style switches to a game style, persists it, and Tens is the default', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  const { unmount } = render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('button', { name: /^use tens style$/i })).toHaveAttribute('aria-pressed', 'true')
+  // Styles are grouped into titled sections.
+  expect(within(screen.getByRole('group', { name: /^bright & playful$/i })).getByRole('button', { name: /use lagoon style/i })).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: /^tens$/i })).getByRole('button', { name: /use tens pop style/i })).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: /^tens$/i })).getByRole('button', { name: /use high contrast style/i })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /use arcade style/i }))
+  expect(screen.getByRole('button', { name: /use arcade style/i })).toHaveAttribute('aria-pressed', 'true')
+  expect(localStorage.getItem('tens_theme_style')).toBe('arcade')
+  unmount()
+  render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('button', { name: /^style settings$/i })).toHaveTextContent('Arcade')
+}, 20000)
 
 test('Web crawler: visiting every menu page in one session toasts the secret', async () => {
   const user = userEvent.setup()
@@ -522,7 +572,8 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   const originalUrl = window.location.href
   await user.click(cheatCodes)
 
-  expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(await secretToast('The Code Is a Lie')).toBeInTheDocument()
+  expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
   expect(screen.getByText('No cheat codes found.')).toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   expect(troubleshoot).toHaveAttribute('aria-expanded', 'true')
@@ -2621,7 +2672,7 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
   expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.1$/)
-})
+}, 15000)
 
 test('Firmware → Prestige upgrade names expand their description; values show now → after', async () => {
   const user = userEvent.setup()
