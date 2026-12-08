@@ -187,6 +187,46 @@ export const THEME_STYLES = {
       light: { frame: '#6f8bff', glow: '#3b5bdb', heading: '#1e2f7a', backdrop: ['#ffffff', '#e4eaff'], corner: '16px', pattern: 'dots', gloss: true },
     },
   },
+  tensneon: {
+    label: 'Tens Neon',
+    description: 'Tens colours with a neon edge and bright glow',
+    palette: { dark: {}, light: { accent: '#3451c7' } },
+    game: {
+      dark: { frame: '#7c9bff', glow: '#a9bdff', heading: '#ffffff', backdrop: ['#1a2260', '#05060a'], corner: '10px', frameWidth: '2px', edge: 'linear-gradient(90deg, #2ee6ff, #7c9bff, #b39bff)' },
+      light: { frame: '#5b74d6', glow: '#3b5bdb', heading: '#1e2f7a', backdrop: ['#ffffff', '#e6eaff'], corner: '10px', frameWidth: '2px', edge: 'linear-gradient(90deg, #1f7ac0, #3451c7, #7048c4)' },
+    },
+  },
+  tensretro: {
+    label: 'Tens Retro',
+    description: 'Tens colours on square, scanlined panels',
+    palette: { dark: {}, light: { accent: '#3451c7' } },
+    game: {
+      dark: { frame: '#5b74d6', glow: '#7c9bff', heading: '#ffffff', backdrop: ['#141a33', '#0c0d11'], corner: '0', frameWidth: '3px', pattern: 'scanlines' },
+      light: { frame: '#5b74d6', glow: '#3b5bdb', heading: '#1e2f7a', backdrop: ['#f4f6fb', '#e8ecf2'], corner: '0', frameWidth: '3px', pattern: 'scanlines' },
+    },
+  },
+  highcontrast: {
+    label: 'High Contrast',
+    description: 'Black and white with bold outlines, for easy reading',
+    // Pure black/white grounds, white/black borders and stronger status colours: every text pair
+    // clears AAA (7:1) on surface; the frame matches the text so panel edges read clearly.
+    palette: {
+      dark: {
+        page: '#000000', surface: '#000000', surfaceRaised: '#0a0a0a', surfaceSunken: '#1a1a1a',
+        border: '#ffffff', borderStrong: '#ffffff', text: '#ffffff', textMuted: '#f0f0f0', textFaint: '#d0d0d0',
+        accent: '#ffe14d', good: '#4dff88', warn: '#ffc233', info: '#66ccff', violet: '#d4b8ff', danger: '#ff8080', disabled: '#b0b0b0',
+      },
+      light: {
+        page: '#ffffff', surface: '#ffffff', surfaceRaised: '#ffffff', surfaceSunken: '#ececec',
+        border: '#000000', borderStrong: '#000000', text: '#000000', textMuted: '#1f1f1f', textFaint: '#3d3d3d',
+        accent: '#0033b3', good: '#005a1f', warn: '#6b3d00', info: '#00467f', violet: '#4b1fa6', danger: '#a30000', disabled: '#555555',
+      },
+    },
+    game: {
+      dark: { frame: '#ffffff', glow: '#ffe14d', heading: '#ffffff', backdrop: ['#000000', '#000000'], corner: '6px', frameWidth: '2px', pattern: 'none' },
+      light: { frame: '#000000', glow: '#0033b3', heading: '#000000', backdrop: ['#ffffff', '#ffffff'], corner: '6px', frameWidth: '2px', pattern: 'none' },
+    },
+  },
   classic: {
     label: 'Classic',
     description: 'The original clean look',
@@ -471,7 +511,7 @@ export const THEME_STYLE_IDS = Object.keys(THEME_STYLES)
 // Settings → Style groups the styles into these sections, in this order. Every style id appears in
 // exactly one section (styles.test.js checks it), so a new style needs a section here too.
 export const THEME_STYLE_SECTIONS = [
-  { id: 'tens', label: 'Tens', styles: ['tens', 'tenspop', 'classic'] },
+  { id: 'tens', label: 'Tens', styles: ['tens', 'classic', 'highcontrast', 'tenspop', 'tensneon', 'tensretro'] },
   { id: 'computers', label: 'Computers', styles: ['circuit', 'beige', 'bios', 'amber', 'blueprint', 'silicon'] },
   { id: 'worlds', label: 'Game worlds', styles: ['arcade', 'forge', 'rpg', 'scifi', 'fantasy', 'voxel'] },
   { id: 'playful', label: 'Bright & playful', styles: ['candy', 'sherbet', 'mintchip', 'jelly', 'lagoon', 'lemonade'] },

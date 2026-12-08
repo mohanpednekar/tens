@@ -133,7 +133,8 @@ private final class GameTabBarController: UITabBarController, UITabBarController
                                       dark: snapshot.dark, darkWeb: snapshot.darkWeb == true)
             if appliedIcons[item.id] != iconState {
                 if weight > 0 {
-                    let traits = UITraitCollection(userInterfaceStyle: snapshot.dark ? .dark : .light)
+                    // Keep the device's other traits (Increase Contrast) so the glyph matches plain tabs.
+                    let traits = traitCollection.modifyingTraits { $0.userInterfaceStyle = snapshot.dark ? .dark : .light }
                     let normal = unselectedTint.resolvedColor(with: traits)
                     let selected = tabBar.tintColor.resolvedColor(with: traits)
                     tab?.image = icon(iconState, tint: normal)

@@ -1,5 +1,6 @@
 import { DEFAULT_THEME_STYLE, MODES, THEME_STYLE_IDS, THEME_STYLE_SECTIONS, buildTheme, styledThemes, themes } from './tokens'
 import { THEME_STYLE_VALUES } from 'game/storage'
+import { getContrastRatio } from './contrast'
 
 describe('theme styles', () => {
   it('defaults to Tens, the original palette with game chrome on top', () => {
@@ -81,6 +82,27 @@ describe('theme styles', () => {
       const pop = buildTheme(mode, 'tenspop')
       expect(pop.color).toEqual(buildTheme(mode, 'tens').color)
       expect(pop.game).toMatchObject({ corner: '16px', pattern: 'dots', gloss: true })
+    }
+  })
+
+  it('keeps Tens Neon and Tens Retro on the Tens palette with their own chrome', () => {
+    for (const mode of MODES) {
+      const tens = buildTheme(mode, 'tens').color
+      expect(buildTheme(mode, 'tensneon').color).toEqual(tens)
+      expect(buildTheme(mode, 'tensneon').game.edge).toMatch(/^linear-gradient\(/)
+      expect(buildTheme(mode, 'tensretro').color).toEqual(tens)
+      expect(buildTheme(mode, 'tensretro').game).toMatchObject({ corner: '0', pattern: 'scanlines' })
+    }
+  })
+
+  it('keeps every High Contrast text and status color at AAA (7:1) on its surfaces', () => {
+    for (const mode of MODES) {
+      const c = buildTheme(mode, 'highcontrast').color
+      for (const fg of ['text', 'textMuted', 'accent', 'good', 'warn', 'info', 'violet', 'danger']) {
+        for (const bg of ['page', 'surface', 'surfaceRaised']) {
+          expect({ mode, fg, bg, ok: getContrastRatio(c[fg], c[bg]) >= 7 }).toEqual({ mode, fg, bg, ok: true })
+        }
+      }
     }
   })
 })

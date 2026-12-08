@@ -6,7 +6,7 @@ import { DARK_WEB_COLORS } from './darkWeb'
 // theme tokens so the whole page repaints when the theme mode changes. Rendered once inside the
 // app's ThemeProvider (see theme/index.jsx and App.jsx).
 // Game-style page texture under the backdrop glow: a faint 32px grid by default, CRT scanlines,
-// a dot grid, diagonal candy stripes, rings of bubbles, scattered chocolate chips (in the heading
+// a dot grid, diagonal candy stripes, rings of bubbles, scattered chips (in the heading
 // colour), or nothing (`theme.game.pattern`). Each layer ends with a comma so it slots
 // into the body background list ahead of the base color.
 const backdropPattern = ({ frame, heading, pattern = 'grid' }) => {

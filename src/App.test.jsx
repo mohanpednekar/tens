@@ -448,6 +448,7 @@ test('Settings → Style switches to a game style, persists it, and Tens is the 
   // Styles are grouped into titled sections.
   expect(within(screen.getByRole('group', { name: /^bright & playful$/i })).getByRole('button', { name: /use lagoon style/i })).toBeInTheDocument()
   expect(within(screen.getByRole('group', { name: /^tens$/i })).getByRole('button', { name: /use tens pop style/i })).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: /^tens$/i })).getByRole('button', { name: /use high contrast style/i })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /use arcade style/i }))
   expect(screen.getByRole('button', { name: /use arcade style/i })).toHaveAttribute('aria-pressed', 'true')
   expect(localStorage.getItem('tens_theme_style')).toBe('arcade')
