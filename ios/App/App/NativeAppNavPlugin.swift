@@ -63,6 +63,8 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         let important: Bool
         let dark: Bool
         let darkWeb: Bool
+        // Part of the key so a change to Increase Contrast redraws dotted glyphs on the next snapshot.
+        let highContrast: Bool
     }
 
     private var appliedIcons: [String: IconState] = [:]
@@ -130,7 +132,8 @@ private final class GameTabBarController: UITabBarController, UITabBarController
             let weight = item.attention.isEmpty ? 0 : min(4, max(1, item.attentionWeight ?? 1))
             let iconState = IconState(symbol: item.symbol, weight: weight,
                                       important: item.attention == "high",
-                                      dark: snapshot.dark, darkWeb: snapshot.darkWeb == true)
+                                      dark: snapshot.dark, darkWeb: snapshot.darkWeb == true,
+                                      highContrast: traitCollection.accessibilityContrast == .high)
             if appliedIcons[item.id] != iconState {
                 if weight > 0 {
                     // Keep the device's other traits (Increase Contrast) so the glyph matches plain tabs.
