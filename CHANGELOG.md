@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
 
 ### Changed
+- A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
 
 - Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
 

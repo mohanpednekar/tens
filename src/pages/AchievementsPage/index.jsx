@@ -97,7 +97,7 @@ const UpNextHeading = styled.h2`
   text-transform: uppercase;
 `
 
-// The heading's right side: the latest earned witty name and the n/m count, in running-text case.
+// The heading's right side: the latest earned witty name (not on a collapsed finished group) and the n/m count, in running-text case.
 // Only the latest name gives way (ellipsis) when space is short; the count and chevron always show in full.
 const GroupMeta = styled.span`
   align-items: baseline;
@@ -486,11 +486,12 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
           const entries = buildEntries(group.members)
           // A group that is one series (e.g. Level power) merges with it: the section's one row is that series.
           const merged = entries.length === 1 && entries[0].levels ? entries[0] : null
-          // The group's latest earned witty name (definition order) rides at the right of its heading.
-          const latest = [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
           defaultOpen.current[group.id] ??= earnedCount > 0 && !isComplete
           // The Dark web tab holds one group under the page's own title: no heading, always open.
           const open = darkWeb || (openGroups[group.id] ?? defaultOpen.current[group.id])
+          // The group's latest earned witty name (definition order) rides at the right of its heading — except on a collapsed
+          // finished group, whose heading keeps only its count.
+          const latest = isComplete && !open ? null : [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
           const countText = `${earnedCount}/${group.members.length}${isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}`
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
