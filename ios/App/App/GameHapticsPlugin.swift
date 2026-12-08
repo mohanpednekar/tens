@@ -12,9 +12,19 @@ final class GameHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     // Only the fallback tick uses Core Haptics. Existing gameplay impacts stay on UIKit.
-    private var tapEngine: CHHapticEngine?
+    private let tapQueue = DispatchQueue(label: "GameHaptics.fallbackTap", qos: .userInteractive)
+    private var tapEngine: CHHapticEngine? // Accessed only on tapQueue.
+    private static let tapMaxAge: TimeInterval = 0.15
 
-    private func playSubtleTap() {
+    private func enqueueSubtleTap() {
+        let when = ProcessInfo.processInfo.systemUptime
+        tapQueue.async { [weak self] in
+            self?.prepareSubtleTap(requestedAt: when)
+        }
+    }
+
+    private func prepareSubtleTap(requestedAt: TimeInterval) {
+        guard ProcessInfo.processInfo.systemUptime - requestedAt <= Self.tapMaxAge else { return }
         do {
             let engine: CHHapticEngine
             if let existing = tapEngine {
@@ -38,10 +48,26 @@ final class GameHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
             let pattern = try CHHapticPattern(events: [tap], parameters: [])
             // A new player also works after an audio-server reset invalidates old players.
             let player = try engine.makePlayer(with: pattern)
-            try player.start(atTime: CHHapticTimeImmediate)
+            DispatchQueue.main.async { [weak self, engine] in
+                // Starting the engine can take time. Never replay stale taps or play in the background.
+                guard UIApplication.shared.applicationState == .active,
+                      ProcessInfo.processInfo.systemUptime - requestedAt <= Self.tapMaxAge else { return }
+                do {
+                    try player.start(atTime: CHHapticTimeImmediate)
+                } catch {
+                    self?.discardTapEngine(engine)
+                }
+            }
         } catch {
             // Let the next tap recreate the engine. Never substitute the louder UIKit tick.
             tapEngine = nil
+        }
+    }
+
+    private func discardTapEngine(_ failedEngine: CHHapticEngine) {
+        tapQueue.async { [weak self] in
+            guard let self, self.tapEngine === failedEngine else { return }
+            self.tapEngine = nil
         }
     }
 
@@ -60,7 +86,7 @@ final class GameHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             if pulse == "tap" {
-                self.playSubtleTap()
+                self.enqueueSubtleTap()
                 call.resolve()
                 return
             }

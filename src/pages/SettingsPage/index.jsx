@@ -313,6 +313,18 @@ const HeadStatic = styled.div`
   ${headRow}
 `
 
+const HapticOption = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+
+  & + & {
+    border-top: 1px solid ${props => props.theme.color.border};
+  }
+`
+
 const IconTile = styled.span`
   align-items: center;
   background: ${props => props.theme.color.surfaceSunken};
@@ -830,14 +842,19 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
       <SettingsGroup label="Display">
         <DailyThoughtItem />
         {gameHaptics?.supported && (
-          <>
-            <SettingsItem icon="◈" label="Tap haptics" inline={(
-              <Switch $on={gameHaptics.taps} role="switch" aria-label="Tap haptics" aria-checked={gameHaptics.taps} onClick={() => gameHaptics.change('taps', !gameHaptics.taps)} />
-            )} />
-            <SettingsItem icon="◈" label="Game event haptics" inline={(
-              <Switch $on={gameHaptics.events} role="switch" aria-label="Game event haptics" aria-checked={gameHaptics.events} onClick={() => gameHaptics.change('events', !gameHaptics.events)} />
-            )} />
-          </>
+          <SettingsItem icon="◈" label="Haptics">
+            <Section aria-label="haptic feedback">
+              <h2>Haptics</h2>
+              <HapticOption>
+                <span>Taps</span>
+                <Switch type="button" $on={gameHaptics.taps} role="switch" aria-label="Tap haptics" aria-checked={gameHaptics.taps} onClick={() => gameHaptics.change('taps', !gameHaptics.taps)} />
+              </HapticOption>
+              <HapticOption>
+                <span>Game events</span>
+                <Switch type="button" $on={gameHaptics.events} role="switch" aria-label="Game event haptics" aria-checked={gameHaptics.events} onClick={() => gameHaptics.change('events', !gameHaptics.events)} />
+              </HapticOption>
+            </Section>
+          </SettingsItem>
         )}
         {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
           <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>

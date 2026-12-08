@@ -98,8 +98,13 @@ for (const { disabled, expected } of [
     const ping = await openFoundry(page)
     const controls = async () => {
       const tools = page.getByRole('button', { name: 'open tools', exact: true })
+      const haptics = page.getByRole('button', { name: 'Haptics settings', exact: true })
+      for (let i = 0; i < 3 && !await haptics.isVisible(); i++) await tools.evaluate(button => button.click())
+      await expect(haptics).toHaveAttribute('aria-expanded', 'false')
       const displaySwitch = page.getByRole('switch', { name: disabled, exact: true })
-      for (let i = 0; i < 3 && !await displaySwitch.isVisible(); i++) await tools.evaluate(button => button.click())
+      await expect(displaySwitch).toHaveCount(0)
+      await haptics.evaluate(button => button.click())
+      await expect(haptics).toHaveAttribute('aria-expanded', 'true')
       return displaySwitch
     }
     const setting = await controls()
