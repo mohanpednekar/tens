@@ -1,0 +1,121 @@
+import { expect, test } from '@playwright/test'
+import { DAILY_AUTOMATIONS, startDailyRun } from '../src/game/dailyChallenges.js'
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+
+const date = Date.UTC(2026, 11, 7, 15)
+const loadRun = async (page, { theme = 'dark', width = 320 } = {}) => {
+  await page.setViewportSize({ width, height: width > 600 ? 744 : width === 320 ? 568 : 932 })
+  await page.clock.install({ time: date })
+  const state = SEEDS.s3()
+  state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+  const started = startDailyRun('10m', date)(state)
+  const run = started.daily.runs['10m']
+  const sample = DAILY_AUTOMATIONS.filter(item => (item.group === 'global' || ['KB', 'GB', 'PB', 'EB', 'QB'].includes(item.label)) && item.key !== 'scaleUp')
+  run.def.automations = sample.map(item => item.key)
+  run.game = sample.reduce((game, item) => item.unlock(game), run.game)
+  await page.addInitScript(({ snapshot, theme }) => {
+    localStorage.setItem('tens_theme_preference', theme)
+    localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
+  }, { snapshot: started, theme })
+  await page.goto('')
+  await page.getByRole('button', { name: 'open arena', exact: true }).click()
+  await page.getByRole('button', { name: 'continue sprint 10m' }).click()
+}
+
+test('Sprint objective bar opens accessible controls without displacing Factory on a narrow phone', async ({ page }) => {
+  await loadRun(page)
+  const trigger = page.getByRole('button', { name: 'Sprint progress and controls' })
+  const panel = page.getByRole('dialog', { name: 'Daily Sprint controls' })
+  const balance = page.getByRole('button', { name: 'money display' })
+  const nav = page.getByRole('navigation', { name: 'main navigation' })
+  await expect(balance).toBeVisible()
+  await expect(panel).toHaveCount(0)
+  const collapsedBalance = await balance.boundingBox()
+  const triggerBox = await trigger.boundingBox()
+  const navBox = await nav.boundingBox()
+  expect(triggerBox.y + triggerBox.height).toBeLessThanOrEqual(navBox.y + 1)
+  await trigger.focus()
+  await trigger.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(panel.getByRole('heading')).toBeFocused()
+  await expect(panel).toBeInViewport({ ratio: 0.99 })
+  expect(await balance.boundingBox()).toEqual(collapsedBalance)
+  const paneBox = await panel.boundingBox()
+  expect(paneBox.y + paneBox.height).toBeLessThan(triggerBox.y)
+  const buy = panel.getByRole('group', { name: 'Auto-buy switches' })
+  const tickspeed = panel.getByRole('group', { name: 'Auto-tickspeed switches' })
+  const global = panel.getByRole('group', { name: 'Auto switches' })
+  await expect(buy.getByRole('button')).toHaveCount(10)
+  await expect(tickspeed.getByRole('button')).toHaveCount(10)
+  await expect(global.getByRole('button')).toHaveCount(4)
+  await expect(buy.getByRole('button', { name: 'Auto-buy MB: unavailable in this Sprint' })).toBeDisabled()
+  await expect(tickspeed.getByRole('button', { name: 'Auto-tickspeed MB: unavailable in this Sprint' })).toBeDisabled()
+  await expect(global.getByRole('button', { name: 'Auto Scale Up: unavailable in this Sprint' })).toBeDisabled()
+  await expect(buy.getByRole('button', { name: 'Auto-buy QB: on' })).toBeEnabled()
+  const auto = panel.getByRole('button', { name: 'Auto-buy KB: on' })
+  await auto.click()
+  await expect(panel.getByRole('button', { name: 'Auto-buy KB: paused' })).toHaveAttribute('aria-pressed', 'false')
+  const initial = await trigger.textContent()
+  await page.clock.fastForward(2000)
+  await expect(trigger).not.toHaveText(initial)
+  await expect(buy.getByRole('button')).toHaveCount(10)
+  await expect(tickspeed.getByRole('button')).toHaveCount(10)
+  await expect(global.getByRole('button')).toHaveCount(4)
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await balance.click()
+  await expect(panel).toHaveCount(0)
+  await trigger.click()
+  // At 320 px the full control list scrolls inside the popover, not the Factory.
+  const detailsButton = panel.getByRole('button', { name: 'sprint 10m details' })
+  expect(await panel.evaluate(element => element.scrollHeight)).toBeGreaterThan(await panel.evaluate(element => element.clientHeight))
+  await detailsButton.scrollIntoViewIfNeeded()
+  await expect(detailsButton).toBeInViewport()
+  expect(await panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+  // The live balance can get wider after ticking but should never move down or up.
+  expect((await balance.boundingBox()).y).toBeCloseTo(collapsedBalance.y)
+  await detailsButton.click()
+  const details = page.getByRole('dialog', { name: 'Daily Sprint', exact: true })
+  await expect(details).toBeVisible()
+  await expect(panel).toHaveCount(0)
+  await details.getByRole('button', { name: 'Close Sprint details' }).click()
+  await expect(trigger).toBeFocused()
+  await page.getByRole('button', { name: 'back to sprints' }).click()
+  await expect(page.getByRole('button', { name: 'continue sprint 10m' })).toBeVisible()
+})
+
+for (const theme of ['dark', 'light']) {
+  test(`Sprint popover layout in ${theme}`, async ({ page }) => {
+    await loadRun(page, { theme, width: 430 })
+    await page.clock.fastForward(1500) // let the transient Arena position indicator settle
+    const capture = process.env.SPRINT_PREVIEW_PATH
+    const style = '[data-achievement-toast] { visibility:hidden !important; }'
+    if (capture) await page.screenshot({ path: `${capture}-closed-${theme}.png`, animations:'disabled', style })
+    await page.getByRole('button', { name: 'Sprint progress and controls' }).click()
+    const panel = page.getByRole('dialog', { name: 'Daily Sprint controls' })
+    await expect(panel).toBeInViewport()
+    const unavailable = panel.getByRole('button', { name: 'Auto-buy ZB: unavailable in this Sprint' })
+    await expect(unavailable).toBeDisabled()
+    await expect(unavailable).toHaveCSS('border-top-style', 'dashed')
+    await expect(unavailable).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(unavailable).toHaveCSS('opacity', '1')
+    await expect(unavailable).toHaveCSS('color', theme === 'dark' ? 'rgb(152, 161, 178)' : 'rgb(92, 102, 117)')
+    if (capture) await page.screenshot({ path: `${capture}-open-${theme}.png`, animations:'disabled', style })
+  })
+}
+
+test('Sprint popover stays within the Sprint pane at tablet width', async ({ page }) => {
+  await loadRun(page, { width: 1133 })
+  const primary = page.getByRole('region', { name:'Primary: Arena' })
+  const trigger = primary.getByRole('button', { name: 'Sprint progress and controls' })
+  await trigger.click()
+  const panel = primary.getByRole('dialog', { name: 'Daily Sprint controls' })
+  await expect(panel).toBeVisible()
+  const paneBox = await primary.boundingBox()
+  const box = await panel.boundingBox()
+  expect(box.x).toBeGreaterThanOrEqual(paneBox.x)
+  expect(box.x + box.width).toBeLessThanOrEqual(paneBox.x + paneBox.width)
+})

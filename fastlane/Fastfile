@@ -5,6 +5,7 @@
 #   App Store: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (App Store Connect API key, .p8 text), APPLE_TEAM_ID
 # Binaries are built before fastlane runs (`yarn android:aab`; `yarn build:capacitor && cap sync ios
 # && yarn ios:configure`), so the exact same build steps serve local and CI releases.
+require 'fileutils'
 require 'json'
 require 'plist'
 require 'shellwords'
@@ -183,8 +184,8 @@ platform :ios do
     # Same gate as viteConfigFactory.js's CLOUD_SAVE_ENABLED. These are repository variables, so a
     # later `submit` run sees the same values the TestFlight build used unless they were changed in between.
     if %w[VITE_FIREBASE_API_KEY VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID].all? { |key| !ENV[key].to_s.empty? }
-      notes += ' Optional cloud save (Settings → Cloud save) uses email/password and offers in-app ' \
-               'account deletion (Settings → Cloud save → Delete account and data).'
+      notes += ' Optional cloud save (Settings → Cloud backup) uses email/password and offers in-app ' \
+               'account deletion (Settings → Cloud backup → Delete account and data).'
     end
     notes
   end
@@ -289,30 +290,39 @@ platform :ios do
           scheme: 'App',
           configuration: 'Release',
           archive_path: archive,
-          output_directory: File.join(ROOT, 'build/ios'),
-          output_name: 'Tens.ipa',
           clean: true,
-          skip_package_ipa: internal_only,
+          # Use Fastlane for the archive only: its export method validator rejects
+          # Xcode's app-store-connect method when packaging the IPA.
+          skip_package_ipa: true,
           skip_profile_detection: true,
           # Xcode allows a manually signed target to download its matching profile if the runner
           # hasn't indexed the installed copy. It does not generate a cert for a manual target.
-          xcargs: Shellwords.join(['-allowProvisioningUpdates', *auth, "MARKETING_VERSION=#{version}", "CURRENT_PROJECT_VERSION=#{build}"]),
-          export_options: export
+          xcargs: Shellwords.join(['-allowProvisioningUpdates', *auth, "MARKETING_VERSION=#{version}", "CURRENT_PROJECT_VERSION=#{build}"])
         )
       ensure
         File.binwrite(project_file, original_project)
       end
 
-      if internal_only
-        # Use Xcode's native upload so the internal-only audience travels with the upload.
-        # Never fall back to a generic IPA upload if this fails.
-        export_path = File.join(dir, 'ExportOptions.plist')
-        internal_export = export.merge(destination: 'upload', testFlightInternalTestingOnly: true)
-        File.write(export_path, Plist::Emit.dump(internal_export.transform_keys(&:to_s)))
-        sh('xcodebuild', '-exportArchive', '-archivePath', archive, '-exportOptionsPlist', export_path,
-           '-exportPath', File.join(dir, 'export'), *auth)
-      else
-        upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+      export_path = File.join(dir, 'ExportOptions.plist')
+      export_dir = File.join(dir, 'export')
+      # Keep the Internal Only audience attached to the native upload. Never fall
+      # back to a generic IPA upload for that path.
+      options = if internal_only
+                  export.merge(destination: 'upload', testFlightInternalTestingOnly: true)
+                else
+                  export.merge(destination: 'export')
+                end
+      File.write(export_path, Plist::Emit.dump(options.transform_keys(&:to_s)))
+      sh('xcodebuild', '-exportArchive', '-archivePath', archive, '-exportOptionsPlist', export_path,
+         '-exportPath', export_dir, *auth)
+
+      unless internal_only
+        ipas = Dir.glob(File.join(export_dir, '*.ipa')).select { |path| File.file?(path) }
+        UI.user_error!('Xcode did not export exactly one IPA; no build was uploaded.') unless ipas.one?
+        ipa = File.join(ROOT, 'build/ios/Tens.ipa')
+        FileUtils.mkdir_p(File.dirname(ipa))
+        FileUtils.cp(ipas.first, ipa)
+        upload_to_testflight(api_key: key, ipa: ipa, skip_waiting_for_build_processing: true)
       end
     end
 

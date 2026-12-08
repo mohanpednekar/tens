@@ -7,9 +7,9 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Fixed bottom navigation bar (`.jsx`) with a horizontally scrolling row when tabs overflow. Reselecting Firmware or Progress cycles the available subtabs. Android styles the shared row for its platform. On iOS, a SwiftUI bar uses the same destinations and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+Compact layout uses a fixed five-group navigation bar. Tapping the same tab again cycles its available screens. Android styles the shared bar for its platform; iOS uses a UIKit tab bar backed by the same groups and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
 
-Destinations in progression order: **Foundry** (`open byte foundry`) →
+Expanded rail destinations in progression order: **Foundry** (`open byte foundry`) →
 **Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
 **Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
 **Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
@@ -23,34 +23,84 @@ same screen.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate,
-showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, attention, themeMode }`. `attention` is a map of page
-id → `'high'` | `'normal'` | false from `game/navAttention.getNavAttention` (Storage cues fold
-into `foundry`; Power uses `boosters`; Compute Flops affordability uses `compute`; Daily challenges use `challenges` (`getDailyAttention`: high = today untouched, normal = a format still unwon); high =
-larger pulsing green dot).
+showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, attention, themeMode }`. `attention` maps page IDs to `{ level, weight }` from `getNavAttentionDetails`. Compact groups combine the visible pages' distinct manual actions, up to four; iOS receives the combined severity and `attentionWeight`. Routine actions use green dots (4/6/8/10 px on web). A genuine blocker uses an orange dot (10–12 px), pulsing unless reduced motion is enabled. Automated, queued, replayed, or unavailable actions do not count.
+
+## iPad pane controls
+
+Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes and the utility sheet's Close button are unchanged. iPad detection controls presentation only; responsive breakpoints remain size-based.
 
 ## `PageHeader/index.jsx`
 
-The one page-header structure (Challenges' layout). `PageHeader({ title, hidden, children })`: centered
+The one page-header structure (Challenges' layout). `PageHeader({ title, icon, hidden, children })`: centered
 `font.display` 1.5rem h1 (`PageTitle`), children below (use `PageSubtitle` for a muted line); `hidden` keeps
-the h1 screen-reader-only (Factory/Power while a bar owns the top). Inside `NestedPageContext` (Progress) the
+the h1 screen-reader-only when a bar owns the top in an ungrouped layout. A standalone compact view keeps its heading visible so a status bar cannot hide the current screen name. Inside `NestedPageContext` (Progress) the
 title renders as an SR-only h2 so it never repeats the parent's. `PageTabs({ label, tabs, value, onChange,
 panelId })`: content-width tabs (one line, never wrap) that grow to fill the row when they fit; otherwise the row scrolls sideways (hidden scrollbar, snap), the selected tab is centred on every change (smooth unless reduced motion; only the row scrolls, never the page), and an edge fade marks each side with more tabs; `{ id, label, icon?, ariaLabel?, title?, adornment?, describedBy?, tabId? }`,
-active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. Used by every page; titles carry no emoji.
+active = `plain`, others `neutral`, roving tabindex with Arrow/Home/End. The optional heading icon is decorative and excluded from the accessible title. `PageIconContext` supplies the compact view’s icon when it has its own header.
 
 ## `AppMenu/index.jsx`
 
-On phones, the active view gets the page title. Its group’s switcher sits above the main bar only when multiple views are available. The sticky Purge meter clears both rows. The wide Progress header and rail are unchanged.
+When the shared header renders, it owns the top safe-area inset. Its panel publishes `--tens-grouped-page-gap` for the spacing below the title or tabs. Direct `main` roots use it automatically; Foundry, Power, and the Dark web shell opt in because they have custom root wrappers. Standalone panes keep their original inset.
+
+On phones, the main bar keeps five fixed group labels and icons. The heading shows the current screen’s full title and icon. Activating the selected tab again cycles unlocked views, without a visible repeat cue; the sticky Purge meter stays above the bar. Wide Progress tabs and the rail are unchanged.
+
+A horizontal touch swipe on the content surface opens the next (left swipe) or previous (right swipe)
+unlocked view within the current compact group or the visible wide Progress tabs. Swipes stop at the ends;
+the main groups never change. Firmware consumes swipes within its own tab content instead, including when
+it is in a split pane. Vertical drags, interactive controls, horizontal scrollers, pinch and native
+viewport-edge gestures remain available. The existing tap and keyboard paths work as before.
+The two adjacent screens slide together with the finger, then settle or return to the original
+screen on release. Only the selected screen is live: the incoming view is an inert snapshot
+prepared without mounting its effects. Reduced-motion devices switch instantly on release.
+A temporary overlay above the bar (or at the foot of the swiped wide pane) shows one dot per unlocked
+view, highlights the current one, and fades after about one second. These are separate from the
+navigation attention badges. The iOS wrapper can draw the overlay natively; older wrappers and
+the web use the same web fallback.
 
 Renders the Progress page: a "Progress" `PageHeader`, then `PageTabs` ⭐ Achievements (default, first),
 🚩 Milestones and 🧅 Dark web, and the panel.
 Dark web (page id `'darkweb'`, the secret achievements) is listed only while `showDarkWeb` is true (a secret is
 earned). Selecting the Progress bottom tab opens Achievements; reselecting it cycles the visible tabs with
 wraparound, and arrow keys move over the visible tabs only. When
-Achievements is disabled, Progress opens Milestones without a tablist.
+Achievements is disabled, Progress opens Milestones without a tablist. The Dark web pane is violet
+edge to edge; when it is primary, the shared navigation also takes its palette. The dotted frame
+continues to surround the achievements, earned fictional reward lines wrap in place, and companion panes retain the normal theme. On iPhone
+the tab bar stays native Liquid Glass and switches its selection tint to violet only in Dark web.
+
+## `ManualGameFeedback`
+
+Successful manual Compile, Scale Up, Overclock, Purge, Reformat and Reboot play a compact status sequence.
+The same committed visual beat triggers optional native iPhone haptics. Auto-Purge, Auto Scale Up and
+Auto Overclock silence the corresponding feedback while enabled, even for a manual override; pausing
+automation restores it. Eligibility is evaluated before the action, so the manual Purge that unlocks
+Auto-Purge still plays. Accepted taps on other controls, including Pings and ordinary buys,
+give one soft, low-intensity tick on supported iPhones. They do not add a pulse to a dedicated
+cue. Disabled controls, rejected activations, swipes, automation, offline progress and background
+play stay quiet. A Factory tier balance rising from zero gives one subtle game-event tick
+per live update, including when production or an autobuyer fills it. Each tier stays quiet until
+three seconds have passed since its last refill; a suppressed refill restarts that wait. A purchase that already
+has a tap tick does not add a second one. Loading progress and offline catch-up are silent.
+Settings → Display → Haptics has separate switches for taps and game events.
+Existing players inherit their old Haptics setting for both until they customize either switch.
+Turning off game-event feedback does not replace those cues with the tap tick.
+Reduce Motion uses a steady cue without any wait.
+
+The first Compile, Purge and Reboot get a longer sequence, up to 780 ms, 900 ms and 1450 ms
+respectively. Only their affected production is briefly held: the new Data Stream, the Factory, or
+the systems Reboot resets. Other programs and Sprint/Hackathon wall-clock deadlines continue.
+The action saves normally at commit. The short-lived presentation marker is not written to saves
+and is cancelled on backgrounding, so reload does not replay it or repeat the operation.
+
+## Achievement notification controls
+
+Settings → Display → Achievements keeps the toast duration slider beside two device-local
+options, both on by default. Swipe left or right across a toast to dismiss it, or use its close
+button. Expanding a toast holds new notifications and pauses all visible dismiss timers. Closing it restarts every remaining toast’s full display time, with dismissals staggered by 250 ms in arrival order.
+With both options off, notifications are read-only and taps pass through to the game.
 
 ## `Button/index.jsx`
 
-styled button (`.jsx`, not `.js` — see `ButtonContent` below, which needs JSX); accepts a semantic `variant` prop (`primary`/`success`/ `prestige`/`info`/`smart`/`neutral`/`ghost`/`danger`/`plain`) resolved against `theme.color` tokens (`accent`/`good`/`warn`/`info`/`violet`/`textMuted`/ `textMuted`/`danger`/`text` respectively — `prestige` deliberately maps to `warn`, the token whose own palette comment already documents it as "prestige gold"; `plain` maps to plain body `text`, for a control whose enabled state should read as ordinary text rather than an accent color, e.g. the tier row's Buy button) via a small internal `VARIANT_TOKEN` map, so a variant automatically renders correctly in both dark and light mode. `variant` is consumed purely internally to resolve a color and is filtered from the rendered DOM node via `styled.button.withConfig({ shouldForwardProp })` — it is not a real HTML attribute, so it must never leak onto the underlying `<button>` (unlike the raw `color` prop below, which happens to also be a valid, if obsolete, HTML attribute name and so was never flagged by styled-components' own unknown-prop filtering). A `variant` combined with `disabled` automatically resolves to `theme.color.disabled` instead of its normal token — so a caller expressing an affordability-style toggle (enabled → semantic color, disabled → muted) only passes `variant` + `disabled`, it doesn't also need to hand-ternary between the variant's token and `theme.color.disabled` (see the tier row's Buy/tickspeed-multiplier/XP-consume buttons in `MainPage/index.jsx`, migrated onto this in #138). The older raw `color` prop (a literal hex/CSS-color string) is **deprecated but still fully supported** for call sites that haven't migrated to a `variant` yet — `resolveColor` prefers `variant` when both are given, and falls back to `color` when no `variant` is passed; a raw-`color` caller gets no automatic disabled-color override and keeps full manual control of its own disabled-state color, exactly as before (no defaultProps — React 19 dropped defaultProps support for function components, so it's a silent no-op there). The button's own background is `theme.color.surfaceSunken` (previously a hardcoded `#262626`). The `$pulse` glow's CSS custom property (`--glow-rgb`) is derived generically via a small `hexToRgb` helper from whatever color `resolveColor` resolves to (variant-token hex or a literal hex `color`), with a tiny `NAMED_GLOW_RGB` fallback table only for the handful of non-hex CSS keyword colors legacy callers still pass (e.g. `white`) — this replaced the old hardcoded-per-literal-color `GLOW_RGB` map, so the glow now works for every variant/token color in both themes without enumerating each one. Optional progress-fill props (`$progress`, `$secondaryProgress`, `$progressColor`, `$secondaryProgressColor`, `$pulse`) still render as an on-button gradient fill (reduced alpha when `disabled`; the fill's own default colors are `theme.color.good`/`theme.color.warn` when a caller passes neither `$progressColor` nor `$secondaryProgressColor`), a `:focus-visible` outline colored from the button's resolved color, no opacity-based disabled dimming (color + cursor signal disabled state instead), and `display: flex` with `align-items`/`justify-content: center` so plain (icon-less) button text still centers normally. Also exports `ButtonIcon` (a `flex: 0 0 auto` span, pinned to a fixed-width slot on the left) and `ButtonLabel` (`flex: 1 1 auto; text-align: center`, filling the remaining space) — together they keep a button's leading icon at a stable left position regardless of the label's length, while the label itself still reads as centered in the space after the icon, rather than the old behavior of the whole icon+label string sliding left/right together as one centered block. `ButtonLabel` also carries its own `overflow: hidden; text-overflow: ellipsis; white-space: nowrap` (needed even when the outer `Button` already clips overflow, since a flex child's own text doesn't inherit an ancestor's ellipsis truncation — without this a label too wide for its shrunk flex share renders as a silent hard cut mid-character instead of a visible `…`). `ButtonContent` is a small helper component that splits a pre-formatted "🛒 Lv.10 $100"-style string into `ButtonIcon`/`ButtonLabel` at the first space — **only when the text starts with an icon glyph** (`ICON_START`: not a letter/digit/currency/bracket/quote/sign), so plain-word labels ("Redeem code") stay one centered label; element children (e.g. `<Money>`) render as-is inside one `ButtonLabel` instead of being stringified to "[object Object]" (both real bugs, fixed together; `components/Button/index.test.jsx`). Accepts either a single string child *or* a caller mixing literal text with an embedded `{expression}` (e.g. `<ButtonContent>Cost ({formatAmount(x)} B)</ButtonContent>`) — JSX gives such mixed content to `children` as an **array** of text/expression segments, not one string, so `ButtonContent` joins an array with `''` before splitting (fixed after a real bug: joining with plain `String(children)` instead invoked `Array.prototype.toString()`, which joins with a bare comma — silently splicing a "," into the rendered label at every interpolation boundary, e.g. `"Invest for Double Production (,1, B)"`). Callers can still reach for `<ButtonIcon>`/`<ButtonLabel>` directly if they want more control over icon/label boundaries than the first-space heuristic gives. Also exports `VisuallyHidden`, a clip-hidden node used both for a nested `role="progressbar"` and for supplementary `aria-describedby` text
+styled button (`.jsx`, not `.js` — see `ButtonContent` below, which needs JSX); accepts a semantic `variant` prop (`primary`/`success`/ `prestige`/`info`/`smart`/`neutral`/`ghost`/`danger`/`plain`) resolved against `theme.color` tokens (`accent`/`good`/`warn`/`info`/`violet`/`textMuted`/ `textMuted`/`danger`/`text` respectively — `prestige` deliberately maps to `warn`, the token whose own palette comment already documents it as "prestige gold"; `plain` maps to plain body `text`, for a control whose enabled state should read as ordinary text rather than an accent color, e.g. the tier row's Buy button) via a small internal `VARIANT_TOKEN` map, so a variant automatically renders correctly in both dark and light mode. `variant` is consumed purely internally to resolve a color and is filtered from the rendered DOM node via `styled.button.withConfig({ shouldForwardProp })` — it is not a real HTML attribute, so it must never leak onto the underlying `<button>` (unlike the raw `color` prop below, which happens to also be a valid, if obsolete, HTML attribute name and so was never flagged by styled-components' own unknown-prop filtering). A `variant` combined with `disabled` automatically resolves to `theme.color.disabled` instead of its normal token — so a caller expressing an affordability-style toggle (enabled → semantic color, disabled → muted) only passes `variant` + `disabled`, it doesn't also need to hand-ternary between the variant's token and `theme.color.disabled` (see the tier row's Buy/tickspeed-multiplier/XP-consume buttons in `MainPage/index.jsx`, migrated onto this in #138). The older raw `color` prop (a literal hex/CSS-color string) is **deprecated but still fully supported** for call sites that haven't migrated to a `variant` yet — `resolveColor` prefers `variant` when both are given, and falls back to `color` when no `variant` is passed; a raw-`color` caller gets no automatic disabled-color override and keeps full manual control of its own disabled-state color, exactly as before (no defaultProps — React 19 dropped defaultProps support for function components, so it's a silent no-op there). The button's own background is `theme.color.surfaceSunken` (previously a hardcoded `#262626`). The `$pulse` glow's CSS custom property (`--glow-rgb`) is derived generically via a small `hexToRgb` helper from whatever color `resolveColor` resolves to (variant-token hex or a literal hex `color`), with a tiny `NAMED_GLOW_RGB` fallback table only for the handful of non-hex CSS keyword colors legacy callers still pass (e.g. `white`) — this replaced the old hardcoded-per-literal-color `GLOW_RGB` map, so the glow now works for every variant/token color in both themes without enumerating each one. Optional progress-fill props (`$progress`, `$secondaryProgress`, `$progressColor`, `$secondaryProgressColor`, `$pulse`) still render as an on-button gradient fill (the exported `progressFill` css reads its stops from `--fill-start`/`--fill-end`, which the exported `withProgressVars` puts on the inline style through `.attrs`, so a ticking value never mints a new class; **anything that uses `progressFill` must also use `.attrs(withProgressVars)`** or its fill renders empty) (reduced alpha when `disabled`; the fill's own default colors are `theme.color.good`/`theme.color.warn` when a caller passes neither `$progressColor` nor `$secondaryProgressColor`), a `:focus-visible` outline colored from the button's resolved color, no opacity-based disabled dimming (color + cursor signal disabled state instead), and `display: flex` with `align-items`/`justify-content: center` so plain (icon-less) button text still centers normally. In game styles (`theme.game` set) the `gameButton` block adds a 2px beveled frame with a solid ledge the button sinks into when pressed (see `docs/THEMING_REFERENCE.md`). Also exports `ButtonIcon` (a `flex: 0 0 auto` span, pinned to a fixed-width slot on the left) and `ButtonLabel` (`flex: 1 1 auto; text-align: center`, filling the remaining space) — together they keep a button's leading icon at a stable left position regardless of the label's length, while the label itself still reads as centered in the space after the icon, rather than the old behavior of the whole icon+label string sliding left/right together as one centered block. `ButtonLabel` also carries its own `overflow: hidden; text-overflow: ellipsis; white-space: nowrap` (needed even when the outer `Button` already clips overflow, since a flex child's own text doesn't inherit an ancestor's ellipsis truncation — without this a label too wide for its shrunk flex share renders as a silent hard cut mid-character instead of a visible `…`). `ButtonContent` is a small helper component that splits a pre-formatted "🛒 Lv.10 $100"-style string into `ButtonIcon`/`ButtonLabel` at the first space — **only when the text starts with an icon glyph** (`ICON_START`: not a letter/digit/currency/bracket/quote/sign), so plain-word labels ("Redeem code") stay one centered label; element children (e.g. `<Money>`) render as-is inside one `ButtonLabel` instead of being stringified to "[object Object]" (both real bugs, fixed together; `components/Button/index.test.jsx`). Accepts either a single string child *or* a caller mixing literal text with an embedded `{expression}` (e.g. `<ButtonContent>Cost ({formatAmount(x)} B)</ButtonContent>`) — JSX gives such mixed content to `children` as an **array** of text/expression segments, not one string, so `ButtonContent` joins an array with `''` before splitting (fixed after a real bug: joining with plain `String(children)` instead invoked `Array.prototype.toString()`, which joins with a bare comma — silently splicing a "," into the rendered label at every interpolation boundary, e.g. `"Invest for Double Production (,1, B)"`). Callers can still reach for `<ButtonIcon>`/`<ButtonLabel>` directly if they want more control over icon/label boundaries than the first-space heuristic gives. Also exports `VisuallyHidden`, a clip-hidden node used both for a nested `role="progressbar"` and for supplementary `aria-describedby` text
 
 ## `DiskArrayRow/index.jsx`
 
@@ -285,7 +335,7 @@ three are `useIncrementalGame()` fields; the rewarded **▶ 100% speed** button 
 the auto-dismiss countdown pauses while the video plays) as props and renders
 `null` when `offlineProgress` is `null` — which includes a short absence at or below
 `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes): progress still applies (at 100% speed),
-but `useIncrementalGame.js`'s `computeOfflineCatchUp` deliberately withholds the summary object so this
+but `game/gameSession.js`'s `computeOfflineCatchUp` deliberately withholds the summary object so this
 notice never renders for it (see `docs/ECONOMY_REFERENCE.md`'s "Offline progress" section) — the "at
 50% speed" wording below is therefore always accurate whenever the notice does render, since that only
 happens once the reduced-speed path is the one that ran. `offlineProgress` is not a one-shot value — a mid-session
@@ -302,7 +352,23 @@ they already receive.
 
 ## `AchievementToasts/index.jsx`
 
-Props `{ state, baseline }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays 5 s (`ACHIEVEMENT_TOAST_VISIBLE_MS`), counted from when it starts. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast also shows the achievement's very short reward (`getAchievementShortReward`) when it has one. A secret achievement's toast is an incognito card instead (`$secret`, `data-secret`): fixed dark private-window palette in both themes, dashed violet edge, mono font, title `🕵️ Secret unlocked`, the name "decrypting" from a blur (static under `prefers-reduced-motion`), shown `SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS` (8 s).
+Props `{ state, baseline, durationSeconds }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays for the device-local Settings duration (3–15 s, in 1 s steps; default 10 s), counted from when it starts. The Settings slider previews while dragged and commits on release; crossing 5 s without selecting it does not award the secret. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast also shows the achievement's very short reward (`getAchievementShortReward`) when it has one. A secret achievement's toast is an incognito card instead (`$secret`, `data-secret`): fixed dark private-window palette in both themes, dashed violet edge, mono font, title `🕵️ Secret unlocked`, the name "decrypting" from a blur (static under `prefers-reduced-motion`), with the same duration as regular notifications.
+
+## DailyThought
+
+A nonmodal, dismissible pun that does not capture focus or intercept input outside its close button.
+App only enables it on the normal Foundry or Factory and defers to guides, critical feedback,
+achievement toasts, modal/utility UI and offline notices. It waits for 750 ms of clear foreground,
+then announces politely and auto-dismisses after 10 seconds. The rotation index, exact last-shown
+copy and its **local calendar day** live solely in device storage (`tens_daily_thought`); loading,
+switching or importing progress cannot replay it. Settings → Display → Thought for the day reads
+the same copy without claiming another day or replaying the card. The row only exists for a shown
+thought on the current local date. Suspended tabs do not claim it; a foreground resume on the next
+day can show the next thought, but midnight during continuous play does not inject a new toast.
+Web Locks serialize the claim across browser tabs, and a queued claim is canceled when the screen
+ceases to be eligible. The native single-WebView app can fall back to a local claim if Web Locks
+are unavailable; a browser without coordination support does not show the card.
+
 
 ## `IncompatibleSaveNotice/index.jsx`
 
@@ -317,18 +383,25 @@ compatible** heading), explanatory copy, and a single **Start fresh** button
 
 ## `StatCard/index.js`
 
-styled card container used for every panel; background/border/text/ `border-radius`/elevation all resolve from theme tokens (`theme.color.surface`/`surfaceRaised` per `$raised`, `theme.color.border`, `theme.color.text`, `theme.radius.md`, `theme.shadow.sm`) rather than hardcoded hex — see "Theming" below. `$raised` is a boolean prop switching the base `surface` fill for the lighter `surfaceRaised` panel tone (dark mode) / relying on `shadow.sm` for depth (light mode, where both surface tokens are white) — unused by any call site yet, added as the minimal elevation seam later hero/elevated-panel work (e.g. the top-HUD/prestige redesign issues) can consume without another StatCard change. Every `styled(StatCard)` caller in `MainPage` (tier rows, Scale Up/Global Tickspeed cards, the sticky balance cards, PP Upgrades categories) still layers its own hardcoded accent overrides (e.g. `ScaleUpCard`'s `featureCard('#0e7490')` left accent stripe) on top — migrating those call sites onto tokens is later token-migration sub-issue work, not done here
+styled card container used for every panel; background/border/text/ `border-radius`/elevation all resolve from theme tokens (`theme.color.surface`/`surfaceRaised` per `$raised`, `theme.color.border`, `theme.color.text`, `theme.radius.md`, `theme.shadow.sm`) rather than hardcoded hex — see "Theming" below. Under a game theme style (`theme.game` set) it also takes `theme/game.js` `gamePanel` (framed border, bevel, drop shadow); Classic is unchanged. `$raised` is a boolean prop switching the base `surface` fill for the lighter `surfaceRaised` panel tone (dark mode) / relying on `shadow.sm` for depth (light mode, where both surface tokens are white) — unused by any call site yet, added as the minimal elevation seam later hero/elevated-panel work (e.g. the top-HUD/prestige redesign issues) can consume without another StatCard change. Every `styled(StatCard)` caller in `MainPage` (tier rows, Scale Up/Global Tickspeed cards, the sticky balance cards, PP Upgrades categories) still layers its own hardcoded accent overrides (e.g. `ScaleUpCard`'s `featureCard('#0e7490')` left accent stripe) on top — migrating those call sites onto tokens is later token-migration sub-issue work, not done here
 
 ## GuideSheet
 
-`GuideSheet` takes a registry `guide`, `onDismiss`, and an optional `onSkipAll`. It renders one
-step at a time as a native modal dialog, with a theme-aware backdrop, a safe-area inset, an
-accessible title and description, and position dots for multi-step guides. Focus moves to the
-step heading, wraps among actions, and returns to the opener on dismissal. Escape and Skip use
-the dismissal callback, as does Got it on the last step.
+`GuideSheet` renders one registry step at a time in a native modal dialog. The default is a
+small theme-aware sheet; `presentation: 'full'` fills the viewport for the opening story and
+major system reveals. Both respect safe areas, focus the active heading, trap keyboard focus,
+and complete only through the last action. Escape and backdrop clicks do not skip a step.
 
-`App.jsx` chooses the highest-priority pending guide on a visible page or handles a replay from
-Settings or the Manual. It waits for save and Sleep mode notices, confirmation dialogs, and
-achievement toasts. New guides never open during the first Foundry taps or over a challenge start.
-Dev Mode can explicitly preview any registry entry without recording a dismissal. The live tick
-continues while a card is open.
+The Last Bit runs before the first Ping only for a new game. Its pending scene is stored in
+`guides.openingScene` so a reload resumes it. Finishing records the per-guide acknowledgment
+without firing a Ping. Returning games without an opening scene do not receive it retroactively.
+Compile, the Factory, Power, Purge, and Reboot use full-screen guides; smaller controls retain sheets.
+The Factory reveal uses a three-card production diagram. It can open over the Foundry once
+the Factory unlocks; its final action opens the Factory without triggering a purchase. The prologue
+shares the Factory chapter layout, status pill, cards, and primary action, with a scene counter.
+Milestones reads the major guide triggers, keeps one next goal visible, and records the opening
+only for players who took the shift. Go Googol and completing the first Purge are separate events.
+
+`App.jsx` chooses the highest-priority pending guide for a visible page and waits for notices,
+confirmations, and toasts. Dev Mode can preview guide entries without consuming progress.
+The live tick continues, and the native iOS tab bar uses the existing dialog blocker.

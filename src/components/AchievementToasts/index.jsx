@@ -1,13 +1,11 @@
 import { getAchievementShortReward } from 'game/engine'
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS_FEATURE } from 'game/layers'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
+import { DEFAULT_ACHIEVEMENT_GESTURES, DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS } from './preference'
 
-// UI chrome timings (not economy constants): each toast is visible 5 s; consecutive toasts start 0.25 s apart.
-export const ACHIEVEMENT_TOAST_VISIBLE_MS = 5000
+// Consecutive toasts start at least 0.25 s apart. Both styles use the player's duration.
 export const ACHIEVEMENT_TOAST_STAGGER_MS = 250
-// Secret achievements stay up longer, in an incognito-style card (same dark palette in both themes).
-export const SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS = 8000
 // Cap on simultaneously shown toasts (fits a short phone viewport); the rest wait pending until a slot frees.
 export const ACHIEVEMENT_TOAST_MAX_VISIBLE = 5
 
@@ -32,6 +30,9 @@ const Toast = styled.div`
   box-shadow: ${props => props.theme.shadow.md};
   color: ${props => props.theme.color.text};
   max-width: 26rem;
+  pointer-events: ${props => props.$interactive ? 'auto' : 'none'};
+  position: relative;
+  touch-action: ${props => props.$swipe ? 'pan-y pinch-zoom' : 'auto'};
   padding: ${props => props.theme.space.sm} ${props => props.theme.space.lg};
   text-align: center;
   width: 100%;
@@ -73,38 +74,148 @@ const ToastReward = styled.div`
   margin-top: ${props => props.theme.space.xs};
 `
 
+const ToastExpand = styled.button`
+  position: absolute;
+  inset: 0;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+  color: inherit;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+`
+
+const ToastDismiss = styled.button`
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  cursor: pointer;
+  font-size: 1rem;
+  &::before { content: '×'; }
+`
+
+const AchievementToast = ({ def, gestures, expanded, toggleDetails, dismiss }) => {
+  const detailsId = useId()
+  const gestureStart = useRef(null)
+  const dragged = useRef(false)
+  const reward = getAchievementShortReward(def)
+  const showDetails = gestures.tapExpand && expanded
+  const onPointerDown = event => {
+    if ((!gestures.swipeDismiss && !gestures.tapExpand) || !event.isPrimary || event.button !== 0) return
+    dragged.current = false
+    gestureStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  }
+  const onPointerUp = event => {
+    const start = gestureStart.current
+    if (!start || start.id !== event.pointerId) return
+    gestureStart.current = null
+    const dx = Math.abs(event.clientX - start.x)
+    const dy = Math.abs(event.clientY - start.y)
+    dragged.current = Math.hypot(dx, dy) > 12
+    if (gestures.swipeDismiss && dx >= 50 && dx > dy * 1.4) {
+      event.preventDefault()
+      dismiss()
+    }
+  }
+  return (
+    <Toast $secret={def.secret} $interactive={gestures.tapExpand || gestures.swipeDismiss} $swipe={gestures.swipeDismiss}
+      data-achievement-toast data-secret={def.secret ? 'true' : undefined}
+      onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { gestureStart.current = null }}>
+      <ToastTitle $secret={def.secret}>{def.secret ? '🕵️ Secret unlocked' : 'Achievement unlocked'}</ToastTitle>
+      {def.secret ? <SecretName>{def.name}</SecretName> : def.name}
+      {reward && <ToastReward $secret={def.secret}>{reward}</ToastReward>}
+      {gestures.tapExpand && (
+        <ToastExpand type="button" aria-label={`Details for ${def.name}`} aria-expanded={showDetails} aria-controls={detailsId}
+          onClick={event => {
+            if (event.detail !== 0 && dragged.current) {
+              event.preventDefault()
+              return
+            }
+            toggleDetails()
+          }} />
+      )}
+      {gestures.swipeDismiss && <ToastDismiss type="button" aria-label={`Dismiss ${def.name}`} onClick={dismiss} />}
+      {gestures.tapExpand && (
+        <div id={detailsId} hidden={!showDetails}>
+          {showDetails && def.trigger && <ToastReward $secret={def.secret}>{def.trigger}</ToastReward>}
+          {showDetails && def.bonus && def.bonus !== reward && <ToastReward $secret={def.secret}>{def.bonus}</ToastReward>}
+        </div>
+      )}
+    </Toast>
+  )
+}
+
 const getEarnedIds = state => Object.keys(state.achievements?.earned ?? {}).filter(id => state.achievements.earned[id])
 
 const isTabHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
 
 // Plain scheduler (no React): a pending queue feeds the visible list. A toast starts when (a) the tab is
-// visible, (b) fewer than MAX_VISIBLE are shown and (c) >= STAGGER ms passed since the previous start; its 5 s
+// visible, (b) fewer than MAX_VISIBLE are shown and (c) >= STAGGER ms passed since the previous start; its
 // lifetime begins only when it starts. unmount() cancels every timer; mount() re-arms hide timers of toasts
 // still showing, so StrictMode's simulated unmount/remount loses nothing.
 const createScheduler = onChange => {
+  let durationMs = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS * 1000
   let queue = []
   let visible = []
+  let expandedKey = null
   let lastStartAt = 0
   let seq = 0
   let pumpTimer = null
   let mounted = false
-  const timers = new Set()
+  const timers = new Map()
 
-  const publish = () => onChange(visible)
+  const publish = () => onChange(visible.map(entry => ({ ...entry, expanded: entry.key === expandedKey })))
   const armHide = entry => {
-    const t = setTimeout(() => {
-      timers.delete(t)
-      visible = visible.filter(e => e.key !== entry.key)
+    const t = setTimeout(() => dismiss(entry.key), Math.max(0, entry.hideAt - Date.now()))
+    timers.set(entry.key, t)
+  }
+  const clearHideTimers = () => {
+    timers.forEach(clearTimeout)
+    timers.clear()
+  }
+  const setExpanded = key => {
+    if (key === expandedKey || (key !== null && !visible.some(entry => entry.key === key))) return
+    expandedKey = key
+    clearHideTimers()
+    if (key === null) {
+      const now = Date.now()
+      visible = visible.map((entry, index) => ({
+        ...entry,
+        hideAt: now + durationMs + index * ACHIEVEMENT_TOAST_STAGGER_MS,
+      }))
+      // Reserve the same stagger slots for pending arrivals after these were reset.
+      if (visible.length) lastStartAt = now + (visible.length - 1) * ACHIEVEMENT_TOAST_STAGGER_MS
+      if (mounted) visible.forEach(armHide)
+    }
+    publish()
+    pump()
+  }
+  const dismiss = key => {
+    if (!visible.some(entry => entry.key === key)) return
+    clearTimeout(timers.get(key))
+    timers.delete(key)
+    visible = visible.filter(entry => entry.key !== key)
+    if (key === expandedKey) setExpanded(null)
+    else {
       publish()
       pump()
-    }, Math.max(0, entry.hideAt - Date.now()))
-    timers.add(t)
+    }
   }
   function pump() {
     if (!mounted) return
     clearTimeout(pumpTimer)
     pumpTimer = null
-    if (queue.length === 0 || isTabHidden() || visible.length >= ACHIEVEMENT_TOAST_MAX_VISIBLE) return
+    if (expandedKey !== null || queue.length === 0 || isTabHidden() || visible.length >= ACHIEVEMENT_TOAST_MAX_VISIBLE) return
     const wait = lastStartAt + ACHIEVEMENT_TOAST_STAGGER_MS - Date.now()
     if (wait > 0) {
       pumpTimer = setTimeout(pump, wait)
@@ -113,7 +224,7 @@ const createScheduler = onChange => {
     const id = queue.shift()
     const now = Date.now()
     seq += 1
-    const entry = { key: `${id}-${seq}`, id, hideAt: now + (ACHIEVEMENT_BY_ID[id]?.secret ? SECRET_ACHIEVEMENT_TOAST_VISIBLE_MS : ACHIEVEMENT_TOAST_VISIBLE_MS) }
+    const entry = { key: `${id}-${seq}`, id, hideAt: now + durationMs }
     visible = [...visible, entry]
     lastStartAt = now
     publish()
@@ -125,24 +236,29 @@ const createScheduler = onChange => {
   return {
     mount() {
       mounted = true
-      visible.forEach(armHide)
+      if (expandedKey === null) visible.forEach(armHide)
       document.addEventListener('visibilitychange', onVisibility)
       pump()
     },
     unmount() {
       mounted = false
-      timers.forEach(clearTimeout)
-      timers.clear()
+      clearHideTimers()
       clearTimeout(pumpTimer)
       pumpTimer = null
       document.removeEventListener('visibilitychange', onVisibility)
+    },
+    setDuration(seconds) {
+      durationMs = seconds * 1000
     },
     enqueue(ids) {
       queue.push(...ids)
       pump()
     },
+    dismiss,
+    setExpanded,
     clearQueue() {
       queue = []
+      setExpanded(null)
     },
   }
 }
@@ -150,12 +266,17 @@ const createScheduler = onChange => {
 // Toasts every newly earned achievement. `baseline` = { epoch, earned }: the earned map of the loaded save
 // BEFORE its offline catch-up, so away-time unlocks are announced; a new `epoch` (slot switch, import,
 // reset, Dev Mode) rebaselines explicitly and drops still-queued toasts of the older save.
-function AchievementToasts({ state, baseline }) {
+function AchievementToasts({ state, baseline, durationSeconds = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS, gestures = DEFAULT_ACHIEVEMENT_GESTURES }) {
   const [visible, setVisible] = useState([])
   const seen = useRef(null)
   const seenEpoch = useRef(null)
   const scheduler = useRef(null)
   if (scheduler.current === null) scheduler.current = createScheduler(setVisible)
+
+  useEffect(() => { scheduler.current.setDuration(durationSeconds) }, [durationSeconds])
+  useEffect(() => {
+    if (!gestures.tapExpand) scheduler.current.setExpanded(null)
+  }, [gestures.tapExpand])
 
   useEffect(() => {
     scheduler.current.mount()
@@ -181,17 +302,10 @@ function AchievementToasts({ state, baseline }) {
   // One persistent live region (announces reliably); toasts are appended inside it, announced one by one.
   return (
     <Stack aria-atomic="false" aria-label="achievement notifications" aria-live="polite" aria-relevant="additions" role="status">
-      {visible.map(({ key, id }) => {
-        const def = ACHIEVEMENT_BY_ID[id]
-        const reward = getAchievementShortReward(def)
-        return (
-          <Toast $secret={def.secret} data-achievement-toast data-secret={def.secret ? 'true' : undefined} key={key}>
-            <ToastTitle $secret={def.secret}>{def.secret ? '🕵️ Secret unlocked' : 'Achievement unlocked'}</ToastTitle>
-            {def.secret ? <SecretName>{def.name}</SecretName> : def.name}
-            {reward && <ToastReward $secret={def.secret}>{reward}</ToastReward>}
-          </Toast>
-        )
-      })}
+      {visible.map(({ key, id, expanded }) => (
+        <AchievementToast key={key} def={ACHIEVEMENT_BY_ID[id]} gestures={gestures} expanded={expanded}
+          toggleDetails={() => scheduler.current.setExpanded(expanded ? null : key)} dismiss={() => scheduler.current.dismiss(key)} />
+      ))}
     </Stack>
   )
 }

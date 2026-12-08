@@ -306,14 +306,12 @@ export const BUY_MAX_RUSH_WINDOW_MS = 1000
 export const INTRO_BITS_CARRY_RATE_LIMIT = 100
 export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
 // Base Ping values that achievement rewards change (read the live value through getAchievementEffect in engine.js):
-// charges the first-run upgrade Ping holds, the bonus one Ping adds and its fade per second.
-export const INTRO_PING_MAX_CHARGES = 2
+// the Storage consumer bonus one Ping adds and its fade per second.
 export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
 export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
-// Achievement rewards (#1349 PR 1). Hello, World → Ping of Death replace the fade rate; It compiles adds a charge;
+// Achievement rewards (#1349 PR 1). Hello, World → Ping of Death replace the fade rate;
 // Press any key (Ping ×PRESS_ANY_KEY_PINGS) raises the per-Ping bonus.
 export const PING_DECAY_ACHIEVEMENT_RATES = [0.9, 0.5]
-export const INTRO_PING_ACHIEVEMENT_MAX_CHARGES = 3
 export const PING_ACHIEVEMENT_TAP_BONUS_PERCENT = 10
 export const PRESS_ANY_KEY_PINGS = 1024
 // Broadband: lifetime Foundry Reformats (its reward lands with #1349 PR 5).
@@ -322,11 +320,8 @@ export const BROADBAND_REFORMATS = 5
 // use 'min' or 'max' in the improving direction). Trial runs (state.runLevers) and the feature off read the base.
 export const ACHIEVEMENT_EFFECT_KINDS = {
   pingDecay: { base: FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, combine: 'min' },
-  pingCharges: { base: INTRO_PING_MAX_CHARGES, combine: 'max' },
   pingTap: { base: FILL_MULTIPLIER_TAP_BONUS_PERCENT, combine: 'max' },
 }
-// Secret achievements carry no gameplay reward, only bragging rights.
-export const SECRET_ACHIEVEMENT_REWARD = 'Bragging rights 😎'
 // Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
 // carry no reward, so Night owl may read the device clock — epic #1046),
 // the Terms round trip, unaffordable Buy taps in one session, and how many other secrets Onion routing needs.
@@ -339,7 +334,7 @@ export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
 export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
-  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Ping charges +1', bonus: `Hold ${INTRO_PING_ACHIEVEMENT_MAX_CHARGES} Ping charges (was ${INTRO_PING_MAX_CHARGES})`, effect: { kind: 'pingCharges', value: INTRO_PING_ACHIEVEMENT_MAX_CHARGES }, condition: { kind: 'byteCreated' } },
+  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Permanent Byte generator', condition: { kind: 'byteCreated' } },
   { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', shortBonus: 'Ping bonus lasts 2× as long', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[1]}%/s (was ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[1] }, condition: { kind: 'counter', key: 'pings', min: 256 } },
   { id: 'pressAnyKey', name: 'Press any key', group: 'firstSession', trigger: `Ping ${PRESS_ANY_KEY_PINGS} times`, short: `Ping ×${PRESS_ANY_KEY_PINGS}`, shortBonus: `Each Ping +${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}%`, bonus: `Each Ping adds ${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}% bonus (was ${FILL_MULTIPLIER_TAP_BONUS_PERCENT}%)`, effect: { kind: 'pingTap', value: PING_ACHIEVEMENT_TAP_BONUS_PERCENT }, condition: { kind: 'counter', key: 'pings', min: PRESS_ANY_KEY_PINGS } },
   ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
@@ -360,7 +355,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     ['foundrySlowWins', 'Slow Wins', 'Beat a max-speed fill at 1× in one pool', 'Beat max speed at 1×', '10 minutes',
       'After Sprint and Spend, beat a maximum-speed fill from 10% to full at 1× in the same pool, with matching capacity and fill rate.'],
     ['foundryHandoff', 'Perfect Handoff', 'Max to 25%, then 1× to full in a TB+ pool', 'Max to 1× handoff in a TB+ pool', '1 minute',
-      'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then save 1× near halfway and beat any fixed speed to full. Save 1× at 40–60% staging. From the 10% mark, reach 25% within 10% of the pool’s base fill time and finish within 87%. Base fill time is capacity divided by the unscaled fill rate.'],
+      'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then apply 1× near halfway and beat any fixed speed to full. Apply 1× at 40–60% staging. From the 10% mark, reach 25% within 10% of the pool’s base fill time and finish within 87%. Base fill time is capacity divided by the unscaled fill rate.'],
   ].map(([id, name, trigger, short, duration, details]) => ({
     id, name, trigger, short, details, group: 'foundrySpeed', shortBonus: `Speed cooldown ${duration}`, bonus: `Foundry speed cooldown: ${duration}`,
     condition: { kind: 'counter', key: id, min: 1 },
@@ -414,7 +409,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'justGoogolIt', name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
   // Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are secrets (Dark web); the
   // rewards planned for them moved to Hibernate, DevOps, Press any key and Broadband (#1349).
-  { id: 'remindMeLater', name: 'Remind me later', group: 'secrets', secret: true, trigger: 'Leave a Purge pending for over 1 hour of play', short: 'Purge pending >1 h', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'purgeWait' } },
+  { id: 'remindMeLater', name: 'Remind me later', group: 'secrets', secret: true, trigger: 'Leave a Purge pending for over 1 hour of play', short: 'Purge pending >1 h', shortBonus: "A snooze button for your snooze button", condition: { kind: 'purgeWait' } },
   { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away until your Sleep mode cap is full', short: 'Max out a Sleep mode nap', condition: { kind: 'counter', key: 'fullSleeps', min: 1 } },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
@@ -431,8 +426,8 @@ export const ACHIEVEMENT_DEFINITIONS = [
   },
   { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16', condition: { kind: 'lifetimePurges', min: 16 } },
   { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', condition: { kind: 'autobuyers', mode: 'all' } },
-  { id: 'noHands', name: 'Look ma, no hands', group: 'secrets', secret: true, trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
-  { id: 'stillClicker', name: "Oh, it's still a clicker game!", group: 'secrets', secret: true, trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
+  { id: 'noHands', name: 'Look ma, no hands', group: 'secrets', secret: true, trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', shortBonus: "A round of applause. No hands involved.", condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
+  { id: 'stillClicker', name: "Oh, it's still a clicker game!", group: 'secrets', secret: true, trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: "A mouse click, signed by the mouse", condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
   // Late Purge layer (#1051).
   { id: 'lossless', name: 'Lossless', group: 'latePurge', trigger: 'Buy your first Compression level', short: 'Compression 1', condition: { kind: 'doublePpLevel', min: 1 } },
   { id: 'middleOut', name: 'Middle-out', group: 'latePurge', trigger: `Reach Compression level ${MIDDLE_OUT_COMPRESSION_LEVEL}`, short: `Compression ${MIDDLE_OUT_COMPRESSION_LEVEL}`, condition: { kind: 'doublePpLevel', min: MIDDLE_OUT_COMPRESSION_LEVEL } },
@@ -446,20 +441,26 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', condition: { kind: 'eraCount', min: 1 } },
   { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', condition: { kind: 'counter', key: 'reformats', min: 1 } },
   { id: 'broadband', name: 'Broadband', group: 'reboot', trigger: `Reformat the Byte Foundry ${BROADBAND_REFORMATS} times`, short: `Reformat Foundry ×${BROADBAND_REFORMATS}`, condition: { kind: 'counter', key: 'reformats', min: BROADBAND_REFORMATS } },
-  { id: 'kernelPanic', name: 'Kernel panic', group: 'secrets', secret: true, trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
-  // Secrets: earned by curiosity; shown as ??? until earned; no reward but bragging rights (SECRET_ACHIEVEMENT_REWARD). RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
-  { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
-  { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
-  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, short: 'Tap Cheat Codes in the Manual', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'cheatCodesTapped', min: 1 } },
-  { id: 'ctrlAltDel', name: 'Ctrl+Alt+Del', group: 'secrets', secret: true, short: 'Open the Task Manager', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'taskManagerOpened', min: 1 } },
-  { id: 'agreeToTerms', name: 'I have read and agree to the Terms', group: 'secrets', secret: true, trigger: `Open the Terms and return within ${SECRET_TERMS_SKIM_MS / 1000} s`, short: `Skim the Terms in ${SECRET_TERMS_SKIM_MS / 1000} s`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'termsSkimmed', min: 1 } },
-  { id: 'areYouSure', name: 'Are you sure? [y/N]', group: 'secrets', secret: true, short: 'Cancel a confirmation', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'confirmCancels', min: 1 } },
-  { id: 'paymentRequired', name: '402 Payment Required', group: 'secrets', secret: true, trigger: `Tap an unaffordable Buy ${SECRET_PAYMENT_REQUIRED_TAPS} times in a session`, short: `Tap ${SECRET_PAYMENT_REQUIRED_TAPS}× on a Buy you can't afford`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'unaffordableTaps', min: SECRET_PAYMENT_REQUIRED_TAPS } },
-  { id: 'nightOwl', name: 'Night owl', group: 'secrets', secret: true, trigger: `Play between ${SECRET_NIGHT_OWL_HOURS[0]} and ${SECRET_NIGHT_OWL_HOURS[1]} AM`, short: `Play at ${SECRET_NIGHT_OWL_HOURS[0]}–${SECRET_NIGHT_OWL_HOURS[1]} AM`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'nightOwl', min: 1 } },
-  { id: 'flashbang', name: 'Flashbang', group: 'secrets', secret: true, trigger: `Switch to the light theme between ${SECRET_FLASHBANG_HOURS[0]}:00 and ${SECRET_FLASHBANG_HOURS[1]}:00`, short: 'Go light theme at night', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'flashbang', min: 1 } },
-  { id: 'webCrawler', name: 'Web crawler', group: 'secrets', secret: true, trigger: 'Visit every page in the menu in one session', short: 'Visit every page in a session', shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'counter', key: 'webCrawler', min: 1 } },
+  { id: 'kernelPanic', name: 'Kernel panic', group: 'secrets', secret: true, trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', shortBonus: "A rubber duck in crisis counselling", condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
+  // Secrets: earned by curiosity; shown as ??? until earned; their reward text is fictional, with no gameplay effects. RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
+  { id: 'blinkOfAnEye', name: 'Blink of an eye', group: 'secrets', secret: true, short: 'Upgrade any autobuyer to 100 ms or less', shortBonus: "A photo of your eyelids, from the inside", condition: { kind: 'counter', key: 'fastAutobuyerUpgrade', min: 1 } },
+  { id: 'selfDestructMessage', name: 'This message will self-destruct in 5 seconds', group: 'secrets', secret: true, short: 'Set achievement notifications to 5 seconds', shortBonus: "A receipt that’s already ash", condition: { kind: 'counter', key: 'selfDestructMessage', min: 1 } },
+  { id: 'titleDeed', name: 'Title Deed', group: 'secrets', secret: true, short: 'Expand a title to read its description', shortBonus: 'A deed to one square pixel', condition: { kind: 'counter', key: 'titleDescriptionOpened', min: 1 } },
+  { id: 'loremIpsum', name: 'Lorem Ipsum', group: 'secrets', secret: true, short: 'Find the filler text in the Manual', shortBonus: 'Placeholder reward goes here', condition: { kind: 'counter', key: 'manualPlaceholderOpened', min: 1 } },
+  { id: 'writeThatDown', name: 'Write that down!', group: 'secrets', secret: true, short: 'Make a local backup of your progress', shortBonus: 'A pen with unlimited undo', condition: { kind: 'counter', key: 'manualBackupMade', min: 1 } },
+  { id: 'rtfm', name: 'RTFM', group: 'secrets', secret: true, trigger: 'Open the Manual from an achievement', short: 'Tap an achievement ⓘ', shortBonus: "A bookmark for the page you won’t read", condition: { kind: 'counter', key: 'manualLinks', min: 1 } },
+  { id: 'darkModeEnjoyer', name: 'Dark mode enjoyer', group: 'secrets', secret: true, trigger: `Switch the theme ${SECRET_THEME_SWITCHES} times in one session`, short: `Switch theme ${SECRET_THEME_SWITCHES}× in a session`, shortBonus: "Sunglasses for your monitor", condition: { kind: 'counter', key: 'themeSwitches', min: SECRET_THEME_SWITCHES } },
+  { id: 'notFound', name: '404 Not Found', group: 'secrets', secret: true, short: 'Open the onion address on the Dark Web', shortBonus: 'An onion with no forwarding address', condition: { kind: 'counter', key: 'darkWebAddressTapped', min: 1 } },
+  { id: 'theCodeIsALie', name: 'The Code Is a Lie', group: 'secrets', secret: true, short: 'Tap Cheat Codes in the Manual', shortBonus: 'A slice of cake that isn’t there', condition: { kind: 'counter', key: 'manualCheatCodesOpened', min: 1 } },
+  { id: 'ctrlAltDel', name: 'Ctrl+Alt+Del', group: 'secrets', secret: true, short: 'Open the Task Manager', shortBonus: "One spare Ctrl key. Still no Esc.", condition: { kind: 'counter', key: 'taskManagerOpened', min: 1 } },
+  { id: 'agreeToTerms', name: 'I have read and agree to the Terms', group: 'secrets', secret: true, trigger: `Open the Terms and return within ${SECRET_TERMS_SKIM_MS / 1000} s`, short: `Skim the Terms in ${SECRET_TERMS_SKIM_MS / 1000} s`, shortBonus: "A diploma in not reading the fine print", condition: { kind: 'counter', key: 'termsSkimmed', min: 1 } },
+  { id: 'areYouSure', name: 'Are you sure? [y/N]', group: 'secrets', secret: true, short: 'Cancel a confirmation', shortBonus: "A trophy for almost doing something", condition: { kind: 'counter', key: 'confirmCancels', min: 1 } },
+  { id: 'paymentRequired', name: '402 Payment Required', group: 'secrets', secret: true, trigger: `Tap an unaffordable Buy ${SECRET_PAYMENT_REQUIRED_TAPS} times in a session`, short: `Tap ${SECRET_PAYMENT_REQUIRED_TAPS}× on a Buy you can't afford`, shortBonus: "A coupon for one free declined payment", condition: { kind: 'counter', key: 'unaffordableTaps', min: SECRET_PAYMENT_REQUIRED_TAPS } },
+  { id: 'nightOwl', name: 'Night owl', group: 'secrets', secret: true, trigger: `Play between ${SECRET_NIGHT_OWL_HOURS[0]} and ${SECRET_NIGHT_OWL_HOURS[1]} AM`, short: `Play at ${SECRET_NIGHT_OWL_HOURS[0]}–${SECRET_NIGHT_OWL_HOURS[1]} AM`, shortBonus: "A mug of imaginary coffee", condition: { kind: 'counter', key: 'nightOwl', min: 1 } },
+  { id: 'flashbang', name: 'Flashbang', group: 'secrets', secret: true, trigger: `Switch to the light theme between ${SECRET_FLASHBANG_HOURS[0]}:00 and ${SECRET_FLASHBANG_HOURS[1]}:00`, short: 'Go light theme at night', shortBonus: "An apology from the colour white", condition: { kind: 'counter', key: 'flashbang', min: 1 } },
+  { id: 'webCrawler', name: 'Web crawler', group: 'secrets', secret: true, trigger: 'Visit every page in the menu in one session', short: 'Visit every page in a session', shortBonus: "A tiny pair of shoes. You need four.", condition: { kind: 'counter', key: 'webCrawler', min: 1 } },
   // Onion routing: earned from the other secrets (detected the pass after the 10th lands).
-  { id: 'onionRouting', name: 'Onion routing', group: 'secrets', secret: true, trigger: `Earn ${SECRET_ONION_LAYERS} other secret achievements`, short: `Peel ${SECRET_ONION_LAYERS} secret layers`, shortBonus: SECRET_ACHIEVEMENT_REWARD, condition: { kind: 'secretsEarned', min: SECRET_ONION_LAYERS } },
+  { id: 'onionRouting', name: 'Onion routing', group: 'secrets', secret: true, trigger: `Earn ${SECRET_ONION_LAYERS} other secret achievements`, short: `Peel ${SECRET_ONION_LAYERS} secret layers`, shortBonus: "An onion that refuses to identify itself", condition: { kind: 'secretsEarned', min: SECRET_ONION_LAYERS } },
   { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
 ].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, effect: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:
@@ -501,9 +502,6 @@ export const INTRO_STARTING_CAPACITY = 8
 export const INTRO_CAPACITY_UPGRADE_BASE_SECONDS = 10
 export const INTRO_CAPACITY_UPGRADE_STEP_SECONDS = 3.5
 export const INTRO_BITRATE_UPGRADE_SECONDS = 6
-// INTRO_PING_MAX_CHARGES is defined with the achievement reward constants (It compiles, ship it raises it).
-export const INTRO_PING_RECHARGE_SECONDS = 15
-export const INTRO_PING_ADVANCE_SECONDS = 5
 // Step between adjacent levels on the shared binary Capacity ladder (1 Byte → 2 → 4 → …). Used to
 // describe the common level table pools draw start/end bounds from — not a player-facing Sacrifice
 // multiplier anymore (#506 / Revision 2 of #456). Kept so docs/tests can name the ladder spacing.

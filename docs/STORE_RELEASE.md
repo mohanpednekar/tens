@@ -107,6 +107,10 @@ one signed macOS build per successful push and does not backfill previously merg
 
 ## External TestFlight distribution for tagged releases
 
+Fastlane creates the signed archive, then Xcode 27 exports it using the App Store Connect
+method. Tagged and manual uploads pass that exact IPA to Fastlane and keep it as a workflow
+artifact. Internal Only uses Xcode's native upload and never falls back to the IPA upload.
+
 After creating the external group in App Store Connect and filling in its TestFlight beta review
 contact and test information, set the GitHub Actions variable `TENS_TESTFLIGHT_EXTERNAL_GROUP` to
 the group's exact name or ID. Leave it unset for upload-only behavior. With `STORE_AUTO_RELEASE=true`,
@@ -150,7 +154,14 @@ dispatch `play_promote_from: internal` + `play_track: production` and `ios_actio
 
 The legacy Supporter unlock code is available in normal web play. The dummy checkout is available
 only while Dev Mode is active in the separate dev build or local development. Store builds omit
-both placeholder flows. The real Store section is controlled by the IAP feature flag.
+both placeholder flows. The IAP feature flag controls real purchase actions. Sandbox checkout lives
+in Settings → Sandbox, Fund and Sponsor tips in Settings → About → Support TENS
+(for permanent Full Stack owners when the respective products are available), and Restore purchases is a standalone
+Settings action, separate from game backups. Remove ads is offered only beside an eligible offline
+reward video when real (not demo) ads are configured and the storefront offers the product. It is
+not offered in ad-free beta builds. There is no generic Store screen. Fund uses the existing `tens_support_tip` ID (or its override),
+and Sponsor uses `tens_sponsor_tip` (or `VITE_IAP_SPONSOR_TIP_ID`). Show the storefront’s localized prices, never hardcoded amounts. Both are consumable tips,
+not unlocks. These identifiers do not create or publish native store products.
 
 ## Maintainer prerequisites (in order)
 

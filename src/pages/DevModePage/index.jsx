@@ -385,7 +385,7 @@ const FieldNode = ({ path, value, onCommit }) => {
   )
 }
 
-// Quick-seed presets — each a small delta on the current dev save, applied via game.setDevState (a
+// Quick-seed presets — each a small delta on the current dev game, applied via game.setDevState (a
 // direct state-updater escape hatch, not the engine's validated actions). Grouped by the AppNav
 // area they unlock/affect, and built from the same layers.js constants the real game gates on.
 const PRESET_GROUPS = [
@@ -488,7 +488,7 @@ const getJsonError = text => {
   }
 }
 
-const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
+const DevModePage = ({ game, onGuidePreview }) => {
   const active = game.devModeActive
   const [previewGuideId, setPreviewGuideId] = useState(GUIDE_DEFINITIONS[0].id)
   const [area, setArea] = useState(VARIABLE_AREA_TABS[0].id)
@@ -519,7 +519,7 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
   }, [game.state, query])
 
   const handleReset = () => {
-    if (!window.confirm('Wipe the dev save back to a fresh state?')) return
+    if (!window.confirm('Wipe the dev game back to a fresh state?')) return
     game.resetDevState()
     setJsonStatus(null)
     setFieldsEpoch(epoch => epoch + 1)
@@ -562,12 +562,12 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
     <RootDiv>
       <PageHeader title="Dev Mode" />
 
-      <Section aria-label="dev save section">
+      <Section aria-label="dev game section">
         <ToggleRow>
           <ToggleText>
-            <strong>{active ? 'Playing the dev save' : 'Playing your real save'}</strong>
+            <strong>{active ? 'Playing the dev game' : 'Playing your main game'}</strong>
             <p>
-              A separate sandbox save — enabling never touches real progress; disabling resumes it
+              An isolated game — enabling never touches real progress; disabling resumes it
               exactly where you left it.
             </p>
           </ToggleText>
@@ -575,7 +575,7 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
         </ToggleRow>
         {active && (
           <>
-            <Readouts aria-label="dev save readouts" role="group">
+            <Readouts aria-label="dev game readouts" role="group">
               {readouts.map(([term, value]) => (
                 <Readout key={term}>
                   <dt>{term}</dt>
@@ -584,8 +584,8 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
               ))}
             </Readouts>
             <ButtonGrid>
-              <Button aria-label="reset dev save" onClick={handleReset} type="button" variant="danger">
-                <ButtonContent>↺ Reset dev save</ButtonContent>
+              <Button aria-label="reset dev game" onClick={handleReset} type="button" variant="danger">
+                <ButtonContent>↺ Reset dev game</ButtonContent>
               </Button>
             </ButtonGrid>
           </>
@@ -596,7 +596,7 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
         <>
           <Section aria-label="quick seed section">
             <h2>Quick seed</h2>
-            <p>Jump straight to a milestone — applied on top of the current dev save.</p>
+            <p>Jump straight to a milestone — applied on top of the current dev game.</p>
             {PRESET_GROUPS.map(group => (
               <div key={group.id}>
                 <h3>{group.label}</h3>
@@ -630,14 +630,13 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
               </select>
               <ButtonGrid>
                 <Button onClick={() => onGuidePreview(previewGuideId)} type="button" variant="primary">Preview guide</Button>
-                <Button onClick={onResetGuides} type="button" variant="neutral">Reset guides</Button>
               </ButtonGrid>
             </Section>
           )}
           <Section aria-label="variables section">
             <h2>Variables</h2>
             <p>
-              Every field of the live save, grouped like the game's own screens. Switches apply
+              Every field of the live game state, grouped like the game's own screens. Switches apply
               instantly; numbers take <code>1e100</code>, <code>1,000</code> or <code>10^6</code> —
               press Enter or ✓ to set, or step by powers of ten.
             </p>
@@ -702,7 +701,7 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
               </p>
               <JsonTextarea
                 aria-invalid={Boolean(jsonError) || undefined}
-                aria-label="dev save state json"
+                aria-label="dev game state json"
                 onChange={event => {
                   setJsonDraft(event.target.value)
                   setJsonStatus(null)
@@ -713,7 +712,7 @@ const DevModePage = ({ game, onGuidePreview, onResetGuides }) => {
               {jsonError && <StatusText $error>✕ {jsonError}</StatusText>}
               <ButtonGrid>
                 <Button
-                  aria-label="apply json to dev save"
+                  aria-label="apply json to dev game"
                   disabled={Boolean(jsonError)}
                   onClick={handleApplyJson}
                   type="button"

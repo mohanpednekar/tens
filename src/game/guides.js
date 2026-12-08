@@ -16,14 +16,37 @@ const step = (title, body, icon) => ({ title, body, icon })
 
 // Version fields refer to the mechanic's history, independent of when its guide was written.
 // Use 'next' for unreleased changes. Higher priority guides are shown first on the same page.
+export const OPENING_GUIDE_ID = 'lastBit'
+const opening = {
+  id: OPENING_GUIDE_ID, introducedIn: '0.51.0', updatedIn: '0.51.0',
+  page: 'foundry', manualSection: 'overview section', priority: 1000,
+  trigger: always, firstRunOnly: true, presentation: 'full', finishLabel: 'Take the shift',
+  steps: [
+    step('No response', 'The machine had been silent for so long that the night shift stopped logging it as a fault. Then, at 03:17, a light came on behind the glass.\n\nARCHIVE UNREADABLE\nSURVIVORS: 1 BIT\n\nThe incident report called this “better than zero.” It was the only part of the report anyone agreed on.', '📟'),
+    step('The smallest possible reply', 'A bit couldn’t tell you who built the machine, what it had been counting, or why someone had left in such a hurry. But the bit was a 1.\n\nSomeone, somewhere, had answered yes. The machine had lost the question.', '01'),
+    step('A very small Foundry', 'Under the console sat a workbench labelled BYTE FOUNDRY. Its manual had been stripped for parts. Somebody had pencilled a note on the cover:\n\nIf the big machine won’t start, build a smaller machine that will.\n\nBeside it was a single button. The label had worn down to four letters: PING.', '🔥'),
+    step('A note from the night shift', 'Beyond the workbench were ten dark inspection windows. You could just make out a production line behind the first. The others were too far away to see.\n\nA note was stuck to the glass: If a machine further down the line starts up before you’ve built it, don’t panic. It did that to me too.\n\nThere was no signature. On the back, someone had written your shift number.', '▤'),
+    step('Awaiting operator', 'The console flickered again.\n\nESTIMATED REPAIR TIME: OUT OF RANGE\nOPERATOR PRESENT. THAT HELPS.\n\nFor the first time all night, the machine was waiting for something it couldn’t do by itself.', '⏻'),
+  ],
+}
+
+export const beginOpeningStory = state => ({ ...state, guides: { ...state.guides, openingScene: 0 } })
+const hasOpeningScene = scene => Number.isInteger(scene) && scene >= 0 && scene < opening.steps.length
+export const advanceOpeningStory = scene => state => (
+  state.guides?.openingScene === scene - 1 && hasOpeningScene(scene)
+    ? { ...state, guides: { ...state.guides, openingScene: scene } }
+    : state
+)
+
 export const GUIDE_DEFINITIONS = [
+  opening,
   {
-    id: 'byteFoundry', introducedIn: '0.9.0', updatedIn: '0.47.0',
+    id: 'byteFoundry', milestone: 'First Compile', presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [
       step('Byte Foundry', `Compile turns your first ${INTRO_BYTE_COMBINE_COST} Bits into a generator. It fills the Data Stream on its own.`, '🔥'),
-      step('Upgrade the Data Stream', 'Upgrade Capacity to store more or Bitrate to fill faster. Use a charged Ping to speed up a running upgrade.', '⚡'),
+      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to store more, or Upgrade Bitrate to fill faster. You don’t pay up front: the upgrade draws bits from the Data Stream until the bar fills. Ping adds bits to the stream.', '⚡'),
     ],
   },
   {
@@ -43,10 +66,10 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'factory', introducedIn: '0.1.0', updatedIn: '0.41.0',
+    id: 'factory', milestone: 'Byte Factory unlocked', presentation: 'full', layout: 'factoryChain', introducedIn: '0.1.0', updatedIn: '0.41.0',
     page: 'game', manualSection: 'overview section', priority: 100,
     trigger: { kind: 'factoryUnlocked' },
-    steps: [step('Factory tiers', 'Buy Kilobytes to turn Bits into more production. Each higher tier produces the tier below it.', '🏭')],
+    steps: [step('Foundry feeds the Factory', 'Your first production chain starts here. The two screens do different jobs.', '🏭')],
   },
   {
     id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.43.0',
@@ -65,10 +88,11 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Overclock', 'Complete levels of the final tier to Overclock. It restarts the Factory and strengthens future Accelerate purchases.', '🌐')],
   },
   {
-    id: 'power', introducedIn: '0.10.0', updatedIn: '0.38.0',
+    id: 'power', milestone: 'Power unlocked', presentation: 'full', introducedIn: '0.10.0', updatedIn: '0.51.0',
+    whatsNew: { '0.51.0': 'Reformat only resets Power tiers that have unlocked Auto-charge.' },
     page: 'boosters', manualSection: 'power section', priority: 100,
     steps: [
-      step('Power', 'Data Lakes turn stored data into Cells and other Power units. Spend those units on Boosts or charge them into the next tier.', '⚡'),
+      step('Power', 'The console shows a new reading. Storage wasn’t only keeping a record; it was charging the machine. Data Lakes turn stored data into Power units, starting with Cells. Spend them on Boosts or charge them into the next tier.', '⚡'),
       step('Charge up', `Charge ups use ${COMPUTE_MERGE_RATIO} units of the same tier. Build its Charger to unlock Auto-charge, then manage it in Firmware → Automation.`, '🔋'),
     ],
   },
@@ -96,9 +120,9 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Prestige ladder', 'Scale Up, Overclock, and Purge restart different parts of a run. Each trades progress for a lasting boost or new unlock.', '📈')],
   },
   {
-    id: 'purge', introducedIn: '0.2.0', updatedIn: '0.42.0',
+    id: 'purge', milestone: 'Go Googol', presentation: 'full', introducedIn: '0.2.0', updatedIn: '0.42.0',
     page: 'game', manualSection: 'prestige section', priority: 95,
-    steps: [step('Purge', 'A Purge restarts the Factory in exchange for Purge Points. Your Foundry keeps producing across Purges.', '💿')],
+    steps: [step('Purge', 'The console offers to clear the production floor. It doesn’t offer to make the decision for you. A Purge restarts the Factory in exchange for Purge Points, which buy lasting upgrades in Firmware. The Foundry keeps producing. Reading this doesn’t start a Purge.', '💿')],
   },
   {
     id: 'firmware', introducedIn: '0.2.0', updatedIn: '0.43.0',
@@ -126,7 +150,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'trials', introducedIn: '0.35.0', updatedIn: '0.50.0', whatsNew: { '0.49.0': 'Trial wins now pay rewards and build a streak that speeds up your Factory.', '0.50.0': 'Trials are now Sprints, in the new Arena. Auto-pause is now set per Sprint, in its details.' },
     page: 'arena', manualSection: 'milestones section', priority: 90,
     trigger: { kind: 'dailyChallengesUnlocked' },
-    steps: [step('Sprints', 'The Daily, Weekly, and Monthly Sprints run alongside your main save. Win them for rewards, and keep a Daily streak for a speed bonus.', '🏆')],
+    steps: [step('Sprints', 'The Daily, Weekly, and Monthly Sprints run alongside your main game. Win them for rewards, and keep a Daily streak for a speed bonus.', '🏆')],
   },
   {
     id: 'compute', introducedIn: '0.14.0', updatedIn: '0.41.0',
@@ -140,40 +164,41 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the Sleep mode cap in Firmware to catch up for longer.`, '💤')],
   },
   {
-    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings and an extra charge. A few joke achievements moved to the secret Dark web.' },
+    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.49.0', whatsNew: { '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings. A few joke achievements moved to the secret Dark web.' },
     page: 'achievements', manualSection: 'achievements section', priority: 90,
     availability: 'achievements',
     steps: [step('Achievements', 'Earn stars for reaching goals and pick up bonuses from some achievements. New groups appear as you progress.', '⭐')],
   },
   {
-    id: 'reboot', introducedIn: '0.14.0', updatedIn: '0.43.0',
+    id: 'reboot', milestone: 'First Reboot', milestoneTrigger: { kind: 'eraCount', min: 1 }, presentation: 'full', introducedIn: '0.14.0', updatedIn: '0.43.0',
     page: 'settings', manualSection: 'reboot section', priority: 90,
-    steps: [step('Reboot & Kernels', 'Reboot begins a new era and awards Kernels. Use them for upgrades that last across Reboots.', '⏻')],
+    steps: [step('Reboot & Kernels', 'The machine is ready to start a new era. This time, it knows what to carry forward. A Reboot awards Kernels for upgrades that last across Reboots. You decide when to begin; the guide does not start a Reboot.', '⏻')],
   },
   {
     id: 'rewardedAds', introducedIn: '0.29.0', updatedIn: '0.45.0',
     page: 'settings', manualSection: 'sleep mode section', priority: 40,
-    trigger: byteCreated, deviceScoped: true, availability: 'rewardedAds',
+    trigger: byteCreated, legacyDeviceScoped: true, availability: 'rewardedAds',
     steps: [step('Rewarded video', 'When offered on the Sleep mode notice, a video raises that return’s offline progress to full speed.', '▶')],
   },
   {
     id: 'store', introducedIn: '0.29.0', updatedIn: '0.46.0',
     page: 'settings', manualSection: 'overview section', priority: 45,
-    trigger: always, deviceScoped: true, availability: 'store',
+    trigger: always, legacyDeviceScoped: true, availability: 'store',
     steps: [step('Store', 'Find optional purchases in Settings → Store. Use Restore purchases to recover purchases supported by your store account.', '🛒')],
   },
   {
     id: 'cloudSave', introducedIn: '0.29.0', updatedIn: '0.29.0',
     page: 'settings', manualSection: 'overview section', priority: 50,
-    trigger: always, deviceScoped: true, availability: 'cloudSave',
-    steps: [step('Cloud save', 'Sign in under Settings → Cloud save to upload your active save. Sign in on another device to download it.', '☁')],
+    trigger: always, legacyDeviceScoped: true, availability: 'cloudSave',
+    steps: [step('Cloud backup', 'Sign in under Settings → Cloud backup to back up your progress. Sign in on another device to restore it.', '☁')],
   },
 ].map(def => ({ ...def, trigger: def.trigger ?? MANUAL_SECTION_REVEALS[def.manualSection] ?? always }))
 
 export const GUIDE_BY_ID = Object.assign(Object.create(null),
   Object.fromEntries(GUIDE_DEFINITIONS.map(def => [def.id, def])))
 
-export const createInitialGuides = () => ({ seen: {}, skipAll: false, catalog: 1 })
+export const GUIDE_CATALOG = 2
+export const createInitialGuides = () => ({ seen: {}, catalog: GUIDE_CATALOG })
 
 // Compares semver strings ('1.2.3'); 'next' is newer than any release. Returns -1 | 0 | 1.
 export const compareVersions = (a, b) => {
@@ -201,19 +226,9 @@ const draftMark = def => {
 }
 export const getGuideVersionMark = def => def.updatedIn === 'next' ? draftMark(def) : def.updatedIn
 
-const getSeenMark = (state, def, deviceSeen) => (
-  def.deviceScoped ? deviceSeen : state.guides?.seen
-)?.[def.id]
+const validSeenMark = mark => typeof mark === 'string' && /^(?:\d+\.\d+\.\d+|next:-?[a-z0-9]+)$/.test(mark)
 
-export const isGuideSeen = (state, id, deviceSeen = {}) => {
-  const def = GUIDE_BY_ID[id]
-  if (!def) return false
-  const seen = getSeenMark(state, def, deviceSeen)
-  if (typeof seen !== 'string') return false
-  if (seen.startsWith('next:')) return seen === draftMark(def)
-  if (seen === 'next') return false // Registry-only builds wrote this for the old seed.
-  return compareVersions(seen, def.updatedIn) >= 0
-}
+export const isGuideSeen = (state, id) => Object.hasOwn(GUIDE_BY_ID, id) && validSeenMark(state.guides?.seen?.[id])
 
 const isAvailable = (def, capabilities) => {
   if (def.availability === 'achievements') return ACHIEVEMENTS_FEATURE.enabled
@@ -221,56 +236,46 @@ const isAvailable = (def, capabilities) => {
 }
 
 export const getReachedGuides = (state, capabilities = {}) =>
-  GUIDE_DEFINITIONS.filter(def => isAvailable(def, capabilities) && isAchievementConditionMet(state, def.trigger))
+  GUIDE_DEFINITIONS.filter(def => (!def.firstRunOnly || (hasOpeningScene(state.guides?.openingScene) && !state.intro?.byteCreated && !state.intro?.mainGameUnlocked))
+    && isAvailable(def, capabilities) && isAchievementConditionMet(state, def.trigger))
 
-export const getReplayableGuides = (state, { capabilities = {}, deviceSeen = {}, seenOnly = false } = {}) =>
-  GUIDE_DEFINITIONS.filter(def => isAvailable(def, capabilities) && (
-    getSeenMark(state, def, deviceSeen) != null || (!seenOnly && isAchievementConditionMet(state, def.trigger))
-  ))
-
-// Unseen or updated guides, highest priority first. Skip-all only affects automatic presentation.
-export const getPendingGuides = (state, { capabilities, deviceSeen } = {}) =>
+// Acknowledged guide IDs stay seen even when the copy changes.
+export const getPendingGuides = (state, { capabilities } = {}) =>
   getReachedGuides(state, capabilities)
-    .filter(def => !isGuideSeen(state, def.id, deviceSeen))
+    .filter(def => !isGuideSeen(state, def.id))
     .sort((a, b) => b.priority - a.priority)
 
-export const getNextGuide = (state, page, context) => {
-  if (state.guides?.skipAll) return null
-  return getPendingGuides(state, context).find(def => page == null || def.page === page) ?? null
-}
+export const getNextGuide = (state, page, context) =>
+  getPendingGuides(state, context).find(def => page == null || def.page === page) ?? null
 
 export const markGuideSeen = id => state => {
   const def = GUIDE_BY_ID[id]
-  if (!def || def.deviceScoped || isGuideSeen(state, id)) return state
-  const guides = state.guides ?? createInitialGuides()
+  if (!def || isGuideSeen(state, id)) return state
+  const guides = { ...(state.guides ?? createInitialGuides()) }
+  if (id === OPENING_GUIDE_ID) delete guides.openingScene
   return { ...state, guides: { ...guides, seen: { ...guides.seen, [id]: getGuideVersionMark(def) } } }
 }
 
-export const setSkipAllGuides = skipAll => state => {
-  const guides = state.guides ?? createInitialGuides()
-  if (guides.skipAll === Boolean(skipAll)) return state
-  return { ...state, guides: { ...guides, skipAll: Boolean(skipAll) } }
-}
-
-export const resetGuides = () => state => {
-  const guides = state.guides ?? createInitialGuides()
-  if (!guides.skipAll && Object.keys(guides.seen).length === 0) return state
-  return { ...state, guides: createInitialGuides() }
-}
-
-// Registry-only builds persisted an empty guide map before the cards shipped. Migrate
-// those and older saves once, preserving skip-all and leaving new mechanics eligible.
-export const mergeGuides = (state, savedGuides) => {
-  const { seen: savedSeen, catalog, skipAll } = savedGuides ?? {}
-  const seen = Object.fromEntries(Object.entries(savedSeen ?? {}).filter(([id, version]) =>
-    Object.hasOwn(GUIDE_BY_ID, id) && !GUIDE_BY_ID[id].deviceScoped &&
-    typeof version === 'string' && /^(?:\d+\.\d+\.\d+|next:-?[a-z0-9]+)$/.test(version)
+// Keep old acknowledgments. Migrate legacy device marks only for saves that predate
+// per-save tracking; a fresh save must not inherit acknowledgments from another slot.
+export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
+  const { seen: savedSeen, catalog } = savedGuides ?? {}
+  const seen = Object.fromEntries(Object.entries(savedSeen ?? {}).filter(([id, mark]) =>
+    Object.hasOwn(GUIDE_BY_ID, id) && validSeenMark(mark)
   ))
   if (!catalog) {
     for (const def of getReachedGuides(state)) {
-      if (def.deviceScoped || seen[def.id] || compareVersions(def.introducedIn, LEGACY_GUIDE_VERSION) > 0) continue
-      seen[def.id] = compareVersions(def.updatedIn, LEGACY_GUIDE_VERSION) > 0 ? LEGACY_GUIDE_VERSION : def.updatedIn
+      if (def.legacyDeviceScoped || seen[def.id] || compareVersions(def.introducedIn, LEGACY_GUIDE_VERSION) > 0) continue
+      seen[def.id] = LEGACY_GUIDE_VERSION
     }
   }
-  return { ...state, guides: { ...createInitialGuides(), seen, skipAll: Boolean(skipAll) } }
+  if (catalog !== GUIDE_CATALOG) {
+    for (const def of GUIDE_DEFINITIONS) {
+      const mark = legacyDeviceSeen[def.id]
+      if (def.legacyDeviceScoped && !seen[def.id] && validSeenMark(mark)) seen[def.id] = mark
+    }
+  }
+  // Legacy skip-all is deliberately discarded. Unacknowledged guides remain eligible.
+  const openingScene = savedGuides?.openingScene
+  return { ...state, guides: { ...createInitialGuides(), seen, ...(hasOpeningScene(openingScene) && !seen[OPENING_GUIDE_ID] ? { openingScene } : {}) } }
 }

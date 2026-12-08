@@ -1,26 +1,27 @@
 // Compact destinations share one registry for the native bar and the HTML bar.
+// Group labels and icons stay fixed in the bar; page metadata belongs to the heading.
 // Page IDs remain unchanged so unlocks, links, guides and pane preferences still work.
 export const NAV_GROUPS = [
-  { id: 'foundry', label: 'Foundry', ariaLabel: 'open byte foundry', icon: '🔥', pages: [
-    { id: 'foundry', label: 'Byte Foundry', icon: '🔥' },
+  { id: 'foundry', label: 'Data', ariaLabel: 'open data', icon: '🔥', pages: [
+    { id: 'foundry', label: 'Foundry', title: 'Byte Foundry', icon: '🔥' },
     { id: 'boosters', label: 'Power', icon: '⚡' },
   ] },
-  { id: 'game', label: 'Factory', ariaLabel: 'open byte factory', icon: '🏭', pages: [
-    { id: 'game', label: 'Factory', icon: '🏭' },
+  { id: 'game', label: 'Systems', ariaLabel: 'open systems', icon: '🏭', pages: [
+    { id: 'game', label: 'Factory', title: 'Byte Factory', icon: '🏭' },
     { id: 'compute', label: 'Compute', icon: '🖥️' },
-    { id: 'perks', label: 'Upgrades', icon: '🔧' },
+    { id: 'perks', label: 'Upgrades', title: 'Firmware Upgrades', icon: '🔧' },
   ] },
   { id: 'arena', label: 'Arena', initialPage: 'arena', ariaLabel: 'open arena', icon: '🏟️', pages: [
-    { id: 'challenges', label: 'Challenges', icon: '🏁' },
+    { id: 'challenges', label: 'Challenges', title: 'Factory Challenges', icon: '🏁' },
     { id: 'arena', label: 'Sprints', icon: '🏆' },
   ] },
   { id: 'progress', label: 'Progress', ariaLabel: 'open progress', icon: '🏅', pages: [
     { id: 'achievements', label: 'Achievements', icon: '⭐' },
     { id: 'milestones', label: 'Milestones', icon: '🚩' },
-    { id: 'stats', label: 'Stats', icon: '📊' },
+    { id: 'stats', label: 'Stats', title: 'Game Statistics', icon: '📊' },
     { id: 'darkweb', label: 'Dark web', icon: '🧅' },
   ] },
-  { id: 'settings', label: 'Settings', ariaLabel: 'open settings', icon: '⚙️', pages: [
+  { id: 'settings', label: 'Tools', ariaLabel: 'open tools', icon: '⚙️', pages: [
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'info', label: 'Manual', icon: '📖' },
     { id: 'dev', label: 'Dev Mode', icon: '🧪' },

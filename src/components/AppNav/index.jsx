@@ -1,7 +1,10 @@
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { skipTapHaptic } from 'components/ManualGameFeedback/haptics'
+import { Capacitor } from '@capacitor/core'
+import { NativeAppNav } from 'components/AppNav/nativePlugin'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
-import { ATTENTION_HIGH } from 'game/navAttention'
+import { ATTENTION_HIGH, MAX_NAV_ATTENTION_WEIGHT, maxAttention } from 'game/navAttention'
+import { gameOnly } from 'theme/game'
 
 // Bottom bar order follows play progression, then the Progress group and direct utility destinations.
 // Storage is folded into Foundry as continuous Memory + Disk sections (same Memory pool +
@@ -12,7 +15,7 @@ const NAV_HEIGHT = '4.25rem'
 
 const pulseHigh = keyframes`
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.15); opacity: 0.85; }
+  50% { transform: scale(0.86); opacity: 0.85; }
 `
 
 const Bar = styled.nav`
@@ -25,6 +28,16 @@ const Bar = styled.nav`
   right: 0;
   z-index: 40;
   visibility: ${props => props.$nativeVisible ? 'hidden' : 'visible'};
+  ${gameOnly`
+    background: linear-gradient(to bottom, ${p => p.theme.color.surfaceRaised}, ${p => p.theme.color.surface});
+    border-top: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 65%, ${p => p.theme.color.border});
+    box-shadow: 0 -6px 18px ${p => p.theme.game.depth};
+
+    &[data-rail] {
+      border-inline-end: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 65%, ${p => p.theme.color.border});
+      box-shadow: 6px 0 18px ${p => p.theme.game.depth};
+    }
+  `}
 
   &[data-rail] {
     border-inline-end: 1px solid ${props => props.theme.color.border};
@@ -100,6 +113,13 @@ const NavItem = styled.button`
   [data-grouped] & {
     flex: 1 1 0;
     min-width: 0;
+
+    ${props => props.$longLabel && css`
+      @media (max-width: 360px) {
+        flex-grow: 1.6;
+        padding-inline: 1px;
+      }
+    `}
   }
   min-height: 2.75rem;
   padding: 0.35rem 0.25rem;
@@ -114,6 +134,13 @@ const NavItem = styled.button`
     max-width: none;
     min-width: 0;
   }
+
+  ${props => props.$active && gameOnly`
+    background: linear-gradient(to bottom, color-mix(in srgb, ${p => p.theme.game.glow} 18%, ${p => p.theme.color.surfaceSunken}), ${p => p.theme.color.surfaceSunken} 35%);
+    border-color: color-mix(in srgb, ${p => p.theme.game.glow} 60%, ${p => p.theme.color.borderStrong});
+    box-shadow: inset 0 1px 0 ${p => p.theme.game.bevelHigh}, 0 0 10px color-mix(in srgb, ${p => p.theme.game.glow} 35%, transparent);
+    text-shadow: 0 0 8px color-mix(in srgb, ${p => p.theme.game.glow} 60%, transparent);
+  `}
 
   [data-platform='ios']:not([data-rail]) & {
     border-color: transparent;
@@ -147,6 +174,7 @@ const Icon = styled.span`
 `
 
 const Label = styled.span`
+  font-size: ${props => props.$long ? 'clamp(0.59rem, 2.6vw, 0.68rem)' : 'inherit'};
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -158,30 +186,31 @@ const Label = styled.span`
   }
 `
 
+const dotSize = (level, weight) => (
+  level === ATTENTION_HIGH ? [0, 10, 11, 12, 12] : [0, 4, 6, 8, 10]
+)[weight]
+
 const AttentionDot = styled.span`
-  background: ${props => props.theme.color.good};
+  background: ${props => props.$emphasis === ATTENTION_HIGH
+    ? (props.$dark ? '#ff8b42' : '#bf4b00')
+    : props.theme.color.good};
   border-radius: 50%;
   display: block;
   position: absolute;
   right: 0.22rem;
   top: 0.18rem;
+  height: ${props => dotSize(props.$emphasis, props.$weight)}px;
+  width: ${props => dotSize(props.$emphasis, props.$weight)}px;
 
-  ${props => props.$emphasis === ATTENTION_HIGH ? css`
+  ${props => props.$emphasis === ATTENTION_HIGH && css`
     box-shadow: 0 0 0 2px ${props.theme.color.surfaceRaised};
-    height: 0.7rem;
-    width: 0.7rem;
     animation: ${pulseHigh} 1.4s ease-in-out infinite;
-
     @media (prefers-reduced-motion: reduce) {
       animation: none;
     }
-  ` : css`
-    height: 0.4rem;
-    width: 0.4rem;
   `}
 `
 
-const NativeAppNav = registerPlugin('NativeAppNav')
 const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
 const OVERLAY = '[role="dialog"], [role="alertdialog"], dialog[open], [data-nav-overlay]'
 
@@ -248,7 +277,6 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
 
 const AppNav = ({
   currentPage,
-  currentView,
   groups = null,
   onNavigate,
   onPin,
@@ -264,6 +292,7 @@ const AppNav = ({
   showDev = false,
   attention = {},
   themeMode,
+  darkWeb = false,
   onClearanceChange,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
@@ -281,11 +310,18 @@ const AppNav = ({
     { id: 'settings', ariaLabel: 'open settings', icon: '⚙️', label: 'Settings', title: 'Game settings' },
     showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
-  const viewFor = item => item.id === currentPage ? item.pages?.find(page => page.id === currentView) : undefined
-  const levelFor = item => {
-    if (!item.pages) return attention[item.id] || ''
-    const levels = item.pages.map(tab => attention[tab.id]).filter(Boolean)
-    return levels.includes(ATTENTION_HIGH) ? ATTENTION_HIGH : (levels[0] ?? '')
+  const canCycle = item => item.id === currentPage && (item.pages?.length ?? 0) > 1
+  const attentionFor = item => {
+    const ids = item.pages?.map(tab => tab.id) ?? [item.id]
+    let level = ''
+    let weight = 0
+    for (const id of ids) {
+      const signal = attention[id]
+      if (!signal?.level) continue
+      level = maxAttention(level, signal.level)
+      weight += signal.weight
+    }
+    return { level, weight: Math.min(MAX_NAV_ATTENTION_WEIGHT, weight) }
   }
 
   const press = useRef(null)
@@ -300,18 +336,25 @@ const AppNav = ({
   const row = useRef(null)
   const bar = useRef(null)
   const nativeVisible = useIosAppNav({
-    dark: themeMode === 'dark',
-    items: items.map(item => ({
-      id: item.id,
-      label: item.label,
-      accessibilityLabel: item.ariaLabel,
-      active: currentPage === item.id,
-      viewID: viewFor(item)?.id,
-      attention: levelFor(item),
-    })),
+    dark: darkWeb || themeMode === 'dark',
+    darkWeb,
+    items: items.map(item => {
+      const { level, weight } = attentionFor(item)
+      return {
+        id: item.id,
+        label: item.label,
+        accessibilityLabel: item.ariaLabel,
+        canCycle: canCycle(item),
+        active: currentPage === item.id,
+        attention: level,
+        attentionWeight: weight,
+      }
+    }),
   }, id => {
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
+    // UIKit owns the native tab bar's touch feedback. The synthetic DOM click
+    // only applies the navigation and never starts another haptic.
     button?.click()
   }, !rail)
 
@@ -368,7 +411,12 @@ const AppNav = ({
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
-          const level = levelFor(item)
+          const longLabel = item.label.length > 10
+          const { level, weight } = attentionFor(item)
+          const cue = !weight ? '' : weight === 1
+            ? (level === ATTENTION_HIGH ? 'Important action available' : 'Action available')
+            : (level === ATTENTION_HIGH ? 'Multiple actions, including an important action' : 'Multiple actions available')
+          const description = [canCycle(item) && 'Activate again to switch views', cue].filter(Boolean).join('. ')
           return (
             <NavItem
               key={item.id}
@@ -376,10 +424,13 @@ const AppNav = ({
               ref={active ? activeItem : undefined}
               aria-current={active ? 'page' : undefined}
               aria-label={item.ariaLabel}
+              aria-description={description || undefined}
               $active={active}
+              $longLabel={longLabel}
               onClick={event => {
                 const suppressed = suppressClick.current === item.id
                 suppressClick.current = null
+                if ((suppressed && event.detail !== 0) || (active && !canCycle(item))) skipTapHaptic()
                 if (!suppressed || event.detail === 0) onNavigate(item.id)
               }}
               onContextMenu={event => {
@@ -413,12 +464,16 @@ const AppNav = ({
             >
               {level && (
                 <AttentionDot
+                  data-attention-level={level}
+                  data-attention-weight={weight}
+                  $dark={darkWeb || themeMode === 'dark'}
                   $emphasis={level}
+                  $weight={weight}
                   aria-label={level === ATTENTION_HIGH ? 'important action available' : 'action available'}
                 />
               )}
-              <Icon $active={active} aria-hidden="true">{viewFor(item)?.icon ?? item.icon}</Icon>
-              <Label>{item.label}</Label>
+              <Icon $active={active} aria-hidden="true">{item.icon}</Icon>
+              <Label $long={longLabel}>{item.label}</Label>
             </NavItem>
           )
         })}

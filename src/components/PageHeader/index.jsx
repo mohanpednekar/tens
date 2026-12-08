@@ -1,6 +1,7 @@
 import Button, { VisuallyHidden } from 'components/Button'
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
+import { gameOnly } from 'theme/game'
 
 // One page-header structure for every screen: a centered display-font title, an optional muted
 // subtitle/extra line(s), then (optionally) a full-width row of icon + label sub-tabs — the layout
@@ -16,12 +17,37 @@ const Header = styled.header`
   width: 100%;
 `
 
+// Game styles: an all-caps, glowing banner title with a tapered frame rule underneath.
+const gameTitle = gameOnly`
+  color: ${p => p.theme.game.heading};
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 ${p => p.theme.game.depth}, 0 0 14px color-mix(in srgb, ${p => p.theme.game.glow} 55%, transparent);
+  text-transform: uppercase;
+
+  &::after {
+    background: linear-gradient(90deg, transparent, ${p => p.theme.game.frame}, ${p => p.theme.game.glow}, ${p => p.theme.game.frame}, transparent);
+    border-radius: 2px;
+    content: '';
+    display: block;
+    height: 3px;
+    margin: 0.35rem auto 0.15rem;
+    width: min(14rem, 70%);
+  }
+`
+
 export const PageTitle = styled.h1`
   font-family: ${props => props.theme.font.display};
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.2;
   margin: 0;
+  ${gameTitle}
+`
+
+const TitleIcon = styled.span`
+  font-size: 0.82em;
+  margin-inline-end: 0.36em;
+  vertical-align: 0.04em;
 `
 
 export const PageSubtitle = styled.p`
@@ -33,15 +59,19 @@ export const PageSubtitle = styled.p`
 // True inside a tab group (Progress) whose own header already shows the section title: a nested
 // page then keeps its heading for screen readers only, so the visible title never repeats.
 export const NestedPageContext = createContext(false)
+export const PageIconContext = createContext(undefined)
 
 /**
  * @param {object} props
  * @param {string} props.title
- * @param {boolean} [props.hidden] keep the h1 for screen readers only (something else owns the top slot)
+ * @param {string} [props.icon] decorative screen icon
+ * @param {boolean} [props.hidden] keep the h1 for screen readers only, except in a compact view with its own icon
  * @param {import('react').ReactNode} [props.children] subtitle / extra header lines
  */
-const PageHeader = ({ title, hidden = false, children }) => {
+const PageHeader = ({ title, icon, hidden = false, children }) => {
   const nested = useContext(NestedPageContext)
+  const inheritedIcon = useContext(PageIconContext)
+  const titleIcon = icon ?? inheritedIcon
   if (nested) {
     return (
       <>
@@ -50,10 +80,15 @@ const PageHeader = ({ title, hidden = false, children }) => {
       </>
     )
   }
-  if (hidden) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
+  // A standalone compact view still needs to identify itself when a status bar appears:
+  // its fixed group tab cannot identify this screen in place of the header.
+  if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
   return (
     <Header>
-      <PageTitle>{title}</PageTitle>
+      <PageTitle>
+        {titleIcon && <TitleIcon aria-hidden="true">{titleIcon}</TitleIcon>}
+        {title}
+      </PageTitle>
       {children}
     </Header>
   )
@@ -101,34 +136,6 @@ const TabButton = styled(Button)`
   position: relative;
   scroll-snap-align: center;
   white-space: nowrap;
-
-  ${props => props.$compact && css`
-    flex: 0 0 auto;
-    min-height: 2.75rem;
-    min-width: 2.75rem;
-    padding: 0 ${props.$dense ? '0.5rem' : '0.75rem'};
-    font-size: 0.8125rem;
-    border: 0;
-    border-radius: 0.75rem;
-    background: ${props => props.$selected ? props.theme.color.border : 'transparent'};
-    box-shadow: none;
-
-    ${props.$dense && css`
-      @media (max-width: 360px) {
-        padding-inline: 0.25rem;
-        gap: 0.2rem;
-        font-size: 0.75rem;
-      }
-    `}
-  `}
-`
-
-const CompactTabBar = styled(TabBar)`
-  justify-content: safe center;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0.1875rem 0.4375rem;
-  width: 100%;
 `
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -142,7 +149,7 @@ const prefersReducedMotion = () => typeof window !== 'undefined' && window.match
  * @param {(id: string) => void} props.onChange
  * @param {string} [props.panelId] id of the tabpanel the tabs control
  */
-export const PageTabs = ({ label, tabs, value, onChange, panelId, compact = false }) => {
+export const PageTabs = ({ label, tabs, value, onChange, panelId }) => {
   const refs = useRef([])
   const barRef = useRef(null)
   const [fade, setFade] = useState({ start: false, end: false })
@@ -190,18 +197,13 @@ export const PageTabs = ({ label, tabs, value, onChange, panelId, compact = fals
     refs.current[next]?.focus()
     onChange(tabs[next].id)
   }
-  const Row = compact ? CompactTabBar : TabBar
-  const dense = compact && tabs.length >= 4
   return (
-    <Row ref={barRef} $fadeEnd={fade.end} $fadeStart={fade.start} role="tablist" aria-label={label}>
+    <TabBar ref={barRef} $fadeEnd={fade.end} $fadeStart={fade.start} role="tablist" aria-label={label}>
       {tabs.map((item, index) => {
         const active = item.id === value
         return (
           <TabButton
             key={item.id}
-            $compact={compact}
-            $dense={dense}
-            $selected={active}
             ref={node => { refs.current[index] = node }}
             aria-controls={panelId}
             aria-describedby={item.describedBy}
@@ -216,13 +218,13 @@ export const PageTabs = ({ label, tabs, value, onChange, panelId, compact = fals
             type="button"
             variant={active ? 'plain' : 'neutral'}
           >
-            {!dense && item.icon && <span aria-hidden="true">{item.icon}</span>}
+            {item.icon && <span aria-hidden="true">{item.icon}</span>}
             {item.label}
             {item.adornment}
           </TabButton>
         )
       })}
-    </Row>
+    </TabBar>
   )
 }
 

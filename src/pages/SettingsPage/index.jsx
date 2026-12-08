@@ -1,24 +1,31 @@
 import Switch from 'components/Switch'
+import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { useState } from 'react'
+import { Children, memo, useCallback, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
-import { MUSEUM_PIN_CAP } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
-import styled, { css } from 'styled-components'
+import styled, { css, useTheme } from 'styled-components'
+import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
+import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
 import ManualSaveSection from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
-import StoreSection from './StoreSection'
+import PurchaseAction from './PurchaseAction'
+import AboutSection from './AboutSection'
+import { AllThemesOffer, ThemeShopPanel, useThemePrices } from './ThemeShop'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { THEMES_FOR_SALE, isThemeStyleUnlocked } from 'services/themeShop'
 import PageHeader from 'components/PageHeader'
+import { DAILY_THOUGHT_KEY, localThoughtDay, readDailyThought } from 'components/DailyThought/thoughts'
 
 // Always-reachable Settings screen (via AppNav). Holds Supporter pack
-// (unlock code / dummy checkout), save slots, System log, Task Manager, and Reset —
+// (unlock code / dummy checkout), game slots, System log, Task Manager, and Reset —
 // utilities that must not depend on unlocking Byte Factory or any other progress gate.
 
 const RootDiv = styled.main`
@@ -108,6 +115,137 @@ const ThemeOptionRow = styled.div`
   }
 `
 
+// Style picker (Settings → Style): one preview tile per theme style, drawn in that style's own
+// colors for the current light/dark mode so the player sees what they're picking.
+const StyleGrid = styled.div`
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+`
+
+const StyleSections = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+`
+
+const StyleSectionTitle = styled.h3`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+`
+
+const StyleOption = styled.button`
+  align-items: stretch;
+  background: ${props => props.$preview.color.page};
+  border: 2px solid ${props => (props.$selected ? props.$preview.color.accent : props.$preview.color.border)};
+  border-radius: ${props => props.theme.radius.md};
+  box-shadow: ${props => (props.$selected ? `0 0 0 2px ${props.$preview.color.accent}55` : 'none')};
+  color: ${props => props.$preview.color.text};
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  text-align: start;
+
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.color.accent};
+    outline-offset: 2px;
+  }
+`
+
+const StylePreviewPanel = styled.span`
+  align-items: center;
+  background: ${props => props.$preview.color.surface};
+  border: ${props => (props.$preview.game ? `1.5px solid ${props.$preview.game.frame}` : `1px solid ${props.$preview.color.border}`)};
+  border-radius: ${props => (props.$preview.game ? (props.$preview.game.corner ?? '8px') : '5px')};
+  box-shadow: ${props => (props.$preview.game ? `inset 0 1px 0 ${props.$preview.game.bevelHigh}, 0 2px 0 ${props.$preview.game.depth}` : 'none')};
+  display: flex;
+  gap: 0.3rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+`
+
+const StylePreviewChip = styled.span`
+  background: ${props => props.$color};
+  border-radius: 999px;
+  box-shadow: ${props => (props.$glow ? `0 0 6px ${props.$color}` : 'none')};
+  height: 0.55rem;
+  width: ${props => props.$width ?? '0.55rem'};
+`
+
+const StyleName = styled.span`
+  font-size: 0.85rem;
+  font-weight: 600;
+`
+
+const StyleBlurb = styled.span`
+  color: ${props => props.$preview.color.textMuted};
+  font-size: 0.72rem;
+`
+
+const StyleHint = styled.p`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.75rem;
+  margin: 0.5rem 0 0;
+`
+
+const StyleLock = styled.span`
+  color: ${props => props.$preview.color.textMuted};
+  font-size: 0.7rem;
+  font-weight: 600;
+`
+
+const NO_PRICES = Object.freeze({})
+const NOTHING_LOCKED = () => false
+
+// `isLocked(id)` marks paid styles not yet owned: tapping one asks for a live preview instead.
+export const StylePicker = memo(({ value, previewing = null, isLocked = NOTHING_LOCKED, prices = NO_PRICES, onChange, onPreview }) => {
+  const theme = useTheme()
+  return (
+    <StyleSections role="group" aria-label="theme style">
+      {THEME_STYLE_SECTIONS.map(section => (
+        <div key={section.id} role="group" aria-labelledby={`style-section-${section.id}`}>
+          <StyleSectionTitle id={`style-section-${section.id}`}>{section.label}</StyleSectionTitle>
+          <StyleGrid>
+            {section.styles.map(id => {
+              const preview = styledThemes[`${id}:${theme?.mode}`] ?? buildTheme(theme?.mode, id)
+              const { label, description } = THEME_STYLES[id]
+              const locked = isLocked(id)
+              const selected = (previewing ?? value) === id
+              return (
+                <StyleOption
+                  key={id}
+                  $preview={preview}
+                  $selected={selected}
+                  aria-label={locked ? `preview ${label} style (locked)` : `use ${label} style`}
+                  aria-pressed={selected}
+                  onClick={() => (locked ? onPreview?.(id) : onChange?.(id))}
+                  type="button"
+                >
+                  <StylePreviewPanel aria-hidden="true" $preview={preview}>
+                    <StylePreviewChip $color={preview.color.accent} $glow={Boolean(preview.game)} />
+                    <StylePreviewChip $color={preview.color.good} $width="1.4rem" />
+                    <StylePreviewChip $color={preview.color.warn} />
+                  </StylePreviewPanel>
+                  <StyleName>{selected && <span aria-hidden="true">✓ </span>}{label}</StyleName>
+                  <StyleBlurb $preview={preview}>{description}</StyleBlurb>
+                  {locked && <StyleLock $preview={preview}>🔒 {prices[`theme:${id}`] ?? 'Locked'}</StyleLock>}
+                </StyleOption>
+              )
+            })}
+          </StyleGrid>
+        </div>
+      ))}
+    </StyleSections>
+  )
+})
+StylePicker.displayName = 'StylePicker'
+
 const buildSparklinePath = (samples, key) => {
   if (!samples.length) return ''
   const values = samples.map(s => Math.max(0, Number(s[key]) || 0))
@@ -144,13 +282,17 @@ const Group = styled.div`
   border: 1px solid ${props => props.theme.color.border};
   border-radius: ${props => props.theme.radius.lg};
   overflow: hidden;
+  ${gamePanel}
 `
 
+// A group with nothing to show (the Game group in Sandbox, say) is left out, not drawn as an empty frame.
 const SettingsGroup = ({ label, danger = false, children }) => (
-  <div>
-    <Caption $danger={danger}>{label}</Caption>
-    <Group>{children}</Group>
-  </div>
+  Children.toArray(children).length === 0 ? null : (
+    <div>
+      <Caption $danger={danger}>{label}</Caption>
+      <Group>{children}</Group>
+    </div>
+  )
 )
 
 const Item = styled.div`
@@ -185,6 +327,18 @@ const HeadButton = styled.button`
 
 const HeadStatic = styled.div`
   ${headRow}
+`
+
+const NotificationOption = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+
+  & + & {
+    border-top: 1px solid ${props => props.theme.color.border};
+  }
 `
 
 const IconTile = styled.span`
@@ -249,6 +403,10 @@ const Body = styled.div`
   }
 `
 
+const PurchaseRowBody = styled(Body)`
+  border-top: 0;
+`
+
 const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, children }) => {
   const [open, setOpen] = useState(false)
   if (inline) {
@@ -284,7 +442,44 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
   )
 }
 
-const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, onGuideReplay, onResetGuides, replayableGuides = [], layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange }) => {
+const DailyThoughtItem = memo(function DailyThoughtItem() {
+  const [thought, setThought] = useState(() => readDailyThought(localThoughtDay(new Date())))
+
+  useEffect(() => {
+    let timer
+    const refresh = () => {
+      window.clearTimeout(timer)
+      const now = new Date()
+      setThought(readDailyThought(localThoughtDay(now)))
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      timer = window.setTimeout(refresh, tomorrow.getTime() - now.getTime())
+    }
+    const onStorage = event => {
+      if (!event.key || event.key.endsWith(DAILY_THOUGHT_KEY)) refresh()
+    }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('storage', onStorage)
+    refresh()
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
+
+  return thought ? (
+    <SettingsItem icon="💭" label="Thought for the day">
+      <Section aria-label="today’s thought">
+        <h2>Thought for the day</h2>
+        <p>{thought}</p>
+      </Section>
+    </SettingsItem>
+  ) : null
+})
+
+const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -300,6 +495,13 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
   const [codeStatus, setCodeStatus] = useState(null)
   const [dummyPurchaseFailed, setDummyPurchaseFailed] = useState(false)
   const [eraConfirmOpen, setEraConfirmOpen] = useState(false)
+  // Stable so the memoized StylePicker only re-renders when ownership changes.
+  const styleLocked = useCallback(id => !isThemeStyleUnlocked(id, themeEntitlements, themesForSale), [themeEntitlements, themesForSale])
+  const themePrices = useThemePrices(themesForSale && Boolean(onThemeStyleChange))
+  const shownStyle = styleLocked(themeStyle) ? DEFAULT_THEME_STYLE : themeStyle
+  const previewingLocked = Boolean(themePreview && styleLocked(themePreview))
+  // A live preview of a locked style ends when Settings closes.
+  useEffect(() => () => onThemePreviewChange?.(null), [onThemePreviewChange])
 
   const eraCount = game.state.era?.count ?? 0
   const eonsBalance = game.state.eons?.balance ?? 0
@@ -333,7 +535,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
   }
 
   const handleRename = slot => {
-    const next = window.prompt('Rename save slot', slot.name)
+    const next = window.prompt('Rename game slot', slot.name)
     if (next == null) return
     game.renameSaveSlot(slot.id, next)
   }
@@ -356,6 +558,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
     setEraConfirmOpen(false)
   }
 
+  const [purchaseRevision, setPurchaseRevision] = useState(0)
   const storeAvailable = Boolean(getMonetizationService().iapAvailable)
   const moneyPath = buildSparklinePath(game.opsSamples ?? [], 'money')
   const ppPath = buildSparklinePath(game.opsSamples ?? [], 'prestigePoints')
@@ -371,6 +574,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               changeSandbox={game.changeSandbox}
               key={game.savesMeta?.activeSlotId}
               onOpened={onSandboxOpened}
+              purchaseRevision={purchaseRevision}
               slotId={game.savesMeta?.activeSlotId ?? '0'}
             />
           </SettingsItem>
@@ -380,7 +584,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             <Section aria-label="test supporter section">
               <h2>Test Supporter</h2>
               {supporter ? (
-                <StatusText>Unlocked for the Dev Mode save.</StatusText>
+                <StatusText>Unlocked in Dev Mode.</StatusText>
               ) : (
                 <Button
                   aria-label="dummy supporter checkout"
@@ -392,7 +596,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
                 </Button>
               )}
               {dummyPurchaseFailed && (
-                <StatusText $error role="alert">Couldn’t save the test unlock. Try again.</StatusText>
+                <StatusText $error role="alert">Couldn’t apply the test unlock. Try again.</StatusText>
               )}
             </Section>
           </SettingsItem>
@@ -401,13 +605,13 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           <SettingsItem icon="💛" label="Supporter" value={supporter ? 'Unlocked' : 'Free'}>
             <Section aria-label="supporter pack section">
               <h2>Supporter pack</h2>
-              <p>Optional extras for save slots, the System log, and Task Manager.</p>
+              <p>Optional extras for game slots, the System log, and Task Manager.</p>
               {supporter ? (
-                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} save slots · System log · Task Manager.</StatusText>
+                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} game slots · System log · Task Manager.</StatusText>
               ) : (
                 <>
                   <LockedNote>
-                    Free: {FREE_SLOT_COUNT} save slot. Unlock code (placeholder): <code>{UNLOCK_CODE}</code>
+                    Free: {FREE_SLOT_COUNT} game slot. Unlock code (placeholder): <code>{UNLOCK_CODE}</code>
                   </LockedNote>
                   <CodeForm onSubmit={handleRedeem}>
                     <CodeInput
@@ -427,17 +631,17 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             </Section>
           </SettingsItem>
         )}
-        {!sandboxActive && <SettingsItem icon="💾" label="Save slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
-          <Section aria-label="save slots section">
-            <h2>Save slots</h2>
+        {!sandboxActive && <SettingsItem icon="💾" label="Game slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
+          <Section aria-label="game slots section">
+            <h2>Game slots</h2>
             <p>
-              Independent runs on this device. Switching saves the current slot first. Reset / Clear
+              Independent runs on this device. Your progress is kept when you switch. Reset / Clear
               wipe progress only — your Supporter unlock is never removed here.
             </p>
             {devModeActive && (
               <LockedNote>
                 Dev Mode is active — Play/Clear are disabled here so a dev-only session can't touch a
-                real save. Disable Dev Mode first.
+                regular game. Disable Dev Mode first.
               </LockedNote>
             )}
             {(game.saveSlots ?? []).map(slot => (
@@ -449,7 +653,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
                       ? (canRedeemSupporterCode ? 'Locked — unlock Supporter pack' : 'Locked')
                       : slot.isEmpty
                         ? 'Empty (starts at Byte Foundry)'
-                        : 'Has saved progress'}
+                        : 'Has progress'}
                   </span>
                 </SlotLabel>
                 {slot.unlocked && (
@@ -639,7 +843,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
 
       <SettingsGroup label="Data">
         {CLOUD_SAVE_ENABLED && !sandboxActive && (
-          <SettingsItem icon="☁" label="Cloud save">
+          <SettingsItem icon="☁" label="Cloud backup">
             <CloudSaveSection game={game} />
           </SettingsItem>
         )}
@@ -649,15 +853,14 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           </SettingsItem>
         )}
         {storeAvailable && (
-          <SettingsItem icon="🛒" label="Store">
-            <StoreSection />
-          </SettingsItem>
+          <Item>
+            <PurchaseRowBody>
+              <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
+            </PurchaseRowBody>
+          </Item>
         )}
         <SettingsItem icon="ℹ" label="About">
-          <Section aria-label="about section">
-            <h2>About</h2>
-            <p>Tens — an incremental game themed around powers of ten.</p>
-          </Section>
+          <AboutSection />
         </SettingsItem>
         <SettingsItem icon="⚖" label="Legal">
           <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
@@ -665,6 +868,46 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
       </SettingsGroup>
 
       <SettingsGroup label="Display">
+        <DailyThoughtItem />
+        {gameHaptics?.supported && (
+          <SettingsItem icon="◈" label="Haptics">
+            <Section aria-label="haptic feedback">
+              <h2>Haptics</h2>
+              <NotificationOption>
+                <span>Taps</span>
+                <Switch type="button" $on={gameHaptics.taps} role="switch" aria-label="Tap haptics" aria-checked={gameHaptics.taps} onClick={() => gameHaptics.change('taps', !gameHaptics.taps)} />
+              </NotificationOption>
+              <NotificationOption>
+                <span>Game events</span>
+                <Switch type="button" $on={gameHaptics.events} role="switch" aria-label="Game event haptics" aria-checked={gameHaptics.events} onClick={() => gameHaptics.change('events', !gameHaptics.events)} />
+              </NotificationOption>
+            </Section>
+          </SettingsItem>
+        )}
+        {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
+          <SettingsItem icon="🏆" label="Achievements" value={`${achievementNotificationSeconds} s`}>
+            <Section aria-label="achievement notification settings">
+              <h2>Achievements</h2>
+              <p>How long each achievement notification stays on screen.</p>
+              <NotificationDurationSlider
+                seconds={achievementNotificationSeconds}
+                onCommit={onAchievementNotificationSecondsChange}
+              />
+              {onAchievementGestureChange && (
+                <>
+                  <NotificationOption>
+                    <span>Swipe to dismiss</span>
+                    <Switch type="button" $on={achievementGestures.swipeDismiss} role="switch" aria-label="Swipe to dismiss" aria-checked={achievementGestures.swipeDismiss} onClick={() => onAchievementGestureChange('swipeDismiss', !achievementGestures.swipeDismiss)} />
+                  </NotificationOption>
+                  <NotificationOption>
+                    <span>Tap to expand</span>
+                    <Switch type="button" $on={achievementGestures.tapExpand} role="switch" aria-label="Tap to expand" aria-checked={achievementGestures.tapExpand} onClick={() => onAchievementGestureChange('tapExpand', !achievementGestures.tapExpand)} />
+                  </NotificationOption>
+                </>
+              )}
+            </Section>
+          </SettingsItem>
+        )}
         <SettingsItem
           icon="🎨"
           inline={(
@@ -689,6 +932,36 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
           )}
           label="Theme"
         />
+        {onThemeStyleChange && (
+          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[shownStyle]?.label ?? THEME_STYLES[DEFAULT_THEME_STYLE].label}>
+            <Section aria-label="style settings">
+              <VisuallyHidden as="h2">Style</VisuallyHidden>
+              <StylePicker
+                value={shownStyle}
+                previewing={themePreview}
+                isLocked={styleLocked}
+                prices={themePrices}
+                onChange={onThemeStyleChange}
+                onPreview={onThemePreviewChange}
+              />
+              {previewingLocked && (
+                <ThemeShopPanel
+                  style={themePreview}
+                  prices={themePrices}
+                  onBought={onThemeStyleChange}
+                  onStop={() => onThemePreviewChange?.(null)}
+                />
+              )}
+              {themesForSale && !previewingLocked && themeEntitlements && !themeEntitlements.themeBundle && (
+                <AllThemesOffer price={themePrices.themeBundle} />
+              )}
+              <StyleHint>
+                Each style has a light and a dark version, picked by Theme above.
+                {themesForSale && (themeEntitlements?.themeBundle ? ' All themes is yours, so every style is unlocked.' : ' Tap a locked style to try it on.')}
+              </StyleHint>
+            </Section>
+          </SettingsItem>
+        )}
         {onLayoutModeChange && (
           <SettingsItem
             icon="◫"
@@ -711,30 +984,6 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             )}
           />
         )}
-        {onGuideReplay && (
-          <SettingsItem icon="📖" label="Guides">
-            <Section aria-label="Guide controls">
-              <Row>
-                <span>Skip all guides</span>
-                <Switch
-                  aria-label="Skip all guides"
-                  $on={Boolean(game.state.guides?.skipAll)}
-                  aria-pressed={Boolean(game.state.guides?.skipAll)}
-                  onClick={() => game.actions.setSkipAllGuides(!game.state.guides?.skipAll)}
-                />
-              </Row>
-              {replayableGuides.map(guide => (
-                <Row key={guide.id}>
-                  <span>{guide.steps[0].title}</span>
-                  <Button aria-label={`Replay ${guide.steps[0].title} guide`} onClick={() => onGuideReplay(guide.id)} type="button" variant="ghost">
-                    ▶ Replay
-                  </Button>
-                </Row>
-              ))}
-              <Button onClick={onResetGuides} type="button" variant="neutral">Reset guides</Button>
-            </Section>
-          </SettingsItem>
-        )}
       </SettingsGroup>
 
       <SettingsGroup danger label="Danger zone">
@@ -744,7 +993,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             <p>
               {sandboxActive
                 ? 'Reset Sandbox progress and start from the Byte Foundry.'
-                : <>Erase the <strong>active</strong> save (“{game.saveSlots?.find(s => s.isActive)?.name ?? 'Save 1'}”)
+                : <>Erase progress in “{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”
                     and start from the Byte Foundry. Other slots and your Supporter unlock stay.</>}
             </p>
             <Button
@@ -755,14 +1004,14 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               title={
                 frozen
                   ? 'Purge first — production is frozen at 1 Googol Bytes'
-                  : 'Erases the active save slot and starts over (asks for confirmation)'
+                  : 'Erases the active game slot and starts over (asks for confirmation)'
               }
               type="button"
               variant="danger"
             >
-              <ButtonContent>↺ {sandboxActive ? "Reset Sandbox…" : "Reset active save…"}</ButtonContent>
+              <ButtonContent>↺ {sandboxActive ? "Reset Sandbox…" : "Reset current game…"}</ButtonContent>
               <VisuallyHidden id="settings-reset-description">
-                {sandboxActive ? 'Erases Sandbox progress and starts over' : 'Erases the active save slot and starts over; other slots and Supporter unlock stay'}
+                {sandboxActive ? 'Erases Sandbox progress and starts over' : 'Erases the active game slot and starts over; other slots and Supporter unlock stay'}
               </VisuallyHidden>
             </Button>
             {game.state.intro?.mainGameUnlocked && (
@@ -781,10 +1030,8 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               </>
             )}
             <p>
-              Restart the Byte Foundry on the active save — Data Stream Capacity, Disks, Data Lakes and
-              Compute entities. Compile, Upgrade Capacity, Upgrade Bitrate, Provision Disk and Data Lake
-              upgrades/Cells then replay automatically up to your pre-reset highs.
-              Byte Factory and Purge progress stay.
+              Restart the Data Stream, Disks and Data Lakes. Foundry upgrades rebuild automatically
+              up to their previous levels. Power tiers with Auto-charge reset; other Power tiers, Factory and Purge progress stay.
             </p>
             <Button
               aria-describedby="settings-reset-foundry-description"
@@ -801,14 +1048,14 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
             >
               <ButtonContent>↺ Reformat Byte Foundry…</ButtonContent>
               <VisuallyHidden id="settings-reset-foundry-description">
-                Restarts Capacity, Storage, Data Lakes and Compute from scratch, then replays upgrades,
-                Disks and Data Lakes automatically up to pre-reset highs; Byte Factory and Purge progress stay
+                Restarts Capacity, Storage and Data Lakes, then rebuilds previous Foundry upgrades automatically.
+                Power tiers without Auto-charge, Factory and Purge progress stay.
               </VisuallyHidden>
             </Button>
             {!sandboxActive && <>
             <p>Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.</p>
             <Button
-              aria-label="Erase all save progress"
+              aria-label="Erase all game progress"
               disabled={frozen || devModeActive}
               onClick={handleEraseAll}
               title={
@@ -821,7 +1068,7 @@ const SettingsPage = ({ game, onReset, onResetByteFoundry, onRestartPurge, onSan
               type="button"
               variant="danger"
             >
-              <ButtonContent>Erase all save progress…</ButtonContent>
+              <ButtonContent>Erase all game progress…</ButtonContent>
             </Button>
             </>}
           </Section>

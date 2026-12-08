@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialGameState, eraGame, getUnlockedStoragePoolCount } from './engine'
 import { BYTES_ID, ERA_ELIGIBILITY_PP, INTRO_CAPACITY_CAP_BITS, MONEY_ID, MONEY_STARTING_AMOUNT, COMPUTE_FLOPS_TIER_DEFINITIONS, TIER_DEFINITIONS } from './layers'
-import { adaptSaveForLoad, applyDevGameStateJson, importSaveJson, serializeSaveForExport, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, loadThemePreference, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, saveThemePreference, setActiveSaveSlot, setDevModeActive, SAVE_SCHEMA_VERSION, THEME_PREFERENCE_KEY, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage, buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE } from './storage'
+import { adaptSaveForLoad, applyDevGameStateJson, importSaveJson, serializeSaveForExport, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, loadThemePreference, loadThemeStyle, saveThemeStyle, THEME_STYLE_KEY, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, saveThemePreference, setActiveSaveSlot, setDevModeActive, SAVE_SCHEMA_VERSION, THEME_PREFERENCE_KEY, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage, buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE } from './storage'
 
 const tensTier = TIER_DEFINITIONS[0]
 
@@ -813,6 +813,22 @@ describe('supporter unlock + save slots', () => {
     expect(listSaveSlots().filter(s => s.unlocked)).toHaveLength(FREE_SLOT_COUNT)
   })
 
+  it('uses game labels for older numbered defaults and preserves custom labels', () => {
+    localStorage.setItem('tens_saves_meta', JSON.stringify({
+      activeSlotId: '1',
+      supporterUnlocked: true,
+      slots: [{ id: '0', name: 'Save 1' }, { id: '1', name: 'Factory experiment' }],
+    }))
+
+    expect(loadSavesMeta()).toMatchObject({
+      activeSlotId: '1',
+      slots: expect.arrayContaining([
+        { id: '0', name: 'Game 1' },
+        { id: '1', name: 'Factory experiment' },
+      ]),
+    })
+  })
+
   it('sanitizes a corrupted tens_saves_meta payload on load', () => {
     localStorage.setItem(
       'tens_saves_meta',
@@ -829,7 +845,7 @@ describe('supporter unlock + save slots', () => {
     // Non-numeric and out-of-range ids are dropped; only slot 0 survives.
     expect(meta.slots.map(s => s.id)).toEqual(['0'])
     // A whitespace-only name falls back to the default slot name.
-    expect(meta.slots[0].name).toBe('Save 1')
+    expect(meta.slots[0].name).toBe('Game 1')
     // An activeSlotId that doesn't match any surviving slot falls back to '0'.
     expect(meta.activeSlotId).toBe('0')
   })
@@ -998,7 +1014,7 @@ describe('supporter unlock + save slots', () => {
     renameSaveSlot('0', 'Main run')
     const message = buildResetActiveSlotConfirmMessage()
     expect(message).toContain('Main run')
-    expect(message).toMatch(/other save slots/i)
+    expect(message).toMatch(/other game slots/i)
     expect(message).toMatch(/supporter unlock/i)
     expect(buildEraseAllSavesConfirmMessage()).toMatch(/supporter unlock/i)
   })
@@ -1015,7 +1031,7 @@ describe('supporter unlock + save slots', () => {
     expect(message).not.toMatch(/bandwidth progress/i)
     expect(message).not.toMatch(/\binvest\b/i)
     expect(message).toMatch(/disks\/storage/i)
-    expect(message).toMatch(/compute/i)
+    expect(message).toMatch(/power/i)
     expect(message).toMatch(/also kept:\s*byte factory\b/i)
     expect(message).toMatch(/purge points/i)
   })
@@ -1045,6 +1061,17 @@ describe('theme preference', () => {
     expect(loadThemePreference()).toBe('system')
     localStorage.setItem(THEME_PREFERENCE_KEY, 'sepia')
     expect(loadThemePreference()).toBe('system')
+  })
+
+  it('theme style defaults to tens, persists known styles and ignores unknown ones', () => {
+    expect(loadThemeStyle()).toBe('tens')
+    saveThemeStyle('arcade')
+    expect(localStorage.getItem(THEME_STYLE_KEY)).toBe('arcade')
+    expect(loadThemeStyle()).toBe('arcade')
+    saveThemeStyle('bogus')
+    expect(loadThemeStyle()).toBe('arcade')
+    localStorage.setItem(THEME_STYLE_KEY, 'bogus')
+    expect(loadThemeStyle()).toBe('tens')
   })
 
   it('clearGameState does not clear theme preference', () => {

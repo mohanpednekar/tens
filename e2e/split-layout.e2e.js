@@ -1,11 +1,14 @@
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { expect, test } from '@playwright/test'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+
+const guidesAcknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
 
 const loadStage = async (page, stage, viewport) => {
   await page.setViewportSize(viewport)
   await page.addInitScript(state => {
     if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
-  }, { ...SEEDS[stage](), guides: { catalog: 1, seen: {}, skipAll: true } })
+  }, { ...SEEDS[stage](), guides: guidesAcknowledged })
   await page.goto('')
 }
 
@@ -72,8 +75,8 @@ test('the first-run Foundry gate keeps Factory out of both panes', async ({ page
 
 test('the primary scroll position survives folding and unfolding', async ({ page }) => {
   await loadStage(page, 's2', { width: 466, height: 678 })
-  await page.getByRole('button', { name: 'open settings' }).click()
-  await page.getByRole('tablist', { name: 'settings views' }).getByRole('tab', { name: 'Manual' }).click()
+  await page.getByRole('button', { name: 'open tools' }).click()
+  await page.getByRole('button', { name: 'open tools' }).click()
   await page.getByRole('button', { name: 'byte foundry topic' }).click()
   await page.getByRole('button', { name: 'storage topic' }).click()
   await page.evaluate(() => window.scrollTo(0, 76))
@@ -133,6 +136,7 @@ test('open, start and revisit Sprint details on a phone', async ({ page }) => {
   await start.click()
   const active = page.getByLabel('sprint run 10m', { exact: true })
   await expect(active).toBeVisible()
+  await active.getByRole('button', { name: 'Sprint progress and controls' }).click()
   await active.getByRole('button', { name: 'sprint 10m details' }).click()
   await expect(details.getByRole('heading', { name: 'This run' })).toBeVisible()
   await details.getByRole('button', { name: 'Close Sprint details' }).click()
@@ -234,7 +238,7 @@ test('Auto-pause also holds a visible Sprint behind Settings or while the app is
 
 test('Foundry balances stay centered independently when Ping activates', async ({ page }) => {
   await loadStage(page, 's2', { width: 390, height: 844 })
-  await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
+  await page.getByRole('button', { name: 'open data' }).click()
   const summaries = [
     page.getByRole('heading', { name: 'Data Stream', exact: true }),
     page.getByRole('button', { name: /^(expand|collapse) pool 1$/ }).locator('..'),
@@ -267,72 +271,266 @@ test('Foundry balances stay centered independently when Ping activates', async (
   await expectCentered(summaries[1], true)
 })
 
-test('five compact groups fit at 320px and remember or cycle their unlocked subtabs', async ({ page }) => {
+test('five fixed compact groups fit at 320px and remember or cycle their unlocked views', async ({ page }) => {
   await loadStage(page, 's3', { width: 320, height: 850 })
   const bar = page.getByRole('navigation', { name: 'main navigation' })
-  await expect(bar.getByRole('button')).toHaveCount(5)
-  for (const button of await bar.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 })
+  const buttons = bar.getByRole('button')
+  await expect(buttons).toHaveCount(5)
+  const expectFixedBar = async () => {
+    await expect(buttons).toHaveText(['🔥Data', '🏭Systems', '🏟️Arena', '🏅Progress', '⚙️Tools'])
+    for (const button of await buttons.all()) await expect(button).toBeInViewport({ ratio: 1 })
+  }
+  const heading = name => page.getByRole('heading', { level: 1, name, exact: true })
+  const arena = bar.getByRole('button', { name: 'open arena', exact: true })
+  const settings = bar.getByRole('button', { name: 'open tools', exact: true })
+  const progress = bar.getByRole('button', { name: 'open progress', exact: true })
+  await expectFixedBar()
+  await arena.click()
+  await expect(heading('Sprints')).toBeVisible()
+  await expect(page.getByRole('tablist', { name: 'arena views' })).toHaveCount(0)
+  await arena.click()
+  await expect(heading('Factory Challenges')).toBeVisible()
 
-  const arena = bar.getByRole('button', { name: 'open arena' })
-  const settings = bar.getByRole('button', { name: 'open settings' })
-  const progress = bar.getByRole('button', { name: 'open progress' })
-  await arena.click()
-  const arenaViews = page.getByRole('tablist', { name: 'arena views' })
-  await expect(arenaViews.getByRole('tab', { name: 'Sprints', exact: false })).toHaveAttribute('aria-selected', 'true')
-  await arena.click()
-  await expect(arenaViews.getByRole('tab', { name: 'Challenges', exact: false })).toHaveAttribute('aria-selected', 'true')
-
   await settings.click()
   await settings.click()
-  await expect(page.getByRole('tablist', { name: 'settings views' }).getByRole('tab', { name: 'Manual' })).toHaveAttribute('aria-selected', 'true')
+  await expect(heading('Manual')).toBeVisible()
   await arena.click()
-  await expect(arenaViews.getByRole('tab', { name: 'Challenges', exact: false })).toHaveAttribute('aria-selected', 'true')
+  await expect(heading('Factory Challenges')).toBeVisible()
   await settings.click()
-  await expect(page.getByRole('tablist', { name: 'settings views' }).getByRole('tab', { name: 'Manual' })).toHaveAttribute('aria-selected', 'true')
+  await expect(heading('Manual')).toBeVisible()
   await progress.click()
-  const stats = page.getByRole('tablist', { name: 'progress views' }).getByRole('tab', { name: 'Stats' })
-  await stats.click()
-  await expect(stats).toHaveAttribute('aria-selected', 'true')
+  await expect(heading('Achievements')).toBeVisible()
+  await expect(progress).toHaveAttribute('aria-description', 'Activate again to switch views')
+  await expectFixedBar()
 })
 
-test('phone view switcher clears both the Factory meter and main nav', async ({ page }) => {
+test('phone Factory keeps the Purge meter directly above the single nav bar', async ({ page }) => {
   await loadStage(page, 'mid', { width: 390, height: 844 })
   const bar = page.getByRole('navigation', { name: 'main navigation' })
-  const factory = page.getByRole('tablist', { name: 'factory views' })
-  if (!await factory.isVisible()) await bar.getByRole('button', { name: 'open byte factory' }).click()
-  await expect(factory.getByRole('tab', { name: /^Factory/ })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('heading', { level: 1, name: 'Factory', exact: true })).toBeVisible()
-  const dockBox = await factory.boundingBox()
+  const factory = bar.getByRole('button', { name: 'open systems' })
+  if (await factory.getAttribute('aria-current') !== 'page') await factory.click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory', exact: true })).toBeVisible()
+  await expect(page.getByRole('tablist', { name: 'factory views' })).toHaveCount(0)
   const mainBox = await bar.boundingBox()
   const meterBox = await page.locator('[aria-label="purge progress"]').boundingBox()
-  expect(Math.abs(dockBox.y + dockBox.height - mainBox.y)).toBeLessThanOrEqual(1)
-  expect(meterBox.y + meterBox.height).toBeLessThanOrEqual(dockBox.y + 1)
-  await factory.getByRole('tab', { name: /^Compute/ }).click()
+  expect(Math.abs(meterBox.y + meterBox.height - mainBox.y)).toBeLessThanOrEqual(1)
+  await factory.click()
   await expect(page.getByRole('heading', { level: 1, name: 'Compute', exact: true })).toBeVisible()
 })
 
-test('Progress puts unlocked views within reach and keeps its tab relationships', async ({ page }) => {
+test('Progress stays the same while title icons follow keyboard and touch cycling', async ({ page }) => {
   const seed = SEEDS.mid()
   await page.setViewportSize({ width: 320, height: 800 })
   await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), {
     ...seed,
     achievements: { ...seed.achievements, earned: { ...seed.achievements.earned, notFound: 1 } },
-    guides: { catalog: 1, seen: {}, skipAll: true },
+    guides: guidesAcknowledged,
   })
   await page.goto('')
-  await page.getByRole('button', { name: 'open progress' }).click()
-  const tabs = page.getByRole('tablist', { name: 'progress views' })
-  await expect(tabs.getByRole('tab')).toHaveCount(4)
-  for (const tab of await tabs.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 })
-  await tabs.getByRole('tab', { name: 'Stats' }).click()
-  const stats = tabs.getByRole('tab', { name: 'Stats' })
-  const progress = page.getByRole('button', { name: 'open progress' })
-  await expect(progress.getByText('📊', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1, name: 'Stats', exact: true })).toBeVisible()
-  await expect(page.getByRole('tabpanel', { name: 'Stats' })).toHaveAttribute('id', await stats.getAttribute('aria-controls'))
-  await stats.press('End')
-  await expect(tabs.getByRole('tab', { name: 'Dark web' })).toHaveAttribute('aria-selected', 'true')
-  await expect(progress.getByText('🧅', { exact: true })).toBeVisible()
+  const progress = page.getByRole('button', { name: 'open progress', exact: true })
+  const checkTitle = async (name, icon) => {
+    const heading = page.getByRole('heading', { level: 1, name, exact: true })
+    await expect(heading).toBeVisible()
+    await expect(heading.locator('[aria-hidden=true]')).toHaveText(icon)
+    await expect(progress).toHaveText('🏅Progress')
+    await expect(progress).toHaveAttribute('aria-current', 'page')
+  }
+  await progress.click()
+  await expect(page.getByRole('tablist', { name: 'progress views' })).toHaveCount(0)
+  await checkTitle('Achievements', '⭐')
+  await progress.press('Enter')
+  await checkTitle('Milestones', '🚩')
+  await progress.press('Space')
+  await checkTitle('Game Statistics', '📊')
+  await progress.click()
+  await checkTitle('Dark web', '🧅')
+  await progress.click()
+  await checkTitle('Achievements', '⭐')
+  await page.getByRole('button', { name: 'open tools', exact: true }).click()
+  await expect(progress).toHaveText('🏅Progress')
+  await expect(progress).not.toHaveAttribute('aria-description')
+})
+
+test('a phone group with only one unlocked view has no cycle hint', async ({ page }) => {
+  await loadStage(page, 's0', { width: 390, height: 844 })
+  const bar = page.getByRole('navigation', { name: 'main navigation' })
+  const foundry = bar.getByRole('button', { name: 'open data' })
+  await expect(foundry).toHaveAttribute('aria-current', 'page')
+  await expect(foundry).not.toHaveAttribute('aria-description')
+  await expect(foundry).toHaveText('🔥Data')
+  const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry', exact: true })
+  await expect(heading).toBeVisible()
+  await expect(heading.locator('[aria-hidden=true]')).toHaveText('🔥')
+  await foundry.click()
+  await expect(foundry).toHaveAttribute('aria-current', 'page')
+})
+
+test('Data and Systems use fixed icons and full titles across reselects', async ({ page }) => {
+  await loadStage(page, 'mid', { width: 390, height: 844 })
+  const bar = page.getByRole('navigation', { name: 'main navigation' })
+  const data = bar.getByRole('button', { name: 'open data', exact: true })
+  const systems = bar.getByRole('button', { name: 'open systems', exact: true })
+  const checkTitle = async (name, icon) => {
+    const heading = page.getByRole('heading', { level: 1, name, exact: true })
+    await expect(heading).toBeVisible()
+    await expect(heading.locator('[aria-hidden=true]')).toHaveText(icon)
+    await expect(data).toHaveText('🔥Data')
+    await expect(systems).toHaveText('🏭Systems')
+  }
+  await data.click()
+  await checkTitle('Byte Foundry', '🔥')
+  await data.click()
+  await checkTitle('Power', '⚡')
+  await systems.click()
+  await checkTitle('Byte Factory', '🏭')
+  await systems.click()
+  await checkTitle('Compute', '🖥️')
+  await systems.click()
+  await checkTitle('Firmware Upgrades', '🔧')
+  await data.click()
+  await checkTitle('Power', '⚡')
+  await systems.click()
+  await checkTitle('Firmware Upgrades', '🔧')
+})
+
+test('a boost does not hide the only Systems screen’s title on phones', async ({ page }) => {
+  const state = SEEDS.s2()
+  state.intro.computeBoosts = { standard: { queue: [1], remainingSeconds: 600 } }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(seed => localStorage.setItem('tens_game_state', JSON.stringify(seed)), {
+    ...state, guides: guidesAcknowledged,
+  })
+  await page.goto('')
+  const systems = page.getByRole('button', { name: 'open systems', exact: true })
+  await expect(systems).toHaveAttribute('aria-current', 'page')
+  await expect(systems).not.toHaveAttribute('aria-description')
+  await expect(page.getByRole('group', { name: 'active boost controls' })).toBeVisible()
+  const heading = page.getByRole('heading', { level: 1, name: 'Byte Factory', exact: true })
+  await expect(heading.locator('[aria-hidden=true]')).toHaveText('🏭')
+  await expect(heading).toBeInViewport()
+})
+
+test('desktop-mode iPad keeps gameplay panes without inline layout controls', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator, {
+      platform: { value: 'MacIntel', configurable: true },
+      userAgent: { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15', configurable: true },
+      maxTouchPoints: { value: 5, configurable: true },
+    })
+  })
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('tens_layout_preference')) {
+      localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'auto', ratio: 0.5, pins: { game: null } }))
+    }
+  })
+  await loadStage(page, 's2', { width: 1133, height: 744 })
+  const primary = page.getByRole('region', { name: 'Primary: Factory' })
+  const side = page.getByRole('region', { name: 'Side: Power' })
+  await expect(primary).toBeVisible()
+  await expect(side).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tens_layout_preference')).pins.game)).toBeNull()
+  for (const pane of [primary, side]) {
+    await expect(pane.getByRole('button', { name: /^(pin to side|unpin|swap|close)$/i })).toHaveCount(0)
+  }
+  await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'open byte foundry' }).click({ button: 'right' })
+  await expect(side).toBeVisible()
+
   await page.getByRole('button', { name: 'open settings' }).click()
-  await expect(progress.getByText('🏅', { exact: true })).toBeVisible()
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+  await settings.getByRole('button', { name: 'use single layout' }).click()
+  await settings.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(primary).toBeVisible()
+  await expect(side).toHaveCount(0)
+  await expect(primary.getByRole('button', { name: 'Pin to side' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'open settings' }).click()
+  const singlePaneSettings = page.getByRole('region', { name: 'Primary: Settings' })
+  await singlePaneSettings.getByRole('button', { name: 'use split layout' }).click()
+  await page.getByRole('button', { name: 'open byte factory' }).click()
+  await expect(side).toBeVisible()
+})
+
+test('grouped phone titles use one content gap on Foundry, Power and Dark web with a top safe area', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, topMax: 47 } })
+  const state = SEEDS.mid()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(seed => localStorage.setItem('tens_game_state', JSON.stringify(seed)), {
+    ...state,
+    achievements: { ...state.achievements, earned: { ...state.achievements.earned, notFound: 1 } },
+    guides: guidesAcknowledged,
+  })
+  await page.goto('')
+  const gap = async (title, content) => {
+    const heading = page.getByRole('heading', { level: 1, name: title, exact: true })
+    await expect(heading).toBeVisible()
+    await expect(content).toBeVisible()
+    const [head, body] = await Promise.all([heading.boundingBox(), content.boundingBox()])
+    expect(head.y).toBeGreaterThanOrEqual(47)
+    const amount = body.y - (head.y + head.height)
+    expect(amount).toBeGreaterThanOrEqual(8)
+    expect(amount).toBeLessThanOrEqual(15)
+  }
+  const data = page.getByRole('button', { name: 'open data', exact: true })
+  await data.click()
+  await gap('Byte Foundry', page.getByLabel('Data Stream', { exact: true }))
+  await data.click()
+  await gap('Power', page.getByText('No boost running', { exact: true }))
+  await expect(data).toHaveText('🔥Data')
+
+  const progress = page.getByRole('button', { name: 'open progress', exact: true })
+  for (const title of ['Achievements', 'Milestones', 'Game Statistics', 'Dark web']) {
+    await progress.click()
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
+  }
+  await gap('Dark web', page.getByRole('main'))
+  await expect(progress).toHaveText('🏅Progress')
+})
+
+// About shares the Settings entry point across compact web and native navigation.
+const trailerURL = 'https://www.mohanpednekar.com/projects/tens/just-one-more-upgrade.mp4'
+
+const openAbout = async (page, platform) => {
+  await page.addInitScript(platform => {
+    if (platform === 'ios') window.CapacitorCustomPlatform = { name: 'ios' }
+    localStorage.setItem('tens_game_state', JSON.stringify({ intro: { byteCreated: false } }))
+  }, platform)
+  await page.goto('')
+  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const about = page.getByRole('button', { name: 'About settings', exact: true })
+  await tools.click()
+  await about.click()
+}
+
+test('iOS About waits for a tap before requesting the trailer and handles playback failure', async ({ page }) => {
+  let requests = 0
+  await page.route(trailerURL, route => {
+    requests += 1
+    return route.abort()
+  })
+  await page.setViewportSize({ width: 320, height: 740 })
+  await openAbout(page, 'ios')
+  const watch = page.getByRole('button', { name: 'Watch trailer' })
+  await expect(watch).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('video')).toHaveCount(0)
+  expect(requests).toBe(0)
+
+  await watch.click()
+  const close = page.getByRole('button', { name: 'Close trailer' })
+  await expect(close).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText(/Trailer unavailable/)).toBeVisible()
+  expect(requests).toBeGreaterThan(0)
+  await expect(page.getByRole('link', { name: 'Project website' })).toBeVisible()
+  await close.click()
+  await expect(page.locator('video')).toHaveCount(0)
+  await expect(watch).toBeFocused()
+})
+
+test('web About keeps its existing project link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAbout(page, 'web')
+  await expect(page.getByRole('link', { name: 'Project website' })).toBeVisible()
+  await expect(page.getByText('The Exponential Number Sequence', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Watch trailer' })).toHaveCount(0)
 })

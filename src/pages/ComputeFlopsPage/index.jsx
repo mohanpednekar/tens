@@ -159,12 +159,15 @@ const ComputeFlopsPage = ({ game }) => {
   const revealed = isComputeFlopsPageRevealed(state)
   const theme = useTheme()
   const [openIds, setOpenIds] = useState(() => new Set())
-  const toggle = id => setOpenIds(prev => {
-    const next = new Set(prev)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
+  const toggle = id => {
+    if (!openIds.has(id)) actions?.recordTitleDescriptionOpened?.()
+    setOpenIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   // Progressive reveal: every owned or affordable tier plus one more; higher tiers stay hidden.
   const lastRelevantIndex = COMPUTE_FLOPS_TIER_DEFINITIONS.reduce(

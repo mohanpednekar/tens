@@ -24,7 +24,7 @@ icon, standalone display with no browser chrome, offline-capable after a first v
   from the top-level `base: '/tens/'` config automatically, confirmed by inspecting
   `dist/manifest.webmanifest` after `yarn build` (both resolve to `/tens/`, matching the GitHub Pages
   project-page subpath).
-- **Manifest fields:** `name`/`short_name: 'Tens'`, `display: 'standalone'`, `orientation: 'any'` (tablets/foldables must rotate, epic #1152; phones can't be locked on the web — native phone locking is #1164), and `theme_color`/
+- **Manifest fields:** `name`/`short_name: 'Tens'`, `display: 'fullscreen'` with `display_override: ['fullscreen', 'standalone']` (an installed PWA hides the status and navigation bars where supported, e.g. Android Chrome; iOS Safari falls back to standalone, where `black-translucent` draws under the status bar), `categories: ['games', 'entertainment']`, `orientation: 'any'` (tablets/foldables must rotate, epic #1152; phones can't be locked on the web — native phone locking is #1164), and `theme_color`/
   `background_color` both set to `#0c0d11` — the dark theme's `color.page` token value (see
   `docs/THEMING_REFERENCE.md`) — so the OS install/splash chrome matches the app's own dark ground
   rather than introducing an unrelated color.
@@ -44,7 +44,7 @@ icon, standalone display with no browser chrome, offline-capable after a first v
   hand-assembled by the same script (a minimal ICO container embedding modern-format PNG frames
   directly — no extra dependency beyond `sharp`, already required for the PNG rasterization).
 - **`index.html`** carries the iOS-specific meta tags `vite-plugin-pwa` doesn't inject on its own:
-  `apple-touch-icon` link, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`
+  `apple-touch-icon` link, `mobile-web-app-capable`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`
   (`black-translucent`), `apple-mobile-web-app-title`, plus a `theme-color` meta tag (browser-chrome
   coloring, independent of the manifest's own `theme_color`).
 - **Safe-area insets.** The viewport meta tag includes `viewport-fit=cover` — required for

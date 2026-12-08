@@ -124,8 +124,11 @@ describe('check-graphify-freshness', () => {
       '.github/workflows/ci.yml',
       'package.json',
       'graphify-out/GRAPH_REPORT.md',
+      '.claude/skills/graphify/SKILL.md',
+      '.claude/skills/store-release/SKILL.md',
     ];
     expect(findUncoveredGraphifyFiles(referenced, tracked)).toEqual([
+      '.claude/skills/store-release/SKILL.md',
       'docs/added-on-main.md',
       'src/added-on-main.js',
     ]);
