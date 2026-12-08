@@ -392,7 +392,7 @@ describe('Progress achievements subtab', () => {
     const game = gameInMain({ notFound: true })
     renderWithTheme(<AchievementsPage game={game} darkWeb />)
     const group = screen.getByLabelText('Dark web achievement group')
-    expect(within(group).getByText('An empty box marked “Cheat Codes”')).toBeInTheDocument()
+    expect(within(group).getByText('An onion with no forwarding address')).toBeInTheDocument()
     expect(within(group).queryByText('An onion that refuses to identify itself')).not.toBeInTheDocument()
   })
 
