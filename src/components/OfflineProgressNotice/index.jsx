@@ -1,6 +1,7 @@
 import Button, { VisuallyHidden } from 'components/Button'
 import StatCard from 'components/StatCard'
 import { formatOfflineDuration, getOfflineRewardBonusSeconds } from 'game/engine'
+import { OFFLINE_PROGRESS_SPEED_MULTIPLIER } from 'game/layers'
 import { useEffect, useState } from 'react'
 import { getMonetizationService } from 'services/monetization'
 import styled, { useTheme } from 'styled-components'
@@ -166,6 +167,7 @@ const CloseButton = styled(Button)`
 // remove-ads; the web build has neither, so it shows a plain "Continue" countdown instead. The
 // countdown pauses while the video plays, and the claim is keyed on the summary captured at click
 // time. A "Remove ads" purchase sits under the offer while the store has the product.
+const reducedSpeedPercent = Math.round(OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100)
 const isAdFree = entitlements => Boolean(entitlements?.adFree || entitlements?.removeAds)
 
 const OfflineProgressNotice = ({
@@ -354,13 +356,13 @@ const OfflineProgressNotice = ({
           {canClaimBonus ? (
             <OfferButton
               aria-label={adFree
-                ? 'Claim 100% offline speed without a video'
-                : 'Watch a video to simulate your time away at 100% speed'}
+                ? 'Claim 100% speed for your time away, without a video'
+                : 'Watch a video for 100% speed on your time away'}
               disabled={adPending}
               onClick={claimBonus}
               title={adFree
-                ? 'Claim the bonus without a video. If you leave it, you keep 50%.'
-                : 'Watch a short video for 100% speed. If you leave it, you keep 50%.'}
+                ? `Claim the bonus without a video. If you leave it, you keep ${reducedSpeedPercent}%.`
+                : `Watch a short video for 100% speed. If you leave it, you keep ${reducedSpeedPercent}%.`}
               type="button"
               variant="primary"
               $progress={offlineNoticeRemainingPercent}
@@ -369,12 +371,12 @@ const OfflineProgressNotice = ({
               {pendingAction === 'video'
                 ? (adFree ? 'Claiming…' : 'Loading video…')
                 : (adFree ? '⚡ Claim 100% speed' : '▶ Watch a video for 100% speed')}
-              {!adPending && <OfferDetail>+{formatOfflineDuration(bonusSeconds)} more progress · or keep 50%</OfferDetail>}
+              {!adPending && <OfferDetail>+{formatOfflineDuration(bonusSeconds)} more progress · or keep {reducedSpeedPercent}%</OfferDetail>}
               {countdown}
             </OfferButton>
           ) : (
             <CloseButton
-              aria-label="Dismiss offline progress notice"
+              aria-label="Continue: dismiss offline progress notice"
               disabled={adPending}
               variant="neutral"
               onClick={dismissOfflineProgress}

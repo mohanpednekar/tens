@@ -347,7 +347,7 @@ countdown instead of inheriting an earlier (possibly already-elapsed or -dismiss
 Renders as a dimmed, centered overlay (tapping the dimmed area dismisses; `aria-label="offline progress
 notice"` on the card) with a "Resumed from sleep" heading, Away / Progress made figures, a `role="meter"`
 catch-up speed bar and, when capped, a Sleep mode cap hint. With no offer (web, already claimed) the single
-button is "Continue" (`aria-label="Dismiss offline progress notice"`); either button holds the hidden
+button is "Continue" (`aria-label="Continue: dismiss offline progress notice"`); either button holds the hidden
 `role="progressbar"` counting down to auto-dismiss. Used by both `MainPage` (right after `Header`)
 and `ByteFoundryPage` (right after the page title), each supplying its own slice of the `game` prop
 they already receive.

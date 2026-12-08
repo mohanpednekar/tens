@@ -5,7 +5,7 @@ import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import { ThemeProvider } from 'theme'
 
 const summary = { elapsedRealSeconds: 2 * 3600, effectiveSeconds: 3600 }
-const WATCH = 'Watch a video to simulate your time away at 100% speed'
+const WATCH = 'Watch a video for 100% speed on your time away'
 
 const renderNotice = props => render(
   <ThemeProvider mode="dark">
@@ -67,7 +67,7 @@ describe('Remove ads beside the offline bonus', () => {
     expect(monetization.purchase).toHaveBeenCalledWith('removeAds')
     expect(claim).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Remove ads' })).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Claim 100% offline speed without a video' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Claim 100% speed for your time away, without a video' }))
     await waitFor(() => expect(claim).toHaveBeenCalledWith(summary))
   })
 
@@ -83,7 +83,7 @@ describe('Remove ads beside the offline bonus', () => {
     expect(await screen.findByRole('button', { name: 'Remove ads' })).toBeVisible()
     await act(async () => { updates({ removeAds: true }) })
     expect(screen.queryByRole('button', { name: 'Remove ads' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Claim 100% offline speed without a video' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Claim 100% speed for your time away, without a video' })).toBeVisible()
     expect(monetization.purchase).not.toHaveBeenCalled()
   })
 
@@ -144,7 +144,7 @@ describe('OfflineProgressNotice fade during a video', () => {
   })
 })
 
-const CLAIM = 'Claim 100% offline speed without a video'
+const CLAIM = 'Claim 100% speed for your time away, without a video'
 
 describe('OfflineProgressNotice layout and ad-free offer', () => {
   it('shows time away, progress made and the catch-up speed', () => {
@@ -154,7 +154,7 @@ describe('OfflineProgressNotice layout and ad-free offer', () => {
     expect(screen.getByText('1h 0m')).toBeInTheDocument()
     expect(screen.getByRole('meter', { name: 'Offline progress speed' })).toHaveAttribute('aria-valuenow', '50')
     expect(screen.getByText('Caught up at 50% speed.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Dismiss offline progress notice' })).toHaveTextContent('Continue')
+    expect(screen.getByRole('button', { name: 'Continue: dismiss offline progress notice' })).toHaveTextContent('Continue')
   })
 
   it('says when the Sleep mode cap cut the time short', () => {
@@ -168,7 +168,7 @@ describe('OfflineProgressNotice layout and ad-free offer', () => {
     const offer = screen.getByRole('button', { name: WATCH })
     expect(offer).toHaveTextContent('+1h 0m more progress · or keep 50%')
     expect(within(offer).getByRole('progressbar', { name: 'Time until this notice auto-dismisses' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Dismiss offline progress notice' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Continue: dismiss offline progress notice' })).toBeNull()
   })
 
   it('keeps 50% when the offer is left to run out', async () => {
