@@ -1,3 +1,21 @@
+import { TIER_DEFINITIONS } from './layers.js'
+
+// A live, committed balance edge, not a save field or an action to replay.
+export const TIER_BALANCE_FEEDBACK = Symbol('tier balance feedback')
+
+export const clearTierBalanceFeedback = state => {
+  if (!state[TIER_BALANCE_FEEDBACK]) return state
+  const { [TIER_BALANCE_FEEDBACK]: unused, ...rest } = state
+  return rest
+}
+
+export const withTierBalanceFeedback = (before, next, at, sharesTap = false, from = before, to = next) => {
+  if (!from || !to || from.resources === to.resources) return next
+  if (!TIER_DEFINITIONS.some(({ id }) => (from.resources?.[id] ?? 0) === 0 && (to.resources?.[id] ?? 0) > 0)) return next
+  // Several tiers can gain their first unit in the same step. That's one tick, not a buzz.
+  return { ...next, [TIER_BALANCE_FEEDBACK]: { at, sharesTap } }
+}
+
 // UI-only metadata. An enumerable symbol survives ordinary state spreads, but
 // never enters JSON saves, exports or cloud progress.
 export const MANUAL_FEEDBACK = Symbol('manual game feedback')

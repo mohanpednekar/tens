@@ -3,7 +3,7 @@ import {
   combineIntroByte, createInitialGameState, eraGame, purgeGame, tickGame,
 } from './engine'
 import { ERA_ELIGIBILITY_PP, INTRO_BYTE_COMBINE_COST, PURGE_THRESHOLD } from './layers'
-import { clearManualFeedback, getManualProductionPause, MANUAL_FEEDBACK, withManualFeedback } from './manualFeedback'
+import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback'
 
 const apply = (id, action, state, context = {}) => withManualFeedback(id, action, { at: 1000, visible: true, ...context })(state)
 const purgeReady = (overrides = {}) => {
@@ -77,5 +77,22 @@ describe('significant manual feedback', () => {
     expect(reduced.era.count).toBe(1)
     expect(reduced[MANUAL_FEEDBACK].beats).toHaveLength(1)
     expect(getManualProductionPause(reduced, 1020, true)).toBeNull()
+  })
+})
+
+
+describe('tier balance feedback', () => {
+  const balance = (tier01, tier10 = 0, base = 0) => ({ resources: { tier01, tier10, base } })
+
+  test('only zero-to-positive Factory balances count, and simultaneous tiers share one marker', () => {
+    const first = withTierBalanceFeedback(balance(0), balance(5, 1), 10)
+    expect(first[TIER_BALANCE_FEEDBACK]).toEqual({ at: 10, sharesTap: false })
+    expect(withTierBalanceFeedback(first, balance(6, 1), 20)[TIER_BALANCE_FEEDBACK]).toBeUndefined()
+    expect(withTierBalanceFeedback(first, balance(0), 20)[TIER_BALANCE_FEEDBACK]).toBeUndefined()
+    expect(withTierBalanceFeedback(balance(0), balance(0, 0, 42), 20)[TIER_BALANCE_FEEDBACK]).toBeUndefined()
+    expect(withTierBalanceFeedback(balance(0), balance(2), 30, true)[TIER_BALANCE_FEEDBACK])
+      .toEqual({ at: 30, sharesTap: true })
+    expect(clearTierBalanceFeedback(first)[TIER_BALANCE_FEEDBACK]).toBeUndefined()
+    expect(JSON.parse(JSON.stringify(first))).toEqual(balance(5, 1))
   })
 })

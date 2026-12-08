@@ -5,8 +5,9 @@ import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 test.use({ viewport: { width: 430, height: 932 }, hasTouch: true, reducedMotion: 'reduce' })
 
-const openFoundry = async (page, { enabled = true, state = { intro: { byteCreated: false } }, holdTicks = false } = {}) => {
-  await page.addInitScript(({ enabled, state, holdTicks, tickRate }) => {
+const openFoundry = async (page, { enabled = true, state = { intro: { byteCreated: false } }, holdTicks = false, taps = true, events = true, hidden = false } = {}) => {
+  await page.addInitScript(({ enabled, state, holdTicks, tickRate, taps, events, hidden }) => {
+    if (hidden) Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.tensVisible ? 'visible' : 'hidden' })
     if (holdTicks) {
       const setInterval = window.setInterval.bind(window)
       window.setInterval = (callback, delay, ...args) => setInterval(
@@ -16,6 +17,8 @@ const openFoundry = async (page, { enabled = true, state = { intro: { byteCreate
     }
     if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
     localStorage.setItem('tens_game_haptics', enabled ? 'on' : 'off')
+    if (!taps) localStorage.setItem('tens_game_haptics_taps', 'off')
+    if (!events) localStorage.setItem('tens_game_haptics_events', 'off')
     window.CapacitorCustomPlatform = { name: 'ios' }
     window.tensTestPulses = []
     window.Capacitor = {
@@ -30,7 +33,7 @@ const openFoundry = async (page, { enabled = true, state = { intro: { byteCreate
         if (plugin === 'GameHaptics' && method === 'play') window.tensTestPulses.push(options.pulse)
       },
     }
-  }, { enabled, state, holdTicks, tickRate: TICK_RATE_MS })
+  }, { enabled, state, holdTicks, tickRate: TICK_RATE_MS, taps, events, hidden })
   await page.goto('')
   return page.getByRole('button', { name: 'ping to generate a bit' })
 }
@@ -67,6 +70,7 @@ test('a capped pool Ping stays silent until its bonus decays', async ({ page }) 
   const seed = SEEDS.s2()
   await openFoundry(page, {
     holdTicks: true,
+    events: false, // Isolate the tap; the live Factory can produce while Foundry is open.
     state: {
       ...seed,
       intro: { ...seed.intro, poolTapBonusPercents: { 1: cap } },
@@ -99,7 +103,10 @@ for (const { disabled, expected } of [
     const controls = async () => {
       const tools = page.getByRole('button', { name: 'open tools', exact: true })
       const haptics = page.getByRole('button', { name: 'Haptics settings', exact: true })
-      for (let i = 0; i < 3 && !await haptics.isVisible(); i++) await tools.evaluate(button => button.click())
+      const about = page.getByRole('button', { name: 'About settings', exact: true })
+      await expect(tools).toBeVisible()
+      if (!await about.isVisible()) await tools.evaluate(button => button.click())
+      await expect(about).toBeVisible()
       await expect(haptics).toHaveAttribute('aria-expanded', 'false')
       const displaySwitch = page.getByRole('switch', { name: disabled, exact: true })
       await expect(displaySwitch).toHaveCount(0)
@@ -121,5 +128,52 @@ for (const { disabled, expected } of [
     await expect(page.locator('[data-manual-feedback="compile"]')).toBeVisible()
     await expect(page.locator('[data-manual-feedback="compile"]')).toHaveCount(0)
     expect(await pulses(page)).toEqual(expected)
+  })
+}
+
+
+const factorySeed = () => {
+  const seed = SEEDS.s1()
+  return {
+    ...seed,
+    owned: { ...seed.owned, tier01: 0 },
+    resources: { ...seed.resources, tier01: 0 },
+    guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
+  }
+}
+const savedTier01 = page => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).resources.tier01 ?? 0)
+
+for (const { events, hidden, expected } of [
+  { events: true, hidden: false, expected: ['tap'] },
+  { events: false, hidden: false, expected: [] },
+  { events: true, hidden: true, expected: [] },
+]) {
+  test(`Factory production zero edge: events ${events}, hidden ${hidden}`, async ({ page }) => {
+    await openFoundry(page, { state: factorySeed(), holdTicks: true, taps: false, events, hidden })
+    expect(await savedTier01(page)).toBe(0)
+    expect(await pulses(page)).toEqual([])
+    await page.evaluate(() => { window.tensAllowTicks = true })
+    await expect.poll(() => savedTier01(page)).toBeGreaterThan(0)
+    const firstBalance = await savedTier01(page)
+    if (hidden) {
+      await page.evaluate(() => {
+        window.tensVisible = true
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+    }
+    // A second production delivery must not tick while already positive.
+    await expect.poll(() => savedTier01(page)).toBeGreaterThan(firstBalance)
+    expect(await pulses(page)).toEqual(expected)
+  })
+}
+
+for (const taps of [true, false]) {
+  test(`buying into an empty Factory tier gives one tick with tap haptics ${taps}`, async ({ page }) => {
+    await openFoundry(page, { state: factorySeed(), holdTicks: true, taps })
+    const firstBuy = page.getByRole('button', { name: /^Buy.*completed levels/ }).first()
+    await expect(firstBuy).toBeEnabled()
+    await firstBuy.tap()
+    await expect.poll(() => savedTier01(page)).toBeGreaterThan(0)
+    await expect.poll(() => pulses(page)).toEqual(['tap'])
   })
 }

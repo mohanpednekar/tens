@@ -110,7 +110,7 @@ const SandboxBar = styled.aside`
 
 function App() {
   const game = useIncrementalGame()
-  const haptics = useGameHaptics()
+  const haptics = useGameHaptics(game.tierBalanceFeedback)
   const [achievementGestures, setAchievementGestures] = useState(loadAchievementGestures)
   const changeAchievementGesture = (gesture, enabled) => {
     setAchievementGestures(previous => ({ ...previous, [gesture]: enabled }))
