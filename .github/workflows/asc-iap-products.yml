@@ -44,7 +44,7 @@ jobs:
       PRICE: ${{ inputs.price || '0.99' }}
       BUNDLE_PRICE: ${{ inputs.bundle_price || '9.99' }}
       # A push run only swaps refused screenshots when this file says so.
-      REPLACE_REFUSED: ${{ inputs.replace_refused_screenshot || 'false' }}
+      REPLACE_REFUSED: ${{ inputs.replace_refused_screenshot || 'true' }}
       REVIEW_SCREENSHOT: ${{ github.event_name == 'push' && 'fastlane/iap-review/theme-styles.png' || inputs.review_screenshot }}
     steps:
       - uses: actions/checkout@v7
