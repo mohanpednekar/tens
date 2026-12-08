@@ -8,7 +8,7 @@
  *                                               — productKey is a key of IAP_PRODUCTS
  *   restore(): Promise<{ ok, reason?, entitlements? }>
  *   getRemoveAdsOffer(): Promise<'available' | 'owned' | 'unavailable'>
- *   getSupportOffers(): Promise<string[]>     — tip product keys available to permanent Full Stack owners
+ *   getSupportOffers(): Promise<{ key: string, price: string }[]> — store-formatted tips available to Full Stack owners
  *   subscribeEntitlements(callback): () => void
  *   getEntitlements(): Promise<{ removeAds: boolean, sandbox: boolean, fullStack: boolean }>
  *   adsAvailable / iapAvailable: boolean        — whether UI should offer those actions at all

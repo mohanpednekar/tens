@@ -91,8 +91,8 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
     getSupportOffers: async () => {
       await init()
       if (!iap || !entitlements.fullStack) return []
-      const exists = await Promise.all(supportKeys.map(key => iap.hasProduct(key)))
-      return entitlements.fullStack ? supportKeys.filter((_, index) => exists[index]) : []
+      const offers = await Promise.all(supportKeys.map(async key => ({ key, price: await iap.getProductPrice(key) })))
+      return entitlements.fullStack ? offers.filter(offer => offer.price) : []
     },
     getRemoveAdsOffer: async () => {
       await init()

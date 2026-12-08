@@ -1,9 +1,32 @@
 import { useState } from 'react'
 import Button, { ButtonContent } from 'components/Button'
 import { getMonetizationService } from 'services/monetization'
+import styled from 'styled-components'
 import { Row, StatusText } from './styles'
 
-const PurchaseAction = ({ kind, service = getMonetizationService(), onRestored }) => {
+const Tip = styled(Button)`
+  min-height: 3.2rem;
+  padding-block: 0.55rem;
+  width: 100%;
+`
+
+const TipLabel = styled.span`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.45rem;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+
+  small {
+    font-family: ${props => props.theme.font.mono};
+    font-variant-numeric: tabular-nums;
+    font-size: ${props => props.theme.type.scale.sm.size};
+  }
+`
+
+const PurchaseAction = ({ kind, price, service = getMonetizationService(), onRestored }) => {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState(null)
   if (!service.iapAvailable) return null
@@ -30,11 +53,20 @@ const PurchaseAction = ({ kind, service = getMonetizationService(), onRestored }
     }
   }
 
+  if (!restore) return (
+    <div>
+      <Tip disabled={busy} onClick={run} type="button" variant="neutral">
+        {busy ? 'Opening Store…' : <TipLabel>{label}{price && <small>{price}</small>}</TipLabel>}
+      </Tip>
+      {status && <StatusText $error={status.error} role="status">{status.text}</StatusText>}
+    </div>
+  )
+
   return (
     <>
       <Row>
-        <Button disabled={busy} onClick={run} type="button" variant={restore ? 'ghost' : 'neutral'}>
-          <ButtonContent>{busy ? (restore ? 'Restoring…' : 'Opening Store…') : label}</ButtonContent>
+        <Button disabled={busy} onClick={run} type="button" variant="ghost">
+          <ButtonContent>{busy ? 'Restoring…' : label}</ButtonContent>
         </Button>
       </Row>
       {status && <StatusText $error={status.error} role="status">{status.text}</StatusText>}

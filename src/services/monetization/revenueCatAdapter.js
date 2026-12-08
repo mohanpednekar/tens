@@ -30,6 +30,9 @@ export const createRevenueCatAdapter = () => {
       await Purchases.configure({ apiKey })
     },
     getEntitlements: async () => toEntitlements((await Purchases.getCustomerInfo()).customerInfo),
+    getProductPrice: async productKey => {
+      try { return (await findProduct(productKey))?.priceString?.trim() || null } catch { return null }
+    },
     hasProduct: async productKey => {
       try { return Boolean(await findProduct(productKey)) } catch { return false }
     },

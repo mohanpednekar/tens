@@ -74,11 +74,11 @@ describe('PurchaseAction', () => {
     expect(screen.queryByRole('group', { name: 'Support TENS' })).not.toBeInTheDocument()
     await waitFor(() => expect(service.subscribeEntitlements).toHaveBeenCalled())
     const notify = service.subscribeEntitlements.mock.calls[0][0]
-    service.getSupportOffers.mockResolvedValue(['supportTip', 'sponsorTip'])
+    service.getSupportOffers.mockResolvedValue([{ key: 'supportTip', price: '19,00 €' }, { key: 'sponsorTip', price: '99,00 €' }])
     await act(async () => { notify({ fullStack: true }) })
     const support = screen.getByRole('group', { name: 'Support TENS' })
-    await userEvent.click(within(support).getByRole('button', { name: 'Fund' }))
-    await userEvent.click(within(support).getByRole('button', { name: 'Sponsor' }))
+    await userEvent.click(within(support).getByRole('button', { name: 'Fund 19,00 €' }))
+    await userEvent.click(within(support).getByRole('button', { name: 'Sponsor 99,00 €' }))
     expect(service.purchase.mock.calls).toEqual([['supportTip'], ['sponsorTip']])
   })
 

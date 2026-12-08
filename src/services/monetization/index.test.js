@@ -12,6 +12,7 @@ const fakeIap = (overrides = {}) => ({
   init: vi.fn(async () => {}),
   getEntitlements: vi.fn(async () => ({ removeAds: false })),
   hasProduct: vi.fn(async () => true),
+  getProductPrice: vi.fn(async key => key === 'supportTip' ? '$19.00' : '$99.00'),
   purchase: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
   restore: vi.fn(async () => ({ ok: true, entitlements: { removeAds: true } })),
   ...overrides,
@@ -84,12 +85,12 @@ describe('MonetizationService', () => {
       expect(await service.purchase(tip)).toEqual({ ok: false, reason: 'full_stack_required' })
     }
     expect(iap.purchase).not.toHaveBeenCalled()
-    iap.hasProduct.mockImplementation(async key => key === 'supportTip')
+    iap.getProductPrice.mockImplementation(async key => key === 'supportTip' ? '19,00 €' : null)
     await service.restore()
     expect(notify).toHaveBeenCalledWith({ fullStack: true, removeAds: true })
-    expect(await service.getSupportOffers()).toEqual(['supportTip'])
-    iap.hasProduct.mockResolvedValue(true)
-    expect(await service.getSupportOffers()).toEqual(['supportTip', 'sponsorTip'])
+    expect(await service.getSupportOffers()).toEqual([{ key: 'supportTip', price: '19,00 €' }])
+    iap.getProductPrice.mockImplementation(async key => key === 'supportTip' ? '$19.00' : '$99.00')
+    expect(await service.getSupportOffers()).toEqual([{ key: 'supportTip', price: '$19.00' }, { key: 'sponsorTip', price: '$99.00' }])
     await service.purchase('sponsorTip')
     expect(iap.purchase).toHaveBeenCalledWith('sponsorTip')
     unsubscribe()

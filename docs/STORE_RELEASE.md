@@ -160,7 +160,7 @@ in Settings → Sandbox, Fund and Sponsor tips in Settings → About → Support
 Settings action, separate from game backups. Remove ads is offered only beside an eligible offline
 reward video when real (not demo) ads are configured and the storefront offers the product. It is
 not offered in ad-free beta builds. There is no generic Store screen. Fund uses the existing `tens_support_tip` ID (or its override),
-and Sponsor uses `tens_sponsor_tip` (or `VITE_IAP_SPONSOR_TIP_ID`). Both are consumable tips,
+and Sponsor uses `tens_sponsor_tip` (or `VITE_IAP_SPONSOR_TIP_ID`). Show the storefront’s localized prices, never hardcoded amounts. Both are consumable tips,
 not unlocks. These identifiers do not create or publish native store products.
 
 ## Maintainer prerequisites (in order)
