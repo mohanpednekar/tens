@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
+
 ### Changed
 
 - The "Resumed from sleep" notice is easier to read. It dims the screen behind it and shows time away and progress made as large figures, with a bar for the catch-up speed and a hint when the Sleep mode cap cut the time short. Where the 100% speed bonus is on offer, it replaces Dismiss: one full-width button that says how much more progress it adds and counts down 10 seconds. Tap it to watch a video (or claim it with no video if you're ad-free); let it run out, or tap outside the card, to keep 50%.

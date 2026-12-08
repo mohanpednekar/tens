@@ -41,7 +41,7 @@ const PurchaseAction = ({ kind, price, service = getMonetizationService(), onRes
       const result = await (restore ? service.restore() : service.purchase(productKey))
       if (result.ok) {
         if (restore) onRestored?.()
-        const hasPurchases = Boolean(result.entitlements?.sandbox || result.entitlements?.removeAds || result.entitlements?.fullStack)
+        const hasPurchases = Boolean(result.entitlements?.sandbox || result.entitlements?.removeAds || result.entitlements?.fullStack || result.entitlements?.themeBundle || result.entitlements?.themes?.length)
         setStatus({ text: restore ? (hasPurchases ? 'Purchases restored.' : 'No restorable purchases found.') : 'Thank you for supporting Tens!' })
       } else if (!result.cancelled) {
         setStatus({ error: true, text: restore ? 'Couldn’t restore purchases. Please try again.' : 'Couldn’t complete the tip. Please try again.' })

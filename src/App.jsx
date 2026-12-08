@@ -6,6 +6,8 @@ import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getPendingGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { useEntitlements } from 'services/monetization/useEntitlements'
+import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
 import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
@@ -118,6 +120,10 @@ function App() {
   const [themePreference, setThemePreference] = useState(loadThemePreference)
   const [themeMode, setThemeMode] = useState(resolveInitialThemeMode)
   const [themeStyle, setThemeStyle] = useState(loadThemeStyle)
+  // A locked style tapped in Settings → Style is drawn live until bought, swapped or Settings closes.
+  const [themePreview, setThemePreview] = useState(null)
+  const entitlements = useEntitlements()
+  const appliedThemeStyle = resolveAppliedThemeStyle({ saved: themeStyle, preview: themePreview, entitlements })
 
   // Local page toggle — not a router. Defaults to 'game'; the gate override below forces Foundry
   // whenever mainGameUnlocked is false and the player isn't on a gate-exempt utility page.
@@ -395,6 +401,7 @@ function App() {
   const handleThemeStyleChange = useCallback(style => {
     saveThemeStyle(style)
     setThemeStyle(style)
+    setThemePreview(null)
   }, [])
 
   // Dark mode enjoyer (secret): theme switches this session. Flashbang (secret): light theme chosen at night.
@@ -512,6 +519,9 @@ function App() {
             themePreference={themePreference}
             onThemeStyleChange={handleThemeStyleChange}
             themeStyle={themeStyle}
+            themeEntitlements={entitlements}
+            themePreview={themePreview}
+            onThemePreviewChange={setThemePreview}
           />
         )
         break
@@ -538,7 +548,7 @@ function App() {
   const autoOpening = visibleGuide?.id === OPENING_GUIDE_ID && !(alreadyOpen ? openGuide.preview : preview)
 
   return (
-    <ThemeProvider mode={themeMode} themeStyle={themeStyle}>
+    <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
       <GlobalStyle $darkWeb={currentPage === 'darkweb'} />
       {!game.restoringSandbox && <>
         <AppLayout
