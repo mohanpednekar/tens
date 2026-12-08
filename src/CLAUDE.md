@@ -391,7 +391,7 @@ pages/                  ← StatsPage (`'stats'`, direct destination), Challenge
                           `'achievements'`, `'darkweb'` (AchievementsPage `darkWeb`), `'info'`, `'settings'`, `'dev'`
 theme/                  ← tokens.js (design-token source of truth: per-mode color/shadow/tier-accent +
                           mode-independent space/radius/motion/breakpoints/font/type; `buildTheme(mode, style)`, `themes.{dark,light}`,
-                          `THEME_STYLES` Tens (default)/Classic + thirteen game styles), game.js (`gameOnly`/`gamePanel` game-style chrome),
+                          `THEME_STYLES` Tens (default)/Classic + the other game styles; list in THEMING_REFERENCE), game.js (`gameOnly`/`gamePanel` game-style chrome),
                           layout.js (pure layout classes + `media`), LayoutContext.jsx (`LayoutProvider`/`useLayoutClass`),
                           fonts.js (locally bundled Space Grotesk/Inter), contrast.js (WCAG utility), GlobalStyle.js,
                           index.jsx (`<ThemeProvider mode themeStyle>`) — THEMING_REFERENCE
