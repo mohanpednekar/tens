@@ -441,7 +441,7 @@ Strict three-layer separation:
    `ByteFoundryPage` shares the save/tick loop). Owns the `setInterval` tick timer and the localStorage
    persistence effect, and exposes `{ state, actions, resetGame,
    resetByteFoundry, restartPurge, offlineProgress, dismissOfflineProgress, incompatibleSaveReason,
-   dismissIncompatibleSaveNotice, achievementBaseline, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
+   dismissIncompatibleSaveNotice, achievementBaseline, tierBalanceFeedback, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
    exportSaveJson, prepareManualBackup, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
    changeSandbox, restoringSandbox, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
