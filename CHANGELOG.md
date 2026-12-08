@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Under Settings → Display → Achievements, choose whether to swipe to dismiss or tap to expand achievement notifications. Closing an expanded notification restarts the stack’s staggered dismissal timers.
 - Nine new theme styles, each in light and dark:
   - High Contrast: black and white with bold outlines, with text and status colours at the AAA reading level on its panels and buttons.
   - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
@@ -16,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- On supported iPhones, accepted taps get a gentle tick when they don’t already have haptic feedback.
+- On supported iPhones, ordinary accepted taps get a softer tick. Settings → Display → Haptics lets you control taps and game-event feedback separately.
 - A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
 
 - Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.

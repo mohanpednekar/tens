@@ -7,7 +7,7 @@ import { GUIDE_BY_ID, getPendingGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import AchievementToasts from 'components/AchievementToasts'
-import { loadAchievementNotificationSeconds, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
+import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
@@ -109,6 +109,11 @@ const SandboxBar = styled.aside`
 function App() {
   const game = useIncrementalGame()
   const haptics = useGameHaptics()
+  const [achievementGestures, setAchievementGestures] = useState(loadAchievementGestures)
+  const changeAchievementGesture = (gesture, enabled) => {
+    setAchievementGestures(previous => ({ ...previous, [gesture]: enabled }))
+    saveAchievementGesture(gesture, enabled)
+  }
   const [achievementNotificationSeconds, setAchievementNotificationSeconds] = useState(loadAchievementNotificationSeconds)
   const [themePreference, setThemePreference] = useState(loadThemePreference)
   const [themeMode, setThemeMode] = useState(resolveInitialThemeMode)
@@ -491,6 +496,8 @@ function App() {
       case 'settings':
         content = (
           <SettingsPage
+            achievementGestures={achievementGestures}
+            onAchievementGestureChange={changeAchievementGesture}
             achievementNotificationSeconds={achievementNotificationSeconds}
             onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
@@ -614,7 +621,7 @@ function App() {
           />
         )}
         <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.events} />
-        <AchievementToasts baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
+        <AchievementToasts gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
         <DailyThought
           bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
           rail={rail}
