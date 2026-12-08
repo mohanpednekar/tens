@@ -1,10 +1,20 @@
 import { expect, test } from '@playwright/test'
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, TICK_RATE_MS } from '../src/game/layers.js'
+import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 test.use({ viewport: { width: 430, height: 932 }, hasTouch: true, reducedMotion: 'reduce' })
 
-const openFoundry = async (page, enabled = true) => {
-  await page.addInitScript(enabled => {
-    localStorage.setItem('tens_game_state', JSON.stringify({ intro: { byteCreated: false } }))
+const openFoundry = async (page, { enabled = true, state = { intro: { byteCreated: false } }, holdTicks = false } = {}) => {
+  await page.addInitScript(({ enabled, state, holdTicks, tickRate }) => {
+    if (holdTicks) {
+      const setInterval = window.setInterval.bind(window)
+      window.setInterval = (callback, delay, ...args) => setInterval(
+        delay === tickRate ? (...args) => { if (window.tensAllowTicks) callback(...args) } : callback,
+        delay, ...args,
+      )
+    }
+    localStorage.setItem('tens_game_state', JSON.stringify(state))
     localStorage.setItem('tens_game_haptics', enabled ? 'on' : 'off')
     window.CapacitorCustomPlatform = { name: 'ios' }
     window.tensTestPulses = []
@@ -20,7 +30,7 @@ const openFoundry = async (page, enabled = true) => {
         if (plugin === 'GameHaptics' && method === 'play') window.tensTestPulses.push(options.pulse)
       },
     }
-  }, enabled)
+  }, { enabled, state, holdTicks, tickRate: TICK_RATE_MS })
   await page.goto('')
   return page.getByRole('button', { name: 'ping to generate a bit' })
 }
@@ -46,8 +56,36 @@ test('accepted Ping taps tick; synthetic, blocked and background taps do not; Co
 })
 
 test('the existing Haptics preference also silences fallback taps', async ({ page }) => {
-  const ping = await openFoundry(page, false)
+  const ping = await openFoundry(page, { enabled: false })
   for (let i = 0; i < 8; i++) await ping.tap()
   await expect(ping).toBeDisabled()
   expect(await pulses(page)).toEqual([])
+})
+
+test('a capped pool Ping stays silent until its bonus decays', async ({ page }) => {
+  const cap = FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT
+  const seed = SEEDS.s2()
+  await openFoundry(page, {
+    holdTicks: true,
+    state: {
+      ...seed,
+      intro: { ...seed.intro, poolTapBonusPercents: { 1: cap } },
+      guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
+    },
+  })
+  await page.getByRole('button', { name: 'open data' }).evaluate(button => button.click())
+  const poolPing = page.getByRole('button', { name: 'ping pool 1 staging' })
+  const bonus = page.getByRole('progressbar', { name: 'pool 1 fill-based bandwidth multiplier ping bonus' })
+  await page.getByRole('button', { name: /^(expand|collapse) pool 1$/ }).tap()
+  // Ensure the native bridge and click listener are ready before testing a silent action.
+  await expect.poll(() => pulses(page)).toEqual(['tap'])
+  await expect(bonus).toHaveAttribute('aria-valuenow', String(cap))
+  await poolPing.tap()
+  await page.evaluate(() => new Promise(resolve => window.setTimeout(resolve, 0)))
+  expect(await pulses(page)).toEqual(['tap'])
+  // Enable decay so that the next tap is accepted; the tally detects any extra capped tick.
+  await page.evaluate(() => { window.tensAllowTicks = true })
+  await expect(bonus).not.toHaveAttribute('aria-valuenow', String(cap))
+  await poolPing.tap()
+  await expect.poll(() => pulses(page)).toEqual(['tap', 'tap'])
 })
