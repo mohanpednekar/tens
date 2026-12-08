@@ -106,3 +106,15 @@ Web access is free. Native access requires the non-consumable `tens_sandbox` pro
 RevenueCat `sandbox` entitlement. Create the product on each store, attach both platform products
 to the entitlement in RevenueCat, and enable IAP for the native release build. Restoring purchases
 restores access to Sandbox. Its progress follows the installation's lifetime.
+
+## Paid theme styles
+
+Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); every other style is sold only in native IAP
+builds (`services/themeShop.js` `THEMES_FOR_SALE`) — the web game keeps every style free. Each paid style is a
+non-consumable `tens_theme_<style>` that does **not** remove ads. The one-time `tens_theme_all` (All themes)
+unlocks every paid style, including styles added later, and makes the game ad-free for good (`adFree`, as do
+remove-ads and any active subscription; none is sold). No subscription is sold. Ownership is read from
+RevenueCat product ids, not entitlements. Settings → Style previews a locked style live across the app
+(`App.jsx` `themePreview`, cleared when Settings unmounts) with buy / All themes / restore; a saved style that
+is no longer owned draws the default while keeping the saved choice. A new style needs its store product created
+(App Store Connect: `asc-iap-products.yml`, `docs/AUTOMATION.md`; `docs/RELEASE_IOS.md`).

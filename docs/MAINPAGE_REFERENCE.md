@@ -1137,7 +1137,7 @@ Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<n
 icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
 log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
 `game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-backup / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
+backup and the Restore purchases row (a plain button, not an expandable item) appear only when their feature is on. Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

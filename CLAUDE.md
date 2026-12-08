@@ -525,11 +525,11 @@ differ only in palette values, never by forking components on mode (UI-revamp ep
 mode activated in #140). Fonts (`font.display` = Space Grotesk, `font.body` = Inter) are bundled locally via
 `theme/fonts.js` — no runtime CDN fetch. Settings → Appearance drives `<ThemeProvider mode>` from
 `tens_theme_preference` (`system` default — follows `prefers-color-scheme` — or `light`/`dark`); Reset /
-`clearGameState` don't clear it. **Theme styles** (`tokens.js` `THEME_STYLES`, `buildTheme(mode, style)`): Tens
-(default — the original palette, with higher-contrast danger/info and a deeper light accent, plus game chrome), Classic (the original flat look, `theme.game` null, renders unchanged)
-Tens Pop/Tens Neon/Tens Retro (Tens colours, different chrome), High Contrast (black/white, AAA text) and Arcade/Forge/Circuit/Beige/BIOS/Amber/Blueprint/Silicon/RPG Menu/Sci-fi HUD/Fantasy/Voxel/Candy/Sherbet/Mint Chip/Jelly/Lagoon/Lemonade, which also swap the ground/surface/accent palette; game styles set `theme.game` so components add framed/beveled game chrome via `theme/game.js`
-`gameOnly`/`gamePanel`; Settings → Style groups them into `THEME_STYLE_SECTIONS` and persists `tens_theme_style`; every style has dark and light variants picked by the Theme mode (System follows the OS). Per-file breakdown: `docs/THEMING_REFERENCE.md` — read
-it before touching `src/theme/*`.
+`clearGameState` don't clear it. **Theme styles** (`tokens.js` `THEME_STYLES`, `buildTheme(mode, style)`) are
+orthogonal to mode (each has dark + light variants): Tens (default, game chrome), Classic (original flat look,
+`theme.game` null), and the rest; game styles set `theme.game`, which components consume via `theme/game.js`
+`gameOnly`/`gamePanel`. Settings → Style groups them into `THEME_STYLE_SECTIONS` and persists `tens_theme_style`.
+Full style list and per-file breakdown: `docs/THEMING_REFERENCE.md` — read it before touching `src/theme/*`.
 
 **Layout classes (#1153, epic #1152):** size-only, never platform-based — `theme/layout.js`
 `getLayoutClass`/`isSplitEligible`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`
@@ -537,14 +537,10 @@ and applies the saved layout preference via `AppLayout`. Detail: `docs/THEMING_R
 
 ## Paid theme styles
 
-Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); every other style is sold only in native IAP
-builds (`services/themeShop.js` `THEMES_FOR_SALE`) — the web game keeps every style free. Each paid style is a
-non-consumable `tens_theme_<style>` that does **not** remove ads. The one-time `tens_theme_all` (All themes)
-unlocks every paid style, including styles added later, and makes the game ad-free for good (`adFree`, as do
-remove-ads and any active subscription; none is sold). No subscription is sold. Ownership is read from
-RevenueCat product ids, not entitlements. Settings → Style previews a locked style live across the app
-(`App.jsx` `themePreview`, cleared when Settings unmounts) with buy / All themes / restore; a saved style that
-is no longer owned draws the default while keeping the saved choice. A new style needs its store product created.
+Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); the rest are sold only in native IAP builds
+(`services/themeShop.js` `THEMES_FOR_SALE`) — web keeps every style free. A new style needs its store product
+created. Products (`tens_theme_<style>`, `tens_theme_all` + ad-free), ownership and live preview:
+`docs/NATIVE_APPS_REFERENCE.md` "Paid theme styles".
 
 ## PWA support
 
