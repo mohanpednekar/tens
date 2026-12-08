@@ -1,6 +1,6 @@
 import { generateKeyPairSync, createVerify } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { findPricePoint, makeToken, parseArgs, productIdFor, productSpec, uploadParts } from './asc-iap-products.mjs'
+import { addReviewScreenshot, findPricePoint, makeToken, parseArgs, productIdFor, productSpec, uploadParts } from './asc-iap-products.mjs'
 
 const PAID_STYLES = ['tenspop', 'tensneon', 'tensretro', 'sherbet', 'mintchip', 'jelly', 'lagoon', 'lemonade']
 
@@ -39,6 +39,9 @@ describe('asc-iap-products', () => {
     expect(parseArgs(['--products=all']).reviewScreenshot).toBeNull()
     expect(parseArgs(['--products=all', '--review-screenshot=fastlane/iap-review/theme-styles.png']).reviewScreenshot)
       .toBe('fastlane/iap-review/theme-styles.png')
+    for (const bad of ['/etc/passwd', 'fastlane/iap-review/../../secret.png', 'docs/a.png', 'fastlane/iap-review/a.jpg']) {
+      expect(() => parseArgs(['--products=all', `--review-screenshot=${bad}`])).toThrow(/fastlane\/iap-review/)
+    }
   })
 
   it('splits the screenshot into the byte ranges Apple asks for', () => {
@@ -69,5 +72,74 @@ describe('asc-iap-products', () => {
     const verifier = createVerify('SHA256')
     verifier.update(`${header}.${payload}`)
     expect(verifier.verify({ key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url'))).toBe(true)
+  })
+
+  describe('review screenshot', () => {
+    const shot = (replaceRefused = false) => ({ name: 'shot.png', bytes: Buffer.from('abcd'), md5: 'm', replaceRefused })
+    // A stub App Store Connect API that records every call and answers the screenshot lookup with `existing`.
+    const stubApi = existing => {
+      const calls = []
+      return {
+        calls,
+        call: async (method, path, body) => {
+          calls.push(`${method} ${path}`)
+          if (method === 'GET') return existing ? { data: existing } : null
+          if (method === 'POST') {
+            expect(body.data.relationships.inAppPurchaseV2.data).toEqual({ type: 'inAppPurchases', id: 'iap1' })
+            return { data: { id: 'new1', attributes: { uploadOperations: [{ method: 'PUT', url: 'https://u', offset: 0, length: 4, requestHeaders: [] }] } } }
+          }
+          return {}
+        },
+      }
+    }
+    const existingIn = state => ({ id: 'old1', attributes: { assetDeliveryState: { state } } })
+    const okUpload = async () => ({ ok: true })
+    const run = (api, replaceRefused, upload = okUpload) =>
+      addReviewScreenshot(api, { id: 'iap1' }, shot(replaceRefused), () => {}, 'tens_theme_x', upload)
+
+    it('uploads and commits a screenshot when there is none', async () => {
+      const api = stubApi(null)
+      expect(await run(api, false)).toBe(true)
+      expect(api.calls).toEqual([
+        'GET /v2/inAppPurchases/iap1/appStoreReviewScreenshot',
+        'POST /v1/inAppPurchaseAppStoreReviewScreenshots',
+        'PATCH /v1/inAppPurchaseAppStoreReviewScreenshots/new1',
+      ])
+    })
+
+    it('leaves an accepted or processing screenshot alone, even with the flag', async () => {
+      for (const state of ['COMPLETE', 'UPLOAD_COMPLETE']) {
+        const api = stubApi(existingIn(state))
+        expect(await run(api, true)).toBe(true)
+        expect(api.calls).toEqual(['GET /v2/inAppPurchases/iap1/appStoreReviewScreenshot'])
+      }
+    })
+
+    it('never deletes a refused or unfinished screenshot without the flag, and reports it', async () => {
+      for (const state of ['FAILED', 'AWAITING_UPLOAD']) {
+        const api = stubApi(existingIn(state))
+        expect(await run(api, false)).toBe(false)
+        expect(api.calls.some(c => c.startsWith('DELETE'))).toBe(false)
+      }
+    })
+
+    it('replaces a refused or unfinished screenshot with the flag', async () => {
+      for (const state of ['FAILED', 'AWAITING_UPLOAD']) {
+        const api = stubApi(existingIn(state))
+        expect(await run(api, true)).toBe(true)
+        expect(api.calls).toEqual([
+          'GET /v2/inAppPurchases/iap1/appStoreReviewScreenshot',
+          'DELETE /v1/inAppPurchaseAppStoreReviewScreenshots/old1',
+          'POST /v1/inAppPurchaseAppStoreReviewScreenshots',
+          'PATCH /v1/inAppPurchaseAppStoreReviewScreenshots/new1',
+        ])
+      }
+    })
+
+    it('stops before committing when an upload part fails', async () => {
+      const api = stubApi(null)
+      await expect(run(api, false, async () => ({ ok: false, status: 500 }))).rejects.toThrow(/upload -> 500/)
+      expect(api.calls.some(c => c.startsWith('PATCH'))).toBe(false)
+    })
   })
 })

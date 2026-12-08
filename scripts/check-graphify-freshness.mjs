@@ -112,7 +112,7 @@ export function findMalformedGraphEntries(graph) {
 
 // graphify's own installed skill (`.claude/skills/graphify/`). graphify 0.9.125+ leaves it out of the
 // graph on purpose, so its files never count as uncovered; older builds that still index it pass too.
-const GRAPHIFY_OWN_SKILL = /^\.[^/]+\/skills\/graphify\//;
+const GRAPHIFY_OWN_SKILL = /^\.claude\/skills\/graphify\//;
 
 /** Tracked repo files, via `git ls-files` (untracked scratch files never count). */
 export function listTrackedFiles(rootDir) {

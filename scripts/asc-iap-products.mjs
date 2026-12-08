@@ -69,11 +69,16 @@ export const parseArgs = argv => {
   }))
   const products = (args.products ?? '').split(',').map(s => s.trim()).filter(Boolean)
   if (products.length === 0) throw new Error('Pass --products=<style ids, or all>')
+  const reviewScreenshot = args['review-screenshot'] || null
+  // Only a committed picture from fastlane/iap-review/ goes to Apple, never another file on the runner.
+  if (reviewScreenshot && !/^fastlane\/iap-review\/[\w.-]+\.png$/.test(reviewScreenshot)) {
+    throw new Error('--review-screenshot must be a .png in fastlane/iap-review/')
+  }
   return {
     products,
     price: args.price ?? '0.99',
     bundlePrice: args['bundle-price'] ?? '9.99',
-    reviewScreenshot: args['review-screenshot'] || null,
+    reviewScreenshot,
     replaceRefusedScreenshot: args['replace-refused-screenshot'] === 'true',
     dryRun: args['dry-run'] === 'true',
   }
@@ -125,20 +130,26 @@ const client = token => {
   return { call, all }
 }
 
+// Screenshot states that a new upload may replace: Apple refused it, or an earlier run reserved it and
+// never finished the upload. Either one blocks a new upload until it is removed.
+const REPLACEABLE_SCREENSHOT_STATES = new Set(['FAILED', 'AWAITING_UPLOAD'])
+
 // Reserves the screenshot, sends its bytes to the upload URLs Apple gives (they take no API token),
-// then commits it with the file's MD5 so Apple can check it.
-const addReviewScreenshot = async (api, iap, screenshot, log, productId) => {
+// then commits it with the file's MD5 so Apple can check it. Returns false when a screenshot that
+// needs replacing was left alone, so the run can fail loudly instead of passing at Missing Metadata.
+export const addReviewScreenshot = async (api, iap, screenshot, log, productId, upload = fetch) => {
   const existing = await api.call('GET', `/v2/inAppPurchases/${iap.id}/appStoreReviewScreenshot`)
-  // A screenshot Apple accepted, or is still processing, stays. One it refused (state FAILED) blocks a new
-  // upload; it is removed only with --replace-refused-screenshot, which Mohan has to okay.
+  // A screenshot Apple accepted, or is still processing, stays. A replaceable one is removed only with
+  // --replace-refused-screenshot, which Mohan has to okay; nothing else is ever deleted.
   if (existing?.data) {
-    if (existing.data.attributes?.assetDeliveryState?.state !== 'FAILED') return
+    const state = existing.data.attributes?.assetDeliveryState?.state
+    if (!REPLACEABLE_SCREENSHOT_STATES.has(state)) return true
     if (!screenshot.replaceRefused) {
-      log(`${productId}: Apple refused its review screenshot; rerun with --replace-refused-screenshot to swap it`)
-      return
+      log(`::error::${productId}: its review screenshot is ${state}; rerun with --replace-refused-screenshot to swap it`)
+      return false
     }
     await api.call('DELETE', `/v1/inAppPurchaseAppStoreReviewScreenshots/${existing.data.id}`)
-    log(`${productId}: refused review screenshot removed`)
+    log(`${productId}: ${state} review screenshot removed`)
   }
   const reserved = (await api.call('POST', '/v1/inAppPurchaseAppStoreReviewScreenshots', { data: {
     type: 'inAppPurchaseAppStoreReviewScreenshots',
@@ -146,7 +157,7 @@ const addReviewScreenshot = async (api, iap, screenshot, log, productId) => {
     relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iap.id } } },
   } })).data
   for (const part of uploadParts(reserved.attributes.uploadOperations, screenshot.bytes)) {
-    const response = await fetch(part.url, { method: part.method, headers: part.headers, body: part.body })
+    const response = await upload(part.url, { method: part.method, headers: part.headers, body: part.body })
     if (!response.ok) throw new Error(`${productId}: screenshot upload -> ${response.status}`)
   }
   await api.call('PATCH', `/v1/inAppPurchaseAppStoreReviewScreenshots/${reserved.id}`, { data: {
@@ -155,6 +166,7 @@ const addReviewScreenshot = async (api, iap, screenshot, log, productId) => {
     attributes: { uploaded: true, sourceFileChecksum: screenshot.md5 },
   } })
   log(`${productId}: review screenshot ${screenshot.name} added`)
+  return true
 }
 
 const ensureProduct = async (api, appId, spec, territories, log, screenshot = null) => {
@@ -218,7 +230,9 @@ const ensureProduct = async (api, appId, spec, territories, log, screenshot = nu
     log(`${spec.productId}: available in all ${territories.length} territories`)
   }
 
-  if (screenshot) await addReviewScreenshot(api, iap, screenshot, log, spec.productId)
+  if (screenshot && !await addReviewScreenshot(api, iap, screenshot, log, spec.productId)) {
+    throw new Error(`${spec.productId}: review screenshot needs replacing`)
+  }
 
   const final = await api.call('GET', `/v2/inAppPurchases/${iap.id}`)
   const state = final?.data?.attributes?.state ?? 'unknown'
