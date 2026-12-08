@@ -1,14 +1,14 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { memo, useEffect, useState } from 'react'
+import { Children, memo, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
 import styled, { css, useTheme } from 'styled-components'
-import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_IDS, buildTheme, styledThemes } from 'theme/tokens'
+import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
 import ManualSaveSection from './ManualSaveSection'
@@ -120,6 +120,21 @@ const StyleGrid = styled.div`
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 `
 
+const StyleSections = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+`
+
+const StyleSectionTitle = styled.h3`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+`
+
 const StyleOption = styled.button`
   align-items: stretch;
   background: ${props => props.$preview.color.page};
@@ -179,31 +194,38 @@ const StyleHint = styled.p`
 const StylePicker = memo(({ value, onChange }) => {
   const theme = useTheme()
   return (
-    <StyleGrid role="group" aria-label="theme style">
-      {THEME_STYLE_IDS.map(id => {
-        const preview = styledThemes[`${id}:${theme?.mode}`] ?? buildTheme(theme?.mode, id)
-        const { label, description } = THEME_STYLES[id]
-        return (
-          <StyleOption
-            key={id}
-            $preview={preview}
-            $selected={value === id}
-            aria-label={`use ${label} style`}
-            aria-pressed={value === id}
-            onClick={() => onChange?.(id)}
-            type="button"
-          >
-            <StylePreviewPanel aria-hidden="true" $preview={preview}>
-              <StylePreviewChip $color={preview.color.accent} $glow={Boolean(preview.game)} />
-              <StylePreviewChip $color={preview.color.good} $width="1.4rem" />
-              <StylePreviewChip $color={preview.color.warn} />
-            </StylePreviewPanel>
-            <StyleName>{value === id && <span aria-hidden="true">✓ </span>}{label}</StyleName>
-            <StyleBlurb $preview={preview}>{description}</StyleBlurb>
-          </StyleOption>
-        )
-      })}
-    </StyleGrid>
+    <StyleSections role="group" aria-label="theme style">
+      {THEME_STYLE_SECTIONS.map(section => (
+        <div key={section.id} role="group" aria-labelledby={`style-section-${section.id}`}>
+          <StyleSectionTitle id={`style-section-${section.id}`}>{section.label}</StyleSectionTitle>
+          <StyleGrid>
+            {section.styles.map(id => {
+              const preview = styledThemes[`${id}:${theme?.mode}`] ?? buildTheme(theme?.mode, id)
+              const { label, description } = THEME_STYLES[id]
+              return (
+                <StyleOption
+                  key={id}
+                  $preview={preview}
+                  $selected={value === id}
+                  aria-label={`use ${label} style`}
+                  aria-pressed={value === id}
+                  onClick={() => onChange?.(id)}
+                  type="button"
+                >
+                  <StylePreviewPanel aria-hidden="true" $preview={preview}>
+                    <StylePreviewChip $color={preview.color.accent} $glow={Boolean(preview.game)} />
+                    <StylePreviewChip $color={preview.color.good} $width="1.4rem" />
+                    <StylePreviewChip $color={preview.color.warn} />
+                  </StylePreviewPanel>
+                  <StyleName>{value === id && <span aria-hidden="true">✓ </span>}{label}</StyleName>
+                  <StyleBlurb $preview={preview}>{description}</StyleBlurb>
+                </StyleOption>
+              )
+            })}
+          </StyleGrid>
+        </div>
+      ))}
+    </StyleSections>
   )
 })
 StylePicker.displayName = 'StylePicker'
@@ -247,11 +269,14 @@ const Group = styled.div`
   ${gamePanel}
 `
 
+// A group with nothing to show (the Game group in Sandbox, say) is left out, not drawn as an empty frame.
 const SettingsGroup = ({ label, danger = false, children }) => (
-  <div>
-    <Caption $danger={danger}>{label}</Caption>
-    <Group>{children}</Group>
-  </div>
+  Children.toArray(children).length === 0 ? null : (
+    <div>
+      <Caption $danger={danger}>{label}</Caption>
+      <Group>{children}</Group>
+    </div>
+  )
 )
 
 const Item = styled.div`

@@ -232,6 +232,18 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   expect(loadGameState().era.count).toBe(0)
 })
 
+test('Sandbox settings leave out the Game group when nothing in it applies', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }))
+  await screen.findByRole('button', { name: 'Exit Sandbox' })
+  await openSettings(user)
+  expect(screen.queryByRole('heading', { name: 'Game', level: 2 })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Display', level: 2 })).toBeInTheDocument()
+})
+
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
@@ -444,7 +456,11 @@ test('Settings → Style switches to a game style, persists it, and Tens is the 
   seedMainGameState()
   const { unmount } = render(<App />)
   await openSettings(user)
-  expect(screen.getByRole('button', { name: /use tens style/i })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: /^use tens style$/i })).toHaveAttribute('aria-pressed', 'true')
+  // Styles are grouped into titled sections.
+  expect(within(screen.getByRole('group', { name: /^bright & playful$/i })).getByRole('button', { name: /use lagoon style/i })).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: /^tens$/i })).getByRole('button', { name: /use tens pop style/i })).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: /^tens$/i })).getByRole('button', { name: /use high contrast style/i })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /use arcade style/i }))
   expect(screen.getByRole('button', { name: /use arcade style/i })).toHaveAttribute('aria-pressed', 'true')
   expect(localStorage.getItem('tens_theme_style')).toBe('arcade')

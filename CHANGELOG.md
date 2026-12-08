@@ -9,14 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Nine new theme styles, each in light and dark:
+  - High Contrast: black and white with bold outlines, with text and status colours at the AAA reading level on its panels and buttons.
+  - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
+  - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
+
 ### Changed
 - A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
+
+- Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- Sandbox Settings no longer shows an empty Game panel.
+- On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
+- The Firmware autobuyer dot is now a hollow ring when off and filled when on, so its state doesn't depend on colour alone.
 
 ### Security
 
