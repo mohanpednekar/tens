@@ -232,6 +232,18 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   expect(loadGameState().era.count).toBe(0)
 })
 
+test('Sandbox settings leave out the Game group when nothing in it applies', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }))
+  await screen.findByRole('button', { name: 'Exit Sandbox' })
+  await openSettings(user)
+  expect(screen.queryByRole('heading', { name: 'Game', level: 2 })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Display', level: 2 })).toBeInTheDocument()
+})
+
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))

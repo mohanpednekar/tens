@@ -1,7 +1,7 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { memo, useEffect, useState } from 'react'
+import { Children, memo, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
@@ -269,11 +269,14 @@ const Group = styled.div`
   ${gamePanel}
 `
 
+// A group with nothing to show (the Game group in Sandbox, say) is left out, not drawn as an empty frame.
 const SettingsGroup = ({ label, danger = false, children }) => (
-  <div>
-    <Caption $danger={danger}>{label}</Caption>
-    <Group>{children}</Group>
-  </div>
+  Children.toArray(children).length === 0 ? null : (
+    <div>
+      <Caption $danger={danger}>{label}</Caption>
+      <Group>{children}</Group>
+    </div>
+  )
 )
 
 const Item = styled.div`

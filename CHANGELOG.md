@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Sandbox Settings no longer shows an empty Game panel.
 
 - On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
 - The Firmware autobuyer dot is now a hollow ring when off and filled when on, so its state doesn't depend on colour alone.
