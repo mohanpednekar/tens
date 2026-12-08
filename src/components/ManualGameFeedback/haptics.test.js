@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAcceptedTapControl, skipTapHaptic, trackTapHaptic } from './haptics'
+import { getAcceptedTapControl, readHapticPreference, skipTapHaptic, trackTapHaptic } from './haptics'
 
 const tap = (target, detail = {}) => ({ target, isTrusted: true, button: 0, ...detail })
 
@@ -43,5 +43,24 @@ describe('gentle tap fallback', () => {
     trackTapHaptic(tap(control), play)
     vi.runOnlyPendingTimers()
     expect(play).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('haptic preferences', () => {
+  afterEach(() => localStorage.clear())
+
+  it('inherits the old switch for both types unless individually overridden', () => {
+    expect(readHapticPreference('taps')).toBe(true)
+    expect(readHapticPreference('events')).toBe(true)
+    localStorage.setItem('tens_game_haptics', 'off')
+    expect(readHapticPreference('taps')).toBe(false)
+    expect(readHapticPreference('events')).toBe(false)
+    localStorage.setItem('tens_game_haptics_events', 'on')
+    expect(readHapticPreference('taps')).toBe(false)
+    expect(readHapticPreference('events')).toBe(true)
+    localStorage.setItem('tens_game_haptics', 'on')
+    localStorage.setItem('tens_game_haptics_events', 'off')
+    expect(readHapticPreference('taps')).toBe(true)
+    expect(readHapticPreference('events')).toBe(false)
   })
 })
