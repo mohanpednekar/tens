@@ -11,7 +11,8 @@
  * `all` is the one-time bundle `tens_theme_all`: every theme style, including future ones, and ad-free play
  * (Mohan, 2026-12-08). The app grants those; this tool only creates the product.
  * --review-screenshot=<png> adds that picture as the App Store review screenshot of each product that has
- * none; without one, App Store Connect keeps a new product at Missing Metadata.
+ * none, or whose screenshot Apple refused; without one, App Store Connect keeps a product at Missing
+ * Metadata. Apple only takes iPhone screenshot sizes (the committed one is 1290x2796).
  */
 import { createHash, createSign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -127,7 +128,8 @@ const client = token => {
 // then commits it with the file's MD5 so Apple can check it.
 const addReviewScreenshot = async (api, iap, screenshot, log, productId) => {
   const existing = await api.call('GET', `/v2/inAppPurchases/${iap.id}/appStoreReviewScreenshot`)
-  if (existing?.data) return
+  // A screenshot Apple accepted, or is still processing, stays. One it refused is replaced; this never deletes it.
+  if (existing?.data && existing.data.attributes?.assetDeliveryState?.state !== 'FAILED') return
   const reserved = (await api.call('POST', '/v1/inAppPurchaseAppStoreReviewScreenshots', { data: {
     type: 'inAppPurchaseAppStoreReviewScreenshots',
     attributes: { fileName: screenshot.name, fileSize: screenshot.bytes.length },
