@@ -20,6 +20,13 @@ or missing input prevents progress, or a concrete blocker remains after reasonab
 Finish independent work first. Ask for the specific decision or input, explain its consequences,
 and report exactly what remains blocked. Respect the requested scope and existing approval gates.
 
+## Shared handoff with Claude Code
+
+For every substantive TENS task, automatically follow [Shared handoff](CLAUDE.md#shared-handoff-claude-code-and-codex)
+before edits, during material changes, and before pausing or pushing. Check the existing GitHub
+issue and PR first; keep their checkpoint current so Claude Code can resume without a separate
+handoff request. Do not overwrite another agent's work or bypass review and approval rules.
+
 ## Project
 
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Page destinations via
