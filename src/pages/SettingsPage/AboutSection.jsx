@@ -4,8 +4,10 @@ import { Capacitor } from '@capacitor/core'
 import { getMonetizationService } from 'services/monetization'
 import { SITE_URL } from 'services/config'
 import styled from 'styled-components'
+import WhatsNewDialog from 'components/WhatsNew/WhatsNewDialog'
 import PurchaseAction from './PurchaseAction'
 import { Section } from './styles'
+import { version as APP_VERSION } from '../../../package.json'
 
 const PROJECT_URL = 'https://www.mohanpednekar.com/projects/tens/'
 const TRAILER_URL = `${PROJECT_URL}just-one-more-upgrade.mp4`
@@ -101,8 +103,9 @@ const TipGrid = styled.div`
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
 `
 
-const AboutSection = ({ service = getMonetizationService() }) => {
+const AboutSection = ({ service = getMonetizationService(), version = APP_VERSION }) => {
   const [offers, setOffers] = useState([])
+  const [changelogOpen, setChangelogOpen] = useState(false)
   const [trailerOpen, setTrailerOpen] = useState(false)
   const [trailerError, setTrailerError] = useState(false)
   const trailerId = useId()
@@ -145,7 +148,7 @@ const AboutSection = ({ service = getMonetizationService() }) => {
         <div>
           <Wordmark>TENS</Wordmark>
           <Credit>The Exponential Number Sequence</Credit>
-          <Credit>Made by Mohan Pednekar</Credit>
+          <Credit>Made by Mohan Pednekar · Version {version}</Credit>
         </div>
       </Masthead>
       <Intro>
@@ -153,6 +156,7 @@ const AboutSection = ({ service = getMonetizationService() }) => {
         <p>One tap starts an incremental game built around powers of ten.</p>
       </Intro>
       <Links>
+        <button type="button" onClick={() => setChangelogOpen(true)}>What’s new</button>
         <a href={PROJECT_URL} target="_blank" rel="noopener noreferrer">Project website</a>
         <a href={`${SITE_URL}support`} target="_blank" rel="noopener noreferrer">Get help</a>
         {Capacitor.getPlatform() === 'ios' && (
@@ -187,6 +191,7 @@ const AboutSection = ({ service = getMonetizationService() }) => {
           </TipGrid>
         </Support>
       )}
+      {changelogOpen && <WhatsNewDialog version={version} initialView="full" onClose={() => setChangelogOpen(false)} />}
     </Section>
   )
 }
