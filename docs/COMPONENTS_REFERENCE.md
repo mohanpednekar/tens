@@ -76,7 +76,9 @@ automation restores it. Eligibility is evaluated before the action, so the manua
 Auto-Purge still plays. Accepted taps on other controls, including Pings and ordinary buys,
 give one soft, low-intensity tick on supported iPhones. They do not add a pulse to a dedicated
 cue. Disabled controls, rejected activations, swipes, automation, offline progress and background
-play stay quiet. Settings → Display has one Haptics switch for both types of feedback.
+play stay quiet. Settings → Display has separate Tap haptics and Game event haptics switches.
+Existing players inherit their old Haptics setting for both until they customize either switch.
+Turning off game-event feedback does not replace those cues with the tap tick.
 Reduce Motion uses a steady cue without any wait.
 
 The first Compile, Purge and Reboot get a longer sequence, up to 780 ms, 900 ms and 1450 ms

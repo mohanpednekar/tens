@@ -830,9 +830,14 @@ const SettingsPage = ({ achievementNotificationSeconds, onAchievementNotificatio
       <SettingsGroup label="Display">
         <DailyThoughtItem />
         {gameHaptics?.supported && (
-          <SettingsItem icon="◈" label="Haptics" inline={(
-            <Switch $on={gameHaptics.enabled} aria-label="Haptics" aria-pressed={gameHaptics.enabled} onClick={() => gameHaptics.change(!gameHaptics.enabled)} />
-          )} />
+          <>
+            <SettingsItem icon="◈" label="Tap haptics" inline={(
+              <Switch $on={gameHaptics.taps} role="switch" aria-label="Tap haptics" aria-checked={gameHaptics.taps} onClick={() => gameHaptics.change('taps', !gameHaptics.taps)} />
+            )} />
+            <SettingsItem icon="◈" label="Game event haptics" inline={(
+              <Switch $on={gameHaptics.events} role="switch" aria-label="Game event haptics" aria-checked={gameHaptics.events} onClick={() => gameHaptics.change('events', !gameHaptics.events)} />
+            )} />
+          </>
         )}
         {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
           <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>

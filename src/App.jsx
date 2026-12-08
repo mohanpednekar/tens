@@ -613,7 +613,7 @@ function App() {
             onAcknowledge={acknowledgeGuide}
           />
         )}
-        <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.enabled} />
+        <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.events} />
         <AchievementToasts baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
         <DailyThought
           bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
