@@ -1,3 +1,37 @@
+import { TIER_DEFINITIONS } from './layers.js'
+
+// A live, committed balance edge, not a save field or an action to replay.
+export const TIER_BALANCE_FEEDBACK = Symbol('tier balance feedback')
+
+export const clearTierBalanceFeedback = state => {
+  if (!state[TIER_BALANCE_FEEDBACK]) return state
+  const { [TIER_BALANCE_FEEDBACK]: unused, ...rest } = state
+  return rest
+}
+
+const TIER_REFILL_QUIET_MS = 3000
+
+export const withTierBalanceFeedback = (before, next, at, sharesTap = false, from = before, to = next, scope = 'factory') => {
+  if (!from || !to || from.resources === to.resources) return next
+  const refilled = TIER_DEFINITIONS.filter(({ id }) => (from.resources?.[id] ?? 0) === 0 && (to.resources?.[id] ?? 0) > 0)
+  if (!refilled.length) return next
+
+  const previous = before[TIER_BALANCE_FEEDBACK]?.scope === scope ? before[TIER_BALANCE_FEEDBACK] : undefined
+  const lastRefill = { ...previous?.lastRefill }
+  let audible = false
+  for (const { id } of refilled) {
+    if (at - (lastRefill[id] ?? -Infinity) >= TIER_REFILL_QUIET_MS) audible = true
+    // Even a muted refill restarts that tier's quiet period.
+    lastRefill[id] = at
+  }
+  return { ...next, [TIER_BALANCE_FEEDBACK]: {
+    scope,
+    lastRefill,
+    // Keep the same cue identity for muted refills (including batched updates).
+    cue: audible ? { at, sharesTap } : previous?.cue,
+  } }
+}
+
 // UI-only metadata. An enumerable symbol survives ordinary state spreads, but
 // never enters JSON saves, exports or cloud progress.
 export const MANUAL_FEEDBACK = Symbol('manual game feedback')

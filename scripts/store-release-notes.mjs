@@ -24,7 +24,8 @@ export const versionCode = (pkg, override = process.env.TENS_VERSION_CODE) => {
 // CHANGELOG.md also records tooling/automation changes; players never see those. Names of tools
 // and repo machinery only — ordinary words like "docs" or "tests" also appear in player entries.
 // An entry can also opt out explicitly with `<!-- internal -->`.
-const INTERNAL_ENTRY = /<!--\s*internal\s*-->|\b(workflows?|CI|autonomous|maintenance workflow|Dependabot|GitHub|pull requests?|CLAUDE\.md|AGENTS\.md|Vitest|Playwright|e2e|graphify|fastlane|CodeQL|Stryker|mutation testing|Capacitor|Dev Mode|deploy(ment)?|lockfile|yarn)\b/i
+// Build and SDK terms (chunks, Sentry, AdMob…) mark entries about how the app is built, not how it plays.
+const INTERNAL_ENTRY = /<!--\s*internal\s*-->|\b(workflows?|CI|autonomous|maintenance workflow|Dependabot|GitHub|pull requests?|CLAUDE\.md|AGENTS\.md|Vitest|Playwright|e2e|graphify|fastlane|CodeQL|Stryker|mutation testing|Capacitor|Dev Mode|deploy(ment)?|lockfile|yarn|Sentry|SDK|AdMob|RevenueCat|Firebase config|groundwork|registry|PWA manifest|lazy chunk|entry chunk|initial bundle|refactor(ed|ing)?|jsdom|components?|DOM)\b/i
 export const isPlayerFacing = bullet => !INTERNAL_ENTRY.test(bullet)
 
 export const changelogSection = (changelog, version) => {
@@ -35,7 +36,7 @@ export const changelogSection = (changelog, version) => {
   return lines.slice(start + 1, end === -1 ? undefined : end).join('\n')
 }
 
-const plain = text => text
+export const plain = text => text
   .replace(/\*\*([^*]+)\*\*/g, '$1')
   .replace(/`([^`]+)`/g, '$1')
   .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -44,7 +45,7 @@ const plain = text => text
   .trim()
 
 // First sentence; abbreviations like "e.g." / "i.e." / "vs." don't end one.
-const firstSentence = text => {
+export const firstSentence = text => {
   const match = text.match(/^(?:\b(?:e\.g|i\.e|etc|vs)\.|[^.!?]|\.(?=\S))+?[.!?](?=\s|$)/)
   return (match ? match[0] : text).replace(/[:;,]$/, '')
 }

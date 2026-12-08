@@ -289,8 +289,10 @@ const TileToggle = styled.button`
   padding: 0 2px;
 
   &::after {
-    background: ${props => (props.$on ? props.theme.color.good : props.theme.color.borderStrong)};
+    // Filled when on, a hollow ring when off: the state reads by shape too, not by colour alone.
+    background: ${props => (props.$on ? props.theme.color.good : 'transparent')};
     border-radius: 50%;
+    box-shadow: ${props => (props.$on ? 'none' : `inset 0 0 0 1.5px ${props.theme.color.borderStrong}`)};
     content: '';
     display: inline-block;
     height: 8px;

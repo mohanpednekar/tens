@@ -27,6 +27,13 @@ describe('index.html Content-Security-Policy', () => {
     expect(directives['object-src']).toEqual(["'none'"])
   })
 
+  it('permits only same-origin media and the exact hosted trailer', () => {
+    expect(directives['media-src']).toEqual([
+      "'self'",
+      'https://www.mohanpednekar.com/projects/tens/just-one-more-upgrade.mp4',
+    ])
+  })
+
   it('omits directives browsers ignore in a meta-delivered policy', () => {
     expect(directives['frame-ancestors']).toBeUndefined()
   })

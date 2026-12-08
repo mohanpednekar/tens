@@ -6,8 +6,10 @@ import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getPendingGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { useEntitlements } from 'services/monetization/useEntitlements'
+import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
-import { loadAchievementNotificationSeconds, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
+import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
@@ -18,6 +20,7 @@ import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isIPadDevice, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import DailyThought from 'components/DailyThought'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
+import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
@@ -108,11 +111,20 @@ const SandboxBar = styled.aside`
 
 function App() {
   const game = useIncrementalGame()
-  const haptics = useGameHaptics()
+  const haptics = useGameHaptics(game.tierBalanceFeedback)
+  const [achievementGestures, setAchievementGestures] = useState(loadAchievementGestures)
+  const changeAchievementGesture = (gesture, enabled) => {
+    setAchievementGestures(previous => ({ ...previous, [gesture]: enabled }))
+    saveAchievementGesture(gesture, enabled)
+  }
   const [achievementNotificationSeconds, setAchievementNotificationSeconds] = useState(loadAchievementNotificationSeconds)
   const [themePreference, setThemePreference] = useState(loadThemePreference)
   const [themeMode, setThemeMode] = useState(resolveInitialThemeMode)
   const [themeStyle, setThemeStyle] = useState(loadThemeStyle)
+  // A locked style tapped in Settings → Style is drawn live until bought, swapped or Settings closes.
+  const [themePreview, setThemePreview] = useState(null)
+  const entitlements = useEntitlements()
+  const appliedThemeStyle = resolveAppliedThemeStyle({ saved: themeStyle, preview: themePreview, entitlements })
 
   // Local page toggle — not a router. Defaults to 'game'; the gate override below forces Foundry
   // whenever mainGameUnlocked is false and the player isn't on a gate-exempt utility page.
@@ -390,6 +402,7 @@ function App() {
   const handleThemeStyleChange = useCallback(style => {
     saveThemeStyle(style)
     setThemeStyle(style)
+    setThemePreview(null)
   }, [])
 
   // Dark mode enjoyer (secret): theme switches this session. Flashbang (secret): light theme chosen at night.
@@ -491,6 +504,8 @@ function App() {
       case 'settings':
         content = (
           <SettingsPage
+            achievementGestures={achievementGestures}
+            onAchievementGestureChange={changeAchievementGesture}
             achievementNotificationSeconds={achievementNotificationSeconds}
             onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
@@ -505,6 +520,9 @@ function App() {
             themePreference={themePreference}
             onThemeStyleChange={handleThemeStyleChange}
             themeStyle={themeStyle}
+            themeEntitlements={entitlements}
+            themePreview={themePreview}
+            onThemePreviewChange={setThemePreview}
           />
         )
         break
@@ -531,7 +549,7 @@ function App() {
   const autoOpening = visibleGuide?.id === OPENING_GUIDE_ID && !(alreadyOpen ? openGuide.preview : preview)
 
   return (
-    <ThemeProvider mode={themeMode} themeStyle={themeStyle}>
+    <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
       <GlobalStyle $darkWeb={currentPage === 'darkweb'} />
       {!game.restoringSandbox && <>
         <AppLayout
@@ -613,8 +631,8 @@ function App() {
             onAcknowledge={acknowledgeGuide}
           />
         )}
-        <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.enabled} />
-        <AchievementToasts baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
+        <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.events} />
+        <AchievementToasts gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
         <DailyThought
           bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
           rail={rail}
@@ -622,6 +640,14 @@ function App() {
           eligible={
             !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
             !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
+          }
+        />
+        <WhatsNew
+          hasPlayed={Boolean(game.state.intro?.byteCreated || mainGameUnlocked)}
+          isolated={isolatedSave}
+          eligible={
+            !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !game.incompatibleSaveReason && !game.offlineProgress
           }
         />
         {game.incompatibleSaveReason ? (

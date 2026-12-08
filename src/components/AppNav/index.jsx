@@ -1,3 +1,4 @@
+import { skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { Capacitor } from '@capacitor/core'
 import { NativeAppNav } from 'components/AppNav/nativePlugin'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
@@ -352,6 +353,8 @@ const AppNav = ({
   }, id => {
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
+    // UIKit owns the native tab bar's touch feedback. The synthetic DOM click
+    // only applies the navigation and never starts another haptic.
     button?.click()
   }, !rail)
 
@@ -427,6 +430,7 @@ const AppNav = ({
               onClick={event => {
                 const suppressed = suppressClick.current === item.id
                 suppressClick.current = null
+                if ((suppressed && event.detail !== 0) || (active && !canCycle(item))) skipTapHaptic()
                 if (!suppressed || event.detail === 0) onNavigate(item.id)
               }}
               onContextMenu={event => {

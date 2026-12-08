@@ -70,10 +70,11 @@ component consumes these tokens.
 
 ## Theme styles
 
-A **style** is orthogonal to the light/dark mode. `tokens.js` `THEME_STYLES` holds `tens` (default), `classic`,
-`arcade`, `forge`, `circuit`, `beige`, `bios`, `amber`, `blueprint`, `silicon`, `rpg`, `scifi`, `fantasy`, `voxel` and `candy` (genre-inspired, not modelled on any one game); `buildTheme(mode, style)` merges a style's per-mode palette overrides (ground/surface/border/
-accent/muted text only — semantic `good`/`warn`/`violet` and `text` are shared) over the base palette and
+A **style** is orthogonal to the light/dark mode. `tokens.js` `THEME_STYLES` holds `tens` (default), `tenspop`, `tensneon`, `tensretro`, `highcontrast`, `classic`,
+`arcade`, `forge`, `circuit`, `beige`, `bios`, `amber`, `blueprint`, `silicon`, `rpg`, `scifi`, `fantasy`, `voxel`, `candy`, `sherbet`, `mintchip`, `jelly`, `lagoon` and `lemonade` (genre-inspired, not modelled on any one game); `buildTheme(mode, style)` merges a style's per-mode palette overrides (ground/surface/border/
+accent/muted text only — semantic `good`/`warn`/`violet` and `text` are shared, except in High Contrast) over the base palette and
 sets `theme.style` plus `theme.game`. **Tens keeps the original palette (light accent deepened to `#3451c7` for button-text contrast) and sets `theme.game`**;
+**Tens Pop**, **Tens Neon** and **Tens Retro** share Tens's palette and only swap the chrome (round glossy dotted panels; a neon `edge` stripe; square scanlined panels). **High Contrast** overrides every colour, `text` and the status hues included: black/white grounds, white/black borders and frame, and all text/status colours at AAA (7:1) on its surfaces (`styles.test.js`).
 Every game style also takes the shared `gameStatusColors` (deeper `danger`, and in light mode `info`) so danger
 button text and info text stay AA on its tinted surfaces; the contrast audit checks those pairs and the Purge bar label
 over its accent fill for every game style. Beige and Fantasy light also deepen `good` to `#08632c` so the
@@ -84,13 +85,15 @@ dark and a light variant, chosen by the Settings → Theme mode (System follows 
 
 `theme.game` (game styles only) = shared per-mode bevel tones (`bevelHigh`/`bevelLow`/`depth`) + the style's `frame`,
 `glow`, `heading` and `backdrop` colors, plus optional `corner` (panel/button radius), `pattern` (page texture: `grid`
-default, `scanlines`, `dots`, `none`; `GlobalStyle` `backdropPattern`), `frameWidth` (panel frame, 1.5px default) and `edge` (a gradient drawn as a 2px top stripe
-by `gamePanel`). Components opt in through `theme/game.js`: `gameOnly` (a `css` tag) emits CSS only when
+default, `scanlines`, `dots`, `stripes`, `bubbles`, `chips` (scattered dots in the `heading` colour), `none`; `GlobalStyle`
+`backdropPattern`), `frameWidth` (panel frame, 1.5px default), `edge` (a gradient drawn as a 2px top stripe by `gamePanel`)
+and `gloss` (a white candy sheen across the top of `gamePanel` instead of the faint frame tint; `GLOSS` in `theme/game.js` keeps it faint in dark mode, and the contrast audit checks text against it). Components opt in through `theme/game.js`: `gameOnly` (a `css` tag) emits CSS only when
 `theme.game` is set, `gamePanel` is the framed card treatment. Current consumers: `StatCard` (so every card/tier row/
 dialog), `Button` (2px frame, bevel, press-down ledge, game pulse), `PageHeader` title banner, `AppNav` bar + active item,
 `Switch`, `GlobalStyle` page backdrop, Settings groups, and MainPage's HUD (`MoneyHero`, `HudGoldText`, Byte segments,
 Purge bar, `StickyBalances`, `FullScreenCard`). The Dark web (`withDarkWebColors`) sets `game: null` so it keeps its own
-look. Settings → Style persists the choice to `tens_theme_style` (`game/storage.js` `loadThemeStyle`/`saveThemeStyle`,
+look. Settings → Style lists the styles in the titled sections of `THEME_STYLE_SECTIONS` (Tens, Computers, Game worlds,
+Bright & playful; `styles.test.js` checks every style is in exactly one) and persists the choice to `tens_theme_style` (`game/storage.js` `loadThemeStyle`/`saveThemeStyle`,
 survives reset like the mode preference). `tokens.contrast.test.js` runs its audit for every style × mode, plus accent
 and `textMuted` on game-style surfaces; `game.test.jsx` checks each style renders valid CSS and Classic emits no game CSS.
 

@@ -75,7 +75,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
     Storage rebuild with upgrades replayed up to prior highs; smaller Disk sizes re-provision for one buffer fill each.
     Power tiers with Auto-charge reset their held units/Cell purchases; manual tiers keep both. Charger unlocks, paid Boosts, Factory and Prestige stay). Takes `{ game, onReset,
-    onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }` (`onReset`/
+    onResetByteFoundry, onRestartPurge, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements, themePreview, onThemePreviewChange }` (`onReset`/
     `onResetByteFoundry`/`onRestartPurge` = confirm-guarded callbacks owned by `App.jsx`). Pure renderer
     aside from local form state.
 7a. **`StatsPage/index.jsx`** — Stats screen (page id `'stats'`, direct AppNav destination, gate-exempt), `{ game }`. Pure renderer of
@@ -394,12 +394,14 @@ theme/                  ← tokens.js (design-token source of truth: per-mode co
                           layout.js (pure layout classes + `media`), LayoutContext.jsx (`LayoutProvider`/`useLayoutClass`),
                           fonts.js (locally bundled Space Grotesk/Inter), contrast.js (WCAG utility), GlobalStyle.js,
                           index.jsx (`<ThemeProvider mode themeStyle>`) — THEMING_REFERENCE
-services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP_PRODUCTS`, policy URLs),
+services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP_PRODUCTS`, `FREE_THEME_STYLES`/`PAID_THEME_STYLES`, policy URLs),
                           `IS_NATIVE_BUILD`; monetization/ (`MonetizationService`: `init`/`showRewarded`/`purchase`/`restore`/
-                          `getEntitlements`; `noop.js` for web/flags off, `admobAdapter` + `rewardedAdCache` — one video
+                          `getEntitlements`/`subscribeEntitlements`/`getPrices`; entitlements add `adFree` (remove-ads, All themes or any
+                          active subscription), `themeBundle`, `themes`; `useEntitlements()` hook, null until known; `noop.js` for web/flags off, `admobAdapter` + `rewardedAdCache` — one video
                           preloaded at init and after each show, refreshed past 55 min — `revenueCatAdapter`; composed by
                           `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — own origin on web, `SITE_URL` via CapacitorHttp native — for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
-                          `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization)
+                          `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization),
+                          themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                           switches pages via local `page` useState (Manual/Settings/Milestones/Stats/Achievements/Challenges are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
                           `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.

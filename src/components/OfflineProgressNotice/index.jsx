@@ -82,7 +82,37 @@ const OfflineProgressNotice = ({
   claimOfflineAdReward,
   monetization = getMonetizationService(),
 }) => {
-  const [adPending, setAdPending] = useState(false)
+  const [pendingAction, setPendingAction] = useState(null)
+  const [offer, setOffer] = useState('unavailable')
+  const [purchaseError, setPurchaseError] = useState(false)
+  const adPending = pendingAction !== null
+  const canWatchForBonus = Boolean(offlineProgress && claimOfflineAdReward)
+    && monetization.adsAvailable
+    && !offlineProgress.rewardClaimed
+    && getOfflineRewardBonusSeconds(offlineProgress.elapsedRealSeconds, offlineProgress.capSeconds) > 0
+  const adFree = offer === 'owned'
+
+  useEffect(() => {
+    if (!canWatchForBonus || !monetization.getRemoveAdsOffer) return undefined
+    let live = true
+    let revision = 0
+    const refresh = entitlements => {
+      const request = ++revision
+      if (entitlements?.removeAds) {
+        setOffer('owned')
+        return
+      }
+      monetization.getRemoveAdsOffer().then(next => {
+        if (live && request === revision) setOffer(next)
+      }).catch(() => {})
+    }
+    const unsubscribe = monetization.subscribeEntitlements?.(refresh)
+    refresh()
+    return () => {
+      live = false
+      unsubscribe?.()
+    }
+  }, [canWatchForBonus, monetization])
   const [offlineNoticeTiming, setOfflineNoticeTiming] = useState(null)
   const [offlineNoticeFading, setOfflineNoticeFading] = useState(false)
   const [offlineNoticeRemainingPercent, setOfflineNoticeRemainingPercent] = useState(100)
@@ -93,6 +123,7 @@ const OfflineProgressNotice = ({
     setOfflineNoticeTiming({ start: now, end: now + OFFLINE_NOTICE_AUTO_DISMISS_MS })
     setOfflineNoticeFading(false)
     setOfflineNoticeRemainingPercent(100)
+    setPurchaseError(false)
   }, [offlineProgress])
 
   useEffect(() => {
@@ -131,20 +162,30 @@ const OfflineProgressNotice = ({
 
   if (!offlineProgress) return null
 
-  const canWatchForBonus = Boolean(claimOfflineAdReward)
-    && monetization.adsAvailable
-    && !offlineProgress.rewardClaimed
-    && getOfflineRewardBonusSeconds(offlineProgress.elapsedRealSeconds, offlineProgress.capSeconds) > 0
-
   const watchForBonus = async () => {
     const summary = offlineProgress
     setOfflineNoticeFading(false)
-    setAdPending(true)
+    setPendingAction('video')
     try {
       const result = await monetization.showRewarded('offline_full_speed')
       if (result.rewarded) claimOfflineAdReward(summary)
     } finally {
-      setAdPending(false)
+      setPendingAction(null)
+    }
+  }
+
+  const buyRemoveAds = async () => {
+    setOfflineNoticeFading(false)
+    setPurchaseError(false)
+    setPendingAction('purchase')
+    try {
+      const result = await monetization.purchase('removeAds')
+      if (result.ok && result.entitlements?.removeAds) setOffer('owned')
+      else if (!result.cancelled) setPurchaseError(true)
+    } catch {
+      setPurchaseError(true)
+    } finally {
+      setPendingAction(null)
     }
   }
 
@@ -154,22 +195,28 @@ const OfflineProgressNotice = ({
         <NoticeText>
           Resumed from sleep! You were away for {formatOfflineDuration(offlineProgress.elapsedRealSeconds)}
           {' — simulated '}{formatOfflineDuration(offlineProgress.effectiveSeconds)} of progress at{' '}
-          {offlineProgress.rewardClaimed ? '100% speed (video bonus).' : '50% speed.'}
+          {offlineProgress.rewardClaimed ? (adFree ? '100% speed.' : '100% speed (video bonus).') : '50% speed.'}
         </NoticeText>
         <NoticeActions>
           {canWatchForBonus && (
             <Button
-              aria-label="Watch a video to simulate your time away at 100% speed"
+              aria-label={adFree ? 'Claim 100% offline speed without a video' : 'Watch a video to simulate your time away at 100% speed'}
               disabled={adPending}
               onClick={watchForBonus}
-              title="Watch a short video to double your offline progress to 100% speed"
+              title={adFree ? 'Claim the bonus without a video' : 'Watch a short video to double your offline progress to 100% speed'}
               type="button"
               variant="primary"
             >
-              {adPending ? 'Loading video…' : '▶ 100% speed'}
+              {pendingAction === 'video' && !adFree ? 'Loading video…' : adFree ? 'Claim 100% speed' : '▶ 100% speed'}
+            </Button>
+          )}
+          {canWatchForBonus && offer === 'available' && (
+            <Button disabled={adPending} onClick={buyRemoveAds} type="button" variant="ghost">
+              {pendingAction === 'purchase' ? 'Opening Store…' : 'Remove ads'}
             </Button>
           )}
           <Button
+            disabled={adPending}
             aria-label="Dismiss offline progress notice"
             variant="neutral"
             onClick={dismissOfflineProgress}
@@ -188,6 +235,7 @@ const OfflineProgressNotice = ({
             />
           </Button>
         </NoticeActions>
+        {purchaseError && <NoticeText role="alert">Couldn’t complete the purchase. Please try again.</NoticeText>}
       </OfflineNoticeCard>
     </OfflineNoticeOverlay>
   )

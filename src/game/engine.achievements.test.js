@@ -443,18 +443,28 @@ describe('secret achievements', () => {
     expect(upgraded.autobuyerIntervalLevels.tier01).toBe(state.autobuyerIntervalLevels.tier01 + 1)
     expect(isAchievementEarned(upgraded, 'blinkOfAnEye')).toBe(false)
   })
-  it('404 Not Found now needs the menu tap; legacy unlocks are retained', () => {
+  it('404 and Cheat Codes require separate deliberate taps and retain legacy 404 unlocks', () => {
     const state = base()
     const owned = { ...state.owned, tier03: 405 }
     expect(isAchievementEarned(detectAchievements({ ...state, owned }), 'notFound')).toBe(false)
 
-    const unlocked = withEasterEggCounter('cheatCodesTapped')(state)
-    expect(isAchievementEarned(unlocked, 'notFound')).toBe(true)
-    expect(getAchievementStars(unlocked)).toBe(getAchievementStars(detectAchievements(state)))
-    expect(withEasterEggCounter('cheatCodesTapped')(unlocked)).toBe(unlocked)
+    const onion = withEasterEggCounter('darkWebAddressTapped')(state)
+    expect(isAchievementEarned(onion, 'notFound')).toBe(true)
+    expect(isAchievementEarned(onion, 'theCodeIsALie')).toBe(false)
+    expect(getAchievementStars(onion)).toBe(getAchievementStars(detectAchievements(state)))
+    expect(withEasterEggCounter('darkWebAddressTapped')(onion)).toBe(onion)
 
-    localStorage.setItem('tens_game_state', JSON.stringify({ ...state, achievements: { ...state.achievements, earned: { notFound: true } } }))
-    expect(isAchievementEarned(loadGameState(), 'notFound')).toBe(true)
+    const cheat = withEasterEggCounter('manualCheatCodesOpened')(state)
+    expect(isAchievementEarned(cheat, 'theCodeIsALie')).toBe(true)
+    expect(isAchievementEarned(cheat, 'notFound')).toBe(false)
+    expect(getAchievementStars(cheat)).toBe(getAchievementStars(detectAchievements(state)))
+    expect(withEasterEggCounter('manualCheatCodesOpened')(cheat)).toBe(cheat)
+
+    localStorage.setItem('tens_game_state', JSON.stringify({ ...state, achievements: { ...state.achievements, earned: { notFound: true }, counters: { cheatCodesTapped: 1 } } }))
+    const legacy = detectAchievements(loadGameState())
+    expect(isAchievementEarned(legacy, 'notFound')).toBe(true)
+    expect(isAchievementEarned(legacy, 'theCodeIsALie')).toBe(false)
+    expect(isAchievementEarned(withEasterEggCounter('manualCheatCodesOpened')(legacy), 'theCodeIsALie')).toBe(true)
   })
   it('402 Payment Required needs 10 unaffordable Buy taps in one session', () => {
     expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS - 1)(base()), 'paymentRequired')).toBe(false)

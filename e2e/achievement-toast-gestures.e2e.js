@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' })
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('tens_game_state')) {
+      localStorage.setItem('tens_game_state', JSON.stringify({ intro: { byteCreated: false } }))
+    }
+  })
+})
+
+const openSettings = async page => {
+  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const achievements = page.getByRole('button', { name: 'Achievements settings', exact: true })
+  for (let i = 0; i < 3 && !await achievements.isVisible(); ++i) await tools.tap()
+  await expect(achievements).toHaveAttribute('aria-expanded', 'false')
+  await achievements.tap()
+  await expect(achievements).toHaveAttribute('aria-expanded', 'true')
+}
+const ping = page => page.getByRole('button', { name: 'ping to generate a bit' }).tap()
+const toast = page => page.locator('[data-achievement-toast]').filter({ hasText: 'Hello, World' })
+
+test('an achievement toast expands on tap and dismisses on a horizontal touch swipe', async ({ page, context }) => {
+  await page.goto('')
+  await ping(page)
+  const card = toast(page)
+  const details = card.getByRole('button', { name: 'Details for Hello, World' })
+  await expect(details).toHaveAttribute('aria-expanded', 'false')
+  await details.tap()
+  await expect(card.getByText('Ping for the first time')).toBeVisible()
+  await details.tap()
+  await expect(card.getByText('Ping for the first time')).toHaveCount(0)
+  const box = await card.boundingBox()
+  const cdp = await context.newCDPSession(page)
+  const x = Math.round(box.x + box.width / 2)
+  const y = Math.round(box.y + box.height / 2)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (const delta of [20, 45, 80]) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + delta, y }] })
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(card).toHaveCount(0, { timeout: 2000 })
+})
+
+test('the Achievements section keeps duration and independently saves both gesture switches', async ({ page }) => {
+  await page.goto('')
+  await openSettings(page)
+  await expect(page.getByRole('slider')).toBeVisible()
+  const swipe = page.getByRole('switch', { name: 'Swipe to dismiss' })
+  const tap = page.getByRole('switch', { name: 'Tap to expand' })
+  await swipe.tap()
+  await expect(swipe).toHaveAttribute('aria-checked', 'false')
+  await expect(tap).toHaveAttribute('aria-checked', 'true')
+  await tap.tap()
+  await page.reload()
+  await openSettings(page)
+  await expect(swipe).toHaveAttribute('aria-checked', 'false')
+  await expect(tap).toHaveAttribute('aria-checked', 'false')
+  await page.getByRole('button', { name: 'open data', exact: true }).tap()
+  await ping(page)
+  const card = toast(page)
+  await expect(card).toBeVisible()
+  await expect(card.getByRole('button')).toHaveCount(0)
+  await expect(card).toHaveCSS('pointer-events', 'none')
+})
