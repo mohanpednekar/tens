@@ -528,6 +528,17 @@ it before touching `src/theme/*`.
 `getLayoutClass`/`isSplitEligible`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`
 and applies the saved layout preference via `AppLayout`. Detail: `docs/THEMING_REFERENCE.md` "Layout classes".
 
+## Paid theme styles
+
+Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); every other style is sold only in native IAP
+builds (`services/themeShop.js` `THEMES_FOR_SALE`) — the web game keeps every style free. Each paid style is a
+non-consumable `tens_theme_<style>` that does **not** remove ads. The one-time `tens_theme_all` (All themes)
+unlocks every paid style, including styles added later, and makes the game ad-free for good (`adFree`, as do
+remove-ads and any active subscription; none is sold). No subscription is sold. Ownership is read from
+RevenueCat product ids, not entitlements. Settings → Style previews a locked style live across the app
+(`App.jsx` `themePreview`, cleared when Settings unmounts) with buy / All themes / restore; a saved style that
+is no longer owned draws the default while keeping the saved choice. A new style needs its store product created.
+
 ## PWA support
 
 Installable as a PWA on Android Chrome and iOS Safari — home-screen icon, full-screen display (standalone fallback), offline after

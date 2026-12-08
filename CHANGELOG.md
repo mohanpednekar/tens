@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
+
 ### Changed
 
 ### Deprecated

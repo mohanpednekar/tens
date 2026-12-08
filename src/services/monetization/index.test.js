@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createMonetizationService, getMonetizationService } from 'services/monetization'
-import { createNoopMonetizationService } from 'services/monetization/noop'
+import { NO_ENTITLEMENTS, createNoopMonetizationService } from 'services/monetization/noop'
 
 const fakeAds = (overrides = {}) => ({
   init: vi.fn(async () => {}),
@@ -26,7 +26,8 @@ describe('MonetizationService', () => {
     expect(await service.showRewarded('any')).toEqual({ shown: false, rewarded: false, reason: 'ads_disabled' })
     expect(await service.purchase('removeAds')).toEqual({ ok: false, reason: 'iap_disabled' })
     expect(await service.restore()).toEqual({ ok: false, reason: 'iap_disabled' })
-    expect(await service.getEntitlements()).toEqual({ removeAds: false, sandbox: false, fullStack: false })
+    expect(await service.getEntitlements()).toEqual(NO_ENTITLEMENTS)
+    expect(await service.getPrices(['themeBundle'])).toEqual({})
   })
 
   it('falls back to the no-op service when no adapter loader is given', () => {
@@ -114,5 +115,48 @@ describe('MonetizationService', () => {
     expect(await service.showRewarded('bonus')).toEqual({ shown: false, rewarded: false, reason: 'ads_unavailable' })
     expect(await service.purchase('removeAds')).toEqual({ ok: false, reason: 'iap_unavailable' })
     expect(await service.restore()).toEqual({ ok: false, reason: 'iap_unavailable' })
+  })
+
+  it('grants rewards without an ad and stops offering Remove ads once All themes is owned', async () => {
+    const ads = fakeAds({ isDemo: false })
+    const service = createMonetizationService({
+      loadAds: async () => ads,
+      loadIap: async () => fakeIap({ getEntitlements: async () => ({ adFree: true, themeBundle: true, themes: [] }) }),
+    })
+    expect(await service.showRewarded('bonus')).toEqual({ shown: false, rewarded: true, reason: 'ad_free' })
+    expect(ads.showRewarded).not.toHaveBeenCalled()
+    expect(await service.getRemoveAdsOffer()).toBe('owned')
+  })
+
+  it('still shows rewarded ads to players who only bought single styles', async () => {
+    const ads = fakeAds()
+    const service = createMonetizationService({
+      loadAds: async () => ads,
+      loadIap: async () => fakeIap({ getEntitlements: async () => ({ adFree: false, themeBundle: false, themes: ['arcade'] }) }),
+    })
+    await service.showRewarded('bonus')
+    expect(ads.showRewarded).toHaveBeenCalledWith('bonus')
+  })
+
+  it('tells entitlement subscribers about store-side changes', async () => {
+    let storeChange = null
+    const iap = fakeIap({ listen: vi.fn(onChange => { storeChange = onChange }) })
+    const service = createMonetizationService({ loadIap: async () => iap })
+    const seen = vi.fn()
+    const unsubscribe = service.subscribeEntitlements(seen)
+    await service.getEntitlements()
+    storeChange({ themeBundle: true, adFree: true, themes: [] })
+    expect(seen).toHaveBeenLastCalledWith({ themeBundle: true, adFree: true, themes: [] })
+    expect(await service.getEntitlements()).toMatchObject({ themeBundle: true })
+    unsubscribe()
+  })
+
+  it('asks the store adapter for prices and answers empty without one', async () => {
+    const withPrices = createMonetizationService({
+      loadIap: async () => fakeIap({ getPrices: vi.fn(async keys => Object.fromEntries(keys.map(key => [key, '$9.99']))) }),
+    })
+    expect(await withPrices.getPrices(['themeBundle'])).toEqual({ themeBundle: '$9.99' })
+    const without = createMonetizationService({ loadIap: async () => fakeIap() })
+    expect(await without.getPrices(['themeBundle'])).toEqual({})
   })
 })

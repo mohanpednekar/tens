@@ -7,6 +7,8 @@ import LegalSection from './LegalSection'
 import ManualSaveSection from './ManualSaveSection'
 import PurchaseAction from './PurchaseAction'
 import AboutSection from './AboutSection'
+import { AllThemesOffer, ThemeShopPanel } from './ThemeShop'
+import { StylePicker } from '.'
 
 const renderInTheme = ui => render(<ThemeProvider mode="dark">{ui}</ThemeProvider>)
 
@@ -95,6 +97,76 @@ describe('PurchaseAction', () => {
     expect(service.purchase).not.toHaveBeenCalled()
     expect(await screen.findByText('Purchases restored.')).toBeInTheDocument()
     expect(onRestored).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Theme shop', () => {
+  const shopService = (overrides = {}) => ({
+    iapAvailable: true,
+    purchase: vi.fn(async key => ({ ok: true, entitlements: key === 'themeBundle' ? { themeBundle: true, themes: [] } : { themeBundle: false, themes: ['arcade'] } })),
+    restore: vi.fn(async () => ({ ok: true, entitlements: { themeBundle: false, themes: [] } })),
+    ...overrides,
+  })
+
+  it('locks unowned paid styles in the picker and previews them instead of applying', async () => {
+    const onChange = vi.fn()
+    const onPreview = vi.fn()
+    renderInTheme(
+      <StylePicker value="tens" isLocked={id => id === 'arcade'} prices={{ 'theme:arcade': '$0.99' }} onChange={onChange} onPreview={onPreview} />,
+    )
+    const arcade = screen.getByRole('button', { name: 'preview Arcade style (locked)' })
+    expect(arcade).toHaveTextContent('🔒 $0.99')
+    await userEvent.click(arcade)
+    expect(onPreview).toHaveBeenCalledWith('arcade')
+    expect(onChange).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'use Classic style' }))
+    expect(onChange).toHaveBeenCalledWith('classic')
+  })
+
+  it('marks the previewed style as selected while it is drawn', () => {
+    renderInTheme(<StylePicker value="tens" previewing="arcade" isLocked={id => id === 'arcade'} />)
+    expect(screen.getByRole('button', { name: 'preview Arcade style (locked)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'use Tens style' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('buys the previewed style or All themes and applies the style', async () => {
+    const service = shopService()
+    const onBought = vi.fn()
+    renderInTheme(<ThemeShopPanel style="arcade" prices={{ 'theme:arcade': '$0.99', themeBundle: '$9.99' }} onBought={onBought} service={service} />)
+    expect(screen.getByText(/including future ones, and removes ads/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'buy Arcade style' }))
+    expect(service.purchase).toHaveBeenCalledWith('theme:arcade')
+    expect(onBought).toHaveBeenCalledWith('arcade')
+    const bundle = screen.getByRole('button', { name: 'buy all themes' })
+    expect(bundle).toHaveTextContent('All themes · $9.99')
+    await userEvent.click(bundle)
+    expect(service.purchase).toHaveBeenCalledWith('themeBundle')
+    expect(onBought).toHaveBeenCalledTimes(2)
+  })
+
+  it('stays quiet on cancel, explains a failed or empty restore, and stops the preview', async () => {
+    const onBought = vi.fn()
+    const onStop = vi.fn()
+    const service = shopService({ purchase: vi.fn(async () => ({ ok: false, cancelled: true })) })
+    renderInTheme(<ThemeShopPanel style="forge" onBought={onBought} onStop={onStop} service={service} />)
+    await userEvent.click(screen.getByRole('button', { name: 'buy Forge style' }))
+    expect(screen.queryByText(/could not complete/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'restore purchases' }))
+    expect(await screen.findByText('No purchase of this was found.')).toBeInTheDocument()
+    service.purchase.mockResolvedValueOnce({ ok: false, reason: 'purchase_failed' })
+    await userEvent.click(screen.getByRole('button', { name: 'buy all themes' }))
+    expect(await screen.findByText(/could not complete/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'stop preview' }))
+    expect(onStop).toHaveBeenCalled()
+    expect(onBought).not.toHaveBeenCalled()
+  })
+
+  it('sells All themes on its own under the picker', async () => {
+    const service = shopService()
+    renderInTheme(<AllThemesOffer price="$9.99" service={service} />)
+    await userEvent.click(screen.getByRole('button', { name: 'buy all themes' }))
+    expect(service.purchase).toHaveBeenCalledWith('themeBundle')
+    expect(await screen.findByText(/Every style is yours, and ads are gone/)).toBeInTheDocument()
   })
 })
 

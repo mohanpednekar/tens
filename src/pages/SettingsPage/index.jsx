@@ -1,7 +1,7 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { Children, memo, useEffect, useState } from 'react'
+import { Children, memo, useCallback, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
@@ -16,9 +16,11 @@ import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
 import PurchaseAction from './PurchaseAction'
 import AboutSection from './AboutSection'
+import { AllThemesOffer, ThemeShopPanel, useThemePrices } from './ThemeShop'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { THEMES_FOR_SALE, isThemeStyleUnlocked } from 'services/themeShop'
 import PageHeader from 'components/PageHeader'
 import { DAILY_THOUGHT_KEY, localThoughtDay, readDailyThought } from 'components/DailyThought/thoughts'
 
@@ -192,7 +194,17 @@ const StyleHint = styled.p`
   margin: 0.5rem 0 0;
 `
 
-const StylePicker = memo(({ value, onChange }) => {
+const StyleLock = styled.span`
+  color: ${props => props.$preview.color.textMuted};
+  font-size: 0.7rem;
+  font-weight: 600;
+`
+
+const NO_PRICES = Object.freeze({})
+const NOTHING_LOCKED = () => false
+
+// `isLocked(id)` marks paid styles not yet owned: tapping one asks for a live preview instead.
+export const StylePicker = memo(({ value, previewing = null, isLocked = NOTHING_LOCKED, prices = NO_PRICES, onChange, onPreview }) => {
   const theme = useTheme()
   return (
     <StyleSections role="group" aria-label="theme style">
@@ -203,14 +215,16 @@ const StylePicker = memo(({ value, onChange }) => {
             {section.styles.map(id => {
               const preview = styledThemes[`${id}:${theme?.mode}`] ?? buildTheme(theme?.mode, id)
               const { label, description } = THEME_STYLES[id]
+              const locked = isLocked(id)
+              const selected = (previewing ?? value) === id
               return (
                 <StyleOption
                   key={id}
                   $preview={preview}
-                  $selected={value === id}
-                  aria-label={`use ${label} style`}
-                  aria-pressed={value === id}
-                  onClick={() => onChange?.(id)}
+                  $selected={selected}
+                  aria-label={locked ? `preview ${label} style (locked)` : `use ${label} style`}
+                  aria-pressed={selected}
+                  onClick={() => (locked ? onPreview?.(id) : onChange?.(id))}
                   type="button"
                 >
                   <StylePreviewPanel aria-hidden="true" $preview={preview}>
@@ -218,8 +232,9 @@ const StylePicker = memo(({ value, onChange }) => {
                     <StylePreviewChip $color={preview.color.good} $width="1.4rem" />
                     <StylePreviewChip $color={preview.color.warn} />
                   </StylePreviewPanel>
-                  <StyleName>{value === id && <span aria-hidden="true">✓ </span>}{label}</StyleName>
+                  <StyleName>{selected && <span aria-hidden="true">✓ </span>}{label}</StyleName>
                   <StyleBlurb $preview={preview}>{description}</StyleBlurb>
+                  {locked && <StyleLock $preview={preview}>🔒 {prices[`theme:${id}`] ?? 'Locked'}</StyleLock>}
                 </StyleOption>
               )
             })}
@@ -464,7 +479,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange }) => {
+const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
   const frozen = isProductionFrozen(game.state)
   // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
   // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
@@ -480,6 +495,13 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
   const [codeStatus, setCodeStatus] = useState(null)
   const [dummyPurchaseFailed, setDummyPurchaseFailed] = useState(false)
   const [eraConfirmOpen, setEraConfirmOpen] = useState(false)
+  // Stable so the memoized StylePicker only re-renders when ownership changes.
+  const styleLocked = useCallback(id => !isThemeStyleUnlocked(id, themeEntitlements, themesForSale), [themeEntitlements, themesForSale])
+  const themePrices = useThemePrices(themesForSale && Boolean(onThemeStyleChange))
+  const shownStyle = styleLocked(themeStyle) ? DEFAULT_THEME_STYLE : themeStyle
+  const previewingLocked = Boolean(themePreview && styleLocked(themePreview))
+  // A live preview of a locked style ends when Settings closes.
+  useEffect(() => () => onThemePreviewChange?.(null), [onThemePreviewChange])
 
   const eraCount = game.state.era?.count ?? 0
   const eonsBalance = game.state.eons?.balance ?? 0
@@ -911,11 +933,32 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
           label="Theme"
         />
         {onThemeStyleChange && (
-          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[themeStyle]?.label ?? THEME_STYLES[DEFAULT_THEME_STYLE].label}>
+          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[shownStyle]?.label ?? THEME_STYLES[DEFAULT_THEME_STYLE].label}>
             <Section aria-label="style settings">
               <VisuallyHidden as="h2">Style</VisuallyHidden>
-              <StylePicker value={themeStyle} onChange={onThemeStyleChange} />
-              <StyleHint>Each style has a light and a dark version, picked by Theme above.</StyleHint>
+              <StylePicker
+                value={shownStyle}
+                previewing={themePreview}
+                isLocked={styleLocked}
+                prices={themePrices}
+                onChange={onThemeStyleChange}
+                onPreview={onThemePreviewChange}
+              />
+              {previewingLocked && (
+                <ThemeShopPanel
+                  style={themePreview}
+                  prices={themePrices}
+                  onBought={onThemeStyleChange}
+                  onStop={() => onThemePreviewChange?.(null)}
+                />
+              )}
+              {themesForSale && !previewingLocked && themeEntitlements && !themeEntitlements.themeBundle && (
+                <AllThemesOffer price={themePrices.themeBundle} />
+              )}
+              <StyleHint>
+                Each style has a light and a dark version, picked by Theme above.
+                {themesForSale && (themeEntitlements?.themeBundle ? ' All themes is yours, so every style is unlocked.' : ' Tap a locked style to try it on.')}
+              </StyleHint>
             </Section>
           </SettingsItem>
         )}
