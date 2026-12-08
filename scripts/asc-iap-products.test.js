@@ -1,0 +1,56 @@
+import { generateKeyPairSync, createVerify } from 'node:crypto'
+import { describe, expect, it } from 'vitest'
+import { findPricePoint, makeToken, parseArgs, productIdFor, productSpec } from './asc-iap-products.mjs'
+
+const PAID_STYLES = ['tenspop', 'tensneon', 'tensretro', 'sherbet', 'mintchip', 'jelly', 'lagoon', 'lemonade']
+
+describe('asc-iap-products', () => {
+  it('builds a $0.99 product for each paid style within Apple limits', () => {
+    for (const id of PAID_STYLES) {
+      const spec = productSpec(id, { price: '0.99', bundlePrice: '9.99' })
+      expect(spec.productId).toBe(productIdFor(id))
+      expect(spec.price).toBe('0.99')
+      expect(spec.displayName.length).toBeLessThanOrEqual(30)
+      expect(spec.description.length).toBeLessThanOrEqual(45)
+    }
+    expect(productSpec('tenspop', { price: '0.99' })).toMatchObject({ productId: 'tens_theme_tenspop', displayName: 'Tens Pop theme' })
+  })
+
+  it('makes the All themes bundle at the bundle price, naming future themes and no ads', () => {
+    const spec = productSpec('all', { price: '0.99', bundlePrice: '9.99' })
+    expect(spec).toMatchObject({ productId: 'tens_theme_all', displayName: 'All themes', price: '9.99' })
+    expect(spec.description).toMatch(/future/)
+    expect(spec.description).toMatch(/no ads/)
+  })
+
+  it('rejects unknown styles, bad prices and over-long text', () => {
+    expect(() => productSpec('nope', { price: '0.99' })).toThrow(/Unknown theme style/)
+    expect(() => productSpec('tenspop', { price: '1' })).toThrow(/price/)
+    const styles = { long: { label: 'L', description: 'x'.repeat(46) } }
+    expect(() => productSpec('long', { price: '0.99', styles })).toThrow(/description/)
+  })
+
+  it('parses arguments with defaults', () => {
+    expect(parseArgs(['--products=tenspop, all', '--dry-run'])).toEqual({ products: ['tenspop', 'all'], price: '0.99', bundlePrice: '9.99', dryRun: true })
+    expect(() => parseArgs([])).toThrow(/--products/)
+  })
+
+  it('finds the exact price point', () => {
+    const points = [{ id: 'a', attributes: { customerPrice: '0.49' } }, { id: 'b', attributes: { customerPrice: '0.99' } }, { id: 'c', attributes: { customerPrice: '9.99' } }]
+    expect(findPricePoint(points, '0.99').id).toBe('b')
+    expect(findPricePoint(points, '9.99').id).toBe('c')
+    expect(findPricePoint(points, '1.99')).toBeNull()
+  })
+
+  it('signs an ES256 token App Store Connect can verify', () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+    const pem = privateKey.export({ type: 'pkcs8', format: 'pem' })
+    const token = makeToken({ keyId: 'KEY', issuerId: 'ISSUER', privateKey: pem, now: 1000 })
+    const [header, payload, signature] = token.split('.')
+    expect(JSON.parse(Buffer.from(header, 'base64url'))).toEqual({ alg: 'ES256', kid: 'KEY', typ: 'JWT' })
+    expect(JSON.parse(Buffer.from(payload, 'base64url'))).toEqual({ iss: 'ISSUER', iat: 1000, exp: 1900, aud: 'appstoreconnect-v1' })
+    const verifier = createVerify('SHA256')
+    verifier.update(`${header}.${payload}`)
+    expect(verifier.verify({ key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url'))).toBe(true)
+  })
+})

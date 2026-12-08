@@ -1,0 +1,53 @@
+# Creates paid theme products (Non-Consumable in-app purchases) in App Store Connect with the store
+# release's API key. Idempotent: existing products are kept, only missing name, price or availability
+# is added. See scripts/asc-iap-products.mjs. Runs by hand, or on a push to an ops/asc-iap-* branch.
+name: App Store products
+
+on:
+  workflow_dispatch:
+    inputs:
+      products:
+        description: Style ids to create as tens_theme_<id> (comma separated); "all" is the All themes bundle
+        required: true
+        default: tenspop,tensneon,tensretro,sherbet,mintchip,jelly,lagoon,lemonade,all
+      price:
+        description: US price of one style
+        default: '0.99'
+      bundle_price:
+        description: US price of the All themes bundle
+        default: '9.99'
+  push:
+    branches: ['ops/asc-iap-*']
+    paths: ['scripts/asc-iap-products.mjs', '.github/workflows/asc-iap-products.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asc-iap-products
+  cancel-in-progress: false
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    environment: store-release
+    timeout-minutes: 15
+    env:
+      PRODUCTS: ${{ inputs.products || 'tenspop,tensneon,tensretro,sherbet,mintchip,jelly,lagoon,lemonade,all' }}
+      PRICE: ${{ inputs.price || '0.99' }}
+      BUNDLE_PRICE: ${{ inputs.bundle_price || '9.99' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Create products
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node scripts/asc-iap-products.mjs "--products=$PRODUCTS" "--price=$PRICE" "--bundle-price=$BUNDLE_PRICE"

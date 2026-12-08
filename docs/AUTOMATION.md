@@ -665,6 +665,15 @@ Manual dispatch only: `yarn store:assets` (optional `devices`/`scenes` inputs) +
 uploaded as the `tens-store-assets-<run>` artifact. No secrets, no store upload — the on-demand way to
 get a fresh screenshot/feature-graphic bundle (`docs/STORE_RELEASE.md`).
 
+### App Store products (`asc-iap-products.yml`)
+
+Creates paid theme products in App Store Connect with the `store-release` environment's API key
+(`scripts/asc-iap-products.mjs`): one Non-Consumable `tens_theme_<style>` per listed style ($0.99 by
+default) and `all` as the one-time `tens_theme_all` bundle ($9.99: every theme, including future ones,
+and ad-free). Idempotent: existing products are kept and only a missing English name, price or
+availability is added; subscriptions are left alone. Manual dispatch (products/price inputs), or a push
+to an `ops/asc-iap-*` branch. Review screenshots are not added (needed before an App Store submission).
+
 ### Store release (`store-release.yml`)
 
 Builds the store-signed AAB/IPA and uploads them plus the listing via fastlane (`fastlane/Fastfile`;

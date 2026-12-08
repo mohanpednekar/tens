@@ -72,6 +72,8 @@ iOS keys: `VITE_ADMOB_REWARDED_ID_IOS`, `TENS_ADMOB_APP_ID_IOS`, `VITE_REVENUECA
 4. If IAP is on: create the products (`tens_remove_ads` and `tens_sandbox` Non-Consumable,
    `tens_support_tip` Consumable) under **Monetization → In-App Purchases**, attach them to the version, and add a
    review screenshot for each. Attach `tens_sandbox` to the RevenueCat `sandbox` entitlement.
+   Paid theme products (`tens_theme_<style>` at $0.99 and the `tens_theme_all` bundle at $9.99) come from
+   the `asc-iap-products.yml` workflow (docs/AUTOMATION.md); add their review screenshots before submitting.
 5. Select the build, add review notes (no login required; cloud save is optional — provide a demo
    account if it is enabled), **Submit for Review**.
 
