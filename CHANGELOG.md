@@ -9,11 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- On supported iPhones, a Factory tier that goes from zero to a positive balance gives a soft haptic tick. Rapid refills of the same tier stay quiet until it goes three seconds without refilling. It follows the Game event haptics setting and stays silent during offline progress.
-
-- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
-- After each update, a What’s new pop up lists the changes since you last played, with a button for the full changelog. Reopen it any time from Settings → About.
-
 ### Changed
 
 ### Deprecated
@@ -24,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.54.0] - 2026-12-09
+
+### Added
+- On supported iPhones, a Factory tier that goes from zero to a positive balance gives a soft haptic tick. Rapid refills of the same tier stay quiet until it goes three seconds without refilling. It follows the Game event haptics setting and stays silent during offline progress.
+
+- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
+- After each update, a What’s new pop up lists the changes since you last played, with a button for the full changelog. Reopen it any time from Settings → About.
 
 ## [0.53.0] - 2026-12-08
 
