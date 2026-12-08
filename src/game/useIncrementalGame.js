@@ -298,7 +298,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           const afterRun = viewed && next.daily?.runs?.[viewed]
           return beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
             && now - beforeRun.lastTickAt < 2000
-            ? withTierBalanceFeedback(state, next, mono, false, beforeRun.game, afterRun.game)
+            ? withTierBalanceFeedback(state, next, mono, false, beforeRun.game, afterRun.game, `sprint:${viewed}:${beforeRun.startedAt}`)
             : next
         })
         if (offset === null && !hostSyncPending.current && now - lastHostSyncAt.current >= HOST_SYNC_RETRY_MS
@@ -503,7 +503,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           const afterRun = next.daily?.runs?.[formatId]
           return observed && beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
             && now - beforeRun.lastTickAt < 2000
-            ? withTierBalanceFeedback(prev, next, at, sharesTap, beforeRun.game, afterRun.game)
+            ? withTierBalanceFeedback(prev, next, at, sharesTap, beforeRun.game, afterRun.game, `sprint:${formatId}:${beforeRun.startedAt}`)
             : next
         })
       },
@@ -989,7 +989,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     setBuyUnitMode,
     setDevState,
     state,
-    tierBalanceFeedback: state[TIER_BALANCE_FEEDBACK],
+    tierBalanceFeedback: state[TIER_BALANCE_FEEDBACK]?.cue,
     switchSaveSlot,
     toggleDevMode,
   }

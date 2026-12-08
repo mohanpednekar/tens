@@ -77,7 +77,8 @@ Auto-Purge still plays. Accepted taps on other controls, including Pings and ord
 give one soft, low-intensity tick on supported iPhones. They do not add a pulse to a dedicated
 cue. Disabled controls, rejected activations, swipes, automation, offline progress and background
 play stay quiet. A Factory tier balance rising from zero gives one subtle game-event tick
-per live update, including when production or an autobuyer fills it. A purchase that already
+per live update, including when production or an autobuyer fills it. Each tier stays quiet until
+three seconds have passed since its last refill; a suppressed refill restarts that wait. A purchase that already
 has a tap tick does not add a second one. Loading progress and offline catch-up are silent.
 Settings → Display → Haptics has separate switches for taps and game events.
 Existing players inherit their old Haptics setting for both until they customize either switch.

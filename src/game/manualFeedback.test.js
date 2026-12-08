@@ -86,13 +86,36 @@ describe('tier balance feedback', () => {
 
   test('only zero-to-positive Factory balances count, and simultaneous tiers share one marker', () => {
     const first = withTierBalanceFeedback(balance(0), balance(5, 1), 10)
-    expect(first[TIER_BALANCE_FEEDBACK]).toEqual({ at: 10, sharesTap: false })
+    expect(first[TIER_BALANCE_FEEDBACK].cue).toEqual({ at: 10, sharesTap: false })
     expect(withTierBalanceFeedback(first, balance(6, 1), 20)[TIER_BALANCE_FEEDBACK]).toBeUndefined()
     expect(withTierBalanceFeedback(first, balance(0), 20)[TIER_BALANCE_FEEDBACK]).toBeUndefined()
     expect(withTierBalanceFeedback(balance(0), balance(0, 0, 42), 20)[TIER_BALANCE_FEEDBACK]).toBeUndefined()
-    expect(withTierBalanceFeedback(balance(0), balance(2), 30, true)[TIER_BALANCE_FEEDBACK])
+    expect(withTierBalanceFeedback(balance(0), balance(2), 30, true)[TIER_BALANCE_FEEDBACK].cue)
       .toEqual({ at: 30, sharesTap: true })
     expect(clearTierBalanceFeedback(first)[TIER_BALANCE_FEEDBACK]).toBeUndefined()
     expect(JSON.parse(JSON.stringify(first))).toEqual(balance(5, 1))
   })
+
+  test('rapid repeats stay quiet until three seconds have passed since the last refill', () => {
+    const initial = withTierBalanceFeedback(balance(0), balance(1), 10)
+    const refill = (state, at, tier10 = 0) => withTierBalanceFeedback(
+      { ...state, resources: balance(0, 0).resources },
+      { ...state, resources: balance(1, tier10).resources },
+      at,
+    )
+    const rapid = refill(initial, 1010)
+    const stillRapid = refill(rapid, 4009)
+    expect(rapid[TIER_BALANCE_FEEDBACK].cue).toBe(initial[TIER_BALANCE_FEEDBACK].cue)
+    expect(stillRapid[TIER_BALANCE_FEEDBACK].cue).toBe(initial[TIER_BALANCE_FEEDBACK].cue)
+    expect(refill(stillRapid, 7009)[TIER_BALANCE_FEEDBACK].cue.at).toBe(7009)
+    // A different tier's first refill still counts while tier 01 is in a burst.
+    expect(refill(stillRapid, 4010, 1)[TIER_BALANCE_FEEDBACK].cue.at).toBe(4010)
+  })
+
+  test('a visible Sprint starts a separate quiet period from the main Factory', () => {
+    const factory = withTierBalanceFeedback(balance(0), balance(1), 10)
+    const sprint = withTierBalanceFeedback(factory, factory, 20, false, balance(0), balance(1), 'sprint:daily:20')
+    expect(sprint[TIER_BALANCE_FEEDBACK].cue.at).toBe(20)
+  })
+
 })

@@ -9,11 +9,27 @@ export const clearTierBalanceFeedback = state => {
   return rest
 }
 
-export const withTierBalanceFeedback = (before, next, at, sharesTap = false, from = before, to = next) => {
+const TIER_REFILL_QUIET_MS = 3000
+
+export const withTierBalanceFeedback = (before, next, at, sharesTap = false, from = before, to = next, scope = 'factory') => {
   if (!from || !to || from.resources === to.resources) return next
-  if (!TIER_DEFINITIONS.some(({ id }) => (from.resources?.[id] ?? 0) === 0 && (to.resources?.[id] ?? 0) > 0)) return next
-  // Several tiers can gain their first unit in the same step. That's one tick, not a buzz.
-  return { ...next, [TIER_BALANCE_FEEDBACK]: { at, sharesTap } }
+  const refilled = TIER_DEFINITIONS.filter(({ id }) => (from.resources?.[id] ?? 0) === 0 && (to.resources?.[id] ?? 0) > 0)
+  if (!refilled.length) return next
+
+  const previous = before[TIER_BALANCE_FEEDBACK]?.scope === scope ? before[TIER_BALANCE_FEEDBACK] : undefined
+  const lastRefill = { ...previous?.lastRefill }
+  let audible = false
+  for (const { id } of refilled) {
+    if (at - (lastRefill[id] ?? -Infinity) >= TIER_REFILL_QUIET_MS) audible = true
+    // Even a muted refill restarts that tier's quiet period.
+    lastRefill[id] = at
+  }
+  return { ...next, [TIER_BALANCE_FEEDBACK]: {
+    scope,
+    lastRefill,
+    // Keep the same cue identity for muted refills (including batched updates).
+    cue: audible ? { at, sharesTap } : previous?.cue,
+  } }
 }
 
 // UI-only metadata. An enumerable symbol survives ordinary state spreads, but
