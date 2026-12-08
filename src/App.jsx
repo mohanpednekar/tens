@@ -20,6 +20,7 @@ import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isIPadDevice, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import DailyThought from 'components/DailyThought'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
+import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
@@ -639,6 +640,14 @@ function App() {
           eligible={
             !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
             !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
+          }
+        />
+        <WhatsNew
+          hasPlayed={Boolean(game.state.intro?.byteCreated || mainGameUnlocked)}
+          isolated={isolatedSave}
+          eligible={
+            !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !game.incompatibleSaveReason && !game.offlineProgress
           }
         />
         {game.incompatibleSaveReason ? (

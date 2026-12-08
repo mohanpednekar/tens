@@ -355,6 +355,14 @@ code + 1; `computeVersionCode`; Gradle/Fastfile read it). The PR babysitter merg
 proves the diff is the pure bump). The merge tags `v<x.y.z>` + creates the Release; a backfill job tags any
 untagged version. Detail: `docs/AUTOMATION.md` "Release".
 
+**Players read it in game.** The What's new pop up (`components/WhatsNew`, once per version after an
+update; Settings → About reopens the full list) shows every released version's entries via the
+build-time `virtual:tens-changelog` module (`scripts/lib/player-changelog.mjs`): Added/Changed/Fixed/
+Removed only, each bullet's **first sentence** in plain text, nested bullets as details, issue refs
+stripped, and entries matching `store-release-notes.mjs`'s internal filter (or `<!-- internal -->`)
+dropped. So open each bullet with a plain, player-facing sentence. A brand-new player is marked up to
+date without a pop up; the seen version is device-scoped (`tens_whats_new_seen`).
+
 ## Model delegation
 
 Spawn subagents on the cheapest model that fits, always via the `haiku`/`sonnet`/`opus` aliases (they track
