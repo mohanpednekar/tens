@@ -18,6 +18,7 @@ import {
   getMsUntilNextUtcDay,
   getPeriodId,
   getDailyStreak,
+  getDailyStreakDays,
   claimDailyReward,
   getPendingRewards,
   getRewardTier,
@@ -625,12 +626,39 @@ describe('rewards and streak', () => {
     expect(getDailyStreak(repaired, now)).toMatchObject({ streak: 1, repair: null })
   })
 
+  test('calendar shows the last ten UTC dates, distinguishes repairable and repaired days, and does not count today', () => {
+    const state = withResults(purged(), { '2026-11-11': { '10m': won }, '2026-11-14': { '1h': won } },
+      { repairs: { '2026-11-12': 1 }, runs: { '10m': { def: { dateId: '2026-11-14' } } } })
+    const days = getDailyStreakDays(state, Date.UTC(2026, 10, 15, 23, 59))
+    expect(days).toHaveLength(10)
+    expect(days[0]).toEqual({ date: '2026-11-05', status: 'empty' })
+    expect(days.slice(-4)).toEqual([
+      { date: '2026-11-11', status: 'won' },
+      { date: '2026-11-12', status: 'repaired' },
+      { date: '2026-11-13', status: 'repairable' },
+      { date: '2026-11-14', status: 'pending' },
+    ])
+  })
+
+  test('repair uses the ten closed UTC dates and the calendar advances immediately on a new win', () => {
+    const state = withResults(purged(), { '2026-11-01': { '10m': won } },
+      { runs: { '10m': { def: { dateId: '2026-11-07' } } } })
+    const now = Date.UTC(2026, 10, 12)
+    expect(getDailyStreak(state, now).repair.dates[0]).toBe('2026-11-02') // exactly ten days ago
+    expect(getDailyStreakDays(state, now)[0]).toEqual({ date: '2026-11-02', status: 'repairable' })
+    expect(getDailyStreak(state, now + DAY).repair).toBeNull()
+    expect(getDailyStreakDays(state, now + DAY)[0]).toEqual({ date: '2026-11-03', status: 'missed' })
+    const nextWin = withResults(state, { ...state.daily.results, '2026-11-12': { '10m': won } })
+    expect(getDailyStreakDays(nextWin, now).at(-1)).toEqual({ date: '2026-11-12', status: 'won' })
+  })
+
   test('10 missed days in a row forfeit the streak for good; the next win starts a new one', () => {
     const results = { '2026-11-01': { '10m': won }, '2026-11-02': { '10m': won } }
     expect(getDailyStreak(withResults(purged(), results), Date.UTC(2026, 10, 12, 12))).toMatchObject({ forfeited: false, repair: { cost: 45 } }) // 9 missed
     const lost = tickDailyRuns(Date.UTC(2026, 10, 13, 12))(withResults(purged(), results, { streakPaid: 99 }))
     expect(getDailyStreak(lost, Date.UTC(2026, 10, 13, 12))).toMatchObject({ streak: 0, forfeited: true, repair: null })
     expect(repairDailyStreak(Date.UTC(2026, 10, 13, 12))(lost)).toBe(lost)
+    expect(getDailyStreakDays(lost, Date.UTC(2026, 10, 13, 12)).map(day => day.status)).toEqual(Array(10).fill('missed'))
     const fresh = { ...results, '2026-11-13': { '10m': won } }
     expect(getDailyStreak(withResults(purged(), fresh), Date.UTC(2026, 10, 13, 12))).toMatchObject({ streak: 1, forfeited: false, repair: null })
   })
@@ -722,4 +750,39 @@ test('Arena counts only an unhandled Save/Spend decision, not opted-in autopay o
   expect(getDailyAttentionCount({ ...ready, intro: { ...ready.intro, computeCores: 10 } }, NOW)).toBe(0)
   const claimed = claimDailyReward('2026-01-05|10m', 'save', NOW)(ready)
   expect(getDailyAttentionCount(claimed, NOW)).toBe(0)
+})
+
+it('starts with only granted automation overrides and rejects an expired setup', () => {
+  const state = purged()
+  const format = '1h'
+  const period = getPeriodId(format, T0)
+  const def = generateDailyChallenge(period, format)
+  expect(def.automations).toContain('buy:tier01')
+  expect(def.automations).not.toContain('overclock')
+  const started = startDailyRun(format, T0, { period, automations: {
+    'buy:tier01': false, overclock: true, speedUp: 'false',
+  } })(state)
+  const run = started.daily.runs[format]
+  expect(run.simSeconds).toBe(0)
+  expect(run.startedAt).toBe(T0)
+  expect(isDailyAutomationOn(run.game, 'buy:tier01')).toBe(false)
+  expect(run.game.autoOverclock).not.toBe(true)
+  expect(isDailyAutomationOn(run.game, 'speedUp')).toBe(true)
+  expect(run.def).toEqual(def)
+  expect(startDailyRun(format, T0, { period: '2000-W01', automations: {} })(state)).toBe(state)
+})
+
+it('edits granted automation without advancing a paused Sprint', () => {
+  const started = startDailyRun('1h', T0)(purged())
+  const paused = setDailyAutoPause('1h', true, null, T0)(started)
+  const before = paused.daily.runs['1h']
+  expect(isDailyRunPaused(before, '1h', T0 + 60000)).toBe(true)
+  const after = playDailyRun('1h', 'automation', { key: 'buy:tier01', enabled: false }, T0 + 60000)(paused)
+  const run = after.daily.runs['1h']
+  expect(run.pausedAt).toBe(before.pausedAt)
+  expect(run.lastTickAt).toBe(before.lastTickAt)
+  expect(run.simSeconds).toBe(before.simSeconds)
+  expect(run.metrics).toBe(before.metrics)
+  expect(isDailyAutomationOn(run.game, 'buy:tier01')).toBe(false)
+  expect(playDailyRun('1h', 'automation', { key: 'overclock', enabled: true }, T0 + 60000)(after).daily.runs['1h']).toBe(run)
 })

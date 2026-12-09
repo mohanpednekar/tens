@@ -313,3 +313,43 @@ describe('formatReset', () => {
     expect(formatReset(3600 * 736 + 300)).toBe('30d 16h')
   })
 })
+
+it('shows setup conditions and all switches before Start without changing an active run', () => {
+  const game = makeGame(base())
+  wrap(<ArenaPage game={game} />)
+  expect(screen.getByLabelText('sprint 10m')).toHaveTextContent('Not started')
+  fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+  const sheet = within(screen.getByRole('dialog', { name: 'Weekly Sprint' }))
+  expect(sheet.getByLabelText('sprint 1h conditions')).toBeVisible()
+  const buyers = sheet.getByRole('group', { name: 'Auto-buy switches' })
+  expect(within(buyers).getAllByRole('button')).toHaveLength(10)
+  const unavailable = sheet.getByRole('button', { name: 'Auto-tickspeed MB: unavailable in this Sprint' })
+  expect(unavailable).toBeDisabled()
+  expect(unavailable).toHaveAttribute('aria-description', 'Manual · Locked')
+  fireEvent.click(sheet.getByRole('button', { name: 'Auto-buy KB: on' }))
+  expect(sheet.getByRole('button', { name: 'Auto-buy KB: paused' })).toHaveAttribute('aria-pressed', 'false')
+  expect(game.actions.dailyStart).not.toHaveBeenCalled()
+  expect(game.actions.dailyPlay).not.toHaveBeenCalled()
+  fireEvent.click(sheet.getByRole('button', { name: 'start sprint 1h' }))
+  expect(game.actions.dailyStart).toHaveBeenCalledWith('1h', { period: '2026-W46', automations: { 'buy:tier01': false } })
+})
+
+it('shows ten chronological streak symbols and moves repair beside the gap until the cutoff', () => {
+  const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+  const state = { ...base(), daily: { ...base().daily, checkpoints: 45,
+    results: { '2026-11-04': { '10m': won } } } }
+  const game = makeGame(state)
+  const { unmount } = wrap(<ArenaPage game={game} />)
+  const recent = within(screen.getByRole('list', { name: 'Last 10 Daily Sprints' }))
+  expect(recent.getAllByRole('listitem')).toHaveLength(10)
+  expect(recent.getByLabelText('2026-11-05: Missed, repair available')).toBeVisible()
+  expect(recent.getByLabelText('2026-11-04: Won')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'repair 9 missed days for 45' }))
+  expect(game.actions.dailyRepair).toHaveBeenCalledOnce()
+  unmount()
+  vi.setSystemTime(new Date('2026-11-15T00:00:00Z'))
+  wrap(<ArenaPage game={game} />)
+  expect(screen.queryByRole('button', { name: /repair.*missed days/ })).toBeNull()
+  expect(screen.getByText('Streak ended after 10 consecutive misses. It can’t be repaired.')).toBeVisible()
+  expect(screen.getByLabelText('2026-11-05: Missed, cannot be repaired')).toBeVisible()
+})

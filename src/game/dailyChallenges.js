@@ -528,6 +528,41 @@ const generate = (dateId, formatId, namespace = '') => {
 
 // Same (dateId, formatId, version) → deeply equal definition. No Math.random, no Date. Memoised (it simulates).
 export const generateDailyChallenge = (dateId, formatId) => generate(dateId, formatId).def
+// Read the real starting switches, including automations held during the seeded warm-up.
+export const getSprintStartingAutomation = (dateId, formatId) => {
+  const { def, startGame } = generate(dateId, formatId)
+  return Object.fromEntries(def.automations.map(key => [key, isDailyAutomationOn(startGame, key)]))
+}
+
+const SPRINT_TEASERS = {
+  balance: ['Byte Me', 'An eye on the balance. A finger off the Buy button.'],
+  own: ['Tier Pressure', 'One tier takes the spotlight. How many can you put to work?'],
+  levels: ['Going Up', 'The units are only the beginning. Take one tier to the next level.'],
+  clock: ['Local Motion', 'Make the clock work for you.'],
+  overclock: ['Second Wind', 'Starting over is the plan. The trick is when.'],
+}
+export const getSprintTeaser = def => {
+  const kind = def?.objective?.kind
+  const variations = def?.formatId === '1h'
+    ? { own: ['Unit Economics', 'The whole Factory can work toward one tier. Where will you invest?'] }
+    : def?.formatId === '10h'
+      ? { own: ['Stock Option', 'Build up one tier without losing sight of the rest of the Factory.'],
+        levels: ['Release Management', 'One tier has a long runway. How far can you level it up?'] }
+      : {}
+  const [title, hook] = variations[kind] ?? SPRINT_TEASERS[kind] ?? ['Factory Sprint', 'See what this run has in store.']
+  return { title, hook }
+}
+
+// The overview uses the same seeded definition as Open without running the
+// calibration bot on the UI thread. No seeds or game rules are changed here.
+if (typeof DedicatedWorkerGlobalScope !== 'undefined' && globalThis instanceof DedicatedWorkerGlobalScope) {
+  globalThis.addEventListener('message', ({ data: entries }) => {
+    for (const { period, id } of entries) {
+      globalThis.postMessage([period, id, getSprintTeaser(generateDailyChallenge(period, id))])
+    }
+  })
+}
+
 // Developer-only record of how a definition was validated (retry index, warm-up, the bot's winning time and plan).
 export const getDailyChallengeValidation = (dateId, formatId) => generate(dateId, formatId).validation
 // Same generator in another seed namespace: `{ def, startGame, validation }` (the reference bot's time is
@@ -636,10 +671,17 @@ export const playTrackedRun = (run, actionName, arg) => {
 }
 
 // A run of this format may only start for the current period and when none of that format is active.
-export const startDailyRun = (formatId, nowMs) => state => {
+export const startDailyRun = (formatId, nowMs, setup) => state => {
   if (!isDailyChallengesAvailable(state) || !DAILY_FORMAT_BY_ID[formatId] || state.daily.runs[formatId]) return state
-  const { def, startGame } = generate(getPeriodId(formatId, nowMs), formatId)
-  return setRun(state, formatId, createTrackedRun(def, startGame, nowMs))
+  const period = getPeriodId(formatId, nowMs)
+  if (setup && setup.period !== period) return state
+  const { def, startGame } = generate(period, formatId)
+  let game = startGame
+  for (const key of def.automations ?? []) {
+    const enabled = setup?.automations?.[key]
+    if (typeof enabled === 'boolean') game = AUTOMATION_BY_KEY[key].set(enabled)(game)
+  }
+  return setRun(state, formatId, createTrackedRun(def, game, nowMs))
 }
 
 export const forfeitDailyRun = formatId => state =>
@@ -752,7 +794,16 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   // speed up a gap that already ended the run.
   const caught = tickDailyRuns(nowMs)(state)
   const run = caught.daily.runs[formatId]
-  if (!run || isDailyRunPaused(run, formatId, nowMs)) return caught
+  if (!run) return caught
+  if (isDailyRunPaused(run, formatId, nowMs)) {
+    // A preference is not a Factory action: keep both the timer and metrics
+    // frozen while changing the settings from Details on the overview.
+    const key = arg?.key
+    if (actionName !== 'automation' || !Object.hasOwn(AUTOMATION_BY_KEY, key) ||
+        !run.def.automations?.includes(key) || typeof arg.enabled !== 'boolean') return caught
+    const game = AUTOMATION_BY_KEY[key].set(arg.enabled)(run.game)
+    return game === run.game ? caught : setRun(caught, formatId, { ...run, game })
+  }
   const played = playTrackedRun(run, actionName, arg)
   return played === run ? caught : reconcileDaily(nowMs)(settleRun(setRun(caught, formatId, played), formatId, nowMs))
 }
@@ -781,7 +832,8 @@ const rewardKey = (periodId, formatId) => `${periodId}|${formatId}`
 // them) and restarts the count, as does ANY missed date, repaired or not.
 // `repair` is the offer open right now, or null: the run of consecutive missed days since the last Daily won, repairable
 // only all at once (`dates`, oldest first) for the triangular price 1 + 2 + … + n Checkpoints (`cost`), and only while no
-// Daily has been won since. DAILY_STREAK_FORFEIT_DAYS missed days in a row forfeit the streak for good: no repair, and
+// Daily has been won since; misses more than ten UTC days old are never eligible.
+// DAILY_STREAK_FORFEIT_DAYS missed days in a row forfeit the streak for good: no repair, and
 // the next win starts a new streak (`forfeited`).
 export const getDailyStreak = (state, nowMs) => {
   const results = state.daily?.results ?? {}
@@ -816,8 +868,38 @@ export const getDailyStreak = (state, nowMs) => {
       if (gap.length >= DAILY_STREAK_FORFEIT_DAYS) { forfeited = true; streak = 0; gap = [] }
     }
   }
-  const repair = gap.length > 0 ? { dates: gap, cost: (gap.length * (gap.length + 1)) / 2 } : null
+  const windowStart = msToDayId(todayMs - DAILY_STREAK_FORFEIT_DAYS * DAY_MS)
+  const dates = gap.filter(date => date >= windowStart)
+  const repair = dates.length > 0 ? { dates, cost: (dates.length * (dates.length + 1)) / 2 } : null
   return { streak, repair, forfeited, run, milestones }
+}
+
+// A compact Daily calendar, oldest to newest, matching the ten closed UTC
+// days eligible for repair. After today's win, show it immediately instead
+// of the oldest date (there is no open repair gap after a win).
+export const getDailyStreakDays = (state, nowMs, snapshot = getDailyStreak(state, nowMs)) => {
+  const today = getUtcDateId(nowMs)
+  const todayMs = dayIdToMs(today)
+  const daily = state.daily ?? {}
+  const results = daily.results ?? {}
+  const pendingDate = daily.runs?.['10m']?.def?.dateId
+  const repairable = new Set(snapshot.repair?.dates ?? [])
+  const count = DAILY_STREAK_FORFEIT_DAYS
+  const end = results[today]?.['10m']?.won ? todayMs : todayMs - DAY_MS
+  const earliest = msToDayId(end - (count - 1) * DAY_MS)
+  let started = Object.keys(results).some(id => DATE_ID_PATTERN.test(id) && id < earliest && results[id]?.['10m']?.won)
+  return Array.from({ length: count }, (_, index) => {
+    const date = msToDayId(end - (count - index - 1) * DAY_MS)
+    let status
+    if (results[date]?.['10m']?.won) {
+      status = 'won'
+      started = true
+    } else if (daily.repairs?.[date]) status = 'repaired'
+    else if (date === pendingDate) status = 'pending'
+    else if (repairable.has(date)) status = 'repairable'
+    else status = started ? 'missed' : 'empty'
+    return { date, status }
+  })
 }
 
 // Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus what repairs cost (`repairs[dateId]` holds each date's share of its gap's price).
