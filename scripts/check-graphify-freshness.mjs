@@ -73,8 +73,11 @@ export function externalSourceNames(rootDir) {
  * name (`web-vitals`, `@capacitor/core`, `node:fs`) or a subpath beneath one
  * (`fs/promises`, `@fontsource/inter/latin-400.css`). The trailing `/` keeps
  * the boundary exact, so `reactive/x` never matches a `react` dependency.
+ * Vite virtual modules (`virtual:tens-changelog`, `virtual:tens-features`) are
+ * plugin-generated at build time and never exist on disk, so they count too.
  */
 export function isExternalModuleRef(sourceFile, externalNames) {
+  if (sourceFile.startsWith('virtual:')) return true;
   for (const name of externalNames) {
     if (sourceFile === name || sourceFile.startsWith(`${name}/`)) return true;
   }
