@@ -11,6 +11,7 @@ import {
   getPeriodId,
   DAILY_REWARDS,
   getDailyStreak,
+  getDailyStreakDays,
   getPendingRewards,
   getRewardTier,
   getRunProgress,
@@ -44,6 +45,48 @@ const DailyHeader = styled.p`
 
 const CheckpointLine = styled.span`
   display: block;
+`
+
+const STREAK_SYMBOLS = {
+  won: ['✓', 'Won', 'good'],
+  repaired: ['✚', 'Repaired', 'info'],
+  pending: ['◐', 'In progress', 'accent'],
+  repairable: ['×', 'Missed, repair available', 'warn'],
+  missed: ['×', 'Missed, cannot be repaired', 'textMuted'],
+  empty: ['·', 'No streak yet', 'textMuted'],
+}
+
+const StreakStrip = styled.ol`
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(0.15rem, 1vw, 0.35rem);
+  width: min(100%, 19rem);
+  list-style: none;
+  margin: 0.25rem auto 0;
+  padding: 0;
+`
+
+const StreakDay = styled.li`
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px ${props => props.$outlined ? 'dashed' : 'solid'} ${props => props.theme.color[props.$tone]};
+  border-radius: ${props => props.theme.radius.sm};
+  color: ${props => props.theme.color[props.$tone]};
+  font-size: ${props => props.theme.type.scale.sm.size};
+  font-weight: 700;
+  background: color-mix(in srgb, ${props => props.theme.color[props.$tone]} 9%, ${props => props.theme.color.surface});
+`
+
+const StreakRepair = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.55rem;
+  margin: 0.45rem 0 0.65rem;
+  color: ${props => props.theme.color.textMuted};
+  font-size: ${props => props.theme.type.scale.xs.size};
 `
 
 const AutoPause = styled.div`
@@ -782,7 +825,9 @@ const SprintsTab = ({ state, actions }) => {
     return () => window.clearInterval(id)
   }, [])
 
-  const { streak, repair, run: streakRun } = getDailyStreak(state, now)
+  const streakSnapshot = getDailyStreak(state, now)
+  const { streak, repair, forfeited, run: streakRun } = streakSnapshot
+  const streakDays = getDailyStreakDays(state, now, streakSnapshot)
   const powerRevealed = isComputeCoreConversionUnlocked(state)
   const pendingRewards = powerRevealed ? getPendingRewards(state) : []
   const checkpoints = state.daily.checkpoints ?? 0
@@ -881,6 +926,23 @@ const SprintsTab = ({ state, actions }) => {
                 <CheckpointLine aria-label="sprint checkpoint bonus">📍 {checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'} (+{formatBonusPercent(checkpoints * DAILY_CHECKPOINT_BONUS)} speed)</CheckpointLine>
               )}
           </DailyHeader>
+          <StreakStrip aria-label="Last 10 Daily Sprints">
+            {streakDays.map(({ date, status }) => {
+              const [glyph, description, tone] = STREAK_SYMBOLS[status]
+              const label = `${date}: ${description}`
+              return <StreakDay key={date} $tone={tone} $outlined={status === 'repairable'}
+                aria-label={label} title={label}><span aria-hidden="true">{glyph}</span></StreakDay>
+            })}
+          </StreakStrip>
+          {repair && (
+            <StreakRepair aria-label="sprint checkpoints">
+              <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
+              <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost}
+                onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · 📍 {repair.cost}</Button>
+              {checkpoints < repair.cost && <span>Not enough Checkpoints</span>}
+            </StreakRepair>
+          )}
+          {forfeited && <StreakRepair>Streak ended after 10 consecutive misses. It can’t be repaired.</StreakRepair>}
           <DailyHeader>Choose your next Sprint</DailyHeader>
           <CardList>
             {DAILY_FORMATS.map(format => {
@@ -967,12 +1029,6 @@ const SprintsTab = ({ state, actions }) => {
                   <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
                 </React.Fragment>
               ))}
-            </RewardRow>
-          )}
-          {repair && (
-            <RewardRow aria-label="sprint checkpoints">
-              <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
-              <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost} onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · 📍 {repair.cost}</Button>
             </RewardRow>
           )}
         </>

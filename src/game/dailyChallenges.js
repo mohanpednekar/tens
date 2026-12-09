@@ -794,7 +794,16 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
   // speed up a gap that already ended the run.
   const caught = tickDailyRuns(nowMs)(state)
   const run = caught.daily.runs[formatId]
-  if (!run || isDailyRunPaused(run, formatId, nowMs)) return caught
+  if (!run) return caught
+  if (isDailyRunPaused(run, formatId, nowMs)) {
+    // A preference is not a Factory action: keep both the timer and metrics
+    // frozen while changing the settings from Details on the overview.
+    const key = arg?.key
+    if (actionName !== 'automation' || !Object.hasOwn(AUTOMATION_BY_KEY, key) ||
+        !run.def.automations?.includes(key) || typeof arg.enabled !== 'boolean') return caught
+    const game = AUTOMATION_BY_KEY[key].set(arg.enabled)(run.game)
+    return game === run.game ? caught : setRun(caught, formatId, { ...run, game })
+  }
   const played = playTrackedRun(run, actionName, arg)
   return played === run ? caught : reconcileDaily(nowMs)(settleRun(setRun(caught, formatId, played), formatId, nowMs))
 }
@@ -823,7 +832,8 @@ const rewardKey = (periodId, formatId) => `${periodId}|${formatId}`
 // them) and restarts the count, as does ANY missed date, repaired or not.
 // `repair` is the offer open right now, or null: the run of consecutive missed days since the last Daily won, repairable
 // only all at once (`dates`, oldest first) for the triangular price 1 + 2 + … + n Checkpoints (`cost`), and only while no
-// Daily has been won since. DAILY_STREAK_FORFEIT_DAYS missed days in a row forfeit the streak for good: no repair, and
+// Daily has been won since; misses more than ten UTC days old are never eligible.
+// DAILY_STREAK_FORFEIT_DAYS missed days in a row forfeit the streak for good: no repair, and
 // the next win starts a new streak (`forfeited`).
 export const getDailyStreak = (state, nowMs) => {
   const results = state.daily?.results ?? {}
@@ -858,8 +868,38 @@ export const getDailyStreak = (state, nowMs) => {
       if (gap.length >= DAILY_STREAK_FORFEIT_DAYS) { forfeited = true; streak = 0; gap = [] }
     }
   }
-  const repair = gap.length > 0 ? { dates: gap, cost: (gap.length * (gap.length + 1)) / 2 } : null
+  const windowStart = msToDayId(todayMs - DAILY_STREAK_FORFEIT_DAYS * DAY_MS)
+  const dates = gap.filter(date => date >= windowStart)
+  const repair = dates.length > 0 ? { dates, cost: (dates.length * (dates.length + 1)) / 2 } : null
   return { streak, repair, forfeited, run, milestones }
+}
+
+// A compact Daily calendar, oldest to newest, matching the ten closed UTC
+// days eligible for repair. After today's win, show it immediately instead
+// of the oldest date (there is no open repair gap after a win).
+export const getDailyStreakDays = (state, nowMs, snapshot = getDailyStreak(state, nowMs)) => {
+  const today = getUtcDateId(nowMs)
+  const todayMs = dayIdToMs(today)
+  const daily = state.daily ?? {}
+  const results = daily.results ?? {}
+  const pendingDate = daily.runs?.['10m']?.def?.dateId
+  const repairable = new Set(snapshot.repair?.dates ?? [])
+  const count = DAILY_STREAK_FORFEIT_DAYS
+  const end = results[today]?.['10m']?.won ? todayMs : todayMs - DAY_MS
+  const earliest = msToDayId(end - (count - 1) * DAY_MS)
+  let started = Object.keys(results).some(id => DATE_ID_PATTERN.test(id) && id < earliest && results[id]?.['10m']?.won)
+  return Array.from({ length: count }, (_, index) => {
+    const date = msToDayId(end - (count - index - 1) * DAY_MS)
+    let status
+    if (results[date]?.['10m']?.won) {
+      status = 'won'
+      started = true
+    } else if (daily.repairs?.[date]) status = 'repaired'
+    else if (date === pendingDate) status = 'pending'
+    else if (repairable.has(date)) status = 'repairable'
+    else status = started ? 'missed' : 'empty'
+    return { date, status }
+  })
 }
 
 // Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus what repairs cost (`repairs[dateId]` holds each date's share of its gap's price).
