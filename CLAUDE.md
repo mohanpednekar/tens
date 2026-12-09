@@ -347,7 +347,8 @@ feature PR.** Semver (`determineBumpType` in `scripts/bump-version.mjs`): while 
 `### Added` or `### Removed` → **minor**, else patch (no major before 1.0.0); from `1.0.0` (first public
 release — set repo variable `RELEASE_MAJOR=true` once): breaking or `### Removed` → major,
 `### Added`/`### Deprecated` → minor, else patch. `release.yml` keeps one open `release/next` PR (main +
-`yarn bump-version`) whenever main's Unreleased has entries. The bump also writes `package.json`
+`yarn bump-version`) whenever main's Unreleased has entries outside `### What to Test` (tester-only
+notes ride along into the release, tag message and GitHub Release but never trigger one or change the bump type). The bump also writes `package.json`
 `versionCode` (Android `YYDDDHHMM` — year, day of year, IST time of the bump — never below the previous
 code + 1; `computeVersionCode`; Gradle/Fastfile read it). The PR babysitter merges it once
 `node <base-checkout>/scripts/release-automation.mjs verify-pr origin/main origin/release/next`
