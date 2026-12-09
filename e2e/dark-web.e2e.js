@@ -3,15 +3,15 @@ import { detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
-const seed = async (page, theme, layout = 'single') => {
-  await page.addInitScript(({ theme, layout }) => {
+const seed = async (page, theme, layout = 'single', extraEarned = {}) => {
+  await page.addInitScript(({ theme, layout, extraEarned }) => {
     localStorage.setItem('tens_theme_preference', theme)
     localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: layout }))
     localStorage.setItem('tens_game_state', JSON.stringify({
       intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
-      achievements: { earned: { kibiNotKilo: true, rtfm: true }, counters: { manualLinks: 1 } },
+      achievements: { earned: { kibiNotKilo: true, rtfm: true, ...extraEarned }, counters: { manualLinks: 1 } },
     }))
-  }, { theme, layout })
+  }, { theme, layout, extraEarned })
   await page.goto('')
 }
 
@@ -227,4 +227,55 @@ test('downloading a real local backup earns Write that down! once and saves the 
   await expect(toast).toHaveCount(0)
   await openDarkWeb(page)
   await expect(page.getByText('A pen with unlimited undo')).toBeVisible()
+})
+
+test('Tear One needs three distinct earned leak descriptions in a single visit', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await seed(page, 'dark', 'single', { titleDeed: true, notFound: true })
+  await openDarkWeb(page)
+
+  const panel = page.getByLabel('Dark web achievement group')
+  const progress = page.getByRole('button', { name: 'open progress', exact: true })
+  const details = name => panel.getByRole('button', { name: name + ' details', exact: true })
+  const notifications = page.getByLabel('achievement notifications', { exact: true })
+  const reward = panel.getByText('One tissue, end-to-end encrypted.')
+  await expect(panel.getByText('Tear One', { exact: true })).toHaveCount(0)
+  await details('RTFM').click()
+  await details('RTFM').click() // closing is not a peel
+  await details('RTFM').click() // the same leak is not another peel
+  await details('Title Deed').click()
+  await expect(reward).toHaveCount(0)
+
+  await progress.click() // Dark web → Achievements uses the same React page component.
+  await expect(panel).toHaveCount(0)
+  for (let i = 0; i < 4 && !await panel.isVisible(); i++) await progress.click()
+  await expect(panel).toBeVisible()
+  await details('404 Not Found').click()
+  await expect(reward).toHaveCount(0) // the two opens from the previous visit are gone
+  await details('Title Deed').click()
+  await expect(reward).toHaveCount(0)
+  await details('RTFM').focus()
+  await page.keyboard.press('Enter')
+  await expect(reward).toBeVisible()
+  await expect(notifications.getByText('Tear One', { exact: true })).toHaveCount(1)
+  await expect(notifications.getByText('Peel back enough layers and even incognito can’t hide the tears.')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => Boolean(
+    JSON.parse(localStorage.getItem('tens_game_state')).achievements.earned.tearOne
+  ))).toBe(true)
+})
+
+
+test('Tear One keeps the visit when the visible Dark Web switches panes', async ({ page }) => {
+  await page.setViewportSize({ width: 1133, height: 800 })
+  await seed(page, 'dark', 'split', { titleDeed: true, notFound: true })
+  await openDarkWeb(page)
+
+  const darkPane = pane => page.locator(`[data-pane="${pane}"]`).getByLabel('Dark web achievement group')
+  await darkPane('primary').getByRole('button', { name: 'RTFM details', exact: true }).click()
+  await darkPane('primary').getByRole('button', { name: 'Title Deed details', exact: true }).click()
+  await page.getByRole('button', { name: 'Swap', exact: true }).click()
+  await expect(darkPane('primary')).toHaveCount(0)
+  await expect(darkPane('side')).toBeVisible()
+  await darkPane('side').getByRole('button', { name: '404 Not Found details', exact: true }).click()
+  await expect(darkPane('side').getByLabel('Tear One achievement earned')).toBeVisible()
 })

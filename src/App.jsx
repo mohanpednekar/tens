@@ -12,7 +12,7 @@ import AchievementToasts from 'components/AchievementToasts'
 import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
-import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
@@ -27,7 +27,7 @@ import ComputePage from 'pages/ComputePage'
 import DevModePage from 'pages/DevModePage'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
-import { getActiveChallenge, isAchievementConditionMet, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
+import { getActiveChallenge, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttentionDetails } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
@@ -250,6 +250,16 @@ function App() {
     ...options,
   })
   const secondary = splitAllowed ? companion({ pins: layout.pins }) : null
+  // The visit belongs to the visible screen, not its pane. Swapping panes can remount Dark Web without leaving it.
+  const darkWebVisible = !game.restoringSandbox && (currentPage === 'darkweb' || (panesFit && secondary === 'darkweb'))
+  const openedLeaks = useRef(new Set())
+  useLayoutEffect(() => { openedLeaks.current.clear() }, [darkWebVisible, sessionEpoch])
+  const recordDarkWebLeakOpened = id => {
+    if (!darkWebVisible || !isAchievementEarned(game.state, id) || isAchievementEarned(game.state, 'tearOne')) return
+    if (openedLeaks.current.size >= SECRET_TEAR_ONE_LEAKS || openedLeaks.current.has(id)) return
+    openedLeaks.current.add(id)
+    if (openedLeaks.current.size === SECRET_TEAR_ONE_LEAKS) recordEasterEgg('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)
+  }
 
   const setPin = (primary, target) => {
     setLayout(previous => ({ ...previous, pins: { ...previous.pins, [primary]: target } }))
@@ -496,7 +506,7 @@ function App() {
         content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} />
         break
       case 'darkweb':
-        content = <AchievementsPage darkWeb game={game} key={guideEpoch} onOpenManual={openManualEntry} />
+        content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} />
         break
       case 'dev':
         content = <DevModePage game={game} onGuidePreview={requestGuidePreview} />
