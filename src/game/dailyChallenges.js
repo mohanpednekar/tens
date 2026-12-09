@@ -528,6 +528,41 @@ const generate = (dateId, formatId, namespace = '') => {
 
 // Same (dateId, formatId, version) → deeply equal definition. No Math.random, no Date. Memoised (it simulates).
 export const generateDailyChallenge = (dateId, formatId) => generate(dateId, formatId).def
+// Read the real starting switches, including automations held during the seeded warm-up.
+export const getSprintStartingAutomation = (dateId, formatId) => {
+  const { def, startGame } = generate(dateId, formatId)
+  return Object.fromEntries(def.automations.map(key => [key, isDailyAutomationOn(startGame, key)]))
+}
+
+const SPRINT_TEASERS = {
+  balance: ['Byte Me', 'An eye on the balance. A finger off the Buy button.'],
+  own: ['Tier Pressure', 'One tier takes the spotlight. How many can you put to work?'],
+  levels: ['Going Up', 'The units are only the beginning. Take one tier to the next level.'],
+  clock: ['Local Motion', 'Make the clock work for you.'],
+  overclock: ['Second Wind', 'Starting over is the plan. The trick is when.'],
+}
+export const getSprintTeaser = def => {
+  const kind = def?.objective?.kind
+  const variations = def?.formatId === '1h'
+    ? { own: ['Unit Economics', 'The whole Factory can work toward one tier. Where will you invest?'] }
+    : def?.formatId === '10h'
+      ? { own: ['Stock Option', 'Build up one tier without losing sight of the rest of the Factory.'],
+        levels: ['Release Management', 'One tier has a long runway. How far can you level it up?'] }
+      : {}
+  const [title, hook] = variations[kind] ?? SPRINT_TEASERS[kind] ?? ['Factory Sprint', 'See what this run has in store.']
+  return { title, hook }
+}
+
+// The overview uses the same seeded definition as Open without running the
+// calibration bot on the UI thread. No seeds or game rules are changed here.
+if (typeof DedicatedWorkerGlobalScope !== 'undefined' && globalThis instanceof DedicatedWorkerGlobalScope) {
+  globalThis.addEventListener('message', ({ data: entries }) => {
+    for (const { period, id } of entries) {
+      globalThis.postMessage([period, id, getSprintTeaser(generateDailyChallenge(period, id))])
+    }
+  })
+}
+
 // Developer-only record of how a definition was validated (retry index, warm-up, the bot's winning time and plan).
 export const getDailyChallengeValidation = (dateId, formatId) => generate(dateId, formatId).validation
 // Same generator in another seed namespace: `{ def, startGame, validation }` (the reference bot's time is
@@ -636,10 +671,17 @@ export const playTrackedRun = (run, actionName, arg) => {
 }
 
 // A run of this format may only start for the current period and when none of that format is active.
-export const startDailyRun = (formatId, nowMs) => state => {
+export const startDailyRun = (formatId, nowMs, setup) => state => {
   if (!isDailyChallengesAvailable(state) || !DAILY_FORMAT_BY_ID[formatId] || state.daily.runs[formatId]) return state
-  const { def, startGame } = generate(getPeriodId(formatId, nowMs), formatId)
-  return setRun(state, formatId, createTrackedRun(def, startGame, nowMs))
+  const period = getPeriodId(formatId, nowMs)
+  if (setup && setup.period !== period) return state
+  const { def, startGame } = generate(period, formatId)
+  let game = startGame
+  for (const key of def.automations ?? []) {
+    const enabled = setup?.automations?.[key]
+    if (typeof enabled === 'boolean') game = AUTOMATION_BY_KEY[key].set(enabled)(game)
+  }
+  return setRun(state, formatId, createTrackedRun(def, game, nowMs))
 }
 
 export const forfeitDailyRun = formatId => state =>

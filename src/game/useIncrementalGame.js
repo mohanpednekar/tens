@@ -486,7 +486,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       enterChallenge: id => setState(enterChallenge(id)),
       exitChallenge: () => setState(exitChallenge),
       purge: () => manualAction('purge', purgeGame),
-      dailyStart: formatId => setState(startDailyRun(formatId, Date.now())),
+      dailyStart: (formatId, setup) => setState(startDailyRun(formatId, Date.now(), setup)),
       setTrialViewing,
       setTrialObscured,
       setTrialAutoPause: (formatId, enabled) => setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),

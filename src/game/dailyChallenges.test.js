@@ -723,3 +723,23 @@ test('Arena counts only an unhandled Save/Spend decision, not opted-in autopay o
   const claimed = claimDailyReward('2026-01-05|10m', 'save', NOW)(ready)
   expect(getDailyAttentionCount(claimed, NOW)).toBe(0)
 })
+
+it('starts with only granted automation overrides and rejects an expired setup', () => {
+  const state = purged()
+  const format = '1h'
+  const period = getPeriodId(format, T0)
+  const def = generateDailyChallenge(period, format)
+  expect(def.automations).toContain('buy:tier01')
+  expect(def.automations).not.toContain('overclock')
+  const started = startDailyRun(format, T0, { period, automations: {
+    'buy:tier01': false, overclock: true, speedUp: 'false',
+  } })(state)
+  const run = started.daily.runs[format]
+  expect(run.simSeconds).toBe(0)
+  expect(run.startedAt).toBe(T0)
+  expect(isDailyAutomationOn(run.game, 'buy:tier01')).toBe(false)
+  expect(run.game.autoOverclock).not.toBe(true)
+  expect(isDailyAutomationOn(run.game, 'speedUp')).toBe(true)
+  expect(run.def).toEqual(def)
+  expect(startDailyRun(format, T0, { period: '2000-W01', automations: {} })(state)).toBe(state)
+})
