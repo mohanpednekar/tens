@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Sprint tiles preview each objective before you open them. Conditions and compact automation controls sit together before and during a run, and you can set available switches before the timer starts.
-- The Sprint overview shows your last ten Daily results and puts Checkpoint repair next to missed days. Misses older than ten days aren’t repairable, and ten consecutive misses end the streak.
+- The Sprint overview shows your last ten Daily results. Every ten consecutive unrepaired wins grant a Checkpoint immediately; Monthly wins now give permanent +10% Factory speed. Misses older than ten days aren’t repairable, and ten misses in a row end the streak.
 - On iPhone and iPad, the selected tab follows your theme's accent while keeping native Liquid Glass.
 
 ### Deprecated
