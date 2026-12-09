@@ -280,3 +280,19 @@ the Mobile Native Foundation, the de-facto standard for store uploads) is pinned
   filter writes a preview to `fastlane/preview/` (never uploaded); only a full run refreshes the
   upload folders, which it rebuilds from scratch.
 - Feature graphic: `featureGraphicHtml` in the same file.
+
+### TestFlight “What to Test”
+
+Write concrete tester checks before merge under `### What to Test` in the changelog's
+`[Unreleased]` block alongside the corresponding product entry. The release bump carries those
+bullets into the tagged version but never cuts a release for tester notes alone. For a known
+version, `fastlane/testflight/<version>.txt` can provide curated notes without adding them to the
+GitHub Release or tag message. Both sources live in this repository, so keep them spoiler-safe.
+The beta lanes read these files from the exact build checkout;
+without curated notes, they use only player-facing entries in the matching changelog block.
+Internal snapshots prefer checks and player-facing changes in `[Unreleased]`.
+No AI service or runtime request is used to compose these notes.
+
+The **Correct TestFlight build notes** workflow runs when `fastlane/testflight/backfill.json`
+changes on main. It reads the specific iOS version and build number, then updates and verifies
+the app's primary TestFlight localization. It does not build, upload, notify or redistribute.

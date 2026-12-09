@@ -320,7 +320,7 @@ waits for the PR babysitter routine).
 
 Everything else lives in `docs/AUTOMATION.md` — read it before touching any `.github/workflows/*.yml`:
 `main-ci-heal.yml`, `revert-deploy.yml`, `release.yml` (keeps the automatic `release/next` bump PR open while
-Unreleased has entries; on a `package.json` version bump tags `v<x.y.z>` + creates the Release; backfills untagged versions), the run summary (`## RUN SUMMARY` in each run's job summary,
+Unreleased has entries outside `### What to Test`; on a `package.json` version bump tags `v<x.y.z>` + creates the Release; backfills untagged versions), the run summary (`## RUN SUMMARY` in each run's job summary,
 #74), guard-step feeds (bounded by standing rule #81: explicit `--limit` + display cap with "+N more";
 number + title + labels only, never bodies), the Discussions "Ideas" feed (#66, propose-only), the
 orphaned-branch feed (#59, `scripts/orphan-branch-scan.sh`), shared helpers
