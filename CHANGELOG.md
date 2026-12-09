@@ -8,7 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new hidden achievement rewards a closer look.
 
 ### Changed
 
@@ -20,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.55.0] - 2026-12-09
+
+### Added
+- A new hidden achievement rewards a closer look.
 
 ## [0.54.1] - 2026-12-09
 
