@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new hidden achievement rewards a closer look at the Dark Web.
+- A new hidden achievement rewards a closer look.
 
 ### Changed
 

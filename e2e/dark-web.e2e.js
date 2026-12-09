@@ -263,3 +263,19 @@ test('Tear One needs three distinct earned leak descriptions in a single visit',
     JSON.parse(localStorage.getItem('tens_game_state')).achievements.earned.tearOne
   ))).toBe(true)
 })
+
+
+test('Tear One keeps the visit when the visible Dark Web switches panes', async ({ page }) => {
+  await page.setViewportSize({ width: 1133, height: 800 })
+  await seed(page, 'dark', 'split', { titleDeed: true, notFound: true })
+  await openDarkWeb(page)
+
+  const darkPane = pane => page.locator(`[data-pane="${pane}"]`).getByLabel('Dark web achievement group')
+  await darkPane('primary').getByRole('button', { name: 'RTFM details', exact: true }).click()
+  await darkPane('primary').getByRole('button', { name: 'Title Deed details', exact: true }).click()
+  await page.getByRole('button', { name: 'Swap', exact: true }).click()
+  await expect(darkPane('primary')).toHaveCount(0)
+  await expect(darkPane('side')).toBeVisible()
+  await darkPane('side').getByRole('button', { name: '404 Not Found details', exact: true }).click()
+  await expect(darkPane('side').getByLabel('Tear One achievement earned')).toBeVisible()
+})
