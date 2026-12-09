@@ -140,6 +140,8 @@ Always create a PR after pushing a branch — don't ask first. Applies to every 
 Open PRs as drafts, but keep one draft only while real known work is pending (queued commit, fix in
 progress, unrun tests); **always** mark ready the moment it is genuinely finished (local checks pass, nothing further
 planned — maintainer standing rule), since a draft is never reviewed or merged. Autonomous and interactive alike.
+Where GraphQL/`gh pr` porcelain is refused (Claude Code Remote), PR-state operations use REST under
+`repos/{owner}/{repo}/pulls/N/ccr/` (`ready_for_review`, `review_threads`, `comments/{comment_id}/resolve`).
 
 **Verification effort scales with how public the PR is**: one `yarn test` per coherent batch (not per
 edit) before opening; one full local check at draft creation; once ready, repeated adversarial review
@@ -155,18 +157,17 @@ considering the session done, and post its marker as a PR issue comment:
 <!-- adversarial-review sha=<headOid> verdict=APPROVE|NEEDS_CHANGES|BLOCK -->
 ```
 
-**`APPROVE`** → mark ready; **`NEEDS CHANGES` / `BLOCK`** → fix (or stop) and re-run the reviewer after the
+**`APPROVE`** → mark ready; **`NEEDS_CHANGES` / `BLOCK`** → fix (or stop) and re-run the reviewer after the
 next final commit so the marker matches the new HEAD. Never force-merge, push to `main`, or GitHub-approve
 your own PR.
 
-**Auto-merge — only the PR babysitter routine enables it** (maintainer standing rule, reversing the
-2026-11-21 "nobody arms it" decision; merge method `merge`; repo setting "Allow auto-merge" must stay on),
-and only on a PR not excluded from direct merge (every "Direct merge" exclusion below applies: workflow-control
-fail-closed rule, `revert-deploy/*`, hold labels, drafts) with an `APPROVE` marker for the current head (for
-`release/next`: a passing `verify-pr`), no conflicts and no unresolved threads — pending checks don't block arming. Accepted trade-offs
-(`docs/AUTOMATION.md` "Auto-merge"): an armed PR lands when *required* checks pass (not every check),
-possibly out of PR-number order, and a later push by a write-access agent doesn't disarm it before the next
-daily run. Workflows, autonomous runs and other agents never enable it.
+**Auto-merge — only the PR babysitter routine enables it** (maintainer standing rule, reversing a
+2026-11-21 decision; merge method `merge`; repo setting "Allow auto-merge" must stay on), only on a PR
+eligible for direct merge (every exclusion below: workflow-control, `revert-deploy/*`, hold labels, drafts)
+with an `APPROVE` marker for the current head (`release/next`: a passing `verify-pr`), no conflicts and no
+unresolved threads; pending checks don't block arming. Workflows, autonomous runs and other agents never
+enable it. Accepted trade-offs (required-checks-only, out-of-order landing, no disarm on a later push):
+`docs/AUTOMATION.md` "Auto-merge".
 
 **Direct merge (maintainer standing rule):** maintainer-driven interactive sessions and the PR babysitter
 merge any PR here directly (`gh pr merge --merge`; REST `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=merge` where `gh` porcelain/GraphQL is refused, e.g. Claude Code Remote / `merge_pull_request`) once it is green: mergeable (no
@@ -189,10 +190,11 @@ ambiguous or architecturally significant. Repeat check → address → push unti
 actionable comments and CI green, or only pre-existing/out-of-scope failures), not just one round.
 
 **Explicitly mark each review thread resolved once handled** — reply with what you did (fixed, or why no
-action is needed), then call `resolve_review_thread` (or equivalent) on that thread. Every thread, including
-a bot's purely informational comment: branch protection requires all conversations resolved, so one
-unresolved thread blocks the merge indefinitely regardless of CI or approvals. "Reply and resolve" is a
-mandatory pair; sweep the PR's full thread list (not just freshly notified ones) before calling it finished.
+action is needed), then resolve it (`resolve_review_thread` or GraphQL-based `scripts/resolve-pr-threads.sh`; REST `ccr/` above
+where GraphQL is refused). Every thread, including a bot's informational comment: branch
+protection requires all conversations resolved, so one unresolved thread blocks the merge indefinitely.
+"Reply and resolve" is a mandatory pair; sweep the PR's full thread list (not just freshly notified ones)
+before calling it finished.
 
 Keep PRs green through genuine fixes only — never `--no-verify`, never disable or delete a failing test,
 never weaken a check to get past it. If a check itself is wrong, flaky, or needs updating, fix its definition instead.
@@ -348,13 +350,11 @@ feature PR.** Semver (`determineBumpType` in `scripts/bump-version.mjs`): while 
 release — set repo variable `RELEASE_MAJOR=true` once): breaking or `### Removed` → major,
 `### Added`/`### Deprecated` → minor, else patch. `release.yml` keeps one open `release/next` PR (main +
 `yarn bump-version`) whenever main's Unreleased has entries outside `### What to Test` (tester-only
-notes ride along into the release, tag message and GitHub Release but never trigger one or change the bump type). The bump also writes `package.json`
-`versionCode` (Android `YYDDDHHMM` — year, day of year, IST time of the bump — never below the previous
-code + 1; `computeVersionCode`; Gradle/Fastfile read it). The PR babysitter merges it once
-`node <base-checkout>/scripts/release-automation.mjs verify-pr origin/main origin/release/next`
-(`--allow-major` only while `RELEASE_MAJOR` is set) passes and CI is green (no adversarial review — the check
-proves the diff is the pure bump). The merge tags `v<x.y.z>` + creates the Release; a backfill job tags any
-untagged version. Detail: `docs/AUTOMATION.md` "Release".
+notes ride along into the release but never trigger one or change the bump type). The bump also writes
+`package.json` `versionCode` (Android `YYDDDHHMM`: year, day of year, IST time; never below the previous
+code + 1; `computeVersionCode`; Gradle/Fastfile read it). The PR babysitter merges it on green CI plus a
+passing `scripts/release-automation.mjs verify-pr` (proves a pure bump, so no adversarial review); the merge
+tags `v<x.y.z>` and creates the Release. Exact command, `--allow-major`, backfill: `docs/AUTOMATION.md` "Release".
 
 **Players read it in game.** The What's new pop up (`components/WhatsNew`, once per version after an
 update; Settings → About reopens the full list) shows every released version's entries via the
@@ -456,11 +456,12 @@ Strict three-layer separation:
    changeSandbox, restoringSandbox, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
    Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
-   shipped UI. Every purchase — manual Buy and autobuyer ticks alike — batches up to the current level's
-   cost-block boundary (docs/ECONOMY_REFERENCE.md) via `BUY_QUANTITY` (`Number.MAX_SAFE_INTEGER`, a "buy as
-   many as fit" sentinel, not a batch size; deliberately not `Infinity`, which `clampNonNegative` silently
-   clamps to 0 — incident in `docs/DESIGN_HISTORY.md`), passed to `tickGame` as `autobuyerBatchSize` and to
-   `actions.buyTierQuantity` (no persisted bulk preference). On mount, a one-time `computeInitialGame` (React-free, in `game/gameSession.js` with the offline/Sandbox catch-up helpers) calls
+   shipped UI. By default manual Buy and autobuyer ticks alike batch up to the current level's cost-block
+   boundary via `BUY_QUANTITY` (`game/gameSession.js`; `Number.MAX_SAFE_INTEGER`, a "buy as many as fit"
+   sentinel, not a batch size; deliberately not `Infinity`, which `clampNonNegative` silently clamps to 0 —
+   incident in `docs/DESIGN_HISTORY.md`), passed to `tickGame` as `autobuyerBatchSize` (`autobuyerBatchFor`)
+   and to `actions.buyTierQuantity`. The per-device Buy mode (Bits: one unit, `AUTOBUYER_UNIT_BATCH`) and Buy
+   max mode override that — docs/ECONOMY_REFERENCE.md "Buy mode". On mount, a one-time `computeInitialGame` (React-free, in `game/gameSession.js` with the offline/Sandbox catch-up helpers) calls
    `discardIncompatibleActiveSaveIfNeeded()` (clears the active slot when its payload fails
    `getSaveIncompatibilityReason`), loads any save, and folds in offline progress (`applyOfflineProgress`,
    elapsed since `loadLastSaveTimestamp()`) before first render. The `offlineProgress` summary (dismissed via
