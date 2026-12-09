@@ -164,3 +164,83 @@ test('Sprint overview shows true teaser and applies five-per-row setup only at S
   await expect(panel.getByRole('button', { name: 'Auto-buy KB: paused' })).toHaveAttribute('aria-pressed', 'false')
   await expect(panel.getByLabel('sprint 1h conditions')).toBeVisible()
 })
+
+for (const [theme, checkpoints] of [['light', 0], ['dark', 2]]) {
+  test(`Sprint streak is compact with ${theme} theme and ${checkpoints} Checkpoints`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 680 })
+    await page.clock.install({ time: date })
+    const state = SEEDS.s3()
+    state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+    state.daily = {
+      ...state.daily, checkpoints,
+      rewarded: checkpoints ? { '2026-10|10h': true, '2026-11|10h': true } : {},
+      streakPaid: 1,
+      repairs: { '2026-12-04': 1 },
+      checkpointReceipts: { '2026-11-30': 1 },
+      results: Object.fromEntries([...Array.from({ length: 10 }, (_, i) => `2026-11-${21 + i}`), '2026-12-03', '2026-12-05'].map(day => [day, { '10m': { won: true, lastOutcome: 'won', bestSeconds: 60 } }])),
+    }
+    await page.addInitScript(({ state, theme }) => {
+      localStorage.setItem('tens_game_state', JSON.stringify(state))
+      localStorage.setItem('tens_theme_preference', theme)
+    }, { state, theme })
+    await page.goto('')
+    await page.getByRole('button', { name: 'open arena', exact: true }).click()
+    const strip = page.getByRole('list', { name: 'Last 10 Daily Sprints' })
+    await expect(strip.getByRole('listitem')).toHaveCount(10)
+    await expect(strip.getByLabel('2026-11-30: Won · 1 Checkpoint received')).toHaveText('🔥📍')
+    await expect(strip.getByRole('button')).toHaveCount(0)
+    await expect(page.getByLabel('sprint 10h reward')).toHaveText('🎁 +10% Factory speed')
+    await expect(strip.getByLabel('2026-12-04: Repaired')).toHaveText('✚')
+    await expect(strip.getByLabel('2026-12-06: Missed, repair available')).toBeVisible()
+    const repair = page.getByRole('button', { name: 'repair 1 missed day for 1' })
+    if (checkpoints === 0) {
+      await expect(repair).toBeDisabled()
+      await expect(repair).toHaveCSS('animation-name', 'none')
+    } else {
+      await expect(repair).toBeEnabled()
+      await expect(repair).not.toHaveCSS('animation-name', 'none')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect(repair).toHaveCSS('animation-name', 'none')
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+    }
+    await expect(page.getByText('Choose your next Sprint')).toHaveCount(0)
+    for (const [id, cadence] of [['10m', 'Daily'], ['1h', 'Weekly'], ['10h', 'Monthly']]) {
+      const card = page.getByLabel(`sprint ${id}`, { exact: true })
+      await expect(card.getByRole('heading')).not.toHaveText(`${cadence} Sprint`)
+    }
+    const capture = process.env.SPRINT_PREVIEW_PATH
+    if (capture) await page.screenshot({ path: `${capture}-${theme}.png`, animations: 'disabled',
+      style: '[data-achievement-toast], [data-daily-thought] { visibility:hidden !important; }' })
+    if (checkpoints > 0) {
+      await repair.click()
+      await expect(strip.getByLabel('2026-12-06: Repaired')).toBeVisible()
+      await expect(repair).toHaveCount(0)
+    }
+  })
+}
+
+test('A full row of Daily wins shows its Checkpoint and the different Monthly reward', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 })
+  await page.clock.install({ time: date })
+  const state = SEEDS.s3()
+  state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+  state.daily = { ...state.daily, results: Object.fromEntries(Array.from({ length: 10 }, (_, i) => {
+    const day = new Date(date - i * 86400_000).toISOString().slice(0, 10)
+    return [day, { '10m': { won: true, lastOutcome: 'won', bestSeconds: 60 } }]
+  })) }
+  await page.addInitScript(snapshot => {
+    localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
+    localStorage.setItem('tens_theme_preference', 'dark')
+  }, state)
+  await page.goto('')
+  await page.getByRole('button', { name: 'open arena', exact: true }).click()
+  const row = page.getByRole('list', { name: 'Last 10 Daily Sprints' })
+  await expect(row.getByLabel(/: Won/)).toHaveCount(10)
+  await expect(row.getByLabel('2026-12-07: Won · 1 Checkpoint received')).toHaveText('🔥📍')
+  await expect(page.getByLabel('sprint checkpoint bonus')).toHaveText('📍 1 (+2% speed)')
+  await expect(page.getByLabel('sprint 10h reward')).toHaveText('🎁 +10% Factory speed')
+  await expect(page.getByLabel('sprint 10h', { exact: true }).getByRole('heading')).not.toHaveText('Monthly Sprint')
+  const capture = process.env.SPRINT_PREVIEW_PATH
+  if (capture) await page.screenshot({ path: `${capture}-clean.png`, animations: 'disabled',
+    style: '[data-achievement-toast], [data-daily-thought] { visibility:hidden !important; }' })
+})

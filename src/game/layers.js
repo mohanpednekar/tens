@@ -213,6 +213,7 @@ export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
 // missed in a row forfeit the streak. Main-game speed = 1 + per-day x streak + per-checkpoint x unspent checkpoints.
 export const DAILY_STREAK_BONUS_PER_DAY = 0.01
 export const DAILY_CHECKPOINT_BONUS = 0.02
+export const MONTHLY_SPRINT_SPEED_BONUS = 0.10
 export const DAILY_STREAK_MISS_PENALTY = 10
 export const DAILY_STREAK_FORFEIT_DAYS = 10 // missed Dailies in a row that forfeit the streak for good
 export const DAILY_STREAK_CHECKPOINT_RUN = 10 // unbroken Dailies won for one Checkpoint

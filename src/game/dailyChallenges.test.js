@@ -394,7 +394,7 @@ describe('availability and lifecycle', () => {
     expect(after.daily.streak).toBe(0)
   })
 
-  test('each win pays once per period under unlimited retries: booster tiers and a Checkpoint', () => {
+  test('each win pays once per period under unlimited retries: booster tiers and permanent Monthly speed', () => {
     let state = saving()
     for (let attempt = 0; attempt < 3; attempt++) {
       for (const { id, stepSeconds } of DAILY_FORMATS) {
@@ -404,10 +404,12 @@ describe('availability and lifecycle', () => {
       }
     }
     expect(Object.keys(state.daily.rewarded).sort()).toEqual(['2026-11-12|10m', '2026-11|10h', '2026-W46|1h'])
-    // Nothing is automated yet: the Daily pays a Cell (tier 1), the Weekly one tier higher, the Monthly a checkpoint.
+    // Nothing is automated yet: the Daily pays a Cell (tier 1), the Weekly one tier higher, the Monthly adds permanent speed.
     expect(state.intro.computeCores).toBe(1)
     expect(state.intro.computeNodes).toBe(1)
-    expect(state.daily.checkpoints).toBe(1)
+    expect(state.daily.checkpoints).toBe(0)
+    expect(state.daily.monthlySpeedWins).toBe(1)
+    expect(state.daily.rewarded['2026-11|10h']).toBe('monthlySpeed')
     expect(state.daily.streak).toBe(1)
     expect(state.daily.results['2026-11-12']['10m'].attempts).toBe(3)
   })
@@ -567,12 +569,12 @@ describe('rewards and streak', () => {
     expect(getDailyStreak(state, Date.UTC(2026, 10, 14, 12))).toMatchObject({ streak: 2, repair: { dates: ['2026-11-13'], cost: 1 } })
     expect(getDailyStreak(state, Date.UTC(2026, 10, 30, 12))).toMatchObject({ streak: 0, repair: null, forfeited: true })
     const ticked = tickDailyRuns(Date.UTC(2026, 10, 12, 12))(state)
-    expect(getDailyStreakMultiplier(ticked)).toBeCloseTo(1.12, 6)
+    expect(getDailyStreakMultiplier(ticked)).toBeCloseTo(1.14, 6)
     expect(tickDailyRuns(Date.UTC(2026, 10, 12, 12))(ticked)).toBe(ticked)
   })
 
   test('a Checkpoint repairs a missed day and is spent', () => {
-    const state = withResults(purged(), { '2026-11-01': { '10m': won }, '2026-11-02': { '10m': won }, '2026-11': { '10h': won } })
+    const state = withResults(purged(), { '2026-11-01': { '10m': won }, '2026-11-02': { '10m': won }, '2026-11': { '10h': won } }, { rewarded: { '2026-11|10h': true } })
     const now = Date.UTC(2026, 10, 4, 12) // the 3rd is missed, the 4th is today
     const ticked = tickDailyRuns(now)(state)
     expect(getCheckpoints(ticked)).toBe(1)
@@ -588,19 +590,32 @@ describe('rewards and streak', () => {
     Array.from({ length: count }, (_, n) => new Date(Date.UTC(2026, 9, from + n)).toISOString().slice(0, 10)).filter(id => !skip.includes(id)).map(id => [id, { '10m': won }]),
   )
 
-  test('10 unbroken Dailies earn a Checkpoint, paid with the Monthly reward; the count then restarts', () => {
-    const results = { ...dayRange(1, 10), '2026-10': { '10h': won } } // Oct 1–10 all won
+  test('only a full clean row pays a Checkpoint, once per non-overlapping block of ten wins', () => {
     const now = Date.UTC(2026, 9, 12, 12)
-    const state = tickDailyRuns(now)(withResults(purged(), results))
-    expect(getDailyStreak(state, now)).toMatchObject({ run: 0, milestones: 1 })
-    expect(state.daily.streakPaid).toBe(1)
-    expect(getCheckpoints(state)).toBe(2) // the Monthly's own + the streak one
-    // Without a Monthly win the earned checkpoint is not paid yet.
-    const noMonthly = tickDailyRuns(now)(withResults(purged(), dayRange(1, 10)))
-    expect(getCheckpoints(noMonthly)).toBe(0)
-    // Winning a Monthly later pays it.
-    const later = tickDailyRuns(now)({ ...noMonthly, daily: { ...noMonthly.daily, results: { ...noMonthly.daily.results, '2026-10': { '10h': won } } } })
-    expect(getCheckpoints(later)).toBe(2)
+    const partial = tickDailyRuns(now)(withResults(purged(), { ...dayRange(1, 9), '2026-10': { '10h': won } }))
+    expect(getCheckpoints(partial)).toBe(0)
+    expect(partial.daily.monthlySpeedWins).toBe(1)
+    const clean = tickDailyRuns(now)(withResults(purged(), dayRange(1, 10)))
+    expect(getDailyStreak(clean, now)).toMatchObject({ run: 0, milestones: 1 })
+    expect(getCheckpoints(clean)).toBe(1)
+    expect(clean.daily.checkpointReceipts).toEqual({ '2026-10-10': 1 })
+    const next = tickDailyRuns(now)(withResults(clean, dayRange(1, 11)))
+    expect(getCheckpoints(next)).toBe(1)
+    const twice = tickDailyRuns(Date.UTC(2026, 9, 20))(withResults(next, dayRange(1, 20)))
+    expect(getCheckpoints(twice)).toBe(2)
+    expect(twice.daily.checkpointReceipts).toEqual({ '2026-10-10': 1, '2026-10-20': 1 })
+  })
+
+  test('marks the tenth flame immediately and preserves the mark after spending the Checkpoint', () => {
+    const tenth = Date.UTC(2026, 9, 10, 12)
+    const state = tickDailyRuns(tenth)(withResults(purged(), dayRange(1, 10)))
+    const row = getDailyStreakDays(state, tenth)
+    expect(row.map(day => day.status)).toEqual(Array(10).fill('won'))
+    expect(row.at(-1)).toEqual({ date: '2026-10-10', status: 'won', checkpoints: 1 })
+    expect(tickDailyRuns(tenth)(state)).toBe(state)
+    const repaired = repairDailyStreak(tenth + 2 * DAY)(state)
+    expect(getCheckpoints(repaired)).toBe(0)
+    expect(repaired.daily.checkpointReceipts).toEqual({ '2026-10-10': 1 })
   })
 
   test('a repaired date still restarts the checkpoint count; a gap closed by a win can no longer be repaired', () => {
@@ -631,12 +646,12 @@ describe('rewards and streak', () => {
       { repairs: { '2026-11-12': 1 }, runs: { '10m': { def: { dateId: '2026-11-14' } } } })
     const days = getDailyStreakDays(state, Date.UTC(2026, 10, 15, 23, 59))
     expect(days).toHaveLength(10)
-    expect(days[0]).toEqual({ date: '2026-11-05', status: 'empty' })
+    expect(days[0]).toEqual({ date: '2026-11-05', status: 'empty', checkpoints: 0 })
     expect(days.slice(-4)).toEqual([
-      { date: '2026-11-11', status: 'won' },
-      { date: '2026-11-12', status: 'repaired' },
-      { date: '2026-11-13', status: 'repairable' },
-      { date: '2026-11-14', status: 'pending' },
+      { date: '2026-11-11', status: 'won', checkpoints: 0 },
+      { date: '2026-11-12', status: 'repaired', checkpoints: 0 },
+      { date: '2026-11-13', status: 'repairable', checkpoints: 0 },
+      { date: '2026-11-14', status: 'pending', checkpoints: 0 },
     ])
   })
 
@@ -645,11 +660,11 @@ describe('rewards and streak', () => {
       { runs: { '10m': { def: { dateId: '2026-11-07' } } } })
     const now = Date.UTC(2026, 10, 12)
     expect(getDailyStreak(state, now).repair.dates[0]).toBe('2026-11-02') // exactly ten days ago
-    expect(getDailyStreakDays(state, now)[0]).toEqual({ date: '2026-11-02', status: 'repairable' })
+    expect(getDailyStreakDays(state, now)[0]).toEqual({ date: '2026-11-02', status: 'repairable', checkpoints: 0 })
     expect(getDailyStreak(state, now + DAY).repair).toBeNull()
-    expect(getDailyStreakDays(state, now + DAY)[0]).toEqual({ date: '2026-11-03', status: 'missed' })
+    expect(getDailyStreakDays(state, now + DAY)[0]).toEqual({ date: '2026-11-03', status: 'missed', checkpoints: 0 })
     const nextWin = withResults(state, { ...state.daily.results, '2026-11-12': { '10m': won } })
-    expect(getDailyStreakDays(nextWin, now).at(-1)).toEqual({ date: '2026-11-12', status: 'won' })
+    expect(getDailyStreakDays(nextWin, now).at(-1)).toEqual({ date: '2026-11-12', status: 'won', checkpoints: 0 })
   })
 
   test('10 missed days in a row forfeit the streak for good; the next win starts a new one', () => {

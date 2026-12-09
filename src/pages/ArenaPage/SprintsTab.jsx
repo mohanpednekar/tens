@@ -23,7 +23,7 @@ import {
 } from 'game/dailyChallenges'
 import { markSprintOpened, readOpenedSprints } from 'game/sprintOpenedStorage'
 import { formatAmount, isComputeCoreConversionUnlocked } from 'game/engine'
-import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
+import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN, MONTHLY_SPRINT_SPEED_BONUS } from 'game/layers'
 import MainPage from 'pages/MainPage'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
@@ -43,12 +43,18 @@ const DailyHeader = styled.p`
   text-align: center;
 `
 
-const CheckpointLine = styled.span`
-  display: block;
+const StreakHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  color: ${props => props.theme.color.textMuted};
+  font-size: ${props => props.theme.type.scale.xs.size};
+  font-variant-numeric: tabular-nums;
 `
 
 const STREAK_SYMBOLS = {
-  won: ['✓', 'Won', 'good'],
+  won: ['🔥', 'Won', 'good'],
   repaired: ['✚', 'Repaired', 'info'],
   pending: ['◐', 'In progress', 'accent'],
   repairable: ['×', 'Missed, repair available', 'warn'],
@@ -62,31 +68,48 @@ const StreakStrip = styled.ol`
   gap: clamp(0.15rem, 1vw, 0.35rem);
   width: min(100%, 19rem);
   list-style: none;
-  margin: 0.25rem auto 0;
+  margin: 0.25rem auto 0.65rem;
   padding: 0;
 `
 
 const StreakDay = styled.li`
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border: 1px ${props => props.$outlined ? 'dashed' : 'solid'} ${props => props.theme.color[props.$tone]};
   border-radius: ${props => props.theme.radius.sm};
   color: ${props => props.theme.color[props.$tone]};
   font-size: ${props => props.theme.type.scale.sm.size};
   font-weight: 700;
-  background: color-mix(in srgb, ${props => props.theme.color[props.$tone]} 9%, ${props => props.theme.color.surface});
+  background: color-mix(in srgb, ${props => props.theme.color[props.$tone]} 11%, transparent);
+`
+
+const StreakGlyph = styled.span`
+  line-height: 1;
+  font-size: ${props => props.$small ? '0.72em' : '1em'};
+  text-decoration: ${props => props.$repairable ? 'underline dotted' : 'none'};
+  text-underline-offset: 0.14em;
+`
+
+const CheckpointPin = styled.span`
+  position: absolute;
+  top: -0.4rem;
+  right: -0.2rem;
+  z-index: 1;
+  font-size: 0.6rem;
+  line-height: 1;
 `
 
 const StreakRepair = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.55rem;
-  margin: 0.45rem 0 0.65rem;
-  color: ${props => props.theme.color.textMuted};
+  margin: -0.2rem 0 0.65rem;
+`
+
+const RepairButton = styled(Button)`
   font-size: ${props => props.theme.type.scale.xs.size};
+  min-height: 2.75rem;
 `
 
 const AutoPause = styled.div`
@@ -826,13 +849,17 @@ const SprintsTab = ({ state, actions }) => {
   }, [])
 
   const streakSnapshot = getDailyStreak(state, now)
-  const { streak, repair, forfeited, run: streakRun } = streakSnapshot
+  const { streak, repair, run: streakRun } = streakSnapshot
   const streakDays = getDailyStreakDays(state, now, streakSnapshot)
+  const receiptLabel = count => `${count} Checkpoint${count === 1 ? '' : 's'} received`
   const powerRevealed = isComputeCoreConversionUnlocked(state)
   const pendingRewards = powerRevealed ? getPendingRewards(state) : []
   const checkpoints = state.daily.checkpoints ?? 0
   const rewardText = (formatId, period) => {
-    if (DAILY_REWARDS[formatId] === 'checkpoint') return '🎁 1 Checkpoint'
+    if (DAILY_REWARDS[formatId] === 'monthlySpeed') {
+      if (state.daily.rewarded?.[`${period}|${formatId}`] === true) return '🎁 1 Checkpoint'
+      return `🎁 +${formatBonusPercent(MONTHLY_SPRINT_SPEED_BONUS)} Factory speed`
+    }
     if (!powerRevealed) return null
     const tier = state.daily.rewardTiers?.[`${period}|${formatId}`] ?? getRewardTier(state, formatId)
     return `🎁 1 ${COMPUTE_TIER_SINGULAR_LABELS[tier - 1]}`
@@ -920,30 +947,34 @@ const SprintsTab = ({ state, actions }) => {
         />
       ) : (
         <>
-          <DailyHeader>
-              <span aria-label="sprint streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 Streak {streak}{streak > 0 ? ` (+${formatBonusPercent(streak * DAILY_STREAK_BONUS_PER_DAY)} speed)` : ''} · Next Checkpoint {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
-              {checkpoints > 0 && (
-                <CheckpointLine aria-label="sprint checkpoint bonus">📍 {checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'} (+{formatBonusPercent(checkpoints * DAILY_CHECKPOINT_BONUS)} speed)</CheckpointLine>
-              )}
-          </DailyHeader>
+          <StreakHeader>
+            <span aria-label="sprint streak" title={`Next Checkpoint: ${streakRun}/${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies`}>
+              🔥 {streak}{streak > 0 ? ` (+${formatBonusPercent(streak * DAILY_STREAK_BONUS_PER_DAY)} speed)` : ''}
+            </span>
+            {(checkpoints > 0 || repair) && (
+              <span aria-label="sprint checkpoint bonus" title={`${checkpoints} ${checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}`}>
+                📍 {checkpoints}{checkpoints > 0 ? ` (+${formatBonusPercent(checkpoints * DAILY_CHECKPOINT_BONUS)} speed)` : ''}
+              </span>
+            )}
+          </StreakHeader>
           <StreakStrip aria-label="Last 10 Daily Sprints">
-            {streakDays.map(({ date, status }) => {
+            {streakDays.map(({ date, status, checkpoints: received }) => {
               const [glyph, description, tone] = STREAK_SYMBOLS[status]
-              const label = `${date}: ${description}`
-              return <StreakDay key={date} $tone={tone} $outlined={status === 'repairable'}
-                aria-label={label} title={label}><span aria-hidden="true">{glyph}</span></StreakDay>
+              const label = `${date}: ${description}${received > 0 ? ` · ${receiptLabel(received)}` : ''}`
+              return <StreakDay key={date} $tone={tone}
+                aria-label={label} title={label}><StreakGlyph aria-hidden="true" $small={status === 'won'} $repairable={status === 'repairable'}>{glyph}</StreakGlyph>
+                {received > 0 && <CheckpointPin aria-hidden="true">📍</CheckpointPin>}
+              </StreakDay>
             })}
           </StreakStrip>
           {repair && (
             <StreakRepair aria-label="sprint checkpoints">
-              <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
-              <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost}
-                onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · 📍 {repair.cost}</Button>
-              {checkpoints < repair.cost && <span>Not enough Checkpoints</span>}
+              <RepairButton aria-label={`repair ${repair.dates.length} missed ${repair.dates.length === 1 ? 'day' : 'days'} for ${repair.cost}`}
+                title={checkpoints < repair.cost ? 'Not enough Checkpoints' : undefined}
+                disabled={checkpoints < repair.cost} $pulse={checkpoints >= repair.cost}
+                onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair · 📍 {repair.cost}</RepairButton>
             </StreakRepair>
           )}
-          {forfeited && <StreakRepair>Streak ended after 10 consecutive misses. It can’t be repaired.</StreakRepair>}
-          <DailyHeader>Choose your next Sprint</DailyHeader>
           <CardList>
             {DAILY_FORMATS.map(format => {
               const run = state.daily.runs[format.id]

@@ -157,7 +157,7 @@ describe('Arena Sprints', () => {
 
   it('shows each reset and available reward up front without repeating the unplayed status', () => {
     wrap(<ArenaPage game={makeGame(base())} />)
-    expect(screen.getByLabelText('sprint 10h reward').textContent).toBe('🎁 1 Checkpoint')
+    expect(screen.getByLabelText('sprint 10h reward').textContent).toBe('🎁 +10% Factory speed')
     expect(screen.getByLabelText('sprint 10m reset')).toHaveTextContent('Resets in 12h 0m')
     expect(screen.getByLabelText('sprint 1h reset')).toHaveTextContent('Resets in 1d 12h')
     expect(screen.getByLabelText('sprint 10h reset')).toHaveTextContent('Resets in 16d 12h')
@@ -166,14 +166,14 @@ describe('Arena Sprints', () => {
 
   it('shows a result on the tile and keeps the reward and Replay in Details', () => {
     const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
-    const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': true } } })
+    const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': 'monthlySpeed' } } })
     wrap(<ArenaPage game={game} />)
     expect(screen.getByLabelText('sprint 10m')).toHaveTextContent('✓ Won · best 5m 0s')
     expect(screen.getByLabelText('sprint 10m reset')).toHaveTextContent(/^Resets in/)
     expect(screen.queryByLabelText('sprint 10h reward')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'sprint 10h details' }))
     const sheet = within(screen.getByRole('dialog', { name: 'Monthly Sprint' }))
-    expect(sheet.getByText('✓ 🎁 1 Checkpoint')).toBeTruthy()
+    expect(sheet.getByText('✓ 🎁 +10% Factory speed')).toBeTruthy()
     fireEvent.click(sheet.getByRole('button', { name: 'replay sprint 10h' }))
     expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
   })
@@ -293,8 +293,8 @@ describe('Sprints attention cues', () => {
     // System time is Sat 2026-11-14: daily '2026-11-14', weekly ISO '2026-W46', monthly '2026-11'.
     const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } }, checkpoints: 1 } }
     wrap(<ArenaPage game={makeGame(state)} />)
-    expect(screen.getByLabelText('sprint streak').textContent).toBe('🔥 Streak 1 (+1% speed) · Next Checkpoint 1/10')
-    expect(screen.getByLabelText('sprint checkpoint bonus').textContent).toBe('📍 1 Checkpoint (+2% speed)')
+    expect(screen.getByLabelText('sprint streak').textContent).toBe('🔥 1 (+1% speed)')
+    expect(screen.getByLabelText('sprint checkpoint bonus').textContent).toBe('📍 1 (+2% speed)')
     expect(screen.queryByLabelText('sprint checkpoints')).toBeNull()
   })
 
@@ -350,6 +350,5 @@ it('shows ten chronological streak symbols and moves repair beside the gap until
   vi.setSystemTime(new Date('2026-11-15T00:00:00Z'))
   wrap(<ArenaPage game={game} />)
   expect(screen.queryByRole('button', { name: /repair.*missed days/ })).toBeNull()
-  expect(screen.getByText('Streak ended after 10 consecutive misses. It can’t be repaired.')).toBeVisible()
   expect(screen.getByLabelText('2026-11-05: Missed, cannot be repaired')).toBeVisible()
 })

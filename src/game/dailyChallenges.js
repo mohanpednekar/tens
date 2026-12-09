@@ -810,9 +810,9 @@ export const playDailyRun = (formatId, actionName, arg, nowMs) => state => {
 
 // --- Rewards, streak and Checkpoints -------------------------------------------------------------------------------
 // A win pays once per (period, format): Daily → one unit of the highest automated Power tier, Weekly → one unit of the
-// next tier up, Monthly → one Checkpoint. Everything but the Power units is derived from `daily.results`; the paid
+// next tier up, Monthly → permanent Factory speed. Everything but the Power units is derived from `daily.results`; the paid
 // set lives in `daily.rewarded` so a spent unit is never granted again.
-export const DAILY_REWARDS = { '10m': 'booster', '1h': 'nextBooster', '10h': 'checkpoint' }
+export const DAILY_REWARDS = { '10m': 'booster', '1h': 'nextBooster', '10h': 'monthlySpeed' }
 
 const DAY_MS = 86400000
 const dayIdToMs = dayId => Date.parse(`${dayId}T00:00:00Z`)
@@ -839,14 +839,14 @@ export const getDailyStreak = (state, nowMs) => {
   const results = state.daily?.results ?? {}
   const repairs = state.daily?.repairs ?? {}
   const wonDates = Object.keys(results).filter(id => DATE_ID_PATTERN.test(id) && results[id]?.['10m']?.won).sort()
-  if (wonDates.length === 0) return { streak: 0, repair: null, forfeited: false, run: 0, milestones: 0 }
+  if (wonDates.length === 0) return { streak: 0, repair: null, forfeited: false, run: 0, milestones: 0, milestoneDates: [] }
   const today = getPeriodId('10m', nowMs)
   const pendingDate = state.daily?.runs?.['10m']?.def?.dateId
   const firstMs = dayIdToMs(wonDates[0])
   const todayMs = dayIdToMs(today)
   let streak = 0
   let run = 0
-  let milestones = 0
+  const milestoneDates = []
   let gap = [] // the current run of unrepaired missed days
   let forfeited = false
   for (let ms = firstMs; ms <= todayMs; ms += DAY_MS) {
@@ -856,8 +856,9 @@ export const getDailyStreak = (state, nowMs) => {
       run += 1
       gap = []
       forfeited = false
-      if (run >= DAILY_STREAK_CHECKPOINT_RUN) { milestones += 1; run = 0 }
+      if (run >= DAILY_STREAK_CHECKPOINT_RUN) { milestoneDates.push(id); run = 0 }
     } else if (id === today || id === pendingDate) {
+      if (id !== today) run = 0
       continue
     } else {
       run = 0
@@ -871,7 +872,7 @@ export const getDailyStreak = (state, nowMs) => {
   const windowStart = msToDayId(todayMs - DAILY_STREAK_FORFEIT_DAYS * DAY_MS)
   const dates = gap.filter(date => date >= windowStart)
   const repair = dates.length > 0 ? { dates, cost: (dates.length * (dates.length + 1)) / 2 } : null
-  return { streak, repair, forfeited, run, milestones }
+  return { streak, repair, forfeited, run, milestones: milestoneDates.length, milestoneDates }
 }
 
 // A compact Daily calendar, oldest to newest, matching the ten closed UTC
@@ -885,6 +886,7 @@ export const getDailyStreakDays = (state, nowMs, snapshot = getDailyStreak(state
   const pendingDate = daily.runs?.['10m']?.def?.dateId
   const repairable = new Set(snapshot.repair?.dates ?? [])
   const count = DAILY_STREAK_FORFEIT_DAYS
+  const receipts = daily.checkpointReceipts ?? {}
   const end = results[today]?.['10m']?.won ? todayMs : todayMs - DAY_MS
   const earliest = msToDayId(end - (count - 1) * DAY_MS)
   let started = Object.keys(results).some(id => DATE_ID_PATTERN.test(id) && id < earliest && results[id]?.['10m']?.won)
@@ -898,13 +900,14 @@ export const getDailyStreakDays = (state, nowMs, snapshot = getDailyStreak(state
     else if (date === pendingDate) status = 'pending'
     else if (repairable.has(date)) status = 'repairable'
     else status = started ? 'missed' : 'empty'
-    return { date, status }
+    return { date, status, checkpoints: receipts[date] ?? 0 }
   })
 }
 
-// Checkpoints held: one per Monthly won, plus the streak-earned ones paid with a Monthly reward (`streakPaid`), minus what repairs cost (`repairs[dateId]` holds each date's share of its gap's price).
+// Preserve legacy Monthly Checkpoints (true). New Monthly wins pay speed instead.
+// Held Checkpoints = legacy rewards + paid streak blocks - what repairs consumed.
 export const getCheckpoints = state => {
-  const monthly = Object.keys(state.daily?.rewarded ?? {}).filter(key => key.endsWith('|10h')).length
+  const monthly = Object.entries(state.daily?.rewarded ?? {}).filter(([key, reward]) => key.endsWith('|10h') && reward === true).length
   const spent = Object.values(state.daily?.repairs ?? {}).reduce((sum, cost) => sum + (Number.isFinite(cost) ? cost : 1), 0)
   return Math.max(0, monthly + (state.daily?.streakPaid ?? 0) - spent)
 }
@@ -922,7 +925,7 @@ export const getPendingRewards = state => {
   for (const [periodId, byFormat] of Object.entries(state.daily?.results ?? {})) {
     for (const format of DAILY_FORMATS) {
       const key = rewardKey(periodId, format.id)
-      if (DAILY_REWARDS[format.id] === 'checkpoint' || !byFormat?.[format.id]?.won || state.daily?.rewarded?.[key]) continue
+      if (DAILY_REWARDS[format.id] === 'monthlySpeed' || !byFormat?.[format.id]?.won || state.daily?.rewarded?.[key]) continue
       const tier = state.daily?.rewardTiers?.[key] ?? getRewardTier(state, format.id)
       pending.push({ key, periodId, formatId: format.id, tier, full: getComputeEntityFieldRoom(state, tier) < 1 })
     }
@@ -937,7 +940,7 @@ const payBoosterReward = (state, tier, mode) => {
 // Pays every unpaid win and refreshes the streak/checkpoint snapshots the main game's speed bonus reads. Returns the same
 // reference when nothing changed. A booster reward whose tier is full is spent on the spot; with room it follows the
 // Firmware choice (ask = it stays pending until `claimDailyReward`). A reward that can't be paid yet pays on a later tick.
-// Streak-earned checkpoints are paid together with a Monthly reward.
+// Each non-overlapping block of ten clean Daily wins pays one Checkpoint immediately.
 const reconcileDaily = nowMs => state => {
   if (!state.daily) return state
   const choice = getRewardChoice(state)
@@ -945,13 +948,15 @@ const reconcileDaily = nowMs => state => {
   let rewarded = state.daily.rewarded ?? {}
   const initialTiers = state.daily.rewardTiers ?? {}
   let rewardTiers = initialTiers
-  let monthlyPaid = false
+  let monthlyPaid = 0
   for (const [periodId, byFormat] of Object.entries(state.daily.results ?? {})) {
     for (const format of DAILY_FORMATS) {
       const key = rewardKey(periodId, format.id)
       if (!byFormat?.[format.id]?.won || rewarded[key]) continue
-      if (DAILY_REWARDS[format.id] === 'checkpoint') {
-        monthlyPaid = true
+      if (DAILY_REWARDS[format.id] === 'monthlySpeed') {
+        monthlyPaid += 1
+        rewarded = { ...rewarded, [key]: 'monthlySpeed' }
+        continue
       } else {
         // The tier is fixed the first time a win is seen, so a reward left waiting never pays a later, higher tier.
         const tier = rewardTiers[key] ?? getRewardTier(next, format.id)
@@ -968,11 +973,22 @@ const reconcileDaily = nowMs => state => {
   }
   const paid = rewarded === state.daily.rewarded && rewardTiers === initialTiers
     ? next : { ...next, daily: { ...next.daily, rewarded, rewardTiers } }
-  const { streak, milestones } = getDailyStreak(paid, nowMs)
-  const streakPaid = monthlyPaid ? Math.max(paid.daily.streakPaid ?? 0, milestones) : paid.daily.streakPaid ?? 0
+  const { streak, milestones, milestoneDates } = getDailyStreak(paid, nowMs)
+  const previousStreakPaid = paid.daily.streakPaid ?? 0
+  const streakPaid = Math.max(previousStreakPaid, milestones)
   const checkpoints = getCheckpoints({ daily: { ...paid.daily, streakPaid } })
-  if (paid === state && streak === state.daily.streak && checkpoints === state.daily.checkpoints && streakPaid === (state.daily.streakPaid ?? 0)) return state
-  return { ...paid, daily: { ...paid.daily, streak, checkpoints, streakPaid } }
+  const monthlySpeedWins = (paid.daily.monthlySpeedWins ?? 0) + monthlyPaid
+  if (paid === state && streak === state.daily.streak && checkpoints === state.daily.checkpoints && streakPaid === previousStreakPaid) return state
+  let checkpointReceipts = paid.daily.checkpointReceipts ?? {}
+  if (streakPaid > previousStreakPaid) {
+    const date = getUtcDateId(nowMs)
+    const oldest = msToDayId(dayIdToMs(date) - DAILY_STREAK_FORFEIT_DAYS * DAY_MS)
+    checkpointReceipts = Object.fromEntries(Object.entries(checkpointReceipts).filter(([day]) => day >= oldest))
+    for (const earnedDate of milestoneDates.slice(previousStreakPaid)) {
+      if (earnedDate >= oldest) checkpointReceipts[earnedDate] = (checkpointReceipts[earnedDate] ?? 0) + 1
+    }
+  }
+  return { ...paid, daily: { ...paid.daily, streak, checkpoints, streakPaid, checkpointReceipts, monthlySpeedWins } }
 }
 
 // Settles one pending booster reward by the player's choice: 'save' stores the unit (needs room), 'spend' uses it now.
