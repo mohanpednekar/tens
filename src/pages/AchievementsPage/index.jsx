@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
-import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
+import { SECRET_TEAR_ONE_LEAKS, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import PageHeader from 'components/PageHeader'
 import { DARK_WEB_COLORS, withDarkWebMonospace } from 'theme/darkWeb'
@@ -431,10 +431,20 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
   // Each group's default is fixed when first shown, so earning an achievement never opens or closes a group under the player.
   const defaultOpen = useRef({})
   const [openRows, setOpenRows] = useState({})
+  // Only completed visits are recorded in progress. Switching screens or replacing the save remounts this page.
+  const openedLeaks = useRef(new Set())
   const [attemptedOnionAddress, setAttemptedOnionAddress] = useState(false)
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
-  const toggleDescription = id => {
-    if (!openRows[id]) actions?.recordTitleDescriptionOpened?.()
+  const toggleDescription = (id, earned = false) => {
+    if (!openRows[id]) {
+      actions?.recordTitleDescriptionOpened?.()
+      if (darkWeb && earned && !isAchievementEarned(state, 'tearOne') && openedLeaks.current.size < SECRET_TEAR_ONE_LEAKS) {
+        openedLeaks.current.add(id)
+        if (openedLeaks.current.size === SECRET_TEAR_ONE_LEAKS) {
+          actions?.recordEasterEgg?.('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)
+        }
+      }
+    }
     toggle(setOpenRows, id)
   }
   const theme = useTheme()
@@ -660,7 +670,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                           <NameButton
                             aria-expanded={full}
                             aria-label={`${def.name} details`}
-                            onClick={() => toggleDescription(def.id)}
+                            onClick={() => toggleDescription(def.id, earned)}
                             type="button"
                           >
                             <strong>{label}</strong>

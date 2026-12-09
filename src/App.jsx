@@ -496,7 +496,7 @@ function App() {
         content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} />
         break
       case 'darkweb':
-        content = <AchievementsPage darkWeb game={game} key={guideEpoch} onOpenManual={openManualEntry} />
+        content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} />
         break
       case 'dev':
         content = <DevModePage game={game} onGuidePreview={requestGuidePreview} />
