@@ -147,7 +147,8 @@ vite.config.js             ← thin wrapper delegating to viteConfigFactory.js
 viteConfigFactory.js       ← real Vite config: path aliases (below) + dev/test server config +
                            VitePWA plugin (omitted when CAPACITOR=1) + `virtual:tens-features`
                            (flags + loaders; a disabled feature's code is never bundled) +
-                           Sentry ingest origin added to the CSP connect-src when a DSN is set
+                           Sentry ingest origin added to the CSP connect-src when a DSN is set;
+                           `ws: wss:` added only on the dev server (HMR)
 ```
 
 ## Architecture

@@ -74,7 +74,8 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   passes the React root's `onUncaughtError` (as unhandled) / `onCaughtError` / `onRecoverableError`
   to Sentry (release `tens@<package.json version>`, environment `production`/`native`/`dev-build`/
   `development`), and the `tens-sentry-csp` Vite plugin appends the DSN's ingest origin to index.html's
-  CSP `connect-src`. With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
+  CSP `connect-src` (`tens-dev-server-csp` likewise adds `ws: wss:` for HMR on `vite serve` only — shipped
+  builds allow no WebSockets). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
   and the root keeps React's default handlers. `deploy.yml` (production and dev
   builds) and `store-release.yml` pass repository variable `VITE_SENTRY_DSN` through; `mobile-build.yml`
   (CI artifacts) does not.

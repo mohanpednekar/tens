@@ -55,6 +55,16 @@ const sentryCspPlugin = origin => ({
 })
 
 /**
+ * Vite's dev server reaches its HMR socket over `ws:`/`wss:`. Only `vite serve` adds them, so shipped
+ * builds (web, PWA, dev build, Capacitor) never allow WebSockets to arbitrary hosts.
+ */
+export const devServerCspPlugin = () => ({
+  name: 'tens-dev-server-csp',
+  apply: 'serve',
+  transformIndexHtml: html => addConnectSrcToCsp(html, 'ws: wss:'),
+})
+
+/**
  * Source of the `virtual:tens-features` module: the flags as literals plus one loader per optional
  * feature, emitted as a dynamic import only when that feature is on. A disabled feature's loader is
  * `null`, so its code (AdMob, RevenueCat, Firebase, Sentry, the native splash plugin) is never referenced
@@ -137,6 +147,7 @@ export function createViteConfig({
       react(),
       tensFeaturesPlugin(features, srcPath),
       tensChangelogPlugin(path.resolve(srcPath, '..', 'CHANGELOG.md')),
+      devServerCspPlugin(),
       ...(features.ERROR_REPORTING_ENABLED ? [sentryCspPlugin(sentryIngestOrigin(env.VITE_SENTRY_DSN))] : []),
       ...(capacitor || devBuild
         ? []

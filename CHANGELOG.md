@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Factory’s Purge progress bar sits just above the bottom tabs on iOS, without the extra gap.
 
 ### Security
+- Shipped builds no longer allow WebSocket connections to any host; only the local dev server permits them, for hot reload. <!-- internal -->
 
 
 ## [0.54.0] - 2026-12-09
