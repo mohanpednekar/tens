@@ -269,7 +269,7 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
 
 **The above is a summary only.** The full mechanic reference — tap/combine/Speed loop, auto-convert, Storage's
 build/auto-fill/redeem lifecycle, Power Cells/Batteries/Boost, every forced-priority-order predicate, cost/production
-formulas, the purchase block size and level system, Prestige Points and every PP-funded
+formulas, the growing purchase block size and level system, Prestige Points and every PP-funded
 automation, per-tier and global tickspeed multipliers, the last tier's XP-funded tickspeed, Scale Up, Overclock,
 Reset, the complete game state shape, and the engine function/constants tables — lives in
 `docs/ECONOMY_REFERENCE.md`. Read it (and `docs/FOUNDRY_MECHANICS_REFERENCE.md` for Foundry/Storage/Lake/Power) before touching `src/game/engine.js`, `src/game/layers.js`,

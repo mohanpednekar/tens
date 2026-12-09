@@ -353,7 +353,7 @@ release — set repo variable `RELEASE_MAJOR=true` once): breaking or `### Remov
 notes ride along into the release but never trigger one or change the bump type). The bump also writes
 `package.json` `versionCode` (Android `YYDDDHHMM`: year, day of year, IST time; never below the previous
 code + 1; `computeVersionCode`; Gradle/Fastfile read it). The PR babysitter merges it on green CI plus a
-passing `scripts/release-automation.mjs verify-pr` (proves a pure bump, so no adversarial review); the merge
+passing `scripts/release-automation.mjs verify-pr`, run from a main checkout, not the PR (proves a pure bump, so no adversarial review); the merge
 tags `v<x.y.z>` and creates the Release. Exact command, `--allow-major`, backfill: `docs/AUTOMATION.md` "Release".
 
 **Players read it in game.** The What's new pop up (`components/WhatsNew`, once per version after an
@@ -460,8 +460,9 @@ Strict three-layer separation:
    boundary via `BUY_QUANTITY` (`game/gameSession.js`; `Number.MAX_SAFE_INTEGER`, a "buy as many as fit"
    sentinel, not a batch size; deliberately not `Infinity`, which `clampNonNegative` silently clamps to 0 —
    incident in `docs/DESIGN_HISTORY.md`), passed to `tickGame` as `autobuyerBatchSize` (`autobuyerBatchFor`)
-   and to `actions.buyTierQuantity`. The per-device Buy mode (Bits: one unit, `AUTOBUYER_UNIT_BATCH`) and Buy
-   max mode override that — docs/ECONOMY_REFERENCE.md "Buy mode". On mount, a one-time `computeInitialGame` (React-free, in `game/gameSession.js` with the offline/Sandbox catch-up helpers) calls
+   and to `actions.buyTierQuantity`. Per-device Buy mode Bits (one unit, `AUTOBUYER_UNIT_BATCH`) overrides that for
+   manual Buy and autobuyers; Buy max overrides manual Buy only (autobuyers ignore it) —
+   docs/ECONOMY_REFERENCE.md "Buy mode" / "Buy max mode". On mount, a one-time `computeInitialGame` (React-free, in `game/gameSession.js` with the offline/Sandbox catch-up helpers) calls
    `discardIncompatibleActiveSaveIfNeeded()` (clears the active slot when its payload fails
    `getSaveIncompatibilityReason`), loads any save, and folds in offline progress (`applyOfflineProgress`,
    elapsed since `loadLastSaveTimestamp()`) before first render. The `offlineProgress` summary (dismissed via
