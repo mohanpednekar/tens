@@ -133,6 +133,7 @@ const AchievementToast = ({ def, gestures, expanded, toggleDetails, dismiss }) =
       onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { gestureStart.current = null }}>
       <ToastTitle $secret={def.secret}>{def.secret ? '🕵️ Secret unlocked' : 'Achievement unlocked'}</ToastTitle>
       {def.secret ? <SecretName>{def.name}</SecretName> : def.name}
+      {def.unlockFlavor && <ToastReward $secret={def.secret}>{def.unlockFlavor}</ToastReward>}
       {reward && <ToastReward $secret={def.secret}>{reward}</ToastReward>}
       {gestures.tapExpand && (
         <ToastExpand type="button" aria-label={`Details for ${def.name}`} aria-expanded={showDetails} aria-controls={detailsId}

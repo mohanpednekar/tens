@@ -424,7 +424,7 @@ const SeriesSegments = ({ entry, state, compact }) => {
 }
 
 // `darkWeb`: Progress → Dark web lists only the secret group; the Achievements tab lists every other group.
-const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
+const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) => {
   const { state, actions } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
@@ -433,8 +433,11 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
   const [openRows, setOpenRows] = useState({})
   const [attemptedOnionAddress, setAttemptedOnionAddress] = useState(false)
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
-  const toggleDescription = id => {
-    if (!openRows[id]) actions?.recordTitleDescriptionOpened?.()
+  const toggleDescription = (id, earned = false) => {
+    if (!openRows[id]) {
+      actions?.recordTitleDescriptionOpened?.()
+      if (darkWeb && earned) onOpenLeak?.(id)
+    }
     toggle(setOpenRows, id)
   }
   const theme = useTheme()
@@ -660,7 +663,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                           <NameButton
                             aria-expanded={full}
                             aria-label={`${def.name} details`}
-                            onClick={() => toggleDescription(def.id)}
+                            onClick={() => toggleDescription(def.id, earned)}
                             type="button"
                           >
                             <strong>{label}</strong>
