@@ -7,6 +7,7 @@
 # && yarn ios:configure`), so the exact same build steps serve local and CI releases.
 require 'fileutils'
 require 'json'
+require 'open3'
 require 'plist'
 require 'shellwords'
 require 'tmpdir'
@@ -241,6 +242,55 @@ platform :ios do
     end
   end
 
+  def testflight_notes(version, mode)
+    commit, git_status = Open3.capture2e('git', 'rev-parse', 'HEAD', chdir: ROOT)
+    notes, status = Open3.capture2e('node', File.join(ROOT, 'scripts/testflight-what-to-test.mjs'),
+                                    version, mode, git_status.success? ? commit.strip : '')
+    UI.user_error!("Could not prepare What to Test for #{version}: #{notes.strip}") unless status.success? && !notes.strip.empty?
+    notes.strip
+  end
+
+  def testflight_notes_localization(build, locale)
+    build.get_beta_build_localizations.find { |entry| entry.locale == locale }
+  end
+
+  def verify_testflight_notes(build, locale, notes)
+    confirmed = 3.times.any? do |attempt|
+      sleep 5 unless attempt.zero?
+      testflight_notes_localization(build, locale)&.whats_new.to_s.strip == notes
+    end
+    UI.user_error!("App Store Connect did not return the expected What to Test text (#{locale}).") unless confirmed
+    UI.success("Verified TestFlight What to Test for build #{build.version} (#{locale}).")
+  end
+
+  def save_testflight_notes(build, locale, notes)
+    localization = testflight_notes_localization(build, locale)
+    if localization
+      if localization.whats_new.to_s.strip != notes
+        Spaceship::ConnectAPI.patch_beta_build_localizations(localization_id: localization.id, attributes: { whatsNew: notes })
+      end
+    else
+      Spaceship::ConnectAPI.post_beta_build_localizations(build_id: build.id, attributes: { locale: locale, whatsNew: notes })
+    end
+    verify_testflight_notes(build, locale, notes)
+  end
+
+  desc 'Correct What to Test on the exact checked-in TestFlight build, without uploading or redistributing.'
+  lane :backfill_beta_notes do
+    target = JSON.parse(File.read(File.join(ROOT, 'fastlane/testflight/backfill.json')))
+    version = target.fetch('version')
+    number = target.fetch('build_number')
+    unless version.match?(/\A\d+\.\d+\.\d+\z/) && number.match?(/\A[1-9]\d*\z/)
+      UI.user_error!('A specific TestFlight version and build number are required.')
+    end
+    notes = testflight_notes(version, 'external')
+    asc_key
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
+    build = ios_testflight_build(app, version: version, build_number: number, expired: false, states: 'VALID')
+    UI.user_error!("Could not find processed iOS TestFlight build #{version} (#{number}).") unless build
+    save_testflight_notes(build, app.primary_locale, notes)
+  end
+
   desc 'Archive with the installed CI distribution identity and upload to TestFlight.'
   lane :beta do |options|
     key = asc_key
@@ -254,6 +304,7 @@ platform :ios do
     end
     version = package_version
     internal_only = flag?(options[:internal_only])
+    notes = testflight_notes(version, internal_only ? 'internal' : 'external')
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
     if internal_only
       groups = app.get_beta_groups.select { |group| group.is_internal_group == true && group.name == 'Tens Internal' }
@@ -322,12 +373,14 @@ platform :ios do
         ipa = File.join(ROOT, 'build/ios/Tens.ipa')
         FileUtils.mkdir_p(File.dirname(ipa))
         FileUtils.cp(ipas.first, ipa)
-        upload_to_testflight(api_key: key, ipa: ipa, skip_waiting_for_build_processing: true)
+        upload_to_testflight(api_key: key, ipa: ipa, changelog: notes, skip_waiting_for_build_processing: true,
+                             wait_processing_timeout_duration: 600)
       end
     end
 
     uploaded = wait_for_testflight_build(app, version, build, internal_only: internal_only)
     if internal_only
+      save_testflight_notes(uploaded, app.primary_locale, notes)
       assigned = -> { internal_group.fetch_builds.any? { |entry| entry.id == uploaded.id } }
       # Two ASC failures were seen on the add: a brief 404 on the processed build (retry the add), and
       # "Cannot add internal group to a build" when the group auto-receives builds (adding can never work,
@@ -387,6 +440,7 @@ platform :ios do
     end
     UI.user_error!('The configured group must match exactly one external TestFlight group.') unless groups.size == 1
 
+    notes = testflight_notes(version, 'external')
     upload_to_testflight(
       api_key: key,
       app_identifier: BUNDLE_ID,
@@ -396,12 +450,15 @@ platform :ios do
       groups: [groups.first.id],
       app_version: version,
       build_number: build_number,
-      changelog: "Test Tens #{version} (build #{build_number}). Please report any issues using TestFlight feedback.",
+      localized_build_info: { app.primary_locale => { whats_new: notes } },
       skip_waiting_for_build_processing: false,
       wait_processing_timeout_duration: 1800,
       submit_beta_review: true,
       notify_external_testers: flag?(ENV['TENS_TESTFLIGHT_NOTIFY_EXTERNAL'])
     )
+    build = ios_testflight_build(app, version: version, build_number: build_number, expired: false, states: 'VALID')
+    UI.user_error!("Could not verify processed iOS TestFlight build #{version} (#{build_number}).") unless build
+    verify_testflight_notes(build, app.primary_locale, notes)
   end
 
   desc 'Push only the App Store listing (text, screenshots, release notes) for the current version.'
