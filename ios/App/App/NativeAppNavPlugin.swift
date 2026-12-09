@@ -1,5 +1,6 @@
 import Capacitor
 import UIKit
+import WebKit
 
 private struct NavigationSnapshot: Decodable {
     struct Item: Decodable {
@@ -39,6 +40,18 @@ private struct NavigationSnapshot: Decodable {
     let dark: Bool
     let darkWeb: Bool?
     let items: [Item]
+    let accent: String?
+
+    // Only opaque sRGB theme tokens are supported. Old web bundles and
+    // invalid input keep the system tint; the Dark Web stays violet.
+    var selectedTintRGB: UInt32? {
+        if darkWeb == true { return 0xC9AAFF }
+        guard let accent, accent.first == "#", accent.utf8.count == 7,
+              accent.dropFirst().utf8.allSatisfy({
+                  (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0)
+              }) else { return nil }
+        return UInt32(accent.dropFirst(), radix: 16)
+    }
 }
 
 /// Only the system tab bar takes touches. The game continues to own the WebView,
@@ -56,13 +69,19 @@ private final class TabBarOverlay: UIView {
 
 private final class GameTabBarController: UITabBarController, UITabBarControllerDelegate {
     var onSelect: ((String) -> Void)?
+    var onLayout: (() -> Void)?
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        onLayout?()
+    }
     private var tabIDs: [String] = []
     private struct IconState: Equatable {
         let symbol: String
         let weight: Int
         let important: Bool
         let dark: Bool
-        let darkWeb: Bool
+        let tintRGB: UInt32?
         // Part of the key so a change to Increase Contrast redraws dotted glyphs on the next snapshot.
         let highContrast: Bool
     }
@@ -103,9 +122,12 @@ private final class GameTabBarController: UITabBarController, UITabBarController
 
     func apply(_ snapshot: NavigationSnapshot) {
         overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
-        tabBar.tintColor = snapshot.darkWeb == true
-            ? UIColor(red: 201.0 / 255, green: 170.0 / 255, blue: 1, alpha: 1)
-            : .systemBlue
+        let tintRGB = snapshot.selectedTintRGB
+        tabBar.tintColor = tintRGB.map { rgb in
+            UIColor(red: CGFloat((rgb >> 16) & 0xff) / 255,
+                    green: CGFloat((rgb >> 8) & 0xff) / 255,
+                    blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+        } ?? .systemBlue
         tabBar.unselectedItemTintColor = unselectedTint
         let ids = snapshot.items.map(\.id)
         if tabIDs != ids {
@@ -132,7 +154,7 @@ private final class GameTabBarController: UITabBarController, UITabBarController
             let weight = item.attention.isEmpty ? 0 : min(4, max(1, item.attentionWeight ?? 1))
             let iconState = IconState(symbol: item.symbol, weight: weight,
                                       important: item.attention == "high",
-                                      dark: snapshot.dark, darkWeb: snapshot.darkWeb == true,
+                                      dark: snapshot.dark, tintRGB: tintRGB,
                                       highContrast: traitCollection.accessibilityContrast == .high)
             if appliedIcons[item.id] != iconState {
                 if weight > 0 {
@@ -288,6 +310,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     private var tabs: GameTabBarController?
     private var overlay: TabBarOverlay?
     private var pageIndicator: NativePageIndicator?
+    private var lastReportedClearance: Int?
 
     @objc func render(_ call: CAPPluginCall) {
         guard let data = call.getString("snapshot")?.data(using: .utf8),
@@ -302,13 +325,20 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("Navigation container unavailable")
                 return
             }
-            call.resolve()
+            self.overlay?.superview?.layoutIfNeeded()
+            self.tabs?.view.layoutIfNeeded()
+            if let bottomClearance = self.tabBarClearance() {
+                call.resolve(["bottomClearance": bottomClearance])
+            } else {
+                call.resolve()
+            }
         }
     }
 
     @objc func hide(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.overlay?.isHidden = true
+            self.lastReportedClearance = nil
             self.pageIndicator?.dismiss()
             call.resolve()
         }
@@ -347,6 +377,28 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @MainActor
+    private func tabBarClearance() -> Int? {
+        guard let bar = tabs?.tabBar, let overlay, !overlay.isHidden, !bar.isHidden,
+              let webView = bridge?.webView, let window = webView.window, bar.window === window,
+              !bar.bounds.isEmpty else { return nil }
+        // The 74-point host is not the tab bar. Convert UIKit's actual frame
+        // into the WebView so its bottom safe area is counted just once.
+        let frame = bar.convert(bar.bounds, to: webView)
+        let clearance = webView.bounds.maxY - frame.minY
+        guard clearance.isFinite, clearance > 0, clearance <= webView.bounds.height else { return nil }
+        // Match TabBarOverlay's four-point touch inset.
+        return Int(ceil(min(clearance + 4, webView.bounds.height)))
+    }
+
+    @MainActor
+    private func reportTabBarLayout() {
+        guard let clearance = tabBarClearance(), clearance != lastReportedClearance else { return }
+        lastReportedClearance = clearance
+        bridge?.triggerWindowJSEvent(eventName: "tensNativeNavLayout",
+                                     data: "{\"bottomClearance\":\(clearance)}")
+    }
+
+    @MainActor
     private func show(_ snapshot: NavigationSnapshot) -> Bool {
         if let tabs, let overlay {
             tabs.apply(snapshot)
@@ -357,6 +409,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let tabs = GameTabBarController()
         tabs.delegate = tabs
+        tabs.onLayout = { [weak self] in self?.reportTabBarLayout() }
         tabs.onSelect = { [weak self] id in
             guard let data = try? JSONEncoder().encode(["id": id]),
                   let json = String(data: data, encoding: .utf8) else { return }

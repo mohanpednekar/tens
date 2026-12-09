@@ -24,6 +24,10 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
   supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
+  Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
+  The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
+  and a four-point touch clearance. The Factory Purge meter sits just above that edge, not above
+  the taller view hosting the tab controller. Web navigation and split panes retain their existing placement.
   Web dialogs take precedence over the native overlays. Tab attention marks retain the UIKit
   bar and use a size-capped green/orange dot next to the symbol, rather than a numbered system badge.
   The page-position indicator is separate: a hit-test-transparent UIKit overlay shown on entering

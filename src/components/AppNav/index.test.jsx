@@ -71,3 +71,51 @@ test('native and web use the same combined bounded weight and orange priority', 
   expect(container.querySelector('[data-nav-id="game"] [data-attention-weight="1"]'))
     .toHaveAttribute('data-attention-level', 'normal')
 })
+
+test('native selected-tab accent follows theme and appearance without changing dot priority', async () => {
+  const navigate = vi.fn()
+  const view = (style, mode) => (
+    <ThemeProvider mode={mode} themeStyle={style}>
+      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={navigate} themeMode={mode}
+        attention={{ game: { level: 'high', weight: 2 } }} />
+    </ThemeProvider>
+  )
+  const { rerender } = render(view('forge', 'dark'))
+  const snapshot = () => JSON.parse(nativeRender.mock.lastCall[0].snapshot)
+  await waitFor(() => expect(snapshot().accent).toBe('#ff9b42'))
+  expect(snapshot().items.find(item => item.id === 'game')).toMatchObject({
+    active: true, attention: 'high', attentionWeight: 2,
+  })
+  rerender(view('circuit', 'dark'))
+  await waitFor(() => expect(snapshot().accent).toBe('#45e6c8'))
+  rerender(view('circuit', 'light'))
+  await waitFor(() => expect(snapshot().accent).toBe('#0a6e5a'))
+})
+
+test('iOS uses the measured tab-bar edge once, including updates after layout', async () => {
+  const clearance = vi.fn()
+  nativeRender.mockResolvedValueOnce({ bottomClearance: 82 })
+  render(
+    <ThemeProvider mode="dark">
+      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} onClearanceChange={clearance} />
+    </ThemeProvider>,
+  )
+  await waitFor(() => expect(clearance).toHaveBeenLastCalledWith('82px'))
+  const layout = bottomClearance => window.dispatchEvent(
+    Object.assign(new Event('tensNativeNavLayout'), { bottomClearance }),
+  )
+  act(() => layout(65))
+  expect(clearance).toHaveBeenLastCalledWith('65px')
+  act(() => { layout(-1); layout(NaN); layout(window.innerHeight + 1) })
+  expect(clearance).toHaveBeenLastCalledWith('65px')
+})
+
+test('iOS retains safe host clearance when an older bridge does not report the tab edge', async () => {
+  const clearance = vi.fn()
+  render(
+    <ThemeProvider mode="dark">
+      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} onClearanceChange={clearance} />
+    </ThemeProvider>,
+  )
+  await waitFor(() => expect(clearance).toHaveBeenLastCalledWith('calc(74px + env(safe-area-inset-bottom))'))
+})
