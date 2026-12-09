@@ -244,8 +244,8 @@ platform :ios do
 
   def testflight_notes(version, mode)
     commit, git_status = Open3.capture2e('git', 'rev-parse', 'HEAD', chdir: ROOT)
-    notes, status = Open3.capture2e('node', File.join(ROOT, 'scripts/testflight-what-to-test.mjs'),
-                                    version, mode, git_status.success? ? commit.strip : '')
+    notes, status = Open3.capture2e('node', File.join(ROOT, 'scripts/store-release-notes.mjs'),
+                                    '--testflight', version, mode, git_status.success? ? commit.strip : '')
     UI.user_error!("Could not prepare What to Test for #{version}: #{notes.strip}") unless status.success? && !notes.strip.empty?
     notes.strip
   end
