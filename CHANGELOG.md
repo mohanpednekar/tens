@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- On iPad, Factory opens on its own. Landscape shows more tiers in two columns; other pages still support split view.
+
 - A fresh start shows only Ping. The first Ping shows the bit it added, then opens The Last Bit. Two opening scenes set up the shift; the first Compile plays the final scene. The Hello, World toast now says “Now you’re qualified to play”.
 
 - **Breaking:** Backup / Restore in the main game now only exports. Copy or download a backup from Settings → Back up progress; the paste box and file picker for restoring a backup there are gone. Restoring a file or pasted backup now happens only inside Sandbox (Settings → Tens Labs → Restore backup) and needs Lab Access, which comes with the native Sandbox purchase or the web Supporter unlock. It replaces your Sandbox progress and never touches your main game, which restores only from cloud backup.
@@ -34,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### What to Test
 
+- On iPad, rotate Factory: landscape has two columns of tier rows, portrait has one, and neither opens a companion. Switch to Foundry to check the previous split preference still works. Desktop pairing is unchanged.
 - Win a completed Factory challenge again. Broken Pencil should unlock once, even without a new best time. Confirm no Purge Points are added.
 - On the public beta and web app, confirm there is no Dev Mode destination. On TestFlight Internal Only, turn Dev Mode on, preview a guide or seed a test save, then turn it off and verify your regular progress is unchanged. Dummy checkout is not available in either beta.
 - On fresh progress, only Ping is visible. Tap it twice quickly: the one-bit reveal should play once and The Last Bit should follow. Finish the opening and confirm the next Ping adds the second bit. Compile to see the second pause and the final scene.
