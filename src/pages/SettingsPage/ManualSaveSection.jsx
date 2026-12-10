@@ -25,14 +25,13 @@ const IMPORT_ERRORS = {
   invalid_json: 'That is not a valid backup.',
   incompatible_save: 'That backup is from an incompatible version.',
   invalid_state: 'That backup could not be restored.',
+  purchase_required: 'Lab Access is required to restore a backup.',
 }
 
-// Offline, account-free save transfer: export copies/downloads the active slot's JSON; import
-// replaces the active slot from pasted text or a chosen file — works on-device, no second computer.
+// Export regular progress only. The local restore path is intentionally separate.
 const ManualSaveSection = ({ game }) => {
   const [text, setText] = useState('')
   const [status, setStatus] = useState(null)
-  const fileRef = useRef(null)
 
   const doExport = async () => {
     const backup = game.prepareManualBackup()
@@ -67,32 +66,71 @@ const ManualSaveSection = ({ game }) => {
     }
   }
 
-  const doImport = jsonText => {
+  return (
+    <Section aria-label="back up progress section">
+      <h2>Back up progress</h2>
+      <p>Keep a copy of your main game's progress. A file or pasted backup can only be opened in Sandbox with Lab Access.</p>
+      <Row>
+        <Button onClick={doExport} type="button"><ButtonContent>Copy backup</ButtonContent></Button>
+        <Button onClick={download} type="button"><ButtonContent>Download file</ButtonContent></Button>
+      </Row>
+      {text && <SaveText aria-label="backup contents" readOnly value={text} />}
+      {status && <StatusText $error={status.error} role="status">{status.text}</StatusText>}
+    </Section>
+  )
+}
+
+export const SandboxRestoreSection = ({ restoreBackup, unlocked }) => {
+  const [text, setText] = useState('')
+  const [status, setStatus] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const fileRef = useRef(null)
+
+  const doImport = async jsonText => {
     if (!jsonText.trim()) return setStatus({ error: true, text: 'Paste a backup or choose a file first.' })
-    if (!window.confirm('Replace the progress in this slot with this backup? Your current progress in the slot will be lost.')) return
-    const result = game.applyCloudSave(jsonText)
-    setStatus(result.ok ? { text: 'Progress restored.' } : { error: true, text: IMPORT_ERRORS[result.reason] ?? 'Import failed.' })
-    if (result.ok) setText('')
+    if (!window.confirm('Replace your Sandbox progress with this backup? Your main game will not change.')) return
+    setBusy(true)
+    try {
+      const result = await restoreBackup(jsonText)
+      setStatus(result.ok
+        ? { text: 'Backup restored in Sandbox.' }
+        : { error: true, text: IMPORT_ERRORS[result.reason] ?? 'Could not restore the backup in Sandbox.' })
+      if (result.ok) setText('')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const onFile = async event => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (file) setText(await file.text())
+    if (!file) return
+    setBusy(true)
+    setStatus(null)
+    try {
+      setText(await file.text())
+    } catch {
+      setStatus({ error: true, text: 'Could not open this file.' })
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
-    <Section aria-label="backup and restore section">
-      <h2>Backup / Restore</h2>
-      <SaveText aria-label="backup contents" onChange={e => setText(e.target.value)} placeholder="Paste backup here to restore" value={text} />
-      <Row>
-        <Button onClick={doExport} type="button"><ButtonContent>Copy backup</ButtonContent></Button>
-        <Button onClick={download} type="button"><ButtonContent>Download file</ButtonContent></Button>
-        <Button onClick={() => fileRef.current?.click()} type="button"><ButtonContent>Choose file…</ButtonContent></Button>
-        <Button onClick={() => doImport(text)} type="button"><ButtonContent>Import</ButtonContent></Button>
-        <input accept="application/json,.json" aria-label="backup file" hidden onChange={onFile} ref={fileRef} type="file" />
-      </Row>
-      {status && <StatusText $error={status.error}>{status.text}</StatusText>}
+    <Section aria-label="sandbox tools section">
+      <h2>Restore backup</h2>
+      <p>Restore from a file or pasted backup. This replaces Sandbox progress, not your main game.</p>
+      {unlocked ? (
+        <>
+          <SaveText aria-label="backup contents" disabled={busy} onChange={e => setText(e.target.value)} placeholder="Paste a backup" value={text} />
+          <Row>
+            <Button disabled={busy} onClick={() => fileRef.current?.click()} type="button"><ButtonContent>Choose file…</ButtonContent></Button>
+            <Button disabled={busy || !text.trim()} onClick={() => doImport(text)} type="button" variant="primary"><ButtonContent>Restore backup</ButtonContent></Button>
+            <input accept="application/json,.json" aria-label="backup file" disabled={busy} hidden onChange={onFile} ref={fileRef} type="file" />
+          </Row>
+          {status && <StatusText $error={status.error} role="status">{status.text}</StatusText>}
+        </>
+      ) : <p>Lab Access is included with Supporter. Exit Sandbox and open Settings → Supporter to unlock it.</p>}
     </Section>
   )
 }

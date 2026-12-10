@@ -13,7 +13,7 @@ import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
-import { applyDevGameStateJson, importSaveJson, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
+import { applyDevGameStateJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
@@ -783,7 +783,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }
 
   const applyCloudSave = useCallback(jsonText => {
-    if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
+    if (sandboxIdRef.current || sandboxTransition.current) return { ok: false, reason: 'sandbox_active' }
     const result = importSaveJson(jsonText)
     if (result.ok) {
       // Update the ref now, not on the next passive effect: a tick firing before React commits
@@ -796,6 +796,45 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }
     return result
   }, [])
+
+  const restoreSandboxBackup = useCallback(async jsonText => {
+    const activeId = sandboxIdRef.current
+    const slotId = backgroundGame.current?.slotId
+    if (!activeId || slotId == null || sandboxTransition.current || isDevModeActive()) {
+      return { ok: false, reason: 'sandbox_inactive' }
+    }
+
+    sandboxTransition.current = true
+    try {
+      const granted = IS_NATIVE_BUILD
+        ? IAP_ENABLED && (await getMonetizationService().getEntitlements()).sandbox
+        : loadSavesMeta().supporterUnlocked
+      if (!granted) return { ok: false, reason: 'purchase_required' }
+      const parsed = parseImportedGame(jsonText)
+      if (!parsed.ok) return parsed
+      // Treat the backup as a starting point, not an absence to award progress for.
+      const next = prepareLoadedTrialClock(parsed.state)
+      await saveSandbox(slotId, activeId, next, currentBuyPreferences(), 'restore')
+      const now = Date.now()
+      lastSandboxWriteAt.current = now
+      lastSandboxSeenAt.current = now
+      writeSandboxSession({ slotId, sandboxId: activeId, lastSeenAt: now })
+      offlineRewardSession.current += 1
+      setRewardSession(offlineRewardSession.current)
+      stateRef.current = next
+      rapidClicksRef.current = resetRapidClicks()
+      rebaseAchievements(next)
+      replaceState(next)
+      setOfflineProgress(null)
+      setIncompatibleSaveReason(null)
+      setOpsSamples([])
+      return { ok: true }
+    } catch {
+      return { ok: false, reason: 'storage_error' }
+    } finally {
+      sandboxTransition.current = false
+    }
+  }, [currentBuyPreferences, rebaseAchievements])
 
   const renameActiveSaveSlot = useCallback((slotId, name) => {
     if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
@@ -981,6 +1020,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     resetDevState,
     resetGame,
     restoringSandbox,
+    restoreSandboxBackup,
     sandboxActive,
     saveSlots,
     savesMeta,

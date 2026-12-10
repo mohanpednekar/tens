@@ -56,7 +56,7 @@ const MORE_PASSAGES = [
   passage('overview', 'Overview', 'Where to start', ['start playing', 'beginner', 'where do i start', 'first steps', 'how to play', 'new game'],
     'Start in Byte Foundry. Tap Ping to create Bits, then Compile your first Byte. The Foundry grows as you upgrade the Data Stream.'),
   passage('overview', 'Overview', 'Backing up progress', ['backup', 'back up', 'export save', 'move my save', 'back up my progress', 'save file'],
-    'Use Settings → Backup / Restore → Download file to keep a copy of your progress. If you use Game slots, switch to the game you want to back up first.'),
+    'Use Settings → Back up progress → Download file to keep a copy of your progress. If you use Game slots, switch to the game you want to back up first.'),
   passage('byte foundry', 'Byte Foundry', 'What Byte Foundry does', ['foundry', 'byte foundry', 'what is foundry'],
     'Byte Foundry is where you start in Tens. Tap Ping to make Bits, then Compile eight Bits into your first Byte. Use the Data Stream to upgrade Capacity and Bitrate.'),
   passage('byte foundry', 'Byte Foundry', 'Capacity versus Bitrate', ['capacity versus bitrate', 'capacity and bitrate', 'capacity vs bitrate', 'difference between capacity and bitrate', 'stream capacity', 'fill faster'],

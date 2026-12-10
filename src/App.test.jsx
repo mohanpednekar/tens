@@ -232,7 +232,7 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   expect(loadGameState().era.count).toBe(0)
 })
 
-test('Sandbox settings leave out the Game group when nothing in it applies', async () => {
+test('Sandbox settings keep only Tens Labs in the Game group', async () => {
   const user = userEvent.setup()
   render(<App />)
   await openSettings(user)
@@ -240,7 +240,9 @@ test('Sandbox settings leave out the Game group when nothing in it applies', asy
   await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }))
   await screen.findByRole('button', { name: 'Exit Sandbox' })
   await openSettings(user)
-  expect(screen.queryByRole('heading', { name: 'Game', level: 2 })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Tens Labs/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Game slots/ })).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Display', level: 2 })).toBeInTheDocument()
 })
 

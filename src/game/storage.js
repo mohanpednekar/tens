@@ -919,7 +919,8 @@ const looksLikeSave = payload => {
   return base === undefined || Number.isFinite(base)
 }
 
-export const importSaveJson = jsonText => {
+// Shared validation only. Callers choose which storage destination, if any, to write.
+export const parseImportedGame = jsonText => {
   let parsed
   try {
     parsed = safeJsonParse(jsonText)
@@ -930,9 +931,13 @@ export const importSaveJson = jsonText => {
   const adapted = adaptSaveForLoad(parsed)
   if (!adapted.ok) return { ok: false, reason: 'incompatible_save' }
   if (!isBackwardCompatExempt() && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }
-  const state = mergeState(adapted.payload)
-  saveGameState(state)
-  return { ok: true, state }
+  return { ok: true, state: mergeState(adapted.payload) }
+}
+
+export const importSaveJson = jsonText => {
+  const result = parseImportedGame(jsonText)
+  if (result.ok) saveGameState(result.state)
+  return result
 }
 
 /** Buy max mode preference (see isBuyMaxUnlocked in engine.js) — a per-device UI preference like

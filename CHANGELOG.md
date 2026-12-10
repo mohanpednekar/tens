@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** Backup / Restore in the main game now only exports. Copy or download a backup from Settings → Back up progress; the paste box and file picker for restoring a backup there are gone. Restoring a file or pasted backup now happens only inside Sandbox (Settings → Tens Labs → Restore backup) and needs Lab Access, which comes with the native Sandbox purchase or the web Supporter unlock. It replaces your Sandbox progress and never touches your main game, which restores only from cloud backup.
+
 - Data Lakes show the Power symbol their price buys. Power shows the selected symbol and one-unit cost beside the Turbo, Balanced, and Eco choices. Batteries use a battery icon; Eco uses a leaf.
 
 - The "Resumed from sleep" notice is easier to read. It dims the screen behind it and shows time away and progress made as large figures, with a bar for the catch-up speed and a hint when the Sleep mode cap cut the time short. Where the 100% speed bonus is on offer, it replaces Dismiss: one full-width button that says how much more progress it adds and counts down 10 seconds. Tap it to watch a video (or claim it with no video if you're ad-free); let it run out, press Escape, or tap outside the card to keep 50%. The cap hint only points to Upgrades once that upgrade is available and can still be raised.

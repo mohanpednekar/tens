@@ -42,7 +42,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
       setHasSave(true)
     } else {
       setStatus(result.reason === 'missing_sandbox'
-        ? 'This sandbox could not be loaded. Start a new fork to continue.'
+        ? 'This Sandbox could not be loaded. Replace it to continue.'
         : 'Could not open Sandbox.')
     }
   }
@@ -54,7 +54,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
     try {
       const result = await service.purchase('sandbox')
       if (result.entitlements?.sandbox) setUnlocked(true)
-      else if (!result.cancelled) setStatus(result.ok ? 'No Sandbox purchase found.' : 'The store could not complete that.')
+      else if (!result.cancelled) setStatus(result.ok ? 'No Lab Access purchase found.' : 'The store could not complete that.')
     } catch {
       setStatus('The store could not complete that.')
     } finally {
@@ -78,12 +78,15 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
         </Row>
       )}
       {ready && IS_NATIVE_BUILD && IAP_ENABLED && !unlocked && (
-        <Row>
-          <Button disabled={busy} onClick={() => checkout()} type="button" variant="primary">
-            <ButtonContent>Buy Sandbox</ButtonContent>
-          </Button>
+        <>
+          <p>Sandbox includes Lab Access: restore a file or pasted backup inside it.</p>
+          <Row>
+            <Button disabled={busy} onClick={() => checkout()} type="button" variant="primary">
+              <ButtonContent>Buy Sandbox</ButtonContent>
+            </Button>
+          </Row>
           <p>Already bought Sandbox? Use Restore purchases in Settings.</p>
-        </Row>
+        </>
       )}
       {status && <StatusText $error role="status">{status}</StatusText>}
       <ConfirmDialog

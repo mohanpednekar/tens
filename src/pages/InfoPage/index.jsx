@@ -497,7 +497,9 @@ const InfoPage = ({ focus = null, game }) => {
                 <strong>Sandbox</strong> (Settings) copies your current progress so you can experiment.
                 Your main game and Sandbox both keep running when you switch. After more than
                 10 minutes away, you return to your main game. Sandbox progress stays on this device
-                and does not carry back to the main game. Access is free on web and a one-time purchase in the native app.
+                and does not carry back to the main game. With Lab Access, open Settings → Tens Labs inside
+                Sandbox to restore a file or pasted backup. This replaces only Sandbox progress. Sandbox
+                access is free on web and a one-time purchase in the native app.
               </li>
             )}
             <li>
@@ -558,7 +560,7 @@ const InfoPage = ({ focus = null, game }) => {
               {!game?.sandboxActive && (
                 <li>
                   <strong>Progress looks different?</strong> Check Settings → Game slots before resetting.
-                  Each game slot keeps its own progress. Use Settings → Backup / Restore → Download file
+                  Each game slot keeps its own progress. Use Settings → Back up progress → Download file
                   to keep a copy of your current progress.
                 </li>
               )}

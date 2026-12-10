@@ -197,10 +197,10 @@ test('the filler stays buried inside Manual Troubleshooting and still unlocks Lo
 test('downloading a real local backup earns Write that down! once and saves the pre-action snapshot', async ({ page }) => {
   await openDisclosureGame(page, 'light')
   const tools = page.getByRole('button', { name: 'open tools', exact: true })
-  const settings = page.getByRole('button', { name: 'Backup / Restore settings', exact: true })
-  for (let i = 0; i < 3 && !await settings.isVisible(); i++) await tools.click()
+  const settings = page.getByRole('button', { name: 'Back up progress settings', exact: true })
+  for (let i = 0; i < 5 && !await settings.isVisible(); i++) { await tools.click(); await page.waitForTimeout(300) }
   await settings.click()
-  const section = page.getByRole('region', { name: 'backup and restore section' })
+  const section = page.getByRole('region', { name: 'back up progress section' })
   const toasts = page.getByLabel('achievement notifications', { exact: true })
   const toast = toasts.getByText('Write that down!', { exact: true })
   await expect(toast).toHaveCount(0)
