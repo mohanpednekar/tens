@@ -207,6 +207,7 @@ import {
   getCacheWarmTier,
   buySleepModeCapUpgrade,
   getMaxOfflineSeconds,
+  isSleepModeCapRaisable,
   getSleepModeCapLevel,
   getSleepModeCapUpgradeCost,
   addActivePlaySeconds,
@@ -13541,5 +13542,16 @@ describe('Trial streak speed bonus in tickGame', () => {
     expect(gained({ streak: 100 }) / plain).toBeCloseTo(2, 3)
     expect(gained({ checkpoints: 5 }) / plain).toBeCloseTo(1.1, 3)
     expect(gained({ monthlySpeedWins: 2, checkpoints: 1 }) / plain).toBeCloseTo(1.22, 3)
+  })
+})
+
+describe('isSleepModeCapRaisable', () => {
+  const base = { purge: { count: 1 }, era: { count: 0 }, sleepModeCapLevel: 0 }
+  it('needs the Firmware row revealed and a level left to buy', () => {
+    expect(isSleepModeCapRaisable(base)).toBe(true)
+    expect(isSleepModeCapRaisable({ ...base, purge: { count: 0 } })).toBe(false)
+    expect(isSleepModeCapRaisable({ ...base, purge: { count: 0 }, era: { count: 1 } })).toBe(true)
+    expect(isSleepModeCapRaisable({ ...base, sleepModeCapLevel: 4 })).toBe(true)
+    expect(isSleepModeCapRaisable({ ...base, sleepModeCapLevel: 5 })).toBe(false)
   })
 })
