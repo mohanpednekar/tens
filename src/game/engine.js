@@ -9032,7 +9032,13 @@ export const purgeGame = state => {
   const overflowed = isOverflowModeUnlocked(state) && clampNonNegative(state.resources?.[MONEY_ID]) >= PURGE_THRESHOLD
     ? bumpAchievementCounter(next, 'overflowPurges', 1, 'max')
     : next
-  if (next.purge.count <= state.purge.count) return overflowed
+  if (next.purge.count <= state.purge.count) {
+    const challenge = getActiveChallenge(state)
+    // A recorded time means the player actually beat it before; legacy auto-completions have no time.
+    return challenge?.layer === 'F' && Number.isFinite(state.challenges.bestSeconds?.[challenge.id])
+      ? bumpAchievementCounter(overflowed, 'factoryChallengeRepeatWin', 1, 'max')
+      : overflowed
+  }
   const counted = bumpAchievementCounter(overflowed, 'purges', getLifetimePurges(state) + 1, 'max')
   return state.manualPurchaseThisCycle ? counted : bumpAchievementCounter(counted, 'handsFreePurges', 1, 'max')
 }
