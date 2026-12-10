@@ -30,6 +30,7 @@ describe('services/config', () => {
     expect(IAP_PRODUCTS.removeAds).toEqual({ id: 'tens_remove_ads', type: 'non_consumable' })
     expect(IAP_PRODUCTS.sandbox).toEqual({ id: 'tens_sandbox', type: 'non_consumable' })
     expect(IAP_PRODUCTS.supportTip).toEqual({ id: 'tens_support_tip', type: 'consumable' })
+    expect(IAP_PRODUCTS.sponsorTip).toEqual({ id: 'tens_sponsor_tip', type: 'consumable' })
   })
 
   it('points the policy links at the GitHub Pages copies', () => {

@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { gamePanel } from 'theme/game'
 
 // Token-driven surface. `$raised` swaps the base `surface` fill for `surfaceRaised` — a slightly
 // lighter panel used for hero/elevated cards (dark mode) or a stronger shadow (light mode, where
@@ -15,6 +16,7 @@ const StatCard = styled.section`
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.85rem 1rem;
+  ${gamePanel}
 `
 
 export default StatCard

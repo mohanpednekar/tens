@@ -5,6 +5,30 @@ import { DARK_WEB_COLORS } from './darkWeb'
 // the form-control `font: inherit` rule, and the page background — the last two now driven by
 // theme tokens so the whole page repaints when the theme mode changes. Rendered once inside the
 // app's ThemeProvider (see theme/index.jsx and App.jsx).
+// Game-style page texture under the backdrop glow: a faint 32px grid by default, CRT scanlines,
+// a dot grid, diagonal candy stripes, rings of bubbles, scattered chips (in the heading
+// colour), or nothing (`theme.game.pattern`). Each layer ends with a comma so it slots
+// into the body background list ahead of the base color.
+const backdropPattern = ({ frame, heading, pattern = 'grid' }) => {
+  const line = `color-mix(in srgb, ${frame} 7%, transparent)`
+  if (pattern === 'none') return ''
+  if (pattern === 'scanlines') return `repeating-linear-gradient(transparent 0 2px, color-mix(in srgb, ${frame} 9%, transparent) 2px 3px) fixed,`
+  if (pattern === 'dots') return `radial-gradient(circle, color-mix(in srgb, ${frame} 16%, transparent) 1px, transparent 1.5px) 0 0 / 24px 24px fixed,`
+  if (pattern === 'stripes') return `repeating-linear-gradient(135deg, color-mix(in srgb, ${frame} 8%, transparent) 0 12px, transparent 12px 24px) fixed,`
+  if (pattern === 'bubbles') {
+    const ring = `color-mix(in srgb, ${frame} 18%, transparent)`
+    return `radial-gradient(circle, transparent 5px, ${ring} 5.5px 6.5px, transparent 7px) 0 0 / 56px 56px fixed,
+        radial-gradient(circle, transparent 2.5px, ${ring} 3px 3.8px, transparent 4.3px) 28px 30px / 56px 56px fixed,`
+  }
+  if (pattern === 'chips') {
+    const chip = `color-mix(in srgb, ${heading} 16%, transparent)`
+    return `radial-gradient(3px 2px, ${chip} 90%, transparent) 0 0 / 40px 40px fixed,
+        radial-gradient(2px 3px, ${chip} 90%, transparent) 20px 26px / 40px 40px fixed,`
+  }
+  return `linear-gradient(transparent 31px, ${line} 32px) 0 0 / 100% 32px fixed,
+        linear-gradient(90deg, transparent 31px, ${line} 32px) 0 0 / 32px 100% fixed,`
+}
+
 const GlobalStyle = createGlobalStyle`
   * {
     box-sizing: border-box;
@@ -19,6 +43,15 @@ const GlobalStyle = createGlobalStyle`
     background: ${props => props.$darkWeb ? DARK_WEB_COLORS.page : props.theme.color.page};
     color: ${props => props.theme.color.text};
   }
+
+  ${props => !props.$darkWeb && props.theme.game && `
+    body {
+      background:
+        radial-gradient(120% 60% at 50% 0%, ${props.theme.game.backdrop[0]} 0%, transparent 70%) fixed,
+        ${backdropPattern(props.theme.game)}
+        ${props.theme.game.backdrop[1]};
+    }
+  `}
 
   button,
   input,

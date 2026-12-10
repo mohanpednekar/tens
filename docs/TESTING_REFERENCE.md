@@ -10,6 +10,10 @@ version — read it before writing or restructuring tests, or touching `e2e/` / 
   `save-migration/index.test.js`, `navAttention.test.js`, `App.test.jsx` + `App.foundry.test.jsx` (one file split in two so Vitest runs them in parallel; the Foundry/Power/Dev Mode half duplicates the shared prelude helpers).
 - Environment: jsdom, globals enabled (`describe`/`it`/`expect` without imports), setup file
   `src/setupTests.js` (imports `@testing-library/jest-dom/vitest`; pins `Date.prototype.getHours` to 12 per test so the Night owl secret never fires by the clock, and restores all mocks after each test).
+- Vitest runs styled-components in speedy (CSSOM) mode (`test.env.SC_DISABLE_SPEEDY = 'false'` in
+  `viteConfigFactory.js`): jsdom re-parsed the whole `<style>` tag on every appended rule, which made the App suites
+  about 3x slower. Injected rules are therefore not in `<style>` text; a test that reads raw CSS wraps its render in
+  `<StyleSheetManager disableCSSOMInjection>` (see `src/theme/game.test.jsx`).
 - Component tests use Testing Library (`render`, `screen`, `userEvent`) and query by role/label text
   rather than test IDs; `StatCard` panels carry `aria-label="<tier name> layer"` for this purpose, and
   each tier row's Buy button nests a visually-hidden `role="progressbar"` (via `VisuallyHidden`) with
@@ -48,7 +52,7 @@ version — read it before writing or restructuring tests, or touching `e2e/` / 
   discarded and surfaced via `IncompatibleSaveNotice`. Current saves stamp `saveSchemaVersion: 3` on
   every write (v1/v2 saves run `migrateToV3` then forward-fill via `mergeState`). `src/theme/contrast.js` (standalone WCAG utility) has `contrast.test.js`, and `tokens.contrast.test.js` audits the
   design tokens' plain text/UI color pairs for AA in both themes (`docs/THEMING_REFERENCE.md`). All other tests sit beside
-  their source (`engine.computeFlops.test.js` = PP Compute screen; `capacitorConfig.test.js` = Capacitor Vite path; `indexHtmlCsp.test.js` = `index.html` CSP meta tag (no scheme-wide sources);
+  their source (`engine.computeFlops.test.js` = PP Compute screen; `capacitorConfig.test.js` = Capacitor Vite path; `indexHtmlCsp.test.js` = `index.html` CSP meta tag (no scheme-wide sources; no `ws:`/`wss:` outside the dev server);
   `pages/DevModePage/stateFields.test.js` = Dev Mode helpers; components, services, `save-migration/`, `scripts/*.test.js`)
   and are all picked up by Vitest's default glob (`vite.config.js`'s `test` block sets no custom `include`).
 

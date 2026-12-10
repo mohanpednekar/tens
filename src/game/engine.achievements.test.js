@@ -20,7 +20,7 @@ import {
   activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_TEAR_ONE_LEAKS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -443,22 +443,42 @@ describe('secret achievements', () => {
     expect(upgraded.autobuyerIntervalLevels.tier01).toBe(state.autobuyerIntervalLevels.tier01 + 1)
     expect(isAchievementEarned(upgraded, 'blinkOfAnEye')).toBe(false)
   })
-  it('404 Not Found now needs the menu tap; legacy unlocks are retained', () => {
+  it('404 and Cheat Codes require separate deliberate taps and retain legacy 404 unlocks', () => {
     const state = base()
     const owned = { ...state.owned, tier03: 405 }
     expect(isAchievementEarned(detectAchievements({ ...state, owned }), 'notFound')).toBe(false)
 
-    const unlocked = withEasterEggCounter('cheatCodesTapped')(state)
-    expect(isAchievementEarned(unlocked, 'notFound')).toBe(true)
-    expect(getAchievementStars(unlocked)).toBe(getAchievementStars(detectAchievements(state)))
-    expect(withEasterEggCounter('cheatCodesTapped')(unlocked)).toBe(unlocked)
+    const onion = withEasterEggCounter('darkWebAddressTapped')(state)
+    expect(isAchievementEarned(onion, 'notFound')).toBe(true)
+    expect(isAchievementEarned(onion, 'theCodeIsALie')).toBe(false)
+    expect(getAchievementStars(onion)).toBe(getAchievementStars(detectAchievements(state)))
+    expect(withEasterEggCounter('darkWebAddressTapped')(onion)).toBe(onion)
 
-    localStorage.setItem('tens_game_state', JSON.stringify({ ...state, achievements: { ...state.achievements, earned: { notFound: true } } }))
-    expect(isAchievementEarned(loadGameState(), 'notFound')).toBe(true)
+    const cheat = withEasterEggCounter('manualCheatCodesOpened')(state)
+    expect(isAchievementEarned(cheat, 'theCodeIsALie')).toBe(true)
+    expect(isAchievementEarned(cheat, 'notFound')).toBe(false)
+    expect(getAchievementStars(cheat)).toBe(getAchievementStars(detectAchievements(state)))
+    expect(withEasterEggCounter('manualCheatCodesOpened')(cheat)).toBe(cheat)
+
+    localStorage.setItem('tens_game_state', JSON.stringify({ ...state, achievements: { ...state.achievements, earned: { notFound: true }, counters: { cheatCodesTapped: 1 } } }))
+    const legacy = detectAchievements(loadGameState())
+    expect(isAchievementEarned(legacy, 'notFound')).toBe(true)
+    expect(isAchievementEarned(legacy, 'theCodeIsALie')).toBe(false)
+    expect(isAchievementEarned(withEasterEggCounter('manualCheatCodesOpened')(legacy), 'theCodeIsALie')).toBe(true)
   })
   it('402 Payment Required needs 10 unaffordable Buy taps in one session', () => {
     expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS - 1)(base()), 'paymentRequired')).toBe(false)
     expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS)(base()), 'paymentRequired')).toBe(true)
+  })
+  it('Tear One grants no stars or production bonus', () => {
+    const before = detectAchievements(base())
+    const after = withEasterEggCounter('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)(before)
+    expect(isAchievementEarned(before, 'tearOne')).toBe(false)
+    expect(isAchievementEarned(after, 'tearOne')).toBe(true)
+    expect(isAchievementEarned(after, 'onionRouting')).toBe(false)
+    expect(getAchievementStars(after)).toBe(getAchievementStars(before))
+    expect(getAchievementProductionMultiplier(after)).toBe(getAchievementProductionMultiplier(before))
+    expect(withEasterEggCounter('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)(after)).toBe(after)
   })
   it('Onion routing is reachable: at least 10 other secrets exist', () => {
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.id !== 'onionRouting').length).toBeGreaterThanOrEqual(SECRET_ONION_LAYERS)

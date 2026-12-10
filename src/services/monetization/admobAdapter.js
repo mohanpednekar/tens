@@ -34,6 +34,7 @@ export const createAdMobAdapter = ({ plugin = AdMob, platform = Capacitor.getPla
   const warm = () => { if (initialized && canRequestAds()) cache.preload().catch(() => {}) }
 
   return {
+    isDemo: unit.isTesting,
     init: async () => {
       try {
         consent = await plugin.requestConsentInfo()

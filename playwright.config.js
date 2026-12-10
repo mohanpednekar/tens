@@ -2,6 +2,12 @@ import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 5173
 const BASE_URL = `http://127.0.0.1:${PORT}/tens/`
+// Every spec starts as if the What's new pop up was already closed for this version, so the
+// once-per-update modal never covers a seeded save (unit tests cover the pop up itself).
+export const WHATS_NEW_SEEN_STATE = {
+  cookies: [],
+  origins: [{ origin: `http://127.0.0.1:${PORT}`, localStorage: [{ name: 'tens_whats_new_seen', value: '999.0.0' }] }],
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -19,6 +25,7 @@ export default defineConfig({
   },
   use: {
     baseURL: BASE_URL,
+    storageState: WHATS_NEW_SEEN_STATE,
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   projects: [

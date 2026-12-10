@@ -1,4 +1,5 @@
-import { clearManualFeedback, getManualProductionPause, MANUAL_FEEDBACK, withManualFeedback } from './manualFeedback.js'
+import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
+import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { advanceOpeningStory, markGuideSeen } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -76,7 +77,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const saveGeneration = useRef(0)
     const replaceState = next => {
       saveGeneration.current += 1
-      setState(clearManualFeedback(next))
+      setState(clearTierBalanceFeedback(clearManualFeedback(next)))
     }
     const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
     const supporterUnlocked = import.meta.env.DEV && devModeActive
@@ -103,6 +104,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }, [])
 
     const manualAction = useCallback((id, action) => {
+      skipTapHaptic()
       const at = performance.now()
       const visible = document.visibilityState === 'visible'
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
@@ -218,11 +220,15 @@ const GAME_SERVICES_MAX_RETRIES = 10
           tickBackgroundGame(tickGame(elapsed, backgroundBatch, { isActivePlay: false }))
         }
         const mono = performance.now()
+        const observeFactory = isActivePlay && !getViewedTrial() && !sandboxTransition.current
         setState(prev => {
           const productionPause = getManualProductionPause(prev, mono, isActivePlay)
           const input = prev[MANUAL_FEEDBACK]?.until <= mono ? clearManualFeedback(prev) : prev
           const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay, observeFoundryBuffers: true, productionPause })(input)
-          return isActivePlay ? addActivePlaySeconds(elapsed)(next) : next
+          const advanced = isActivePlay ? addActivePlaySeconds(elapsed)(next) : next
+          return observeFactory && !productionPause
+            ? withTierBalanceFeedback(prev, advanced, mono)
+            : advanced
         })
         lastTickRealTime = Date.now()
       }
@@ -235,7 +241,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       const pauseViewedTrial = () => {
         trialPageHiddenRef.current = true
         const stop = syncDailyViewing(null, Date.now())
-        setState(prev => stop(clearManualFeedback(prev)))
+        setState(prev => stop(clearTierBalanceFeedback(clearManualFeedback(prev))))
       }
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
@@ -285,7 +291,16 @@ const GAME_SERVICES_MAX_RETRIES = 10
         const offset = hostOffsetRef.current
         const hackathon = offset === null ? state => state : tickHackathon(now + offset)
         tickBackgroundGame(state => hackathon(syncDailyViewing(null, now, { fromLastTick: true })(state)))
-        setState(state => hackathon(syncDailyViewing(getViewedTrial(), now, { fromLastTick: true })(state)))
+        const viewed = getViewedTrial()
+        setState(state => {
+          const next = hackathon(syncDailyViewing(viewed, now, { fromLastTick: true })(state))
+          const beforeRun = viewed && state.daily?.runs?.[viewed]
+          const afterRun = viewed && next.daily?.runs?.[viewed]
+          return beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
+            && now - beforeRun.lastTickAt < 2000
+            ? withTierBalanceFeedback(state, next, mono, false, beforeRun.game, afterRun.game, `sprint:${viewed}:${beforeRun.startedAt}`)
+            : next
+        })
         if (offset === null && !hostSyncPending.current && now - lastHostSyncAt.current >= HOST_SYNC_RETRY_MS
           && (needsHackathonClock(stateRef.current) || (backgroundGame.current && needsHackathonClock(backgroundGame.current.state)))) {
           hostSyncPending.current = true
@@ -426,6 +441,20 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // for the state being updated — the engine stays the source of truth for the unlock.
       const buyOneOrMax = (single, max) =>
         setState(prev => (buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? max : single)(prev))
+      const buyTierWithFeedback = tierId => {
+        const at = performance.now()
+        const visible = document.visibilityState === 'visible'
+        const sharesTap = hasPendingTapHaptic()
+        setState(prev => {
+          const next = buyUnitModeRef.current
+            ? withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH)(prev)
+            : withManualPurchaseMark(
+              buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? buyTierMaxLevels(tierId) : buyTierQuantity(tierId, BUY_QUANTITY),
+              tierId,
+            )(prev)
+          return visible ? withTierBalanceFeedback(prev, next, at, sharesTap) : next
+        })
+      }
       return {
       recordButtonClick,
       openManualLink: () => setState(withManualLinkOpened),
@@ -433,12 +462,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       recordTitleDescriptionOpened: () => setState(withEasterEggCounter('titleDescriptionOpened')),
       markGuideSeen: id => setState(markGuideSeen(id)),
       advanceOpeningStory: scene => setState(advanceOpeningStory(scene)),
-      buyTierQuantity: tierId => (buyUnitModeRef.current
-        ? setState(withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH))
-        : buyOneOrMax(
-          withManualPurchaseMark(buyTierQuantity(tierId, BUY_QUANTITY), tierId),
-          withManualPurchaseMark(buyTierMaxLevels(tierId), tierId),
-        )),
+      buyTierQuantity: buyTierWithFeedback,
       buyTickspeedMultiplier: tierId => buyOneOrMax(buyTickspeedMultiplier(tierId), repeatPurchaseMax(buyTickspeedMultiplier(tierId))),
       buyAutobuyerIntervalUpgrade: tierId => setState(buyAutobuyerIntervalUpgrade(tierId)),
       buyAutomationIntervalUpgrade: key => setState(buyAutomationIntervalUpgrade(key)),
@@ -462,13 +486,27 @@ const GAME_SERVICES_MAX_RETRIES = 10
       enterChallenge: id => setState(enterChallenge(id)),
       exitChallenge: () => setState(exitChallenge),
       purge: () => manualAction('purge', purgeGame),
-      dailyStart: formatId => setState(startDailyRun(formatId, Date.now())),
+      dailyStart: (formatId, setup) => setState(startDailyRun(formatId, Date.now(), setup)),
       setTrialViewing,
       setTrialObscured,
       setTrialAutoPause: (formatId, enabled) => setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
       dailyForfeit: formatId => setState(forfeitDailyRun(formatId)),
       dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
-      dailyPlay: (formatId, actionName, arg) => setState(playDailyRun(formatId, actionName, arg, Date.now())),
+      dailyPlay: (formatId, actionName, arg) => {
+        const now = Date.now()
+        const at = performance.now()
+        const observed = getViewedTrial() === formatId && actionName === 'buyTier'
+        const sharesTap = hasPendingTapHaptic()
+        setState(prev => {
+          const next = playDailyRun(formatId, actionName, arg, now)(prev)
+          const beforeRun = prev.daily?.runs?.[formatId]
+          const afterRun = next.daily?.runs?.[formatId]
+          return observed && beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
+            && now - beforeRun.lastTickAt < 2000
+            ? withTierBalanceFeedback(prev, next, at, sharesTap, beforeRun.game, afterRun.game, `sprint:${formatId}:${beforeRun.startedAt}`)
+            : next
+        })
+      },
       dailyRepair: () => setState(repairDailyStreak(Date.now())),
       // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
       // (`{ ok: false, reason }` when the sync failed and nothing started).
@@ -951,6 +989,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     setBuyUnitMode,
     setDevState,
     state,
+    tierBalanceFeedback: state[TIER_BALANCE_FEEDBACK]?.cue,
     switchSaveSlot,
     toggleDevMode,
   }

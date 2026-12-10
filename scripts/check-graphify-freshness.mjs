@@ -73,8 +73,11 @@ export function externalSourceNames(rootDir) {
  * name (`web-vitals`, `@capacitor/core`, `node:fs`) or a subpath beneath one
  * (`fs/promises`, `@fontsource/inter/latin-400.css`). The trailing `/` keeps
  * the boundary exact, so `reactive/x` never matches a `react` dependency.
+ * Vite virtual modules (`virtual:tens-changelog`, `virtual:tens-features`) are
+ * plugin-generated at build time and never exist on disk, so they count too.
  */
 export function isExternalModuleRef(sourceFile, externalNames) {
+  if (sourceFile.startsWith('virtual:')) return true;
   for (const name of externalNames) {
     if (sourceFile === name || sourceFile.startsWith(`${name}/`)) return true;
   }
@@ -110,6 +113,10 @@ export function findMalformedGraphEntries(graph) {
   return problems;
 }
 
+// graphify's own installed skill (`.claude/skills/graphify/`). graphify 0.9.125+ leaves it out of the
+// graph on purpose, so its files never count as uncovered; older builds that still index it pass too.
+const GRAPHIFY_OWN_SKILL = /^\.claude\/skills\/graphify\//;
+
 /** Tracked repo files, via `git ls-files` (untracked scratch files never count). */
 export function listTrackedFiles(rootDir) {
   return execFileSync('git', ['ls-files', '-z'], { cwd: rootDir, encoding: 'utf8' })
@@ -128,6 +135,7 @@ export function findUncoveredGraphifyFiles(referencedFiles, trackedFiles) {
       (f) =>
         GRAPHIFY_INDEXED_EXTENSIONS.has(path.posix.extname(f)) &&
         !f.startsWith('graphify-out/') &&
+        !GRAPHIFY_OWN_SKILL.test(f) &&
         !referencedFiles.has(f),
     )
     .sort();

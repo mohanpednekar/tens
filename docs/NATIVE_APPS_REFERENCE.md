@@ -24,6 +24,10 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
   supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
+  Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
+  The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
+  and a four-point touch clearance. The Factory Purge meter sits just above that edge, not above
+  the taller view hosting the tab controller. Web navigation and split panes retain their existing placement.
   Web dialogs take precedence over the native overlays. Tab attention marks retain the UIKit
   bar and use a size-capped green/orange dot next to the symbol, rather than a numbered system badge.
   The page-position indicator is separate: a hit-test-transparent UIKit overlay shown on entering
@@ -70,7 +74,8 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   passes the React root's `onUncaughtError` (as unhandled) / `onCaughtError` / `onRecoverableError`
   to Sentry (release `tens@<package.json version>`, environment `production`/`native`/`dev-build`/
   `development`), and the `tens-sentry-csp` Vite plugin appends the DSN's ingest origin to index.html's
-  CSP `connect-src`. With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
+  CSP `connect-src` (`tens-dev-server-csp` likewise adds `ws: wss:` for HMR on `vite serve` only — shipped
+  builds allow no WebSockets). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
   and the root keeps React's default handlers. `deploy.yml` (production and dev
   builds) and `store-release.yml` pass repository variable `VITE_SENTRY_DSN` through; `mobile-build.yml`
   (CI artifacts) does not.
@@ -111,3 +116,15 @@ Web access is free. Native access requires the non-consumable `tens_sandbox` pro
 RevenueCat `sandbox` entitlement. Create the product on each store, attach both platform products
 to the entitlement in RevenueCat, and enable IAP for the native release build. Restoring purchases
 restores access to Sandbox. Its progress follows the installation's lifetime.
+
+## Paid theme styles
+
+Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); every other style is sold only in native IAP
+builds (`services/themeShop.js` `THEMES_FOR_SALE`) — the web game keeps every style free. Each paid style is a
+non-consumable `tens_theme_<style>` that does **not** remove ads. The one-time `tens_theme_all` (All themes)
+unlocks every paid style, including styles added later, and makes the game ad-free for good (`adFree`, as do
+remove-ads and any active subscription; none is sold). No subscription is sold. Ownership is read from
+RevenueCat product ids, not entitlements. Settings → Style previews a locked style live across the app
+(`App.jsx` `themePreview`, cleared when Settings unmounts) with buy / All themes / restore; a saved style that
+is no longer owned draws the default while keeping the saved choice. A new style needs its store product created
+(App Store Connect: `asc-iap-products.yml`, `docs/AUTOMATION.md`; `docs/RELEASE_IOS.md`).

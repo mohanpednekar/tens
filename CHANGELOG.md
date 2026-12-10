@@ -14,8 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Rewarded videos load only after your ad consent allows them. Changing your privacy choices discards any video that was already loaded. A skipped or failed video gives no bonus and never removes your normal offline progress.
-- **Remove ads** is hidden in builds that show no ads. Tips and restoring purchases are still there.
-- Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.
 
 ### Deprecated
 
@@ -25,6 +23,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.55.0] - 2026-12-09
+
+### Added
+- A new hidden achievement rewards a closer look.
+
+## [0.54.1] - 2026-12-09
+
+### Changed
+- Sprint tiles preview each objective before you open them. Conditions and compact automation controls sit together before and during a run, and you can set available switches before the timer starts.
+- The Sprint overview shows your last ten Daily results. Every ten consecutive unrepaired wins grant a Checkpoint immediately; Monthly wins now give permanent +10% Factory speed. Misses older than ten days aren’t repairable, and ten misses in a row end the streak.
+- On iPhone and iPad, the selected tab follows your theme's accent while keeping native Liquid Glass.
+
+### Fixed
+- The Factory’s Purge progress bar sits just above the bottom tabs on iOS, without the extra gap.
+
+### Security
+- Shipped builds no longer allow WebSocket connections to any host; only the local dev server permits them, for hot reload. <!-- internal -->
+
+## [0.54.0] - 2026-12-09
+
+### Added
+- On supported iPhones, a Factory tier that goes from zero to a positive balance gives a soft haptic tick. Rapid refills of the same tier stay quiet until it goes three seconds without refilling. It follows the Game event haptics setting and stays silent during offline progress.
+
+- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
+- After each update, a What’s new pop up lists the changes since you last played, with a button for the full changelog. Reopen it any time from Settings → About.
+
+## [0.53.0] - 2026-12-08
+
+### Added
+- On iPhone and iPad, Settings → About → Watch trailer streams the trailer without adding a video to the app download.
+- Under Settings → Display → Achievements, choose whether to swipe to dismiss or tap to expand achievement notifications. Closing an expanded notification restarts the stack’s staggered dismissal timers.
+- Nine new theme styles, each in light and dark:
+  - High Contrast: black and white with bold outlines, with text and status colours at the AAA reading level on its panels and buttons.
+  - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
+  - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
+
+### Changed
+- Two separate secret achievements now reward different discoveries. Previously earned secrets stay unlocked.
+
+- Sandbox checkout lives in its own section, Remove ads beside the optional offline reward video, and Restore purchases stays separate from game backups. About includes an introduction, creator credit, the full name The Exponential Number Sequence, and project and help links. Eligible Full Stack owners can tip via Fund or Sponsor when those products are available.
+
+- On supported iPhones, ordinary accepted taps get a softer tick. Settings → Display → Haptics lets you control taps and game-event feedback separately.
+- A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
+
+- Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
+
+### Fixed
+- Sandbox Settings no longer shows an empty Game panel.
+- On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
+- The Firmware autobuyer dot is now a hollow ring when off and filled when on, so its state doesn't depend on colour alone.
+
+## [0.52.0] - 2026-12-08
+
+### Added
+- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours (with a few made easier to read) and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge, Circuit, Beige, BIOS, Amber, Blueprint, Silicon, RPG Menu, Sci-fi HUD, Fantasy, Voxel and Candy do the same with their own colours and textures, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
+
+### Changed
+- Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.
 
 ## [0.51.0] - 2026-12-07
 

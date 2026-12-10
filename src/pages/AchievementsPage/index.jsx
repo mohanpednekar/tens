@@ -14,7 +14,7 @@ import styled, { ThemeProvider, useTheme } from 'styled-components'
 // ones this platform cannot earn are hidden (none registered yet — no platform probe exists, so the
 // flag is honoured by hiding them all).
 
-// A made-up onion address under the title; purely decorative.
+// Fictional address: the button is an in-game easter egg, not a link.
 export const DARK_WEB_ADDRESS = 'tens2dkwebq7ylr3x.onion'
 
 const OnionWindow = styled.div`
@@ -33,8 +33,24 @@ const OnionWindow = styled.div`
   }
 `
 
-const OnionAddress = styled.span`
+const OnionAddress = styled.button`
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0 0.5rem;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  &:focus-visible { outline: 2px solid ${DARK_WEB_COLORS.accent}; }
   color: ${DARK_WEB_COLORS.textFaint};
+  font-size: 0.75rem;
+`
+
+const OnionStatus = styled.span`
+  color: ${DARK_WEB_COLORS.text};
   font-size: 0.75rem;
 `
 
@@ -97,7 +113,7 @@ const UpNextHeading = styled.h2`
   text-transform: uppercase;
 `
 
-// The heading's right side: the latest earned witty name and the n/m count, in running-text case.
+// The heading's right side: the latest earned witty name (not on a collapsed finished group) and the n/m count, in running-text case.
 // Only the latest name gives way (ellipsis) when space is short; the count and chevron always show in full.
 const GroupMeta = styled.span`
   align-items: baseline;
@@ -408,16 +424,20 @@ const SeriesSegments = ({ entry, state, compact }) => {
 }
 
 // `darkWeb`: Progress → Dark web lists only the secret group; the Achievements tab lists every other group.
-const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
+const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) => {
   const { state, actions } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
   // Each group's default is fixed when first shown, so earning an achievement never opens or closes a group under the player.
   const defaultOpen = useRef({})
   const [openRows, setOpenRows] = useState({})
+  const [attemptedOnionAddress, setAttemptedOnionAddress] = useState(false)
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
-  const toggleDescription = id => {
-    if (!openRows[id]) actions?.recordTitleDescriptionOpened?.()
+  const toggleDescription = (id, earned = false) => {
+    if (!openRows[id]) {
+      actions?.recordTitleDescriptionOpened?.()
+      if (darkWeb && earned) onOpenLeak?.(id)
+    }
     toggle(setOpenRows, id)
   }
   const theme = useTheme()
@@ -445,7 +465,16 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
       {darkWeb ? (
         <Header>
           <PageHeader title="Dark web">
-            <OnionAddress aria-hidden="true">{DARK_WEB_ADDRESS}</OnionAddress>
+            <OnionAddress
+              type="button"
+              onClick={() => {
+                actions?.recordEasterEgg?.('darkWebAddressTapped')
+                setAttemptedOnionAddress(true)
+              }}
+            >
+              {DARK_WEB_ADDRESS}
+            </OnionAddress>
+            <OnionStatus role="status">{attemptedOnionAddress ? '404 · Address not found.' : ''}</OnionStatus>
             <StarSummary aria-label={`secrets ${secretsEarned} of ${secretsTotal}`}>
               {secretsEarned}/{secretsTotal} leaks
             </StarSummary>
@@ -486,11 +515,12 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
           const entries = buildEntries(group.members)
           // A group that is one series (e.g. Level power) merges with it: the section's one row is that series.
           const merged = entries.length === 1 && entries[0].levels ? entries[0] : null
-          // The group's latest earned witty name (definition order) rides at the right of its heading.
-          const latest = [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
           defaultOpen.current[group.id] ??= earnedCount > 0 && !isComplete
           // The Dark web tab holds one group under the page's own title: no heading, always open.
           const open = darkWeb || (openGroups[group.id] ?? defaultOpen.current[group.id])
+          // The group's latest earned witty name (definition order) rides at the right of its heading — except on a collapsed
+          // finished group, whose heading keeps only its count.
+          const latest = isComplete && !open ? null : [...group.members].reverse().find(def => isAchievementEarned(state, def.id))
           const countText = `${earnedCount}/${group.members.length}${isComplete && stars.bonus > 0 ? ` · +${stars.bonus} star${stars.bonus === 1 ? '' : 's'}` : ''}`
           return (
             <Group aria-label={`${group.name} achievement group`} key={group.id}>
@@ -633,7 +663,7 @@ const AchievementsPage = ({ game, onOpenManual, darkWeb = false }) => {
                           <NameButton
                             aria-expanded={full}
                             aria-label={`${def.name} details`}
-                            onClick={() => toggleDescription(def.id)}
+                            onClick={() => toggleDescription(def.id, earned)}
                             type="button"
                           >
                             <strong>{label}</strong>

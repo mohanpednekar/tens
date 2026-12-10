@@ -124,8 +124,11 @@ describe('check-graphify-freshness', () => {
       '.github/workflows/ci.yml',
       'package.json',
       'graphify-out/GRAPH_REPORT.md',
+      '.claude/skills/graphify/SKILL.md',
+      '.claude/skills/store-release/SKILL.md',
     ];
     expect(findUncoveredGraphifyFiles(referenced, tracked)).toEqual([
+      '.claude/skills/store-release/SKILL.md',
       'docs/added-on-main.md',
       'src/added-on-main.js',
     ]);
@@ -138,6 +141,8 @@ describe('check-graphify-freshness', () => {
     expect(isExternalModuleRef('fs/promises', names)).toBe(true);
     expect(isExternalModuleRef('reactive/x.js', names)).toBe(false);
     expect(isExternalModuleRef('src/react-like.js', names)).toBe(false);
+    expect(isExternalModuleRef('virtual:tens-changelog', names)).toBe(true);
+    expect(isExternalModuleRef('src/virtual:x.js', names)).toBe(false);
   });
 
   it('externalSourceNames includes package.json deps and Node builtins', () => {

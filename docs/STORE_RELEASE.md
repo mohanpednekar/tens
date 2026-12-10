@@ -107,6 +107,10 @@ one signed macOS build per successful push and does not backfill previously merg
 
 ## External TestFlight distribution for tagged releases
 
+Fastlane creates the signed archive, then Xcode 27 exports it using the App Store Connect
+method. Tagged and manual uploads pass that exact IPA to Fastlane and keep it as a workflow
+artifact. Internal Only uses Xcode's native upload and never falls back to the IPA upload.
+
 After creating the external group in App Store Connect and filling in its TestFlight beta review
 contact and test information, set the GitHub Actions variable `TENS_TESTFLIGHT_EXTERNAL_GROUP` to
 the group's exact name or ID. Leave it unset for upload-only behavior. With `STORE_AUTO_RELEASE=true`,
@@ -150,7 +154,14 @@ dispatch `play_promote_from: internal` + `play_track: production` and `ios_actio
 
 The legacy Supporter unlock code is available in normal web play. The dummy checkout is available
 only while Dev Mode is active in the separate dev build or local development. Store builds omit
-both placeholder flows. The real Store section is controlled by the IAP feature flag.
+both placeholder flows. The IAP feature flag controls real purchase actions. Sandbox checkout lives
+in Settings → Sandbox, Fund and Sponsor tips in Settings → About → Support TENS
+(for permanent Full Stack owners when the respective products are available), and Restore purchases is a standalone
+Settings action, separate from game backups. Remove ads is offered only beside an eligible offline
+reward video when real (not demo) ads are configured and the storefront offers the product. It is
+not offered in ad-free beta builds. There is no generic Store screen. Fund uses the existing `tens_support_tip` ID (or its override),
+and Sponsor uses `tens_sponsor_tip` (or `VITE_IAP_SPONSOR_TIP_ID`). Show the storefront’s localized prices, never hardcoded amounts. Both are consumable tips,
+not unlocks. These identifiers do not create or publish native store products.
 
 ## Maintainer prerequisites (in order)
 
@@ -216,6 +227,8 @@ the certificate inventory before and after both runs; neither run should create 
 Tagged releases still use the existing external TestFlight path, and uploads for the App Store remain
 subject to the same existing release gates.
 
+If adding the build to **Tens Internal** fails, the lane retries on a transient 404 (up to 3 adds, 20 s apart). On "Cannot add internal group to a build" (the group auto-receives builds) it stops adding and polls the group for up to ~3 min. It passes as soon as the build is visible in the group; otherwise it fails, including the last App Store Connect error when there was one.
+
 ### Internal iOS rewarded-ad QA
 
 Passes of main produce **Internal Only** builds with Google's demo rewarded placement. The iOS
@@ -277,3 +290,19 @@ the Mobile Native Foundation, the de-facto standard for store uploads) is pinned
   filter writes a preview to `fastlane/preview/` (never uploaded); only a full run refreshes the
   upload folders, which it rebuilds from scratch.
 - Feature graphic: `featureGraphicHtml` in the same file.
+
+### TestFlight “What to Test”
+
+Write concrete tester checks before merge under `### What to Test` in the changelog's
+`[Unreleased]` block alongside the corresponding product entry. The release bump carries those
+bullets into the tagged version but never cuts a release for tester notes alone. For a known
+version, `fastlane/testflight/<version>.txt` can provide curated notes without adding them to the
+GitHub Release or tag message. Both sources live in this repository, so keep them spoiler-safe.
+The beta lanes read these files from the exact build checkout;
+without curated notes, they use only player-facing entries in the matching changelog block.
+Internal snapshots prefer checks and player-facing changes in `[Unreleased]`.
+No AI service or runtime request is used to compose these notes.
+
+The **Correct TestFlight build notes** workflow runs when `fastlane/testflight/backfill.json`
+changes on main. It reads the specific iOS version and build number, then updates and verifies
+the app's primary TestFlight localization. It does not build, upload, notify or redistribute.
