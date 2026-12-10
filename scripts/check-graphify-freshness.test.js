@@ -141,6 +141,8 @@ describe('check-graphify-freshness', () => {
     expect(isExternalModuleRef('fs/promises', names)).toBe(true);
     expect(isExternalModuleRef('reactive/x.js', names)).toBe(false);
     expect(isExternalModuleRef('src/react-like.js', names)).toBe(false);
+    expect(isExternalModuleRef('virtual:tens-changelog', names)).toBe(true);
+    expect(isExternalModuleRef('src/virtual:x.js', names)).toBe(false);
   });
 
   it('externalSourceNames includes package.json deps and Node builtins', () => {

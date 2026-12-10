@@ -20,6 +20,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 
+## [0.55.0] - 2026-12-09
+
+### Added
+- A new hidden achievement rewards a closer look.
+
+## [0.54.1] - 2026-12-09
+
+### Changed
+- Sprint tiles preview each objective before you open them. Conditions and compact automation controls sit together before and during a run, and you can set available switches before the timer starts.
+- The Sprint overview shows your last ten Daily results. Every ten consecutive unrepaired wins grant a Checkpoint immediately; Monthly wins now give permanent +10% Factory speed. Misses older than ten days aren’t repairable, and ten misses in a row end the streak.
+- On iPhone and iPad, the selected tab follows your theme's accent while keeping native Liquid Glass.
+
+### Fixed
+- The Factory’s Purge progress bar sits just above the bottom tabs on iOS, without the extra gap.
+
+### Security
+- Shipped builds no longer allow WebSocket connections to any host; only the local dev server permits them, for hot reload. <!-- internal -->
+
 ## [0.54.0] - 2026-12-09
 
 ### Added

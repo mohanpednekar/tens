@@ -724,7 +724,9 @@ download the `mutation-report` artifact and open `index.html` to see them. Local
 agent); fires on **every** `push` to `main` (a docs-only merge must still refresh `release/next`) and on
 `workflow_dispatch`. Three jobs:
 
-- **`release-pr`** — if main's `## [Unreleased]` has entries, resets branch `release/next` to main,
+- **`release-pr`** — if main's `## [Unreleased]` has entries (a `### What to Test`-only section doesn't
+  count, and its bullets never change the bump type, though they are carried into the release section,
+  tag message and GitHub Release body), resets branch `release/next` to main,
   runs `scripts/bump-version.mjs` (semver rules: CLAUDE.md "Changelog convention"), force-pushes it
   (PAT, so CI runs) and opens or retitles the single "Release vX.Y.Z" PR. `concurrency: release-pr`
   with cancel-in-progress — only the newest main matters. main is PR-only (ruleset `Main`), which is

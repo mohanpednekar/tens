@@ -213,6 +213,7 @@ export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
 // missed in a row forfeit the streak. Main-game speed = 1 + per-day x streak + per-checkpoint x unspent checkpoints.
 export const DAILY_STREAK_BONUS_PER_DAY = 0.01
 export const DAILY_CHECKPOINT_BONUS = 0.02
+export const MONTHLY_SPRINT_SPEED_BONUS = 0.10
 export const DAILY_STREAK_MISS_PENALTY = 10
 export const DAILY_STREAK_FORFEIT_DAYS = 10 // missed Dailies in a row that forfeit the streak for good
 export const DAILY_STREAK_CHECKPOINT_RUN = 10 // unbroken Dailies won for one Checkpoint
@@ -332,6 +333,7 @@ export const SECRET_FLASHBANG_HOURS = [22, 6]
 export const SECRET_TERMS_SKIM_MS = 3000
 export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
+export const SECRET_TEAR_ONE_LEAKS = 3
 export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
   { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Permanent Byte generator', condition: { kind: 'byteCreated' } },
@@ -461,6 +463,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'webCrawler', name: 'Web crawler', group: 'secrets', secret: true, trigger: 'Visit every page in the menu in one session', short: 'Visit every page in a session', shortBonus: "A tiny pair of shoes. You need four.", condition: { kind: 'counter', key: 'webCrawler', min: 1 } },
   // Onion routing: earned from the other secrets (detected the pass after the 10th lands).
   { id: 'onionRouting', name: 'Onion routing', group: 'secrets', secret: true, trigger: `Earn ${SECRET_ONION_LAYERS} other secret achievements`, short: `Peel ${SECRET_ONION_LAYERS} secret layers`, shortBonus: "An onion that refuses to identify itself", condition: { kind: 'secretsEarned', min: SECRET_ONION_LAYERS } },
+  { id: 'tearOne', name: 'Tear One', group: 'secrets', secret: true, trigger: `Open ${SECRET_TEAR_ONE_LEAKS} different leak details in one visit`, short: 'Read three discovered leaks in one visit', shortBonus: 'One tissue, end-to-end encrypted.', unlockFlavor: 'Peel back enough layers and even incognito can’t hide the tears.', condition: { kind: 'counter', key: 'darkWebLeaksRead', min: SECRET_TEAR_ONE_LEAKS } },
   { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
 ].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, effect: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:

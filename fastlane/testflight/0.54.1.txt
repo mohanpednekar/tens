@@ -1,0 +1,5 @@
+Arena → Sprints: Open a Daily, Weekly or Monthly Sprint. Change an available Autobuyer before pressing Start. The timer should stay stopped until Start, and the choices should carry into the run. Tap the progress bar to review the controls.
+
+Daily streak: Check the ten-day row. A completed day shows a flame, a repair shows a cross, and the tenth clean win gets a Checkpoint pin. Repair should pulse only when you have enough Checkpoints, and never with Reduce Motion on. A first Monthly win should add +10% Factory speed, not a Checkpoint.
+
+On iPhone and iPad: Switch themes and confirm the selected tab follows the theme accent without losing native Liquid Glass. In Factory, check that the Purge progress bar sits just above the tabs.

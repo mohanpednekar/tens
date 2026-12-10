@@ -2,7 +2,7 @@ import { skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { Capacitor } from '@capacitor/core'
 import { NativeAppNav } from 'components/AppNav/nativePlugin'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled, { css, keyframes, useTheme } from 'styled-components'
 import { ATTENTION_HIGH, MAX_NAV_ATTENTION_WEIGHT, maxAttention } from 'game/navAttention'
 import { gameOnly } from 'theme/game'
 
@@ -212,10 +212,13 @@ const AttentionDot = styled.span`
 `
 
 const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
+const NATIVE_LAYOUT_EVENT = 'tensNativeNavLayout'
+const validNativeClearance = value => Number.isFinite(value) && value > 0 && value < window.innerHeight
 const OVERLAY = '[role="dialog"], [role="alertdialog"], dialog[open], [data-nav-overlay]'
 
 const useIosAppNav = (navigation, onSelect, enabled) => {
   const [visible, setVisible] = useState(false)
+  const [clearance, setClearance] = useState(null)
   const onNativeSelect = useEffectEvent(({ id }) => onSelect(id))
   const available = enabled && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
   const snapshot = available ? JSON.stringify(navigation) : null
@@ -225,9 +228,14 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
     const select = event => {
       if (!document.querySelector(OVERLAY)) onNativeSelect(event)
     }
+    const layout = event => {
+      if (!document.querySelector(OVERLAY) && validNativeClearance(event.bottomClearance)) setClearance(event.bottomClearance)
+    }
     window.addEventListener(NATIVE_SELECT_EVENT, select)
+    window.addEventListener(NATIVE_LAYOUT_EVENT, layout)
     return () => {
       window.removeEventListener(NATIVE_SELECT_EVENT, select)
+      window.removeEventListener(NATIVE_LAYOUT_EVENT, layout)
       NativeAppNav.hide().catch(() => {})
     }
   }, [available])
@@ -240,10 +248,16 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
       const blocked = Boolean(document.querySelector(OVERLAY))
       if (blocked === lastBlocked) return
       lastBlocked = blocked
-      if (blocked) setVisible(false)
+      if (blocked) {
+        setVisible(false)
+        setClearance(null)
+      }
       const rendering = blocked ? NativeAppNav.hide() : NativeAppNav.render({ snapshot })
-      rendering.then(() => {
-        if (!disposed && lastBlocked === blocked) setVisible(!blocked)
+      rendering.then(result => {
+        if (!disposed && lastBlocked === blocked) {
+          if (!blocked && validNativeClearance(result?.bottomClearance)) setClearance(result.bottomClearance)
+          setVisible(!blocked)
+        }
       }).catch(() => {
         if (!disposed) setVisible(false)
       })
@@ -272,7 +286,7 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
     }
   }, [snapshot])
 
-  return visible
+  return { visible: available && visible, clearance }
 }
 
 const AppNav = ({
@@ -335,7 +349,9 @@ const AppNav = ({
   const activeItem = useRef(null)
   const row = useRef(null)
   const bar = useRef(null)
-  const nativeVisible = useIosAppNav({
+  const theme = useTheme()
+  const { visible: nativeVisible, clearance: nativeClearance } = useIosAppNav({
+    accent: theme.color.accent,
     dark: darkWeb || themeMode === 'dark',
     darkWeb,
     items: items.map(item => {
@@ -361,8 +377,9 @@ const AppNav = ({
   useLayoutEffect(() => {
     if (rail || !onClearanceChange) return undefined
     if (nativeVisible) {
-      // Match the native overlay's clearance above the bottom safe area.
-      onClearanceChange('calc(74px + env(safe-area-inset-bottom))')
+      // UIKit reports the edge relative to the WebView, including its safe area.
+      // The conservative host clearance is only for a legacy or unlaid-out bridge.
+      onClearanceChange(nativeClearance == null ? 'calc(74px + env(safe-area-inset-bottom))' : `${nativeClearance}px`)
       return undefined
     }
     const element = bar.current
@@ -372,7 +389,7 @@ const AppNav = ({
     const observer = new ResizeObserver(measure)
     observer.observe(element, { box: 'border-box' })
     return () => observer.disconnect()
-  }, [rail, nativeVisible, onClearanceChange])
+  }, [rail, nativeVisible, nativeClearance, onClearanceChange])
 
   useEffect(() => {
     const frame = row.current
