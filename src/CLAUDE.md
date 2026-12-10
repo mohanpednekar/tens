@@ -31,8 +31,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    formulas: `docs/ECONOMY_REFERENCE.md`; components: `docs/COMPONENTS_REFERENCE.md`.
 4a. **`StoragePage/index.jsx`** — thin reusable every-size DiskArrayRow list (ascending, via
    `getDiskSizesToShow`), NOT the Provision Disk button (stays on ByteFoundryPage). Takes `{ game }`. Primary UI
-   path is Foundry's continuous sections; kept for reuse/tests. Pure renderer ("engine re-validates, UI just
-   mirrors it", like every page here).
+   path is Foundry's continuous sections; kept for reuse/tests. Pure renderer.
 4b. **`ComputePage/index.jsx`** — Foundry **Power** screen (page id `'boosters'`; player label only), `{ game }`; reached
    via AppNav once `isComputeCoreConversionUnlocked`. Hosts the nine-boundary merge chain (Cell → Battery → … → Fusion,
    "Charge up"/"Auto-charge"; ⚡ Charge button = 1 unit/s top→bottom row then instant 8→1, `startComputeCharge`/`tickComputeCharges`) behind a later one-time `intro.computeMergePageUnlocked` reveal. "Compute" names the
@@ -270,7 +269,7 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
 
 **The above is a summary only.** The full mechanic reference — tap/combine/Speed loop, auto-convert, Storage's
 build/auto-fill/redeem lifecycle, Power Cells/Batteries/Boost, every forced-priority-order predicate, cost/production
-formulas, the (configurable, growing) purchase block size and level system, Prestige Points and every PP-funded
+formulas, the growing purchase block size and level system, Prestige Points and every PP-funded
 automation, per-tier and global tickspeed multipliers, the last tier's XP-funded tickspeed, Scale Up, Overclock,
 Reset, the complete game state shape, and the engine function/constants tables — lives in
 `docs/ECONOMY_REFERENCE.md`. Read it (and `docs/FOUNDRY_MECHANICS_REFERENCE.md` for Foundry/Storage/Lake/Power) before touching `src/game/engine.js`, `src/game/layers.js`,
@@ -334,7 +333,7 @@ clickable; use `cursor: pointer` and a `:focus-visible` outline instead.
 
 ## Source layout
 
-Per-file roles under `src/` (root `CLAUDE.md` "Repo layout" keeps only an orientation summary).
+Per-file roles under `src/` (root `CLAUDE.md` "Repo layout" is orientation only).
 
 ```
 game/
@@ -383,7 +382,7 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
   COMPONENTS_REFERENCE
   IncompatibleSaveNotice ← blocking overlay when a load cleared a pre-schema save; single **Start fresh** action;
                           rendered by `App.jsx` when `incompatibleSaveReason` is set
-pages/                  ← StatsPage (`'stats'`, direct destination), ChallengesPage (page id `'challenges'`; 🏁 Factory challenges, no tabs until a second challenge type; shown with Firmware), ArenaPage (page id `'arena'`; 🏆 Sprints via `SprintsTab.jsx`, Hackathon later — #1374), AchievementsPage (`'achievements'`, Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
+pages/                  ← StatsPage (direct destination), ChallengesPage (🏁 Factory challenges, no tabs until a second challenge type; shown with Firmware), ArenaPage (🏆 Sprints via `SprintsTab.jsx`, Hackathon later — #1374), AchievementsPage (Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
                           InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
                           Variables-tree helpers) — roles in "Architecture — page renderers" above; layout in MAINPAGE_REFERENCE.
                           Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),
