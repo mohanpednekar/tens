@@ -210,8 +210,8 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Reboot & Kernels', 'The machine is ready to start a new era. This time, it knows what to carry forward. A Reboot awards Kernels for upgrades that last across Reboots. You decide when to begin; the guide does not start a Reboot.', '⏻')],
   },
   {
-    id: 'rewardedAds', introducedIn: '0.29.0', updatedIn: 'next',
-    whatsNew: { next: 'Ad-free players can claim full-speed Sleep mode with one tap and no video. If you don’t tap, you keep 50%.' },
+    id: 'rewardedAds', introducedIn: '0.29.0', updatedIn: '0.56.0',
+    whatsNew: { '0.56.0': 'Ad-free players can claim full-speed Sleep mode with one tap and no video. If you don’t tap, you keep 50%.' },
     page: 'settings', manualSection: 'sleep mode section', priority: 40,
     trigger: byteCreated, legacyDeviceScoped: true, availability: 'rewardedAds',
     steps: [step('Rewarded video', 'When offered on the Sleep mode notice, a video (or one tap, if you’re ad-free) raises that return’s offline progress to full speed. Leave it and you keep 50%.', '▶')],
