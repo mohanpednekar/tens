@@ -382,35 +382,35 @@ platform :ios do
     if internal_only
       save_testflight_notes(uploaded, app.primary_locale, notes)
       assigned = -> { internal_group.fetch_builds.any? { |entry| entry.id == uploaded.id } }
-      # Two ASC failures were seen on the add: a brief 404 on the processed build (retry the add), and
-      # "Cannot add internal group to a build" when the group auto-receives builds (adding can never work,
-      # so stop adding and poll membership for longer). A build visible in the group counts as success.
+      # Tens Internal has automatic distribution (ASC hasAccessToAllBuilds), so Apple adds every
+      # processed build itself, a few minutes after VALID. A manual add can never succeed for such a
+      # group: ASC refuses it as "Cannot add internal group to a build" or, just as often, as a 404
+      # on the build. Only add when the group does not auto-receive builds; either way, wait for the
+      # build to show in the group and pass as soon as it does.
       unless assigned.call
         last_error = nil
-        auto_assigned = false
-        3.times do |attempt|
-          sleep 20 unless attempt.zero?
-          begin
-            uploaded.add_beta_groups(beta_groups: [internal_group])
-            last_error = nil
-            break
-          rescue Spaceship::UnexpectedResponse => e
-            last_error = e
-            UI.important("Adding #{version} (#{build}) to Tens Internal failed (attempt #{attempt + 1}/3): #{e.message}")
-            break if assigned.call
-            if e.message.include?('Cannot add internal group')
-              auto_assigned = true
+        unless internal_group.has_access_to_all_builds
+          3.times do |attempt|
+            sleep 20 unless attempt.zero?
+            begin
+              uploaded.add_beta_groups(beta_groups: [internal_group])
+              last_error = nil
               break
+            rescue Spaceship::UnexpectedResponse => e
+              last_error = e
+              UI.important("Adding #{version} (#{build}) to Tens Internal failed (attempt #{attempt + 1}/3): #{e.message}")
+              break if assigned.call || e.message.include?('Cannot add internal group')
             end
           end
         end
-        confirmed = (auto_assigned ? 18 : 6).times.any? do |attempt|
+        UI.message("Waiting up to 10 min for #{version} (#{build}) to appear in Tens Internal.")
+        confirmed = 60.times.any? do |attempt|
           sleep 10 unless attempt.zero?
           assigned.call
         end
         unless confirmed
           detail = last_error ? " Last App Store Connect error: #{last_error.message}" : ''
-          UI.user_error!("Could not verify #{version} (#{build}) in Tens Internal after assignment.#{detail}")
+          UI.user_error!("#{version} (#{build}) is processed but did not appear in Tens Internal within 10 min.#{detail}")
         end
       end
       UI.success("Verified TestFlight Internal Only #{version} (#{build}) for Tens Internal.")

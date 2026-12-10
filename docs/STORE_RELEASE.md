@@ -227,7 +227,7 @@ the certificate inventory before and after both runs; neither run should create 
 Tagged releases still use the existing external TestFlight path, and uploads for the App Store remain
 subject to the same existing release gates.
 
-If adding the build to **Tens Internal** fails, the lane retries on a transient 404 (up to 3 adds, 20 s apart). On "Cannot add internal group to a build" (the group auto-receives builds) it stops adding and polls the group for up to ~3 min. It passes as soon as the build is visible in the group; otherwise it fails, including the last App Store Connect error when there was one.
+**Tens Internal** uses automatic distribution, so Apple adds each processed build to it a few minutes after processing. The lane does not try to add the build to a group with automatic distribution (App Store Connect refuses that with either "Cannot add internal group to a build" or a 404 on the build). It waits up to 10 min for the build to appear in the group and passes as soon as it does. If the group ever loses automatic distribution, the lane adds the build itself (up to 3 tries, 20 s apart) before the same wait.
 
 ### Internal iOS rewarded-ad QA
 

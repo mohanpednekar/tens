@@ -1,10 +1,11 @@
 import BoostTimerBar, { COMPUTE_BOOST_DISPLAY, describeCoveredTiers, formatPresetDuration } from 'components/BoostTimerBar'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getChargerUnlockProgress, getComputeReserveHeld, isComputeBoostTurnAvailable, isComputeChargeAvailable, isComputeCharging, isComputeMergeStartAvailableAtBoundary } from 'game/engine'
-import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP } from 'game/layers'
+import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_TIER_SINGULAR_LABELS } from 'game/layers'
 import { Fragment, useState } from 'react'
 import styled from 'styled-components'
 import PageHeader from 'components/PageHeader'
+import { COST_ICON, POWER_ENTITY_ICONS } from 'components/icons'
 
 const RootDiv = styled.div`
   display: flex;
@@ -169,7 +170,7 @@ const NodeTitle = styled.span`
 
 // A fixed width (rather than the symbol's own natural glyph width) keeps every tier's label
 // starting at the same horizontal offset — plain-text symbols (⬡, ▦) render noticeably narrower
-// than full-color emoji (🔗, 🧩, 🏢, …), which otherwise shifts the label a few px left for those
+// than full-color emoji (🔋, 🧩, 🏢, …), which otherwise shifts the label a few px left for those
 // tiers and reads as misaligned across the ten rows.
 const TierSymbol = styled.span`
   flex: 0 0 auto;
@@ -266,6 +267,9 @@ const BoostRow = styled.div`
   > button {
     flex: 1 1 0;
     min-width: 0;
+    @media (max-width: 374px) {
+      padding-inline: 0.15em;
+    }
   }
 `
 
@@ -284,7 +288,7 @@ const ENTITY_ROWS = [
   {
     key: 'core',
     label: 'Cells',
-    symbol: '⬡',
+    symbol: POWER_ENTITY_ICONS[0],
     countField: 'computeCores',
     mergeOutputLabel: 'Battery',
     mergeOutputField: 'computeNodes',
@@ -300,7 +304,7 @@ const ENTITY_ROWS = [
   {
     key: 'nodesIntoCluster',
     label: 'Batteries',
-    symbol: '🔗',
+    symbol: POWER_ENTITY_ICONS[1],
     countField: 'computeNodes',
     mergeOutputLabel: 'Pack',
     mergeOutputField: 'computeClusters',
@@ -316,7 +320,7 @@ const ENTITY_ROWS = [
   {
     key: 'clustersIntoNetwork',
     label: 'Packs',
-    symbol: '🧩',
+    symbol: POWER_ENTITY_ICONS[2],
     countField: 'computeClusters',
     mergeOutputLabel: 'Bank',
     mergeOutputField: 'computeNetworks',
@@ -332,7 +336,7 @@ const ENTITY_ROWS = [
   {
     key: 'networksIntoGrid',
     label: 'Banks',
-    symbol: '🕸️',
+    symbol: POWER_ENTITY_ICONS[3],
     countField: 'computeNetworks',
     mergeOutputLabel: 'Generator',
     mergeOutputField: 'computeGrids',
@@ -348,7 +352,7 @@ const ENTITY_ROWS = [
   {
     key: 'gridsIntoFabric',
     label: 'Generators',
-    symbol: '▦',
+    symbol: POWER_ENTITY_ICONS[4],
     countField: 'computeGrids',
     mergeOutputLabel: 'Turbine',
     mergeOutputField: 'computeFabrics',
@@ -364,7 +368,7 @@ const ENTITY_ROWS = [
   {
     key: 'fabricsIntoCloud',
     label: 'Turbines',
-    symbol: '🧵',
+    symbol: POWER_ENTITY_ICONS[5],
     countField: 'computeFabrics',
     mergeOutputLabel: 'Plant',
     mergeOutputField: 'computeClouds',
@@ -380,7 +384,7 @@ const ENTITY_ROWS = [
   {
     key: 'cloudsIntoDatacenter',
     label: 'Plants',
-    symbol: '☁️',
+    symbol: POWER_ENTITY_ICONS[6],
     countField: 'computeClouds',
     mergeOutputLabel: 'Grid',
     mergeOutputField: 'computeDatacenters',
@@ -396,7 +400,7 @@ const ENTITY_ROWS = [
   {
     key: 'datacentersIntoSupercomputer',
     label: 'Grids',
-    symbol: '🏢',
+    symbol: POWER_ENTITY_ICONS[7],
     countField: 'computeDatacenters',
     mergeOutputLabel: 'Reactor',
     mergeOutputField: 'computeSupercomputers',
@@ -412,7 +416,7 @@ const ENTITY_ROWS = [
   {
     key: 'supercomputersIntoMegacomputer',
     label: 'Reactors',
-    symbol: '🖥️',
+    symbol: POWER_ENTITY_ICONS[8],
     countField: 'computeSupercomputers',
     mergeOutputLabel: 'Fusion',
     mergeOutputField: 'computeMegacomputers',
@@ -428,7 +432,7 @@ const ENTITY_ROWS = [
   {
     key: 'megacomputer',
     label: 'Fusions',
-    symbol: '👑',
+    symbol: POWER_ENTITY_ICONS[9],
     countField: 'computeMegacomputers',
     // The top of the chain — no merge/auto row (see issue #280's "Out of scope").
   },
@@ -492,6 +496,7 @@ const ComputePage = ({ game }) => {
   // A tier row the player clicks always arms the presets — even mid-boost (the new boost queues or runs in parallel).
   const armedTierIndex = intro.computeMergePageUnlocked ? selectedBoostTierIndex : 1
   const armedRow = armedTierIndex ? ENTITY_ROWS[armedTierIndex - 1] : null
+  const boostCost = `Costs 1 ${COMPUTE_TIER_SINGULAR_LABELS[armedTierIndex - 1]} per Boost`
 
   // The armed tier's 3 presets — rendered inside the selected tier block (only one at a time), or
   // in the top card before the merge chain unlocks (Cores armed implicitly, no tier rows yet).
@@ -503,6 +508,9 @@ const ComputePage = ({ game }) => {
           {`Boosts ${describeCoveredTiers(armedTierIndex)}`}
         </ArmedStatusText>
       )}
+      <ArmedStatusText title={boostCost}>
+        {`${COST_ICON} 1 ${armedRow.symbol}`}
+      </ArmedStatusText>
       <BoostRow role="group" aria-label="compute boost">
         {Object.keys(COMPUTE_BOOST_PRESETS).map(boostType => {
           const multiplier = getComputeBoostTierMultiplier(boostType, armedTierIndex)
@@ -524,8 +532,8 @@ const ComputePage = ({ game }) => {
               onClick={() => actions.activateComputeBoost(boostType, armedTierIndex)}
               title={
                 queues
-                  ? `Queue ${nextLabel}: runs after the current one, ${spendText} — up to ${COMPUTE_BOOST_MAX_STACKS}x`
-                  : `${nextLabel}: ${spendText} — runs alongside other boosts and adds up`
+                  ? `Queue ${nextLabel}: runs after the current one, ${spendText}. ${boostCost} — up to ${COMPUTE_BOOST_MAX_STACKS}x`
+                  : `${nextLabel}: ${spendText}. ${boostCost} — runs alongside other boosts and adds up`
               }
               type="button"
               variant="prestige"
@@ -728,7 +736,7 @@ const ComputePage = ({ game }) => {
           )
         : (
           <StatusText>
-            {`⬡ ${formatAmount(intro.computeCores ?? 0)}/${COMPUTE_ENTITY_CAP} · 🔗 ${formatAmount(intro.computeNodes ?? 0)}/${COMPUTE_ENTITY_CAP}`}
+            {`${POWER_ENTITY_ICONS[0]} ${formatAmount(intro.computeCores ?? 0)}/${COMPUTE_ENTITY_CAP} · ${POWER_ENTITY_ICONS[1]} ${formatAmount(intro.computeNodes ?? 0)}/${COMPUTE_ENTITY_CAP}`}
           </StatusText>
           )}
     </RootDiv>
