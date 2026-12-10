@@ -711,13 +711,16 @@ const GAME_SERVICES_MAX_RETRIES = 10
     backgroundGame.current = null
     saveGameState(stateRef.current)
     const next = !isDevModeActive()
-    setDevModeActive(next)
+    if (!setDevModeActive(next)) return
     setDevModeActiveState(next)
     setDevSupporterUnlocked(isDevSupporterUnlocked())
     const incompatibleReason = discardIncompatibleActiveSaveIfNeeded()
     const loaded = loadGameState()
+    const nextState = loaded ?? createInitialGameState()
+    // Leaving Dev Mode must not expose the previous test state to an export before React commits.
+    stateRef.current = nextState
     rebaseAchievements(loaded)
-    replaceState(loaded ?? createInitialGameState())
+    replaceState(nextState)
     setOfflineProgress(null)
     setIncompatibleSaveReason(incompatibleReason)
     setOpsSamples([])
@@ -764,13 +767,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   // Cloud save (SettingsPage's Cloud save section): serialize the live state for upload, and
   // replace the active slot from a downloaded payload.
-  const exportSaveJson = useCallback(() => sandboxIdRef.current ? null : serializeSaveForExport(stateRef.current), [])
+  const canUseCloudBackup = () => !isDevModeActive() && !sandboxIdRef.current && !sandboxTransition.current
+  const exportSaveJson = () => canUseCloudBackup() ? serializeSaveForExport(stateRef.current) : null
 
   // A clipboard write can finish after a slot switch or restore. Credit only the same real
   // progress that supplied the pre-backup snapshot, never a newly loaded slot or Dev Mode.
   const prepareManualBackup = () => {
-    const json = exportSaveJson()
-    if (json === null) return null
+    if (sandboxIdRef.current || sandboxTransition.current) return null
+    const json = serializeSaveForExport(stateRef.current)
     const owner = getSaveIdentity()
     const canEarn = !isDevModeActive() && !sandboxTransition.current
     return {
@@ -782,8 +786,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }
   }
 
-  const applyCloudSave = useCallback(jsonText => {
-    if (sandboxIdRef.current || sandboxTransition.current) return { ok: false, reason: 'sandbox_active' }
+  const applyCloudSave = (jsonText, origin = getSaveIdentity()) => {
+    if (!canUseCloudBackup() || getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
     const result = importSaveJson(jsonText)
     if (result.ok) {
       // Update the ref now, not on the next passive effect: a tick firing before React commits
@@ -795,7 +799,15 @@ const GAME_SERVICES_MAX_RETRIES = 10
       setIncompatibleSaveReason(null)
     }
     return result
-  }, [])
+  }
+
+  // Bind the async download to the same numbered slot and save generation, even if a tester
+  // switches into Dev Mode and back before the network request completes.
+  const prepareCloudRestore = () => {
+    if (!canUseCloudBackup()) return null
+    const origin = getSaveIdentity()
+    return payload => applyCloudSave(payload, origin)
+  }
 
   const restoreSandboxBackup = useCallback(async jsonText => {
     const activeId = sandboxIdRef.current
@@ -1011,6 +1023,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     offlineProgress,
     achievementBaseline,
     opsSamples,
+    prepareCloudRestore,
     prepareManualBackup,
     purchaseSupporterDummy,
     redeemUnlockCode,

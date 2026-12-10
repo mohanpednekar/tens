@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from 'game/engine'
 import { loadGameState, saveGameState, serializeSaveForExport, setActiveSaveSlot } from 'game/storage'
 import { useIncrementalGame } from 'game/useIncrementalGame'
@@ -35,6 +35,51 @@ describe('useIncrementalGame achievementBaseline', () => {
     act(() => { result.current.applyCloudSave(serializeSaveForExport(withEarned({ helloWorld: true }))) })
     expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: { helloWorld: true } })
     unmount()
+  })
+
+  it('keeps Dev Mode out of cloud backup and invalidates an in-flight restore after returning', () => {
+    saveGameState(withEarned({ helloWorld: true }))
+    const { result } = renderHook(useIncrementalGame)
+    const original = result.current.prepareCloudRestore()
+    const foreign = serializeSaveForExport(withEarned({ pingOfDeath: true }))
+    expect(original).toBeTypeOf('function')
+    act(() => result.current.toggleDevMode())
+    expect(result.current.exportSaveJson()).toBeNull()
+    expect(result.current.prepareCloudRestore()).toBeNull()
+    expect(result.current.applyCloudSave(foreign)).toEqual({ ok: false, reason: 'save_changed' })
+    act(() => result.current.applyDevStateJson(foreign))
+    let onExit
+    act(() => {
+      result.current.toggleDevMode()
+      onExit = JSON.parse(result.current.exportSaveJson())
+    })
+    expect(onExit.achievements.earned.helloWorld).toBe(true)
+    expect(onExit.achievements.earned.pingOfDeath).toBeUndefined()
+    expect(original(foreign)).toEqual({ ok: false, reason: 'save_changed' })
+    expect(result.current.state.achievements.earned.helloWorld).toBe(true)
+  })
+
+  it.each([true, false])('does not switch saves when persisting Dev Mode %s fails', active => {
+    saveGameState(withEarned({ helloWorld: true }))
+    const { result } = renderHook(useIncrementalGame)
+    if (!active) {
+      act(() => result.current.toggleDevMode())
+      act(() => result.current.applyDevStateJson(serializeSaveForExport(withEarned({ pingOfDeath: true }))))
+    }
+    const method = active ? 'setItem' : 'removeItem'
+    const original = Storage.prototype[method]
+    const storage = vi.spyOn(Storage.prototype, method).mockImplementation(function (key, ...args) {
+      if (key === 'tens_dev_mode_active') throw new Error('storage denied')
+      return original.call(this, key, ...args)
+    })
+    try {
+      act(() => result.current.toggleDevMode())
+      expect(result.current.devModeActive).toBe(!active)
+      expect(JSON.parse(localStorage.getItem('tens_game_state')).achievements.earned.pingOfDeath).toBeUndefined()
+      expect(JSON.parse(localStorage.getItem('tens_game_state')).achievements.earned.helloWorld).toBe(true)
+    } finally {
+      storage.mockRestore()
+    }
   })
 
   it('resetGame rebaselines to an empty map', () => {

@@ -29,9 +29,11 @@ const fakeBackend = (user = null) => {
 
 const fakeGame = () => {
   const manualBackupComplete = vi.fn()
+  const applyCloudSave = vi.fn(() => ({ ok: true }))
   return {
     exportSaveJson: vi.fn(() => '{"local":true}'),
-    applyCloudSave: vi.fn(() => ({ ok: true })),
+    applyCloudSave,
+    prepareCloudRestore: vi.fn(() => applyCloudSave),
     manualBackupComplete,
     prepareManualBackup: vi.fn(() => ({ json: '{"local":true}', complete: manualBackupComplete })),
   }

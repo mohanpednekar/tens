@@ -451,7 +451,7 @@ Strict three-layer separation:
    resetByteFoundry, restartPurge, offlineProgress, dismissOfflineProgress, incompatibleSaveReason,
    dismissIncompatibleSaveNotice, achievementBaseline, tierBalanceFeedback, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
-   exportSaveJson, prepareManualBackup, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
+   exportSaveJson, prepareManualBackup, prepareCloudRestore, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
    changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
    Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
@@ -489,8 +489,7 @@ Free on web, non-consumable IAP on native. Save locations and store setup: `docs
 
 ## Dev Mode
 
-Dev-build-only testing sandbox (`DevModePage`, reached directly via AppNav; entry and route render only when
-a build-only flag. Only local development and iOS TestFlight Internal Only enable it). Toggling it first saves the loaded state to the active slot, then redirects every save
+The testing sandbox (`DevModePage`, reached via AppNav) is enabled only in local development and iOS TestFlight Internal Only. Toggling it first saves the loaded state to the active slot, then redirects every save
 read/write to an isolated `'dev'` slot in `game/storage.js` (`getActiveSlotId`/`isDevModeActive`), so dev
 edits never touch real progress. **Always: real-slot isolation is enforced at the storage layer** —
 `setActiveSaveSlot`/`clearSaveSlot`/`clearAllSaveProgress` refuse (`{ ok: false, reason:

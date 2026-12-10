@@ -187,12 +187,14 @@ export const isDevModeActive = () => {
 
 /** Flips the Dev Mode flag. Does not touch game state itself — callers must reload after. */
 export const setDevModeActive = active => {
-  if (!DEV_MODE_ENABLED) return
+  if (!DEV_MODE_ENABLED) return false
   try {
     if (active) localStorage.setItem(DEV_MODE_ACTIVE_KEY, '1')
     else localStorage.removeItem(DEV_MODE_ACTIVE_KEY)
+    return true
   } catch {
-    // Silently ignore (quota / private browsing)
+    // Keep the current slot and in-memory mode when the persisted switch fails.
+    return false
   }
 }
 

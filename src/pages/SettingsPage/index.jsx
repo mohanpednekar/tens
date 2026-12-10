@@ -841,12 +841,12 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
       </SettingsGroup>
 
       <SettingsGroup label="Data">
-        {CLOUD_SAVE_ENABLED && !sandboxActive && (
+        {CLOUD_SAVE_ENABLED && !sandboxActive && !devModeActive && (
           <SettingsItem icon="☁" label="Cloud backup">
             <CloudSaveSection game={game} />
           </SettingsItem>
         )}
-        {!sandboxActive && (
+        {!sandboxActive && !devModeActive && (
           <SettingsItem icon="🗄" label="Back up progress">
             <ManualSaveSection game={game} />
           </SettingsItem>

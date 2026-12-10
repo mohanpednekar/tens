@@ -10,7 +10,7 @@ builds don't include the page and ignore any leftover Dev Mode save flag. The pu
 longer publishes the separate Dev app. Its service worker does not answer retired Dev URLs.
 
 Dev Mode saves use the existing isolated `dev` slot and bypass migration; real saves retain the
-normal compatibility checks. The Internal Only build keeps dummy checkout disabled.
+normal compatibility checks. The Internal Only build keeps dummy checkout disabled. Dev Mode cannot upload or restore Cloud Backup, and a pending restore cannot follow a switch between normal and test progress.
 
 Dev Mode edits never touch real player progress. Toggling it (`game.toggleDevMode()`) first saves the
 currently loaded state to whichever slot is active, exactly as `switchSaveSlot` does, so enabling it
