@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- A fresh start shows only Ping. The first Ping shows the bit it added, then opens The Last Bit. The first Compile plays the final scene. The Hello, World toast now says “Now you’re qualified to play”.
+- A fresh start shows only Ping. The first Ping shows the bit it added, then opens The Last Bit. Two opening scenes set up the shift; the first Compile plays the final scene. The Hello, World toast now says “Now you’re qualified to play”.
 
 - **Breaking:** Backup / Restore in the main game now only exports. Copy or download a backup from Settings → Back up progress; the paste box and file picker for restoring a backup there are gone. Restoring a file or pasted backup now happens only inside Sandbox (Settings → Tens Labs → Restore backup) and needs Lab Access, which comes with the native Sandbox purchase or the web Supporter unlock. It replaces your Sandbox progress and never touches your main game, which restores only from cloud backup.
 

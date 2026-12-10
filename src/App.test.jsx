@@ -126,7 +126,29 @@ test('a fresh save only offers Ping, records one bit during the lock, then opens
   expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   act(() => { vi.advanceTimersByTime(1100) })
-  expect(screen.getByRole('dialog', { name: 'No response' })).toBeVisible()
+  expect(screen.getByRole('dialog', { name: 'An answer' })).toBeVisible()
+})
+
+test('a new player at 03:00 sees only Ping, not the Night owl achievement', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 10, 3))
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  render(<App />)
+  expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'ping to generate a bit' })])
+  expect(loadGameState().achievements.earned.nightOwl).toBeUndefined()
+})
+
+test('a returning player who already took the shift can Ping without replaying the opening beat', async () => {
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    intro: { bits: 0 },
+    guides: { catalog: 2, seen: { lastBit: '0.51.0' } },
+  }))
+  render(<App />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Byte Foundry' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'ping to generate a bit' }))
+  expect(screen.queryByText('0 → 1 bit')).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(loadGameState().intro.bits).toBe(1)
 })
 
 test('reselecting Firmware cycles visible tabs and reentering opens the default tab', async () => {

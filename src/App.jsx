@@ -3,7 +3,7 @@ import { useGameHaptics } from 'components/ManualGameFeedback/haptics'
 import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
-import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, OPENING_GUIDE_ID } from 'game/guides'
+import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, OPENING_GUIDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { useEntitlements } from 'services/monetization/useEntitlements'
@@ -153,7 +153,7 @@ function App() {
   const awaitingFirstPing = !game.devModeActive && !game.sandboxActive && !game.incompatibleSaveReason &&
     !intro.byteCreated && !intro.mainGameUnlocked && !(intro.bits > 0) &&
     !(achievements?.counters?.pings > 0) && !Object.values(achievements?.earned ?? {}).some(Boolean) &&
-    !(guides?.openingScene > 0) && !(game.state.purge?.count > 0) && !(game.state.era?.count > 0)
+    isAwaitingOpeningPing(guides) && !(game.state.purge?.count > 0) && !(game.state.era?.count > 0)
   const [revealingFirstPing, setRevealingFirstPing] = useState(false)
   const firstPingPressed = useRef(false)
   const showingFirstPing = awaitingFirstPing || revealingFirstPing
@@ -161,7 +161,7 @@ function App() {
     if (!awaitingFirstPing || firstPingPressed.current) return
     firstPingPressed.current = true
     setRevealingFirstPing(true)
-    game.actions.tapIntroBit()
+    game.actions.tapIntroBit(true)
   }
   useEffect(() => {
     if (!revealingFirstPing) return undefined
@@ -292,14 +292,14 @@ function App() {
   // Night owl (secret): play during the local-time night window, checked each minute. Automated browsers
   // (screenshots, e2e) never earn it, so their captures don't depend on the wall clock.
   useEffect(() => {
-    if (typeof navigator !== 'undefined' && navigator.webdriver) return undefined
+    if (showingFirstPing || (typeof navigator !== 'undefined' && navigator.webdriver)) return undefined
     const check = () => {
       if (isLocalHourIn(SECRET_NIGHT_OWL_HOURS) && document.visibilityState !== 'hidden') recordEasterEgg('nightOwl')
     }
     check()
     const timer = setInterval(check, 60000)
     return () => clearInterval(timer)
-  }, [recordEasterEgg])
+  }, [recordEasterEgg, showingFirstPing])
   const companion = options => getCompanionPage(currentPage, {
     available,
     gated: !mainGameUnlocked,
@@ -637,7 +637,7 @@ function App() {
             </FirstPingControls>
           </FirstPingStage>
         ) : <>
-        <div inert={compileStoryPaused} style={{ display: 'contents' }}>
+        <div inert={compileStoryPaused} data-nav-overlay={compileStoryPaused ? '' : undefined} style={{ display: 'contents' }}>
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
           rail={rail}
@@ -725,6 +725,7 @@ function App() {
           reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
           eligible={
             !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !(guides?.seen?.[OPENING_GUIDE_ID] && !guides?.seen?.byteFoundry) &&
             !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
           }
         />
