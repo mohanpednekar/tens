@@ -23,12 +23,23 @@ esac
 
 const firstPing = '<node class="android.widget.Button" content-desc="ping to generate a bit" clickable="true" enabled="true"/>'
 const webView = '<node class="android.webkit.WebView">'
+const text = label => `<node text="${label}"/>`
+const button = label => `<node class="android.widget.Button" text="${label}" clickable="true" enabled="true"/>`
+const inWebView = markup => webView + markup + '</node>'
+const story = (heading, corroboration) => inWebView(text('The Last Bit') + text(heading) + corroboration)
 
 test.each([
-  webView + firstPing + '</node>',
+  inWebView(firstPing),
+  `<?xml version="1.0"?><hierarchy><node class="android.widget.FrameLayout">${inWebView('<node class="android.view.View">' + firstPing + '</node>')}</node></hierarchy>`,
   webView + firstPing.replace('content-desc', 'text') + '</node>',
   '<node text="PROLOGUE · THE LAST BIT"/><node text="No response"/>',
   '<node text="The Last Bit"/><node text="No response"/>',
+  story('An answer', text('Scene 1 of 2')),
+  story('An answer', button('Next')),
+  story('The workbench', text('Scene 2 of 2')),
+  story('The workbench', button('Take the shift')),
+  story('Company at last', text('Final scene')),
+  story('Company at last', button('Continue')),
   '<node text="Byte Foundry"/><node content-desc="Ping to generate a bit"/>',
 ])('recognizes an actual launch surface: %s', tree => {
   expect(runSmoke(tree).status).toBe(0)
@@ -36,6 +47,14 @@ test.each([
 
 test.each([
   firstPing,
+  inWebView('') + firstPing,
+  '<node class="android.widget.FrameLayout">' + inWebView('') + firstPing + '</node>',
+  story('An answer', ''),
+  story('The workbench', text('Scene 1 of 2')),
+  story('Company at last', button('Next')),
+  story('Company at last', button('Continue').replace('enabled="true"', 'enabled="false"')),
+  inWebView(text('The Last Bit') + text('The workbench')) + inWebView(text('Scene 2 of 2')),
+  inWebView(text('The Last Bit') + text('Company at last')) + text('Final scene'),
   webView + firstPing.replace('clickable="true"', 'clickable="false"') + '</node>',
   webView + firstPing.replace('enabled="true"', 'enabled="false"') + '</node>',
   webView + firstPing.replace('android.widget.Button', 'android.widget.TextView') + '</node>',
