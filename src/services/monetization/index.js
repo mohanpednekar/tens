@@ -114,7 +114,7 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null, demo
     },
     getRemoveAdsOffer: async () => {
       await init()
-      if (entitlements.removeAds || entitlements.themeBundle) return 'owned'
+      if (entitlements.removeAds || entitlements.themeBundle || entitlements.adFree) return 'owned'
       if (!iap || ads?.isDemo !== false) return 'unavailable'
       return await iap.hasProduct('removeAds') ? 'available' : 'unavailable'
     },

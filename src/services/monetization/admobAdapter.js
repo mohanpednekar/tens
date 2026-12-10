@@ -74,7 +74,9 @@ export const createAdMobAdapter = ({ plugin = AdMob, platform = Capacitor.getPla
         await initializeSdk()
         return { ok: true }
       } catch {
+        // A failed form leaves consent unknown, so the next video attempt asks UMP again.
         consent = { privacyOptionsRequirementStatus: requirement }
+        consentError = true
         return { ok: false, reason: 'privacy_unavailable' }
       } finally {
         // A retired native preload can still populate the native slot; finish it before reloading.

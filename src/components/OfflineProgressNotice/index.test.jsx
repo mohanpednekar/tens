@@ -60,6 +60,17 @@ describe('OfflineProgressNotice consent and failure feedback', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: WATCH })).toBeNull())
   })
 
+  it('keeps the bonus for ad-free subscribers even when consent refuses ads', async () => {
+    const monetization = {
+      ...adsService(async () => ({ shown: false, rewarded: true, reason: 'ad_free' })),
+      adsBlockedByConsent: vi.fn(async () => true),
+      getRemoveAdsOffer: vi.fn(async () => 'owned'),
+      subscribeEntitlements: vi.fn(() => () => {}),
+    }
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization })
+    expect(await screen.findByRole('button', { name: 'Claim 100% offline speed without a video' })).toBeInTheDocument()
+  })
+
   it('hides the offer after a consent_unavailable result', async () => {
     renderNotice({ claimOfflineAdReward: vi.fn(), monetization: adsService(async () => ({ shown: false, rewarded: false, reason: 'consent_unavailable' })) })
     await userEvent.click(screen.getByRole('button', { name: WATCH }))

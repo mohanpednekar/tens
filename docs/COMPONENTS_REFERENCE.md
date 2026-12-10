@@ -331,7 +331,7 @@ used to only ever render inside `MainPage` — a player landing on (or still gat
 `ByteFoundryPage` after being away got no acknowledgment of it. Takes `{ offlineProgress,
 dismissOfflineProgress, claimOfflineAdReward, monetization = getMonetizationService() }` (the first
 three are `useIncrementalGame()` fields; the rewarded **▶ 100% speed** button renders only when
-`monetization.adsAvailable`, the summary isn't `rewardClaimed`, and `getOfflineRewardBonusSeconds` > 0;
+`monetization.adsAvailable`, the summary isn't `rewardClaimed`, `getOfflineRewardBonusSeconds` > 0, and consent doesn't rule ads out (`adsBlockedByConsent`, or a `consent_unavailable` result; ad-free owners incl. subscribers are exempt and claim without a video); a `busy`/`load_failed`/`failed_to_show`/`ads_unavailable` result shows a one-line status, a skip stays silent;
 the auto-dismiss countdown pauses while the video plays) as props and renders
 `null` when `offlineProgress` is `null` — which includes a short absence at or below
 `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes): progress still applies (at 100% speed),

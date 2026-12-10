@@ -107,6 +107,12 @@ describe('MonetizationService', () => {
     expect(await service.restore()).toMatchObject({ ok: true })
   })
 
+  it('reports an ad-free subscriber as owning the waiver', async () => {
+    const service = createMonetizationService({ loadIap: async () => fakeIap({ getEntitlements: vi.fn(async () => ({ removeAds: false, adFree: true })) }) })
+    await service.init()
+    expect(await service.getRemoveAdsOffer()).toBe('owned')
+  })
+
   it('does not sell an ad waiver in no-ad or demo-only builds', async () => {
     const iap = fakeIap()
     for (const options of [{}, { demoAds: true, loadAds: async () => fakeAds() }]) {
