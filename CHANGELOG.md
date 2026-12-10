@@ -9,11 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.56.0] - 2026-12-11
+
+### Added
 - Settings → Legal shows an **Ad privacy options** button when Google's consent form says you can change your ad choices.
 - Broken Pencil rewards a second win in the same Factory challenge. Repeats still award no Purge Points.
 
 ### Changed
-
 - Rewarded videos load only after your ad consent allows them. Changing your privacy choices discards any video that was already loaded. A skipped or failed video gives no bonus and never removes your normal offline progress.
 - The offline progress notice hides the video bonus when your ad consent doesn't allow ads, and says so when a video can't load or play.
 - On iPad, Factory and Foundry open on their own. Landscape Factory fits more tiers in two columns; Foundry shows the Data Stream above the storage pools. Other pages still support split view.
@@ -26,19 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The "Resumed from sleep" notice is easier to read. It dims the screen behind it and shows time away and progress made as large figures, with a bar for the catch-up speed and a hint when the Sleep mode cap cut the time short. Where the 100% speed bonus is on offer, it replaces Dismiss: one full-width button that says how much more progress it adds and counts down 10 seconds. Tap it to watch a video (or claim it with no video if you're ad-free); let it run out, press Escape, or tap outside the card to keep 50%. The cap hint only points to Upgrades once that upgrade is available and can still be raised.
 
-### Deprecated
-
 ### Removed
-
 - The public web Dev Mode build has been retired. Dev Mode is not included in the public TestFlight beta.
 
-### Fixed
-
-### Security
-
-
 ### What to Test
-
 - On iPad, rotate Factory: landscape has two columns of tier rows, portrait has one, and neither opens a companion. Then check that Foundry keeps one full-width Data Stream, pairs pools in landscape and stacks them in portrait. Power still respects the old split setting. Desktop pairing is unchanged.
 - Win a completed Factory challenge again. Broken Pencil should unlock once, even without a new best time. Confirm no Purge Points are added.
 - On the public beta and web app, confirm there is no Dev Mode destination. On TestFlight Internal Only, turn Dev Mode on, preview a guide or seed a test save, then turn it off and verify your regular progress is unchanged. Dummy checkout is not available in either beta.
