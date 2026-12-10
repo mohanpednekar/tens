@@ -544,7 +544,7 @@ function App() {
     let content
     switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} />
+        content = <ByteFoundryPage focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'info':
         content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} />

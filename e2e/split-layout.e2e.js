@@ -411,7 +411,7 @@ test('a boost does not hide the only Systems screen’s title on phones', async 
 })
 
 for (const desktopMode of [true, false]) {
-  test(`iPad Factory is single-screen while Foundry still honors split (${desktopMode ? 'desktop' : 'iPad'} UA)`, async ({ page }) => {
+  test(`iPad Factory is single-screen while Power still honors split (${desktopMode ? 'desktop' : 'iPad'} UA)`, async ({ page }) => {
     await page.addInitScript(desktopMode => {
       Object.defineProperties(navigator, {
         platform: { value: desktopMode ? 'MacIntel' : 'iPad', configurable: true },
@@ -443,12 +443,15 @@ for (const desktopMode of [true, false]) {
     await page.setViewportSize({ width: 1133, height: 744 })
 
     await page.getByRole('button', { name: 'open byte foundry' }).click()
-    const foundry = page.getByRole('region', { name: 'Primary: Foundry' })
-    const side = page.getByRole('region', { name: 'Side: Power' })
-    await expect(foundry).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Primary: Foundry' })).toBeVisible()
+    await expect(page.locator('[data-pane="side"]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'open power', exact: true }).click()
+    const power = page.getByRole('region', { name: 'Primary: Power' })
+    const side = page.getByRole('region', { name: 'Side: Foundry' })
+    await expect(power).toBeVisible()
     await expect(side).toBeVisible()
     await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveCount(0)
-    await expect(foundry.getByRole('button', { name: /^(pin to side|unpin|swap|close)$/i })).toHaveCount(0)
+    await expect(power.getByRole('button', { name: /^(pin to side|unpin|swap|close)$/i })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'open byte factory' }).click()
     await expect(primary).toBeVisible()
