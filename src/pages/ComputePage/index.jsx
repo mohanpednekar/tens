@@ -2,7 +2,7 @@ import BoostTimerBar, { COMPUTE_BOOST_DISPLAY, describeCoveredTiers, formatPrese
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getChargerUnlockProgress, getComputeReserveHeld, isComputeBoostTurnAvailable, isComputeChargeAvailable, isComputeCharging, isComputeMergeStartAvailableAtBoundary } from 'game/engine'
 import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_TIER_SINGULAR_LABELS } from 'game/layers'
-import { Fragment, useId, useState } from 'react'
+import { Fragment, useState } from 'react'
 import styled from 'styled-components'
 import PageHeader from 'components/PageHeader'
 import { COST_ICON, POWER_ENTITY_ICONS } from 'components/icons'
@@ -464,7 +464,6 @@ const canMerge = (input, output, outputCap) => input >= COMPUTE_MERGE_RATIO && o
 // hidden behind its own later, one-time latch until the player has actually earned enough Cores to
 // use it (see engine.js's latchComputeMergePageIfNeeded for where that latch flips).
 const ComputePage = ({ game }) => {
-  const boostCostId = useId()
   const { actions, state } = game
   const { intro } = state
   // Issue #326: which compute-ladder tier is armed to fund the next Boost activation — purely
@@ -510,8 +509,7 @@ const ComputePage = ({ game }) => {
         </ArmedStatusText>
       )}
       <ArmedStatusText title={boostCost}>
-        <span aria-hidden="true">{`${COST_ICON} 1 ${armedRow.symbol}`}</span>
-        <VisuallyHidden id={boostCostId}>{boostCost}</VisuallyHidden>
+        {`${COST_ICON} 1 ${armedRow.symbol}`}
       </ArmedStatusText>
       <BoostRow role="group" aria-label="compute boost">
         {Object.keys(COMPUTE_BOOST_PRESETS).map(boostType => {
@@ -527,7 +525,6 @@ const ComputePage = ({ game }) => {
           return (
             <CompactButton
               key={boostType}
-              aria-describedby={boostCostId}
               aria-label={queues
                 ? `queue ${nextLabel.toLowerCase()} compute boost`
                 : `activate ${nextLabel.toLowerCase()} compute boost`}

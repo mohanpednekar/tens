@@ -1749,7 +1749,7 @@ describe('Byte Foundry Compute Boost', () => {
     for (const type of ['turbo', 'balanced', 'eco']) {
       const button = screen.getByRole('button', { name: new RegExp(`activate ${type} compute boost`, 'i') })
       expect(button.textContent).not.toMatch(/ 0[ms]\b/)
-      expect(button).toHaveAccessibleDescription('Costs 1 Cell per Boost')
+      expect(button).toHaveAccessibleDescription(/×\d+ production, .*Costs 1 Cell per Boost.*runs alongside other boosts/)
     }
   })
 
@@ -1771,7 +1771,7 @@ describe('Byte Foundry Compute Boost', () => {
     expect(turbo).toHaveTextContent('💥')
     expect(screen.getByRole('button', { name: /activate balanced compute boost/i })).toHaveTextContent('⏱️')
     expect(screen.getByRole('button', { name: /activate eco compute boost/i })).toHaveTextContent('🍃')
-    expect(turbo).toHaveAccessibleDescription('Costs 1 Battery per Boost')
+    expect(turbo).toHaveAccessibleDescription(/×20 production, 10m\. Costs 1 Battery per Boost.*runs alongside other boosts/)
     expect(screen.getByTitle('Costs 1 Battery per Boost')).toHaveTextContent(`${COST_ICON} 1 🔋`)
 
     fireEvent.click(batteries)
@@ -1827,7 +1827,9 @@ describe('Byte Foundry Compute Boost', () => {
     expect(confirm).not.toHaveBeenCalled()
 
     // Same multiplier → queue (the preset button becomes a queue button).
-    fireEvent.click(screen.getByRole('button', { name: /^queue turbo compute boost$/i }))
+    const queueTurbo = screen.getByRole('button', { name: /^queue turbo compute boost$/i })
+    expect(queueTurbo).toHaveAccessibleDescription(/runs after the current one, ×20 production, 10m\. Costs 1 Cell per Boost/)
+    fireEvent.click(queueTurbo)
     let saved = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(saved.intro.computeBoosts.burst.queue).toEqual([1, 1])
     expect(saved.intro.computeCores).toBe(2)
