@@ -30,6 +30,37 @@ const RootDiv = styled.div`
   padding: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)))
     ${props => props.theme.space.md} ${props => props.theme.space.lg};
   color: ${props => props.theme.color.text};
+
+  ${props => props.$tabletSinglePage && css`
+    /* Keep portrait comfortable to read and leave narrow or split panes on the
+       compact layout. Width is measured inside the rail/safe-area, not at the screen. */
+    @container game-pane (min-width: 640px) {
+      max-width: 620px;
+    }
+
+    @media (orientation: landscape) {
+      @container game-pane (min-width: 900px) {
+        align-items: start;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: repeat(${props.$multiplePools ? 2 : 1}, minmax(0, 1fr));
+        gap: 0.8rem;
+        max-width: min(970px, calc(100% - 3rem));
+        padding-inline: 0;
+
+        > * {
+          grid-column: 1 / -1;
+          min-width: 0;
+        }
+
+        ${props.$multiplePools && css`
+          > [data-foundry-pool] {
+            grid-column: auto;
+          }
+        `}
+      }
+    }
+  `}
 `
 
 // The surface-colored halo keeps the value legible where the fill edge crosses it.
@@ -53,7 +84,7 @@ const BalanceText = styled.p`
 `
 
 // The standalone Ping starts the intro. The Data Stream tile takes over once Factory is reached.
-const TapArea = styled.button`
+export const IntroPingButton = styled.button`
   position: relative;
   width: 100%;
   aspect-ratio: 5 / 2;
@@ -749,7 +780,7 @@ const getSpeedColor = percent => {
 // here is read-only. Data Stream + per-pool Memory/Storage are continuous sections on this one
 // screen (no second-level tabs). Forced priority: Disk Fill > Speed > Provision Disk > Compute.
 // focusNonce is accepted for App.jsx parity with MainPage; Foundry no longer has a tab to reset.
-const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true }) => {
+const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
 
@@ -1083,7 +1114,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
     : null
 
   return (
-    <RootDiv>
+    <RootDiv $tabletSinglePage={tabletSinglePage && intro.mainGameUnlocked} $multiplePools={visiblePoolCount > 1}>
       {showOfflineProgress && (
         <OfflineProgressNotice
           capRaisable={isSleepModeCapRaisable(state)}
@@ -1358,7 +1389,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
           ]
         }
         return (
-          <PoolCard key={poolIndex} aria-label={`pool ${poolIndex}`} $boosted={isPoolBoosted(intro, poolIndex)}>
+          <PoolCard key={poolIndex} data-foundry-pool={poolIndex} aria-label={`pool ${poolIndex}`} $boosted={isPoolBoosted(intro, poolIndex)}>
             {/* One tile: a stretched PoolTapButton (tapPoolBuffer/FILL_MULTIPLIER_* in game/engine and
                 game/layers) sits behind the readouts, and the "<symbol> Pool" title is its own
                 sibling TitleToggle button (expand/collapse) — never nested in the tap button. */}
@@ -1467,14 +1498,14 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
       })}
 
       {!intro.mainGameUnlocked && (
-        <TapArea
+        <IntroPingButton
           aria-label="ping to generate a bit"
           disabled={isFull || dataStreamMultiplierCapped}
           onClick={actions.tapIntroBit}
           type="button"
         >
           👆 Ping
-        </TapArea>
+        </IntroPingButton>
       )}
     </RootDiv>
   )

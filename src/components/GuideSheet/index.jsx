@@ -128,7 +128,8 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
   const titleId = useId()
   const copyId = useId()
   const [index, setIndex] = useState(initialIndex)
-  const { title, body, icon } = guide.steps[index]
+  const { title, body, icon, openingFinale } = guide.steps[index]
+  const chapter = Boolean(guide.firstRunOnly || openingFinale)
   const factoryChain = guide.layout === 'factoryChain'
   const full = guide.presentation === 'full'
   const finalStep = index === guide.steps.length - 1
@@ -175,7 +176,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
     onAdvance?.(next)
   }
 
-  const contents = !factoryChain && !guide.firstRunOnly && (
+  const contents = !factoryChain && !chapter && (
     <>
       {full && <SceneLabel>TENS / Field guide</SceneLabel>}
       <Icon aria-hidden="true">{icon}</Icon>
@@ -201,7 +202,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
 
   return (
     <Sheet
-      $chapter={factoryChain || guide.firstRunOnly}
+      $chapter={factoryChain || chapter}
       $full={full}
       aria-describedby={copyId}
       aria-labelledby={titleId}
@@ -214,7 +215,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
       role="dialog"
     >
       {factoryChain ? <FactoryReveal copyId={copyId} heading={heading} onAcknowledge={onAcknowledge} title={title} titleId={titleId} />
-        : guide.firstRunOnly ? <OpeningScene {...{ body, copyId, heading, icon, index, title, titleId }}
+        : chapter ? <OpeningScene {...{ body, copyId, heading, icon, index, openingFinale, title, titleId }}
           finishLabel={guide.finishLabel} onAction={finalStep ? onAcknowledge : advance} total={guide.steps.length} />
           : full ? <FullScene>{contents}</FullScene> : contents}
     </Sheet>

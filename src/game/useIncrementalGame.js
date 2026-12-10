@@ -1,3 +1,4 @@
+import { beginOpeningStory } from './guides.js'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { advanceOpeningStory, markGuideSeen } from './guides.js'
@@ -9,7 +10,7 @@ import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
 import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
-import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
@@ -50,7 +51,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const [saveSlots, setSaveSlots] = useState(() => listSaveSlots())
     // Dev Mode (see pages/DevModePage) — whether the app is currently reading/writing the separate
     // dev save instead of the real active player slot. Its own entry point is gated behind
-    // import.meta.env.DEV, so this stays inert (and unreachable) in a production build.
+    // DEV_MODE_ENABLED, so this stays inert (and unreachable) in public builds.
     const [devModeActive, setDevModeActiveState] = useState(() => isDevModeActive())
     const [devSupporterUnlocked, setDevSupporterUnlocked] = useState(isDevSupporterUnlocked)
     const [sandboxId, setSandboxId] = useState(null)
@@ -549,7 +550,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
       setAutobuyerEnabled: (tierId, enabled) => setState(setAutobuyerEnabled(tierId, enabled)),
       setTierTickspeedAutobuyerEnabled: (tierId, enabled) => setState(setTierTickspeedAutobuyerEnabled(tierId, enabled)),
       setComputeFlopsAutobuyerEnabled: (flopId, enabled) => setState(setComputeFlopsAutobuyerEnabled(flopId, enabled)),
-      tapIntroBit: () => setState(tapIntroBit),
+      tapIntroBit: startOpening => setState(state =>
+        tapIntroBit(startOpening === true && state.guides?.openingScene == null ? beginOpeningStory(state) : state)),
+
       saveFoundrySpeed: selection => setState(saveFoundrySpeed(selection, Date.now())),
       savePoolFoundrySpeed: (poolIndex, selection) => setState(savePoolFoundrySpeed(poolIndex, selection, Date.now())),
       tapPoolBuffer: poolIndex => setState(tapPoolBuffer(poolIndex)),
@@ -706,18 +709,21 @@ const GAME_SERVICES_MAX_RETRIES = 10
   // save last held (or a fresh state, the first time). No offline-progress catch-up either
   // direction — a dev save experiment shouldn't get free production for however long it sat idle.
   const toggleDevMode = useCallback(() => {
-    if (sandboxIdRef.current || sandboxTransition.current) return
+    if (!DEV_MODE_ENABLED || sandboxIdRef.current || sandboxTransition.current) return
     if (backgroundGame.current) persistBackgroundGame(backgroundGame.current, true)
     backgroundGame.current = null
     saveGameState(stateRef.current)
     const next = !isDevModeActive()
-    setDevModeActive(next)
+    if (!setDevModeActive(next)) return
     setDevModeActiveState(next)
     setDevSupporterUnlocked(isDevSupporterUnlocked())
     const incompatibleReason = discardIncompatibleActiveSaveIfNeeded()
     const loaded = loadGameState()
+    const nextState = loaded ?? createInitialGameState()
+    // Leaving Dev Mode must not expose the previous test state to an export before React commits.
+    stateRef.current = nextState
     rebaseAchievements(loaded)
-    replaceState(loaded ?? createInitialGameState())
+    replaceState(nextState)
     setOfflineProgress(null)
     setIncompatibleSaveReason(incompatibleReason)
     setOpsSamples([])
@@ -764,13 +770,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   // Cloud save (SettingsPage's Cloud save section): serialize the live state for upload, and
   // replace the active slot from a downloaded payload.
-  const exportSaveJson = useCallback(() => sandboxIdRef.current ? null : serializeSaveForExport(stateRef.current), [])
+  const canUseCloudBackup = () => !isDevModeActive() && !sandboxIdRef.current && !sandboxTransition.current
+  const exportSaveJson = () => canUseCloudBackup() ? serializeSaveForExport(stateRef.current) : null
 
   // A clipboard write can finish after a slot switch or restore. Credit only the same real
   // progress that supplied the pre-backup snapshot, never a newly loaded slot or Dev Mode.
   const prepareManualBackup = () => {
-    const json = exportSaveJson()
-    if (json === null) return null
+    if (sandboxIdRef.current || sandboxTransition.current) return null
+    const json = serializeSaveForExport(stateRef.current)
     const owner = getSaveIdentity()
     const canEarn = !isDevModeActive() && !sandboxTransition.current
     return {
@@ -782,8 +789,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }
   }
 
-  const applyCloudSave = useCallback(jsonText => {
-    if (sandboxIdRef.current || sandboxTransition.current) return { ok: false, reason: 'sandbox_active' }
+  const applyCloudSave = (jsonText, origin = getSaveIdentity()) => {
+    if (!canUseCloudBackup() || getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
     const result = importSaveJson(jsonText)
     if (result.ok) {
       // Update the ref now, not on the next passive effect: a tick firing before React commits
@@ -795,7 +802,15 @@ const GAME_SERVICES_MAX_RETRIES = 10
       setIncompatibleSaveReason(null)
     }
     return result
-  }, [])
+  }
+
+  // Bind the async download to the same numbered slot and save generation, even if a tester
+  // switches into Dev Mode and back before the network request completes.
+  const prepareCloudRestore = () => {
+    if (!canUseCloudBackup()) return null
+    const origin = getSaveIdentity()
+    return payload => applyCloudSave(payload, origin)
+  }
 
   const restoreSandboxBackup = useCallback(async jsonText => {
     const activeId = sandboxIdRef.current
@@ -1011,6 +1026,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     offlineProgress,
     achievementBaseline,
     opsSamples,
+    prepareCloudRestore,
     prepareManualBackup,
     purchaseSupporterDummy,
     redeemUnlockCode,

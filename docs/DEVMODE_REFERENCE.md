@@ -2,23 +2,15 @@
 
 Full mechanism reference for Dev Mode (moved verbatim from `CLAUDE.md`'s "Dev Mode" section).
 
-A local testing sandbox for seeding/experimenting with game state — **not** a player-facing feature:
-its entry point (`AppNav`'s "Dev Mode" button) and page route both render only when
-`import.meta.env.DEV` is true, so `yarn build`'s production bundle contains neither (verified by
-grepping `dist/assets/*.js` for page-specific strings — see this feature's own PR). `yarn dev`/`yarn
-test` (Vitest defaults `import.meta.env.DEV` to true) both expose it.
+A testing sandbox for seeding and experimenting with game state. The Dev Mode page module is only
+included by `yarn dev`, Vitest, and Apple's **TestFlight Internal Only** iOS archive. Internal iOS
+builds derive the opt-in from the same trusted workflow flag passed to Fastlane's internal-only
+archive, not from tester group membership. Public web, external TestFlight, App Store and Android
+builds don't include the page and ignore any leftover Dev Mode save flag. The public web build no
+longer publishes the separate Dev app. Its service worker does not answer retired Dev URLs.
 
-**Dev build.** `yarn build:dev` (`TENS_DEV_BUILD=1`, `viteConfigFactory.js`'s `devBuild`) is a minified
-production bundle with `import.meta.env.DEV` forced true, base `/tens/dev/`, and no service worker, so
-Dev Mode works on a phone. `deploy.yml` builds prod into `dist/` then dev into `dist/dev/`, so Pages
-serves prod at `/tens/` and dev at `/tens/dev/`. Both share one origin, so the dev build wraps
-`localStorage` (`game/storagePrefix.js`, `VITE_TENS_STORAGE_PREFIX=dev:`) and every key it touches is
-`dev:<key>` — its saves, slots, meta and preferences never appear in the main game and vice versa. Dev Mode (any build) and the dev build
-(`VITE_TENS_DEV_BUILD=1`) have no backward-compat obligation (`isBackwardCompatExempt`): `storage.js`'s
-`adaptSaveForLoad` accepts any plain-object save (missing fields filled by `mergeState`, no
-save-migration, no `IncompatibleSaveNotice`; an unreadable save is silently dropped). Production keeps
-the full migration path.
-The prod SW denylists `/tens/dev/`.
+Dev Mode saves use the existing isolated `dev` slot and bypass migration; real saves retain the
+normal compatibility checks. The Internal Only build keeps dummy checkout disabled. Dev Mode cannot upload or restore Cloud Backup, and a pending restore cannot follow a switch between normal and test progress.
 
 Dev Mode edits never touch real player progress. Toggling it (`game.toggleDevMode()`) first saves the
 currently loaded state to whichever slot is active, exactly as `switchSaveSlot` does, so enabling it
@@ -32,7 +24,7 @@ toggling on for the first time starts from a fresh `createInitialGameState()`.
 `isDevModeActive`/`setDevModeActive` persist the flag itself (`tens_dev_mode_active`) separately from
 `tens_saves_meta`, so flipping it never touches player slot bookkeeping.
 
-Settings → Test Supporter exposes the dummy checkout only while Dev Mode is active. Its unlock is
+In local development only, Settings → Test Supporter exposes dummy checkout while Dev Mode is active. Its unlock is
 stored in `tens_dev_supporter_unlocked`, which lets the dev save exercise the System log and Task
 Manager without changing regular Supporter entitlements or numbered save slots.
 
@@ -94,7 +86,7 @@ the dev save — a real bug this feature's adversarial review caught before merg
 `useIncrementalGame`'s `eraseAllSaveProgress`/`clearSlot`/`switchSaveSlot` check that `ok` flag before
 touching React state. `SettingsPage` additionally disables those buttons
 (`title="Disable Dev Mode first"`) while `game.devModeActive`, written as
-`import.meta.env.DEV && Boolean(game.devModeActive)` so Terser/Rollup fold the branch (and its "Dev
+`DEV_MODE_ENABLED && Boolean(game.devModeActive)` so Terser/Rollup fold the branch (and its "Dev
 Mode" copy) out of a production build — `SettingsPage` isn't itself dev-gated. `clearGameState` (used
 by `resetGame`) routes to `clearDevGameState` instead of the now-guarded
 `clearSaveSlot(getActiveSlotId())` while Dev Mode is active, so "Reset current game" still wipes the dev

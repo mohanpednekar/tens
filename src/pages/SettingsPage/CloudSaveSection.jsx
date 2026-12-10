@@ -81,11 +81,16 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
   // while the downloaded state is still uncommitted (see applyCloudSave in useIncrementalGame).
   const handleDownload = () => {
     if (!window.confirm('Replace the progress in this slot with your cloud backup? Your current progress in this slot will be lost.')) return
+    const restore = game.prepareCloudRestore()
+    if (!restore) return
     run(async () => {
       const remote = await backend.downloadSave()
       if (!remote) return 'No cloud backup yet. Upload your progress first.'
-      const result = game.applyCloudSave(remote.payload)
-      if (!result.ok) throw Object.assign(new Error('bad payload'), { code: 'cloud/incompatible-save' })
+      const result = restore(remote.payload)
+      if (!result.ok) {
+        const code = result.reason === 'save_changed' ? 'cloud/save-changed' : 'cloud/incompatible-save'
+        throw Object.assign(new Error('cloud restore not applied'), { code })
+      }
       return 'Cloud backup loaded into this slot.'
     })
   }

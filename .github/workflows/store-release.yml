@@ -293,6 +293,11 @@ jobs:
       - name: Build web assets and sync the iOS project
         if: env.IOS_ACTION == 'testflight'
         run: |
+          # Use the same trusted channel flag passed to the Internal Only archive step.
+          export TENS_IOS_INTERNAL_DEV_MODE=0
+          if [ "$TESTFLIGHT_INTERNAL_ONLY" = true ]; then
+            export TENS_IOS_INTERNAL_DEV_MODE=1
+          fi
           yarn build:capacitor
           npx cap sync ios
           yarn ios:configure

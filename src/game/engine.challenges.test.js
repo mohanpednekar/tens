@@ -142,6 +142,7 @@ describe('completion', () => {
     expect(done.purge.count).toBe(running.purge.count + 1)
     expect(done.purge.points).toBeGreaterThan(running.purge.points)
     expect(done.prestigeMuseum.history.length).toBe(1)
+    expect(done.achievements.earned.brokenPencil).toBeUndefined()
   })
 
   it('repeat completion keeps the faster best time and awards no PP and no Purge count', () => {
@@ -159,10 +160,37 @@ describe('completion', () => {
     expect(repeat.purge.points).toBe(completed.purge.points)
     expect(repeat.purge.count).toBe(completed.purge.count)
     expect(repeat.prestigeMuseum.history.length).toBe(1)
+    expect(repeat.achievements.earned.brokenPencil).toBe(true)
 
     const slower = { ...enterChallenge('F21')(repeat) }
     slower.challenges = { ...slower.challenges, activeSeconds: 900 }
     expect(purgeGame(atGoal(slower)).challenges.bestSeconds.F21).toBe(300)
+  })
+
+  it('earns Broken Pencil on a slower second win but not on a repeat entry or exit', () => {
+    makeLive('F21')
+    const first = enterChallenge('F21')(withAutomations())
+    const won = purgeGame(atGoal({ ...first, challenges: { ...first.challenges, activeSeconds: 100 } }))
+    const repeat = enterChallenge('F21')(won)
+    expect(purgeGame(repeat)).toBe(repeat)
+    expect(exitChallenge(repeat).achievements.earned.brokenPencil).toBeUndefined()
+    const slower = purgeGame(atGoal({ ...repeat, challenges: { ...repeat.challenges, activeSeconds: 200 } }))
+    expect(slower.achievements.earned.brokenPencil).toBe(true)
+    expect(slower.achievements.counters.factoryChallengeRepeatWin).toBe(1)
+    expect(slower.challenges.bestSeconds.F21).toBe(100)
+    expect(slower.purge.points).toBe(won.purge.points)
+    const third = purgeGame(atGoal(enterChallenge('F21')(slower)))
+    expect(third.achievements.counters.factoryChallengeRepeatWin).toBe(1)
+  })
+
+  it('does not treat a grandfathered challenge as a previous win', () => {
+    makeLive('F21')
+    const base = withAutomations()
+    const grandfathered = { ...base, challenges: { ...base.challenges, completed: { F21: true } } }
+    const firstRealWin = purgeGame(atGoal(enterChallenge('F21')(grandfathered)))
+    expect(firstRealWin.achievements.earned.brokenPencil).toBeUndefined()
+    const secondRealWin = purgeGame(atGoal(enterChallenge('F21')(firstRealWin)))
+    expect(secondRealWin.achievements.earned.brokenPencil).toBe(true)
   })
 
   it('completions and best times survive Purge and Reboot; a full reset clears them', () => {

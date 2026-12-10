@@ -12,7 +12,7 @@ const loadStage = async (page, stage, viewport) => {
   await page.goto('')
 }
 
-test('iPad mini rotates between Single and Split without replacing the primary pane', async ({ page }) => {
+test('desktop browser at iPad mini dimensions retains split on rotation', async ({ page }) => {
   await loadStage(page, 's2', { width: 744, height: 1133 })
   const factory = page.getByRole('region', { name: 'Primary: Factory' })
   const side = page.getByRole('region', { name: 'Side: Power' })
@@ -410,46 +410,57 @@ test('a boost does not hide the only Systems screen’s title on phones', async 
   await expect(heading).toBeInViewport()
 })
 
-test('desktop-mode iPad keeps gameplay panes without inline layout controls', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperties(navigator, {
-      platform: { value: 'MacIntel', configurable: true },
-      userAgent: { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15', configurable: true },
-      maxTouchPoints: { value: 5, configurable: true },
+for (const desktopMode of [true, false]) {
+  test(`iPad Factory is single-screen while Power still honors split (${desktopMode ? 'desktop' : 'iPad'} UA)`, async ({ page }) => {
+    await page.addInitScript(desktopMode => {
+      Object.defineProperties(navigator, {
+        platform: { value: desktopMode ? 'MacIntel' : 'iPad', configurable: true },
+        userAgent: { value: desktopMode
+          ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15'
+          : 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1', configurable: true },
+        maxTouchPoints: { value: 5, configurable: true },
+      })
+      localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'split', ratio: 0.5, pins: { game: null } }))
+    }, desktopMode)
+    await loadStage(page, 's2', { width: 1133, height: 744 })
+    const primary = page.getByRole('region', { name: 'Primary: Factory' })
+    await expect(primary.locator('[data-tablet-factory]')).toBeVisible()
+    await expect(page.locator('[data-pane="side"]')).toHaveCount(0)
+    const first = primary.locator('[data-tier-id="tier01"]')
+    const second = primary.locator('[data-tier-id="tier02"]')
+    const original = await primary.elementHandle()
+    await expect.poll(async () => Math.round((await second.boundingBox()).y - (await first.boundingBox()).y)).toBe(0)
+    expect((await second.boundingBox()).x).toBeGreaterThan((await first.boundingBox()).x)
+    const firstWidth = (await first.boundingBox()).width
+    await first.getByRole('button', { name: 'Kilobytes', exact: true }).click()
+    await expect.poll(async () => (await first.boundingBox()).width).toBeGreaterThan(firstWidth * 1.8)
+    await first.getByRole('button', { name: 'Kilobytes', exact: true }).click()
+    await page.setViewportSize({ width: 744, height: 1133 })
+    await expect.poll(async () => Math.round((await second.boundingBox()).x - (await first.boundingBox()).x)).toBe(0)
+    expect((await second.boundingBox()).y).toBeGreaterThan((await first.boundingBox()).y)
+    expect(await original.evaluate(element => element.isConnected)).toBe(true)
+    await expect(page.locator('[data-pane="side"]')).toHaveCount(0)
+    await page.setViewportSize({ width: 1133, height: 744 })
+
+    await page.getByRole('button', { name: 'open byte foundry' }).click()
+    await expect(page.getByRole('region', { name: 'Primary: Foundry' })).toBeVisible()
+    await expect(page.locator('[data-pane="side"]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'open power', exact: true }).click()
+    const power = page.getByRole('region', { name: 'Primary: Power' })
+    const side = page.getByRole('region', { name: 'Side: Foundry' })
+    await expect(power).toBeVisible()
+    await expect(side).toBeVisible()
+    await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveCount(0)
+    await expect(power.getByRole('button', { name: /^(pin to side|unpin|swap|close)$/i })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'open byte factory' }).click()
+    await expect(primary).toBeVisible()
+    await expect(page.locator('[data-pane="side"]')).toHaveCount(0)
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tens_layout_preference')))).toEqual({
+      mode: 'split', ratio: 0.5, pins: { game: null },
     })
   })
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('tens_layout_preference')) {
-      localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'auto', ratio: 0.5, pins: { game: null } }))
-    }
-  })
-  await loadStage(page, 's2', { width: 1133, height: 744 })
-  const primary = page.getByRole('region', { name: 'Primary: Factory' })
-  const side = page.getByRole('region', { name: 'Side: Power' })
-  await expect(primary).toBeVisible()
-  await expect(side).toBeVisible()
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tens_layout_preference')).pins.game)).toBeNull()
-  for (const pane of [primary, side]) {
-    await expect(pane.getByRole('button', { name: /^(pin to side|unpin|swap|close)$/i })).toHaveCount(0)
-  }
-  await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'open byte foundry' }).click({ button: 'right' })
-  await expect(side).toBeVisible()
-
-  await page.getByRole('button', { name: 'open settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-  await settings.getByRole('button', { name: 'use single layout' }).click()
-  await settings.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(primary).toBeVisible()
-  await expect(side).toHaveCount(0)
-  await expect(primary.getByRole('button', { name: 'Pin to side' })).toHaveCount(0)
-
-  await page.getByRole('button', { name: 'open settings' }).click()
-  const singlePaneSettings = page.getByRole('region', { name: 'Primary: Settings' })
-  await singlePaneSettings.getByRole('button', { name: 'use split layout' }).click()
-  await page.getByRole('button', { name: 'open byte factory' }).click()
-  await expect(side).toBeVisible()
-})
+}
 
 test('grouped phone titles use one content gap on Foundry, Power and Dark web with a top safe area', async ({ page }) => {
   const cdp = await page.context().newCDPSession(page)

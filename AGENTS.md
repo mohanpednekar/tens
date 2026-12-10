@@ -35,8 +35,7 @@ is under Foundry as continuous **Data Stream + Disk** sections on the same scree
 item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
 **Dev Mode** (`DevModePage`) has its own destination outside Sandbox in a
-dev build (`import.meta.env.DEV`) — a sandbox for seeding/experimenting with an isolated save, never in the
-production bundle; `yarn build:dev` builds a Dev-Mode-enabled variant published at `/tens/dev/` (own `dev:`-prefixed saves, no backward-compat); see `CLAUDE.md`'s "Dev Mode" section and `docs/DEVMODE_REFERENCE.md`. Reset (full save wipe), Restart current Purge and
+local development or an iOS TestFlight Internal Only build — a sandbox for seeding/experimenting with an isolated save, never in web, external beta or store bundles; see `CLAUDE.md`'s "Dev Mode" section and `docs/DEVMODE_REFERENCE.md`. Reset (full save wipe), Restart current Purge and
 Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
 each wipes/keeps). No backend — state lives in React and persists to `localStorage`.
 

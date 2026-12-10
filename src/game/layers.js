@@ -251,6 +251,7 @@ export const ACHIEVEMENT_GROUPS = [
   { id: 'overclockStep', name: 'Overclock step', boostArea: 'factory', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] } },
   { id: 'firstPurge', name: 'First Purge and after', boostArea: 'purgePoints', reveal: { kind: 'googolReached' } },
   { id: 'latePurge', name: 'Late Purge layer', boostArea: 'purgePoints', reveal: { kind: 'lifetimePurges', min: 1 } },
+  { id: 'factoryChallenges', name: 'Factory Challenges', boostArea: 'factory', completionBonusRate: 0, reveal: { kind: 'challengesPageUnlocked' } },
   { id: 'reboot', name: 'Reboot', boostArea: 'kernels', reveal: { kind: 'rebootReached' } },
   // Secrets: listed only once one is earned.
   { id: 'secrets', name: 'Dark web', boostArea: null, reveal: { kind: 'secretsEarned', min: 1 } },
@@ -335,7 +336,7 @@ export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
 export const SECRET_TEAR_ONE_LEAKS = 3
 export const ACHIEVEMENT_DEFINITIONS = [
-  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
+  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', unlockFlavor: 'Now you’re qualified to play', toastRewardInDetails: true, trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
   { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Permanent Byte generator', condition: { kind: 'byteCreated' } },
   { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', shortBonus: 'Ping bonus lasts 2× as long', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[1]}%/s (was ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[1] }, condition: { kind: 'counter', key: 'pings', min: 256 } },
   { id: 'pressAnyKey', name: 'Press any key', group: 'firstSession', trigger: `Ping ${PRESS_ANY_KEY_PINGS} times`, short: `Ping ×${PRESS_ANY_KEY_PINGS}`, shortBonus: `Each Ping +${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}%`, bonus: `Each Ping adds ${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}% bonus (was ${FILL_MULTIPLIER_TAP_BONUS_PERCENT}%)`, effect: { kind: 'pingTap', value: PING_ACHIEVEMENT_TAP_BONUS_PERCENT }, condition: { kind: 'counter', key: 'pings', min: PRESS_ANY_KEY_PINGS } },
@@ -434,6 +435,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'lossless', name: 'Lossless', group: 'latePurge', trigger: 'Buy your first Compression level', short: 'Compression 1', condition: { kind: 'doublePpLevel', min: 1 } },
   { id: 'middleOut', name: 'Middle-out', group: 'latePurge', trigger: `Reach Compression level ${MIDDLE_OUT_COMPRESSION_LEVEL}`, short: `Compression ${MIDDLE_OUT_COMPRESSION_LEVEL}`, condition: { kind: 'doublePpLevel', min: MIDDLE_OUT_COMPRESSION_LEVEL } },
   { id: 'zipBomb', name: 'Zip bomb', group: 'latePurge', trigger: 'Compress until 1 power earns 1 PP', short: '1 power per PP', condition: { kind: 'onePowerPerPp' } },
+  { id: 'brokenPencil', name: 'Broken Pencil', group: 'factoryChallenges', trigger: 'Win a Factory challenge you have already beaten', short: 'Win a repeated Factory challenge', shortBonus: 'No points. Still worth a star.', condition: { kind: 'counter', key: 'factoryChallengeRepeatWin', min: 1 } },
   { id: 'whileTrue', name: 'while (true)', group: 'latePurge', trigger: 'Run Auto-Purge at a 1 second interval', short: 'Auto-Purge 1 s', condition: { kind: 'fastAutoPurge' } },
   { id: 'notABug', name: "It's not a bug, it's a feature", group: 'latePurge', trigger: 'Pass 1 Googol Bytes in Overflow mode', short: 'Googol in Overflow', reveal: { kind: 'fastAutoPurge' }, condition: { kind: 'overflowPastGoogol' } },
   { id: 'bit64', name: '64-bit upgrade', group: 'latePurge', trigger: 'Purge at least 64 times', short: 'Purge ×64', condition: { kind: 'lifetimePurges', min: 64 } },

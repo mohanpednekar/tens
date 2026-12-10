@@ -4,7 +4,7 @@ import ConfirmDialog from 'components/ConfirmDialog'
 import StatCard from 'components/StatCard'
 import { formatChallengeGoal, formatChallengeTime, getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
 import { getActiveChallenge, getChallengeUnlockPurges, isChallengeCompleted, isChallengeUnlocked } from 'game/engine'
-import { CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, TIER_DEFINITIONS } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, TIER_DEFINITIONS } from 'game/layers'
 import { useState } from 'react'
 import styled, { css } from 'styled-components'
 
@@ -128,6 +128,8 @@ export const getChallengeStatus = (state, def) => {
 export const ChallengeStartDialog = ({ def, state, onCancel, onConfirm }) => {
   if (!def) return null
   const repeat = isChallengeCompleted(state, def.id)
+  const canEarnBrokenPencil = ACHIEVEMENTS_FEATURE.enabled && repeat &&
+    Number.isFinite(state.challenges.bestSeconds?.[def.id]) && !state.achievements?.earned?.brokenPencil
   return (
     <ConfirmDialog
       confirmLabel={repeat ? 'Start repeat' : 'Start challenge'}
@@ -139,6 +141,7 @@ export const ChallengeStartDialog = ({ def, state, onCancel, onConfirm }) => {
       <p>{def.rule}</p>
       <p>Goal: {formatChallengeGoal(def.goal)}, then Purge.</p>
       <p>Your current Factory cycle is lost and awards no PP.{repeat ? ' Repeats award no PP.' : ''}</p>
+      {canEarnBrokenPencil && <p>Win the repeat to earn Broken Pencil.</p>}
     </ConfirmDialog>
   )
 }

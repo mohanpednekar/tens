@@ -1043,6 +1043,11 @@ full-screen button still auto-focuses on mount. Presentation gates (`showFullScr
 Once `isProductionFrozen(state)` is true, every control except Prestige disables — see "Prestige and
 the Googol freeze" below.
 
+
+**iPad single-screen rollout, Phase 1:** Factory as the primary iPad page uses the whole workspace without a companion; the rail and persisted Split preference remain unchanged for other destinations. A wide landscape Factory places tier rows and the paired upgrade cards in two columns, while a tier with details open spans the workspace. Portrait keeps a readable one-column Factory. Desktop, phone, narrow Slide Over and Factory as a companion or Sprint retain existing density.
+
+**Phase 2:** primary iPad Foundry also becomes single-screen. After the Factory unlock, the Data Stream and actions span the workspace. Multiple storage pools sit side by side on a wide landscape iPad, but share the same page and scroll. Each expanded pool keeps its own controls and Lake; a single pool uses the available width. Portrait stacks the pools. Before Factory unlock, retain the existing compact onboarding layout. Unconverted destinations, including Power, still use their previous pairing.
+
 ## App.jsx routing and the Foundry gate
 
 `App.jsx` resolves the selected page against the current save's reveal predicates and passes the one

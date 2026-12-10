@@ -17,7 +17,7 @@ const step = (title, body, icon) => ({ title, body, icon })
 // Version fields refer to the mechanic's history, independent of when its guide was written.
 // Use 'next' for unreleased changes. Higher priority guides are shown first on the same page.
 export const OPENING_GUIDE_ID = 'lastBit'
-const opening = {
+const legacyOpening = {
   id: OPENING_GUIDE_ID, introducedIn: '0.51.0', updatedIn: '0.51.0',
   page: 'foundry', manualSection: 'overview section', priority: 1000,
   trigger: always, firstRunOnly: true, presentation: 'full', finishLabel: 'Take the shift',
@@ -30,10 +30,45 @@ const opening = {
   ],
 }
 
-export const beginOpeningStory = state => ({ ...state, guides: { ...state.guides, openingScene: 0 } })
-const hasOpeningScene = scene => Number.isInteger(scene) && scene >= 0 && scene < opening.steps.length
+const CURRENT_OPENING_VERSION = 2
+const opening = {
+  ...legacyOpening,
+  steps: [
+    step('An answer', 'The night shift had stopped logging the silence. Now the console had answered, and nobody was here to hear it but you.\n\nThen the screen went dark again. The workbench beside it stayed lit.', '📟'),
+    step('The workbench', 'Someone had left a note on the workbench: If the big machine won’t start, build a smaller one that will.\n\nThere was no signature. On the back, someone had written your shift number.', '🔥'),
+  ],
+}
+
+const openingFinale = {
+  ...step('Company at last', 'You took your hand off the button. The counter kept moving.\n\nYou turned over the note and wrote beneath your shift number: “It’s still running.”\n\nFor the first time all night, you weren’t the only one on shift.', '◈'),
+  openingFinale: true,
+}
+
+const openingFor = version => version === CURRENT_OPENING_VERSION ? opening : legacyOpening
+const hasOpeningScene = (scene, version) =>
+  Number.isInteger(scene) && scene >= 0 && scene < openingFor(version).steps.length
+// A legacy save may already be looking at its first scene. Do not replace it with a new Ping interlude.
+export const isAwaitingOpeningPing = guides => !guides?.seen?.[OPENING_GUIDE_ID] &&
+  (!hasOpeningScene(guides?.openingScene, guides?.openingVersion) ||
+    (guides.openingScene === 0 && guides.openingVersion === CURRENT_OPENING_VERSION))
+
+export const getGuidePresentation = (state, guide) => {
+  if (guide?.id === OPENING_GUIDE_ID && hasOpeningScene(state.guides?.openingScene, state.guides?.openingVersion)) {
+    return openingFor(state.guides.openingVersion)
+  }
+  if (guide?.id === 'byteFoundry' && isGuideSeen(state, OPENING_GUIDE_ID)) {
+    // In the prologue the player already saw Compile's effect. Keep only the new upgrade help.
+    const upgrades = step('Upgrade the Data Stream', 'Upgrade Capacity stores more bits. Upgrade Bitrate makes them arrive faster. Either upgrade draws bits from the Data Stream until its bar fills; there’s no up-front payment.', '⚡')
+    return { ...guide, steps: [openingFinale, upgrades] }
+  }
+  return guide
+}
+
+export const beginOpeningStory = state => ({
+  ...state, guides: { ...state.guides, openingScene: 0, openingVersion: CURRENT_OPENING_VERSION },
+})
 export const advanceOpeningStory = scene => state => (
-  state.guides?.openingScene === scene - 1 && hasOpeningScene(scene)
+  state.guides?.openingScene === scene - 1 && hasOpeningScene(scene, state.guides?.openingVersion)
     ? { ...state, guides: { ...state.guides, openingScene: scene } }
     : state
 )
@@ -237,7 +272,7 @@ const isAvailable = (def, capabilities) => {
 }
 
 export const getReachedGuides = (state, capabilities = {}) =>
-  GUIDE_DEFINITIONS.filter(def => (!def.firstRunOnly || (hasOpeningScene(state.guides?.openingScene) && !state.intro?.byteCreated && !state.intro?.mainGameUnlocked))
+  GUIDE_DEFINITIONS.filter(def => (!def.firstRunOnly || (hasOpeningScene(state.guides?.openingScene, state.guides?.openingVersion) && !state.intro?.byteCreated && !state.intro?.mainGameUnlocked))
     && isAvailable(def, capabilities) && isAchievementConditionMet(state, def.trigger))
 
 // Acknowledged guide IDs stay seen even when the copy changes.
@@ -253,7 +288,10 @@ export const markGuideSeen = id => state => {
   const def = GUIDE_BY_ID[id]
   if (!def || isGuideSeen(state, id)) return state
   const guides = { ...(state.guides ?? createInitialGuides()) }
-  if (id === OPENING_GUIDE_ID) delete guides.openingScene
+  if (id === OPENING_GUIDE_ID) {
+    delete guides.openingScene
+    delete guides.openingVersion
+  }
   return { ...state, guides: { ...guides, seen: { ...guides.seen, [id]: getGuideVersionMark(def) } } }
 }
 
@@ -277,6 +315,9 @@ export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
     }
   }
   // Legacy skip-all is deliberately discarded. Unacknowledged guides remain eligible.
-  const openingScene = savedGuides?.openingScene
-  return { ...state, guides: { ...createInitialGuides(), seen, ...(hasOpeningScene(openingScene) && !seen[OPENING_GUIDE_ID] ? { openingScene } : {}) } }
+  const { openingScene, openingVersion } = savedGuides ?? {}
+  const openingProgress = hasOpeningScene(openingScene, openingVersion) && !seen[OPENING_GUIDE_ID]
+    ? { openingScene, ...(openingVersion === CURRENT_OPENING_VERSION ? { openingVersion } : {}) }
+    : {}
+  return { ...state, guides: { ...createInitialGuides(), seen, ...openingProgress } }
 }

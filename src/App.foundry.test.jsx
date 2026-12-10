@@ -2435,7 +2435,8 @@ test('AppNav\'s Foundry item navigates to the always-interactive screen; Factory
 })
 
 test('the mandatory Byte Foundry gate (before mainGameUnlocked) blocks Factory but keeps Manual and Progress reachable', () => {
-  render(<App />) // fresh, empty localStorage — lands on the mandatory gate, per the ByteFoundryPage tests above
+  localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
+  render(<App />) // past the first Ping, still at the mandatory Foundry gate
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument()

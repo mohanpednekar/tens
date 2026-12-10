@@ -10,11 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Settings → Legal shows an **Ad privacy options** button when Google's consent form says you can change your ad choices.
+- Broken Pencil rewards a second win in the same Factory challenge. Repeats still award no Purge Points.
 
 ### Changed
 
 - Rewarded videos load only after your ad consent allows them. Changing your privacy choices discards any video that was already loaded. A skipped or failed video gives no bonus and never removes your normal offline progress.
 - The offline progress notice hides the video bonus when your ad consent doesn't allow ads, and says so when a video can't load or play.
+- On iPad, Factory and Foundry open on their own. Landscape Factory fits more tiers in two columns; Foundry shows the Data Stream above the storage pools. Other pages still support split view.
+
+- A fresh start shows only Ping. The first Ping shows the bit it added, then opens The Last Bit. Two opening scenes set up the shift; the first Compile plays the final scene. The Hello, World toast now says “Now you’re qualified to play”.
+
 - **Breaking:** Backup / Restore in the main game now only exports. Copy or download a backup from Settings → Back up progress; the paste box and file picker for restoring a backup there are gone. Restoring a file or pasted backup now happens only inside Sandbox (Settings → Tens Labs → Restore backup) and needs Lab Access, which comes with the native Sandbox purchase or the web Supporter unlock. It replaces your Sandbox progress and never touches your main game, which restores only from cloud backup.
 
 - Data Lakes show the Power symbol their price buys. Power shows the selected symbol and one-unit cost beside the Turbo, Balanced, and Eco choices. Batteries use a battery icon; Eco uses a leaf.
@@ -25,12 +30,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- The public web Dev Mode build has been retired. Dev Mode is not included in the public TestFlight beta.
+
 ### Fixed
 
 ### Security
 
 
 ### What to Test
+
+- On iPad, rotate Factory: landscape has two columns of tier rows, portrait has one, and neither opens a companion. Then check that Foundry keeps one full-width Data Stream, pairs pools in landscape and stacks them in portrait. Power still respects the old split setting. Desktop pairing is unchanged.
+- Win a completed Factory challenge again. Broken Pencil should unlock once, even without a new best time. Confirm no Purge Points are added.
+- On the public beta and web app, confirm there is no Dev Mode destination. On TestFlight Internal Only, turn Dev Mode on, preview a guide or seed a test save, then turn it off and verify your regular progress is unchanged. Dummy checkout is not available in either beta.
+- On fresh progress, only Ping is visible. Tap it twice quickly: the one-bit reveal should play once and The Last Bit should follow. Finish the opening and confirm the next Ping adds the second bit. Compile to see the second pause and the final scene.
 
 - On Byte Foundry, check that a Lake price ends with the symbol of the Power item you get. In Power, select a different item and check that the one-unit cost symbol changes without changing the three Boost preset symbols. The MB Lake and Power both use 🔋 for Batteries, while Eco uses 🍃.
 

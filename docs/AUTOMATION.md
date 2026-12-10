@@ -679,6 +679,10 @@ to an `ops/asc-iap-*` branch.
 
 ### Store release (`store-release.yml`)
 
+The iOS build enables Dev Mode only when the same trusted main-CI flag selects a TestFlight
+Internal Only archive. Tag/manual builds leave it off, and Pages deploys only the public web build.
+Internal Dev Mode provides isolated save tooling, not dummy checkout.
+
 Builds the store-signed AAB/IPA and uploads them plus the listing via fastlane (`fastlane/Fastfile`;
 `Gemfile` pins fastlane). Manual dispatch (platforms, Play track/status/rollout, iOS
 `testflight`/`submit`/`none`, listing on/off), or a `v*` tag push from `release.yml` when variable

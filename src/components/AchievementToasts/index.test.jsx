@@ -107,6 +107,15 @@ describe('AchievementToasts', () => {
     unmount()
   })
 
+  it('puts the first-Ping line on the toast and keeps its boost in details', () => {
+    const { rerender } = render(ui(mk([])))
+    rerender(ui(mk(['helloWorld'])))
+    expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
+    expect(screen.queryByText('Ping bonus fades 10% slower')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Details for Hello, World' }))
+    expect(screen.getByText(/Ping bonus fades 0\.9%\/s/)).toBeVisible()
+  })
+
   it('shows no reward line for an achievement without a bonus', () => {
     const { rerender, unmount } = render(ui(mk([])))
     rerender(ui(mk(['kibiNotKilo'])))

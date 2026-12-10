@@ -5,6 +5,7 @@ import ChallengeBanner from 'components/ChallengeBanner'
 import { createInitialGameState, enterChallenge, getAutobuyerSpeedUpgradeMaxLevel, getTierTickspeedIntervalMaxLevel } from 'game/engine'
 import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, TIER_DEFINITIONS } from 'game/layers'
 import ChallengesPage from './index'
+import { ChallengeStartDialog } from './FactoryTab'
 import PerksPage from 'pages/PerksPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 
@@ -30,6 +31,25 @@ describe('Firmware Challenges tab', () => {
     const row = screen.getByLabelText(`challenge ${id}`)
     expect(row.textContent).toContain(`${id} · ${def.target} · ${def.codename}`)
     expect(row.textContent).toContain(def.rule)
+  })
+
+  it.each([
+    [true, 120, false, true],
+    [true, undefined, false, false],
+    [true, 120, true, false],
+    [false, undefined, false, false],
+  ])('shows the replay reward hint only for an eligible first repeat', (completed, best, earned, hintVisible) => {
+    const base = owned()
+    const state = {
+      ...base,
+      challenges: { ...base.challenges, completed: { F21: completed }, bestSeconds: { F21: best } },
+      achievements: { ...base.achievements, earned: { brokenPencil: earned } },
+    }
+    wrapFactory(<ChallengeStartDialog def={CHALLENGE_DEFINITIONS.find(def => def.id === 'F21')} state={state}
+      onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    const dialog = screen.getByRole('dialog')
+    expect(Boolean(within(dialog).queryByText('Win the repeat to earn Broken Pencil.'))).toBe(hintVisible)
+    expect(Boolean(within(dialog).queryByText(/Repeats award no PP/))).toBe(completed)
   })
 
   it('hides codename and rule while locked and shows the unlock condition', () => {

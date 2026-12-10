@@ -104,7 +104,7 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game, showOfflineProgress = true }) => {
+const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
@@ -454,7 +454,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
   }
 
   return (
-    <RootDiv $sprint={Boolean(game.goal?.onToggle)}>
+    <RootDiv $tabletSinglePage={tabletSinglePage} data-tablet-factory={tabletSinglePage ? "" : undefined} $sprint={Boolean(game.goal?.onToggle)}>
       <ChallengeBanner onExit={actions.exitChallenge} state={state} />
       {showTopPurgeBar && (
         <>
@@ -645,7 +645,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
 
 
       {(globalTickspeedCardEverRevealed || isLastTierXpUnlocked) && (
-      <SpeedCardsRow>
+      <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>
         {globalTickspeedCardEverRevealed && (
         <GlobalTickspeedCard aria-label="global accelerate panel">
           <Disclosure>
@@ -745,7 +745,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
       </SpeedCardsRow>
       )}
 
-      <TierList>
+      <TierList $tabletSinglePage={tabletSinglePage}>
         {TIER_DEFINITIONS.map((tier, tierIndex) => {
           const unlocked = isTierUnlocked(state)(tier)
           if (!unlocked) return null
@@ -938,7 +938,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
       </TierList>
 
 
-      <SpeedCardsRow>
+      <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>
         <ScaleUpCard aria-label="scale up panel">
           <Disclosure>
             <summary onClick={onDescriptionSummaryClick}>

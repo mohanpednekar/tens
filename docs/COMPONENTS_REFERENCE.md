@@ -398,10 +398,9 @@ small theme-aware sheet; `presentation: 'full'` fills the viewport for the openi
 major system reveals. Both respect safe areas, focus the active heading, trap keyboard focus,
 and complete only through the last action. Escape and backdrop clicks do not skip a step.
 
-The Last Bit runs before the first Ping only for a new game. Its pending scene is stored in
-`guides.openingScene` so a reload resumes it. Finishing records the per-guide acknowledgment
+A new game shows only Ping at first. The first Ping briefly locks input and shows the one bit it added, then The Last Bit begins. Its pending scene and short-story version are stored together so a reload resumes the exact scene; older in-progress five-scene openings stay intact. Finishing records the per-guide acknowledgment
 without firing a Ping. Returning games without an opening scene do not receive it retroactively.
-Compile, the Factory, Power, Purge, and Reboot use full-screen guides; smaller controls retain sheets.
+The first Compile pauses the Foundry and ends the story with a final scene before the regular Byte Foundry guide. The Factory, Power, Purge, and Reboot also use full-screen guides; smaller controls retain sheets.
 The Factory reveal uses a three-card production diagram. It can open over the Foundry once
 the Factory unlocks; its final action opens the Factory without triggering a purchase. The prologue
 shares the Factory chapter layout, status pill, cards, and primary action, with a scene counter.
