@@ -53,7 +53,7 @@ const BalanceText = styled.p`
 `
 
 // The standalone Ping starts the intro. The Data Stream tile takes over once Factory is reached.
-const TapArea = styled.button`
+export const IntroPingButton = styled.button`
   position: relative;
   width: 100%;
   aspect-ratio: 5 / 2;
@@ -1467,14 +1467,14 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
       })}
 
       {!intro.mainGameUnlocked && (
-        <TapArea
+        <IntroPingButton
           aria-label="ping to generate a bit"
           disabled={isFull || dataStreamMultiplierCapped}
           onClick={actions.tapIntroBit}
           type="button"
         >
           👆 Ping
-        </TapArea>
+        </IntroPingButton>
       )}
     </RootDiv>
   )

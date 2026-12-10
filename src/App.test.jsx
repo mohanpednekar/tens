@@ -112,6 +112,66 @@ const seedMainGameState = (overrides = {}) => {
   localStorage.setItem('tens_game_state', JSON.stringify(state))
 }
 
+test('a fresh save only offers Ping, records one bit during the lock, then opens the story', async () => {
+  vi.useFakeTimers()
+  render(<App />)
+  const ping = screen.getByRole('button', { name: 'ping to generate a bit' })
+  expect(screen.getAllByRole('button')).toEqual([ping])
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  fireEvent.click(ping)
+  expect(screen.getByText('0 → 1 bit')).toBeVisible()
+  expect(ping).toHaveAttribute('aria-disabled', 'true')
+  fireEvent.click(ping)
+  expect(loadGameState().intro.bits).toBe(1)
+  expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  act(() => { vi.advanceTimersByTime(1100) })
+  expect(screen.getByRole('dialog', { name: 'An answer' })).toBeVisible()
+})
+
+test('a resumed Compile finale waits for the offline notice, not the achievement toast', async () => {
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    intro: { byteCreated: true },
+    guides: { catalog: 2, seen: { lastBit: '0.51.0' } },
+  }))
+  localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
+  const toast = document.createElement('div')
+  toast.dataset.achievementToast = ''
+  document.body.append(toast)
+  try {
+    render(<App />)
+    expect(screen.getByLabelText('offline progress notice')).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
+    expect(await screen.findByRole('dialog', { name: 'Company at last' })).toBeVisible()
+    expect(toast).toBeInTheDocument()
+  } finally {
+    toast.remove()
+  }
+})
+
+test('a new player at 03:00 sees only Ping, not the Night owl achievement', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 10, 3))
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  render(<App />)
+  expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'ping to generate a bit' })])
+  expect(loadGameState().achievements.earned.nightOwl).toBeUndefined()
+})
+
+test('a returning player who already took the shift can Ping without replaying the opening beat', async () => {
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    intro: { bits: 0 },
+    guides: { catalog: 2, seen: { lastBit: '0.51.0' } },
+  }))
+  render(<App />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Byte Foundry' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'ping to generate a bit' }))
+  expect(screen.queryByText('0 → 1 bit')).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(loadGameState().intro.bits).toBe(1)
+})
+
 test('reselecting Firmware cycles visible tabs and reentering opens the default tab', async () => {
   const user = userEvent.setup()
   seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
@@ -234,6 +294,7 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
 
 test('Sandbox settings keep only Tens Labs in the Game group', async () => {
   const user = userEvent.setup()
+  localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   render(<App />)
   await openSettings(user)
   expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
@@ -318,7 +379,7 @@ test('shows a blocking notice and starts fresh when an incompatible save is dete
   await user.click(screen.getByRole('button', { name: /start fresh/i }))
 
   expect(screen.queryByRole('dialog', { name: /progress not compatible/i })).not.toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
 })
 
 // Regression: AppNav exposes Foundry/Manual (and later Storage/Compute) as accessibly-labeled
@@ -356,6 +417,7 @@ test('AppNav exposes accessibly-labeled Foundry and the direct utility destinati
 
 test('Progress opens on Achievements and reselecting it cycles to Milestones while keeping Progress selected', async () => {
   const user = userEvent.setup()
+  localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   render(<App />)
 
   const progress = screen.getByRole('button', { name: 'open progress' })
@@ -383,6 +445,7 @@ test('Progress opens on Achievements and reselecting it cycles to Milestones whi
 
 test('Dark web is a third Progress subtab once a secret is earned, and reselecting Progress cycles through it', async () => {
   const user = userEvent.setup()
+  localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   const { unmount } = render(<App />)
   await user.click(screen.getByRole('button', { name: 'open progress' }))
   expect(within(screen.getByRole('tablist', { name: 'progress views' })).queryByRole('tab', { name: 'open darkweb' })).toBeNull()
@@ -425,7 +488,7 @@ test('The Dark Web onion address awards 404 locally without opening a link', asy
 
 test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
   const user = userEvent.setup()
-  localStorage.setItem('tens_game_state', JSON.stringify(createInitialGameState()))
+  localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   render(<App />) // returning to the Foundry gate — no mainGameUnlocked yet
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
@@ -830,7 +893,7 @@ test('reset game restores starting state once the confirm dialog is accepted', a
   // A full Reset produces createInitialGameState()'s fresh intro.mainGameUnlocked: false, and the
   // app's bidirectional page sync (see App.jsx) follows it back to the Byte Foundry, same as a
   // real Prestige — a Reset is at least as much "a new run" as a Prestige is.
-  expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.owned.tier01).toBe(0)
   expect(saved.resources.base).toBe(1)
@@ -2860,7 +2923,7 @@ test('no PP tabs or PP-based controls appear before the player has ever purged, 
   // Chapters (Milestones) stays reachable pre-prestige via AppNav → Progress.
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
-  expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
 test('a tier\'s tickspeed autobuyer shows a locked badge until its own (later) prestige milestone is reached, independent of the unit-buying autobuyer', async () => {
@@ -3326,15 +3389,16 @@ const seedIntroState = (introOverrides = {}, otherOverrides = {}) => {
 test('tapping increments the bit balance and stops once capacity is reached', async () => {
   const user = userEvent.setup()
 
+  localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   render(<App />)
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   const tapButton = screen.getByRole('button', { name: /ping to generate a bit/i })
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  expect(balanceBar).toHaveAttribute('aria-valuenow', '0')
+  expect(balanceBar).toHaveAttribute('aria-valuenow', '1')
   expect(balanceBar).toHaveAttribute('aria-valuemax', String(INTRO_STARTING_CAPACITY))
 
-  for (let i = 0; i < INTRO_STARTING_CAPACITY; i++) {
+  for (let i = 1; i < INTRO_STARTING_CAPACITY; i++) {
     await user.click(tapButton)
   }
 
@@ -3530,6 +3594,7 @@ test('shows the offline-progress notice on the Byte Foundry screen too, not just
 })
 
 test('the "Data Stream" label is shown on the balance card', () => {
+  localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   render(<App />)
   expect(screen.getByText('Data Stream')).toBeInTheDocument()
 })

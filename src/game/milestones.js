@@ -30,7 +30,7 @@ export const getVisibleMilestones = state => {
   const next = milestones.findIndex(({ reached }) => !reached)
   const shown = milestones.filter(({ reached }, index) => reached || index === next)
   // It ran only for new games; never imply returning players missed a required step.
-  return isGuideSeen(state, OPENING_GUIDE_ID)
+  return isGuideSeen(state, OPENING_GUIDE_ID) && isGuideSeen(state, 'byteFoundry')
     ? [{ id: OPENING_GUIDE_ID, label: 'The Last Bit', reached: true }, ...shown]
     : shown
 }

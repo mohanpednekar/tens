@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A fresh start shows only Ping. The first Ping shows the bit it added, then opens The Last Bit. Two opening scenes set up the shift; the first Compile plays the final scene. The Hello, World toast now says “Now you’re qualified to play”.
+
 - **Breaking:** Backup / Restore in the main game now only exports. Copy or download a backup from Settings → Back up progress; the paste box and file picker for restoring a backup there are gone. Restoring a file or pasted backup now happens only inside Sandbox (Settings → Tens Labs → Restore backup) and needs Lab Access, which comes with the native Sandbox purchase or the web Supporter unlock. It replaces your Sandbox progress and never touches your main game, which restores only from cloud backup.
 
 - Data Lakes show the Power symbol their price buys. Power shows the selected symbol and one-unit cost beside the Turbo, Balanced, and Eco choices. Batteries use a battery icon; Eco uses a leaf.
@@ -27,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 
 ### What to Test
+
+- On fresh progress, only Ping is visible. Tap it twice quickly: the one-bit reveal should play once and The Last Bit should follow. Finish the opening and confirm the next Ping adds the second bit. Compile to see the second pause and the final scene.
 
 - On Byte Foundry, check that a Lake price ends with the symbol of the Power item you get. In Power, select a different item and check that the one-unit cost symbol changes without changing the three Boost preset symbols. The MB Lake and Power both use 🔋 for Batteries, while Eco uses 🍃.
 
