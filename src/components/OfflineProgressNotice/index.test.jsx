@@ -100,10 +100,27 @@ describe('OfflineProgressNotice consent and failure feedback', () => {
     expect(await screen.findByRole('button', { name: 'Claim 100% speed for your time away, without a video' })).toBeInTheDocument()
   })
 
-  it('hides the offer after a consent_unavailable result', async () => {
-    renderNotice({ claimOfflineAdReward: vi.fn(), monetization: adsService(async () => ({ shown: false, rewarded: false, reason: 'consent_unavailable' })) })
+  it('hides the offer after a consent_unavailable result when consent refuses ads', async () => {
+    const blocked = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+    const monetization = {
+      ...adsService(async () => ({ shown: false, rewarded: false, reason: 'consent_unavailable' })),
+      adsBlockedByConsent: blocked,
+    }
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization })
+    await waitFor(() => expect(blocked).toHaveBeenCalledTimes(1))
     await userEvent.click(screen.getByRole('button', { name: WATCH }))
     await waitFor(() => expect(screen.queryByRole('button', { name: WATCH })).toBeNull())
+  })
+
+  it('keeps the offer retryable when the consent lookup itself failed', async () => {
+    const monetization = {
+      ...adsService(async () => ({ shown: false, rewarded: false, reason: 'consent_unavailable' })),
+      adsBlockedByConsent: vi.fn(async () => false),
+    }
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization })
+    await userEvent.click(screen.getByRole('button', { name: WATCH }))
+    expect(await screen.findByText(/No video is available/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: WATCH })).toBeEnabled()
   })
 
   it.each(['busy', 'load_failed'])('says so when the video fails with %s', async reason => {

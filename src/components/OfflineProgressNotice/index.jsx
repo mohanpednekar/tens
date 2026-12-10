@@ -311,7 +311,14 @@ const OfflineProgressNotice = ({
     try {
       const result = await monetization.showRewarded('offline_full_speed')
       if (result.rewarded) claimOfflineAdReward(summary)
-      else if (result.reason === 'consent_unavailable') setConsentBlocked(true)
+      else if (result.reason === 'consent_unavailable') {
+        // Only a real consent refusal hides the offer; a failed consent lookup stays retryable.
+        const blocked = monetization.adsBlockedByConsent
+          ? await monetization.adsBlockedByConsent().catch(() => false)
+          : true
+        if (blocked) setConsentBlocked(true)
+        else setVideoMessage(VIDEO_FAILURE_MESSAGES.load_failed)
+      }
       else if (VIDEO_FAILURE_REASONS.has(result.reason)) setVideoMessage(VIDEO_FAILURE_MESSAGES[result.reason] ?? VIDEO_FAILURE_MESSAGES.load_failed)
     } catch {
       setVideoMessage(VIDEO_FAILURE_MESSAGES.load_failed)
