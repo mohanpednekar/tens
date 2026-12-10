@@ -1,4 +1,4 @@
-import{ic as e,m as t}from"./PageHeader-BwmUp-le.js";var n=e.section`
+import{ac as e,m as t}from"./PageHeader-CPXhuCZ0.js";var n=e.section`
   background: ${e=>e.$raised?e.theme.color.surfaceRaised:e.theme.color.surface};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.md};
