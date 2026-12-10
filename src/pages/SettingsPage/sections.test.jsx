@@ -47,6 +47,18 @@ describe('LegalSection', () => {
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', 'https://tens.mohanpednekar.com/privacy')
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', 'https://tens.mohanpednekar.com/terms')
   })
+
+  it('shows the ad privacy entry point only when UMP requires it', async () => {
+    const service = {
+      adsAvailable: true,
+      adPrivacyOptionsRequired: vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false),
+      showAdPrivacyOptions: vi.fn(async () => ({ ok: true })),
+    }
+    renderInTheme(<LegalSection service={service} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Ad privacy options' }))
+    expect(service.showAdPrivacyOptions).toHaveBeenCalledOnce()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Ad privacy options' })).not.toBeInTheDocument())
+  })
 })
 
 describe('PurchaseAction', () => {

@@ -331,12 +331,12 @@ used to only ever render inside `MainPage` — a player landing on (or still gat
 `ByteFoundryPage` after being away got no acknowledgment of it. Takes `{ offlineProgress,
 dismissOfflineProgress, claimOfflineAdReward, capRaisable = false, monetization = getMonetizationService() }` (`capRaisable` = `isSleepModeCapRaisable(state)`: only then does the capped hint add "Raise the cap in Upgrades → Prestige"; Escape or the backdrop declines, keeping 50%; the first
 three are `useIncrementalGame()` fields; when the summary isn't `rewardClaimed`,
-`getOfflineRewardBonusSeconds` > 0, and either `monetization.adsAvailable` or the player is ad-free
+`getOfflineRewardBonusSeconds` > 0, and either `monetization.adsAvailable` (and `adsBlockedByConsent()` hasn't said UMP refuses ads, nor confirmed it after a `consent_unavailable` result — a failed lookup shows the retryable "No video" message instead) or the player is ad-free
 (`removeAds`/`adFree` entitlement, followed live via `subscribeEntitlements`), the 100% offer **replaces**
 the close button: one full-width primary button — "▶ Watch a video for 100% speed", or "⚡ Claim 100% speed"
 with no video for ad-free players — naming the extra progress ("+1h 0m more progress · or keep 50%") and
 carrying the countdown fill, so letting it run out keeps 50%; a ghost "Remove ads" purchase sits under it
-while `getRemoveAdsOffer()` is `'available'`; the countdown pauses while a video or purchase runs) as props and renders
+while `getRemoveAdsOffer()` is `'available'`; a `busy`/`load_failed`/`failed_to_show`/`ads_unavailable` result adds a one-line status, a skip stays silent; the countdown pauses while a video or purchase runs) as props and renders
 `null` when `offlineProgress` is `null` — which includes a short absence at or below
 `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes): progress still applies (at 100% speed),
 but `game/gameSession.js`'s `computeOfflineCatchUp` deliberately withholds the summary object so this

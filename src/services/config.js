@@ -29,9 +29,11 @@ const realRewardedIds = {
   ios: import.meta.env.VITE_ADMOB_REWARDED_ID_IOS,
 }
 
-export const getRewardedAdUnit = (platform, { dev = import.meta.env.DEV, ids = realRewardedIds } = {}) => {
+export const DEMO_ADS_ONLY = import.meta.env.VITE_TENS_DEMO_ADS_ONLY === 'true'
+
+export const getRewardedAdUnit = (platform, { dev = import.meta.env.DEV, ids = realRewardedIds, demoOnly = DEMO_ADS_ONLY } = {}) => {
   const real = ids[platform]
-  if (dev || !real) return { adId: ADMOB_TEST_REWARDED_IDS[platform], isTesting: true }
+  if (demoOnly || dev || !real) return { adId: ADMOB_TEST_REWARDED_IDS[platform], isTesting: true }
   return { adId: real, isTesting: false }
 }
 

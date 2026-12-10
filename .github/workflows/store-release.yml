@@ -221,6 +221,9 @@ jobs:
     env:
       IOS_ACTION: ${{ inputs.ios_action || 'testflight' }}
       TESTFLIGHT_INTERNAL_ONLY: ${{ github.event_name == 'workflow_run' }}
+      # Demo AdMob is compiled only into trusted Internal Only builds; tagged/manual beta stays ad-free.
+      VITE_TENS_ADS_ENABLED: ${{ github.event_name == 'workflow_run' && 'true' || 'false' }}
+      VITE_TENS_DEMO_ADS_ONLY: ${{ github.event_name == 'workflow_run' && 'true' || 'false' }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       TENS_ADMOB_APP_ID_IOS: ${{ vars.TENS_ADMOB_APP_ID_IOS }}
       VITE_ADMOB_REWARDED_ID_IOS: ${{ vars.VITE_ADMOB_REWARDED_ID_IOS }}

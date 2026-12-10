@@ -229,6 +229,16 @@ subject to the same existing release gates.
 
 **Tens Internal** uses automatic distribution, so Apple adds each processed build to it a few minutes after processing. The lane does not try to add the build to a group with automatic distribution (App Store Connect refuses that with either "Cannot add internal group to a build" or a 404 on the build). It waits up to 10 min for the build to appear in the group and passes as soon as it does. If the group ever loses automatic distribution, the lane adds the build itself (up to 3 tries, 20 s apart) before the same wait.
 
+### Internal iOS rewarded-ad QA
+
+Passes of main produce **Internal Only** builds with Google's demo rewarded placement. The iOS
+job forces demo unit selection, uses Google's demo app ID and suppresses the tracking prompt.
+Tagged and manual TestFlight builds force ads off, even if the general repository flag is true.
+Do not turn on production ads for this QA. On a TestFlight iPad/iPhone, confirm ordinary offline
+progress remains available on skipping an ad, a no-fill, or when UMP does not permit ad requests;
+finish a video and verify the bonus applies once to the matching offline session. Check Settings →
+Legal for Ad privacy options when UMP requires it. Demo builds don't offer the Remove ads purchase.
+
 ### GitHub variables (same page → Variables)
 
 | Variable | Value |

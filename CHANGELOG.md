@@ -9,10 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Settings → Legal shows an **Ad privacy options** button when Google's consent form says you can change your ad choices.
 - Broken Pencil rewards a second win in the same Factory challenge. Repeats still award no Purge Points.
 
 ### Changed
 
+- Rewarded videos load only after your ad consent allows them. Changing your privacy choices discards any video that was already loaded. A skipped or failed video gives no bonus and never removes your normal offline progress.
+- The offline progress notice hides the video bonus when your ad consent doesn't allow ads, and says so when a video can't load or play.
 - On iPad, Factory and Foundry open on their own. Landscape Factory fits more tiers in two columns; Foundry shows the Data Stream above the storage pools. Other pages still support split view.
 
 - A fresh start shows only Ping. The first Ping shows the bit it added, then opens The Last Bit. Two opening scenes set up the shift; the first Compile plays the final scene. The Hello, World toast now says “Now you’re qualified to play”.

@@ -99,12 +99,28 @@ describe('MonetizationService', () => {
 
   it('tracks entitlements returned by purchase and restore', async () => {
     const iap = fakeIap()
-    const service = createMonetizationService({ loadIap: async () => iap })
+    const service = createMonetizationService({ loadAds: async () => fakeAds(), loadIap: async () => iap })
     expect(await service.getEntitlements()).toEqual({ removeAds: false })
     expect(await service.purchase('removeAds')).toMatchObject({ ok: true })
     expect(iap.purchase).toHaveBeenCalledWith('removeAds')
     expect(await service.getEntitlements()).toEqual({ removeAds: true })
     expect(await service.restore()).toMatchObject({ ok: true })
+  })
+
+  it('reports an ad-free subscriber as owning the waiver', async () => {
+    const service = createMonetizationService({ loadIap: async () => fakeIap({ getEntitlements: vi.fn(async () => ({ removeAds: false, adFree: true })) }) })
+    await service.init()
+    expect(await service.getRemoveAdsOffer()).toBe('owned')
+  })
+
+  it('does not sell an ad waiver in no-ad or demo-only builds', async () => {
+    const iap = fakeIap()
+    for (const options of [{}, { demoAds: true, loadAds: async () => fakeAds() }]) {
+      const service = createMonetizationService({ ...options, loadIap: async () => iap })
+      expect(service.removeAdsAvailable).toBe(false)
+      expect(await service.purchase('removeAds')).toMatchObject({ ok: false })
+    }
+    expect(iap.purchase).not.toHaveBeenCalled()
   })
 
   it('reports unavailable instead of throwing when an adapter fails to load or init', async () => {
@@ -113,7 +129,7 @@ describe('MonetizationService', () => {
       loadIap: async () => fakeIap({ init: async () => { throw new Error('no api key') } }),
     })
     expect(await service.showRewarded('bonus')).toEqual({ shown: false, rewarded: false, reason: 'ads_unavailable' })
-    expect(await service.purchase('removeAds')).toEqual({ ok: false, reason: 'iap_unavailable' })
+    expect(await service.purchase('supportTip')).toEqual({ ok: false, reason: 'iap_unavailable' })
     expect(await service.restore()).toEqual({ ok: false, reason: 'iap_unavailable' })
   })
 

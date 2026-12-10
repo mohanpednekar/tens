@@ -148,6 +148,14 @@ const CloseButton = styled(Button)`
   width: 100%;
 `
 
+const VIDEO_FAILURE_MESSAGES = {
+  busy: 'A video is already loading. Try again in a moment.',
+  load_failed: 'No video is available right now. Try again later.',
+  failed_to_show: 'The video couldn’t play. Try again later.',
+  ads_unavailable: 'No video is available right now. Try again later.',
+}
+const VIDEO_FAILURE_REASONS = new Set(Object.keys(VIDEO_FAILURE_MESSAGES))
+
 // Shown on whichever page happens to be active when the player returns (MainPage or
 // ByteFoundryPage) — offline progress is computed in useIncrementalGame regardless of which page
 // the player lands on, so this notice needs to be page-agnostic too. `offlineProgress` is no
@@ -185,6 +193,8 @@ const OfflineProgressNotice = ({
   const [offlineNoticeTiming, setOfflineNoticeTiming] = useState(null)
   const [offlineNoticeFading, setOfflineNoticeFading] = useState(false)
   const [offlineNoticeRemainingPercent, setOfflineNoticeRemainingPercent] = useState(100)
+  const [consentBlocked, setConsentBlocked] = useState(false)
+  const [videoMessage, setVideoMessage] = useState(null)
   const adPending = pendingAction !== null
 
   const bonusSeconds = offlineProgress
@@ -194,7 +204,15 @@ const OfflineProgressNotice = ({
     && Boolean(offlineProgress)
     && !offlineProgress.rewardClaimed
     && bonusSeconds > 0
-  const canClaimBonus = bonusEligible && (monetization.adsAvailable || adFree)
+  const canClaimBonus = bonusEligible && ((monetization.adsAvailable && !consentBlocked) || adFree)
+
+  // Hide the video offer when ad consent rules ads out (ad-free players still claim without one).
+  useEffect(() => {
+    if (!offlineProgress || !monetization.adsAvailable || !monetization.adsBlockedByConsent) return undefined
+    let live = true
+    monetization.adsBlockedByConsent().then(blocked => { if (live) setConsentBlocked(blocked) }).catch(() => {})
+    return () => { live = false }
+  }, [offlineProgress, monetization])
 
   useEffect(() => {
     if (!bonusEligible) return undefined
@@ -230,6 +248,7 @@ const OfflineProgressNotice = ({
     setOfflineNoticeFading(false)
     setOfflineNoticeRemainingPercent(100)
     setPurchaseError(false)
+    setVideoMessage(null)
   }, [offlineProgress])
 
   useEffect(() => {
@@ -287,10 +306,22 @@ const OfflineProgressNotice = ({
   const claimBonus = async () => {
     const summary = offlineProgress
     setOfflineNoticeFading(false)
+    setVideoMessage(null)
     setPendingAction('video')
     try {
       const result = await monetization.showRewarded('offline_full_speed')
       if (result.rewarded) claimOfflineAdReward(summary)
+      else if (result.reason === 'consent_unavailable') {
+        // Only a real consent refusal hides the offer; a failed consent lookup stays retryable.
+        const blocked = monetization.adsBlockedByConsent
+          ? await monetization.adsBlockedByConsent().catch(() => false)
+          : true
+        if (blocked) setConsentBlocked(true)
+        else setVideoMessage(VIDEO_FAILURE_MESSAGES.load_failed)
+      }
+      else if (VIDEO_FAILURE_REASONS.has(result.reason)) setVideoMessage(VIDEO_FAILURE_MESSAGES[result.reason] ?? VIDEO_FAILURE_MESSAGES.load_failed)
+    } catch {
+      setVideoMessage(VIDEO_FAILURE_MESSAGES.load_failed)
     } finally {
       setPendingAction(null)
     }
@@ -405,6 +436,7 @@ const OfflineProgressNotice = ({
             </Button>
           )}
         </NoticeActions>
+        {videoMessage && <NoticeHint role="status">{videoMessage}</NoticeHint>}
         {purchaseError && <NoticeHint role="alert">Couldn’t complete the purchase. Please try again.</NoticeHint>}
       </OfflineNoticeCard>
     </OfflineNoticeOverlay>

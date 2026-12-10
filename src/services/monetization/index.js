@@ -1,4 +1,5 @@
 import { loadAdsModule, loadIapModule } from 'virtual:tens-features'
+import { DEMO_ADS_ONLY } from 'services/config'
 import { NO_ENTITLEMENTS, createNoopMonetizationService } from './noop'
 
 const supportKeys = ['supportTip', 'sponsorTip']
@@ -9,7 +10,7 @@ const supportKeys = ['supportTip', 'sponsorTip']
  * Being ad-free (remove-ads, All themes, or any active subscription) turns every rewarded placement
  * into an instant reward (no ad shown) — ads are opt-in and never block content.
  */
-export const createMonetizationService = ({ loadAds = null, loadIap = null } = {}) => {
+export const createMonetizationService = ({ loadAds = null, loadIap = null, demoAds = false } = {}) => {
   if (!loadAds && !loadIap) return createNoopMonetizationService()
 
   let initPromise = null
@@ -60,6 +61,7 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
   return {
     adsAvailable: Boolean(loadAds),
     iapAvailable: Boolean(loadIap),
+    removeAdsAvailable: Boolean(loadAds) && !demoAds,
     init,
     showRewarded: async placement => {
       await init()
@@ -67,7 +69,20 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
       if (!ads) return { shown: false, rewarded: false, reason: 'ads_unavailable' }
       return ads.showRewarded(placement)
     },
+    adPrivacyOptionsRequired: async () => {
+      await init()
+      return ads?.privacyOptionsRequired?.() === true
+    },
+    adsBlockedByConsent: async () => {
+      await init()
+      return ads?.consentBlocksAds?.() === true
+    },
+    showAdPrivacyOptions: async () => {
+      await init()
+      return ads?.showPrivacyOptions?.() ?? { ok: false, reason: 'ads_unavailable' }
+    },
     purchase: async productKey => {
+      if (productKey === 'removeAds' && (!loadAds || demoAds)) return { ok: false, reason: 'ads_unavailable' }
       await init()
       if (!iap) return { ok: false, reason: 'iap_unavailable' }
       if (productKey === 'removeAds' && entitlements.removeAds) return { ok: true, entitlements }
@@ -99,7 +114,7 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null } = {
     },
     getRemoveAdsOffer: async () => {
       await init()
-      if (entitlements.removeAds || entitlements.themeBundle) return 'owned'
+      if (entitlements.removeAds || entitlements.themeBundle || entitlements.adFree) return 'owned'
       if (!iap || ads?.isDemo !== false) return 'unavailable'
       return await iap.hasProduct('removeAds') ? 'available' : 'unavailable'
     },
@@ -120,6 +135,7 @@ let service = null
 /** App-wide singleton. Each module loader is null (and its code unbundled) when its flag is off. */
 export const getMonetizationService = () => {
   service ??= createMonetizationService({
+    demoAds: DEMO_ADS_ONLY,
     loadAds: loadAdsModule && (() => loadAdsModule().then(m => m.createAdMobAdapter())),
     loadIap: loadIapModule && (() => loadIapModule().then(m => m.createRevenueCatAdapter())),
   })
