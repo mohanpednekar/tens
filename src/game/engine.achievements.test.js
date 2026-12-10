@@ -381,6 +381,32 @@ describe('Overclock step achievements', () => {
   })
 })
 
+test('Broken Pencil earns exactly one star without reopening the completed Late Purge group', () => {
+  const base = createInitialGameState()
+  const previousLatePurgeIds = [
+    'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug', 'bit64', 'devOps', 'someoneElsesComputer',
+  ]
+  const before = {
+    ...base,
+    achievements: {
+      ...base.achievements,
+      earned: Object.fromEntries(previousLatePurgeIds.map(id => [id, true])),
+    },
+  }
+  expect(getAchievementGroupStars(before, 'latePurge')).toEqual({ earned: 8, bonus: 1, total: 9, complete: true })
+  expect(getAchievementGroupStars(before, 'factoryChallenges')).toEqual({ earned: 0, bonus: 0, total: 1, complete: false })
+  expect(getAchievementProductionMultiplier(before)).toBe(1.09)
+
+  const after = detectAchievements({
+    ...before,
+    achievements: { ...before.achievements, counters: { ...before.achievements.counters, factoryChallengeRepeatWin: 1 } },
+  })
+  expect(getAchievementGroupStars(after, 'latePurge')).toEqual(getAchievementGroupStars(before, 'latePurge'))
+  expect(getAchievementGroupStars(after, 'factoryChallenges')).toEqual({ earned: 1, bonus: 0, total: 1, complete: true })
+  expect(getAchievementStars(after)).toBe(getAchievementStars(before) + 1)
+  expect(getAchievementProductionMultiplier(after)).toBe(1.10)
+})
+
 describe('secret achievements', () => {
   const base = () => ({ ...createInitialGameState(), intro: { ...createInitialGameState().intro, mainGameUnlocked: true } })
   it.each([['titleDescriptionOpened', 'titleDeed'], ['manualPlaceholderOpened', 'loremIpsum'], ['manualBackupMade', 'writeThatDown']])(

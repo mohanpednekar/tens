@@ -1,17 +1,17 @@
-# Graph Report - tens-repeat-achievement  (2026-12-10)
+# Graph Report - tens-1506-review.7UP3  (2026-12-10)
 
 ## Corpus Check
-- 378 files · ~788,678 words
+- 378 files · ~788,826 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 36 file(s) not represented in the graph (top: (none) 14, .xml 9, .properties 2)
+- Unclassified: 35 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
 ## Summary
-- 5311 nodes · 15608 edges · 291 communities (229 shown, 62 thin omitted)
+- 5311 nodes · 15609 edges · 291 communities (229 shown, 62 thin omitted)
 - Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 2558 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7342c6df`
+- Built from commit: `54e0c9e8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -308,16 +308,16 @@
 10. `tickGame()` - 95 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Security` --references--> `safeJsonParse()`  [INFERRED]
-  CHANGELOG.md → src/game/storage.js
-- `2. Assets` --references--> `isPlayerFacing()`  [INFERRED]
-  .claude/skills/store-release/SKILL.md → scripts/store-release-notes.mjs
 - `Build the signed AAB` --references--> `versionCode()`  [INFERRED]
   docs/RELEASE_ANDROID.md → scripts/store-release-notes.mjs
-- ``AchievementToasts/index.jsx`` --references--> `getAchievementShortReward()`  [INFERRED]
-  docs/COMPONENTS_REFERENCE.md → src/game/engine.js
-- `Pool Bandwidth cap exponent 0.5 → 0.8 (2026-10)` --references--> `getStoragePoolBandwidth()`  [INFERRED]
+- `2. Assets` --references--> `isPlayerFacing()`  [INFERRED]
+  .claude/skills/store-release/SKILL.md → scripts/store-release-notes.mjs
+- `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
+  docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
+- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -1241,7 +1241,7 @@ Cohesion: 0.11
 Nodes (17): [0.14.0] - 2026-08-22, Added, Changed, Removed, Bitrate gain and whole bits (new saves), End-to-end testing, Testing reference, Daily challenges (epic #1062) (+9 more)
 
 ## Knowledge Gaps
-- **20 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+15 more)
+- **20 isolated node(s):** `CoreHaptics`, `FoundationModels`, `WebKit`, `.symbol`, `.showsCycle` (+15 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1664 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **62 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1249,15 +1249,15 @@ Nodes (17): [0.14.0] - 2026-08-22, Added, Changed, Removed, Bitrate gain and who
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Changelog` connect `Changelog` to `[0.24.4] - 2026-09-29`, `[0.46.0] - 2026-12-01`, `[0.14.1] - 2026-08-23`, `[0.20.3] - 2026-09-07`, `[0.50.1] - 2026-12-06`, `[0.21.1] - 2026-09-09`, `[0.30.5] - 2026-11-01`, `[0.2.0] - 2026-07-12`, `[0.6.0] - 2026-07-28`, `[0.23.5] - 2026-09-17`, `[0.30.0] - 2026-10-27`, `[0.37.0] - 2026-11-19`, `[0.30.4] - 2026-10-31`, `[0.33.0] - 2026-11-10`, `[0.25.0] - 2026-10-12`, `[0.30.2] - 2026-10-29`, `[0.32.1] - 2026-11-05`, `[0.47.1] - 2026-12-02`, `[0.30.1] - 2026-10-28`, `[0.26.3] - 2026-10-19`, `[0.35.0] - 2026-11-12`, `[0.53.0] - 2026-12-08`, `[0.48.2] - 2026-12-03`, `[0.6.1] - 2026-07-29`, `[0.52.0] - 2026-12-08`, `[0.9.2] - 2026-08-12`, `[0.11.0] - 2026-08-19`, `mergeState`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.18.0] - 2026-09-02`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.48.0] - 2026-12-02`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.50.0] - 2026-12-06`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.54.1] - 2026-12-09`, `[0.27.0] - 2026-10-22`, `[0.42.0] - 2026-11-26`, `[0.31.0] - 2026-11-02`, `[0.23.3] - 2026-09-15`, `[0.13.0] - 2026-08-21`, `isProductionFrozen`, `[0.34.0] - 2026-11-11`, `[0.47.0] - 2026-12-02`, `[0.23.2] - 2026-09-14`, `[0.29.0] - 2026-10-25`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.23.4] - 2026-09-16`, `[0.36.0] - 2026-11-14`, `[0.10.0] - 2026-08-18`, `[0.40.0] - 2026-11-22`, `[0.24.1] - 2026-09-24`, `tickPoolBufferFill`, `[0.9.1] - 2026-08-11`, `[0.24.0] - 2026-09-20`, `[0.15.0] - 2026-08-25`, `[0.26.2] - 2026-10-18`, `[0.15.2] - 2026-08-27`, `[0.26.0] - 2026-10-16`, `[0.45.0] - 2026-12-01`, `iOS release signing on fresh runners (2026-12-06, #1405)`, `[0.15.3] - 2026-08-30`, `[0.51.0] - 2026-12-07`, `[0.16.0] - 2026-08-31`?**
-  _High betweenness centrality (0.085) - this node is a cross-community bridge._
+  _High betweenness centrality (0.079) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
+- **What connects `CoreHaptics`, `FoundationModels`, `WebKit` to the rest of the system?**
   _20 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `isProductionFrozen` to `isProductionFrozen`, `engine.js`, `manualFeedback.test.js`, `bot.mjs`, `useIncrementalGame.js`, `useIncrementalGame.hackathon.test.jsx`, `SettingsPage/index.jsx`, `engine.test.js`, `@capacitor/core`, `engine.achievements.test.js`, `AppNav/index.jsx`, `package.json`, `save-migration/index.js`, `config.js`, `manualAssistant.js`, `App.jsx`, `sandboxStorage.js`, `capacitorConfig.test.js`, `engine.challengesTier.test.js`, `react`, `storage.js`, `ref_node_fs`, `dailyChallenges.js`, `formatAmount`, `verify-maintainer-checklist.mjs`, `OfflineProgressNotice/index.jsx`, `SprintsTab.test.jsx`, `guides.js`, `asc-iap-products.mjs`, `haptics.js`, `hackathon.js`, `InfoPage/index.jsx`, `sentryAdapter.js`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `jobs` connect `steps` to `Copilot Instructions`?**
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
 - **Are the 45 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 45 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
