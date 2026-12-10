@@ -9,8 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
-
 ### Changed
 
 - The "Resumed from sleep" notice is easier to read. It dims the screen behind it and shows time away and progress made as large figures, with a bar for the catch-up speed and a hint when the Sleep mode cap cut the time short. Where the 100% speed bonus is on offer, it replaces Dismiss: one full-width button that says how much more progress it adds and counts down 10 seconds. Tap it to watch a video (or claim it with no video if you're ad-free); let it run out, or tap outside the card, to keep 50%.
@@ -23,6 +21,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.55.0] - 2026-12-09
+
+### Added
+- A new hidden achievement rewards a closer look.
+
+## [0.54.1] - 2026-12-09
+
+### Changed
+- Sprint tiles preview each objective before you open them. Conditions and compact automation controls sit together before and during a run, and you can set available switches before the timer starts.
+- The Sprint overview shows your last ten Daily results. Every ten consecutive unrepaired wins grant a Checkpoint immediately; Monthly wins now give permanent +10% Factory speed. Misses older than ten days aren’t repairable, and ten misses in a row end the streak.
+- On iPhone and iPad, the selected tab follows your theme's accent while keeping native Liquid Glass.
+
+### Fixed
+- The Factory’s Purge progress bar sits just above the bottom tabs on iOS, without the extra gap.
+
+### Security
+- Shipped builds no longer allow WebSocket connections to any host; only the local dev server permits them, for hot reload. <!-- internal -->
+
+## [0.54.0] - 2026-12-09
+
+### Added
+- On supported iPhones, a Factory tier that goes from zero to a positive balance gives a soft haptic tick. Rapid refills of the same tier stay quiet until it goes three seconds without refilling. It follows the Game event haptics setting and stays silent during offline progress.
+
+- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
+- After each update, a What’s new pop up lists the changes since you last played, with a button for the full changelog. Reopen it any time from Settings → About.
 
 ## [0.53.0] - 2026-12-08
 

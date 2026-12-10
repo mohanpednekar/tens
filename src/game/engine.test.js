@@ -13540,5 +13540,6 @@ describe('Trial streak speed bonus in tickGame', () => {
     expect(plain).toBeGreaterThan(0)
     expect(gained({ streak: 100 }) / plain).toBeCloseTo(2, 3)
     expect(gained({ checkpoints: 5 }) / plain).toBeCloseTo(1.1, 3)
+    expect(gained({ monthlySpeedWins: 2, checkpoints: 1 }) / plain).toBeCloseTo(1.22, 3)
   })
 })

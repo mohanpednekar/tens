@@ -1,8 +1,11 @@
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { VitePWA } from 'vite-plugin-pwa'
+import { parsePlayerChangelog } from './scripts/lib/player-changelog.mjs'
 
 export const FEATURES_MODULE_ID = 'virtual:tens-features'
+export const CHANGELOG_MODULE_ID = 'virtual:tens-changelog'
 
 /**
  * Which optional features this build compiles in. Ads, IAP and game services (Game Center / Play Games) need a native (Capacitor) build AND
@@ -52,6 +55,16 @@ const sentryCspPlugin = origin => ({
 })
 
 /**
+ * Vite's dev server reaches its HMR socket over `ws:`/`wss:`. Only `vite serve` adds them, so shipped
+ * builds (web, PWA, dev build, Capacitor) never allow WebSockets to arbitrary hosts.
+ */
+export const devServerCspPlugin = () => ({
+  name: 'tens-dev-server-csp',
+  apply: 'serve',
+  transformIndexHtml: html => addConnectSrcToCsp(html, 'ws: wss:'),
+})
+
+/**
  * Source of the `virtual:tens-features` module: the flags as literals plus one loader per optional
  * feature, emitted as a dynamic import only when that feature is on. A disabled feature's loader is
  * `null`, so its code (AdMob, RevenueCat, Firebase, Sentry, the native splash plugin) is never referenced
@@ -80,6 +93,21 @@ const tensFeaturesPlugin = (flags, srcPath) => ({
   name: 'tens-features',
   resolveId: id => (id === FEATURES_MODULE_ID ? `\0${FEATURES_MODULE_ID}` : null),
   load: id => (id === `\0${FEATURES_MODULE_ID}` ? buildFeaturesModule(flags, srcPath) : null),
+})
+
+/** Source of `virtual:tens-changelog`: the player-facing changelog (scripts/lib/player-changelog.mjs) as a JSON default export. */
+export const buildChangelogModule = markdown =>
+  `export default ${JSON.stringify(parsePlayerChangelog(markdown)).replace(/[<>/\u2028\u2029]/g, char => UNSAFE_IN_SCRIPT[char])}`
+
+// The What's new pop up imports this module on demand, so it ships as its own chunk.
+const tensChangelogPlugin = changelogPath => ({
+  name: 'tens-changelog',
+  resolveId: id => (id === CHANGELOG_MODULE_ID ? `\0${CHANGELOG_MODULE_ID}` : null),
+  load(id) {
+    if (id !== `\0${CHANGELOG_MODULE_ID}`) return null
+    this.addWatchFile(changelogPath)
+    return buildChangelogModule(readFileSync(changelogPath, 'utf8'))
+  },
 })
 
 /** Standalone documents use extensionless paths on Cloudflare and .html on GitHub Pages. */
@@ -118,6 +146,8 @@ export function createViteConfig({
     plugins: [
       react(),
       tensFeaturesPlugin(features, srcPath),
+      tensChangelogPlugin(path.resolve(srcPath, '..', 'CHANGELOG.md')),
+      devServerCspPlugin(),
       ...(features.ERROR_REPORTING_ENABLED ? [sentryCspPlugin(sentryIngestOrigin(env.VITE_SENTRY_DSN))] : []),
       ...(capacitor || devBuild
         ? []

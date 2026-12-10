@@ -1,0 +1,35 @@
+name: Correct TestFlight build notes
+
+# Updates only the What to Test localization on the exact checked-in build.
+on:
+  push:
+    branches: [main]
+    paths: [fastlane/testflight/backfill.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  correct-notes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: store-release
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Update and verify What to Test
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bundle exec fastlane ios backfill_beta_notes

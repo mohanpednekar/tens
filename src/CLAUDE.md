@@ -31,8 +31,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    formulas: `docs/ECONOMY_REFERENCE.md`; components: `docs/COMPONENTS_REFERENCE.md`.
 4a. **`StoragePage/index.jsx`** — thin reusable every-size DiskArrayRow list (ascending, via
    `getDiskSizesToShow`), NOT the Provision Disk button (stays on ByteFoundryPage). Takes `{ game }`. Primary UI
-   path is Foundry's continuous sections; kept for reuse/tests. Pure renderer ("engine re-validates, UI just
-   mirrors it", like every page here).
+   path is Foundry's continuous sections; kept for reuse/tests. Pure renderer.
 4b. **`ComputePage/index.jsx`** — Foundry **Power** screen (page id `'boosters'`; player label only), `{ game }`; reached
    via AppNav once `isComputeCoreConversionUnlocked`. Hosts the nine-boundary merge chain (Cell → Battery → … → Fusion,
    "Charge up"/"Auto-charge"; ⚡ Charge button = 1 unit/s top→bottom row then instant 8→1, `startComputeCharge`/`tickComputeCharges`) behind a later one-time `intro.computeMergePageUnlocked` reveal. "Compute" names the
@@ -69,8 +68,9 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     key value and expands its section in place, aria-label `"<name> settings"`; Theme is an inline control; Style expands to the theme-style picker):
     Supporter pack (unlock code in normal web play, isolated dummy checkout only in active Dev Mode),
     Cloud save (`CloudSaveSection.jsx`, only when `CLOUD_SAVE_ENABLED`: sign-in, upload/download, Delete account and data), Backup / Restore
-    (`ManualSaveSection.jsx`, always: copy/download/paste/file → `applyCloudSave`), Store
-    (`StoreSection.jsx`, only when IAP is on), multi-slot saves, System log, Reboot
+    (`ManualSaveSection.jsx`, always: copy/download/paste/file → `applyCloudSave`), Restore purchases
+    (`PurchaseAction.jsx` `kind="restore"`, only when IAP is on; other purchases sit beside their feature — Sandbox,
+    Remove ads by the offline reward video, Fund/Sponsor tips in About, `ThemeShop.jsx` in Style), multi-slot saves, System log, Reboot
     (Reboots/Kernels display + confirm-guarded `actions.eraAscend()`), Appearance (theme preference), Task
     Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
     Storage rebuild with upgrades replayed up to prior highs; smaller Disk sizes re-provision for one buffer fill each.
@@ -83,6 +83,12 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    stats: [{ id, label, value, progress?, wide? }] }`; `tone` = a `theme.color` key). Factory / Purge / Compute / Reboot /
    Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. Layout:
    `docs/MAINPAGE_REFERENCE.md` "Stats page".
+7b. **`PerksPage/index.jsx`** — Firmware (page id `'perks'`), `{ game }` (+ `ref` for `PageTabs` cycling); 🤖 Automation /
+   ✦ Prestige tabs, one row per automation (unlock → pause → speed). Gates: root `CLAUDE.md` "Project".
+7c. **`ChallengesPage/`** (`'challenges'`, `FactoryTab.jsx`) and **`ArenaPage/`** (`'arena'`, `SprintsTab.jsx`) — `{ game }`;
+   🏁 Factory challenges and 🏆 Sprints ("Challenge mode"/"Daily challenges" below). Further types join as `PageTabs`.
+7d. **`AchievementsPage/index.jsx`** — `'achievements'` and, with the `darkWeb` prop, `'darkweb'` (secrets only, dark-web
+   theme; shown once a secret is earned); `{ game, onOpenManual }`, keyed by the state epoch. Gate-exempt. "Achievements" below.
 8. **`DevModePage/index.jsx`** — dev-build-only sandbox, see "Dev Mode". Reached via the Dev Mode destination in AppNav
    (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game }`.
 
@@ -263,7 +269,7 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
 
 **The above is a summary only.** The full mechanic reference — tap/combine/Speed loop, auto-convert, Storage's
 build/auto-fill/redeem lifecycle, Power Cells/Batteries/Boost, every forced-priority-order predicate, cost/production
-formulas, the (configurable, growing) purchase block size and level system, Prestige Points and every PP-funded
+formulas, the growing purchase block size and level system, Prestige Points and every PP-funded
 automation, per-tier and global tickspeed multipliers, the last tier's XP-funded tickspeed, Scale Up, Overclock,
 Reset, the complete game state shape, and the engine function/constants tables — lives in
 `docs/ECONOMY_REFERENCE.md`. Read it (and `docs/FOUNDRY_MECHANICS_REFERENCE.md` for Foundry/Storage/Lake/Power) before touching `src/game/engine.js`, `src/game/layers.js`,
@@ -327,7 +333,7 @@ clickable; use `cursor: pointer` and a `:focus-visible` outline instead.
 
 ## Source layout
 
-Per-file roles under `src/` (root `CLAUDE.md` "Repo layout" keeps only an orientation summary).
+Per-file roles under `src/` (root `CLAUDE.md` "Repo layout" is orientation only).
 
 ```
 game/
@@ -376,14 +382,15 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
   COMPONENTS_REFERENCE
   IncompatibleSaveNotice ← blocking overlay when a load cleared a pre-schema save; single **Start fresh** action;
                           rendered by `App.jsx` when `incompatibleSaveReason` is set
-pages/                  ← StatsPage (`'stats'`, direct destination), ChallengesPage (page id `'challenges'`; 🏁 Factory challenges, no tabs until a second challenge type; shown with Firmware), ArenaPage (page id `'arena'`; 🏆 Sprints via `SprintsTab.jsx`, Hackathon later — #1374), AchievementsPage (`'achievements'`, Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
+pages/                  ← StatsPage (direct destination), ChallengesPage (🏁 Factory challenges, no tabs until a second challenge type; shown with Firmware), ArenaPage (🏆 Sprints via `SprintsTab.jsx`, Hackathon later — #1374), AchievementsPage (Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
                           InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
                           Variables-tree helpers) — roles in "Architecture — page renderers" above; layout in MAINPAGE_REFERENCE.
                           Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),
-                          `'game'` (Factory), `'perks'` (Firmware), `'milestones'`, `'stats'`, `'info'`, `'settings'`, `'dev'`
+                          `'game'` (Factory), `'perks'` (Firmware), `'challenges'`, `'arena'`, `'milestones'`, `'stats'`,
+                          `'achievements'`, `'darkweb'` (AchievementsPage `darkWeb`), `'info'`, `'settings'`, `'dev'`
 theme/                  ← tokens.js (design-token source of truth: per-mode color/shadow/tier-accent +
                           mode-independent space/radius/motion/breakpoints/font/type; `buildTheme(mode, style)`, `themes.{dark,light}`,
-                          `THEME_STYLES` Tens (default)/Classic + thirteen game styles), game.js (`gameOnly`/`gamePanel` game-style chrome),
+                          `THEME_STYLES` Tens (default)/Classic + the other game styles; list in THEMING_REFERENCE), game.js (`gameOnly`/`gamePanel` game-style chrome),
                           layout.js (pure layout classes + `media`), LayoutContext.jsx (`LayoutProvider`/`useLayoutClass`),
                           fonts.js (locally bundled Space Grotesk/Inter), contrast.js (WCAG utility), GlobalStyle.js,
                           index.jsx (`<ThemeProvider mode themeStyle>`) — THEMING_REFERENCE

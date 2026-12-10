@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const native = registerPlugin('GameHaptics')
 const legacyKey = 'tens_game_haptics'
@@ -39,6 +39,8 @@ export const getAcceptedTapControl = event => {
 
 // Significant actions already own their haptic timing (or deliberate silence
 // when automated). Reserve the originating click before updating game state.
+export const hasPendingTapHaptic = () => Boolean(pendingTap && !pendingTap.handled)
+
 export const skipTapHaptic = () => {
   if (pendingTap) pendingTap.handled = true
 }
@@ -54,7 +56,7 @@ export const trackTapHaptic = (event, play = playTapHaptic) => {
   }, 0)
 }
 
-export const useGameHaptics = () => {
+export const useGameHaptics = tierBalanceEdge => {
   const [supported, setSupported] = useState(false)
   const [taps, setTaps] = useState(() => readHapticPreference('taps'))
   const [events, setEvents] = useState(() => readHapticPreference('events'))
@@ -71,6 +73,16 @@ export const useGameHaptics = () => {
     window.addEventListener('click', onClick, true)
     return () => { live = false; window.removeEventListener('click', onClick, true) }
   }, [supported, taps])
+  const consumedTierBalanceEdge = useRef(tierBalanceEdge)
+  useEffect(() => {
+    if (consumedTierBalanceEdge.current === tierBalanceEdge) return
+    consumedTierBalanceEdge.current = tierBalanceEdge
+    if (!tierBalanceEdge || !supported || !events || document.visibilityState !== 'visible') return
+    const now = performance.now()
+    // Don't replay a stale edge or stack another tick on the same purchase activation.
+    if (now - tierBalanceEdge.at > 150 || (tierBalanceEdge.sharesTap && taps)) return
+    playGameHaptic('tap')
+  }, [tierBalanceEdge, supported, events, taps])
   const change = (kind, next) => {
     if (kind === 'taps') setTaps(Boolean(next))
     else setEvents(Boolean(next))

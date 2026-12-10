@@ -76,7 +76,11 @@ automation restores it. Eligibility is evaluated before the action, so the manua
 Auto-Purge still plays. Accepted taps on other controls, including Pings and ordinary buys,
 give one soft, low-intensity tick on supported iPhones. They do not add a pulse to a dedicated
 cue. Disabled controls, rejected activations, swipes, automation, offline progress and background
-play stay quiet. Settings → Display → Haptics has separate switches for taps and game events.
+play stay quiet. A Factory tier balance rising from zero gives one subtle game-event tick
+per live update, including when production or an autobuyer fills it. Each tier stays quiet until
+three seconds have passed since its last refill; a suppressed refill restarts that wait. A purchase that already
+has a tap tick does not add a second one. Loading progress and offline catch-up are silent.
+Settings → Display → Haptics has separate switches for taps and game events.
 Existing players inherit their old Haptics setting for both until they customize either switch.
 Turning off game-event feedback does not replace those cues with the tap tick.
 Reduce Motion uses a steady cue without any wait.
@@ -354,7 +358,7 @@ they already receive.
 
 ## `AchievementToasts/index.jsx`
 
-Props `{ state, baseline, durationSeconds }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays for the device-local Settings duration (3–15 s, in 1 s steps; default 10 s), counted from when it starts. The Settings slider previews while dragged and commits on release; crossing 5 s without selecting it does not award the secret. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast also shows the achievement's very short reward (`getAchievementShortReward`) when it has one. A secret achievement's toast is an incognito card instead (`$secret`, `data-secret`): fixed dark private-window palette in both themes, dashed violet edge, mono font, title `🕵️ Secret unlocked`, the name "decrypting" from a blur (static under `prefers-reduced-motion`), with the same duration as regular notifications.
+Props `{ state, baseline, durationSeconds }` (`baseline` = hook's `achievementBaseline`: `{ epoch, earned }`). Fixed top stack (z-index 1010, above the first-Purge takeover), one persistent `role="status"` live region (`aria-atomic="false"`). Newly earned achievements (diff of `state.achievements.earned` vs. the baseline) queue; a toast starts when the tab is visible, fewer than `ACHIEVEMENT_TOAST_MAX_VISIBLE` (5) show, and ≥ 0.25 s (`ACHIEVEMENT_TOAST_STAGGER_MS`) passed since the previous start; it stays for the device-local Settings duration (3–15 s, in 1 s steps; default 10 s), counted from when it starts. The Settings slider previews while dragged and commits on release; crossing 5 s without selecting it does not award the secret. `earned` is the save's map before offline catch-up; a new `epoch` (slot switch, import, reset, Dev Mode) rebaselines and drops queued toasts. Timers are cancelled on unmount and re-armed on StrictMode's remount. Each toast shows any optional unlock flavor text above the achievement's very short reward (`getAchievementShortReward`). A secret achievement's toast is an incognito card instead (`$secret`, `data-secret`): fixed dark private-window palette in both themes, dashed violet edge, mono font, title `🕵️ Secret unlocked`, the name "decrypting" from a blur (static under `prefers-reduced-motion`), with the same duration as regular notifications.
 
 ## DailyThought
 
