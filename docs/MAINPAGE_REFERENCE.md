@@ -1044,7 +1044,9 @@ Once `isProductionFrozen(state)` is true, every control except Prestige disables
 the Googol freeze" below.
 
 
-**iPad single-screen rollout, Phase 1:** Factory as the primary iPad page uses the whole workspace without a companion; the rail and persisted Split preference remain unchanged for other destinations. A wide landscape Factory places tier rows and the paired upgrade cards in two columns, while a tier with details open spans the workspace. Portrait keeps a readable one-column Factory. Desktop, phone, narrow Slide Over and Factory as a companion or Sprint retain existing density. Foundry and other iPad pages keep their existing pairing in this phase.
+**iPad single-screen rollout, Phase 1:** Factory as the primary iPad page uses the whole workspace without a companion; the rail and persisted Split preference remain unchanged for other destinations. A wide landscape Factory places tier rows and the paired upgrade cards in two columns, while a tier with details open spans the workspace. Portrait keeps a readable one-column Factory. Desktop, phone, narrow Slide Over and Factory as a companion or Sprint retain existing density.
+
+**Phase 2:** primary iPad Foundry also becomes single-screen. After the Factory unlock, the Data Stream and actions span the workspace. Multiple storage pools sit side by side on a wide landscape iPad, but share the same page and scroll. Each expanded pool keeps its own controls and Lake; a single pool uses the available width. Portrait stacks the pools. Before Factory unlock, retain the existing compact onboarding layout. Unconverted destinations, including Power, still use their previous pairing.
 
 ## App.jsx routing and the Foundry gate
 
