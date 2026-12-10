@@ -75,7 +75,7 @@ const ManualSaveSection = ({ game }) => {
         <Button onClick={download} type="button"><ButtonContent>Download file</ButtonContent></Button>
       </Row>
       {text && <SaveText aria-label="backup contents" readOnly value={text} />}
-      {status && <StatusText role="status">{status.text}</StatusText>}
+      {status && <StatusText $error={status.error} role="status">{status.text}</StatusText>}
     </Section>
   )
 }

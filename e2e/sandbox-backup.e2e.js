@@ -3,11 +3,12 @@ import { expect, test } from '@playwright/test'
 import { SAVE_SCHEMA_VERSION } from '../src/save-migration/constants.js'
 test.use({ viewport: { width: 430, height: 932 } })
 
+// Click Tools until a Settings row (Tens Labs is present both in the main game and in Sandbox) shows.
 const openSettings = async page => {
-  const tools = page.getByRole('button', { name: 'open tools' })
-  const active = tools.getByText('Settings', { exact: true })
-  for (let i = 0; i < 3 && !await active.isVisible(); i++) await tools.click()
-  await expect(active).toBeVisible()
+  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const settings = page.getByRole('button', { name: 'Tens Labs settings', exact: true })
+  for (let i = 0; i < 5 && !await settings.isVisible(); i++) { await tools.click(); await page.waitForTimeout(300) }
+  await expect(settings).toBeVisible()
 }
 
 test('a file backup replaces only Sandbox progress', async ({ page }) => {

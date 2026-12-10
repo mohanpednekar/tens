@@ -484,7 +484,7 @@ control): `docs/COMPONENTS_REFERENCE.md` "Foundry buffer summaries" — read it 
 
 ## Sandbox Mode
 
-Settings → Sandbox keeps one private, resumable fork per unlocked player slot. `useIncrementalGame`
+Settings → Tens Labs keeps one private, resumable fork per unlocked player slot; Lab Access (native Sandbox entitlement or web Supporter unlock) adds file/paste backup restore inside the active Sandbox only. `useIncrementalGame`
 keeps the inactive mode running in the background and blocks transfer of Sandbox progress.
 Free on web, non-consumable IAP on native. Save locations and store setup: `docs/NATIVE_APPS_REFERENCE.md`.
 
