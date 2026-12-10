@@ -514,7 +514,9 @@ function App() {
   // full toast timeout (which a player can set independently in Settings).
   const openingAfterFirstPing = candidate?.id === OPENING_GUIDE_ID && firstPingPressed.current
   const compileAfterOpening = candidate?.id === 'byteFoundry' && Boolean(guides?.seen?.[OPENING_GUIDE_ID])
-  const guideBlocked = useGuideBlocker(Boolean(candidate) && !openingAfterFirstPing && !compileAfterOpening)
+  const guideBlocked = useGuideBlocker(Boolean(candidate), {
+    ignoreAchievementToasts: openingAfterFirstPing || compileAfterOpening,
+  })
   const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
   const manualFeedback = game.state[MANUAL_FEEDBACK]
   const compileStoryPaused = compileAfterOpening && manualFeedback?.id === 'compile'

@@ -129,6 +129,27 @@ test('a fresh save only offers Ping, records one bit during the lock, then opens
   expect(screen.getByRole('dialog', { name: 'An answer' })).toBeVisible()
 })
 
+test('a resumed Compile finale waits for the offline notice, not the achievement toast', async () => {
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    intro: { byteCreated: true },
+    guides: { catalog: 2, seen: { lastBit: '0.51.0' } },
+  }))
+  localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
+  const toast = document.createElement('div')
+  toast.dataset.achievementToast = ''
+  document.body.append(toast)
+  try {
+    render(<App />)
+    expect(screen.getByLabelText('offline progress notice')).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
+    expect(await screen.findByRole('dialog', { name: 'Company at last' })).toBeVisible()
+    expect(toast).toBeInTheDocument()
+  } finally {
+    toast.remove()
+  }
+})
+
 test('a new player at 03:00 sees only Ping, not the Night owl achievement', () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 11, 10, 3))
