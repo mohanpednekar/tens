@@ -41,7 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.54.1] - 2026-12-09
 
-
 ### Changed
 - Sprint tiles preview each objective before you open them. Conditions and compact automation controls sit together before and during a run, and you can set available switches before the timer starts.
 - The Sprint overview shows your last ten Daily results. Every ten consecutive unrepaired wins grant a Checkpoint immediately; Monthly wins now give permanent +10% Factory speed. Misses older than ten days aren’t repairable, and ten misses in a row end the streak.
@@ -71,7 +70,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
   - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
 
-
 ### Changed
 - Two separate secret achievements now reward different discoveries. Previously earned secrets stay unlocked.
 
@@ -92,7 +90,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours (with a few made easier to read) and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge, Circuit, Beige, BIOS, Amber, Blueprint, Silicon, RPG Menu, Sci-fi HUD, Fantasy, Voxel and Candy do the same with their own colours and textures, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
 
-
 ### Changed
 - Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.
 
@@ -109,7 +106,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Choose how long achievement notifications stay on screen under Settings → Display. The default is 10 seconds.
 - Added more discoverable Dark Web achievements, some tucked into other parts of the game.
-
 
 ### Changed
 - Tens now runs full screen like other games. The iPhone and Android apps hide the status bar and navigation bar (swipe from the edge to see them), and an installed web app opens full screen where the browser allows it. Both apps also tell the system they're a game, so features like Game Mode recognise them.
@@ -137,7 +133,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.50.1] - 2026-12-06
 
-
 ### Changed
 - Show each guide once per save, with an acknowledgment required. Find the same help in the Manual instead of replaying guides.
 - Phone navigation now groups unlocked screens into five tabs. The iPhone app uses the system Liquid Glass tab bar on supported versions.
@@ -153,7 +148,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Search unlocked Manual topics. On supported iPhones and iPads, Ask AI picks a short, on-device tip from the same topics.
-
 
 ### Changed
 - Ask AI can find answers across the unlocked Manual, even when a question uses different words. Answers link to their source.
@@ -186,7 +180,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Checkpoints from streaks** — every 10 unbroken Dailies won earns a Checkpoint, paid with the Monthly reward; any missed date (even repaired) restarts the count.
 - **Trial streak** — +1 per Daily won, −10 per missed Daily; speeds up the main game by 1% per streak day and 2% per unspent Checkpoint. Right after a miss you can repair all the missed days at once with Checkpoints (1 + 2 + … + n, so 4 days cost 10) or not at all, until you win the next Daily. Missing 10 days in a row forfeits the streak for good and a new one starts.
 
-
 ### Changed
 - The Dark web secrets have their own Progress tab after Milestones. It appears once you earn your first secret.
 - The Dark web tab looks like an onion site: violet on black in a dashed frame, in monospace, counting your leaks.
@@ -212,7 +205,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.48.1] - 2026-12-02
 
-
 ### Changed
 - The iOS bottom bar responds to touch with Liquid Glass and moves the glass indicator between selected tabs.
 
@@ -225,7 +217,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Replaced Firmware’s inline Purge Points tutorial with its guide card.
 
 ## [0.47.1] - 2026-12-02
-
 
 ### Changed
 - Redesign the Trials tab as one card per cadence: the full objective, modified rules and head start as chips, reset time, points, status and a single main action are all visible up front.
@@ -245,7 +236,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Guide screens groundwork (#1229): a guide registry (`src/game/guides.js`) with selectors, a per-save `guides` state (seen versions, skip-all), back-fill for existing saves and device-scoped tracking. No UI yet.
 
-
 ### Changed
 - The first trip to 1 KiB gives Capacity and Bitrate distinct pacing. After Compile, rechargeable Pings advance the running upgrade by up to five seconds.
 
@@ -255,7 +245,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Trials: the Daily challenge tab is now **Trials** and opens first in Challenges. The 10-minute challenge stays daily, the 1-hour one is now weekly (new each Monday, UTC) and the 10-hour one monthly (new each 1st, UTC). Points are 2 / 5 / 15 per win and 1 for a finished attempt.
 - Trials are easier to spot: the Challenges nav item shows an attention dot (larger while today's Daily is untouched, normal while a Weekly or Monthly is still unwon), and the Trials tab carries a NEW / points badge.
 - Sandbox Mode lets you experiment on a local fork of your current save. Free on web, with a one-time purchase in the native apps.
-
 
 ### Changed
 - The bottom bar opens Stats, Manual, and Settings directly. Progress groups Milestones and Achievements. Tap Progress again to switch between them.
@@ -268,7 +257,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Manual: Achievements section** covering stars, bonuses, secrets and what a Reset clears.
 - **Jump the Queue** unlocks zero-owned tier autobuyer priority after three qualifying manual tier starts. Tier autobuyers use KB → QB order until it’s earned.
 - Foundry speed settings unlock at MB, with three achievements that shorten the wait between changes.
-
 
 ### Changed
 - Native builds: AdMob plugin updated to 8.4.2 — SDK initialization is now awaited, and closing a rewarded video early re-enables the reward button instead of leaving it stuck.
@@ -292,7 +280,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Click fast, buy max** achievement (Early Factory): click the same button 10 times within one second, on any screen (clicking a different button in between starts over; automation does not count; the screen shows your best so far) to unlock Buy max.
 - **Quetta broke achievement** — click Restage while holding 0 Quettabytes (the real stall: everything resets with nothing left producing — the Restage button now allows it, with a warning; Auto Restage still waits for Quettabytes). Merely reaching a 0 balance doesn't count; the Quettabytes tickspeed upgrade can now use your last Quettabyte. Once earned, Quettabytes are credited regardless of the current balance, 1 at a time, more often with more completed levels (logarithmically): every 10 s at 1 level, every 5 s at 10, every 3.33 s at 100.
 
-
 ### Changed
 - **Faster first load**: the Manual, Settings, Milestones, Stats and Achievements screens now load on demand, trimming first-load JavaScript by about 11% (entry chunk 687 kB → 609 kB).
 - Achievements you can see now show a one-line summary without expanding: the requirement until earned, then the reward. Expanding shows both; fine print lives only in the Manual. Self-explanatory titles skip the requirement line.
@@ -314,7 +301,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Achievement stars boost production**: every star adds +1% production speed, additively (shown on the Achievements page and the Factory info list).
 - 25 more **achievements** in four new sections, effect-free except for their stars (each star adds +1% production; other bonuses come later): **Power** (Power user, Batteries included, Turbo button, Stack Overflow, Cold fusion), **First Purge and after** (Just Googol it, Remind me later, Wait do I start all over?, There are 10 types of people, Script kiddie, 0x10, Cron job, Look ma no hands, Oh it's still a clicker game!), **Late Purge layer** (Lossless, Middle-out, Zip bomb, while (true), It's not a bug it's a feature, 64-bit upgrade, The cloud is just someone else's computer) and **Reboot** (Have you tried turning it off and on again?, rm -rf, Kernel panic, Popcorn). Purge counts are lifetime (they survive Reboot); saves that already did these things earn them on load.
 
-
 ### Changed
 - First-time **Disk full** screen is shorter and centered: the Purge Point reward up front, a two-column Resets / Keeps summary, and a full-width Purge button; the backdrop is lighter and blurred.
 
@@ -325,7 +311,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Kernel shop** (Firmware → ⏻ Kernels, after your first Reboot): Hyperscaler (buy), Hyperscaler efficiency (10 levels), Kernel amplifier (each level ×10 Kernels per Reboot, 9 levels) and Auto Hyperscaler (100 Kernels, with a pause switch).
 - Ten **Level power** achievements (complete 5 levels on each of the first five tiers, then 6, 7, 8, 9 and 10 on the next five; earned on the next tick if a save already meets them) each add 0.05 to the per-level production multiplier. It now starts at ×1.0 (was ×1.25) and reaches ×1.5 once all ten are earned, so the first Purge is slower and later ones faster. Daily challenges' fallback start balance rose to 1,000,000 B (generator version 6).
 
-
 ### Changed
 - **Challenge balance (#1043):** retuned run-wide levers to the difficulty bands — F3 cost ×6→×3, F7 ×5→×3, F16 ×30→×20, F6 Scale Up ^3→^2 / Accelerate ^2→^1.5 (was faster than a normal run), F21 now also costs ×30 (it was inert), F24 adds costs ×40, F25 adds costs ×30.
 - **Purge Points now follow the actual powers of ten in your balance** instead of the excess over 1 Googol: 100 powers ÷ 64 = 1 PP at Googol, and each Compression halves the divisor (100 ÷ 32 = 3 PP after one Compression, then 6, 12, 25, 50, 100). The power count stays at 100 until Overflow mode, then keeps growing.
@@ -335,7 +320,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Level power achievements** now unlock after *completing* the stated number of levels (previously one level early); progress bars count completed levels. Daily challenge definitions regenerate (generator v9).
 
 ## [0.40.1] - 2026-11-23
-
 
 ### Changed
 - PWA manifest declares `orientation: 'any'` so installed tablets can rotate (groundwork for large-screen layouts; no visible layout change).
@@ -350,7 +334,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Achievement stars**: each achievement (every level of a leveled row) awards 1 ⭐, and fully completing a section awards bonus stars equal to 10% of its stars (rounded up). The total shows atop the Achievements page; a section shows only its completion bonus (⭐ +N) once complete.
 - Three **Overclock step** achievements, each making later Overclocks need 1 fewer extra completed last-tier level (the step now starts at +4 and drops to +1): claim the first Overclock of a Purge at 6+ completed levels; claim two Overclocks in one Purge without buying any Accelerate; and, after DeGoogol, claim an Overclock at 12+ completed levels. They are earned in order (each counts only after the previous one), from new claims only (not retroactive).
 
-
 ### Changed
 - **Achievements page** shows ordered steps of the same thing as one leveled row (Ping, Reclamation (one 20-level row: each pool I then II), First purchase of each tier, Accelerate, Level power, Overclock step) with a `Lv n/N` badge and the next goal. Earned achievements and bonuses are unchanged.
 - Each Overclock after the first now needs 4 more completed last-tier levels than the previous claim (was 3) until the Overclock step achievements are earned.
@@ -359,7 +342,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Achievement toasts: each earned achievement (including those earned while away) shows a stacked toast for 5 s, started 0.25 s apart.
-
 
 ### Changed
 - Factory tier level costs now widen: the gap between consecutive levels' costs (in powers of ten) starts at the tier number and grows by 1 after every 10 levels at the same gap.
@@ -375,7 +357,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Firmware → Prestige → Purchasing: a Buy mode choice beside Buy max — **Level** (default, a Factory Buy fills up to the level boundary) or **Single** (exactly one unit per Buy and per autobuyer attempt, at the same interval — so autobuying is slower, and speed-upgrade bulk levels are suspended).
-
 
 ### Changed
 - Auto Scale Up now unlocks at Purge 16 and Auto Restage at Purge 32 (swapped); their challenges unlock at 5× those Purges. Auto Restage upgrades cost 32 PP first level and start at a 128 s interval.
@@ -397,7 +378,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - **Cache Warm** (20 PP, Firmware → ✦ Prestige): every Purge, Scale Up, Overclock, challenge exit and Reboot starts with level 1 already complete for the tier of your highest Storage pool being filled (e.g. Terabytes once the TB pool is unlocked, even with no disks there yet and the GB pool unfinished).
 
-
 ### Changed
 - **Firmware → ✦ Prestige rows are terse**: each upgrade shows a one-line summary (usually its value now → after buying); tap an upgrade's name for its description.
 - **Buy max is now a 2 PP Firmware upgrade** (Firmware → ✦ Prestige → Purchasing) instead of unlocking free at the first Purge. Existing saves must buy it too.
@@ -405,7 +385,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Sleep mode is capped at 4 h of time away by default** (was 24 h). New Firmware → ✦ Prestige upgrade adds 4 h per level for 4, 40, 400, 4,000 and 40,000 PP, back up to 24 h.
 
 ## [0.36.4] - 2026-11-18
-
 
 ### Changed
 - **Exponential notation from 10,000**: amounts switch to the `1.23e4` form after 9,999 (was after 999,999), everywhere in the game. The shown figure is cut off rather than rounded up, so 19,999 reads `1.999e4`, never `2e4`.
@@ -415,7 +394,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.36.3] - 2026-11-17
 
-
 ### Changed
 - **Automation resets now run before spends, biggest first** — within a tick, Auto-Prestige (Purge) > Auto Overclock > Auto Scale Up > Auto Restage, then the tickspeed autobuyers. A same-tick reset can no longer be pre-empted by a spend (or by a smaller reset), e.g. Auto Scale Up no longer lets the Quettabytes autobuyer empty QB first. Daily challenge definitions regenerate (generator version 5), so an in-progress daily run from before the update is dropped.
 - **Screen titles yield to top banners** — Factory hides its title (kept for screen readers) while a challenge banner, purge-available banner, daily-run header, or boost timer sits at the top; Power skips its title while a boost timer is shown.
@@ -423,7 +401,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Daily runs use the Factory screen** — a daily run is now played on the same Factory page as the main game (tier rows, Clock Speed, per-tier tickspeed, Scale Up, Overclock), with only its progress tracked separately.
 
 ## [0.36.2] - 2026-11-16
-
 
 ### Changed
 - **Quettabytes tickspeed upgrades spend their full power-of-ten cost** again (previously only 10% of it).
@@ -437,7 +414,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.36.1] - 2026-11-15
 
-
 ### Changed
 - **Every automation now unlocks by Purge count instead of PP**: Auto Clock Speed at 8 Purges, Auto Restage 16, Auto Scale Up 32, Auto Overclock 64, Auto Purge 128 (no unlock cost; the PP speed-upgrade ladders are unchanged). Tier autobuyers and tier tickspeed autobuyers (and the challenges they unlock) now need twice as many Purges: autobuyers at 2, 4, … 20; tickspeed autobuyers at 22, 24, … 40.
 - **Purge speed bonus is now a 1 PP purchase, taught as the PP tutorial** — Firmware → Prestige opens with a short tutorial and a "Speed bonus" row (replacing the 10,000 PP unlock / +1%-per-unspent-PP bonus): your first 1 PP permanently multiplies production by a bonus that grows with your Purge count: ×1.1 after your first Purge, then ×(1 + log₁₀ Purges) — ×2 at 10, ×3 at 100, ×4 at 1,000 and so on. Nothing is applied until you buy it. Saves with 10+ Purges (which had the old bonus for free) keep it, applied once on first load.
@@ -449,14 +425,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Foundry Reclamation achievements (#1085):** Earn two per Storage pool (20 total) on its first and second successful Compact Pool. Each permanently upgrades that pool's respective within-pool disk-size Bitrate exponent step to close 10% of the remaining gap to 1.0. The badges and rewards survive Reformat, Purge, and Reboot; older saves with recorded pool resets are grandfathered.
 - Achievements (epic #1046): More → 🏆 Achievements lists three groups — First session, Tier ladder, Early Factory — with earned/locked rows and per-group counts. Earned achievements and the lifetime Ping count survive every reset except a full Reset. Other achievement bonuses are deferred; the new Foundry Reclamation rewards below are functional.
 
-
 ### Changed
 - **Data Lakes rebuilt as a real disk hierarchy (#1087):** every lake now has one permanent 1-unit buffer (1 KB for the KB lake) that the pool feeds first; a full buffer is moved into a ×1 disk, and 9 disks of every smaller size + a full buffer are consolidated into the next size (10 KB, 100 KB and — after a Flush opens the slot — 1000 KB) as timed transfers at Storage's disk-transfer speeds, with every bit conserved mid-transfer. Booster purchases are paid with whole disks (a full buffer counts as one ×1 unit) summing to exactly the cost — disks are never broken; the lake keeps filling until exact change exists, and partial buffer fill and in-flight transfers are never disturbed. A collapsed pool's lake now reads the next Booster's affordability as a percentage (capped at 100%) instead of the raw balance; the expanded lake shows the buffer, the transfer in progress and the ×1000 disk squares. Only the start of filling toward the next Booster waits for a full pool buffer; once started it no longer waits for the pool to refill to full (it still yields to disk filling, provisioning and the read cache) until that Booster is bought. Older saves migrate without losing or duplicating any stored data.
 - **Ordinary disk fills draw straight from their pool (#1087):** a disk above a pool's smallest size no longer goes through a write-cache flush stage — it lands the moment its pool buffer has funded it. Expediting a disk keeps its faster timed transfer.
 - **Achievement-driven Bitrate progression (#1085):** Supersedes the flat 10%-per-disk progression below. Pool transitions close 10% of the remaining gap to 1.0; disk-size transitions initially close 10% of the gap toward the *next pool's* exponent, upgrading to 10% toward 1.0 as their pool earns Reclamation achievements. No upgrade prices or reset eligibility changed.
 
 ## [0.35.1] - 2026-11-13
-
 
 ### Changed
 - **Faster Reformat-earned Bitrate progression (#1083).** The Data Stream Bitrate / pool Bandwidth exponent still begins at 0.5, but each newly unlocked disk size closes 10% of its remaining gap to 1.0 (0.5 → 0.55 → 0.595 → …, approximately 0.97645 at size 30) instead of adding a flat 0.01. Upgrade costs and disk-size unlock requirements are unchanged.
@@ -479,7 +453,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Power: the Charge button sits on the left with no "Auto-charge" label on the slot row; the pre-unlock Merge button shows tier symbols on both sides (`⬡ 8→1 🔗`) and the unlock button reads `🔓 Charger 🔗 n/10` (the symbol is the next tier up, the 10 units it costs). The Power nav dot now lights only for merge/Charge availability and the Auto-charge unlock — not for Boost availability.
 - **Power: explicit Charge button (#1033).** On a tier with Auto-charge unlocked, a ⚡ Charge button moves units from the top row into the bottom row one per second, then merges 8→1 instantly (the automatic timed charge at 18 held still happens and waits while a Charge runs).
 
-
 ### Changed
 - A collapsed pool card's Data Lake row shows the bar text (`X/N KB` — progress on the lake disk being filled) instead of the lake balance.
 - **Data Lakes: a lake disk only starts filling while its pool's Staging is full, and is never interrupted once started.** The check happens only at the start; a lake disk under way keeps filling through empty disks, provisioning and a non-full Staging until it completes.
@@ -498,7 +471,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Factory header shows the exact Bits balance in small text under the Bytes headline once it switches to Bytes.
 - **Playtime bonus** (Firmware → Prestige, one-time 100 PP): +1% production speed per hour of active play. Offline, background catch-up, and hidden-tab ticks don't count; it persists across Purge and Reboot.
 
-
 ### Changed
 - Compute (Flops) screen: removed the explanatory paragraph and shortened per-tier stats to "N owned · Tier ×multiplier".
 - Foundry running-upgrade tile: the percent now matches the Data Lake balance font size, and the four corner labels are spaced apart (top pair to the top, bottom pair to the bottom, wider column gap) without changing the tile size.
@@ -516,7 +488,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.32.2] - 2026-11-09
 
-
 ### Changed
 - **Array read caches fill at 5× Bandwidth, not instantly.** A pool's smallest array's read cache now fills from Staging as a timed transfer at 5× the pool's Bandwidth (and pool tap bonus) instead of snapping in whole blocks, and shows partial fill. Disk fill speeds and the Data Stream / pool fill multiplier curves are unchanged.
 
@@ -530,7 +501,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - **Click an empty disk to fill it sooner.** Clicking an empty disk (any size above its pool's smallest) queues it: its write cache then takes full smaller disks from the same pool while Staging keeps filling it, so not every smaller disk is used.
-
 
 ### Changed
 - **Player-facing renames, part 3 (#989, epic #986).** Perks is now **Firmware** (🔧); Double PP is **Compression**; Era ascension is **Reboot** (button "⏻ Reboot…"), Eons are **Kernels** and the Eon Amplifier the Kernel Amplifier; Reset Byte Foundry (and the disk-size "Foundry reset") is **Reformat**; Milestones/Chapters is **Releases** (v1.0 … v5.0, with the old chapter names as subtitles); Prestige museum is the **System log**, the Ops dashboard the **Task Manager**, Import / export save **Backup / Restore**; the "Welcome back!" notice reads "Resumed from sleep" and offline progress is **Sleep mode**; the Guide is the **Manual** (📖), which also gains a Prestige ladder section and holds Data Lakes and Compaction under Storage. Game mechanics and saves are unchanged.
@@ -550,7 +520,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.31.1] - 2026-11-03
 
-
 ### Changed
 - **Reboot is now called Purge, and PP are Purge Points.** Same reset, same rewards; existing saves are unaffected.
 - **Auto Restage now unlocks after Auto Speed Up, alongside Auto Scale Up** — buy either first; Auto Overclock now needs both. Auto Restage also fires on its own interval (64 s to start) with a speed upgrade chain on Perks → Upgrades, like the other automations. Saves that already own it keep it.
@@ -566,7 +535,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Dev build published beside production**: `yarn build:dev` produces a build with Dev Mode enabled (presets, Variables tree, state-JSON editor), and the Pages deploy now serves it at `/tens/dev/` while production stays at `/tens/`. The dev build keeps its own separate saves (every storage key is `dev:`-prefixed), invisible to the main game, and, like Dev Mode itself, carries no backward-compatibility burden (any save loads; missing fields are filled in, no "incompatible save" notice).
 - Settings → Import / export save: copy, download, paste or choose a save file to replace the active slot — hand-built test saves can now be loaded directly on a phone/PWA, no second computer or dev build needed.
 
-
 ### Changed
 - **Latency and Restage sit side by side, as do Scale Up and Overclock** — on every screen size, including phones (Scale Up / Overclock used to stack on narrow screens).
 - **Quettabytes keeps its own tickspeed upgrade at 10% of the price.** Its tickspeed button no longer turns into the XP button after the first Quettabytes Scale Up; each level still needs the usual amount owned (10, 100, …) but only spends a tenth of it (1, 10, …).
@@ -578,7 +546,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.30.5] - 2026-11-01
 
-
 ### Changed
 - **Provision Disk runs at a fixed speed and the disk being built or rebuilt is shown distinctly.** Provisioning is still funded from the pool buffer, but it draws bits at the pool's base Bandwidth instead of waiting on the fill-multiplied buffer pace (an empty buffer still stalls it; a Speed/Capacity upgrade mid-build speeds it up at once; progress is never lost). The post-Foundry-reset rebuild runs at the same fixed speed. The disk under construction fills radially with a glow — violet while provisioning, amber while rebuilding. The tile's ⚡ is that fixed speed. Provision Disk now blocks Compute Boost / Auto-Boost only while a build is armed (not merely startable), and the Foundry nav dot lights only while a disk can be started and none is armed.
 - **Autobuyer bulk reworked into the speed upgrades**: the separate 10/100/1000 per-buy purchase is gone. A tier autobuyer's speed upgrades now continue past the 10 ms floor, and each extra level doubles how many whole levels one attempt may buy (2, 4, … 512; always only an upper limit — as many as are affordable). Previously bought bulk modes no longer apply.
@@ -589,7 +556,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Perks → Unlocks → Global Automation now always lists Auto Overclock (32 PP; needs Auto Scale Up first) and Auto-Prestige (64 PP); they were hidden until their prerequisites were met.
 
 ## [0.30.4] - 2026-10-31
-
 
 ### Changed
 - **"Unbounded Prestige" renamed to DeGoogol (the chapter is now "DeGoogoled").**
@@ -613,7 +579,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The game loads again.** A bad merge left conflict markers in the Data Lake fill math, so the app could not build. Those markers are gone.
 
 ## [0.30.2] - 2026-10-29
-
 
 ### Changed
 - **Compute Boosts also speed up Storage pools.** A boost now boosts the buffer-fill speed of the pools matching the Factory tiers it covers (pool N ↔ tier N) by +200% (Burst), +50% (Standard) or +10% (Sustain), instead of the production multiplier; covered pool cards glow.
@@ -643,7 +608,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.30.1] - 2026-10-28
 
-
 ### Changed
 - **Boosters: presets live on the selected tier.** The three Boost presets now appear inside the
   selected tier's block (one tier at a time) instead of the top card, which now shows the current
@@ -670,7 +634,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Pool speed details.** Click a pool's ⚡ speed to see every speed figure behind it: available vs.
   theoretical Bandwidth, Data Stream speed, what earlier pools take, the fill multiplier and tap bonus,
   buffer fill, time to full, and any Data Lake drain. Click or scroll anywhere outside to dismiss.
-
 
 ### Changed
 - **Pool speed shows the real fill speed.** A pool's ⚡ figure (and its time-to-full) now shows the
@@ -704,7 +667,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Autobuyer Speed upgrades (Perks → Upgrades).** Each unlocked tier autobuyer can be upgraded with PP to shorten its purchase interval ×0.9 per level (base interval is N seconds for tier N, 1 s … 10 s, down to a 10 ms floor; autobuyer only — separate from tier tickspeed, and manual buying is unaffected). Cost starts at 1 PP and doubles per level on the 125-based ladder (…64 → 125 → 250 → 500 → 1000, ×1000 per ten levels). Permanent across Prestige and Era ascension.
 - **Interval upgrades for the other automations (Perks → Upgrades → Autobuyer Speed).** Latency (8 PP, 1 s), Scale Up (16 PP, 64 s), Overclock (32 PP, 256 s), Auto-Prestige (64 PP, 1024 s) and each tier's tickspeed autobuyer (2 PP, 16 s) now run on a timer (attempt budget accrues elapsed ÷ interval) with the same ×0.9-per-level, 125-based doubling chain, capped at 10 ms. **Auto Overclock** is new: claims Overclock whenever eligible (pause on Toggles).
 
-
 ### Changed
 - **Read-cache blocks fill instantly.** Once a pool's Memory holds a full cache block, that block is
   filled at once and subtracted from the pool balance, instead of draining at a bandwidth-capped rate.
@@ -731,7 +693,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - **Foundry reset unlocks the next Disk size.** Once the current Disk array is full, Provision Disk is replaced by a confirm-guarded **Foundry reset: unlock <size> Disks** button. It resets the Byte Foundry (Capacity, Disks, Lakes, Compute) and unlocks provisioning for the next size, raising the Data Stream Speed / pool Bandwidth exponent by 0.01 (starts at 0.5). Combine, Capacity, Speed and Disks are auto-rebuilt up to your prior highs, paid from the Data Stream, with no clicks; Data Lakes (Boosters, lake upgrades, pool resets) and Compute entities are wiped, exactly like Reset Byte Foundry. Era ascension resets the unlocked sizes and exponent.
 
-
 ### Changed
 - The Provision Disk button now appears as soon as the Byte exists, instead of waiting for 1 KiB of Capacity; clicking it early queues the build. Upgrade Speed / Capacity were never blocked by a queued or running provision and still aren't (covered by a new test).
 - Storage pool Bandwidth is now capped at the pool's Capacity^e (was √Capacity), using the same rising exponent `e` as the Data Stream's Speed rule (see the Foundry-reset entry below), so pools benefit from faster Speed too.
@@ -742,14 +703,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.26.4] - 2026-10-20
 
-
 ### Changed
 - Boosters page text is shorter: funding line reads "1 ▦ → KB–PB · 0 held" (tier symbols), tier buttons read "⬆ 8→1 Fabric" and "🤖 0/10", and the "Boost" / "Boost with" headings are gone.
 - Auto-Boost unlock moved from the Boosters page to Perks → Unlocks (Global Automation); Boosters only shows its preset preference once unlocked, and the Perks dot now lights when it's affordable.
 - Compute Boosts: every funding tier now gives the same multiplier and duration as Cores; spending a higher tier instead boosts more Factory tiers (Node: the first two, Cluster: the first three, …). Memory is always boosted.
 
 ## [0.26.3] - 2026-10-19
-
 
 ### Changed
 - **Data Lake header.** Each lake's header now matches the pool/Data Stream tile layout: name with the Booster target price (also the buy control) under it, the amount filled big and centered, and the current fill speed on the right.
@@ -764,7 +723,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Bytes and Bits are now one balance.** There is no separate Bytes pool any more: Kilobytes credit Bits (8 per Byte), and Latency is paid from that same balance (10 Bytes = 80 Bits at level 0), so its button can never be enabled above the balance shown. Older saves simply drop their stray Bytes counter.
 
 ## [0.26.2] - 2026-10-18
-
 
 ### Changed
 - **Buy button progress uses a plus sign throughout.** Every count on the tier Buy button's progress text is prefixed with `+` (`+3/8`, `+4`, `+4 +3/8`); zero parts stay hidden.
@@ -790,7 +748,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Latency purchases now spend like any other.** Buying a Latency level also deducts the mirrored Bits from your balance, so the headline money drops instead of staying unchanged.
 
 ## [0.26.1] - 2026-10-17
-
 
 ### Changed
 - **Byte Foundry: Upgrade Data Stream previews its result, and Provision Disk sits right below it.**
@@ -842,7 +799,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.24.4] - 2026-09-29
 
-
 ### Changed
 - **Boosters: timed merges now take 8 normal disk fills (#755).** A reserve merge takes as long as
   8 of the input tier's own pool's smallest disks take to fill at that pool's Bandwidth. Cores use
@@ -866,7 +822,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.24.2] - 2026-09-25
 
-
 ### Changed
 - **Pools are fully isolated.** A pool's largest disks no longer merge into the next pool's smallest
   disks; each pool's disks fill only from its own resources. An in-progress cross-pool merge from an
@@ -874,7 +829,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   finishing is allowed to complete).
 
 ## [0.24.1] - 2026-09-24
-
 
 ### Changed
 - **Upgrade Data Stream is clickable before the Buffer is full.** Clicking it before the Buffer is completely
@@ -914,7 +868,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.23.6] - 2026-09-18
 
-
 ### Changed
 - **The Boosters screen's pre-auto-merge "🤖 Auto" button now shows live progress toward its own
   unlock cost** — a fill bar plus a `<held>/10` figure, matching how Factory's own Buy buttons show
@@ -931,7 +884,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   lifetime-purchased-count text is gone — the cost figure alone is self-explanatory.
 
 ## [0.23.5] - 2026-09-17
-
 
 ### Changed
 - **Completed levels now multiply production by ×1.25** (was ×2), compounding per completed level.
@@ -958,7 +910,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   capacity) — it now self-sizes to a finer unit instead (e.g. "398.375 KB / 1 MB").
 
 ## [0.23.3] - 2026-09-15
-
 
 ### Changed
 - **Storage disk arrays and Data Lakes now build/hold 9 disks per size instead of 10** — the array's
@@ -1037,14 +988,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.23.2] - 2026-09-14
 
-
 ### Changed
 - **Foundry balance tiles are cleaner and centered:** Speed/Bandwidth moved to the top-right, disk
   counts were removed, balance and Capacity now share one centered line, and active tap percentages
   use a neutral plus with a yellow percentage and tap icon.
 
 ## [0.23.1] - 2026-09-13
-
 
 ### Changed
 - **Renamed Clock Speed to Latency.** It now unlocks once level 1 of the first tier (Kilobytes) is
@@ -1099,7 +1048,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   existing treatment (#626).
 
 ## [0.21.1] - 2026-09-09
-
 
 ### Changed
 - **Provision Disk no longer imposes a separate build-time countdown after funding completes** —
@@ -1185,7 +1133,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   fields through unchanged, same as every other permanent field they already preserve.
 
 ## [0.21.0] - 2026-09-08
-
 
 ### Changed
 - **Byte Foundry's corner needle-speedometer replaced with a center-grow multiplier bar** — the
@@ -1334,7 +1281,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.20.0] - 2026-09-04
 
-
 ### Changed
 - **Compute Boost's Reclaim and Forfeit controls are now mutually exclusive** — Reclaim (instant,
   no confirmation) shows only while more than 1 stack is held; Forfeit (clears the boost entirely
@@ -1390,7 +1336,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   merely disabled-but-visible). Once a size's Storage Disk array is fully
   built and a full disk on it is no longer redeemable, it liquidates straight into Bits instead of
   sitting idle (previously only a pool's largest size did this, tied to the old deposit mechanic).
-
 
 ### Changed
 - **A Data Lake now unlocks with its own matching Storage pool's real progress, not its own internal
@@ -1491,7 +1436,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   distinct orange/gold tone. For a pool specifically, the same dial continues into a bottom half
   showing that pool's own Data Lake overflow rate/fill (see "Data Lakes" above).
 
-
 ### Changed
 - **The Byte Foundry gate is now one-time-ever, not per-Prestige-cycle** — reaching the main game
   no longer resets on a real Prestige or an Era ascension. The standalone Tap button disappears and
@@ -1564,7 +1508,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   its existing disk-build condition before it renders. In practice this rarely changes pool 1's own
   reveal timing (Storage's own reveal threshold is already stricter), but it adds a real gate for
   pools 2 and up. See `docs/DESIGN_HISTORY.md`.
-
 
 ### Changed
 - **Pool cards: Bandwidth moved onto the title line, compacting each card** — each pool's own
@@ -1661,7 +1604,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - **Idle disk liquidation**: once a storage pool's Data Lake is completely full (capacity maxed) and there's nothing else left to do in the Byte Foundry, that pool's LAST (largest) disk array's own idle output — full disks the Lake can no longer absorb — now automatically liquidates into Bits instead of sitting stranded, funding whatever Provision Disk needs next (typically the next pool's first disk). The lowest-priority action in the whole forced priority chain, ranked below even Lake Capacity doubling.
 
-
 ### Changed
 - **Ladder screen renamed to Byte Factory (nav short label "Factory")** — reverses #399/#431's
   "Factory → Ladder" rename: AppNav label/accessible name, the MainPage `<h1>`, the Factory |
@@ -1688,7 +1630,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.15.3] - 2026-08-30
 
-
 ### Changed
 - **Byte Foundry storage pools (#456)** — the Foundry now derives storage pools 1–10 from one
   shared Data Stream. Completing a pool unlocks the next disk-array sizes; earlier pools stay
@@ -1706,7 +1647,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   tooltips matching their `aria-label`s and the global automation toggles.
 
 ## [0.15.2] - 2026-08-27
-
 
 ### Changed
 - **Byte Foundry: Data Stream / Buffer rename; Sacrifice removed; Buffer snaps on Combine** (#506) —
@@ -1736,7 +1676,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   with the rest of the Foundry.
 
 ## [0.15.1] - 2026-08-26
-
 
 ### Changed
 - **Disk/Cache fill speeds now tied to Memory bandwidth (Byte Foundry production rate), not flat or
@@ -1807,7 +1746,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   field list to keep in sync), and a raw state-JSON editor that merges a partial object (only the
   fields you're changing) onto the current dev save.
 
-
 ### Changed
 - **Screen reader accessibility** — `ButtonIcon` decorative icons are now `aria-hidden` so screen
   readers announce only a button's own `aria-label`, not redundant icon content; the offline-
@@ -1863,7 +1801,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.14.1] - 2026-08-23
 
-
 ### Changed
 - **Disk read cache flush** (#445) — emptying a full read cache into an empty disk is timed: duration
   equals one cache block at the current Byte Foundry production rate (`blockBits ÷ rate`), not
@@ -1908,7 +1845,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   action. Current saves are stamped with `saveSchemaVersion: 2` on every write; v1 saves
   forward-fill via `mergeState`. Stamped saves skip heuristic checks. `mergeState` still
   forward-fills missing fields for compatible partial saves.
-
 
 ### Changed
 - **Theme preference** — light/dark switching moved to Settings → Appearance only (removed the
@@ -2029,7 +1965,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Storage**, its own labeled section on the Byte Foundry screen — hidden until Memory's own capacity reaches 10 KB (a later, more deliberate reveal than the Kilobyte-transfer row's own 8000-bit / 1000 Byte gate). A genuine storage medium, not a one-shot purchase. Building a Disk constructs a permanent, empty container, in KB/MB/GB/… sizes matching one of Kilobytes' own real per-level costs (the ladder skips sizes Kilobytes itself skips, like 1 MB) for a cost of 10x that size; building also takes real time — the array's very first disk takes 1 second per "KB" of its size, and every further disk added to that same array takes that same base time again, multiplied by its own position in the array (its 6th disk takes 6x as long as its 1st) — and every disk already in that array goes offline (no filling, releasing, or redeeming) for the whole rebuild. Once built, each array tops up its own small staging cache first — a handful of blocks together holding one disk's worth of bits — before any of it pours into an empty container, smallest array first; a full cache block can be released into your Bits balance by hand while some tier's current price matches that size. Redeem a full disk for 1 free unit of whichever tier's current per-unit price exactly matches its size right now — any tier, not just Kilobytes, with ties between coincidentally-equal-priced tiers always breaking toward whichever ranks earlier in the tier list — redeeming empties it again, ready to be auto-filled and redeemed once more, so nothing is ever single-use. Every size ever built shows as a row of up to 10 squares — currently full (clickable/highlighted once redeemable), built-but-empty (waiting on its cache), and not-yet-built — reading left to right as one progress bar. A full, redeemable disk auto-redeems whenever the matching tier's own autobuyer is active, and only once per Prestige cycle per size — further full disks of that size, or a matching tier with no active autobuyer, need a manual click instead. A disk already full when a Prestige fires stays full, giving the next run a head start. Redeeming a disk advances the matching tier's own current purchase-progress the same way a manual Buy would (visible on the Kilobyte transfer-block row below when it's the one redeemed into).
 - **Compute Boost**: click any Compute tier row (Cores, Nodes, Clusters, … all the way up to Megacomputers — finally giving the top of the merge chain a use) to arm the 3 preset buttons — Burst, Standard, or Sustain — at that tier's own power level, then spend 1 token of that tier to temporarily multiply both Memory's own production (Byte Foundry) and Kilobytes' production (the main game) at once. At the base (Cores) tier: Burst is ×32 for 1 minute, Standard is ×8 for 10 minutes, Sustain is ×2 for 1 hour — each tier above that is 4× as powerful at the same base duration (e.g. Clusters, the 3rd tier, is 16× as powerful and lasts just as long). Only one boost can run at a time, and starting a new one is blocked entirely while one is already active — instead, a Stack button (next to Reclaim, both appearing once a boost is running) extends the current boost by spending another token of its own funding tier, up to 10 times. Reclaiming undoes the most recently added, still-unused stack, refunding a token and its duration. A status line on the Byte Foundry screen shows the active preset, multiplier, and time left; the main game page shows a matching read-only line while Kilobytes' own production is boosted.
 
-
 ### Changed
 - **Disk Cache** stays full as its steady state (except right after a block is released or a size
   is newly unlocked). Memory refills Cache in whole-block transfers so Memory progress stays
@@ -2081,7 +2016,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - **Reserve-slot timed merging**: unlocking auto-merge for a Compute tier boundary (Core→Node included, now a full merge boundary of its own — same as every other tier) now adds a second, 8-slot reserve pool alongside the tier's normal 10 slots. Starting a merge (manually, once at least 8 tokens are held across both pools, or automatically once the normal slots are completely full) instantly moves 8 tokens into the reserve and begins a timed merge instead of completing instantly: 1 minute for Core→Node, doubling at every tier after (Cluster→Network takes 4 minutes, and so on up to 256 minutes for Supercomputer→Megacomputer). Before a tier's auto-merge is unlocked, merging stays the old instant, untimed action. An in-flight merge survives a Prestige uninterrupted. The Compute page now shows two rows per tier — the normal slots plus the tier's name/symbol on top, and either the old Merge/Unlock-auto-merge buttons or the clickable reserve slots (with a countdown) below, depending on whether that boundary is unlocked yet.
 
-
 ### Changed
 - The Byte Foundry's Disk/Cache detail row now hides once the current size isn't redeemable by
   any tier right now — no more inert cache/disk squares with nothing to release or redeem toward.
@@ -2132,7 +2066,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Auto-merge automation**: each of the 8 manual Compute merges (Node→Cluster through Supercomputer→Megacomputer) can now be permanently automated one tier at a time — sacrifice all 10 currently-held units of the tier that merge produces (e.g. 10 Clusters to automate Nodes→Clusters) to unlock it. Once unlocked, that merge also fires on its own whenever its input tier is completely full (10 held, not the manual button's own 8) — the manual button stays just as usable alongside it either way, so nothing is taken away, only added.
 - **Auto-claim for Cores**: claiming a Compute Core from a full Memory balance is now a manual "Claim Core" button on the Byte Foundry screen by default (previously fully automatic). Sacrificing 10 held Nodes permanently unlocks auto-claim — Memory→Core conversion then resumes automatically exactly as before, and the manual button disappears.
 
-
 ### Changed
 - The **⚙️ Byte Foundry** and **ℹ️ Guide** links on the main game page are now real buttons, matching the same nav-button styling every other page-to-page link in the app already uses (e.g. the Byte Foundry screen's own "🏦 Storage"/"⚡ Compute" buttons) — previously they were a small underlined text link, easy to miss.
 - The **Compute** page's layout: each entity's count now sits in the same row as its own action button(s) instead of a separate counters section at the top. Burst/Standard/Sustain now render as small buttons with icons, alongside the currently-available Core count in the same row, instead of full-size text-only buttons with the count shown elsewhere. The active Boost's status (effect, countdown, stack count, and the Reclaim control) now renders at the very top of the screen, right below the header, instead of below the preset buttons — so it stays visible no matter what else is on screen.
@@ -2158,7 +2091,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Overclock**: a new soft-reset button, next to Speed Up below the tier list, requiring the last tier to reach level 10 (20 for the second activation, 30 for the third, …). Like Speed Up, it resets your tiers and resources (keeping unlocked autobuyers and Prestige Points) — but it also wipes Speed Up's own stacking production bonus back to zero, and in exchange permanently raises the (Money-funded) Tickspeed upgrade's own per-level rate by another 1 percentage point (1% → 2% → 3% → … per activation), rather than adding a separate multiplier — so its effect only shows up once you've bought at least one Tickspeed level. Unlike Speed Up's own bonus, Overclock's boost survives an ordinary Speed Up and only resets on a real Prestige.
 - **Compute Cores/Compute Nodes**, a new automatic Byte Foundry mechanic shown in a small "Compute" status section, revealed once Memory's capacity reaches 1 MB: from then on, Memory automatically converts into 1 Compute Core every time it fills, flushing your entire current capacity (the same way Sacrifice for 10x Capacity spends a full balance) — so a higher capacity makes each future Core cost more, and it's up to you how far to keep growing capacity before letting this take over. Every 8 Compute Cores then automatically convert into 1 Compute Node. You can hold at most 10 of each — once maxed, production simply pauses (Memory stays full, nothing is lost) until you spend one down. Both counters are permanent, carried over every Prestige like the Byte generator and Storage itself.
 
-
 ### Changed
 - **Overclock**'s requirement and reward both reworked: instead of a fixed +10-level-per-activation
   ladder (level 10, 20, 30, …), the last tier now just needs to reach one more level than the last
@@ -2180,13 +2112,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.9.2] - 2026-08-12
 
-
 ### Changed
 - The Byte Foundry no longer disappears once the main game is unlocked — a new "⚙️ Byte Foundry" link beside the page title reopens it at any time, and it stays every bit as interactive there as it is on the mandatory gate (Tap/Sacrifice/Invest/Convert never stop working — there's no per-cycle cap on transfers), with its own "← Back to game" exit. It's still a mandatory gate whenever a fresh Kilobyte run is needed (before your very first Kilobytes, and after every Prestige), just no longer a one-time screen you can never see again once past it.
 - Offline progress now runs at 50% speed (previously 10%) — time away from the game catches up faster on return. Applies to the entire game, main-game tiers and the Byte Foundry alike, same as before.
 
 ## [0.9.1] - 2026-08-11
-
 
 ### Changed
 - The Byte Foundry pre-game screen is no longer a one-time bootstrap — every real Prestige now sends you back through it before your next run begins, resetting your "Memory" (bit balance) to 0 and reopening it as a gate. Your Byte generator itself — capacity, whether it exists, its speed, its production rate, and its "Invest for Double Production" cost-ladder progress — is now **permanent** and carries over from cycle to cycle, so every pit-stop after the first is fast, not a full replay. Speed Up and Overclock (the smaller, more frequent soft-resets) are unaffected and still leave the whole thing, Memory included, untouched. A full Reset restarts everything from true scratch, generator included.
@@ -2203,13 +2133,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A new **Quettabytes** tier (10^30) at the top of the tier ladder.
 - A new **Chapters** category on the Milestones page — "The first KiloByte", "Go Googol", and a "Coming soon…" placeholder for future content — now reachable before your first Prestige (previously the whole Milestones tab, and the Game tab alongside it, waited until after a first Prestige; only the Upgrades tab still does).
 
-
 ### Changed
 - Bytes is no longer a purchasable tier — it's produced entirely by the new Byte Foundry pre-game screen instead (see Added, above). Every remaining tier shifted down one slot to fill the vacated position: Kilobytes is now the first (cheapest) tier, through Ronnabytes as the second-to-last, with the new Quettabytes tier appended at the top.
 - Prestige now requires 1 Googol **Bytes** (8×10¹⁰⁰ Bits, since a Byte is 8 Bits) instead of 1 Googol Bits (1×10¹⁰⁰) — an 8x higher threshold.
 
 ## [0.8.1] - 2026-08-08
-
 
 ### Changed
 - The main game page no longer shows any explanatory prose about how a mechanic works (the Tickspeed/Speed Up/Overclock cards' click-to-expand explanations, the Tier Autobuyers category's "How these controls work" panel, the page header's tagline) — that content moved to the new Guide page (see Added, above). Headings with nothing left to show (Speed Up, the page title, the Tier Autobuyers category) are now plain text. Any number that reflects the current run's live state (like the Tickspeed card's current level/bonus, Overclock's current per-level rate, or the Milestones page's Tier Tickspeed Autobuyers start/step pattern) stays on the game page as before, collapsed by default behind its own heading — click the heading to reveal it, same convention the Milestones page's category headings already used; once revealed, clicking either the heading again or the revealed line itself collapses it back.
@@ -2218,7 +2146,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - A new **Guide** page (`ℹ️ Guide` link beside the page title) holding every mechanic's evergreen explanation — Overview, Tickspeed, Speed Up, Overclock, Tier Autobuyers, and Milestones — that used to live inline on the main game page as click-to-expand disclosures. A "← Back to game" button returns without losing any game state.
-
 
 ### Changed
 - Below the mobile breakpoint (~640px), the Speed Up and Overclock cards now stack vertically (Speed Up above Overclock) instead of staying side by side — easier to tell the two soft-reset controls apart at a glance on a narrow screen. Unchanged above that width.
@@ -2231,7 +2158,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.7.1] - 2026-08-06
 
-
 ### Changed
 - The PP Upgrades page's "Tier Autobuyers" category now shows one shared, collapsible "How these controls work" panel above the per-tier rows (unlock timing, pause/resume, and what Smart does) instead of repeating that explanation in every badge/button's hover tooltip, which are now removed. Each tier's row is also reordered — the tier tickspeed autobuyer cluster now comes before the unit-buying autobuyer cluster, with Smart grouped alongside the unit-buying autobuyer control it modifies — to match the same badge order already used on the tier's Game-view row, making the two views easier to correlate at a glance.
 - Tier row text now sizes from the shared `theme.type.scale` tokens instead of hand-tuned relative sizes, giving the tier name a clearer size/weight step above the production/owned/tickspeed-badge text and the two buttons below it; the Buy button is also bold now (vs. the tickspeed button's regular weight) so it reads as the more prominent of the two controls. Layout, spacing, and colors are unchanged.
@@ -2240,7 +2166,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - A new **Milestones** view (a third page tab alongside Game/Upgrades) tracking every tier's autobuyer-unlock and tier-tickspeed-autobuyer-unlock progress in one place — which tiers are already unlocked, and how many more prestiges each locked tier still needs.
-
 
 ### Changed
 - Tier autobuyer unlock and the tier tickspeed autobuyer are no longer Prestige Point purchases — each unlocks automatically once you've prestiged enough times: the unit-buying autobuyer unlocks after the 1st prestige for the first tier, the 2nd for the second tier, … the 10th for the last tier; its own tickspeed autobuyer unlocks later, starting at the 12th prestige for the first tier and every 2 prestiges after that per subsequent tier (up to the 30th for the last tier). The PP Upgrades page's "Tier Autobuyers" category shows a locked tier as a `🔒 Prestige N` badge instead of a Buy button while its milestone is still pending. Every other PP Upgrades purchase (Smart, Auto Speed Up, the Tickspeed Autobuyer, Auto-Prestige, Auto-Prestige Autobuyer, the production speed bonus) is unaffected and still costs PP as before.
@@ -2267,7 +2192,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Auto-Prestige Autobuyer: a new PP Upgrades purchase that automates re-leveling Auto-Prestige itself once activated, with its own pause/resume toggle.
 
-
 ### Changed
 - The Buy button's visible block-progress text drops the `Lv.` prefix and now shows `{progress}+{affordable}/{blockSize}` (e.g. `5+3/8`) instead of `Lv.{level} ({progress}/{blockSize})`.
 - Once the last tier's XP-funded tickspeed is unlocked, its existing tier tickspeed autobuyer (if bought) now automatically consumes XP each tick instead of sitting inert — no manual click needed. This repurposes the existing toggle: a player who bought it earlier for its original Money-funded purpose will start getting automatic, periodic resets of every other tier's progress once the last tier crosses the XP-unlock threshold.
@@ -2287,7 +2211,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.5.1] - 2026-07-27
 
-
 ### Changed
 - Speed Up's stacking production multiplier (`speedUpCount`) now resets to 0 on Prestige instead of carrying over permanently — it must be rebuilt within each Prestige cycle. The Auto Speed Up automation toggle itself is unaffected and still carries over.
 
@@ -2296,7 +2219,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Low-risk auto-merge, recurring gap analysis, and per-run budget discipline for the autonomous maintenance workflow.
 - The Bulk (×1/×10) toggle now persists across page reloads.
-
 
 ### Changed
 
@@ -2312,7 +2234,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Scheduled autonomous maintenance workflow, PR follow-up automation, and auto-merge-on-approval.
 - Cost-block progress folded into the Buy button's fill, with tooltips and a denser mobile layout.
-
 
 ### Changed
 
@@ -2332,7 +2253,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Separate Owned vs. Purchased tracking, with exponential formatting above 1,000,000.
 - Prestige progress shown as a percentage of the money exponent.
 - A pull request template.
-
 
 ### Changed
 
