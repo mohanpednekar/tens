@@ -155,7 +155,7 @@ dispatch `play_promote_from: internal` + `play_track: production` and `ios_actio
 The legacy Supporter unlock code is available in normal web play. The dummy checkout is available
 only while Dev Mode is active in the separate dev build or local development. Store builds omit
 both placeholder flows. The IAP feature flag controls real purchase actions. Sandbox checkout lives
-in Settings → Sandbox, Fund and Sponsor tips in Settings → About → Support TENS
+in Settings → Tens Labs, Fund and Sponsor tips in Settings → About → Support TENS
 (for permanent Full Stack owners when the respective products are available), and Restore purchases is a standalone
 Settings action, separate from game backups. Remove ads is offered only beside an eligible offline
 reward video when real (not demo) ads are configured and the storefront offers the product. It is

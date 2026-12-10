@@ -32,6 +32,7 @@
   "53": "CLAUDE.md",
   "54": "link-website",
   "55": "capacitorConfig.test.js",
+  "58": "useSwipeViews.js",
   "60": "stryker.config.json",
   "61": "ref_node_url",
   "62": "Automation workflows",
@@ -68,8 +69,10 @@
   "107": "optimize-ai-files/SKILL.md",
   "110": "programmer.md",
   "114": "TensRootViewController",
+  "115": "claude-deny-settings.sh",
   "117": "sync-release-milestones.sh",
   "120": "adversarialReviewMarker.js",
+  "121": "inputs",
   "123": "on",
   "125": "GameHapticsPlugin",
   "126": "steps",
@@ -121,6 +124,7 @@
   "188": "[Unreleased]",
   "189": "ios_action",
   "191": "storage.js",
+  "192": "platforms",
   "197": "store-compliance.md",
   "201": "GameTabBarController",
   "202": "env",
@@ -130,9 +134,8 @@
   "230": "play_promote_from",
   "232": "Repo meta reference (Funding, License)",
   "234": "Procedure",
+  "235": "play_status",
   "242": "sentryAdapter.js",
   "246": "sw.js",
-  "259": "[0.20.3] - 2026-09-07",
-  "302": "Distribution",
-  "306": "Pre-1.0 freedom to restructure (2026-12-05, #1392)"
+  "259": "[0.20.3] - 2026-09-07"
 }

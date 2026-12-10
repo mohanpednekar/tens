@@ -453,7 +453,7 @@ Strict three-layer separation:
    dismissIncompatibleSaveNotice, achievementBaseline, tierBalanceFeedback, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
    exportSaveJson, prepareManualBackup, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
-   changeSandbox, restoringSandbox, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
+   changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
    Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
    shipped UI. By default manual Buy and autobuyer ticks alike batch up to the current level's cost-block
@@ -484,7 +484,7 @@ control): `docs/COMPONENTS_REFERENCE.md` "Foundry buffer summaries" — read it 
 
 ## Sandbox Mode
 
-Settings → Sandbox keeps one private, resumable fork per unlocked player slot. `useIncrementalGame`
+Settings → Tens Labs keeps one private, resumable fork per unlocked player slot; Lab Access (native Sandbox entitlement or web Supporter unlock) adds file/paste backup restore inside the active Sandbox only. `useIncrementalGame`
 keeps the inactive mode running in the background and blocks transfer of Sandbox progress.
 Free on web, non-consumable IAP on native. Save locations and store setup: `docs/NATIVE_APPS_REFERENCE.md`.
 

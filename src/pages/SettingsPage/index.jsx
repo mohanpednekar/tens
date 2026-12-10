@@ -11,7 +11,7 @@ import styled, { css, useTheme } from 'styled-components'
 import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
-import ManualSaveSection from './ManualSaveSection'
+import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
 import PurchaseAction from './PurchaseAction'
@@ -568,8 +568,13 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
       <PageHeader title="Settings" />
 
       <SettingsGroup label="Game">
+        {sandboxActive && (
+          <SettingsItem icon="🧪" label="Tens Labs">
+            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={IS_NATIVE_BUILD || supporter} />
+          </SettingsItem>
+        )}
         {!sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
-          <SettingsItem icon="🧪" label="Sandbox">
+          <SettingsItem icon="🧪" label="Tens Labs">
             <SandboxSection
               changeSandbox={game.changeSandbox}
               key={game.savesMeta?.activeSlotId}
@@ -605,9 +610,9 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
           <SettingsItem icon="💛" label="Supporter" value={supporter ? 'Unlocked' : 'Free'}>
             <Section aria-label="supporter pack section">
               <h2>Supporter pack</h2>
-              <p>Optional extras for game slots, the System log, and Task Manager.</p>
+              <p>Optional extras for game slots, the System log, Task Manager, and Lab Access in Sandbox.</p>
               {supporter ? (
-                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} game slots · System log · Task Manager.</StatusText>
+                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} game slots · System log · Task Manager · Lab Access.</StatusText>
               ) : (
                 <>
                   <LockedNote>
@@ -848,7 +853,7 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
           </SettingsItem>
         )}
         {!sandboxActive && (
-          <SettingsItem icon="🗄" label="Backup / Restore">
+          <SettingsItem icon="🗄" label="Back up progress">
             <ManualSaveSection game={game} />
           </SettingsItem>
         )}
