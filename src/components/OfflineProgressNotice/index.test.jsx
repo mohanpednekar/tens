@@ -53,6 +53,33 @@ describe('OfflineProgressNotice rewarded bonus', () => {
   })
 })
 
+describe('OfflineProgressNotice consent and failure feedback', () => {
+  it('hides the video offer when consent rules ads out', async () => {
+    const monetization = { ...adsService(async () => ({ rewarded: true })), adsBlockedByConsent: vi.fn(async () => true) }
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization })
+    await waitFor(() => expect(screen.queryByRole('button', { name: WATCH })).toBeNull())
+  })
+
+  it('hides the offer after a consent_unavailable result', async () => {
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization: adsService(async () => ({ shown: false, rewarded: false, reason: 'consent_unavailable' })) })
+    await userEvent.click(screen.getByRole('button', { name: WATCH }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: WATCH })).toBeNull())
+  })
+
+  it.each(['busy', 'load_failed'])('says so when the video fails with %s', async reason => {
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization: adsService(async () => ({ shown: false, rewarded: false, reason })) })
+    await userEvent.click(screen.getByRole('button', { name: WATCH }))
+    expect(await screen.findByText(/already loading|No video is available/)).toBeInTheDocument()
+  })
+
+  it('stays quiet when the player just skips the video', async () => {
+    renderNotice({ claimOfflineAdReward: vi.fn(), monetization: adsService(async () => ({ shown: true, rewarded: false, reason: 'dismissed' })) })
+    await userEvent.click(screen.getByRole('button', { name: WATCH }))
+    await waitFor(() => expect(screen.getByRole('button', { name: WATCH })).toBeEnabled())
+    expect(screen.queryByText(/already loading|No video is available|couldn’t play/)).toBeNull()
+  })
+})
+
 describe('Remove ads beside the offline bonus', () => {
   it('offers the purchase only when eligible and lets owners claim without a video label', async () => {
     const claim = vi.fn()

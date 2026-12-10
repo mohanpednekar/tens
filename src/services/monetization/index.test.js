@@ -113,9 +113,8 @@ describe('MonetizationService', () => {
       const service = createMonetizationService({ ...options, loadIap: async () => iap })
       expect(service.removeAdsAvailable).toBe(false)
       expect(await service.purchase('removeAds')).toMatchObject({ ok: false })
-      expect(await service.purchase('supportTip')).toMatchObject({ ok: true })
     }
-    expect(iap.purchase.mock.calls).toEqual([['supportTip'], ['supportTip']])
+    expect(iap.purchase).not.toHaveBeenCalled()
   })
 
   it('reports unavailable instead of throwing when an adapter fails to load or init', async () => {

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Rewarded videos load only after your ad consent allows them. Changing your privacy choices discards any video that was already loaded. A skipped or failed video gives no bonus and never removes your normal offline progress.
+- The offline progress notice hides the video bonus when your ad consent doesn't allow ads, and says so when a video can't load or play.
 
 ### Deprecated
 

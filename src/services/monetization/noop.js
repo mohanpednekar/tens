@@ -14,6 +14,10 @@
  *   getPrices(productKeys): Promise<{ [key]: priceString }>
  *                                               — the store's localized prices; missing keys = unknown
  *   adsAvailable / iapAvailable: boolean        — whether UI should offer those actions at all
+ *   removeAdsAvailable: boolean                 — true only when ads are compiled in and are not demo-only
+ *   adPrivacyOptionsRequired(): Promise<boolean> — UMP says a privacy-options entry point must be offered
+ *   showAdPrivacyOptions(): Promise<{ ok, reason? }> — opens UMP's privacy options form, then refreshes consent
+ *   adsBlockedByConsent(): Promise<boolean>     — UMP has answered and refuses ad requests (unknown/errored = false)
  *
  * The no-op implementation backs web builds and native builds with both flags off.
  */
@@ -35,6 +39,7 @@ export const createNoopMonetizationService = () => ({
   init: async () => {},
   showRewarded: async () => ({ shown: false, rewarded: false, reason: 'ads_disabled' }),
   adPrivacyOptionsRequired: async () => false,
+  adsBlockedByConsent: async () => false,
   showAdPrivacyOptions: async () => ({ ok: false, reason: 'ads_disabled' }),
   purchase: async () => ({ ok: false, reason: 'iap_disabled' }),
   restore: async () => ({ ok: false, reason: 'iap_disabled' }),

@@ -93,6 +93,11 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   refreshes consent; unavailability never blocks base offline progress. Internal iOS TestFlight
   uses demo ads without an ATT prompt; tagged/manual iOS builds remain ad-free. The native
   plugin must acknowledge the earned reward before applying the bonus, once per offline session.
+  If startup consent info errored or was unknown, `showRewarded` asks UMP again before giving up.
+  The offline notice hides the video offer once UMP has refused (`adsBlockedByConsent`) and shows a
+  short message when a video is busy or fails to load/play. Demo-only builds
+  (`VITE_TENS_DEMO_ADS_ONLY`) never use live AdMob ids (config, Info.plist) and never offer Remove
+  ads; the CI step passing live iOS ids is flagged in the PR as a workflow follow-up.
 
 
 **Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.

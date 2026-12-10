@@ -79,4 +79,19 @@ describe('rewarded videos', () => {
     plugin.showRewardVideoAd.mockRejectedValueOnce(new Error('no fill'))
     expect(await adapter.showRewarded()).toMatchObject({ shown: false, rewarded: false })
   })
+
+  it('re-requests consent on tap when startup consent info failed', async () => {
+    const { plugin, adapter } = mockNative()
+    plugin.requestConsentInfo.mockRejectedValueOnce(new Error('offline'))
+    await adapter.init()
+    expect(adapter.consentBlocksAds()).toBe(false)
+    expect(await adapter.showRewarded()).toEqual({ shown: true, rewarded: true })
+    expect(plugin.requestConsentInfo).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports consent as blocking only once UMP has answered no', async () => {
+    const { adapter } = mockNative({ canRequestAds: false })
+    await adapter.init()
+    expect(adapter.consentBlocksAds()).toBe(true)
+  })
 })

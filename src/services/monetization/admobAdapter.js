@@ -31,27 +31,35 @@ export const createAdMobAdapter = ({ plugin = AdMob, platform = Capacitor.getPla
     initialized = true
   }
 
+  let consentError = false
+  const loadConsent = async () => {
+    try {
+      consent = await plugin.requestConsentInfo()
+      if (consent?.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) {
+        consent = await plugin.showConsentForm()
+      }
+      consentError = false
+    } catch {
+      // Keep a known privacy entry point, but do not reuse stale permission after an error.
+      consent = { privacyOptionsRequirementStatus: consent?.privacyOptionsRequirementStatus }
+      consentError = true
+    }
+  }
+
   const warm = () => { if (initialized && canRequestAds()) cache.preload().catch(() => {}) }
 
   return {
     isDemo: unit.isTesting,
     init: async () => {
-      try {
-        consent = await plugin.requestConsentInfo()
-        if (consent?.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) {
-          const updated = await plugin.showConsentForm()
-          consent = updated
-        }
-      } catch {
-        // Keep a known privacy entry point, but do not reuse stale permission after an error.
-        consent = { privacyOptionsRequirementStatus: consent?.privacyOptionsRequirementStatus }
-      }
+      await loadConsent()
       try {
         await initializeSdk()
         warm()
       } catch { /* A user-initiated attempt can retry SDK startup without blocking normal progress. */ }
     },
     privacyOptionsRequired,
+    // True only when UMP has answered and refuses ad requests; unknown or errored consent is retried on tap.
+    consentBlocksAds: () => consent !== null && !consentError && !canRequestAds(),
     showPrivacyOptions: async () => {
       if (busy) return { ok: false, reason: 'busy' }
       if (!privacyOptionsRequired()) return { ok: false, reason: 'not_required' }
@@ -77,10 +85,12 @@ export const createAdMobAdapter = ({ plugin = AdMob, platform = Capacitor.getPla
     },
     showRewarded: async () => {
       if (busy) return unavailable('busy')
-      if (!canRequestAds()) return unavailable('consent_unavailable')
       busy = true
       const handles = []
       try {
+        // Startup consent may have failed or been unknown; ask again before giving up.
+        if (!canRequestAds() && (consentError || consent === null)) await loadConsent()
+        if (!canRequestAds()) return unavailable('consent_unavailable')
         await initializeSdk()
         await cache.take()
         let ended

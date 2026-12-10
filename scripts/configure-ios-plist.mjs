@@ -3,9 +3,11 @@
 // reads (docs/RELEASE_IOS.md). Run after `cap sync ios` (yarn cap:ios / yarn ios:configure).
 //
 //   GADApplicationIdentifier  — always present (Google's sample id unless TENS_ADMOB_APP_ID_IOS is
-//                               set); harmless when the AdMob SDK isn't linked, required when it is.
-//   NSUserTrackingUsageDescription + SKAdNetworkItems — only when VITE_TENS_ADS_ENABLED=true, so a
-//                               build without ads never shows or declares App Tracking Transparency.
+//                               set and the build is not demo-only); harmless when the AdMob SDK isn't linked, required when it is.
+//   NSUserTrackingUsageDescription + SKAdNetworkItems — only when VITE_TENS_ADS_ENABLED=true and
+//                               VITE_TENS_DEMO_ADS_ONLY is not, so a build without ads, or a demo-ads-only
+//                               build, never shows or declares App Tracking Transparency.
+//   Demo-ads-only builds always use Google's sample app id, never TENS_ADMOB_APP_ID_IOS.
 //
 // The keys live between marker comments, so re-running the script replaces them idempotently.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -53,11 +55,16 @@ export const applyManagedAdsKeys = (plistXml, options) => {
   return `${withoutBlock.slice(0, closing).replace(/\s*$/, '')}\n${buildManagedBlock(options)}\n${withoutBlock.slice(closing)}`
 }
 
+export const resolveOptionsFromEnv = (env = {}) => {
+  const demoAds = env.VITE_TENS_DEMO_ADS_ONLY === 'true'
+  const adsEnabled = env.VITE_TENS_ADS_ENABLED === 'true' && !demoAds
+  const admobAppId = (!demoAds && env.TENS_ADMOB_APP_ID_IOS) || ADMOB_TEST_APP_ID_IOS
+  return { demoAds, adsEnabled, admobAppId }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const plistPath = new URL('../ios/App/App/Info.plist', import.meta.url)
-  const demoAds = process.env.VITE_TENS_DEMO_ADS_ONLY === 'true'
-  const adsEnabled = process.env.VITE_TENS_ADS_ENABLED === 'true' && !demoAds
-  const admobAppId = (!demoAds && process.env.TENS_ADMOB_APP_ID_IOS) || ADMOB_TEST_APP_ID_IOS
+  const { demoAds, adsEnabled, admobAppId } = resolveOptionsFromEnv(process.env)
   writeFileSync(plistPath, applyManagedAdsKeys(readFileSync(plistPath, 'utf8'), { adsEnabled, admobAppId }))
   console.log(`Info.plist updated (ads ${demoAds ? 'demo only' : adsEnabled ? 'enabled' : 'disabled'}, GADApplicationIdentifier ${admobAppId}).`)
 }

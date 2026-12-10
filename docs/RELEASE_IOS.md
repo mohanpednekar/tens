@@ -32,10 +32,12 @@ yarn cap:ios          # build:capacitor → cap sync ios → configure Info.plis
 `scripts/configure-ios-plist.mjs` (`yarn ios:configure`) manages the ad keys in `Info.plist`:
 
 - `GADApplicationIdentifier` — always present (Google's sample id unless `TENS_ADMOB_APP_ID_IOS`
-  is set).
-- `NSUserTrackingUsageDescription` and `SKAdNetworkItems` — **only when `VITE_TENS_ADS_ENABLED=true`**.
-  The app then shows the App Tracking Transparency prompt before Google's consent form and the
-  first ad request. With ads off neither key exists and ATT is never requested.
+  is set; **demo-ads-only builds (`VITE_TENS_DEMO_ADS_ONLY=true`) always use Google's sample id**).
+- `NSUserTrackingUsageDescription` and `SKAdNetworkItems` — **only when `VITE_TENS_ADS_ENABLED=true`
+  and not demo-ads-only**. The app then runs Google's UMP consent flow first; once UMP allows ad
+  requests it asks for App Tracking Transparency (when still undetermined) before initializing the
+  ad SDK. With ads off, or in demo-only builds, neither key exists and ATT is never requested.
+  The env→options mapping is the pure `resolveOptionsFromEnv` (tested).
 
 `ITSAppUsesNonExemptEncryption = false` is set (the app only uses HTTPS), so no export-compliance
 question appears for each build.

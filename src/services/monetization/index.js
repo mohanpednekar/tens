@@ -73,6 +73,10 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null, demo
       await init()
       return ads?.privacyOptionsRequired?.() === true
     },
+    adsBlockedByConsent: async () => {
+      await init()
+      return ads?.consentBlocksAds?.() === true
+    },
     showAdPrivacyOptions: async () => {
       await init()
       return ads?.showPrivacyOptions?.() ?? { ok: false, reason: 'ads_unavailable' }
