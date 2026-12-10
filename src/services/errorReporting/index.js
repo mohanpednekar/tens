@@ -10,7 +10,7 @@ export const ERROR_REPORTING_RELEASE = `tens@${version}`
 
 export const getErrorReportingEnvironment = ({
   native = IS_NATIVE_BUILD,
-  devBuild = import.meta.env.VITE_TENS_DEV_BUILD === '1',
+  devBuild = false,
   dev = import.meta.env.DEV,
 } = {}) => {
   if (devBuild) return 'dev-build'

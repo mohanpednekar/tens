@@ -21,12 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- The public web Dev Mode build has been retired. Dev Mode is not included in the public TestFlight beta.
+
 ### Fixed
 
 ### Security
 
 
 ### What to Test
+
+- On the public beta and web app, confirm there is no Dev Mode destination. On TestFlight Internal Only, turn Dev Mode on, preview a guide or seed a test save, then turn it off and verify your regular progress is unchanged. Dummy checkout is not available in either beta.
 
 - On Byte Foundry, check that a Lake price ends with the symbol of the Power item you get. In Power, select a different item and check that the one-unit cost symbol changes without changing the three Boost preset symbols. The MB Lake and Power both use 🔋 for Batteries, while Eco uses 🍃.
 

@@ -109,31 +109,43 @@ describe('Android release configuration', () => {
 })
 
 
-describe('Dev build config', () => {
-  it('serves from /tens/dev/, forces DEV on, and skips the service worker', () => {
-    const dev = createViteConfig({ capacitor: false, devBuild: true })
-    expect(dev.base).toBe('/tens/dev/')
-    expect(dev.define).toEqual({ 'import.meta.env.DEV': 'true', 'import.meta.env.VITE_TENS_STORAGE_PREFIX': '"dev:"', 'import.meta.env.VITE_TENS_DEV_BUILD': '"1"' })
-    expect(pluginNames(dev)).not.toContain('vite-plugin-pwa')
+describe('Dev Mode build isolation', () => {
+  const env = { TENS_IOS_INTERNAL_DEV_MODE: '1' }
+  it.each([
+    ['local', { localDev: true }, true],
+    ['web even with flag', { env }, false],
+    ['legacy public dev flag', { env: { TENS_DEV_BUILD: '1' } }, false],
+    ['normal Capacitor', { capacitor: true }, false],
+    ['external iOS', { capacitor: true, env: { TENS_IOS_INTERNAL_DEV_MODE: '0' } }, false],
+    ['internal iOS', { capacitor: true, env }, true],
+  ])('%s resolves to the correct Dev Mode gate', (_label, options, enabled) => {
+    expect(resolveFeatureFlags(options).DEV_MODE_ENABLED).toBe(enabled)
+    const plugin = createViteConfig(options).plugins.find(p => p.name === 'tens-dev-page')
+    const resolvedId = plugin.resolveId('virtual:tens-dev-page')
+    if (enabled) expect(plugin.load(resolvedId)).toContain('DevModePage')
+    else expect(plugin.load(resolvedId)).toBe('export default null')
   })
 
-  it('uses the root base only for the Cloudflare production build', () => {
-    const env = { CF_PAGES: '1' }
-    expect(createViteConfig({ capacitor: false, devBuild: false, env }).base).toBe('/')
-    expect(createViteConfig({ capacitor: true, devBuild: false, env }).base).toBe('./')
-    expect(createViteConfig({ capacitor: false, devBuild: true, env }).base).toBe('/tens/dev/')
+  it('keeps relative native URLs, public bases and public PWA behaviour', () => {
+    const cf = { CF_PAGES: '1' }
+    expect(createViteConfig({ capacitor: false, env: cf }).base).toBe('/')
+    expect(createViteConfig({ capacitor: true, env: { ...cf, ...env } }).base).toBe('./')
+    expect(pluginNames(createViteConfig({ capacitor: false, env }))).toContain('vite-plugin-pwa')
+    expect(pluginNames(createViteConfig({ capacitor: true, env }))).not.toContain('vite-plugin-pwa')
   })
 
-  it('leaves the production build untouched and keeps its service worker off /tens/dev/', () => {
-    const prod = createViteConfig({ capacitor: false, devBuild: false })
-    expect(prod.base).toBe('/tens/')
-    expect(prod.define).toBeUndefined()
-    expect(pluginNames(prod)).toContain('vite-plugin-pwa')
+  it('only opts in inside the iOS build step using the archive channel', () => {
+    const workflow = readFileSync(join(root, '.github/workflows/store-release.yml'), 'utf8')
+    const pages = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8')
+    expect(workflow.match(/TENS_IOS_INTERNAL_DEV_MODE=1/g)).toHaveLength(1)
+    expect(workflow).toMatch(/export TENS_IOS_INTERNAL_DEV_MODE=0\s+if \[ "\$TESTFLIGHT_INTERNAL_ONLY" = true \]; then\s+export TENS_IOS_INTERNAL_DEV_MODE=1\s+fi\s+yarn build:capacitor/)
+    expect(workflow).toContain('internal_only:"$TESTFLIGHT_INTERNAL_ONLY"')
+    expect(pages).not.toMatch(/build:dev|TENS_IOS_INTERNAL_DEV_MODE|dist\/dev/)
   })
 })
 
 describe('production service worker vs the dev build', () => {
-  it.each(['/tens/dev', '/tens/dev/', '/tens/dev/index.html', '/tens/dev?x=1'])('denylists %s', path => {
+  it.each(['/dev', '/dev/', '/dev/index.html', '/tens/dev', '/tens/dev/', '/tens/dev/index.html', '/tens/dev?x=1'])('denylists %s', path => {
     expect(DEV_BUILD_PATH_PATTERN.test(path)).toBe(true)
   })
   it.each(['/tens/', '/tens/developer', '/tens/index.html'])('still serves %s from the production shell', path => {
