@@ -21,7 +21,12 @@ esac
   } finally { rmSync(root, { recursive: true, force: true }) }
 }
 
+const firstPing = '<node class="android.widget.Button" content-desc="ping to generate a bit" clickable="true" enabled="true"/>'
+const webView = '<node class="android.webkit.WebView">'
+
 test.each([
+  webView + firstPing + '</node>',
+  webView + firstPing.replace('content-desc', 'text') + '</node>',
   '<node text="PROLOGUE · THE LAST BIT"/><node text="No response"/>',
   '<node text="The Last Bit"/><node text="No response"/>',
   '<node text="Byte Foundry"/><node content-desc="Ping to generate a bit"/>',
@@ -30,6 +35,11 @@ test.each([
 })
 
 test.each([
+  firstPing,
+  webView + firstPing.replace('clickable="true"', 'clickable="false"') + '</node>',
+  webView + firstPing.replace('enabled="true"', 'enabled="false"') + '</node>',
+  webView + firstPing.replace('android.widget.Button', 'android.widget.TextView') + '</node>',
+  webView + firstPing.replace('ping to generate a bit', 'Ping') + '</node>',
   '<node text="The Last Bit"/>',
   '<node text="Foundry"/>',
   '<node text="System UI isn’t responding"/>',

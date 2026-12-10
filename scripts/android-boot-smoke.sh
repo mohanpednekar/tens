@@ -23,15 +23,19 @@ if ! adb shell pidof "$package" >/dev/null; then
   echo "App process is not running after launch." >&2
   exit 1
 fi
-# Capacitor's logging is off in release builds. Require two accessibility
-# markers from the actual game. A clean install opens The Last Bit in a
-# full-screen modal, which makes the underlying Foundry UI inaccessible.
-# A launch with existing progress can instead land directly in the Foundry.
+# In a release build, use the game's accessibility tree rather than console
+# output. Fresh progress shows only the first Ping button. Older progress
+# can resume The Last Bit or land directly in the Foundry.
 rendered=false
 tree=""
 for _ in $(seq 1 12); do
   tree="$(adb exec-out uiautomator dump /dev/tty 2>/dev/null || true)"
-  if { grep -qi 'The Last Bit' <<<"$tree" && grep -qi 'No response' <<<"$tree"; } ||
+  # Match the exact accessible name and actual button role on the same node,
+  # inside an Android WebView. A stray “Ping” label is not a successful boot.
+  if { grep -q 'class="android.webkit.WebView"' <<<"$tree" &&
+       grep -oE '<node [^>]*>' <<<"$tree" |
+         awk 'tolower($0) ~ / (text|content-desc)="ping to generate a bit"/ && / class="android.widget.Button"/ && / clickable="true"/ && / enabled="true"/ {found=1} END {exit !found}'; } ||
+     { grep -qi 'The Last Bit' <<<"$tree" && grep -qi 'No response' <<<"$tree"; } ||
      { grep -qi 'Byte Foundry' <<<"$tree" && grep -qi 'Ping' <<<"$tree"; }; then
     rendered=true
     break
@@ -40,7 +44,7 @@ for _ in $(seq 1 12); do
 done
 if [[ "$rendered" != true ]]; then
   adb logcat -d | grep -iE "capacitor|chromium|AndroidRuntime" | tail -40 || true
-  echo "The WebView never exposed The Last Bit opening or the playable Foundry." >&2
+  echo "The WebView never exposed first Ping, The Last Bit, or the playable Foundry." >&2
   printf '%s\n' "$tree" | cut -c 1-2000 >&2
   exit 1
 fi
