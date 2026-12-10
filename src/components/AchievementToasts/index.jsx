@@ -134,7 +134,7 @@ const AchievementToast = ({ def, gestures, expanded, toggleDetails, dismiss }) =
       <ToastTitle $secret={def.secret}>{def.secret ? '🕵️ Secret unlocked' : 'Achievement unlocked'}</ToastTitle>
       {def.secret ? <SecretName>{def.name}</SecretName> : def.name}
       {def.unlockFlavor && <ToastReward $secret={def.secret}>{def.unlockFlavor}</ToastReward>}
-      {reward && <ToastReward $secret={def.secret}>{reward}</ToastReward>}
+      {reward && !def.toastRewardInDetails && <ToastReward $secret={def.secret}>{reward}</ToastReward>}
       {gestures.tapExpand && (
         <ToastExpand type="button" aria-label={`Details for ${def.name}`} aria-expanded={showDetails} aria-controls={detailsId}
           onClick={event => {
@@ -149,7 +149,8 @@ const AchievementToast = ({ def, gestures, expanded, toggleDetails, dismiss }) =
       {gestures.tapExpand && (
         <div id={detailsId} hidden={!showDetails}>
           {showDetails && def.trigger && <ToastReward $secret={def.secret}>{def.trigger}</ToastReward>}
-          {showDetails && def.bonus && def.bonus !== reward && <ToastReward $secret={def.secret}>{def.bonus}</ToastReward>}
+          {showDetails && (def.toastRewardInDetails ? def.bonus ?? reward : def.bonus !== reward && def.bonus) &&
+            <ToastReward $secret={def.secret}>{def.bonus ?? reward}</ToastReward>}
         </div>
       )}
     </Toast>

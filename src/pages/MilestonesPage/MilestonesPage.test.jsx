@@ -27,11 +27,17 @@ describe('MilestonesPage', () => {
     expect(screen.queryByLabelText(/^Go Googol milestone/)).not.toBeInTheDocument()
   })
 
-  test('the prologue is recorded only if played', () => {
-    const initial = createInitialGameState()
-    renderPage(markGuideSeen(OPENING_GUIDE_ID)(initial))
-    expect(screen.getByLabelText('The Last Bit milestone reached')).toBeInTheDocument()
+  test('the prologue is not recorded as complete after only the opening', () => {
+    renderPage(markGuideSeen(OPENING_GUIDE_ID)(createInitialGameState()))
+    expect(screen.queryByLabelText('The Last Bit milestone reached')).not.toBeInTheDocument()
     expect(screen.getByLabelText('First Compile milestone not yet reached')).toBeInTheDocument()
+  })
+
+  test('the prologue is recorded once its Compile finale is acknowledged', () => {
+    const openingSeen = markGuideSeen(OPENING_GUIDE_ID)(createInitialGameState())
+    renderPage(markGuideSeen('byteFoundry')(openingSeen))
+    expect(screen.getByLabelText('The Last Bit milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('First Compile milestone reached')).toBeInTheDocument()
   })
 
   test('Power and Factory use the engine unlocks, even with no guide acknowledgments', () => {

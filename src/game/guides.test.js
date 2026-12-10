@@ -5,7 +5,7 @@ import { INTRO_DISK_UNLOCK_CAPACITY } from './layers.js'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createInitialGameState, isAchievementConditionMet, purgeGame, eraGame, scaleUpGame, overclockGame, resetByteFoundry } from './engine.js'
 import {
-  GUIDE_DEFINITIONS, compareVersions, getNextGuide, getPendingGuides, isGuideSeen,
+  getGuidePresentation, GUIDE_DEFINITIONS, compareVersions, getNextGuide, getPendingGuides, isGuideSeen,
   markGuideSeen, mergeGuides, createInitialGuides, advanceOpeningStory, beginOpeningStory, OPENING_GUIDE_ID,
 } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
@@ -40,12 +40,24 @@ test('The Last Bit belongs to a fresh first run, resumes in order, and stays see
   saveGameState(advanceOpeningStory(1)(fresh))
   const loaded = loadGameState()
   expect(loaded.guides.openingScene).toBe(1)
+  expect(getGuidePresentation(loaded, getNextGuide(loaded, 'foundry')).steps.map(scene => scene.title))
+    .toEqual(['An answer', 'The workbench'])
+  expect(advanceOpeningStory(2)(loaded)).toBe(loaded)
   saveGameState(markGuideSeen(OPENING_GUIDE_ID)(loaded))
   const done = loadGameState()
   expect(done.guides.openingScene).toBeUndefined()
   expect(getNextGuide(done, 'foundry')).toBeNull()
   expect(getNextGuide(mergeGuides(fresh, { catalog: 2, seen: {} }), 'foundry')).toBeNull()
   expect(getNextGuide(mergeGuides(fresh, { catalog: 2, openingScene: 99 }), 'foundry')).toBeNull()
+})
+
+test('legacy prologues resume the exact saved scene; the new finale does not repeat Compile', () => {
+  const legacy = mergeGuides(createInitialGameState(), { catalog: 2, seen: {}, openingScene: 3 })
+  expect(getGuidePresentation(legacy, getNextGuide(legacy, 'foundry')).steps[3].title).toBe('A note from the night shift')
+  expect(advanceOpeningStory(4)(legacy).guides.openingScene).toBe(4)
+  const afterOpening = markGuideSeen(OPENING_GUIDE_ID)(afterCompile())
+  expect(getGuidePresentation(afterOpening, getNextGuide(afterOpening, 'foundry')).steps.map(scene => scene.title))
+    .toEqual(['Company at last', 'Upgrade the Data Stream'])
 })
 
 test('major system changes are full-screen but minor guides remain sheets', () => {

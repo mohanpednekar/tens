@@ -34,7 +34,7 @@ const LogCard = styled(Card)`
   p { padding-inline-start: 0.625rem; }
 `
 
-const OpeningScene = ({ body, copyId, finishLabel, heading, icon, index, onAction, title, titleId, total }) => (
+const OpeningScene = ({ body, copyId, finishLabel, heading, icon, index, onAction, openingFinale, title, titleId, total }) => (
   <Layout>
     <SceneStatus>The Last Bit</SceneStatus>
     <Hero>
@@ -48,9 +48,9 @@ const OpeningScene = ({ body, copyId, finishLabel, heading, icon, index, onActio
     </Story>
     <Footer>
       <Button onClick={onAction} type="button" variant="primary">
-        {index === total - 1 ? finishLabel : 'Next'} <span aria-hidden="true">→</span>
+        {openingFinale ? 'Continue' : index === total - 1 ? finishLabel : 'Next'} <span aria-hidden="true">→</span>
       </Button>
-      <small>Scene {index + 1} of {total}</small>
+      <small>{openingFinale ? 'Final scene' : `Scene ${index + 1} of ${total}`}</small>
     </Footer>
   </Layout>
 )
