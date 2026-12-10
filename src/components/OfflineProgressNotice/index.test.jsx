@@ -163,6 +163,22 @@ describe('OfflineProgressNotice layout and ad-free offer', () => {
     expect(screen.getByRole('meter', { name: 'Offline progress speed' })).toHaveAttribute('aria-valuenow', '50')
   })
 
+  it('points at Upgrades only when the cap can be raised', () => {
+    const capped = { elapsedRealSeconds: 6 * 3600, effectiveSeconds: 2 * 3600, capSeconds: 4 * 3600 }
+    const { unmount } = renderNotice({ offlineProgress: capped })
+    expect(screen.queryByText(/Raise the cap/)).toBeNull()
+    unmount()
+    renderNotice({ offlineProgress: capped, capRaisable: true })
+    expect(screen.getByText(/Raise the cap in Upgrades/)).toBeInTheDocument()
+  })
+
+  it('declines with Escape while the offer is shown', async () => {
+    const dismiss = vi.fn()
+    renderNotice({ dismissOfflineProgress: dismiss, claimOfflineAdReward: vi.fn(), monetization: adsService(async () => ({ rewarded: true })) })
+    await userEvent.keyboard('{Escape}')
+    expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+
   it('makes the offer the only button: it names the extra progress and carries the countdown', () => {
     renderNotice({ claimOfflineAdReward: vi.fn(), monetization: adsService(async () => ({ rewarded: true })) })
     const offer = screen.getByRole('button', { name: WATCH })

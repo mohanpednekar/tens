@@ -329,7 +329,7 @@ mechanically regardless of which page renders it (`tickGame` runs `tickIntroProd
 generator's passive production and auto-transfers up while the game was away), but the notice itself
 used to only ever render inside `MainPage` — a player landing on (or still gated to)
 `ByteFoundryPage` after being away got no acknowledgment of it. Takes `{ offlineProgress,
-dismissOfflineProgress, claimOfflineAdReward, monetization = getMonetizationService() }` (the first
+dismissOfflineProgress, claimOfflineAdReward, capRaisable = false, monetization = getMonetizationService() }` (`capRaisable` = `isSleepModeCapRaisable(state)`: only then does the capped hint add "Raise the cap in Upgrades → Prestige"; Escape or the backdrop declines, keeping 50%; the first
 three are `useIncrementalGame()` fields; when the summary isn't `rewardClaimed`,
 `getOfflineRewardBonusSeconds` > 0, and either `monetization.adsAvailable` or the player is ad-free
 (`removeAds`/`adFree` entitlement, followed live via `subscribeEntitlements`), the 100% offer **replaces**

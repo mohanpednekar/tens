@@ -174,6 +174,7 @@ const OfflineProgressNotice = ({
   offlineProgress,
   dismissOfflineProgress,
   claimOfflineAdReward,
+  capRaisable = false,
   monetization = getMonetizationService(),
 }) => {
   const theme = useTheme()
@@ -265,6 +266,15 @@ const OfflineProgressNotice = ({
     return () => clearTimeout(timeout)
   }, [offlineNoticeFading, adPending, dismissOfflineProgress])
 
+  useEffect(() => {
+    if (!offlineProgress || adPending) return undefined
+    const onKeyDown = event => {
+      if (event.key === 'Escape') dismissOfflineProgress()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [offlineProgress, adPending, dismissOfflineProgress])
+
   if (!offlineProgress) return null
 
   const { elapsedRealSeconds, effectiveSeconds, capSeconds, rewardClaimed } = offlineProgress
@@ -349,7 +359,7 @@ const OfflineProgressNotice = ({
         </SpeedMeter>
         {capped && (
           <NoticeHint>
-            Sleep mode covers up to {formatOfflineDuration(capSeconds)} away. Raise the cap in Upgrades → Prestige.
+            Sleep mode covers up to {formatOfflineDuration(capSeconds)} away.{capRaisable ? ' Raise the cap in Upgrades → Prestige.' : ''}
           </NoticeHint>
         )}
         <NoticeActions>
@@ -366,7 +376,7 @@ const OfflineProgressNotice = ({
               type="button"
               variant="primary"
               $progress={offlineNoticeRemainingPercent}
-              $progressColor={theme.color.textFaint}
+              $progressColor={theme.color.borderStrong}
             >
               {pendingAction === 'video'
                 ? (adFree ? 'Claiming…' : 'Loading video…')
