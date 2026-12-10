@@ -23,15 +23,52 @@ if ! adb shell pidof "$package" >/dev/null; then
   echo "App process is not running after launch." >&2
   exit 1
 fi
-# Capacitor's logging is off in release builds. Require two accessibility
-# markers from the actual game. A clean install opens The Last Bit in a
-# full-screen modal, which makes the underlying Foundry UI inaccessible.
-# A launch with existing progress can instead land directly in the Foundry.
+# In a release build, use the game's accessibility tree rather than console
+# output. Fresh progress shows only the first Ping button. Older progress
+# can resume The Last Bit or land directly in the Foundry.
+# UIAutomator emits XML with escaped attributes. Track its node nesting so
+# system buttons outside the app's WebView cannot satisfy a game marker, and
+# do not combine corroborating labels from separate WebViews.
+has_current_launch_surface() {
+  awk -v RS='<' '
+    function label(tag, value) {
+      return tag ~ ("[[:space:]](text|content-desc)=\"" value "\"")
+    }
+    /^\/node>/ { delete container[depth--]; next }
+    /^node[[:space:]]/ {
+      tag = tolower($0)
+      sub(/>.*/, "", tag)
+      web = container[depth]
+      if (tag ~ / class="android.webkit.webview"/) web = ++webCount
+      if (web) {
+        activeButton = tag ~ / class="android.widget.button"/ &&
+          tag ~ / clickable="true"/ && tag ~ / enabled="true"/
+        if (activeButton && label(tag, "ping to generate a bit")) found = 1
+        if (label(tag, "the last bit")) badge[web] = 1
+        if (label(tag, "an answer")) answer[web] = 1
+        if (label(tag, "the workbench")) workbench[web] = 1
+        if (label(tag, "company at last")) finale[web] = 1
+        if (label(tag, "scene 1 of 2") || (activeButton && label(tag, "next"))) nextBeat[web] = 1
+        if (label(tag, "scene 2 of 2") || (activeButton && label(tag, "take the shift"))) shift[web] = 1
+        if (label(tag, "final scene") || (activeButton && label(tag, "continue"))) finish[web] = 1
+      }
+      if (tag !~ /\/[[:space:]]*$/) container[++depth] = web
+    }
+    END {
+      for (web in badge)
+        if ((answer[web] && nextBeat[web]) || (workbench[web] && shift[web]) ||
+            (finale[web] && finish[web])) found = 1
+      exit !found
+    }
+  '
+}
+
 rendered=false
 tree=""
 for _ in $(seq 1 12); do
   tree="$(adb exec-out uiautomator dump /dev/tty 2>/dev/null || true)"
-  if { grep -qi 'The Last Bit' <<<"$tree" && grep -qi 'No response' <<<"$tree"; } ||
+  if has_current_launch_surface <<<"$tree" ||
+     { grep -qi 'The Last Bit' <<<"$tree" && grep -qi 'No response' <<<"$tree"; } ||
      { grep -qi 'Byte Foundry' <<<"$tree" && grep -qi 'Ping' <<<"$tree"; }; then
     rendered=true
     break
@@ -40,7 +77,7 @@ for _ in $(seq 1 12); do
 done
 if [[ "$rendered" != true ]]; then
   adb logcat -d | grep -iE "capacitor|chromium|AndroidRuntime" | tail -40 || true
-  echo "The WebView never exposed The Last Bit opening or the playable Foundry." >&2
+  echo "The WebView never exposed first Ping, The Last Bit, or the playable Foundry." >&2
   printf '%s\n' "$tree" | cut -c 1-2000 >&2
   exit 1
 fi
