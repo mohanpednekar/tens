@@ -1470,7 +1470,8 @@ describe('Byte Foundry Storage', () => {
     const pool1 = screen.getByRole('region', { name: 'pool 1' })
     const lakeBlock = within(pool1).getByLabelText('KB lake')
     expect(within(lakeBlock).getByText('Lake')).toBeInTheDocument()
-    expect(within(lakeBlock).getByRole('button', { name: /buy 1 Cells from the KB Data Lake/i })).toBeInTheDocument()
+    const buyCell = within(lakeBlock).getByRole('button', { name: /buy 1 Cell from the KB Data Lake/i })
+    expect(buyCell).toHaveTextContent(`${COST_ICON}1 KB → ⬡`)
   })
 
   test('a completed 9/9/9 pool shows an automatic-conversion label instead of a Booster conversion button', () => {
@@ -1485,8 +1486,8 @@ describe('Byte Foundry Storage', () => {
     openStorage()
 
     const lakeBlock = within(screen.getByRole('region', { name: 'pool 1' })).getByLabelText('KB lake')
-    expect(within(lakeBlock).queryByRole('button', { name: /cells from the kb data lake/i })).not.toBeInTheDocument()
-    expect(within(lakeBlock).getByTitle(/automatically buys the next cells/i)).toHaveTextContent(`${COST_ICON}1 KB`)
+    expect(within(lakeBlock).queryByRole('button', { name: /cell from the kb data lake/i })).not.toBeInTheDocument()
+    expect(within(lakeBlock).getByTitle(/automatically buys the next cell/i)).toHaveTextContent(`${COST_ICON}1 KB → ⬡`)
   })
 
   test('an old save\'s legacy boostersUnlocked latch keeps Boosters purchasable but the pool-fill tile still reads Locked while its own Storage pool has never built a disk (Devin Review finding)', () => {
@@ -1508,7 +1509,7 @@ describe('Byte Foundry Storage', () => {
     // src/components/DataLakePanel/index.jsx's poolReady/unlocked distinction.
     expect(within(lakeBlock).getByText(/^Locked · 0 \/ 1 KB$/)).toBeInTheDocument()
     // Boosters themselves stay purchasable off the legacy latch — the Buy/Auto controls still show.
-    expect(within(lakeBlock).getByRole('button', { name: /buy 1 cells from the kb data lake/i })).toBeInTheDocument()
+    expect(within(lakeBlock).getByRole('button', { name: /buy 1 cell from the kb data lake/i })).toBeInTheDocument()
   })
 
   test('the same legacy boostersUnlocked latch, when not yet affordable, does NOT offer a "start converting" control that could never actually fund anything (regression — the header control must key off isDataLakePoolReady, not the looser latch)', () => {
@@ -1527,7 +1528,7 @@ describe('Byte Foundry Storage', () => {
 
     const pool1 = screen.getByRole('region', { name: 'pool 1' })
     const lakeBlock = within(pool1).getByLabelText('KB lake')
-    expect(within(lakeBlock).queryByRole('button', { name: /start converting toward 1 cells from the kb data lake/i })).not.toBeInTheDocument()
+    expect(within(lakeBlock).queryByRole('button', { name: /start converting toward 1 cell from the kb data lake/i })).not.toBeInTheDocument()
     expect(within(lakeBlock).getByTitle('Build a 1 KB disk in Storage to unlock Cells here')).toBeInTheDocument()
   })
 
@@ -1597,7 +1598,7 @@ describe('Byte Foundry Storage', () => {
     render(<App />)
     openStorage()
 
-    const buyButton = screen.getByRole('button', { name: /buy 1 cells from the kb data lake/i })
+    const buyButton = screen.getByRole('button', { name: /buy 1 cell from the kb data lake/i })
     expect(buyButton).toBeEnabled()
     expect(screen.queryByRole('button', { name: /increase the KB Data Lake's capacity ×10/i })).not.toBeInTheDocument()
   })
@@ -1617,7 +1618,7 @@ describe('Byte Foundry Storage', () => {
 
     const upgradeButton = screen.getByRole('button', { name: /increase the KB Data Lake's capacity ×10/i })
     expect(upgradeButton).toBeEnabled()
-    expect(screen.queryByRole('button', { name: /buy 1 cells from the kb data lake/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /buy 1 cell from the kb data lake/i })).not.toBeInTheDocument()
   })
 
   test('Data Lake capacity-increase button disappears once the lake hits its hard cap', () => {
@@ -1748,6 +1749,7 @@ describe('Byte Foundry Compute Boost', () => {
     for (const type of ['turbo', 'balanced', 'eco']) {
       const button = screen.getByRole('button', { name: new RegExp(`activate ${type} compute boost`, 'i') })
       expect(button.textContent).not.toMatch(/ 0[ms]\b/)
+      expect(button).toHaveAccessibleDescription('Costs 1 Cell per Boost')
     }
   })
 
@@ -1764,6 +1766,9 @@ describe('Byte Foundry Compute Boost', () => {
     fireEvent.click(batteries)
     expect(within(screen.getByLabelText(/^batteries tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()
     expect(screen.getAllByLabelText(/^compute boost$/i)).toHaveLength(1)
+    const turbo = screen.getByRole('button', { name: /activate turbo compute boost/i })
+    expect(turbo).toHaveAccessibleDescription('Costs 1 Battery per Boost')
+    expect(screen.getByTitle('Costs 1 Battery per Boost')).toHaveTextContent(`${COST_ICON} 1 🔗`)
 
     fireEvent.click(batteries)
     expect(within(screen.getByLabelText(/^batteries tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()
