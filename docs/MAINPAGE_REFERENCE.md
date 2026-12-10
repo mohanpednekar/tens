@@ -222,17 +222,16 @@ and reads "`<fillBits>` / `<buffer size>` buffer" once
 for an old save — see `docs/DESIGN_HISTORY.md`), so the section never goes from entirely absent to
 already-mid-fill with no feedback in between.
 
-**The header row's control is a single "`🏷️ <next Booster cost>`" element, no bottom action row at
+**The header row's control is a single "`🏷️ <next Booster cost> → <Power item symbol>`" element, no bottom action row at
 all** (the old separate 💧 Fill / Buy / 🔁 Auto-Manual three-control row, and the lifetime
 "`<N>×  <Booster>`" counter text, are both gone — see `docs/DESIGN_HISTORY.md`'s "one-shot
-Data Lake conversion" entry). The cost figure alone is self-explanatory, so no separate counter is
-needed. It renders as one of four things, in priority order: (1) while
+Data Lake conversion" entry). The item symbol matches Power (e.g. `🔋` for a Battery); it identifies what the lake buys, not a Boost preset. It renders as one of four things, in priority order: (1) while
 `isDataLakeAutoConvertActive` (`converting`), an inert `StatusText` label reading the same
-`🏷️ <cost>` text — no longer clickable, mid-automation; (2) once the matching compute-ladder entity
+`🏷️ <cost> → <Power item symbol>` text — no longer clickable, mid-automation; (2) once the matching compute-ladder entity
 is already at its own effective cap (`entityAtCap`, `!canBuy && isBoosterEntityAtCap`), the same
-`🏷️ <cost>` text as a `StatusText` explaining the entity is full; (3) whenever genuinely affordable
+`🏷️ <cost> → <Power item symbol>` text as a `StatusText` explaining the entity is full; (3) whenever genuinely affordable
 right now (`canBuy`, `isBoosterPurchaseAvailable`) — even with Scale Out also available (e.g. right
-after the buffer just filled) — a clickable `🏷️ <cost>` `ActionButton` (`aria-label="buy 1 <Booster>
+after the buffer just filled) — a clickable `🏷️ <cost> → <Power item symbol>` `ActionButton` (`aria-label="buy 1 <Booster>
 from the <label> Data Lake"`) that calls `actions.startDataLakeAutoConvert(tierIndex)`, buying
 immediately since the cost is already banked; (4) otherwise, IF the corresponding Storage array for
 the lake's current capacity level is fully built (`upgradeAvailable`, level 0→1 needs the pool's
@@ -243,14 +242,14 @@ plain decade-power-of-10 step per level, not a literal doubling; the action/func
 see docs/ECONOMY_REFERENCE.md's "Data Lakes" section — hidden (not merely disabled) unless that array
 is actually complete, and hidden once the lake's own 1,000-unit hard cap is reached
 (`isDataLakeCapacityMaxed`); (5) once unlocked (`isDataLakeBoosterUnlocked` — the matching Storage
-pool has built at least one real disk) but not yet affordable, a clickable `🏷️ <cost>` `ActionButton`
+pool has built at least one real disk) but not yet affordable, a clickable `🏷️ <cost> → <Power item symbol>` `ActionButton`
 (`aria-label="start converting toward 1 <Booster> from the <label> Data Lake"`) that also calls
 `actions.startDataLakeAutoConvert(tierIndex)` — this time arming the one-shot `autoConvertActive`
 flag rather than buying immediately, since `tickDataLakeAutoConvert` (engine.js) then automatically
 draws from this pool's own buffer every tick until the cost is banked, buys exactly 1, and clears the
 flag (the control flips back to state (1)'s inert label for the whole duration — "Once automated, it
 will change from button to label," per the request this implements); or (6) before the lake is even
-unlocked, the same `🏷️ <cost>` text as a non-interactive `StatusText`. Neither Scale Out nor the cost
+unlocked, the same `🏷️ <cost> → <Power item symbol>` text as a non-interactive `StatusText`. Neither Scale Out nor the cost
 control is arbitrated against the other via the forced priority order at all (removed — see
 `docs/DESIGN_HISTORY.md`; array completion is Scale Out's own gate, same as the cost control's own
 affordability/unlock checks). Starting a conversion is refused outright
@@ -444,32 +443,26 @@ live inside the selected tier):
    Before `intro.computeMergePageUnlocked` (no tier rows yet) they render in the top card for Cells:
    The timer bar / idle status line live above the (pre-merge-chain) `BoostCard`. Auto Boost has no purchase: it is automatic per tier (`autoBoostFromTier`) once any tier's charge is automated, and Power pre-selects the highest automated tier on arrival; its on/off Switch (`intro.computeAutoBoostEnabled`, `setComputeAutoBoostEnabled`) and its full-width preset picker (`aria-label="auto boost preference"`) live on Firmware → Automation → Power Automation. Firmware reveals (`isPerksPageRevealed`) on the first Prestige OR as soon as any Auto-charge boundary is bought, so these controls are never unreachable; Power carries none of them.
    (a `<section aria-label="boost">`, no visible heading); the tier list below it has none either.
-   a. An `ArmedStatusText` line (`"1 <symbol> → <KB–Last Factory tier symbol>"` — no held count, the tier's slot dots already show it; full sentence in its `title`) naming whichever compute-ladder tier is currently armed —
-      local component state (`selectedBoostTierIndex`, set by clicking a tier row — see 3),
-      initialized on arrival to the first running lane's head tier, else none; always Cells (tier 1) before `intro.computeMergePageUnlocked`, since it's the only
-      tier that can hold a balance that early. Clicking a different tier mid-boost arms a
-      new boost (it queues or runs in parallel); each timer bar's Stack and Pop describe its own lane, not the armed tier. The row
-      highlight (`aria-pressed`) tracks `armedTierIndex`.
-   b. A `BoostRow` (`role="group"`, `aria-label="compute boost"`) of the 3 Compute Boost preset
-      buttons, each a small `CompactButton` (`variant="prestige"`,
-      `aria-label="activate <type> compute boost"`, visible label `"<icon> ×<multiplier> · <duration>"` computed
-      for the CURRENTLY ARMED tier via `getComputeBoostTierMultiplier(boostType, armedTierIndex)` —
-      e.g. `"💥 ×20 · 10m"` for Turbo (`formatPresetDuration` drops a zero trailing unit) — the preset
-      name itself lives only in `title`). A preset whose multiplier already runs becomes a **queue** button
-      (`aria-label="queue <type> compute boost"`, label unchanged); otherwise it is
-      `aria-label="activate <type> compute boost"`. Either way it calls
-      `actions.activateComputeBoost(boostType, armedTierIndex)` with no confirmation (a different multiplier runs
-      in parallel and adds up; the same one queues behind the running boost, strongest tier first).
-      Every preset
-      also folds in the forced priority order (disabled while Disk Fill / Provision Disk outranks
-      Compute, `title` naming which to take first).
+   a. The pre-chain card shows which Factory tiers Cells boost; in the chain, each tier header
+      shows coverage instead. Above the three choices, the shared price line is
+      `🏷️ 1 <Power item symbol>` (e.g. `🏷️ 1 🔋` for Batteries). Selecting another tier
+      changes the currency, not the three preset symbols. The row highlight
+      (`aria-pressed`) tracks `armedTierIndex`.
+   b. A `BoostRow` (`role="group"`, `aria-label="compute boost"`) contains the three
+      preset buttons: 💥 Turbo, ⏱️ Balanced, and 🍃 Eco. Each keeps the compact visible
+      `<preset symbol> ×<multiplier> · <duration>` label (e.g. `💥 ×20 · 10m`).
+      Its accessible name identifies the preset and activation or queue action; its tooltip
+      and accessible description include the multiplier, duration, selected item's cost,
+      and whether it starts alongside running Boosts or queues behind the same preset.
+      `actions.activateComputeBoost(boostType, armedTierIndex)` runs without confirmation;
+      availability depends on holding one unit and room in the preset's queue.
 3. THEN, below the `BoostCard`, the page branches on `intro.computeMergePageUnlocked` (a
    permanent, one-time reveal latch — see `docs/ECONOMY_REFERENCE.md`'s "Byte Foundry" step 9 —
    that flips the first time `intro.computeCoresEverEarned`, a lifetime counter never decremented by
    spending or merging, ever reaches 8):
 
    - **Before unlocked:** just a `StatusText` line with the current `intro.computeCores`/
-     `intro.computeNodes` counts as two symbol-prefixed fractions (`"⬡ N/10 · 🔗 N/10"`).
+     `intro.computeNodes` counts as two symbol-prefixed fractions (`"⬡ N/10 · 🔋 N/10"`).
    - **Once unlocked (layout since #1141; the earlier two-row layout is in `docs/DESIGN_HISTORY.md`):** a vertical
      **merge chain**. Each tier is one node (`TierBlock`; armed = gold border, no marker dot): `TierSelectButton`
      (symbol, bold label + muted `→ <boosted tiers>` hint, then 10 green `NormalSlot` dots for held count) with the
