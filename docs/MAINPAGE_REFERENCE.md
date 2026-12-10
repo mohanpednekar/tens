@@ -1028,19 +1028,13 @@ repainting it from scratch every frame (a secondary contributor to the same flic
 described below) used to live inline in this file, but was extracted so `ByteFoundryPage` can render
 the exact same notice too (offline progress already applies to the Byte Foundry mechanically
 regardless of which page is active; only the notice itself was previously MainPage-exclusive). A
-dismissible `OfflineNoticeCard` ("Resumed from sleep …", via `formatOfflineDuration`) renders inside a
-fixed, viewport-centered `OfflineNoticeOverlay` — a true overlay/dialog presentation (centered
-regardless of scroll position) rather than an inline card pushed into the page's normal document
-flow; never reappears once dismissed or state is reset. `OfflineNoticeOverlay` sets
-`pointer-events: none` (with `pointer-events: auto` restored on the card itself) so the rest of the
-page stays clickable through the overlay's own surrounding space. The card has no click handler or
-`title` of its own — only the Dismiss button is interactive, keeping the whole-tile-is-clickable-and-
-also-has-a-tooltip pattern out of this component (see `docs/DESIGN_HISTORY.md` for why the earlier
-click-to-extend behavior was dropped) — and its content (description + centered Dismiss button)
-stacks in `StatCard`'s own flex-column, centered via `align-items`/`text-align: center` on the card.
-Self-dismisses via a countdown (`OFFLINE_NOTICE_AUTO_DISMISS_MS`, 10s) driving the Dismiss button's
-`$progress` fill, then an opacity fade (`OFFLINE_NOTICE_FADE_MS`, 400ms) before
-`dismissOfflineProgress` removes it.
+dismissible `OfflineNoticeCard` ("Resumed from sleep", Away / Progress made figures via
+`formatOfflineDuration`) renders inside a fixed, viewport-centered `OfflineNoticeOverlay` that dims the
+page (tapping the dimmed area dismisses; the card itself has no click handler — see
+`docs/DESIGN_HISTORY.md` for why the earlier click-to-extend behavior was dropped); never reappears once
+dismissed or state is reset. Self-dismisses via a countdown (`OFFLINE_NOTICE_AUTO_DISMISS_MS`, 10s) driving
+the single button's `$progress` fill — the 100% offer where available, else "Continue" — then an opacity
+fade (`OFFLINE_NOTICE_FADE_MS`, 400ms) before `dismissOfflineProgress` removes it.
 
 **Prestige surfaces (#139).** The first-run freeze uses `FullScreenOverlay` (`role="dialog"`
 `aria-modal="true"` `aria-label="Purge required"`) with a blurred scrim (`rgba(0,0,0,0.78)`) and a

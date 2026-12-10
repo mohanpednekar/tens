@@ -100,6 +100,16 @@ describe('rewarded videos', () => {
     expect(plugin.requestConsentInfo.mock.calls.length).toBe(calls + 1)
   })
 
+  it('clears the unknown-consent state once a later privacy refresh succeeds', async () => {
+    const { plugin, adapter } = mockNative({ canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' })
+    await adapter.init()
+    plugin.showPrivacyOptionsForm.mockRejectedValueOnce(new Error('form failed'))
+    await adapter.showPrivacyOptions()
+    plugin.requestConsentInfo.mockResolvedValue({ canRequestAds: false, privacyOptionsRequirementStatus: 'REQUIRED' })
+    expect(await adapter.showPrivacyOptions()).toEqual({ ok: true })
+    expect(adapter.consentBlocksAds()).toBe(true)
+  })
+
   it('reports consent as blocking only once UMP has answered no', async () => {
     const { adapter } = mockNative({ canRequestAds: false })
     await adapter.init()

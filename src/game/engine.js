@@ -1055,6 +1055,11 @@ export const getSleepModeCapLevel = state =>
   Math.min(SLEEP_MODE_CAP_MAX_LEVEL, Math.floor(clampNonNegative(state?.sleepModeCapLevel ?? 0)))
 export const getMaxOfflineSeconds = state =>
   Math.min(MAX_OFFLINE_SECONDS, SLEEP_MODE_BASE_CAP_SECONDS + SLEEP_MODE_CAP_STEP_SECONDS * getSleepModeCapLevel(state))
+// True when the Sleep mode cap upgrade row is revealed (Firmware gates it behind the first Purge/Reboot)
+// and a further level can still be bought — the only case the offline notice may point at it.
+export const isSleepModeCapRaisable = state =>
+  ((state?.purge?.count ?? 0) >= 1 || (state?.era?.count ?? 0) >= 1)
+  && getSleepModeCapLevel(state) < SLEEP_MODE_CAP_MAX_LEVEL
 // PP cost of the next level, or null once maxed.
 export const getSleepModeCapUpgradeCost = level => SLEEP_MODE_CAP_UPGRADE_COSTS[level] ?? null
 

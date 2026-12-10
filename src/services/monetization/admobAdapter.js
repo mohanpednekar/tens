@@ -71,6 +71,7 @@ export const createAdMobAdapter = ({ plugin = AdMob, platform = Capacitor.getPla
         await plugin.showPrivacyOptionsForm()
         // The plugin's privacy options method returns void. Refresh UMP before any ad request.
         consent = await plugin.requestConsentInfo()
+        consentError = false
         await initializeSdk()
         return { ok: true }
       } catch {

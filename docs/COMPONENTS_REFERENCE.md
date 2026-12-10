@@ -329,10 +329,14 @@ mechanically regardless of which page renders it (`tickGame` runs `tickIntroProd
 generator's passive production and auto-transfers up while the game was away), but the notice itself
 used to only ever render inside `MainPage` — a player landing on (or still gated to)
 `ByteFoundryPage` after being away got no acknowledgment of it. Takes `{ offlineProgress,
-dismissOfflineProgress, claimOfflineAdReward, monetization = getMonetizationService() }` (the first
-three are `useIncrementalGame()` fields; the rewarded **▶ 100% speed** button renders only when
-`monetization.adsAvailable`, the summary isn't `rewardClaimed`, `getOfflineRewardBonusSeconds` > 0, and consent doesn't rule ads out (`adsBlockedByConsent`, or a `consent_unavailable` result; ad-free owners incl. subscribers are exempt and claim without a video); a `busy`/`load_failed`/`failed_to_show`/`ads_unavailable` result shows a one-line status, a skip stays silent;
-the auto-dismiss countdown pauses while the video plays) as props and renders
+dismissOfflineProgress, claimOfflineAdReward, capRaisable = false, monetization = getMonetizationService() }` (`capRaisable` = `isSleepModeCapRaisable(state)`: only then does the capped hint add "Raise the cap in Upgrades → Prestige"; Escape or the backdrop declines, keeping 50%; the first
+three are `useIncrementalGame()` fields; when the summary isn't `rewardClaimed`,
+`getOfflineRewardBonusSeconds` > 0, and either `monetization.adsAvailable` (and `adsBlockedByConsent()` hasn't said UMP refuses ads, nor a `consent_unavailable` result) or the player is ad-free
+(`removeAds`/`adFree` entitlement, followed live via `subscribeEntitlements`), the 100% offer **replaces**
+the close button: one full-width primary button — "▶ Watch a video for 100% speed", or "⚡ Claim 100% speed"
+with no video for ad-free players — naming the extra progress ("+1h 0m more progress · or keep 50%") and
+carrying the countdown fill, so letting it run out keeps 50%; a ghost "Remove ads" purchase sits under it
+while `getRemoveAdsOffer()` is `'available'`; a `busy`/`load_failed`/`failed_to_show`/`ads_unavailable` result adds a one-line status, a skip stays silent; the countdown pauses while a video or purchase runs) as props and renders
 `null` when `offlineProgress` is `null` — which includes a short absence at or below
 `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes): progress still applies (at 100% speed),
 but `game/gameSession.js`'s `computeOfflineCatchUp` deliberately withholds the summary object so this
@@ -344,9 +348,11 @@ auto-dismiss state (`OFFLINE_NOTICE_AUTO_DISMISS_MS` = 10s, `OFFLINE_NOTICE_FADE
 `OFFLINE_NOTICE_PROGRESS_INTERVAL_MS` = 100ms) is (re)armed by an effect keyed on the
 `offlineProgress` object reference, not a one-time lazy initializer, so a later event restarts the
 countdown instead of inheriting an earlier (possibly already-elapsed or -dismissed) one's timing.
-Renders as a fixed, centered overlay (`aria-label="offline progress notice"`
-on the card) with a "Dismiss" button (`aria-label="Dismiss offline progress notice"`, its own hidden
-`role="progressbar"` counting down to auto-dismiss). Used by both `MainPage` (right after `Header`)
+Renders as a dimmed, centered overlay (tapping the dimmed area dismisses; `aria-label="offline progress
+notice"` on the card) with a "Resumed from sleep" heading, Away / Progress made figures, a `role="meter"`
+catch-up speed bar and, when capped, a Sleep mode cap hint. With no offer (web, already claimed) the single
+button is "Continue" (`aria-label="Continue: dismiss offline progress notice"`); either button holds the hidden
+`role="progressbar"` counting down to auto-dismiss. Used by both `MainPage` (right after `Header`)
 and `ByteFoundryPage` (right after the page title), each supplying its own slice of the `game` prop
 they already receive.
 
