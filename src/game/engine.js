@@ -1627,14 +1627,15 @@ export const getCompletedAchievementGroups = state =>
   }).map(group => group.id)
 
 // Stars: 1 per earned achievement (each level of a leveled row counts), plus a completion bonus per fully
-// earned group of 10% of the group's stars (rounded up, `ACHIEVEMENT_GROUP_BONUS_RATE`). Secret achievements
+// earned group (normally 10% of its stars, rounded up; a group's completionBonusRate can override this). Secret achievements
 // earn no stars (fictional reward text only). Derived, never stored.
 const ACHIEVEMENT_GROUP_BONUS_RATE = 0.1
 export const getAchievementGroupStars = (state, groupId) => {
   const members = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === groupId && !def.platformDependent && !def.secret)
   const earned = members.filter(def => isAchievementEarned(state, def.id)).length
   const complete = members.length > 0 && earned === members.length
-  const bonusTotal = Math.ceil(members.length * ACHIEVEMENT_GROUP_BONUS_RATE)
+  const bonusRate = ACHIEVEMENT_GROUPS.find(group => group.id === groupId)?.completionBonusRate ?? ACHIEVEMENT_GROUP_BONUS_RATE
+  const bonusTotal = Math.ceil(members.length * bonusRate)
   return { earned, bonus: complete ? bonusTotal : 0, total: members.length + bonusTotal, complete }
 }
 
@@ -9032,7 +9033,13 @@ export const purgeGame = state => {
   const overflowed = isOverflowModeUnlocked(state) && clampNonNegative(state.resources?.[MONEY_ID]) >= PURGE_THRESHOLD
     ? bumpAchievementCounter(next, 'overflowPurges', 1, 'max')
     : next
-  if (next.purge.count <= state.purge.count) return overflowed
+  if (next.purge.count <= state.purge.count) {
+    const challenge = getActiveChallenge(state)
+    // A recorded time means the player actually beat it before; legacy auto-completions have no time.
+    return challenge?.layer === 'F' && Number.isFinite(state.challenges.bestSeconds?.[challenge.id])
+      ? bumpAchievementCounter(overflowed, 'factoryChallengeRepeatWin', 1, 'max')
+      : overflowed
+  }
   const counted = bumpAchievementCounter(overflowed, 'purges', getLifetimePurges(state) + 1, 'max')
   return state.manualPurchaseThisCycle ? counted : bumpAchievementCounter(counted, 'handsFreePurges', 1, 'max')
 }
