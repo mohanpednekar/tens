@@ -30,6 +30,16 @@ const opening = {
   ],
 }
 
+const openingFinale = {
+  ...step('The first byte', 'The workbench swallowed eight bits. Then the counter moved without anyone touching Ping.\n\nCOMPILE OK\nDATA STREAM ONLINE\n\nThe old machine had left one bit. Yours had just made the next one.', '◈'),
+  openingFinale: true,
+}
+
+export const getGuidePresentation = (state, guide) =>
+  guide?.id === 'byteFoundry' && isGuideSeen(state, OPENING_GUIDE_ID)
+    ? { ...guide, steps: [openingFinale, ...guide.steps] }
+    : guide
+
 export const beginOpeningStory = state => ({ ...state, guides: { ...state.guides, openingScene: 0 } })
 const hasOpeningScene = scene => Number.isInteger(scene) && scene >= 0 && scene < opening.steps.length
 export const advanceOpeningStory = scene => state => (

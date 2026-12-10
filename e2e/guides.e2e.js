@@ -29,8 +29,19 @@ const seed = async (page, entries) => {
 
 test.use({ viewport: { width: 430, height: 932 } })
 
-test('The Last Bit is full-screen, resumes before the first Ping, and never repeats after finishing', async ({ page }) => {
+test('the first Ping reveals one bit before the full-screen story, which resumes without repeating', async ({ page }) => {
   await page.goto('')
+  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await expect(page.getByRole('button')).toHaveCount(1)
+  await expect(ping).toBeVisible()
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await ping.click()
+  await expect(page.getByText('0 → 1 bit')).toBeVisible()
+  await expect(ping).toHaveAttribute('aria-disabled', 'true')
+  await ping.evaluate(button => button.click())
+  await expect(page.getByText('Now you’re qualified to play')).toBeVisible()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(1)
   const opening = page.getByRole('dialog', { name: 'No response' })
   await expect(opening).toHaveAttribute('data-guide-presentation', 'full')
   const bounds = await opening.boundingBox()
@@ -48,14 +59,23 @@ test('The Last Bit is full-screen, resumes before the first Ping, and never repe
     await scene.getByRole('button', { name: 'Next' }).click()
   }
   await page.getByRole('button', { name: 'Take the shift' }).click()
-  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
   await expect(ping).toBeVisible()
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.lastBit, saveKey)).toBeTruthy()
-  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings ?? 0, saveKey)).toBe(0)
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings ?? 0, saveKey)).toBe(1)
   await page.reload()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await ping.click()
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(1)
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(2)
+  for (let i = 2; i < 8; i++) await ping.click()
+  await page.getByRole('button', { name: 'compile 8 bits into a Byte' }).click()
+  await expect(page.locator('[data-manual-feedback="compile"]')).toHaveAttribute('data-first-manual-feedback', 'true')
+  const finale = page.getByRole('dialog', { name: 'The first byte' })
+  await expect(finale).toBeVisible()
+  await expect(finale.getByText('Final scene')).toBeVisible()
+  await finale.getByRole('button', { name: 'Continue' }).click()
+  await acknowledgeFoundry(page)
+  await page.reload()
+  await expect(finale).toHaveCount(0)
 })
 
 test('Compile requires acknowledging every guide step and Escape cannot dismiss it', async ({ page }) => {
