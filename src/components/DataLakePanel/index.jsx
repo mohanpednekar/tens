@@ -1,5 +1,5 @@
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
-import { COST_ICON } from 'components/icons'
+import { COST_ICON, POWER_ENTITY_ICONS } from 'components/icons'
 import LeadIcon from 'components/LeadIcon'
 import StatCard from 'components/StatCard'
 import {
@@ -41,7 +41,7 @@ import {
   isStoragePoolFullyBuilt,
   isStoragePoolFlushAvailable,
 } from 'game/engine'
-import { COMPUTE_TIER_LABELS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_TIER_COUNT } from 'game/layers'
+import { COMPUTE_TIER_LABELS, COMPUTE_TIER_SINGULAR_LABELS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_TIER_COUNT } from 'game/layers'
 import styled from 'styled-components'
 
 // Stacks multiple lake blocks (list mode — see getVisibleLakeTierIndexes below) with breathing
@@ -296,9 +296,8 @@ const LakeSquareFill = styled.div`
 
 
 
-// Icon + amount only, cost/state tucked into the title/aria-label rather than a second visible
-// line — matches every other milestone-style action button on this page (Upgrade Data Stream,
-// Provision Disk).
+// A compact icon + amount → Power entity price. The title and accessible name provide the
+// full purchase description without a second visible line.
 // Compact pill: no taller than the pool tile's own second line, so the lake row matches the pool
 // tile's height. The ::before extends the tap area to 24px without changing layout.
 const ActionButton = styled(Button)`
@@ -368,7 +367,8 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section }) => 
       {visibleTiers.map(tierIndex => {
         const label = getDataLakeTierLabel(tierIndex)
         const nextCost = getBoosterPurchaseCost(tierIndex)(state)
-        const boosterLabel = COMPUTE_TIER_LABELS[tierIndex - 1] ?? 'Cell'
+        const boosterLabels = COMPUTE_TIER_LABELS[tierIndex - 1] ?? 'Cells'
+        const boosterLabel = COMPUTE_TIER_SINGULAR_LABELS[tierIndex - 1] ?? 'Cell'
         // Deposited/capacity/next-cost are all abstract unit counts internally, but every figure
         // shown here converts through unitBits into the same Byte-scale currency Disks themselves
         // display — per "Data lake uses the same currency as disks" — rather than a bare unit
@@ -454,14 +454,19 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section }) => 
         // Collapsed header (#1087): the next Booster's affordability — min(100, everything banked ÷ its
         // cost) — as a percentage and bar, instead of the raw balance. Locked lakes stay at 0.
         const headerFillFraction = poolReady ? boosterPercent / 100 : 0
-        const costLabel = <><LeadIcon>{COST_ICON}</LeadIcon>{nextCostSize}</>
+        const costLabel = (
+          <>
+            <LeadIcon>{COST_ICON}</LeadIcon>{nextCostSize}
+            <span aria-hidden="true">{` → ${POWER_ENTITY_ICONS[tierIndex - 1]}`}</span>
+          </>
+        )
         const barText = `${poolReady ? boosterPercent : 0}%`
         return (
           <LakeBlock aria-label={showHeader ? `${label} lake` : undefined} key={tierIndex}>
             {showHeader && (
               <LakeHeader $flush={headerOnly}>
                 <LakeHeaderRow>
-                  <LakeTitle title={`${label} Data Lake — funds ${boosterLabel}`}>
+                  <LakeTitle title={`${label} Data Lake — funds ${boosterLabels}`}>
                     <LakeTitleSymbol aria-hidden="true"><LeadIcon>🏞️</LeadIcon>{label}</LakeTitleSymbol>
                     <span>Lake</span>
                   </LakeTitle>
@@ -478,7 +483,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section }) => 
                     {costLabel}
                   </StatusText>
                 ) : entityAtCap ? (
-                  <StatusText title={`${boosterLabel} is already at the max — spend or charge it up first`}>
+                  <StatusText title={`${boosterLabels} are already at the max — spend or charge it up first`}>
                     {costLabel}
                   </StatusText>
                 ) : boosterAuto ? (
@@ -506,7 +511,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section }) => 
                     <ButtonContent>{costLabel}</ButtonContent>
                   </ActionButton>
                 ) : (
-                  <StatusText title={`Build a ${formatDiskSize(unitBits)} disk in Storage to unlock ${boosterLabel} here`}>
+                  <StatusText title={`Build a ${formatDiskSize(unitBits)} disk in Storage to unlock ${boosterLabels} here`}>
                     {costLabel}
                   </StatusText>
                 )}

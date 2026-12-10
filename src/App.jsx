@@ -1,31 +1,40 @@
+import ManualGameFeedback from 'components/ManualGameFeedback'
+import { useGameHaptics } from 'components/ManualGameFeedback/haptics'
+import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
-import { GUIDE_BY_ID, getPendingGuides } from 'game/guides'
+import { GUIDE_BY_ID, getPendingGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { useEntitlements } from 'services/monetization/useEntitlements'
+import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
+import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
-import { NavGroupTabs, isProgressPage } from 'components/AppMenu'
-import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS } from 'game/layers'
+import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
+import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
-import { getCompanionPage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
+import { getCompanionPage, isIPadDevice, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
+import DailyThought from 'components/DailyThought'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
+import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
 import DevModePage from 'pages/DevModePage'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
-import { getActiveChallenge, isAchievementConditionMet, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
-import { getNavAttention } from 'game/navAttention'
+import { getActiveChallenge, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
+import { getNavAttentionDetails } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, saveThemePreference } from 'game/storage'
+import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import styled from 'styled-components'
+import { withDarkWebColors } from 'theme/darkWeb'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import styled, { ThemeProvider as ScopedThemeProvider } from 'styled-components'
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
 
@@ -64,6 +73,8 @@ const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
 const SettingsPage = lazyPage(() => import('pages/SettingsPage'))
 const StatsPage = lazyPage(() => import('pages/StatsPage'))
 
+const keepTheme = theme => theme
+
 const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 
 // Utilities stay reachable during the Byte Foundry gate. Storage is no longer a top-level page —
@@ -100,8 +111,20 @@ const SandboxBar = styled.aside`
 
 function App() {
   const game = useIncrementalGame()
+  const haptics = useGameHaptics(game.tierBalanceFeedback)
+  const [achievementGestures, setAchievementGestures] = useState(loadAchievementGestures)
+  const changeAchievementGesture = (gesture, enabled) => {
+    setAchievementGestures(previous => ({ ...previous, [gesture]: enabled }))
+    saveAchievementGesture(gesture, enabled)
+  }
+  const [achievementNotificationSeconds, setAchievementNotificationSeconds] = useState(loadAchievementNotificationSeconds)
   const [themePreference, setThemePreference] = useState(loadThemePreference)
   const [themeMode, setThemeMode] = useState(resolveInitialThemeMode)
+  const [themeStyle, setThemeStyle] = useState(loadThemeStyle)
+  // A locked style tapped in Settings → Style is drawn live until bought, swapped or Settings closes.
+  const [themePreview, setThemePreview] = useState(null)
+  const entitlements = useEntitlements()
+  const appliedThemeStyle = resolveAppliedThemeStyle({ saved: themeStyle, preview: themePreview, entitlements })
 
   // Local page toggle — not a router. Defaults to 'game'; the gate override below forces Foundry
   // whenever mainGameUnlocked is false and the player isn't on a gate-exempt utility page.
@@ -115,6 +138,7 @@ function App() {
   // A modal utility page makes the split panes inert without unmounting their contents.
   useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
   const [layout, setLayout] = useState(loadLayoutPreference)
+  const [showPaneControls] = useState(() => !isIPadDevice())
   const [panesFit, setPanesFit] = useState(false)
   const [navClearance, setNavClearance] = useState(null)
   const viewport = useViewportLayout()
@@ -180,6 +204,11 @@ function App() {
   // Session-scoped secret tallies (theme switches, unaffordable Buy taps, menu pages visited) restart whenever the loaded
   // state is replaced wholesale (slot switch, import, reset, Sandbox, Dev Mode) so one save's session never completes another's.
   const { recordEasterEgg } = game.actions
+  const changeAchievementNotificationSeconds = useCallback(seconds => {
+    if (!saveAchievementNotificationSeconds(seconds)) return
+    setAchievementNotificationSeconds(seconds)
+    if (seconds === SELF_DESTRUCT_NOTIFICATION_SECONDS) recordEasterEgg('selfDestructMessage')
+  }, [recordEasterEgg])
   const themeSwitches = useRef(0)
   const unaffordableTaps = useRef(0)
   const visitedNav = useRef(new Set())
@@ -216,9 +245,21 @@ function App() {
     available,
     gated: !mainGameUnlocked,
     challengeActive: Boolean(getActiveChallenge(game.state)),
+    // A device without inline pane controls must not get stuck with a previously closed side.
+    honorClosedSide: showPaneControls,
     ...options,
   })
   const secondary = splitAllowed ? companion({ pins: layout.pins }) : null
+  // The visit belongs to the visible screen, not its pane. Swapping panes can remount Dark Web without leaving it.
+  const darkWebVisible = !game.restoringSandbox && (currentPage === 'darkweb' || (panesFit && secondary === 'darkweb'))
+  const openedLeaks = useRef(new Set())
+  useLayoutEffect(() => { openedLeaks.current.clear() }, [darkWebVisible, sessionEpoch])
+  const recordDarkWebLeakOpened = id => {
+    if (!darkWebVisible || !isAchievementEarned(game.state, id) || isAchievementEarned(game.state, 'tearOne')) return
+    if (openedLeaks.current.size >= SECRET_TEAR_ONE_LEAKS || openedLeaks.current.has(id)) return
+    openedLeaks.current.add(id)
+    if (openedLeaks.current.size === SECRET_TEAR_ONE_LEAKS) recordEasterEgg('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)
+  }
 
   const setPin = (primary, target) => {
     setLayout(previous => ({ ...previous, pins: { ...previous.pins, [primary]: target } }))
@@ -273,7 +314,7 @@ function App() {
     }
     if (nextPage === 'progress') {
       // Reselecting Progress cycles its visible subtabs with wraparound.
-      const cycle = ['achievements', 'milestones', 'darkweb'].filter(id => available.has(id))
+      const cycle = progressViews(showDarkWeb).map(view => view.id).filter(id => available.has(id))
       navigate(showingProgress && cycle.includes(page) ? cycle[(cycle.indexOf(page) + 1) % cycle.length] : progressDefaultPage())
       return
     }
@@ -367,6 +408,13 @@ function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [themePreference])
 
+  // Stable so Settings' memoized StylePicker doesn't re-render its 15 previews every tick.
+  const handleThemeStyleChange = useCallback(style => {
+    saveThemeStyle(style)
+    setThemeStyle(style)
+    setThemePreview(null)
+  }, [])
+
   // Dark mode enjoyer (secret): theme switches this session. Flashbang (secret): light theme chosen at night.
   const handleThemePreferenceChange = preference => {
     if (preference !== themePreference) {
@@ -400,11 +448,12 @@ function App() {
   const guidePages = new Set([guidePage])
   if (!utilityPage && panesFit && secondary) guidePages.add(secondary)
   if (factoryChallenge) guidePages.delete('game')
-  const pendingGuide = canAutoGuide && getPendingGuides(game.state, guideContext).find(def => guidePages.has(def.page))
+  const pendingGuide = canAutoGuide && getPendingGuides(game.state, guideContext).find(def => guidePages.has(def.page) || (!factoryChallenge && def.layout === 'factoryChain' && guidePage === 'foundry'))
   const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
   const guideBlocked = useGuideBlocker(Boolean(candidate))
   const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
-  const guideToOpen = !guideBlocked && !game.incompatibleSaveReason ? candidate : null
+  const manualFeedback = game.state[MANUAL_FEEDBACK]
+  const guideToOpen = !guideBlocked && !manualFeedback && !game.incompatibleSaveReason ? candidate : null
   const visibleGuide = alreadyOpen ? GUIDE_BY_ID[openGuide.id] : guideToOpen
   // A toast can delay a guide, but must not interrupt or restart one already open.
   useLayoutEffect(() => {
@@ -414,19 +463,22 @@ function App() {
   }, [alreadyOpen, guideToOpen, guideEpoch, guidePage, preview])
 
   const acknowledgeGuide = () => {
-    if (!(alreadyOpen ? openGuide.preview : preview)) game.actions.markGuideSeen(visibleGuide.id)
+    if (!(alreadyOpen ? openGuide.preview : preview)) {
+      game.actions.markGuideSeen(visibleGuide.id)
+      if (visibleGuide.layout === 'factoryChain' && currentPage !== 'game') navigate('game')
+    }
     setOpenGuide(null)
     setGuidePreview(null)
   }
 
-  const renderPage = (id, primary) => {
+  const renderPage = (id, primary, swipePreview = false) => {
     let content
     switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage focusNonce={foundryFocusNonce} game={game} showOfflineProgress={primary} />
+        content = <ByteFoundryPage focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} />
         break
       case 'info':
-        content = <InfoPage focus={manualFocus} game={game} />
+        content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} />
         break
       case 'boosters':
         content = <ComputePage game={game} />
@@ -435,7 +487,7 @@ function App() {
         content = <ComputeFlopsPage game={game} />
         break
       case 'perks':
-        content = <PerksPage game={game} ref={primary ? pageTabs : undefined} />
+        content = <PerksPage game={game} ref={primary && !swipePreview ? pageTabs : undefined} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
@@ -454,7 +506,7 @@ function App() {
         content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} />
         break
       case 'darkweb':
-        content = <AchievementsPage darkWeb game={game} key={guideEpoch} onOpenManual={openManualEntry} />
+        content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} />
         break
       case 'dev':
         content = <DevModePage game={game} onGuidePreview={requestGuidePreview} />
@@ -462,7 +514,12 @@ function App() {
       case 'settings':
         content = (
           <SettingsPage
+            achievementGestures={achievementGestures}
+            onAchievementGestureChange={changeAchievementGesture}
+            achievementNotificationSeconds={achievementNotificationSeconds}
+            onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
+            gameHaptics={haptics}
             layoutMode={layout.mode}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
             onReset={handleReset}
@@ -471,15 +528,20 @@ function App() {
             onSandboxOpened={() => { setUtilityPage(null); setPage('game') }}
             onThemePreferenceChange={handleThemePreferenceChange}
             themePreference={themePreference}
+            onThemeStyleChange={handleThemeStyleChange}
+            themeStyle={themeStyle}
+            themeEntitlements={entitlements}
+            themePreview={themePreview}
+            onThemePreviewChange={setThemePreview}
           />
         )
         break
       default:
-        content = <MainPage game={game} showOfflineProgress={primary} />
+        content = <MainPage game={game} showOfflineProgress={primary && !swipePreview} />
     }
 
-    const view = <Suspense fallback={null}>{content}</Suspense>
-    return primary ? (
+    const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
+    const paneView = primary ? (
       <NavGroupTabs
         group={compactGroup}
         currentPage={id}
@@ -490,13 +552,15 @@ function App() {
         {view}
       </NavGroupTabs>
     ) : view
+    return <ScopedThemeProvider theme={id === 'darkweb' ? withDarkWebColors : keepTheme}>{paneView}</ScopedThemeProvider>
   }
 
-  const navAttention = getNavAttention(game.state)
+  const navAttention = getNavAttentionDetails(game.state)
+  const autoOpening = visibleGuide?.id === OPENING_GUIDE_ID && !(alreadyOpen ? openGuide.preview : preview)
 
   return (
-    <ThemeProvider mode={themeMode}>
-      <GlobalStyle />
+    <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
+      <GlobalStyle $darkWeb={currentPage === 'darkweb'} />
       {!game.restoringSandbox && <>
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
@@ -504,8 +568,13 @@ function App() {
           navClearance={navClearance}
           labels={railLabels}
           viewportWidth={viewport.width}
+          showPaneControls={showPaneControls}
           onFitChange={setPanesFit}
           primary={currentPage}
+          swipeViews={compactGroup?.pages ?? (rail && isProgressPage(currentPage) && ACHIEVEMENTS_FEATURE.enabled
+            ? progressViews(showDarkWeb) : undefined)}
+          onSwipeView={navigate}
+          swipeBlocked={Boolean(utilityPage || visibleGuide || manualFeedback || game.incompatibleSaveReason)}
           centerPrimary={currentPage === 'foundry' && !mainGameUnlocked}
           secondary={secondary}
           ratio={layout.ratio}
@@ -534,26 +603,28 @@ function App() {
             </SandboxBar>
           )}
           navigation={(
-            <AppNav
-              onClearanceChange={setNavClearance}
-              attention={navAttention}
-              currentPage={compactGroupID ?? currentNavPage}
-              currentView={compactGroups ? currentPage : undefined}
-              groups={compactGroups}
-              onNavigate={selectNavPage}
-              onPin={splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
-              canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
-              rail={rail}
-              railLabels={railLabels}
-              showBoosters={showBoosters}
-              showComputeFlops={showComputeFlops}
-              showDev={showDev}
-              showPerks={showPerks}
-              showChallenges={showChallenges}
-              showArena={showArena}
-              showTiers={showTiers}
-              themeMode={themeMode}
-            />
+            <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
+              <AppNav
+                onClearanceChange={setNavClearance}
+                attention={navAttention}
+                currentPage={compactGroupID ?? currentNavPage}
+                darkWeb={currentPage === 'darkweb'}
+                groups={compactGroups}
+                onNavigate={selectNavPage}
+                onPin={showPaneControls && splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
+                canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
+                rail={rail}
+                railLabels={railLabels}
+                showBoosters={showBoosters}
+                showComputeFlops={showComputeFlops}
+                showDev={showDev}
+                showPerks={showPerks}
+                showChallenges={showChallenges}
+                showArena={showArena}
+                showTiers={showTiers}
+                themeMode={themeMode}
+              />
+            </ScopedThemeProvider>
           )}
         />
         {utilityPage && available.has(utilityPage) && (
@@ -565,10 +636,30 @@ function App() {
           <GuideSheet
             key={`${guideEpoch}:${visibleGuide.id}`}
             guide={visibleGuide}
+            initialIndex={autoOpening ? game.state.guides.openingScene : 0}
+            onAdvance={autoOpening ? game.actions.advanceOpeningStory : undefined}
             onAcknowledge={acknowledgeGuide}
           />
         )}
-        <AchievementToasts baseline={game.achievementBaseline} state={game.state} />
+        <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.events} />
+        <AchievementToasts gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
+        <DailyThought
+          bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
+          rail={rail}
+          reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
+          eligible={
+            !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
+          }
+        />
+        <WhatsNew
+          hasPlayed={Boolean(game.state.intro?.byteCreated || mainGameUnlocked)}
+          isolated={isolatedSave}
+          eligible={
+            !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !game.incompatibleSaveReason && !game.offlineProgress
+          }
+        />
         {game.incompatibleSaveReason ? (
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}

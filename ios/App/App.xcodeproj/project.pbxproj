@@ -19,6 +19,7 @@
 		F715D7AB569141DEA46DCC74 /* SandboxFilePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F715D7AA569141DEA46DCC74 /* SandboxFilePlugin.swift */; };
 		92C6444D7F154915907EAF32 /* NativeAppNavPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C6444D7F154915907EAF31 /* NativeAppNavPlugin.swift */; };
 		BEE50C41466E4A099E1F8222 /* ManualAssistantPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE50C41466E4A099E1F8221 /* ManualAssistantPlugin.swift */; };
+		F16A2C0CE54A4B64A79520A2 /* GameHapticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16A2C0CE54A4B64A79520A1 /* GameHapticsPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +37,7 @@
 		F715D7AA569141DEA46DCC74 /* SandboxFilePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxFilePlugin.swift; sourceTree = "<group>"; };
 		92C6444D7F154915907EAF31 /* NativeAppNavPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAppNavPlugin.swift; sourceTree = "<group>"; };
 		BEE50C41466E4A099E1F8221 /* ManualAssistantPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualAssistantPlugin.swift; sourceTree = "<group>"; };
+		F16A2C0CE54A4B64A79520A1 /* GameHapticsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameHapticsPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +76,7 @@
 				F715D7AA569141DEA46DCC74 /* SandboxFilePlugin.swift */,
 				92C6444D7F154915907EAF31 /* NativeAppNavPlugin.swift */,
 				BEE50C41466E4A099E1F8221 /* ManualAssistantPlugin.swift */,
+				F16A2C0CE54A4B64A79520A1 /* GameHapticsPlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -172,6 +175,7 @@
 				F715D7AB569141DEA46DCC74 /* SandboxFilePlugin.swift in Sources */,
 				92C6444D7F154915907EAF32 /* NativeAppNavPlugin.swift in Sources */,
 				BEE50C41466E4A099E1F8222 /* ManualAssistantPlugin.swift in Sources */,
+				F16A2C0CE54A4B64A79520A2 /* GameHapticsPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

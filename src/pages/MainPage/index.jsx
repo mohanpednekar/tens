@@ -5,7 +5,7 @@ import { formatChallengeGoal } from 'game/challengeUi'
 import Button, { ButtonContent, ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
-import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked } from 'game/engine'
+import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'styled-components'
@@ -34,6 +34,7 @@ import {
   BytePowerSegmentFill,
   PurgeProgressBar,
   PurgeProgressTrack,
+  SprintGoalButton,
   PurgeProgressLabel,
   PpHeaderCard,
   GlobalMultipliersList,
@@ -154,12 +155,19 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
   // expand/collapse and keyboard behavior manually (see TierNameLabel below) instead of getting
   // it for free from native <details>.
   const [openTierDetailIds, setOpenTierDetailIds] = useState(() => new Set())
-  const toggleTierDetails = tierId => setOpenTierDetailIds(previous => {
-    const next = new Set(previous)
-    if (next.has(tierId)) next.delete(tierId)
-    else next.add(tierId)
-    return next
-  })
+  const toggleTierDetails = tierId => {
+    if (!openTierDetailIds.has(tierId)) actions?.recordTitleDescriptionOpened?.()
+    setOpenTierDetailIds(previous => {
+      const next = new Set(previous)
+      if (next.has(tierId)) next.delete(tierId)
+      else next.add(tierId)
+      return next
+    })
+  }
+  const onDescriptionSummaryClick = event => {
+    // Native summary toggles after click. Count opening only, not closing or clicking the rate badge.
+    if (!event.defaultPrevented && !event.currentTarget.parentElement.open) actions?.recordTitleDescriptionOpened?.()
+  }
   // Auto-collapses a tier's Details disclosure once its row scrolls fully out of the viewport
   // (native <details> can't be used here — see TierDetailsContent's own comment for why). A single shared
   // IntersectionObserver watches every currently-rendered tier row (registered/unregistered via a
@@ -446,7 +454,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
   }
 
   return (
-    <RootDiv>
+    <RootDiv $sprint={Boolean(game.goal?.onToggle)}>
       <ChallengeBanner onExit={actions.exitChallenge} state={state} />
       {showTopPurgeBar && (
         <>
@@ -469,19 +477,37 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
       )}
 
       {/* `game.goal` (a Daily challenge run) replaces the Purge goal on the pinned bar: a run has no Purge. */}
-      <PurgeProgressBar aria-label={game.goal ? 'goal progress' : 'purge progress'}>
-        <PurgeProgressTrack $percent={game.goal ? game.goal.percent : purgeProgressPercent}>
-          <VisuallyHidden
-            role="progressbar"
-            aria-label={game.goal ? game.goal.ariaLabel : `progress toward ${purgeGoalText}, when Purge becomes available`}
-            aria-valuenow={game.goal ? game.goal.percent : purgeProgressPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          />
-          <PurgeProgressLabel>
-            {game.goal ? game.goal.label : `${purgeProgressPercent}% to Purge`}
-          </PurgeProgressLabel>
-        </PurgeProgressTrack>
+      <PurgeProgressBar $interactive={Boolean(game.goal?.onToggle)} aria-label={game.goal ? 'goal progress' : 'purge progress'}>
+        <VisuallyHidden
+          role="progressbar"
+          aria-label={game.goal ? game.goal.ariaLabel : `progress toward ${purgeGoalText}, when Purge becomes available`}
+          aria-valuenow={game.goal ? game.goal.percent : purgeProgressPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        />
+        {game.goal?.onToggle ? (
+          <>
+            <SprintGoalButton
+              $percent={game.goal.percent}
+              aria-controls={game.goal.panelId}
+              aria-expanded={game.goal.open}
+              aria-haspopup="dialog"
+              aria-label="Sprint progress and controls"
+              onClick={game.goal.onToggle}
+              ref={game.goal.triggerRef}
+              type="button"
+            >
+              <PurgeProgressLabel>{game.goal.label}</PurgeProgressLabel>
+              <span>{game.goal.timeLeft}</span>
+              <span aria-hidden="true">{game.goal.open ? '▾' : '▴'}</span>
+            </SprintGoalButton>
+            {game.goal.panel}
+          </>
+        ) : (
+          <PurgeProgressTrack $percent={game.goal ? game.goal.percent : purgeProgressPercent}>
+            <PurgeProgressLabel>{game.goal ? game.goal.label : `${purgeProgressPercent}% to Purge`}</PurgeProgressLabel>
+          </PurgeProgressTrack>
+        )}
       </PurgeProgressBar>
 
       <PageHeader hidden={hideScreenTitle} title="Byte Factory" />
@@ -490,6 +516,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
 
       {showOfflineProgress && (
         <OfflineProgressNotice
+          capRaisable={isSleepModeCapRaisable(state)}
           claimOfflineAdReward={claimOfflineAdReward}
           dismissOfflineProgress={dismissOfflineProgress}
           offlineProgress={offlineProgress}
@@ -622,7 +649,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
         {globalTickspeedCardEverRevealed && (
         <GlobalTickspeedCard aria-label="global accelerate panel">
           <Disclosure>
-            <summary>
+            <summary onClick={onDescriptionSummaryClick}>
               <CardTitleGroup>
                 <h2>Accelerate</h2>
                 <CardEffect
@@ -672,7 +699,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
         {isLastTierXpUnlocked && (
           <RestageCard aria-label="restage panel">
             <Disclosure>
-              <summary>
+              <summary onClick={onDescriptionSummaryClick}>
                 <CardTitleGroup>
                   <h2>Restage</h2>
                   <CardEffect
@@ -914,7 +941,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
       <SpeedCardsRow>
         <ScaleUpCard aria-label="scale up panel">
           <Disclosure>
-            <summary>
+            <summary onClick={onDescriptionSummaryClick}>
               <CardTitleGroup>
                 <h2>Scale Up</h2>
                 <CardEffect
@@ -959,7 +986,7 @@ const MainPage = ({ game, showOfflineProgress = true }) => {
         {overclockEverRevealed && (
         <OverclockCard aria-label="overclock panel">
           <Disclosure>
-            <summary>
+            <summary onClick={onDescriptionSummaryClick}>
               <CardTitleGroup>
                 <h2>Overclock</h2>
                 <CardEffect

@@ -30,6 +30,7 @@ describe('web Sandbox', () => {
     const sandboxBits = first.result.current.state.resources.base
     expect(sandboxBits).not.toBe(1234)
     expect(first.result.current.exportSaveJson()).toBeNull()
+    expect(first.result.current.prepareManualBackup()).toBeNull()
     expect(first.result.current.applyCloudSave('{"resources":{"base":9999}}').ok).toBe(false)
     expect(first.result.current.eraseAllSaveProgress().ok).toBe(false)
     expect(loadGameState().resources.base).toBe(1234)

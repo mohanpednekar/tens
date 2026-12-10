@@ -347,17 +347,17 @@ export const buildResetActiveSlotConfirmMessage = (sandbox = false) => {
 }
 
 /**
- * Confirm copy for wiping only Byte Foundry / Storage / Compute on the active save.
- * Byte Factory + Prestige progress stay; other slots and Supporter unlock are untouched.
+ * Confirm copy for wiping only Byte Foundry / Storage on the active save.
+ * Byte Factory, manual Power tiers and Prestige progress stay; other slots and Supporter unlock are untouched.
  */
 export const buildResetByteFoundryConfirmMessage = (sandbox = false) => {
   const name = sandbox ? 'Sandbox' : getActiveSlotDisplayName()
   return (
     `Reformat Byte Foundry on "${name}"?\n\n` +
-    `Use this if Capacity (or Storage / Compute) went too far.\n\n` +
-    `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, all Disks/Storage, and all Compute. Multipliers restart from scratch.\n\n` +
+    `Use this to rebuild the Foundry.\n\n` +
+    `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, Disks/Storage, and Data Lake contents.\n\n` +
     `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity remains on its doubling ladder up to the active pool ceiling.\n\n` +
-    `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and (if already unlocked) access to the main game this cycle.\n\n` +
+    `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and unlocked Chargers. Power tiers without Auto-charge keep their units and next Cell price. Tiers with Auto-charge reset and rebuild.\n\n` +
     (sandbox ? '' : `Other game slots and your Supporter unlock (if any) stay.\n\n`) +
     `This cannot be undone.`
   )
@@ -602,6 +602,7 @@ const mergeState = rawSaved => {
   // rather than carried forward as dead keys; Capacity itself already encodes the full purchased
   // progression. productionAccumulator likewise — production is continuous, not batched.
   const {
+    introPingRechargeRemaining: _legacyPingRecharge,
     tickSpeedSeconds: _legacyTickSpeed,
     productionMultiplier: _legacyProductionMultiplier,
     productionAccumulator: _legacyProductionAccumulator,
@@ -709,9 +710,11 @@ const mergeState = rawSaved => {
         : { ...(saved.daily?.rewarded ?? {}) },
       rewardTiers: { ...(saved.daily?.rewardTiers ?? {}) },
       repairs: { ...(saved.daily?.repairs ?? {}) },
+      checkpointReceipts: { ...(saved.daily?.checkpointReceipts ?? {}) },
       streak: saved.daily?.streak ?? 0,
       checkpoints: saved.daily?.checkpoints ?? 0,
       streakPaid: saved.daily?.streakPaid ?? 0,
+      monthlySpeedWins: saved.daily?.monthlySpeedWins ?? 0,
       rewardChoice: saved.daily?.rewardChoice ?? 'ask',
       autoPause: normalizeTrialAutoPause(saved.daily?.autoPause),
     },
@@ -987,6 +990,27 @@ export const loadThemePreference = () => {
     return 'system'
   } catch {
     return 'system'
+  }
+}
+
+/** Visual theme style (Tens default = original colours with game chrome; Classic = the original flat look; see theme/tokens.js). UI-only, like the preference above. */
+export const THEME_STYLE_KEY = 'tens_theme_style'
+export const THEME_STYLE_VALUES = ['tens', 'tenspop', 'tensneon', 'tensretro', 'highcontrast', 'classic', 'arcade', 'forge', 'circuit', 'beige', 'bios', 'amber', 'blueprint', 'silicon', 'rpg', 'scifi', 'fantasy', 'voxel', 'candy', 'sherbet', 'mintchip', 'jelly', 'lagoon', 'lemonade']
+
+export const loadThemeStyle = () => {
+  try {
+    const raw = localStorage.getItem(THEME_STYLE_KEY)
+    return THEME_STYLE_VALUES.includes(raw) ? raw : 'tens'
+  } catch {
+    return 'tens'
+  }
+}
+
+export const saveThemeStyle = style => {
+  try {
+    if (THEME_STYLE_VALUES.includes(style)) localStorage.setItem(THEME_STYLE_KEY, style)
+  } catch {
+    // Silently ignore (quota / private browsing)
   }
 }
 

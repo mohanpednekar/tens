@@ -10,6 +10,126 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+
+- **Breaking:** Backup / Restore in the main game now only exports. Copy or download a backup from Settings → Back up progress; the paste box and file picker for restoring a backup there are gone. Restoring a file or pasted backup now happens only inside Sandbox (Settings → Tens Labs → Restore backup) and needs Lab Access, which comes with the native Sandbox purchase or the web Supporter unlock. It replaces your Sandbox progress and never touches your main game, which restores only from cloud backup.
+
+- Data Lakes show the Power symbol their price buys. Power shows the selected symbol and one-unit cost beside the Turbo, Balanced, and Eco choices. Batteries use a battery icon; Eco uses a leaf.
+
+- The "Resumed from sleep" notice is easier to read. It dims the screen behind it and shows time away and progress made as large figures, with a bar for the catch-up speed and a hint when the Sleep mode cap cut the time short. Where the 100% speed bonus is on offer, it replaces Dismiss: one full-width button that says how much more progress it adds and counts down 10 seconds. Tap it to watch a video (or claim it with no video if you're ad-free); let it run out, press Escape, or tap outside the card to keep 50%. The cap hint only points to Upgrades once that upgrade is available and can still be raised.
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+### What to Test
+
+- On Byte Foundry, check that a Lake price ends with the symbol of the Power item you get. In Power, select a different item and check that the one-unit cost symbol changes without changing the three Boost preset symbols. The MB Lake and Power both use 🔋 for Batteries, while Eco uses 🍃.
+
+## [0.55.0] - 2026-12-09
+
+### Added
+- A new hidden achievement rewards a closer look.
+
+## [0.54.1] - 2026-12-09
+
+### Changed
+- Sprint tiles preview each objective before you open them. Conditions and compact automation controls sit together before and during a run, and you can set available switches before the timer starts.
+- The Sprint overview shows your last ten Daily results. Every ten consecutive unrepaired wins grant a Checkpoint immediately; Monthly wins now give permanent +10% Factory speed. Misses older than ten days aren’t repairable, and ten misses in a row end the streak.
+- On iPhone and iPad, the selected tab follows your theme's accent while keeping native Liquid Glass.
+
+### Fixed
+- The Factory’s Purge progress bar sits just above the bottom tabs on iOS, without the extra gap.
+
+### Security
+- Shipped builds no longer allow WebSocket connections to any host; only the local dev server permits them, for hot reload. <!-- internal -->
+
+## [0.54.0] - 2026-12-09
+
+### Added
+- On supported iPhones, a Factory tier that goes from zero to a positive balance gives a soft haptic tick. Rapid refills of the same tier stay quiet until it goes three seconds without refilling. It follows the Game event haptics setting and stays silent during offline progress.
+
+- In the iPhone app, Tens, Classic and High Contrast stay free and every other theme style can be bought on its own, or every style unlocked at once with All themes, which also covers future styles and removes ads. A single style does not remove ads. Tap a locked style to try it on first. The web game keeps every style free.
+- After each update, a What’s new pop up lists the changes since you last played, with a button for the full changelog. Reopen it any time from Settings → About.
+
+## [0.53.0] - 2026-12-08
+
+### Added
+- On iPhone and iPad, Settings → About → Watch trailer streams the trailer without adding a video to the app download.
+- Under Settings → Display → Achievements, choose whether to swipe to dismiss or tap to expand achievement notifications. Closing an expanded notification restarts the stack’s staggered dismissal timers.
+- Nine new theme styles, each in light and dark:
+  - High Contrast: black and white with bold outlines, with text and status colours at the AAA reading level on its panels and buttons.
+  - Three Tens variants in the Tens colours: Tens Pop (round, glossy panels and a dotted backdrop), Tens Neon (a neon edge and bright glow) and Tens Retro (square, scanlined panels).
+  - Five bright, playful ones: Sherbet, Mint Chip, Jelly, Lagoon and Lemonade.
+
+### Changed
+- Two separate secret achievements now reward different discoveries. Previously earned secrets stay unlocked.
+
+- Sandbox checkout lives in its own section, Remove ads beside the optional offline reward video, and Restore purchases stays separate from game backups. About includes an introduction, creator credit, the full name The Exponential Number Sequence, and project and help links. Eligible Full Stack owners can tip via Fund or Sponsor when those products are available.
+
+- On supported iPhones, ordinary accepted taps get a softer tick. Settings → Display → Haptics lets you control taps and game-event feedback separately.
+- A finished achievement group no longer shows its last achievement's name on its heading while collapsed; open it to see it.
+
+- Settings → Style now groups the styles into sections: Tens, Computers, Game worlds, and Bright & playful.
+
+### Fixed
+- Sandbox Settings no longer shows an empty Game panel.
+- On iOS, a bottom bar tab with a notification dot no longer looks dimmer than the tabs around it.
+- The Firmware autobuyer dot is now a hollow ring when off and filled when on, so its state doesn't depend on colour alone.
+
+## [0.52.0] - 2026-12-08
+
+### Added
+- Pick a theme style under Settings → Style. The new default, Tens, keeps today's colours (with a few made easier to read) and adds game-style framed panels, press-down buttons and a glowing HUD; Arcade, Forge, Circuit, Beige, BIOS, Amber, Blueprint, Silicon, RPG Menu, Sci-fi HUD, Fantasy, Voxel and Candy do the same with their own colours and textures, and Classic keeps the original flat look. Every style has a light and a dark version that follows the Theme setting.
+
+### Changed
+- Active Sprints keep the Factory in view. Tap the pinned objective bar to open run details and automation controls. Unavailable controls stay visible but disabled.
+
+## [0.51.0] - 2026-12-07
+
+### Added
+- Thought for the day shows a short pun on the first session of each local day, without interrupting play. Reread it in Settings → Display.
+
+- Significant manual actions get synced visual feedback and optional haptics on supported iPhones. First Compile, Purge, and Reboot get a short one-time sequence. Automating an action makes its cue go quiet.
+- Swipe left or right on a section’s content to switch between its unlocked views without leaving the section.
+
+- New players open with The Last Bit, a five-scene story that leads into their first Ping.
+- The first Compile, Factory, Power, Purge, and Reboot guides are full-screen. Smaller guides still open as cards.
+
+- Choose how long achievement notifications stay on screen under Settings → Display. The default is 10 seconds.
+- Added more discoverable Dark Web achievements, some tucked into other parts of the game.
+
+### Changed
+- Tens now runs full screen like other games. The iPhone and Android apps hide the status bar and navigation bar (swipe from the edge to see them), and an installed web app opens full screen where the browser allows it. Both apps also tell the system they're a game, so features like Game Mode recognise them.
+- The game now says progress, game and backup instead of save in Settings, guides, dialogs and the Manual. Game slots that still have their default name show as Game 1, Game 2 and so on; custom names are kept. Foundry speed's confirm button now reads **Apply**, and Sprint rewards use **Store**.
+- Ping has no charge counter or cooldown. Before Storage, tap it to add bits to the Data Stream.
+- The tutorials and Manual explain when Foundry and Factory purchases are paid.
+
+- Swiping within a section slides both screens together. Temporary page dots float above the content without moving it, using native Liquid Glass on iOS 26+.
+- Navigation dots count distinct manual actions. Routine actions are green; urgent blockers pulse orange. Automated actions no longer light a dot.
+
+- The Dark web’s violet theme reaches the screen edges and navigation without removing the dotted achievements frame.
+- Dark web achievements show a different punchline when earned, without affecting gameplay.
+
+- The Last Bit uses the Factory reveal’s full-screen design. Milestones now records the prologue, first Compile, Factory unlock, Power unlock, and the first Purge, and marks Go Googol as soon as you reach it.
+
+- The Factory unlock shows how Foundry bits automatically fund the first Factory tier and how that price differs from the unlock capacity.
+
+- Phone tabs keep their group labels and icons while you tap through screens. The heading shows the screen’s icon and full name.
+- iPad game panes no longer show layout controls or a draggable divider. Layout mode is still available in Settings.
+
+### Fixed
+- Remove extra space under the shared titles on Byte Foundry, Power, and Dark web.
+
+- Reformat keeps Power units and the next Cell price in tiers without Auto-charge. Tiers with Auto-charge reset and rebuild.
+
+## [0.50.1] - 2026-12-06
+
+### Changed
 - Show each guide once per save, with an acknowledgment required. Find the same help in the Manual instead of replaying guides.
 - Phone navigation now groups unlocked screens into five tabs. The iPhone app uses the system Liquid Glass tab bar on supported versions.
 - Phone navigation uses one bar. The active tab shows the view’s short label and icon, while the page shows its full title. Tap the active tab again to cycle unlocked views. The Factory Purge meter stays above the bar.
@@ -17,15 +137,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Name the Challenges and Stats pages Factory Challenges and Game Statistics, while keeping their short navigation labels.
 - Open the game directly on the TENS domain, with beta, support, privacy and terms one level below it. Older TENS domain links still work.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 - Center the Data Stream and pool balances again without shifting the Ping bonus or speed controls.
-
-### Security
-
 
 ## [0.50.0] - 2026-12-06
 

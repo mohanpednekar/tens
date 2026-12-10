@@ -34,11 +34,13 @@ const ManualSaveSection = ({ game }) => {
   const [status, setStatus] = useState(null)
 
   const doExport = async () => {
-    const json = game.exportSaveJson()
-    if (json === null) return
+    const backup = game.prepareManualBackup()
+    if (!backup) return
+    const { json, complete } = backup
     setText(json)
     try {
       await navigator.clipboard.writeText(json)
+      complete()
       setStatus({ text: 'Backup copied to clipboard (also shown below).' })
     } catch {
       setStatus({ text: 'Backup shown below — copy it manually.' })
@@ -46,14 +48,22 @@ const ManualSaveSection = ({ game }) => {
   }
 
   const download = () => {
-    const json = game.exportSaveJson()
-    if (json === null) return
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'tens-backup.json'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    const backup = game.prepareManualBackup()
+    if (!backup) return
+    let url
+    try {
+      url = URL.createObjectURL(new Blob([backup.json], { type: 'application/json' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'tens-backup.json'
+      a.click()
+      backup.complete()
+      setStatus(null)
+    } catch {
+      setStatus({ error: true, text: 'File download could not start — try Copy backup instead.' })
+    } finally {
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
   }
 
   return (

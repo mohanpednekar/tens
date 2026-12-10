@@ -55,7 +55,7 @@ stays the same. Re-check this with the `store-compliance` agent before the Hacka
 - **Does your app collect or share any of the required user data types?** Yes
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS only)
 - **Do you provide a way for users to request that their data is deleted?** Yes — in-app
-  (Settings → Cloud save → Delete account and data) and via the web URL above.
+  (Settings → Cloud backup → Delete account and data) and via the web URL above.
 
 | Data type | Collected | Shared | Optional? | Purposes |
 |---|---|---|---|---|

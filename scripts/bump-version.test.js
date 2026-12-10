@@ -47,6 +47,22 @@ describe('bump-version', () => {
     expect(planChangelogBump(text, '0.5.0', '2026-08-26')).toEqual({ noop: true });
   });
 
+  it('keeps tester notes pending without triggering a release', () => {
+    const notes = '### What to Test\n- Open a saved game.';
+    expect(unreleasedHasEntries(notes)).toBe(false);
+    expect(determineBumpType(notes, '0.5.0')).toBeNull();
+    expect(planChangelogBump(makeChangelog(notes), '0.5.0', '2026-08-26')).toEqual({ noop: true });
+  });
+
+  it('carries tester notes into the next tagged version without affecting its bump', () => {
+    const notes = '### What to Test\n- BREAKING: Check the legacy-save warning.';
+    const text = makeChangelog(`### Fixed\n- Fixed a legacy-save warning.\n\n${notes}`);
+    const plan = planChangelogBump(text, '0.5.0', '2026-08-26');
+    expect(plan.nextVersion).toBe('0.5.1');
+    expect(extractVersionSection(plan.nextText, '0.5.1').body).toContain(notes);
+    expect(extractVersionSection(plan.nextText, 'Unreleased').body).not.toContain('Check the legacy-save warning.');
+  });
+
   it('chooses minor when ### Added has entries', () => {
     const text = makeChangelog(`### Added
 - New feature.

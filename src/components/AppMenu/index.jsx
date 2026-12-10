@@ -1,4 +1,4 @@
-import PageHeader, { NestedPageContext, PageTabs } from 'components/PageHeader'
+import PageHeader, { NestedPageContext, PageIconContext, PageTabs } from 'components/PageHeader'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
 import { useId } from 'react'
 import styled, { css } from 'styled-components'
@@ -15,7 +15,10 @@ const Top = styled.div`
 
 const Panel = styled.div`
   ${props => props.$grouped && css`
-    > main { padding-top: ${props.$compact ? '0.65rem' : '0.85rem'}; }
+    /* The shared title already owns the top safe-area inset. Custom page
+       wrappers can consume the same content gap without adding it again. */
+    --tens-grouped-page-gap: ${props.$compact ? '0.65rem' : '0.85rem'};
+    > main { padding-top: var(--tens-grouped-page-gap); }
   `}
 `
 
@@ -25,6 +28,7 @@ const PROGRESS_TABS = [
   { id: 'darkweb', icon: '🧅', label: 'Dark web' },
 ]
 
+export const progressViews = showDarkWeb => PROGRESS_TABS.filter(tab => tab.id !== 'darkweb' || showDarkWeb)
 export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
 
 // Keep the active page at the same React tree position while folding/unfolding.
@@ -36,7 +40,7 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
   const enabled = compact || progress
   const currentView = group?.pages.find(tab => tab.id === currentPage)
   const title = currentView?.title ?? currentView?.label ?? 'Progress'
-  const tabs = progress ? PROGRESS_TABS.filter(tab => tab.id !== 'darkweb' || showDarkWeb).map(tab => ({
+  const tabs = progress ? progressViews(showDarkWeb).map(tab => ({
     ...tab,
     tabId: `${id}-${tab.id}`,
     ariaLabel: `open ${tab.id}`,
@@ -46,7 +50,7 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
     <>
       {enabled && (
         <Top>
-          <PageHeader title={title} />
+          <PageHeader icon={currentView?.icon} title={title} />
           {progress && <PageTabs label="progress views" onChange={onNavigate} panelId={panelId} tabs={tabs} value={currentPage} />}
         </Top>
       )}
@@ -58,7 +62,9 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
         aria-labelledby={progress ? `${id}-${currentPage}` : undefined}
         tabIndex={progress ? 0 : undefined}
       >
-        <NestedPageContext.Provider value={enabled}>{children}</NestedPageContext.Provider>
+        <NestedPageContext.Provider value={enabled}>
+          <PageIconContext.Provider value={currentView?.icon}>{children}</PageIconContext.Provider>
+        </NestedPageContext.Provider>
       </Panel>
     </>
   )

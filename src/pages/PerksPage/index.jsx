@@ -77,10 +77,13 @@ import {
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
-import { hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/navAttention'
+import { hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageSubtitle, PageTabs } from 'components/PageHeader'
+import { SwipeStage } from 'components/SwipeViews/SwipeStage'
+import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
+import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 
 // Firmware (formerly Perks) — its own AppNav destination (page id 'perks', revealed by isPerksPageRevealed), grouped by
 // feature rather than by purchase kind, in two icon tabs:
@@ -286,8 +289,10 @@ const TileToggle = styled.button`
   padding: 0 2px;
 
   &::after {
-    background: ${props => (props.$on ? props.theme.color.good : props.theme.color.borderStrong)};
+    // Filled when on, a hollow ring when off: the state reads by shape too, not by colour alone.
+    background: ${props => (props.$on ? props.theme.color.good : 'transparent')};
     border-radius: 50%;
+    box-shadow: ${props => (props.$on ? 'none' : `inset 0 0 0 1.5px ${props.theme.color.borderStrong}`)};
     content: '';
     display: inline-block;
     height: 8px;
@@ -655,13 +660,16 @@ const compressionStep = level => {
 
 // One Prestige upgrade: the name (the only toggle) opens its details; the line under it is one short,
 // plain summary — usually now → after buying, or the current effect once owned/maxed.
-const UpgradeRow = ({ ariaLabel, icon, name, value, details, children }) => {
+const UpgradeRow = ({ ariaLabel, icon, name, value, details, onOpen, children }) => {
   const [open, setOpen] = useState(false)
   return (
     <Row aria-label={ariaLabel}>
       <RowLabelStack>
         <RowLabel>
-          <NameButton aria-expanded={open} aria-label={`${name} details`} onClick={() => setOpen(prev => !prev)} type="button">
+          <NameButton aria-expanded={open} aria-label={`${name} details`} onClick={() => {
+            if (!open) onOpen?.()
+            setOpen(prev => !prev)
+          }} type="button">
             <RowIcon>{icon}</RowIcon>{name}
           </NameButton>
         </RowLabel>
@@ -740,8 +748,8 @@ const PerksPage = ({ game, ref }) => {
     ...(showKernels ? [KERNELS_TAB] : []),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
-  const kernelsAffordable = canBuyHyperscaler(state) || canBuyAutoHyperscaler(state)
-    || Object.keys(EON_UPGRADE_BY_ID).some(id => canBuyEonUpgrade(state, id))
+  const swipe = useSwipeViews(tabs, tab, setTab, { inner: true, dark: theme.mode === 'dark' })
+  const kernelsAffordable = hasAffordableKernelPerk(state)
   useImperativeHandle(ref, () => ({
     cycleTab() {
       if (tabs.length < 2) return
@@ -838,7 +846,7 @@ const PerksPage = ({ game, ref }) => {
           const prev = step(row.options, current, -1)
           const next = step(row.options, current, 1)
           return (
-            <UpgradeRow ariaLabel={`auto purge ${row.name.toLowerCase()} setting`} details={row.details} icon={row.icon} key={row.key} name={row.name}>
+            <UpgradeRow onOpen={actions?.recordTitleDescriptionOpened} ariaLabel={`auto purge ${row.name.toLowerCase()} setting`} details={row.details} icon={row.icon} key={row.key} name={row.name}>
               <StepperGroup role="group" aria-label={`${row.name} stepper`}>
                 <StepperButton aria-label={`Decrease ${row.name}`} disabled={prev === current} onClick={() => actions.setAutoPurgeSetting(row.key, prev)} type="button">−</StepperButton>
                 <StepperValue aria-label={`${row.name} value`}>{row.label(current)}</StepperValue>
@@ -1131,6 +1139,7 @@ const PerksPage = ({ game, ref }) => {
       <Category aria-label="purge points category">
         <CategoryHeading>Purge Points</CategoryHeading>
         <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="speed bonus upgrade"
           details="Multiplies all production, growing with your Purge count: ×1.1 after the 1st Purge, ×2 at 10, ×3 at 100, ×4 at 1,000… (×(1 + log₁₀ Purges)). One-time purchase, permanent."
           icon="🚀"
@@ -1154,6 +1163,7 @@ const PerksPage = ({ game, ref }) => {
           )}
         </UpgradeRow>
         <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="sleep mode upgrade"
           details={`Longest time away simulated when you come back (at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed past ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min). Each level adds ${sleepCapStepLabel}: ${SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP, up to ${formatHours(MAX_OFFLINE_SECONDS)}.`}
           icon="😴"
@@ -1177,6 +1187,7 @@ const PerksPage = ({ game, ref }) => {
           )}
         </UpgradeRow>
         <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="compression upgrade"
           details={`Past 1 Googol Bytes, each extra digit of your balance earns more Purge Points. Each level halves the digits needed per PP until 1, then doubles PP per digit. Costs 10, 100, 1,000… PP.`}
           icon="✦"
@@ -1196,6 +1207,7 @@ const PerksPage = ({ game, ref }) => {
           />
         </UpgradeRow>
         <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="cache warm upgrade"
           details={`Every Purge, Scale Up, Overclock, challenge exit and Reboot starts with level 1 already complete, free, for the tier of your highest unlocked Storage pool, disks or not (now ${cacheWarmTier.name}). One-time purchase, permanent. Not applied inside challenges.`}
           icon="🔥"
@@ -1219,6 +1231,7 @@ const PerksPage = ({ game, ref }) => {
           )}
         </UpgradeRow>
         <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="playtime bonus upgrade"
           details={`+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour of active play. Offline, hidden-tab and background time don't count. One-time purchase, permanent.`}
           icon="⏱"
@@ -1243,6 +1256,7 @@ const PerksPage = ({ game, ref }) => {
         </UpgradeRow>
         {(state.autoPurge != null || isOverflowModeUnlocked(state)) && (
         <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="overflow mode unlock"
           details={`Keep earning past 1 Googol Bytes without freezing; Purge whenever you choose to claim PP. Unlocks when Auto Purge's interval reaches ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s or less.`}
           icon="♾"
@@ -1263,6 +1277,7 @@ const PerksPage = ({ game, ref }) => {
       <Category aria-label="purchasing category">
         <CategoryHeading>Purchasing</CategoryHeading>
         <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="buy mode toggle"
           details="Bytes (default): each Factory Buy fills as many units as you can afford, up to the end of the current level. Bits: each Buy purchases exactly one unit (it overrides Buy max for the Buy button). Autobuyers follow the mode at the same interval, so in Bits they buy one unit per attempt — a level takes several times longer. The choice is per device."
           icon="🛒"
@@ -1272,6 +1287,7 @@ const PerksPage = ({ game, ref }) => {
         </UpgradeRow>
         {(buyMaxOwned || hasPurged) && (
         <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="buy max toggle"
           details="When on, each purchase buys as many levels as you can afford. Factory tiers buy full levels only — a partly bought level takes its own click. Unlocked by the Click fast, buy max achievement; the switch is per device."
           icon="⏭"
@@ -1286,6 +1302,7 @@ const PerksPage = ({ game, ref }) => {
         <Category aria-label="sprint rewards category">
           <CategoryHeading>Sprints</CategoryHeading>
           <UpgradeRow
+            onOpen={actions?.recordTitleDescriptionOpened}
             ariaLabel="sprint reward choice row"
             details="What a booster reward from a Daily or Weekly Sprint does when its tier has room: Ask each time, Store it as a unit, or Spend it at once as a boost on your Auto Boost preset. A full tier always spends it."
             icon="🎁"
@@ -1331,6 +1348,7 @@ const PerksPage = ({ game, ref }) => {
         <Category aria-label="kernels category">
           <CategoryHeading>Kernels</CategoryHeading>
           <UpgradeRow
+            onOpen={actions?.recordTitleDescriptionOpened}
             ariaLabel="hyperscaler upgrade"
             details={`Each hyperscaler adds ${pctPerSecond(rateAt(efficiencyLevel))} per second to every Factory tier's Flops boost until the next Purge, Scale Up or Overclock. Hyperscalers are permanent and survive Purge and Reboot; the boost they have built resets with it.`}
             icon="☁"
@@ -1340,6 +1358,7 @@ const PerksPage = ({ game, ref }) => {
             {kernelCostButton({ ariaLabel: `Buy hyperscaler for ${formatAmount(hyperscalerCost)} Kernels`, cost: hyperscalerCost, disabled: !canBuyHyperscaler(state), onClick: actions.buyHyperscaler, progressLabel: 'Hyperscaler Kernel progress' })}
           </UpgradeRow>
           <UpgradeRow
+            onOpen={actions?.recordTitleDescriptionOpened}
             ariaLabel="hyperscaler efficiency upgrade"
             details={`Each level adds ${pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL)} per second to every hyperscaler. Level ${efficiencyLevel} of ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}.`}
             icon="⚙"
@@ -1349,6 +1368,7 @@ const PerksPage = ({ game, ref }) => {
             {efficiencyMaxed ? <UnlockedBadge icon="⚙" name="Hyperscaler efficiency" /> : kernelCostButton({ ariaLabel: `Buy hyperscaler efficiency for ${formatAmount(efficiencyCost)} Kernels`, cost: efficiencyCost, disabled: !canBuyEonUpgrade(state, 'hyperscalerEfficiency'), onClick: () => actions.buyEonUpgrade('hyperscalerEfficiency'), progressLabel: 'Hyperscaler efficiency Kernel progress' })}
           </UpgradeRow>
           <UpgradeRow
+            onOpen={actions?.recordTitleDescriptionOpened}
             ariaLabel="kernel amplifier upgrade"
             details={`Each level multiplies the Kernels a Reboot awards by 10. Level ${amplifierLevel} of ${EON_UPGRADE_BY_ID.eonAmplifier.maxLevel}.`}
             icon="🔆"
@@ -1358,6 +1378,7 @@ const PerksPage = ({ game, ref }) => {
             {amplifierMaxed ? <UnlockedBadge icon="🔆" name="Kernel amplifier" /> : kernelCostButton({ ariaLabel: `Buy kernel amplifier for ${formatAmount(amplifierCost)} Kernels`, cost: amplifierCost, disabled: !canBuyEonUpgrade(state, 'eonAmplifier'), onClick: () => actions.buyEonUpgrade('eonAmplifier'), progressLabel: 'Kernel amplifier Kernel progress' })}
           </UpgradeRow>
           <UpgradeRow
+            onOpen={actions?.recordTitleDescriptionOpened}
             ariaLabel="auto hyperscaler upgrade"
             details="Buys a hyperscaler automatically whenever you can afford one. Pause it to keep Kernels for other upgrades. One-time purchase, permanent."
             icon="🤖"
@@ -1379,8 +1400,14 @@ const PerksPage = ({ game, ref }) => {
     )
   }
 
+  const renderTab = view => ({
+    automation: renderAutomation,
+    prestige: renderPrestige,
+    kernels: renderKernels,
+  }[view]?.())
+
   return (
-    <RootDiv>
+    <RootDiv ref={swipe.ref} data-swipe-views={swipe.enabled ? true : undefined}>
       <PageHeader title="Firmware Upgrades">
         {tab === 'kernels' && showKernels
           ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
@@ -1392,9 +1419,8 @@ const PerksPage = ({ game, ref }) => {
         tabs={tabs.map(item => ({ ...item, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
         value={tab}
       />
-      {tab === 'automation' && renderAutomation()}
-      {tab === 'prestige' && renderPrestige()}
-      {tab === 'kernels' && showKernels && renderKernels()}
+      <SwipeStage swipe={swipe} renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
+      <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom, 12px)" />
       <ChallengeStartDialog
         def={pendingChallengeId ? CHALLENGE_DEFINITIONS.find(def => def.id === pendingChallengeId) : null}
         onCancel={() => setPendingChallengeId(null)}

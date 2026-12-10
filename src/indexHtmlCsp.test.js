@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { createViteConfig } from '../viteConfigFactory.js'
 
 // Pins the Content-Security-Policy meta tag in index.html (the shell for web, PWA and Capacitor builds).
 const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
@@ -27,7 +28,22 @@ describe('index.html Content-Security-Policy', () => {
     expect(directives['object-src']).toEqual(["'none'"])
   })
 
+  it('permits only same-origin media and the exact hosted trailer', () => {
+    expect(directives['media-src']).toEqual([
+      "'self'",
+      'https://www.mohanpednekar.com/projects/tens/just-one-more-upgrade.mp4',
+    ])
+  })
+
   it('omits directives browsers ignore in a meta-delivered policy', () => {
     expect(directives['frame-ancestors']).toBeUndefined()
+  })
+
+  it('keeps WebSockets out of the shipped policy; only the dev server adds them for HMR', () => {
+    expect(directives['connect-src']).not.toContain('ws:')
+    expect(directives['connect-src']).not.toContain('wss:')
+    const plugin = createViteConfig({ env: {} }).plugins.flat().find(p => p?.name === 'tens-dev-server-csp')
+    expect(plugin.apply).toBe('serve')
+    expect(plugin.transformIndexHtml(html)).toMatch(/connect-src 'self'[^;]* ws: wss:;/)
   })
 })

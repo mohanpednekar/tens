@@ -19,6 +19,16 @@ describe('Capacitor foundation (#70)', () => {
     expect(capacitorConfig.plugins.SystemBars.insetsHandling).toBe('native')
   })
 
+  it('runs full screen and identifies itself as a game on both platforms', () => {
+    expect(capacitorConfig.plugins.SystemBars.hidden).toBe(true)
+    const plist = readFileSync(join(root, 'ios/App/App/Info.plist'), 'utf8')
+    expect(plist).toMatch(/<key>LSApplicationCategoryType<\/key>\s*<string>public\.app-category\.games<\/string>/)
+    expect(plist).toMatch(/<key>GCSupportsGameMode<\/key>\s*<true\/>/)
+    expect(plist).toMatch(/<key>UIStatusBarHidden<\/key>\s*<true\/>/)
+    const manifest = readFileSync(join(root, 'android/app/src/main/AndroidManifest.xml'), 'utf8')
+    expect(manifest).toMatch(/android:appCategory="game"/)
+  })
+
   it('only syncs the AdMob / RevenueCat native SDKs when their flag is on', () => {
     expect(buildIncludePlugins({})).toEqual(['@capacitor/splash-screen'])
     expect(buildIncludePlugins({ VITE_TENS_ADS_ENABLED: 'true' })).toContain(ADS_PLUGIN)

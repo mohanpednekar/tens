@@ -6,7 +6,7 @@ import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { Row, Section, StatusText } from './styles'
 
-const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
+const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) => {
   const [hasSave, setHasSave] = useState(false)
   const [unlocked, setUnlocked] = useState(!IS_NATIVE_BUILD)
   const [ready, setReady] = useState(false)
@@ -28,7 +28,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
       if (live) setStatus('Sandbox is unavailable right now.')
     })
     return () => { live = false }
-  }, [slotId])
+  }, [slotId, purchaseRevision])
 
   const openSandbox = async action => {
     setConfirmOpen(false)
@@ -47,12 +47,12 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
     }
   }
 
-  const checkout = async action => {
+  const checkout = async () => {
     const service = getMonetizationService()
     setBusy(true)
     setStatus('')
     try {
-      const result = await (action === 'restore' ? service.restore() : service.purchase('sandbox'))
+      const result = await service.purchase('sandbox')
       if (result.entitlements?.sandbox) setUnlocked(true)
       else if (!result.cancelled) setStatus(result.ok ? 'No Lab Access purchase found.' : 'The store could not complete that.')
     } catch {
@@ -79,15 +79,13 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId }) => {
       )}
       {ready && IS_NATIVE_BUILD && IAP_ENABLED && !unlocked && (
         <>
-          <p>Lab Access unlocks Sandbox and lets you restore a file or pasted backup inside it.</p>
+          <p>Sandbox includes Lab Access: restore a file or pasted backup inside it.</p>
           <Row>
-            <Button disabled={busy} onClick={() => checkout('purchase')} type="button" variant="primary">
-              <ButtonContent>Unlock Lab Access</ButtonContent>
-            </Button>
-            <Button disabled={busy} onClick={() => checkout('restore')} type="button" variant="neutral">
-              <ButtonContent>Restore purchases</ButtonContent>
+            <Button disabled={busy} onClick={() => checkout()} type="button" variant="primary">
+              <ButtonContent>Buy Sandbox</ButtonContent>
             </Button>
           </Row>
+          <p>Already bought Sandbox? Use Restore purchases in Settings.</p>
         </>
       )}
       {status && <StatusText $error role="status">{status}</StatusText>}

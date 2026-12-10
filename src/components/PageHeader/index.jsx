@@ -1,6 +1,7 @@
 import Button, { VisuallyHidden } from 'components/Button'
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
+import { gameOnly } from 'theme/game'
 
 // One page-header structure for every screen: a centered display-font title, an optional muted
 // subtitle/extra line(s), then (optionally) a full-width row of icon + label sub-tabs — the layout
@@ -16,12 +17,37 @@ const Header = styled.header`
   width: 100%;
 `
 
+// Game styles: an all-caps, glowing banner title with a tapered frame rule underneath.
+const gameTitle = gameOnly`
+  color: ${p => p.theme.game.heading};
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 ${p => p.theme.game.depth}, 0 0 14px color-mix(in srgb, ${p => p.theme.game.glow} 55%, transparent);
+  text-transform: uppercase;
+
+  &::after {
+    background: linear-gradient(90deg, transparent, ${p => p.theme.game.frame}, ${p => p.theme.game.glow}, ${p => p.theme.game.frame}, transparent);
+    border-radius: 2px;
+    content: '';
+    display: block;
+    height: 3px;
+    margin: 0.35rem auto 0.15rem;
+    width: min(14rem, 70%);
+  }
+`
+
 export const PageTitle = styled.h1`
   font-family: ${props => props.theme.font.display};
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.2;
   margin: 0;
+  ${gameTitle}
+`
+
+const TitleIcon = styled.span`
+  font-size: 0.82em;
+  margin-inline-end: 0.36em;
+  vertical-align: 0.04em;
 `
 
 export const PageSubtitle = styled.p`
@@ -33,15 +59,19 @@ export const PageSubtitle = styled.p`
 // True inside a tab group (Progress) whose own header already shows the section title: a nested
 // page then keeps its heading for screen readers only, so the visible title never repeats.
 export const NestedPageContext = createContext(false)
+export const PageIconContext = createContext(undefined)
 
 /**
  * @param {object} props
  * @param {string} props.title
- * @param {boolean} [props.hidden] keep the h1 for screen readers only (something else owns the top slot)
+ * @param {string} [props.icon] decorative screen icon
+ * @param {boolean} [props.hidden] keep the h1 for screen readers only, except in a compact view with its own icon
  * @param {import('react').ReactNode} [props.children] subtitle / extra header lines
  */
-const PageHeader = ({ title, hidden = false, children }) => {
+const PageHeader = ({ title, icon, hidden = false, children }) => {
   const nested = useContext(NestedPageContext)
+  const inheritedIcon = useContext(PageIconContext)
+  const titleIcon = icon ?? inheritedIcon
   if (nested) {
     return (
       <>
@@ -50,10 +80,15 @@ const PageHeader = ({ title, hidden = false, children }) => {
       </>
     )
   }
-  if (hidden) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
+  // A standalone compact view still needs to identify itself when a status bar appears:
+  // its fixed group tab cannot identify this screen in place of the header.
+  if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
   return (
     <Header>
-      <PageTitle>{title}</PageTitle>
+      <PageTitle>
+        {titleIcon && <TitleIcon aria-hidden="true">{titleIcon}</TitleIcon>}
+        {title}
+      </PageTitle>
       {children}
     </Header>
   )

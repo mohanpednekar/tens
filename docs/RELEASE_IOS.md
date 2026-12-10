@@ -72,9 +72,15 @@ iOS keys: `VITE_ADMOB_REWARDED_ID_IOS`, `TENS_ADMOB_APP_ID_IOS`, `VITE_REVENUECA
 4. If IAP is on: create the products (`tens_remove_ads` and `tens_sandbox` Non-Consumable,
    `tens_support_tip` Consumable) under **Monetization → In-App Purchases**, attach them to the version, and add a
    review screenshot for each. Attach `tens_sandbox` to the RevenueCat `sandbox` entitlement.
+   Paid theme styles: one Non-Consumable per style except Tens, Classic and High Contrast, id
+   `tens_theme_<style>` (`PAID_THEME_STYLES` in `src/services/config.js`), and the All themes
+   Non-Consumable `tens_theme_all`. Add each to the RevenueCat App Store app as a product; no entitlement
+   or offering is needed. These must exist before TestFlight testers can buy. The
+   `asc-iap-products.yml` workflow (docs/AUTOMATION.md) creates the styles it is given, with their review
+   screenshot; its default list is the eight styles from PR 1466 plus `tens_theme_all`.
 5. Select the build, add review notes (no login required; cloud save is optional — provide a demo
    account if it is enabled), **Submit for Review**.
 
-Guideline notes: account deletion is available in-app (Settings → Cloud save → Delete account and
+Guideline notes: account deletion is available in-app (Settings → Cloud backup → Delete account and
 data, guideline 5.1.1(v)); sign-in is email/password only, so Sign in with Apple is not required
 (4.8); purchases include a Restore button (3.1.1).

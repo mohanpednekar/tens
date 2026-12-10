@@ -187,12 +187,19 @@ export function subsectionHasEntries(lines) {
   return lines.some((line) => BULLET_RE.test(line));
 }
 
+// Tester instructions travel with a real release but are not a product change.
+function releaseSubsectionsWithEntries(unreleasedBody) {
+  return parseSubheadings(unreleasedBody).filter((s) =>
+    s.name.toLowerCase() !== 'what to test' && subsectionHasEntries(s.lines),
+  );
+}
+
 /**
  * @param {string} unreleasedBody
  * @returns {boolean}
  */
 export function unreleasedHasEntries(unreleasedBody) {
-  return parseSubheadings(unreleasedBody).some((s) => subsectionHasEntries(s.lines));
+  return releaseSubsectionsWithEntries(unreleasedBody).length > 0;
 }
 
 /**
@@ -201,8 +208,7 @@ export function unreleasedHasEntries(unreleasedBody) {
  * @returns {'major' | 'minor' | 'patch' | null}  null when nothing to bump
  */
 export function determineBumpType(unreleasedBody, currentVersion = '0.0.0') {
-  const subs = parseSubheadings(unreleasedBody);
-  const withEntries = subs.filter((s) => subsectionHasEntries(s.lines));
+  const withEntries = releaseSubsectionsWithEntries(unreleasedBody);
   if (withEntries.length === 0) return null;
   const has = (name) => withEntries.some((s) => s.name === name);
   const breaking = withEntries.some((s) => s.lines.some((l) => BREAKING_BULLET_RE.test(l)));

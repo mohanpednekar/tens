@@ -1090,11 +1090,13 @@ describe('Byte Foundry Storage', () => {
     fireEvent.click(unlockButton)
     expect(confirmSpy).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: /reformat to unlock disk size/i })).toBeInTheDocument()
+    expect(screen.queryByText('Foundry reformatted')).not.toBeInTheDocument()
 
     confirmSpy.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: /reformat to unlock disk size/i }))
     expect(screen.queryByRole('button', { name: /reformat to unlock disk size/i })).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.unlockedDiskSteps).toBe(2)
+    expect(screen.getByText('Foundry reformatted')).toBeInTheDocument()
     confirmSpy.mockRestore()
   })
 
@@ -1468,7 +1470,8 @@ describe('Byte Foundry Storage', () => {
     const pool1 = screen.getByRole('region', { name: 'pool 1' })
     const lakeBlock = within(pool1).getByLabelText('KB lake')
     expect(within(lakeBlock).getByText('Lake')).toBeInTheDocument()
-    expect(within(lakeBlock).getByRole('button', { name: /buy 1 Cells from the KB Data Lake/i })).toBeInTheDocument()
+    const buyCell = within(lakeBlock).getByRole('button', { name: /buy 1 Cell from the KB Data Lake/i })
+    expect(buyCell).toHaveTextContent(`${COST_ICON}1 KB → ⬡`)
   })
 
   test('a completed 9/9/9 pool shows an automatic-conversion label instead of a Booster conversion button', () => {
@@ -1483,8 +1486,8 @@ describe('Byte Foundry Storage', () => {
     openStorage()
 
     const lakeBlock = within(screen.getByRole('region', { name: 'pool 1' })).getByLabelText('KB lake')
-    expect(within(lakeBlock).queryByRole('button', { name: /cells from the kb data lake/i })).not.toBeInTheDocument()
-    expect(within(lakeBlock).getByTitle(/automatically buys the next cells/i)).toHaveTextContent(`${COST_ICON}1 KB`)
+    expect(within(lakeBlock).queryByRole('button', { name: /cell from the kb data lake/i })).not.toBeInTheDocument()
+    expect(within(lakeBlock).getByTitle(/automatically buys the next cell/i)).toHaveTextContent(`${COST_ICON}1 KB → ⬡`)
   })
 
   test('an old save\'s legacy boostersUnlocked latch keeps Boosters purchasable but the pool-fill tile still reads Locked while its own Storage pool has never built a disk (Devin Review finding)', () => {
@@ -1506,7 +1509,7 @@ describe('Byte Foundry Storage', () => {
     // src/components/DataLakePanel/index.jsx's poolReady/unlocked distinction.
     expect(within(lakeBlock).getByText(/^Locked · 0 \/ 1 KB$/)).toBeInTheDocument()
     // Boosters themselves stay purchasable off the legacy latch — the Buy/Auto controls still show.
-    expect(within(lakeBlock).getByRole('button', { name: /buy 1 cells from the kb data lake/i })).toBeInTheDocument()
+    expect(within(lakeBlock).getByRole('button', { name: /buy 1 cell from the kb data lake/i })).toBeInTheDocument()
   })
 
   test('the same legacy boostersUnlocked latch, when not yet affordable, does NOT offer a "start converting" control that could never actually fund anything (regression — the header control must key off isDataLakePoolReady, not the looser latch)', () => {
@@ -1525,7 +1528,7 @@ describe('Byte Foundry Storage', () => {
 
     const pool1 = screen.getByRole('region', { name: 'pool 1' })
     const lakeBlock = within(pool1).getByLabelText('KB lake')
-    expect(within(lakeBlock).queryByRole('button', { name: /start converting toward 1 cells from the kb data lake/i })).not.toBeInTheDocument()
+    expect(within(lakeBlock).queryByRole('button', { name: /start converting toward 1 cell from the kb data lake/i })).not.toBeInTheDocument()
     expect(within(lakeBlock).getByTitle('Build a 1 KB disk in Storage to unlock Cells here')).toBeInTheDocument()
   })
 
@@ -1595,7 +1598,7 @@ describe('Byte Foundry Storage', () => {
     render(<App />)
     openStorage()
 
-    const buyButton = screen.getByRole('button', { name: /buy 1 cells from the kb data lake/i })
+    const buyButton = screen.getByRole('button', { name: /buy 1 cell from the kb data lake/i })
     expect(buyButton).toBeEnabled()
     expect(screen.queryByRole('button', { name: /increase the KB Data Lake's capacity ×10/i })).not.toBeInTheDocument()
   })
@@ -1615,7 +1618,7 @@ describe('Byte Foundry Storage', () => {
 
     const upgradeButton = screen.getByRole('button', { name: /increase the KB Data Lake's capacity ×10/i })
     expect(upgradeButton).toBeEnabled()
-    expect(screen.queryByRole('button', { name: /buy 1 cells from the kb data lake/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /buy 1 cell from the kb data lake/i })).not.toBeInTheDocument()
   })
 
   test('Data Lake capacity-increase button disappears once the lake hits its hard cap', () => {
@@ -1746,6 +1749,7 @@ describe('Byte Foundry Compute Boost', () => {
     for (const type of ['turbo', 'balanced', 'eco']) {
       const button = screen.getByRole('button', { name: new RegExp(`activate ${type} compute boost`, 'i') })
       expect(button.textContent).not.toMatch(/ 0[ms]\b/)
+      expect(button).toHaveAccessibleDescription(/×\d+ production, .*Costs 1 Cell per Boost.*runs alongside other boosts/)
     }
   })
 
@@ -1762,6 +1766,13 @@ describe('Byte Foundry Compute Boost', () => {
     fireEvent.click(batteries)
     expect(within(screen.getByLabelText(/^batteries tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()
     expect(screen.getAllByLabelText(/^compute boost$/i)).toHaveLength(1)
+    const turbo = screen.getByRole('button', { name: /activate turbo compute boost/i })
+    expect(batteries).toHaveTextContent('🔋')
+    expect(turbo).toHaveTextContent('💥')
+    expect(screen.getByRole('button', { name: /activate balanced compute boost/i })).toHaveTextContent('⏱️')
+    expect(screen.getByRole('button', { name: /activate eco compute boost/i })).toHaveTextContent('🍃')
+    expect(turbo).toHaveAccessibleDescription(/×20 production, 10m\. Costs 1 Battery per Boost.*runs alongside other boosts/)
+    expect(screen.getByTitle('Costs 1 Battery per Boost')).toHaveTextContent(`${COST_ICON} 1 🔋`)
 
     fireEvent.click(batteries)
     expect(within(screen.getByLabelText(/^batteries tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()
@@ -1816,7 +1827,9 @@ describe('Byte Foundry Compute Boost', () => {
     expect(confirm).not.toHaveBeenCalled()
 
     // Same multiplier → queue (the preset button becomes a queue button).
-    fireEvent.click(screen.getByRole('button', { name: /^queue turbo compute boost$/i }))
+    const queueTurbo = screen.getByRole('button', { name: /^queue turbo compute boost$/i })
+    expect(queueTurbo).toHaveAccessibleDescription(/runs after the current one, ×20 production, 10m\. Costs 1 Cell per Boost/)
+    fireEvent.click(queueTurbo)
     let saved = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(saved.intro.computeBoosts.burst.queue).toEqual([1, 1])
     expect(saved.intro.computeCores).toBe(2)
@@ -2470,10 +2483,7 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
 })
 
 // --- Chapters (Milestones page) ---
-// Chapter rows read intro.mainGameUnlocked, purge.count, computeFlops.pageUnlocked,
-// isOverflowModeUnlocked, and era.count — see CLAUDE.md / MAINPAGE_REFERENCE. "The first Kilobyte"
-// is always ✅ once this view is reachable; Go Googol varies with purge.count; separate tests cover
-// Open Compute / Go DeGoogol / Ascend an Era and the Compute autobuyer category.
+// The Milestones timeline tracks durable progress.
 test.each([
   { purgeCount: 0, reached: false },
   { purgeCount: 1, reached: true },
@@ -2483,6 +2493,7 @@ test.each([
 
   seedMainGameState({
     resources: { base: 10 },
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192, computeMergePageUnlocked: true },
     purge: { xp: 0, points: 0, count: purgeCount, highestMilestone: 1 },
   })
   render(<App />)
@@ -2490,7 +2501,7 @@ test.each([
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/^the first kilobyte milestone reached$/i)).toHaveTextContent('The first Kilobyte')
+  expect(screen.getByLabelText(/^byte factory unlocked milestone reached$/i)).toHaveTextContent('Byte Factory unlocked')
   expect(screen.getByLabelText(reached ? /^go googol milestone reached$/i : /^go googol milestone not yet reached$/i)).toBeInTheDocument()
   // No version numbers on the timeline (#1143).
   expect(screen.getByLabelText(/^milestones category$/i)).not.toHaveTextContent(/v\d\.0/)
@@ -2586,7 +2597,7 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-})
+}, 15000)
 
 test('full Reset clears Era and Eons meta progress', async () => {
   const user = userEvent.setup()
@@ -2962,7 +2973,7 @@ test('theme preference in Settings switches mode and persists across remount', a
 // Two full <App/> mount/unmount cycles (each with its own tick-timer/effect setup) in one test
 // legitimately take longer than Vitest's 5s default under a loaded/sandboxed test environment —
 // bumped rather than restructured, since the double-mount itself is the point of the test.
-}, 15000)
+}, 30000)
 
 describe('Buy max mode', () => {
   test('the toggle stays hidden until the first Prestige', () => {

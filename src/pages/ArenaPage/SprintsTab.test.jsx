@@ -83,6 +83,7 @@ describe('Arena Sprints', () => {
     fireEvent.click(screen.getByRole('button', { name: 'continue sprint 10m' }))
     const inRun = screen.getByLabelText('sprint run 10m')
     expect(within(inRun).queryByText(def.conditions[0])).toBeNull()
+    fireEvent.click(within(inRun).getByRole('button', { name: 'Sprint progress and controls' }))
     fireEvent.click(within(inRun).getByRole('button', { name: 'sprint 10m details' }))
     expect(screen.getByLabelText('sprint 10m conditions')).toHaveTextContent(def.conditions[0])
     expect(screen.queryByRole('button', { name: 'start sprint 10m' })).toBeNull()
@@ -156,7 +157,7 @@ describe('Arena Sprints', () => {
 
   it('shows each reset and available reward up front without repeating the unplayed status', () => {
     wrap(<ArenaPage game={makeGame(base())} />)
-    expect(screen.getByLabelText('sprint 10h reward').textContent).toBe('🎁 1 Checkpoint')
+    expect(screen.getByLabelText('sprint 10h reward').textContent).toBe('🎁 +10% Factory speed')
     expect(screen.getByLabelText('sprint 10m reset')).toHaveTextContent('Resets in 12h 0m')
     expect(screen.getByLabelText('sprint 1h reset')).toHaveTextContent('Resets in 1d 12h')
     expect(screen.getByLabelText('sprint 10h reset')).toHaveTextContent('Resets in 16d 12h')
@@ -165,29 +166,49 @@ describe('Arena Sprints', () => {
 
   it('shows a result on the tile and keeps the reward and Replay in Details', () => {
     const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
-    const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': true } } })
+    const game = makeGame({ ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-11': { '10h': won } }, rewarded: { '2026-11-14|10m': true, '2026-11|10h': 'monthlySpeed' } } })
     wrap(<ArenaPage game={game} />)
     expect(screen.getByLabelText('sprint 10m')).toHaveTextContent('✓ Won · best 5m 0s')
     expect(screen.getByLabelText('sprint 10m reset')).toHaveTextContent(/^Resets in/)
     expect(screen.queryByLabelText('sprint 10h reward')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'sprint 10h details' }))
     const sheet = within(screen.getByRole('dialog', { name: 'Monthly Sprint' }))
-    expect(sheet.getByText('✓ 🎁 1 Checkpoint')).toBeTruthy()
+    expect(sheet.getByText('✓ 🎁 +10% Factory speed')).toBeTruthy()
     fireEvent.click(sheet.getByRole('button', { name: 'replay sprint 10h' }))
     expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
   })
 
-  it('lists what stays manual, and offers a switch per automation the run has', () => {
+  it('lists what stays manual, and lets players pause or resume the automation the run has', () => {
     expect(describeManual({ automations: generateDailyChallenge('2026-11-12', '1h').automations })).toBe('Manual: tickspeed, Scale Up, Restage, Overclock')
     const game = makeGame(startDailyRun('10h', Date.now())(base()))
     wrap(<ArenaPage game={game} />)
     fireEvent.click(screen.getByRole('button', { name: 'continue sprint 10h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sprint progress and controls' }))
     expect(screen.getByRole('group', { name: 'Auto-buy switches' })).toBeTruthy()
     // The reset automations start paused in the 10-hour run: releasing them is the player's call.
     fireEvent.click(screen.getByRole('button', { name: 'Auto Overclock: paused' }))
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'overclock', enabled: true })
     fireEvent.click(screen.getByRole('button', { name: 'Auto Accelerate: on' }))
     expect(game.actions.dailyPlay).toHaveBeenCalledWith('10h', 'automation', { key: 'speedUp', enabled: false })
+  })
+
+  it('shows all automation controls, disabling only those unassigned to the run', () => {
+    const game = makeGame(startDailyRun('1h', Date.now())(base()))
+    wrap(<ArenaPage game={game} />)
+    fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sprint progress and controls' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Weekly Sprint controls' }))
+    expect(within(panel.getByRole('group', { name: 'Auto-buy switches' })).getAllByRole('button')).toHaveLength(10)
+    expect(within(panel.getByRole('group', { name: 'Auto-tickspeed switches' })).getAllByRole('button')).toHaveLength(10)
+    expect(within(panel.getByRole('group', { name: 'Auto switches' })).getAllByRole('button')).toHaveLength(4)
+    expect(panel.getByRole('button', { name: /^Auto-buy QB:/ })).toBeEnabled()
+    for (const name of ['Auto-tickspeed KB', 'Auto-tickspeed QB', 'Auto Restage']) {
+      const unavailable = panel.getByRole('button', { name: `${name}: unavailable in this Sprint` })
+      expect(unavailable).toBeDisabled()
+      expect(unavailable).not.toHaveAttribute('aria-pressed')
+      fireEvent.click(unavailable)
+    }
+    expect(game.actions.dailyPlay).not.toHaveBeenCalled()
   })
 
   it('shows live progress and Resume, with Restart and confirm-guarded Forfeit only in Details', () => {
@@ -255,6 +276,7 @@ describe('Arena Sprints', () => {
     const started = startDailyRun('10m', Date.now())(base())
     const { rerender } = wrap(<ArenaPage game={makeGame(started)} />)
     fireEvent.click(screen.getByRole('button', { name: 'continue sprint 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sprint progress and controls' }))
     fireEvent.click(screen.getByRole('button', { name: 'sprint 10m details' }))
     const finished = { ...started, daily: { ...started.daily, runs: {}, results: { '2026-11-14': { '10m': { lastOutcome: 'expired' } } } } }
     rerender(<ThemeProvider mode="dark"><ArenaPage game={makeGame(finished)} /></ThemeProvider>)
@@ -271,8 +293,8 @@ describe('Sprints attention cues', () => {
     // System time is Sat 2026-11-14: daily '2026-11-14', weekly ISO '2026-W46', monthly '2026-11'.
     const state = { ...base(), daily: { runs: {}, results: { '2026-11-14': { '10m': won }, '2026-W46': { '1h': won }, '2026-11': { '10h': won } }, checkpoints: 1 } }
     wrap(<ArenaPage game={makeGame(state)} />)
-    expect(screen.getByLabelText('sprint streak').textContent).toBe('🔥 Streak 1 (+1% speed) · Next Checkpoint 1/10')
-    expect(screen.getByLabelText('sprint checkpoint bonus').textContent).toBe('📍 1 Checkpoint (+2% speed)')
+    expect(screen.getByLabelText('sprint streak').textContent).toBe('🔥 1 (+1% speed)')
+    expect(screen.getByLabelText('sprint checkpoint bonus').textContent).toBe('📍 1 (+2% speed)')
     expect(screen.queryByLabelText('sprint checkpoints')).toBeNull()
   })
 
@@ -290,4 +312,43 @@ describe('formatReset', () => {
     expect(formatReset(3600 * 24)).toBe('1d 0h')
     expect(formatReset(3600 * 736 + 300)).toBe('30d 16h')
   })
+})
+
+it('shows setup conditions and all switches before Start without changing an active run', () => {
+  const game = makeGame(base())
+  wrap(<ArenaPage game={game} />)
+  expect(screen.getByLabelText('sprint 10m')).toHaveTextContent('Not started')
+  fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+  const sheet = within(screen.getByRole('dialog', { name: 'Weekly Sprint' }))
+  expect(sheet.getByLabelText('sprint 1h conditions')).toBeVisible()
+  const buyers = sheet.getByRole('group', { name: 'Auto-buy switches' })
+  expect(within(buyers).getAllByRole('button')).toHaveLength(10)
+  const unavailable = sheet.getByRole('button', { name: 'Auto-tickspeed MB: unavailable in this Sprint' })
+  expect(unavailable).toBeDisabled()
+  expect(unavailable).toHaveAttribute('aria-description', 'Manual · Locked')
+  fireEvent.click(sheet.getByRole('button', { name: 'Auto-buy KB: on' }))
+  expect(sheet.getByRole('button', { name: 'Auto-buy KB: paused' })).toHaveAttribute('aria-pressed', 'false')
+  expect(game.actions.dailyStart).not.toHaveBeenCalled()
+  expect(game.actions.dailyPlay).not.toHaveBeenCalled()
+  fireEvent.click(sheet.getByRole('button', { name: 'start sprint 1h' }))
+  expect(game.actions.dailyStart).toHaveBeenCalledWith('1h', { period: '2026-W46', automations: { 'buy:tier01': false } })
+})
+
+it('shows ten chronological streak symbols and moves repair beside the gap until the cutoff', () => {
+  const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+  const state = { ...base(), daily: { ...base().daily, checkpoints: 45,
+    results: { '2026-11-04': { '10m': won } } } }
+  const game = makeGame(state)
+  const { unmount } = wrap(<ArenaPage game={game} />)
+  const recent = within(screen.getByRole('list', { name: 'Last 10 Daily Sprints' }))
+  expect(recent.getAllByRole('listitem')).toHaveLength(10)
+  expect(recent.getByLabelText('2026-11-05: Missed, repair available')).toBeVisible()
+  expect(recent.getByLabelText('2026-11-04: Won')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'repair 9 missed days for 45' }))
+  expect(game.actions.dailyRepair).toHaveBeenCalledOnce()
+  unmount()
+  vi.setSystemTime(new Date('2026-11-15T00:00:00Z'))
+  wrap(<ArenaPage game={game} />)
+  expect(screen.queryByRole('button', { name: /repair.*missed days/ })).toBeNull()
+  expect(screen.getByLabelText('2026-11-05: Missed, cannot be repaired')).toBeVisible()
 })

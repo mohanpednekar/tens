@@ -23,11 +23,26 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 - The compact iOS app hosts Apple's `UITabBarController` over the Capacitor WebView. Its five or
   fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
   supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
-  Web dialogs take precedence over the native overlay. Android uses the shared five-group bar
-  with Material 3 styling for the selection indicator.
+  The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
+  Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
+  The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
+  and a four-point touch clearance. The Factory Purge meter sits just above that edge, not above
+  the taller view hosting the tab controller. Web navigation and split panes retain their existing placement.
+  Web dialogs take precedence over the native overlays. Tab attention marks retain the UIKit
+  bar and use a size-capped green/orange dot next to the symbol, rather than a numbered system badge.
+  The page-position indicator is separate: a hit-test-transparent UIKit overlay shown on entering
+  or swiping a multi-page section, with a genuine `UIGlassEffect` on iOS 26+ and plain native dots
+  on older iOS. It does not reserve layout space or replace the system's tab interactions. Android
+  uses the shared five-group bar with Material 3 styling for the selection indicator.
 - Native icons/splash come from `yarn gen-pwa-icons` (see `docs/PWA_REFERENCE.md`). Splash hides on
   React mount (`services/nativeShell.js`); edge-to-edge via `SystemBars.insetsHandling: 'native'` +
   `viewport-fit=cover` + per-page `env(safe-area-inset-*)` padding.
+- **Full screen, flagged as a game:** `SystemBars.hidden: true` hides the status bar on both platforms,
+  auto-hides the iOS home indicator and hides Android's navigation bar (`MainActivity` sets
+  `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`, so an edge swipe shows the bars briefly). `Info.plist` also sets
+  `UIStatusBarHidden` (hidden from launch), `LSApplicationCategoryType = public.app-category.games` and
+  `GCSupportsGameMode` (iOS Game Mode); the manifest sets `android:appCategory="game"`. The App Store and Play
+  listing categories are chosen separately in App Store Connect / Play Console.
 - **Release:** compile/target SDK 36; `android/app/build.gradle` signs release from
   `TENS_UPLOAD_*` Gradle props/env/`android/keystore.properties` (gitignored; release tasks fail if
   unset), runs R8 (`minifyEnabled` + `shrinkResources`), reads versionName/versionCode (`YYDDDHHMM`) from
@@ -59,7 +74,8 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   passes the React root's `onUncaughtError` (as unhandled) / `onCaughtError` / `onRecoverableError`
   to Sentry (release `tens@<package.json version>`, environment `production`/`native`/`dev-build`/
   `development`), and the `tens-sentry-csp` Vite plugin appends the DSN's ingest origin to index.html's
-  CSP `connect-src`. With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
+  CSP `connect-src` (`tens-dev-server-csp` likewise adds `ws: wss:` for HMR on `vite serve` only — shipped
+  builds allow no WebSockets). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
   and the root keeps React's default handlers. `deploy.yml` (production and dev
   builds) and `store-release.yml` pass repository variable `VITE_SENTRY_DSN` through; `mobile-build.yml`
   (CI artifacts) does not.
@@ -102,3 +118,15 @@ Lab Access uses the non-consumable `tens_sandbox` product and RevenueCat `sandbo
 which unlock both Sandbox and local restore. Create the product on each store, attach both platform products
 to the entitlement in RevenueCat, and enable IAP for the native release build. Restoring purchases
 restores access to Sandbox. Its progress follows the installation's lifetime.
+
+## Paid theme styles
+
+Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); every other style is sold only in native IAP
+builds (`services/themeShop.js` `THEMES_FOR_SALE`) — the web game keeps every style free. Each paid style is a
+non-consumable `tens_theme_<style>` that does **not** remove ads. The one-time `tens_theme_all` (All themes)
+unlocks every paid style, including styles added later, and makes the game ad-free for good (`adFree`, as do
+remove-ads and any active subscription; none is sold). No subscription is sold. Ownership is read from
+RevenueCat product ids, not entitlements. Settings → Style previews a locked style live across the app
+(`App.jsx` `themePreview`, cleared when Settings unmounts) with buy / All themes / restore; a saved style that
+is no longer owned draws the default while keeping the saved choice. A new style needs its store product created
+(App Store Connect: `asc-iap-products.yml`, `docs/AUTOMATION.md`; `docs/RELEASE_IOS.md`).

@@ -60,7 +60,7 @@ title and Speed. An earlier
 iteration rendered this header row as a separate element ABOVE the `FillableStatCard` instead of
 inside it — merged together per player feedback that the two read as disconnected pieces. The tile
 applies `components/Button`'s own
-`progressFill` gradient directly via its `$progress` prop (`= bits / capacity`), so the tile fills
+`progressFill` gradient via its `$progress` prop (`= bits / capacity`, set inline by `.attrs(withProgressVars)`), so the tile fills
 toward Capacity and shows a centered balance (`BalanceText`, using
 `formatMemoryBalanceValue`; see "Numbers are formatted"
 below — `useTrimBalanceWhenSettled` switches it to the ordinary trimmed form once its padded text is an
@@ -87,8 +87,8 @@ tile: a `DataStreamTile` div with a stretched `PoolTapButton` behind its readout
 The Foundry heading, Data Stream, and controls are centered in the available play area until
 the first 1 KiB unlock. The play area can scroll on short screens. The full-width Ping button
 (`aria-label="ping to generate a bit"`) supplies the eight one-bit Pings before Compile. It stays
-the same size after Compile (`aria-label="ping to advance upgrade"`), shows the charge count and
-recharge time, and enables with a charge and a running upgrade. The standalone button disappears
+the same size and label after Compile, adds about one second of base production to the Buffer,
+and only disables when the Buffer is full. The standalone button disappears
 with the Factory unlock.
 
 Compile (`aria-label="compile 8 bits into a Byte"`, `actions.combineIntroByte`) consumes the
@@ -222,17 +222,16 @@ and reads "`<fillBits>` / `<buffer size>` buffer" once
 for an old save — see `docs/DESIGN_HISTORY.md`), so the section never goes from entirely absent to
 already-mid-fill with no feedback in between.
 
-**The header row's control is a single "`🏷️ <next Booster cost>`" element, no bottom action row at
+**The header row's control is a single "`🏷️ <next Booster cost> → <Power item symbol>`" element, no bottom action row at
 all** (the old separate 💧 Fill / Buy / 🔁 Auto-Manual three-control row, and the lifetime
 "`<N>×  <Booster>`" counter text, are both gone — see `docs/DESIGN_HISTORY.md`'s "one-shot
-Data Lake conversion" entry). The cost figure alone is self-explanatory, so no separate counter is
-needed. It renders as one of four things, in priority order: (1) while
+Data Lake conversion" entry). The item symbol matches Power (e.g. `🔋` for a Battery); it identifies what the lake buys, not a Boost preset. It renders as one of four things, in priority order: (1) while
 `isDataLakeAutoConvertActive` (`converting`), an inert `StatusText` label reading the same
-`🏷️ <cost>` text — no longer clickable, mid-automation; (2) once the matching compute-ladder entity
+`🏷️ <cost> → <Power item symbol>` text — no longer clickable, mid-automation; (2) once the matching compute-ladder entity
 is already at its own effective cap (`entityAtCap`, `!canBuy && isBoosterEntityAtCap`), the same
-`🏷️ <cost>` text as a `StatusText` explaining the entity is full; (3) whenever genuinely affordable
+`🏷️ <cost> → <Power item symbol>` text as a `StatusText` explaining the entity is full; (3) whenever genuinely affordable
 right now (`canBuy`, `isBoosterPurchaseAvailable`) — even with Scale Out also available (e.g. right
-after the buffer just filled) — a clickable `🏷️ <cost>` `ActionButton` (`aria-label="buy 1 <Booster>
+after the buffer just filled) — a clickable `🏷️ <cost> → <Power item symbol>` `ActionButton` (`aria-label="buy 1 <Booster>
 from the <label> Data Lake"`) that calls `actions.startDataLakeAutoConvert(tierIndex)`, buying
 immediately since the cost is already banked; (4) otherwise, IF the corresponding Storage array for
 the lake's current capacity level is fully built (`upgradeAvailable`, level 0→1 needs the pool's
@@ -243,14 +242,14 @@ plain decade-power-of-10 step per level, not a literal doubling; the action/func
 see docs/ECONOMY_REFERENCE.md's "Data Lakes" section — hidden (not merely disabled) unless that array
 is actually complete, and hidden once the lake's own 1,000-unit hard cap is reached
 (`isDataLakeCapacityMaxed`); (5) once unlocked (`isDataLakeBoosterUnlocked` — the matching Storage
-pool has built at least one real disk) but not yet affordable, a clickable `🏷️ <cost>` `ActionButton`
+pool has built at least one real disk) but not yet affordable, a clickable `🏷️ <cost> → <Power item symbol>` `ActionButton`
 (`aria-label="start converting toward 1 <Booster> from the <label> Data Lake"`) that also calls
 `actions.startDataLakeAutoConvert(tierIndex)` — this time arming the one-shot `autoConvertActive`
 flag rather than buying immediately, since `tickDataLakeAutoConvert` (engine.js) then automatically
 draws from this pool's own buffer every tick until the cost is banked, buys exactly 1, and clears the
 flag (the control flips back to state (1)'s inert label for the whole duration — "Once automated, it
 will change from button to label," per the request this implements); or (6) before the lake is even
-unlocked, the same `🏷️ <cost>` text as a non-interactive `StatusText`. Neither Scale Out nor the cost
+unlocked, the same `🏷️ <cost> → <Power item symbol>` text as a non-interactive `StatusText`. Neither Scale Out nor the cost
 control is arbitrated against the other via the forced priority order at all (removed — see
 `docs/DESIGN_HISTORY.md`; array completion is Scale Out's own gate, same as the cost control's own
 affordability/unlock checks). Starting a conversion is refused outright
@@ -444,32 +443,26 @@ live inside the selected tier):
    Before `intro.computeMergePageUnlocked` (no tier rows yet) they render in the top card for Cells:
    The timer bar / idle status line live above the (pre-merge-chain) `BoostCard`. Auto Boost has no purchase: it is automatic per tier (`autoBoostFromTier`) once any tier's charge is automated, and Power pre-selects the highest automated tier on arrival; its on/off Switch (`intro.computeAutoBoostEnabled`, `setComputeAutoBoostEnabled`) and its full-width preset picker (`aria-label="auto boost preference"`) live on Firmware → Automation → Power Automation. Firmware reveals (`isPerksPageRevealed`) on the first Prestige OR as soon as any Auto-charge boundary is bought, so these controls are never unreachable; Power carries none of them.
    (a `<section aria-label="boost">`, no visible heading); the tier list below it has none either.
-   a. An `ArmedStatusText` line (`"1 <symbol> → <KB–Last Factory tier symbol>"` — no held count, the tier's slot dots already show it; full sentence in its `title`) naming whichever compute-ladder tier is currently armed —
-      local component state (`selectedBoostTierIndex`, set by clicking a tier row — see 3),
-      initialized on arrival to the first running lane's head tier, else none; always Cells (tier 1) before `intro.computeMergePageUnlocked`, since it's the only
-      tier that can hold a balance that early. Clicking a different tier mid-boost arms a
-      new boost (it queues or runs in parallel); each timer bar's Stack and Pop describe its own lane, not the armed tier. The row
-      highlight (`aria-pressed`) tracks `armedTierIndex`.
-   b. A `BoostRow` (`role="group"`, `aria-label="compute boost"`) of the 3 Compute Boost preset
-      buttons, each a small `CompactButton` (`variant="prestige"`,
-      `aria-label="activate <type> compute boost"`, visible label `"<icon> ×<multiplier> · <duration>"` computed
-      for the CURRENTLY ARMED tier via `getComputeBoostTierMultiplier(boostType, armedTierIndex)` —
-      e.g. `"💥 ×20 · 10m"` for Turbo (`formatPresetDuration` drops a zero trailing unit) — the preset
-      name itself lives only in `title`). A preset whose multiplier already runs becomes a **queue** button
-      (`aria-label="queue <type> compute boost"`, label unchanged); otherwise it is
-      `aria-label="activate <type> compute boost"`. Either way it calls
-      `actions.activateComputeBoost(boostType, armedTierIndex)` with no confirmation (a different multiplier runs
-      in parallel and adds up; the same one queues behind the running boost, strongest tier first).
-      Every preset
-      also folds in the forced priority order (disabled while Disk Fill / Provision Disk outranks
-      Compute, `title` naming which to take first).
+   a. The pre-chain card shows which Factory tiers Cells boost; in the chain, each tier header
+      shows coverage instead. Above the three choices, the shared price line is
+      `🏷️ 1 <Power item symbol>` (e.g. `🏷️ 1 🔋` for Batteries). Selecting another tier
+      changes the currency, not the three preset symbols. The row highlight
+      (`aria-pressed`) tracks `armedTierIndex`.
+   b. A `BoostRow` (`role="group"`, `aria-label="compute boost"`) contains the three
+      preset buttons: 💥 Turbo, ⏱️ Balanced, and 🍃 Eco. Each keeps the compact visible
+      `<preset symbol> ×<multiplier> · <duration>` label (e.g. `💥 ×20 · 10m`).
+      Its accessible name identifies the preset and activation or queue action; its tooltip
+      and accessible description include the multiplier, duration, selected item's cost,
+      and whether it starts alongside running Boosts or queues behind the same preset.
+      `actions.activateComputeBoost(boostType, armedTierIndex)` runs without confirmation;
+      availability depends on holding one unit and room in the preset's queue.
 3. THEN, below the `BoostCard`, the page branches on `intro.computeMergePageUnlocked` (a
    permanent, one-time reveal latch — see `docs/ECONOMY_REFERENCE.md`'s "Byte Foundry" step 9 —
    that flips the first time `intro.computeCoresEverEarned`, a lifetime counter never decremented by
    spending or merging, ever reaches 8):
 
    - **Before unlocked:** just a `StatusText` line with the current `intro.computeCores`/
-     `intro.computeNodes` counts as two symbol-prefixed fractions (`"⬡ N/10 · 🔗 N/10"`).
+     `intro.computeNodes` counts as two symbol-prefixed fractions (`"⬡ N/10 · 🔋 N/10"`).
    - **Once unlocked (layout since #1141; the earlier two-row layout is in `docs/DESIGN_HISTORY.md`):** a vertical
      **merge chain**. Each tier is one node (`TierBlock`; armed = gold border, no marker dot): `TierSelectButton`
      (symbol, bold label + muted `→ <boosted tiers>` hint, then 10 green `NormalSlot` dots for held count) with the
@@ -597,7 +590,7 @@ live inside the selected tier):
   page content never scrolls out from underneath it. Its `PurgeProgressTrack` renders the
   `"N% to Purge"` label (`PurgeProgressLabel`) INSIDE the bar itself, centered over a
   `progressFill` gradient (imported from `components/Button`, `$progressColor:
-  theme.color.accent`) — the same low-alpha progress-fill convention the Buy/Upgrade buttons use
+  theme.color.accent`; its `$percent` reaches the fill stops through `.attrs(withProgressVars)`) — the same low-alpha progress-fill convention the Buy/Upgrade buttons use
   for their own cost-progress fills, already contrast-validated for `theme.color.text` on top of
   it (see `tokens.contrast.test.js`) — rather than a separate label rendered below a solid fill
   bar. Its own `VisuallyHidden role="progressbar"` reuses `getPurgePercent`. When the `game` prop carries `goal` (`{ percent, label, ariaLabel }` — a Daily challenge run rendered through this page), the bar shows that goal instead (`aria-label="goal progress"`).
@@ -686,8 +679,8 @@ automation pause toggle live on the separate **Firmware** page (below). Mileston
 
 **Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open upgrades`, 🔧,
 between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
-Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttention().perks` (`hasAffordablePpUpgrade` — no longer part of Factory's
-attention). Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`
+Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttentionDetails().perks` for affordable manual PP and Kernel purchases, separate from Factory’s
+attention. Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`
 (icon + label, roving tabindex; Automation after a Purge or with a Power automation, Prestige after a Purge or with Buy max, Kernels after a Reboot; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="firmware view"`; full description in
 `aria-label`/`title`). Entering Firmware opens Automation when it is visible. Reselecting the active
 Firmware destination cycles through its visible tabs in display order, including Kernels when unlocked.
@@ -1028,19 +1021,13 @@ repainting it from scratch every frame (a secondary contributor to the same flic
 described below) used to live inline in this file, but was extracted so `ByteFoundryPage` can render
 the exact same notice too (offline progress already applies to the Byte Foundry mechanically
 regardless of which page is active; only the notice itself was previously MainPage-exclusive). A
-dismissible `OfflineNoticeCard` ("Resumed from sleep …", via `formatOfflineDuration`) renders inside a
-fixed, viewport-centered `OfflineNoticeOverlay` — a true overlay/dialog presentation (centered
-regardless of scroll position) rather than an inline card pushed into the page's normal document
-flow; never reappears once dismissed or state is reset. `OfflineNoticeOverlay` sets
-`pointer-events: none` (with `pointer-events: auto` restored on the card itself) so the rest of the
-page stays clickable through the overlay's own surrounding space. The card has no click handler or
-`title` of its own — only the Dismiss button is interactive, keeping the whole-tile-is-clickable-and-
-also-has-a-tooltip pattern out of this component (see `docs/DESIGN_HISTORY.md` for why the earlier
-click-to-extend behavior was dropped) — and its content (description + centered Dismiss button)
-stacks in `StatCard`'s own flex-column, centered via `align-items`/`text-align: center` on the card.
-Self-dismisses via a countdown (`OFFLINE_NOTICE_AUTO_DISMISS_MS`, 10s) driving the Dismiss button's
-`$progress` fill, then an opacity fade (`OFFLINE_NOTICE_FADE_MS`, 400ms) before
-`dismissOfflineProgress` removes it.
+dismissible `OfflineNoticeCard` ("Resumed from sleep", Away / Progress made figures via
+`formatOfflineDuration`) renders inside a fixed, viewport-centered `OfflineNoticeOverlay` that dims the
+page (tapping the dimmed area dismisses; the card itself has no click handler — see
+`docs/DESIGN_HISTORY.md` for why the earlier click-to-extend behavior was dropped); never reappears once
+dismissed or state is reset. Self-dismisses via a countdown (`OFFLINE_NOTICE_AUTO_DISMISS_MS`, 10s) driving
+the single button's `$progress` fill — the 100% offer where available, else "Continue" — then an opacity
+fade (`OFFLINE_NOTICE_FADE_MS`, 400ms) before `dismissOfflineProgress` removes it.
 
 **Prestige surfaces (#139).** The first-run freeze uses `FullScreenOverlay` (`role="dialog"`
 `aria-modal="true"` `aria-label="Purge required"`) with a blurred scrim (`rgba(0,0,0,0.78)`) and a
@@ -1063,8 +1050,9 @@ the Googol freeze" below.
 hidden until the permanent `intro.mainGameUnlocked` latch is set. While the gate is active, Foundry
 can pair with Power if revealed. Utilities remain accessible from the navigation.
 
-Compact viewports use five bottom navigation groups (Foundry, Factory, Arena, Progress, Settings)
-with unlocked pages as subtabs. Larger viewports keep the detailed side rail and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
+Compact viewports use fixed bottom tabs (Data, Systems, Arena, Progress, Tools).
+Tapping the selected tab cycles its unlocked pages; only the page heading changes its title and icon.
+The native iOS tab bar has the same stable group identity. Larger viewports keep the detailed side rail and Progress grouping. At Settings → Display → Layout, Auto pairs revealed pages at widths of 900 CSS px or more. Single keeps one pane. Split also
 allows two panes in eligible near-square windows below 900 CSS px. Each pane has its own scrolling region and stays at least 360 CSS px wide.
 The primary page stays mounted during rotation, including when the companion is temporarily hidden.
 The offline-progress notice belongs to the primary Factory or Foundry page so both panes cannot
@@ -1112,12 +1100,11 @@ before) or the shared `ChallengeExitButton`.
 
 After the cards: a `sprint rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `sprint checkpoints` row (missed-day count + one Repair all · 📍 cost button, only while a repair is open).
 
-**🏆 Sprints** (`ArenaPage/SprintsTab.jsx`): a header (`sprint streak`: 🔥 Streak n (+x% speed) · Next Checkpoint r/10; then, with any unspent Checkpoints, `sprint checkpoint bonus`: 📍 n Checkpoints (+y% speed)), then one card per cadence
-(`sprint <id>`, per-format accent edge): header (Daily / Weekly / Monthly · length · `resets in …`), the full objective in
-display type (wraps, never truncated) and a `sprint <id> reward` line (`🎁 1 <Power tier>` — hidden until Power is reached — or `🎁 1 Checkpoint`; `✓` once paid; no `+` sign), `sprint <id> conditions` chips (modified rules in warn tone, then head start: Start B, Scale Ups,
-Overclock) plus the `Manual: …` line, a progress bar while running, and a footer with status (`<time> left · <n>%`, or outcome / best,
-or "Not played yet"; running cards also show small Restart / Forfeit, confirm-guarded) beside one action — `open sprint <id>`
-(▶ Resume) while running, else `start|replay sprint <id>`. No details toggle. A settled tile (result, no run) also shows `reattempt sprint <id>` (↻ Replay: starts the current period's run and opens it; the Monthly asks first via `ConfirmDialog` "Replay Monthly Sprint?"). An unplayed tile's Open button pulses (`Button` `$pulse`) until its details are opened for the current period — a per-device mark (`game/sprintOpenedStorage.js`, localStorage `tens_sprints_opened` = `{ [formatId]: periodId }`). `RunView` is unchanged.
+**🏆 Sprints** (`ArenaPage/SprintsTab.jsx`): streak and Checkpoints, then ten read-only symbols for the latest ten closed UTC Dailies, with today shown once won. A pin marks the tenth win of each clean Daily block, when it awards one Checkpoint. A first Monthly win each period permanently adds 10 percentage points of Factory speed instead. Won, repaired, in-progress, missed and pre-streak days are distinguished by glyph and accessible label. The existing Checkpoint repair action sits by the row and repairs the active gap as a whole; misses older than ten UTC days are excluded, and ten consecutive misses end the streak and remove the repair offer. Below it, one overview tile each for Daily, Weekly and Monthly. Each tile shows cadence, duration, the next UTC reset, and a short, spoiler-free title and hook from the existing seeded objective. A worker produces previews away from the UI thread; the cadence's usual play style is shown if no preview is ready. Run progress, results and eligible rewards keep their existing tiles and actions, including the Monthly replay confirmation and the one-time Open pulse.
+
+**Open** shows the full objective, Conditions and three automation groups on the same pre-start sheet. Tier groups are fixed at five buttons per row, and global controls use two columns. Green means the automation is enabled; an outlined button is editable but paused; a dashed button with a lock stays manual because the run does not grant that automation. Seeded starting settings are correct for each run; edits are applied atomically when **Start** is pressed, with no timer or progress beforehand, and are discarded when the sheet closes or the UTC period changes. Existing Auto-pause, reward, Restart and Forfeit paths are unchanged.
+
+Inside the run, **Back** stays visible; the pinned objective and timer open the existing popover. The popover shares the same Conditions and automation grid, with edits applied immediately to that run and the existing Details entry still available. Preferences can also be edited from Details while paused, without advancing the run. Keyboard focus returns to the trigger when closed.
 
 ### Firmware → Automation (#1140)
 
@@ -1133,10 +1120,10 @@ Two stacked `SpeedCardsRow` groups of full-width rows: `global accelerate panel`
 
 **Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Display ·
 Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
-icon tile · name · key value (Supporter `Free`/`Unlocked`, Save slots = active slot name, Reboot = Kernels, System
+icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
 log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
-`save slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-save / Store rows appear only when their feature is on. Theme is an inline System / Light / Dark control
+`game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
+backup and the Restore purchases row (a plain button, not an expandable item) appear only when their feature is on. Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

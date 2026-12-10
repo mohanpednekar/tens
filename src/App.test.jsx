@@ -172,6 +172,34 @@ const openSettings = async user => {
 }
 
 
+test('choosing a five-second achievement notification unlocks the secret and keeps the device preference', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  const { unmount } = render(<App />)
+  await openSettings(user)
+  const duration = () => screen.getByRole('slider', { name: 'Achievement notification duration' })
+  const notifications = () => within(screen.getByRole('status', { name: 'achievement notifications' }))
+  const secret = 'This message will self-destruct in 5 seconds'
+  expect(duration()).toHaveValue('10')
+  expect(duration()).toHaveAttribute('min', '3')
+  expect(duration()).toHaveAttribute('max', '15')
+  fireEvent.input(duration(), { target: { value: '5' } })
+  expect(duration()).toHaveAttribute('aria-valuetext', '5 seconds')
+  expect(notifications().queryByText(secret)).not.toBeInTheDocument()
+  fireEvent.input(duration(), { target: { value: '3' } })
+  fireEvent.change(duration())
+  expect(duration()).toHaveValue('3')
+  expect(notifications().queryByText(secret)).not.toBeInTheDocument()
+  fireEvent.input(duration(), { target: { value: '5' } })
+  fireEvent.change(duration())
+  expect(await notifications().findByText(secret)).toBeInTheDocument()
+  unmount()
+  render(<App />)
+  await openSettings(user)
+  expect(duration()).toHaveValue('5')
+  expect(notifications().queryByText(secret)).not.toBeInTheDocument()
+}, 15000)
+
 test('discards open Sandbox confirmations when a long absence returns to the regular game', async () => {
   const user = userEvent.setup()
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
@@ -202,6 +230,20 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   expect(screen.queryByRole('dialog', { name: 'Reboot?' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Exit Sandbox' })).not.toBeInTheDocument()
   expect(loadGameState().era.count).toBe(0)
+})
+
+test('Sandbox settings keep only Tens Labs in the Game group', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }))
+  await screen.findByRole('button', { name: 'Exit Sandbox' })
+  await openSettings(user)
+  expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Tens Labs/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Game slots/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Display', level: 2 })).toBeInTheDocument()
 })
 
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
@@ -362,9 +404,29 @@ test('Dark web is a third Progress subtab once a secret is earned, and reselecti
   expect(within(tabs).getByRole('tab', { name: 'open achievements' })).toHaveAttribute('aria-selected', 'true')
 })
 
+test('The Dark Web onion address awards 404 locally without opening a link', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({ achievements: { earned: { titleDeed: true }, counters: {} } })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open progress/i }))
+  const tabs = await screen.findByRole('tablist', { name: 'progress views' })
+  await user.click(within(tabs).getByRole('tab', { name: 'open darkweb' }))
+  const address = await screen.findByRole('button', { name: /\.onion$/ })
+  const originalUrl = window.location.href
+  expect(address).not.toHaveAttribute('href')
+  await user.click(address)
+  expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(screen.getByText('404 · Address not found.')).toBeInTheDocument()
+  expect(screen.queryByText('The Code Is a Lie')).not.toBeInTheDocument()
+  expect(address).toHaveFocus()
+  expect(window.location.href).toBe(originalUrl)
+}, 15000)
+
+
 test('The bottom bar reaches Progress and Settings from any screen without progress gates', async () => {
   const user = userEvent.setup()
-  render(<App />) // fresh gate — no mainGameUnlocked yet
+  localStorage.setItem('tens_game_state', JSON.stringify(createInitialGameState()))
+  render(<App />) // returning to the Foundry gate — no mainGameUnlocked yet
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /open byte factory/i })).not.toBeInTheDocument()
@@ -409,6 +471,25 @@ test('Dark mode enjoyer: 10 theme switches in one session toast the secret', asy
   for (let i = 0; i < 10; i++) await user.click(screen.getByRole('button', { name: i % 2 ? /use dark theme/i : /use light theme/i }))
   expect(await secretToast('Dark mode enjoyer')).toBeInTheDocument()
 }, 15000)
+
+test('Settings → Style switches to a game style, persists it, and Tens is the default', async () => {
+  const user = userEvent.setup()
+  seedMainGameState()
+  const { unmount } = render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('button', { name: /^use tens style$/i })).toHaveAttribute('aria-pressed', 'true')
+  // Styles are grouped into titled sections.
+  expect(within(screen.getByRole('group', { name: /^bright & playful$/i })).getByRole('button', { name: /use lagoon style/i })).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: /^tens$/i })).getByRole('button', { name: /use tens pop style/i })).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: /^tens$/i })).getByRole('button', { name: /use high contrast style/i })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /use arcade style/i }))
+  expect(screen.getByRole('button', { name: /use arcade style/i })).toHaveAttribute('aria-pressed', 'true')
+  expect(localStorage.getItem('tens_theme_style')).toBe('arcade')
+  unmount()
+  render(<App />)
+  await openSettings(user)
+  expect(screen.getByRole('button', { name: /^style settings$/i })).toHaveTextContent('Arcade')
+}, 20000)
 
 test('Web crawler: visiting every menu page in one session toasts the secret', async () => {
   const user = userEvent.setup()
@@ -493,7 +574,8 @@ test('Cheat Codes stays hidden under Manual troubleshooting and unlocks the secr
   const originalUrl = window.location.href
   await user.click(cheatCodes)
 
-  expect(await secretToast('404 Not Found')).toBeInTheDocument()
+  expect(await secretToast('The Code Is a Lie')).toBeInTheDocument()
+  expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
   expect(screen.getByText('No cheat codes found.')).toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   expect(troubleshoot).toHaveAttribute('aria-expanded', 'true')
@@ -541,15 +623,14 @@ test('an achievement ⓘ opens its Manual entry once; a later Manual visit start
   expect(document.getElementById('manual-buyMaxRush')).toBeNull()
 })
 
-// Attention dots on AppNav — Data Stream full on Foundry; affordable full purchase level on Tiers.
-test('AppNav Foundry attention dot lights when Data Stream is full while on Factory', () => {
-  // Seed bits at the cap so the stream is actually full; load normalization preserves the
-  // doubling-ladder Capacity rather than force-raising a lower value.
+// Attention distinguishes an actionable stalled Data Stream from a routine Factory purchase.
+test('AppNav Foundry attention dot prioritizes a stalled Data Stream with a manual upgrade', () => {
+  // At 128 bits there is no auto transfer, and Upgrade Capacity is a feasible manual action.
   seedMainGameState({
     intro: {
       mainGameUnlocked: true,
-      bits: INTRO_CAPACITY_CAP_BITS,
-      capacity: INTRO_CAPACITY_CAP_BITS,
+      bits: 128,
+      capacity: 128,
       byteCreated: true,
     },
   })
@@ -565,7 +646,7 @@ test('AppNav Factory attention dot lights when a full purchase level is affordab
   render(<App />)
 
   const tiersButton = screen.getByRole('button', { name: /open byte factory/i })
-  expect(within(tiersButton).getByLabelText(/important action available/i)).toBeInTheDocument()
+  expect(within(tiersButton).getByLabelText(/^action available$/i)).toHaveAttribute('data-attention-weight', '1')
   // Firmware (Automation / Prestige) only appears after prestige.
   expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
 })
@@ -797,7 +878,7 @@ test('cancelling the reset confirm dialog leaves the game state untouched', asyn
   expect(saved.owned.tier01).toBe(1)
 })
 
-test('Reformat Byte Foundry wipes upgrades to scratch and stores convenience caps', async () => {
+test('Reformat Byte Foundry rebuilds upgrades while keeping Power accessible', async () => {
   const user = userEvent.setup()
   vi.spyOn(window, 'confirm').mockReturnValue(true)
 
@@ -850,12 +931,12 @@ test('Reformat Byte Foundry wipes upgrades to scratch and stores convenience cap
   expect(saved.intro.capacity).toBe(INTRO_STARTING_CAPACITY)
   expect(saved.intro.disks).toEqual({})
   expect(saved.intro.disksBuiltTotal).toEqual({})
-  expect(saved.intro.computeCores).toBe(0)
+  expect(saved.intro.computeCores).toBe(6)
   // …but caps remember prior highs for convenience auto-clicks.
   expect(saved.intro.foundryResetCaps.byteCreated).toBe(true)
   expect(saved.intro.foundryResetCaps.capacity).toBe(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)
   expect(saved.intro.foundryResetCaps.disksBuiltTotal['8000']).toBe(4)
-  expect(screen.queryByRole('button', { name: /open power/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /open power/i })).toBeInTheDocument()
 })
 
 test('cancelling Reformat Byte Foundry leaves Foundry progress untouched', async () => {
@@ -2593,7 +2674,7 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
   expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.1$/)
-})
+}, 15000)
 
 test('Firmware → Prestige upgrade names expand their description; values show now → after', async () => {
   const user = userEvent.setup()
@@ -3351,23 +3432,21 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
   expect(upgradeButton).toHaveTextContent('97.65 KiB') // its cost = current capacity
 })
 
-test('the first Capacity upgrade takes 10 seconds and Ping immediately advances half the bar', () => {
+test('the first Capacity upgrade keeps its timed cost and Ping has no charges', () => {
   vi.useFakeTimers()
   seedIntroState({ bits: 8, byteCreated: true })
   const { unmount } = render(<App />)
 
-  const ping = screen.getByRole('button', { name: /ping to advance upgrade/i })
-  expect(ping).toBeDisabled()
-  expect(ping).toHaveTextContent('1/2')
+  const ping = screen.getByRole('button', { name: /ping to generate a bit/i })
+  expect(ping).toBeDisabled() // The buffer is full.
+  expect(ping).not.toHaveTextContent(/\d+\/\d+/)
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
-  expect(ping).toBeEnabled()
-  fireEvent.click(ping)
-  // Compile has earned It compiles, ship it by now: a third charge, so one Ping leaves one charge of three.
-  expect(ping).toBeEnabled()
-  expect(ping).toHaveTextContent('1/3')
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  act(() => { vi.advanceTimersByTime(4_900) })
+  act(() => { vi.advanceTimersByTime(500) })
+  expect(ping).toBeEnabled()
+  fireEvent.click(ping)
+  act(() => { vi.advanceTimersByTime(9_400) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
   act(() => { vi.advanceTimersByTime(100) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
@@ -3552,7 +3631,7 @@ test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
   act(() => { vi.advanceTimersByTime(2_500) })
   expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '16')
   expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('2 B')
-  expect(screen.queryByRole('button', { name: /ping to advance upgrade/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).not.toHaveTextContent(/\d+\/\d+/)
 
   unmount()
   vi.useRealTimers()

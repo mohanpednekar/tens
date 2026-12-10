@@ -11,16 +11,19 @@ import {
   getPeriodId,
   DAILY_REWARDS,
   getDailyStreak,
+  getDailyStreakDays,
   getPendingRewards,
   getRewardTier,
   getRunProgress,
   generateDailyChallenge,
+  getSprintStartingAutomation,
+  getSprintTeaser,
   isDailyAutomationOn,
   isDailyRunPaused,
 } from 'game/dailyChallenges'
 import { markSprintOpened, readOpenedSprints } from 'game/sprintOpenedStorage'
 import { formatAmount, isComputeCoreConversionUnlocked } from 'game/engine'
-import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN } from 'game/layers'
+import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN, MONTHLY_SPRINT_SPEED_BONUS } from 'game/layers'
 import MainPage from 'pages/MainPage'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
@@ -40,8 +43,73 @@ const DailyHeader = styled.p`
   text-align: center;
 `
 
-const CheckpointLine = styled.span`
-  display: block;
+const StreakHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  color: ${props => props.theme.color.textMuted};
+  font-size: ${props => props.theme.type.scale.xs.size};
+  font-variant-numeric: tabular-nums;
+`
+
+const STREAK_SYMBOLS = {
+  won: ['🔥', 'Won', 'good'],
+  repaired: ['✚', 'Repaired', 'info'],
+  pending: ['◐', 'In progress', 'accent'],
+  repairable: ['×', 'Missed, repair available', 'warn'],
+  missed: ['×', 'Missed, cannot be repaired', 'textMuted'],
+  empty: ['·', 'No streak yet', 'textMuted'],
+}
+
+const StreakStrip = styled.ol`
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(0.15rem, 1vw, 0.35rem);
+  width: min(100%, 19rem);
+  list-style: none;
+  margin: 0.25rem auto 0.65rem;
+  padding: 0;
+`
+
+const StreakDay = styled.li`
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: ${props => props.theme.radius.sm};
+  color: ${props => props.theme.color[props.$tone]};
+  font-size: ${props => props.theme.type.scale.sm.size};
+  font-weight: 700;
+  background: color-mix(in srgb, ${props => props.theme.color[props.$tone]} 11%, transparent);
+`
+
+const StreakGlyph = styled.span`
+  line-height: 1;
+  font-size: ${props => props.$small ? '0.72em' : '1em'};
+  text-decoration: ${props => props.$repairable ? 'underline dotted' : 'none'};
+  text-underline-offset: 0.14em;
+`
+
+const CheckpointPin = styled.span`
+  position: absolute;
+  top: -0.4rem;
+  right: -0.2rem;
+  z-index: 1;
+  font-size: 0.6rem;
+  line-height: 1;
+`
+
+const StreakRepair = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -0.2rem 0 0.65rem;
+`
+
+const RepairButton = styled(Button)`
+  font-size: ${props => props.theme.type.scale.xs.size};
+  min-height: 2.75rem;
 `
 
 const AutoPause = styled.div`
@@ -62,6 +130,7 @@ const RewardRow = styled(DailyHeader).attrs({ as: 'div' })`
 
 const formatBonusPercent = fraction => `${Math.round(fraction * 100)}%`
 
+const SHORT_LIMIT = { '10m': '10 min', '1h': '1 h', '10h': '10 h' }
 const FORMAT_ACCENT = { '10m': 'good', '1h': 'info', '10h': 'violet' }
 const accentOf = (theme, formatId) => theme.color[FORMAT_ACCENT[formatId]] ?? theme.color.accent
 
@@ -113,6 +182,17 @@ const Objective = styled.p`
   margin: 0;
 `
 
+const TileTitle = styled(Objective).attrs({ as: 'h3' })`
+  font-size: ${props => props.theme.type.scale.lg.size};
+  font-weight: 700;
+`
+
+const Teaser = styled(Muted).attrs({ as: 'p' })`
+  font-size: ${props => props.theme.type.scale.sm.size};
+  line-height: 1.4;
+  margin: 0;
+`
+
 const TraitList = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -129,11 +209,6 @@ const Trait = styled.span`
   font-size: ${props => props.theme.type.scale.xs.size};
   font-weight: 600;
   padding: 0.1rem 0.55rem;
-`
-
-const ManualLine = styled(Muted)`
-  display: block;
-  margin-top: 0.35rem;
 `
 
 const TileRow = styled.div`
@@ -178,7 +253,8 @@ const SecondaryButton = styled(Button)`
 
 const RunActionButton = styled(Button)`
   font-size: ${props => props.theme.type.scale.xs.size};
-  min-height: 1.75rem;
+  min-height: 2.15rem;
+  min-width: 2.6rem;
   padding: 0 0.7em;
 `
 
@@ -202,26 +278,64 @@ const Meta = styled.span`
   font-size: 0.85rem;
 `
 
-const Bar = styled.div`
-  background: ${props => props.theme.color.border};
-  border-radius: 999px;
-  height: 0.4rem;
-  margin-top: 0.3rem;
-  overflow: hidden;
-
-  > span {
-    background: ${props => props.theme.color.good};
-    display: block;
-    height: 100%;
-    width: ${props => props.$percent}%;
-  }
-`
-
 const BackBanner = styled.div`
   align-items: center;
   display: flex;
   gap: 0.6rem;
   justify-content: space-between;
+`
+
+const RunBack = styled(Button)`
+  align-self: start;
+  min-height: 2.5rem;
+  padding-inline: ${props => props.theme.space.sm};
+`
+
+const RunShell = styled.div`
+  display: flex;
+  flex-direction: column;
+`
+
+const RunPopover = styled.section`
+  background: ${props => props.theme.color.surfaceRaised};
+  border: 1px solid ${props => props.theme.color.border};
+  border-radius: ${props => props.theme.radius.lg};
+  box-shadow: ${props => props.theme.shadow.md};
+  color: ${props => props.theme.color.text};
+  position: absolute;
+  inset: auto 0 calc(100% + 0.4rem);
+  width: min(27rem, calc(100% - 2rem));
+  max-height: min(65dvh, calc(100dvh - 10rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 auto;
+  padding: ${props => props.theme.space.md};
+`
+
+const RunHeading = styled.h2`
+  color: ${props => accentOf(props.theme, props.$formatId)};
+  font-family: ${props => props.theme.font.display};
+  font-size: ${props => props.theme.type.scale.md.size};
+  margin: 0;
+  outline: none;
+`
+
+const RunSummary = styled.div`
+  display: grid;
+  gap: 0.15rem;
+  margin-block: ${props => props.theme.space.sm};
+`
+
+const RunActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-top: ${props => props.theme.space.md};
+`
+
+const CloseRunPopover = styled(Button)`
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
 `
 
 export const formatDuration = seconds => {
@@ -258,24 +372,44 @@ export const describeManual = def => {
 }
 
 const SwitchRow = styled.div`
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(${props => props.$global ? 2 : 5}, minmax(0, 1fr));
   gap: 0.3rem;
-  margin-top: 0.4rem;
+  margin-top: 0.65rem;
+
+  > span:first-child {
+    grid-column: 1 / -1;
+  }
 `
 
 const Chip = styled.button`
-  background: ${props => (props.$on ? props.theme.color.good : 'transparent')};
+  background: ${props => (props.$on ? `color-mix(in srgb, ${props.theme.color.good} 18%, ${props.theme.color.surface})` : 'transparent')};
   border: 1px solid ${props => (props.$on ? props.theme.color.good : props.theme.color.border)};
   border-radius: 999px;
-  color: ${props => (props.$on ? props.theme.color.surface : props.theme.color.textMuted)};
+  color: ${props => (props.$on ? props.theme.color.good : props.theme.color.textMuted)};
   cursor: pointer;
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
-  min-height: 1.75rem;
-  padding: 0.1rem 0.6rem;
+  min-width: 0;
+  min-height: 2.4rem;
+  padding: 0.1rem 0.15rem;
+
+  > svg {
+    width: 0.64rem;
+    height: 0.64rem;
+    margin-inline-start: 0.13rem;
+    vertical-align: -0.02rem;
+  }
+
+  &:not(:disabled):hover {
+    border-color: ${props => props.theme.color.accent};
+  }
+
+  &:disabled {
+    border-style: dashed;
+    cursor: default;
+  }
 
   &:focus-visible {
     outline: 2px solid ${props => props.theme.color.accent};
@@ -283,35 +417,58 @@ const Chip = styled.button`
   }
 `
 
-// One switch per automation the run has: tap to pause or resume it.
-const AutomationSwitches = ({ run, onToggle }) => {
-  const has = new Set(run.def.automations ?? [])
+// The run assigns its automation unlocks up front, even for tiers not yet reached.
+// Unassigned controls stay visible but cannot be changed. Assigned controls can be paused before they start acting.
+const AutomationSwitches = ({ def, isOn, onToggle }) => {
+  const has = new Set(def.automations ?? [])
   return AUTOMATION_GROUPS.map(group => {
-    const automations = DAILY_AUTOMATIONS.filter(automation => automation.group === group.id && has.has(automation.key))
-    if (automations.length === 0) return null
+    const automations = DAILY_AUTOMATIONS.filter(automation => automation.group === group.id)
     return (
-      <SwitchRow key={group.id} aria-label={`${group.title} switches`} role="group">
+      <SwitchRow $global={group.id === 'global'} key={group.id} aria-label={`${group.title} switches`} role="group">
         <Meta as="span">{group.title}</Meta>
         {automations.map(automation => {
-          const on = isDailyAutomationOn(run.game, automation.key)
+          const available = has.has(automation.key)
+          const on = available && isOn(automation.key)
           const name = `${group.title} ${automation.label}`
+          const status = !available ? 'unavailable in this Sprint' : on ? 'on' : 'paused'
+          const hint = !available ? 'Manual · Locked' : on ? 'Automatic · Enabled' : 'Manual · Paused'
           return (
             <Chip
               key={automation.key}
-              aria-label={`${name}: ${on ? 'on' : 'paused'}`}
-              aria-pressed={on}
-              onClick={() => onToggle(automation.key, !on)}
-              title={`${name} is ${on ? 'on — tap to pause' : 'paused — tap to resume'}`}
+              aria-label={`${name}: ${status}`}
+              aria-pressed={available ? on : undefined}
+              aria-description={hint}
+              disabled={!available}
+              onClick={available ? () => onToggle(automation.key, !on) : undefined}
+              title={`${name} · ${hint}`}
               type="button"
               $on={on}
             >
               {automation.label}
+              {!available && <svg aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3"><rect x="2.5" y="5" width="7" height="5.5" rx="1" /><path d="M4 5V3a2 2 0 1 1 4 0v2" /></svg>}
             </Chip>
           )
         })}
       </SwitchRow>
     )
   })
+}
+
+const SprintPanels = ({ def, isOn, onToggle, formatId }) => {
+  const traits = getChallengeTraits(def)
+  return (
+    <>
+      {traits.length > 0 && (
+        <DetailsBlock aria-label={`sprint ${formatId} conditions`}>
+          <DetailsLabel>Conditions</DetailsLabel>
+          <TraitList>
+            {traits.map(trait => <Trait $tone={trait.tone} key={trait.text}>{trait.text}</Trait>)}
+          </TraitList>
+        </DetailsBlock>
+      )}
+      <AutomationSwitches def={def} isOn={isOn} onToggle={onToggle} />
+    </>
+  )
 }
 
 // The run's modified rules first, then its seeded head start.
@@ -337,7 +494,7 @@ const DetailsSheet = styled.dialog`
   max-width: calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right));
   overflow: auto;
   overscroll-behavior: contain;
-  padding: ${props => props.theme.space.lg};
+  padding: clamp(0.7rem, 4vw, ${props => props.theme.space.lg});
   width: 27rem;
 
   &::backdrop {
@@ -365,9 +522,13 @@ const DetailsLabel = styled(Heading).attrs({ as: 'h3' })`
   font-size: ${props => props.theme.type.scale.xs.size};
 `
 
-const FullAction = styled(ActionButton)`
-  margin-top: ${props => props.theme.space.md};
-  width: 100%;
+// Keep Start reachable on short phones without hiding the settings above it.
+const StartFooter = styled(DetailsBlock)`
+  background: ${props => props.theme.color.surfaceRaised};
+  bottom: -1px;
+  padding-bottom: 0.2rem;
+  position: sticky;
+  z-index: 1;
 `
 
 const TrialResult = ({ result }) => (
@@ -380,16 +541,20 @@ const TrialResult = ({ result }) => (
 const getRemaining = run => formatDuration(run.def.limitSeconds - run.simSeconds)
 const getPercent = run => Math.round(getRunProgress(run) * 100)
 
-const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, onAutoPause, onClose, onStart, onRunAction }) => {
+const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const cancelButton = useRef(null)
   const restartFailed = useRef(null)
-  const titleId = useId()
   const [pending, setPending] = useState(null)
   const [notice, setNotice] = useState('')
-  const traits = getChallengeTraits(def)
-  const manual = describeManual(def)
+  const [draft, setDraft] = useState({})
+  const defaults = !run && current ? getSprintStartingAutomation(period, format.id) : {}
+  const isOn = key => run ? isDailyAutomationOn(run.game, key) : (draft[key] ?? defaults[key] ?? false)
+  const toggle = (key, enabled) => {
+    if (run) onToggle(key, enabled)
+    else setDraft(previous => ({ ...previous, [key]: enabled }))
+  }
   const confirming = Boolean(pending && run?.startedAt === pending.startedAt)
   const restarting = pending?.kind === 'restart'
   const paused = isDailyRunPaused(run, format.id, now)
@@ -432,7 +597,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
 
   return (
     <DetailsSheet
-      aria-labelledby={titleId}
+      aria-label={`${format.cadenceLabel} Sprint`}
       aria-modal="true"
       data-guide-blocker
       onCancel={event => {
@@ -450,30 +615,20 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
     >
       <BackBanner>
         <div>
-          <DetailsTitle $formatId={format.id} id={titleId} ref={heading} tabIndex={-1}>{format.cadenceLabel} Sprint</DetailsTitle>
-          <Muted>{format.label}{!current && ` · from ${period}`}</Muted>
+          <DetailsTitle $formatId={format.id} ref={heading} tabIndex={-1}>{getSprintTeaser(def).title}</DetailsTitle>
+          <Muted>{format.cadenceLabel} Sprint · {format.label}{!current && ` · from ${period}`}</Muted>
         </div>
-        <Button aria-label="Close Sprint details" onClick={onClose} type="button" variant="ghost">Close</Button>
+        <CloseRunPopover aria-label="Close Sprint details" onClick={onClose} type="button" variant="ghost">×</CloseRunPopover>
       </BackBanner>
       <DetailsBlock>
         <DetailsLabel>Objective</DetailsLabel>
         <Objective>{def.objective.label}</Objective>
       </DetailsBlock>
-      {(traits.length > 0 || manual) && (
-        <DetailsBlock aria-label={`sprint ${format.id} conditions`}>
-          <DetailsLabel>Conditions</DetailsLabel>
-          {traits.length > 0 && (
-            <TraitList>
-              {traits.map(trait => <Trait $tone={trait.tone} key={trait.text}>{trait.text}</Trait>)}
-            </TraitList>
-          )}
-          {manual && <ManualLine>{manual}</ManualLine>}
-        </DetailsBlock>
-      )}
-      {(reward || current) && (
+      {(current || run) && <SprintPanels def={def} formatId={format.id} isOn={isOn} onToggle={toggle} />}
+      {(reward || (current && run)) && (
         <DetailsBlock>
           {reward && <><DetailsLabel>Reward</DetailsLabel><div>{rewarded ? '✓ ' : ''}{reward}</div></>}
-          {current && <Muted>Resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>}
+          {current && run && <Muted>Resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>}
         </DetailsBlock>
       )}
       <DetailsBlock>
@@ -518,9 +673,15 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
             </DetailsBlock>
           )}
           {current && (
-            <FullAction aria-label={`${result ? 'replay' : 'start'} sprint ${format.id}`} onClick={onStart} type="button" variant="prestige">
-              {result ? '↻ Replay' : '🏁 Start'}
-            </FullAction>
+            <StartFooter>
+              <TileRow>
+                <Muted>Resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>
+                <ActionButton aria-label={`${result ? 'replay' : 'start'} sprint ${format.id}`} onClick={() => onStart(draft)} type="button" variant="prestige">
+                  {result ? '↻ Replay' : 'Start'}
+                </ActionButton>
+              </TileRow>
+              <Muted>Your timer starts when you tap {result ? 'Replay' : 'Start'}.</Muted>
+            </StartFooter>
           )}
         </>
       )}
@@ -532,6 +693,45 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
 // and actions that route to that run. Only the progress is separate.
 const RunView = ({ format, run, actions, onBack, onDetails }) => {
   const { setTrialViewing } = actions
+  const [popoverOpen, setPopoverOpen] = useState(false)
+  const panelId = useId()
+  const headingId = useId()
+  const panelRef = useRef(null)
+  const headingRef = useRef(null)
+  const triggerRef = useRef(null)
+
+  const closePopover = () => {
+    if (panelRef.current?.contains(document.activeElement)) triggerRef.current?.focus({ preventScroll: true })
+    setPopoverOpen(false)
+  }
+
+  useLayoutEffect(() => {
+    if (popoverOpen) headingRef.current?.focus({ preventScroll: true })
+  }, [popoverOpen])
+
+  useEffect(() => {
+    if (!popoverOpen) return undefined
+    const outside = event => {
+      if (panelRef.current?.contains(event.target) || triggerRef.current?.contains(event.target)) return
+      if (panelRef.current?.contains(document.activeElement)) triggerRef.current?.focus({ preventScroll: true })
+      setPopoverOpen(false)
+    }
+    const escape = event => {
+      if (event.key !== 'Escape' || (!panelRef.current?.contains(event.target) && !triggerRef.current?.contains(event.target))) return
+      event.preventDefault()
+      event.stopPropagation()
+      triggerRef.current?.focus({ preventScroll: true })
+      setPopoverOpen(false)
+    }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', escape, true)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', escape, true)
+    }
+  }, [popoverOpen])
   useLayoutEffect(() => {
     setTrialViewing(format.id, true)
     return () => setTrialViewing(format.id, false)
@@ -541,14 +741,61 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
   const percent = getPercent(run)
   const objective = run.def.objective ?? { label: '', target: 0 }
   const reached = run.metrics?.[objective.key] ?? 0
+  const remaining = getRemaining(run)
+  const panel = popoverOpen ? (
+    <RunPopover
+      aria-labelledby={headingId}
+      data-no-view-swipe
+      id={panelId}
+      ref={panelRef}
+      role="dialog"
+    >
+      <BackBanner>
+        <div>
+          <RunHeading $formatId={format.id} id={headingId} ref={headingRef} tabIndex={-1}>{format.cadenceLabel} Sprint controls</RunHeading>
+          <Muted>{format.label}</Muted>
+        </div>
+        <CloseRunPopover aria-label="Close Sprint controls" onClick={closePopover} type="button" variant="ghost">×</CloseRunPopover>
+      </BackBanner>
+      <RunSummary>
+        <Objective>{objective.label}</Objective>
+        <Muted>Now {formatAmount(reached)} · {remaining} left</Muted>
+      </RunSummary>
+      <SprintPanels def={run.def} formatId={format.id} isOn={key => isDailyAutomationOn(run.game, key)}
+        onToggle={(key, enabled) => play('automation', { key, enabled })} />
+      <RunActions>
+        <SecondaryButton
+          aria-label={`sprint ${format.id} details`}
+          onClick={() => {
+            triggerRef.current?.focus({ preventScroll: true })
+            setPopoverOpen(false)
+            onDetails()
+          }}
+          type="button"
+          variant="plain"
+        >Details</SecondaryButton>
+      </RunActions>
+    </RunPopover>
+  ) : null
   const runGame = {
     state: run.game,
     // The Factory page's pinned progress bar tracks the run's target instead of Purge.
-    goal: { percent, label: `${percent}% · ${objective.label}`, ariaLabel: `progress toward the sprint objective: ${objective.label}` },
+    goal: {
+      percent,
+      label: `${percent}% · ${objective.label}`,
+      timeLeft: remaining,
+      ariaLabel: `progress toward the sprint objective: ${objective.label}`,
+      panel,
+      panelId: popoverOpen ? panelId : undefined,
+      open: popoverOpen,
+      onToggle: () => popoverOpen ? closePopover() : setPopoverOpen(true),
+      triggerRef,
+    },
     offlineProgress: null,
     buyMaxMode: false,
     buyUnitMode: false,
     actions: {
+      recordTitleDescriptionOpened: actions.recordTitleDescriptionOpened,
       buyTierQuantity: tierId => play('buyTier', tierId),
       buyTickspeedMultiplier: tierId => play('tierTickspeed', tierId),
       buyGlobalTickspeedMultiplier: () => play('clockSpeed'),
@@ -560,42 +807,59 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
     },
   }
   return (
-    <>
-      <StatCard aria-label={`sprint run ${format.id}`} data-guide-blocker>
-        <BackBanner>
-          <Heading>{format.cadenceLabel} · {format.label}</Heading>
-          <Actions>
-            <Button aria-label={`sprint ${format.id} details`} onClick={onDetails} type="button" variant="plain">Details</Button>
-            <Button aria-label="back to sprints" onClick={onBack} type="button" variant="prestige">Back</Button>
-          </Actions>
-        </BackBanner>
-        <Meta>
-          {objective.label} · now {formatAmount(reached)} · {getRemaining(run)} left
-        </Meta>
-        <Bar $percent={percent}><span /></Bar>
-        <AutomationSwitches onToggle={(key, enabled) => play('automation', { key, enabled })} run={run} />
-      </StatCard>
+    <RunShell aria-label={`sprint run ${format.id}`} data-guide-blocker>
+      <RunBack aria-label="back to sprints" onClick={onBack} type="button" variant="ghost">‹ Back</RunBack>
       <MainPage game={runGame} />
-    </>
+    </RunShell>
   )
+}
+
+// Only keep the current period keys. A new seed never shows an old teaser.
+const useSprintTeasers = (daily, weekly, monthly) => {
+  const [teasers, setTeasers] = useState({})
+  useEffect(() => {
+    if (typeof Worker === 'undefined') return undefined
+    let worker
+    try {
+      worker = new Worker(new URL('../../game/dailyChallenges.js', import.meta.url), { type: 'module' })
+    } catch {
+      return undefined
+    }
+    let outstanding = 3
+    worker.onmessage = ({ data: [period, id, teaser] }) => {
+      setTeasers(previous => ({ ...previous, [id]: { period, ...teaser } }))
+      if (--outstanding === 0) worker.terminate()
+    }
+    worker.onerror = () => worker.terminate()
+    worker.postMessage([{ id: '10m', period: daily }, { id: '1h', period: weekly }, { id: '10h', period: monthly }])
+    return () => worker.terminate()
+  }, [daily, weekly, monthly])
+  return teasers
 }
 
 // Arena → Sprints: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
 const SprintsTab = ({ state, actions }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
+  const teasers = useSprintTeasers(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
   const [details, setDetails] = useState(null)
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [])
 
-  const { streak, repair, run: streakRun } = getDailyStreak(state, now)
+  const streakSnapshot = getDailyStreak(state, now)
+  const { streak, repair, run: streakRun } = streakSnapshot
+  const streakDays = getDailyStreakDays(state, now, streakSnapshot)
+  const receiptLabel = count => `${count} Checkpoint${count === 1 ? '' : 's'} received`
   const powerRevealed = isComputeCoreConversionUnlocked(state)
   const pendingRewards = powerRevealed ? getPendingRewards(state) : []
   const checkpoints = state.daily.checkpoints ?? 0
   const rewardText = (formatId, period) => {
-    if (DAILY_REWARDS[formatId] === 'checkpoint') return '🎁 1 Checkpoint'
+    if (DAILY_REWARDS[formatId] === 'monthlySpeed') {
+      if (state.daily.rewarded?.[`${period}|${formatId}`] === true) return '🎁 1 Checkpoint'
+      return `🎁 +${formatBonusPercent(MONTHLY_SPRINT_SPEED_BONUS)} Factory speed`
+    }
     if (!powerRevealed) return null
     const tier = state.daily.rewardTiers?.[`${period}|${formatId}`] ?? getRewardTier(state, formatId)
     return `🎁 1 ${COMPUTE_TIER_SINGULAR_LABELS[tier - 1]}`
@@ -627,6 +891,7 @@ const SprintsTab = ({ state, actions }) => {
     const close = () => setDetails(null)
     return (
       <TrialDetails
+        key={`${format.id}|${period}`}
         autoPause={isTrialAutoPauseOn(state, format.id)}
         current={current}
         def={run?.def ?? details.def ?? generateDailyChallenge(period, format.id)}
@@ -648,14 +913,16 @@ const SprintsTab = ({ state, actions }) => {
           close()
           return null
         }}
-        onStart={() => {
+        onToggle={(key, enabled) => actions.dailyPlay(format.id, 'automation', { key, enabled })}
+        onStart={draft => {
           const currentPeriod = getPeriodId(format.id, Date.now())
           if (currentPeriod !== period) {
             setNow(Date.now())
             setDetails({ format, period: currentPeriod })
             return
           }
-          actions.dailyStart(format.id)
+          if (Object.keys(draft).length) actions.dailyStart(format.id, { period, automations: draft })
+          else actions.dailyStart(format.id)
           setOpenFormat(format.id)
           close()
         }}
@@ -680,12 +947,34 @@ const SprintsTab = ({ state, actions }) => {
         />
       ) : (
         <>
-          <DailyHeader>
-              <span aria-label="sprint streak" title={`${streakRun} of ${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies toward a Checkpoint`}>🔥 Streak {streak}{streak > 0 ? ` (+${formatBonusPercent(streak * DAILY_STREAK_BONUS_PER_DAY)} speed)` : ''} · Next Checkpoint {streakRun}/{DAILY_STREAK_CHECKPOINT_RUN}</span>
-              {checkpoints > 0 && (
-                <CheckpointLine aria-label="sprint checkpoint bonus">📍 {checkpoints} {checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'} (+{formatBonusPercent(checkpoints * DAILY_CHECKPOINT_BONUS)} speed)</CheckpointLine>
-              )}
-          </DailyHeader>
+          <StreakHeader>
+            <span aria-label="sprint streak" title={`Next Checkpoint: ${streakRun}/${DAILY_STREAK_CHECKPOINT_RUN} unbroken Dailies`}>
+              🔥 {streak}{streak > 0 ? ` (+${formatBonusPercent(streak * DAILY_STREAK_BONUS_PER_DAY)} speed)` : ''}
+            </span>
+            {(checkpoints > 0 || repair) && (
+              <span aria-label="sprint checkpoint bonus" title={`${checkpoints} ${checkpoints === 1 ? 'Checkpoint' : 'Checkpoints'}`}>
+                📍 {checkpoints}{checkpoints > 0 ? ` (+${formatBonusPercent(checkpoints * DAILY_CHECKPOINT_BONUS)} speed)` : ''}
+              </span>
+            )}
+          </StreakHeader>
+          <StreakStrip aria-label="Last 10 Daily Sprints">
+            {streakDays.map(({ date, status, checkpoints: received }) => {
+              const [glyph, description, tone] = STREAK_SYMBOLS[status]
+              const label = `${date}: ${description}${received > 0 ? ` · ${receiptLabel(received)}` : ''}`
+              return <StreakDay key={date} $tone={tone}
+                aria-label={label} title={label}><StreakGlyph aria-hidden="true" $small={status === 'won'} $repairable={status === 'repairable'}>{glyph}</StreakGlyph>
+                {received > 0 && <CheckpointPin aria-hidden="true">📍</CheckpointPin>}
+              </StreakDay>
+            })}
+          </StreakStrip>
+          {repair && (
+            <StreakRepair aria-label="sprint checkpoints">
+              <RepairButton aria-label={`repair ${repair.dates.length} missed ${repair.dates.length === 1 ? 'day' : 'days'} for ${repair.cost}`}
+                title={checkpoints < repair.cost ? 'Not enough Checkpoints' : undefined}
+                disabled={checkpoints < repair.cost} $pulse={checkpoints >= repair.cost}
+                onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair · 📍 {repair.cost}</RepairButton>
+            </StreakRepair>
+          )}
           <CardList>
             {DAILY_FORMATS.map(format => {
               const run = state.daily.runs[format.id]
@@ -697,15 +986,19 @@ const SprintsTab = ({ state, actions }) => {
               const verb = paused ? 'Resume' : 'Continue'
               const percent = run ? getPercent(run) : 0
               const hasDetails = Boolean(run || result)
+              const teaser = run ? getSprintTeaser(run.def)
+                : teasers[format.id]?.period === period ? teasers[format.id] : null
               return (
                 <Card $formatId={format.id} aria-label={`sprint ${format.id}`} key={format.id}>
                   <CardHead>
                     <Cadence $formatId={format.id}>{format.cadenceLabel}</Cadence>
-                    <Muted>{format.label}</Muted>
+                    <Muted>· {SHORT_LIMIT[format.id]}</Muted>
                     <ResetCountdown aria-label={`sprint ${format.id} reset`}>
                       Resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}
                     </ResetCountdown>
                   </CardHead>
+                  <TileTitle>{teaser?.title ?? `${format.cadenceLabel} Sprint`}</TileTitle>
+                  <Teaser>{teaser?.hook ?? format.style}</Teaser>
                   <TileRow>
                     {(run || result || reward) && (
                       <Status $won={result?.lastOutcome === 'won' && !run}>
@@ -715,10 +1008,11 @@ const SprintsTab = ({ state, actions }) => {
                             <strong>{paused ? 'Paused · ' : ''}{percent}% · {getRemaining(run)} left</strong>
                           </>
                         ) : result ? <TrialResult result={result} /> : (
-                          <span aria-label={`sprint ${format.id} reward`}>{reward}</span>
+                          <><strong>Not started</strong><br /><span aria-label={`sprint ${format.id} reward`}>{reward}</span></>
                         )}
                       </Status>
                     )}
+                    {!run && !result && !reward && <Status>Not started</Status>}
                     <TileActions>
                       {hasDetails ? (
                         <SecondaryButton aria-label={`sprint ${format.id} details`} onClick={() => showDetails(format)} type="button" variant="plain">Details</SecondaryButton>
@@ -766,12 +1060,6 @@ const SprintsTab = ({ state, actions }) => {
                   <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
                 </React.Fragment>
               ))}
-            </RewardRow>
-          )}
-          {repair && (
-            <RewardRow aria-label="sprint checkpoints">
-              <span>{repair.dates.length} missed {repair.dates.length === 1 ? 'day' : 'days'}</span>
-              <Button aria-label={`repair ${repair.dates.length} missed days for ${repair.cost}`} disabled={checkpoints < repair.cost} onClick={() => actions.dailyRepair()} type="button" variant="prestige">Repair all · 📍 {repair.cost}</Button>
             </RewardRow>
           )}
         </>

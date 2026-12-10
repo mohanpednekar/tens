@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'styled-components'
 import { NavGroupTabs } from 'components/AppMenu'
 import { createInitialGameState } from 'game/engine'
-import { ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, SECRET_ACHIEVEMENT_REWARD, ACHIEVEMENT_STAR_PRODUCTION_BONUS } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_STAR_PRODUCTION_BONUS } from 'game/layers'
 import InfoPage from 'pages/InfoPage'
 import { buildTheme } from 'theme/tokens'
 import AchievementsPage from '.'
@@ -48,6 +48,23 @@ describe('AchievementsPage', () => {
     // Finished rows carry a ✓ announced as "done".
     fireEvent.click(heading('First session'))
     expect(within(screen.getByLabelText('First session achievement group')).getAllByRole('img', { name: 'done' })[0].textContent).toBe('✓')
+  })
+
+  it('hides the latest name on a finished group while it is collapsed', () => {
+    const firstSession = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'firstSession').map(def => [def.id, true]))
+    renderWithTheme(<AchievementsPage game={gameInMain({ ...firstSession, reclaim1: true })} />)
+    const heading = name => screen.getByRole('button', { name: groupButton(name) })
+    // Finished and collapsed: the heading keeps only its count.
+    expect(heading('First session').getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByLabelText(/^First session latest /)).toBeNull()
+    expect(heading('First session').getAttribute('aria-label')).toMatch(/^First session · \d+\/\d+/)
+    // Opened, the latest name comes back.
+    fireEvent.click(heading('First session'))
+    expect(screen.getByLabelText(/^First session latest /)).toBeTruthy()
+    // An in-progress group still shows it, open or collapsed.
+    fireEvent.click(heading('Foundry'))
+    expect(heading('Foundry').getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByLabelText('Foundry latest Flush with success')).toBeTruthy()
   })
 
   it('keeps each group default open state when an achievement is earned while the page is shown', () => {
@@ -354,8 +371,10 @@ describe('Progress achievements subtab', () => {
   it('every achievement defines a group, witty name, short requirement and reward (long requirement optional)', () => {
     const groupIds = new Set(ACHIEVEMENT_GROUPS.map(group => group.id))
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !groupIds.has(def.group) || !def.name || !def.short).map(def => def.id)).toEqual([])
-    // Secret achievements reward nothing but bragging rights.
-    expect(ACHIEVEMENT_DEFINITIONS.filter(def => def.secret && def.shortBonus !== SECRET_ACHIEVEMENT_REWARD).map(def => def.id)).toEqual([])
+    // Dark web reward text is unique and carries no gameplay effect.
+    const secrets = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'secrets')
+    expect(secrets.every(def => def.secret && def.shortBonus && !def.effect && !def.bonus)).toBe(true)
+    expect(new Set(secrets.map(def => def.shortBonus)).size).toBe(secrets.length)
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
       'kibiNotKilo', 'tier01Bought', 'tier02Bought',
@@ -367,6 +386,14 @@ describe('Progress achievements subtab', () => {
       'bit64', 'devOps', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'broadband', 'popcorn',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
+  })
+
+  it('shows fictional reward text only on earned Dark web rows', () => {
+    const game = gameInMain({ notFound: true })
+    renderWithTheme(<AchievementsPage game={game} darkWeb />)
+    const group = screen.getByLabelText('Dark web achievement group')
+    expect(within(group).getByText('An onion with no forwarding address')).toBeInTheDocument()
+    expect(within(group).queryByText('An onion that refuses to identify itself')).not.toBeInTheDocument()
   })
 
   it('shows no (0/1) on level-1 one-shot steps', () => {

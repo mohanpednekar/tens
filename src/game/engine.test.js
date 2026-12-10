@@ -207,6 +207,7 @@ import {
   getCacheWarmTier,
   buySleepModeCapUpgrade,
   getMaxOfflineSeconds,
+  isSleepModeCapRaisable,
   getSleepModeCapLevel,
   getSleepModeCapUpgradeCost,
   addActivePlaySeconds,
@@ -2343,7 +2344,7 @@ describe('Hackathon ladder across resets', () => {
 })
 
 describe('resetByteFoundry', () => {
-  it('wipes Capacity/upgrades/Disks/Compute to scratch and records convenience caps', () => {
+  it('keeps manual Power tiers and unlocks, but resets Auto-charge tiers even when paused', () => {
     const initial = createInitialGameState()
     const diskSize = INTRO_STARTING_CAPACITY * 8000
     const state = {
@@ -2352,6 +2353,7 @@ describe('resetByteFoundry', () => {
       owned: { ...initial.owned, tier01: 12, tier02: 2 },
       purge: { ...initial.purge, points: 42, count: 3, xp: 10 },
       autobuyers: { ...initial.autobuyers, tier01: true },
+      computeAutoChargeEnabled: false,
       intro: {
         ...initial.intro,
         bits: 500,
@@ -2365,6 +2367,15 @@ describe('resetByteFoundry', () => {
         computeCores: 7,
         computeCoresEverEarned: 20,
         computeMergePageUnlocked: true,
+        computeNodes: 4,
+        computeClusters: 8,
+        computeCoresMergeRemainingSeconds: 10,
+        autoMergeCoresIntoNode: true,
+        autoMergeClustersIntoNetwork: true,
+        computeAutoBoostEnabled: false,
+        computeAutoBoostType: 'eco',
+        computeChargeSeconds: { 2: 3 },
+        computeBoosts: { standard: { queue: [1, 2], remainingSeconds: 42 } },
       },
     }
 
@@ -2374,7 +2385,15 @@ describe('resetByteFoundry', () => {
     expect(after.intro.byteCreated).toBe(false)
     expect(after.intro.disks).toEqual({})
     expect(after.intro.disksBuiltTotal).toEqual({})
-    expect(after.intro.computeCores).toBe(0)
+    expect(after.intro).toMatchObject({
+      computeCores: 0, computeCoresEverEarned: 20, computeMergePageUnlocked: true,
+      computeNodes: 4, computeClusters: 0, computeCoresMergeRemainingSeconds: 0,
+      autoMergeCoresIntoNode: true, autoMergeClustersIntoNetwork: true,
+      computeAutoBoostEnabled: false, computeAutoBoostType: 'eco', computeChargeSeconds: {},
+      computeBoosts: { standard: { queue: [1, 2], remainingSeconds: 42 } },
+    })
+    expect(isComputeCoreConversionUnlocked(after)).toBe(true)
+    expect(after.computeAutoChargeEnabled).toBe(false)
     expect(after.intro.mainGameUnlocked).toBe(true)
     expect(after.intro.foundryResetCaps).toEqual({
       lakes: {},
@@ -2387,6 +2406,71 @@ describe('resetByteFoundry', () => {
     expect(after.resources).toEqual(state.resources)
     expect(after.owned).toEqual(state.owned)
     expect(after.purge).toEqual(state.purge)
+  })
+
+  it('keeps Power while Capacity rebuilds but applies the usual Power wipe to a new Capacity high', () => {
+    const capacity = INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
+    const state = withIntro(createInitialGameState(), {
+      byteCreated: true, capacity: capacity * 2, computeCores: 5,
+    })
+    const reset = resetByteFoundry(state)
+    const rebuilding = withIntro(reset, { byteCreated: true, capacity, bits: capacity })
+    const restored = upgradePoolCapacity(rebuilding)
+    expect(restored.intro.capacity).toBe(state.intro.capacity)
+    expect(restored.intro.computeCores).toBe(5)
+    const expanded = upgradePoolCapacity(withIntro(restored, { bits: restored.intro.capacity }))
+    expect(expanded.intro.capacity).toBe(restored.intro.capacity * 2)
+    expect(expanded.intro.computeCores).toBe(0)
+  })
+
+  it('preserves Power on the last rebuild doubling for an older off-ladder Capacity high', () => {
+    const capacity = INTRO_COMPUTE_CORE_UNLOCK_CAPACITY * 2
+    const originalHigh = capacity * 1.5
+    const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: originalHigh, computeCores: 5 })
+    const rebuilding = withIntro(resetByteFoundry(state), { byteCreated: true, capacity, bits: capacity })
+    const restored = upgradePoolCapacity(rebuilding)
+    expect(restored.intro.capacity).toBe(capacity * 2)
+    expect(restored.intro.computeCores).toBe(5)
+    expect(upgradePoolCapacity(withIntro(restored, { bits: restored.intro.capacity })).intro.computeCores).toBe(0)
+  })
+
+  it('keeps the manual tier’s next price even with lake auto-buy, but restarts the Auto-charge tier’s price', () => {
+    const initial = createInitialGameState()
+    const state = withIntro(initial, {
+      capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, computeCores: 2,
+      autoMergeNodesIntoCluster: true, computeNodes: 4,
+      dataLakes: {
+        ...initial.intro.dataLakes,
+        1: { ...initial.intro.dataLakes[1], purchased: 3, depositedUnits: 4, capacityLevel: 1, boosterAuto: true },
+        2: { ...initial.intro.dataLakes[2], purchased: 7 },
+      },
+      foundryResetCaps: { lakes: { 1: { capacityLevel: 1, purchased: 9 } } },
+    })
+    const reset = resetByteFoundry(state)
+    expect(getBoosterPurchaseCost(1)(reset)).toBe(4)
+    expect(getBoosterPurchaseCost(2)(reset)).toBe(1)
+    expect(reset.intro.computeNodes).toBe(0)
+    expect(reset.intro.autoMergeNodesIntoCluster).toBe(true)
+    expect(reset.intro.foundryResetCaps.lakes[2].purchased).toBe(7)
+    expect(getDataLakeBalanceUnits(reset, 1)).toBe(0)
+    expect(isBoosterPurchaseAvailable(reset, 1)).toBe(false)
+    expect(reset.intro.foundryResetCaps.lakes[1].purchased).toBe(3)
+    expect(buyBooster(1)(reset)).toBe(reset)
+
+    const rebuilt = withIntro(reset, {
+      disksBuiltTotal: { [getDiskLadderSizeBits(1)]: DISK_ARRAY_LADDER_CAP },
+    })
+    const restored = tickFoundryResetConvenience(rebuilt)
+    expect(restored.intro.dataLakes[1].capacityLevel).toBe(1)
+    expect(restored.intro.computeCores).toBe(2)
+    const fund = units => withIntro(restored, {
+      dataLakes: { ...restored.intro.dataLakes, 1: { ...restored.intro.dataLakes[1], depositedUnits: units } },
+    })
+    const short = fund(3)
+    expect(tickDataLakeAutoConvert(short).intro.computeCores).toBe(2)
+    const paid = tickDataLakeAutoConvert(fund(4))
+    expect(paid.intro.computeCores).toBe(3)
+    expect(getBoosterPurchaseCost(1)(paid)).toBe(5)
   })
 
   it('merges caps across repeated Foundry resets', () => {
@@ -12270,8 +12354,10 @@ describe('Foundry-reset disk-size unlocks (rising Data Stream Speed exponent)', 
   })
 
   it('unlockNextDiskSizeByFoundryReset resets the Foundry, unlocks one more step, and keeps prior highs for the replay', () => {
-    const state = withIntro(fullFirstPool(), { capacity: 1024 * BITS_PER_BYTE })
+    const state = withIntro(fullFirstPool(), { capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, computeCores: 3 })
     const after = unlockNextDiskSizeByFoundryReset(state)
+    expect(after.intro.computeCores).toBe(3)
+    expect(isComputeCoreConversionUnlocked(after)).toBe(true)
     expect(getUnlockedDiskSteps(after.intro)).toBe(2)
     expect(getDataStreamSpeedExponent(after.intro)).toBeCloseTo(1 - 0.5 * 0.99, 12)
     expect(after.intro.capacity).toBeLessThan(state.intro.capacity)
@@ -13247,11 +13333,11 @@ describe('getChargerUnlockProgress / Charger progress carry (#1141 follow-up)', 
     expect(getChargerUnlockProgress(state, 'autoMergeCoresIntoNode')).toBe(0)
   })
 
-  it('keeps Charger progress through Reboot but Reformat wipes it with the rest of the Foundry', () => {
+  it('keeps Charger progress through both Reboot and Reformat', () => {
     const seeded = withIntro(createInitialGameState(), { chargerUnlockProgress: { autoMergeCoresIntoNode: 7 } })
     const rebooted = eraGame({ ...seeded, purge: { ...seeded.purge, points: ERA_ELIGIBILITY_PP } })
     expect(getChargerUnlockProgress(rebooted, 'autoMergeCoresIntoNode')).toBe(7)
-    expect(getChargerUnlockProgress(resetByteFoundry(seeded), 'autoMergeCoresIntoNode')).toBe(0)
+    expect(getChargerUnlockProgress(resetByteFoundry(seeded), 'autoMergeCoresIntoNode')).toBe(7)
   })
 })
 
@@ -13455,5 +13541,17 @@ describe('Trial streak speed bonus in tickGame', () => {
     expect(plain).toBeGreaterThan(0)
     expect(gained({ streak: 100 }) / plain).toBeCloseTo(2, 3)
     expect(gained({ checkpoints: 5 }) / plain).toBeCloseTo(1.1, 3)
+    expect(gained({ monthlySpeedWins: 2, checkpoints: 1 }) / plain).toBeCloseTo(1.22, 3)
+  })
+})
+
+describe('isSleepModeCapRaisable', () => {
+  const base = { purge: { count: 1 }, era: { count: 0 }, sleepModeCapLevel: 0 }
+  it('needs the Firmware row revealed and a level left to buy', () => {
+    expect(isSleepModeCapRaisable(base)).toBe(true)
+    expect(isSleepModeCapRaisable({ ...base, purge: { count: 0 } })).toBe(false)
+    expect(isSleepModeCapRaisable({ ...base, purge: { count: 0 }, era: { count: 1 } })).toBe(true)
+    expect(isSleepModeCapRaisable({ ...base, sleepModeCapLevel: 4 })).toBe(true)
+    expect(isSleepModeCapRaisable({ ...base, sleepModeCapLevel: 5 })).toBe(false)
   })
 })

@@ -1,37 +1,20 @@
-import { markGuideSeen } from './guides.js'
+import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
+import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
+import { advanceOpeningStory, markGuideSeen } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
 import { syncTime } from 'services/timeSync'
 import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
-import { claimDailyReward, forfeitDailyRun, isAnyTrialAutoPauseOn, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
-import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, latchComputeFlopsPageUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
+import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
+import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
+import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
 import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
 import { applyDevGameStateJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
-// Every purchase — manual Buy and autobuyer ticks alike — always batches up to the current
-// level's cost-block boundary. The actual cap is applied dynamically inside the engine (see
-// getTierBulkQuantity/getPurchaseBlockSize in engine.js), since the block size itself can grow
-// over the course of a run — so this is deliberately a "buy as many as fit" request, not a fixed
-// batch-size constant. Number.MAX_SAFE_INTEGER (not Infinity) specifically: engine.js's
-// clampNonNegative treats any non-finite value (including Infinity) as invalid input and clamps it
-// to 0 — a real bug this exact constant tripped during development, silently turning every
-// purchase into a no-op — so this must stay a finite (if enormous) sentinel. This used to be a
-// player-facing ×1/×10 "Bulk" toggle; it's now a fixed engine behavior (the toggle's former
-// default), so there's nothing left to persist.
-const BUY_QUANTITY = Number.MAX_SAFE_INTEGER
-// Autobuyer batch for the current Buy mode: Level (default) finishes whole levels per attempt, Single buys one unit.
-const autobuyerBatchFor = unitMode => (unitMode ? AUTOBUYER_UNIT_BATCH : BUY_QUANTITY)
-
-// A real-world gap between two successive live ticks larger than this is treated as the tab/app
-// having been backgrounded or suspended by the browser/OS — see the tick-loop effect below —
-// rather than ordinary `setInterval` scheduling jitter (which stays within a few tens of ms even
-// under load). 20x the live tick rate (TICK_RATE_MS = 100ms) comfortably clears that jitter while
-// still catching a real suspension quickly once it resumes.
-const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
 // A device-clock change larger than this between two ticks (against the monotonic clock) forces a fresh host sync.
@@ -39,67 +22,6 @@ const CLOCK_JUMP_MS = 5000
 // Game-center reports that failed retry this often, at most this many times in a row (then on the next change).
 const GAME_SERVICES_RETRY_MS = 60000
 const GAME_SERVICES_MAX_RETRIES = 10
-
-// Shared by computeInitialGame (the one-time mount check) and the live tick loop's own gap
-// detection below — both need the identical "is this gap big enough to register as offline
-// progress, and what does catching it up produce" logic. Returns null if the gap doesn't clear
-// even a single simulated second (see getOfflineEffectiveSeconds in engine.js). Progress is always
-// applied to `state` once that bar is cleared, but `offlineProgress` (the notice summary) comes
-// back null for a gap at or below OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS — that short an
-// absence is simulated at full speed, "as if the screen was always on," so there's nothing to
-// notify the player about.
-const catchUpTrials = (nowMs, viewedFormatId = null) => state => {
-  const away = syncDailyViewing(null, nowMs, { fromLastTick: true })(state)
-  return viewedFormatId && isAnyTrialAutoPauseOn(state) ? syncDailyViewing(viewedFormatId, nowMs)(away) : away
-}
-
-const prepareLoadedTrialClock = state => isAnyTrialAutoPauseOn(state) ? catchUpTrials(Date.now())(state) : state
-
-const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch = BUY_QUANTITY) => {
-  const effectiveSeconds = elapsedRealSeconds > 0 ? getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state)) : 0
-  if (effectiveSeconds <= 0) return null
-
-  return {
-    // Refresh the Trial streak/Checkpoint snapshot first so the away time runs at the current speed bonus, not the saved one.
-    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch)(catchUpTrials(Date.now())(state)),
-    offlineProgress: elapsedRealSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
-      ? { elapsedRealSeconds, effectiveSeconds, capSeconds: getMaxOfflineSeconds(state) }
-      : null,
-  }
-}
-
-// Runs once, at mount, before the regular tick timer starts. Computes the resting game state
-// (with offline progress already folded in, if applicable) and a summary of that offline
-// progress for the UI to report — or null if there was no prior save, no recorded last-save
-// timestamp (an older save, or one that was never actually saved), or the gap was too short to
-// register even a single simulated second. This only ever covers time the app was
-// fully torn down (a real page load/PWA cold start) — see the tick-loop effect below for the
-// separate, more common case of a tab/app merely backgrounded or suspended without a remount.
-const computeInitialGame = () => {
-  loadSavesMeta()
-  const incompatibleSaveReason = discardIncompatibleActiveSaveIfNeeded()
-  const loaded = loadGameState()
-  if (!loaded) {
-    return {
-        state: createInitialGameState(),
-        offlineProgress: null,
-        incompatibleSaveReason,
-        baselineEarned: {},
-      }
-    }
-
-    const lastSaveTimestamp = loadLastSaveTimestamp()
-    const elapsedRealSeconds = lastSaveTimestamp ? (Date.now() - lastSaveTimestamp) / 1000 : 0
-    const caughtUp = computeOfflineCatchUp(elapsedRealSeconds, loaded, autobuyerBatchFor(loadBuyUnitPreference()))
-    const result = caughtUp ?? { state: prepareLoadedTrialClock(loaded), offlineProgress: null }
-    return {
-      ...result,
-      state: latchComputeFlopsPageUnlocked(result.state),
-      incompatibleSaveReason: null,
-      // Earned map before offline catch-up, so AchievementToasts announces away-time unlocks.
-      baselineEarned: loaded.achievements?.earned ?? {},
-    }
-  }
 
   export const useIncrementalGame = () => {
     // Computed once — the lazy initializer only ever runs on mount — and read into two more
@@ -155,7 +77,7 @@ const computeInitialGame = () => {
     const saveGeneration = useRef(0)
     const replaceState = next => {
       saveGeneration.current += 1
-      setState(next)
+      setState(clearTierBalanceFeedback(clearManualFeedback(next)))
     }
     const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
     const supporterUnlocked = import.meta.env.DEV && devModeActive
@@ -179,6 +101,14 @@ const computeInitialGame = () => {
     const refreshSavesUi = useCallback(() => {
       setSavesMeta(loadSavesMeta())
       setSaveSlots(listSaveSlots())
+    }, [])
+
+    const manualAction = useCallback((id, action) => {
+      skipTapHaptic()
+      const at = performance.now()
+      const visible = document.visibilityState === 'visible'
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
+      setState(withManualFeedback(id, action, { at, visible, reducedMotion }))
     }, [])
 
     // Read Buy controls through refs so each mode uses its own settings without rebuilding actions.
@@ -289,9 +219,16 @@ const computeInitialGame = () => {
           const backgroundBatch = autobuyerBatchFor(backgroundGame.current.buyUnitMode)
           tickBackgroundGame(tickGame(elapsed, backgroundBatch, { isActivePlay: false }))
         }
+        const mono = performance.now()
+        const observeFactory = isActivePlay && !getViewedTrial() && !sandboxTransition.current
         setState(prev => {
-          const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay, observeFoundryBuffers: true })(prev)
-          return isActivePlay ? addActivePlaySeconds(elapsed)(next) : next
+          const productionPause = getManualProductionPause(prev, mono, isActivePlay)
+          const input = prev[MANUAL_FEEDBACK]?.until <= mono ? clearManualFeedback(prev) : prev
+          const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay, observeFoundryBuffers: true, productionPause })(input)
+          const advanced = isActivePlay ? addActivePlaySeconds(elapsed)(next) : next
+          return observeFactory && !productionPause
+            ? withTierBalanceFeedback(prev, advanced, mono)
+            : advanced
         })
         lastTickRealTime = Date.now()
       }
@@ -303,7 +240,8 @@ const computeInitialGame = () => {
       // fully suspended timer may never reach on its own until some other event wakes the page.
       const pauseViewedTrial = () => {
         trialPageHiddenRef.current = true
-        setState(syncDailyViewing(null, Date.now()))
+        const stop = syncDailyViewing(null, Date.now())
+        setState(prev => stop(clearTierBalanceFeedback(clearManualFeedback(prev))))
       }
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
@@ -353,7 +291,16 @@ const computeInitialGame = () => {
         const offset = hostOffsetRef.current
         const hackathon = offset === null ? state => state : tickHackathon(now + offset)
         tickBackgroundGame(state => hackathon(syncDailyViewing(null, now, { fromLastTick: true })(state)))
-        setState(state => hackathon(syncDailyViewing(getViewedTrial(), now, { fromLastTick: true })(state)))
+        const viewed = getViewedTrial()
+        setState(state => {
+          const next = hackathon(syncDailyViewing(viewed, now, { fromLastTick: true })(state))
+          const beforeRun = viewed && state.daily?.runs?.[viewed]
+          const afterRun = viewed && next.daily?.runs?.[viewed]
+          return beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
+            && now - beforeRun.lastTickAt < 2000
+            ? withTierBalanceFeedback(state, next, mono, false, beforeRun.game, afterRun.game, `sprint:${viewed}:${beforeRun.startedAt}`)
+            : next
+        })
         if (offset === null && !hostSyncPending.current && now - lastHostSyncAt.current >= HOST_SYNC_RETRY_MS
           && (needsHackathonClock(stateRef.current) || (backgroundGame.current && needsHackathonClock(backgroundGame.current.state)))) {
           hostSyncPending.current = true
@@ -494,17 +441,28 @@ const computeInitialGame = () => {
       // for the state being updated — the engine stays the source of truth for the unlock.
       const buyOneOrMax = (single, max) =>
         setState(prev => (buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? max : single)(prev))
+      const buyTierWithFeedback = tierId => {
+        const at = performance.now()
+        const visible = document.visibilityState === 'visible'
+        const sharesTap = hasPendingTapHaptic()
+        setState(prev => {
+          const next = buyUnitModeRef.current
+            ? withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH)(prev)
+            : withManualPurchaseMark(
+              buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? buyTierMaxLevels(tierId) : buyTierQuantity(tierId, BUY_QUANTITY),
+              tierId,
+            )(prev)
+          return visible ? withTierBalanceFeedback(prev, next, at, sharesTap) : next
+        })
+      }
       return {
       recordButtonClick,
       openManualLink: () => setState(withManualLinkOpened),
       recordEasterEgg: (key, value = 1) => setState(withEasterEggCounter(key, value)),
+      recordTitleDescriptionOpened: () => setState(withEasterEggCounter('titleDescriptionOpened')),
       markGuideSeen: id => setState(markGuideSeen(id)),
-      buyTierQuantity: tierId => (buyUnitModeRef.current
-        ? setState(withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH))
-        : buyOneOrMax(
-          withManualPurchaseMark(buyTierQuantity(tierId, BUY_QUANTITY), tierId),
-          withManualPurchaseMark(buyTierMaxLevels(tierId), tierId),
-        )),
+      advanceOpeningStory: scene => setState(advanceOpeningStory(scene)),
+      buyTierQuantity: buyTierWithFeedback,
       buyTickspeedMultiplier: tierId => buyOneOrMax(buyTickspeedMultiplier(tierId), repeatPurchaseMax(buyTickspeedMultiplier(tierId))),
       buyAutobuyerIntervalUpgrade: tierId => setState(buyAutobuyerIntervalUpgrade(tierId)),
       buyAutomationIntervalUpgrade: key => setState(buyAutomationIntervalUpgrade(key)),
@@ -524,17 +482,31 @@ const computeInitialGame = () => {
       buyEonUpgrade: upgradeId => setState(buyEonUpgrade(upgradeId)),
       buyAutoHyperscaler: () => setState(buyAutoHyperscaler),
       setAutoHyperscalerEnabled: enabled => setState(setAutoHyperscalerEnabled(enabled)),
-      eraAscend: () => setState(eraGame),
+      eraAscend: () => manualAction('reboot', eraGame),
       enterChallenge: id => setState(enterChallenge(id)),
       exitChallenge: () => setState(exitChallenge),
-      purge: () => setState(purgeGame),
-      dailyStart: formatId => setState(startDailyRun(formatId, Date.now())),
+      purge: () => manualAction('purge', purgeGame),
+      dailyStart: (formatId, setup) => setState(startDailyRun(formatId, Date.now(), setup)),
       setTrialViewing,
       setTrialObscured,
       setTrialAutoPause: (formatId, enabled) => setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
       dailyForfeit: formatId => setState(forfeitDailyRun(formatId)),
       dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
-      dailyPlay: (formatId, actionName, arg) => setState(playDailyRun(formatId, actionName, arg, Date.now())),
+      dailyPlay: (formatId, actionName, arg) => {
+        const now = Date.now()
+        const at = performance.now()
+        const observed = getViewedTrial() === formatId && actionName === 'buyTier'
+        const sharesTap = hasPendingTapHaptic()
+        setState(prev => {
+          const next = playDailyRun(formatId, actionName, arg, now)(prev)
+          const beforeRun = prev.daily?.runs?.[formatId]
+          const afterRun = next.daily?.runs?.[formatId]
+          return observed && beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
+            && now - beforeRun.lastTickAt < 2000
+            ? withTierBalanceFeedback(prev, next, at, sharesTap, beforeRun.game, afterRun.game, `sprint:${formatId}:${beforeRun.startedAt}`)
+            : next
+        })
+      },
       dailyRepair: () => setState(repairDailyStreak(Date.now())),
       // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
       // (`{ ok: false, reason }` when the sync failed and nothing started).
@@ -564,8 +536,8 @@ const computeInitialGame = () => {
       },
       dailyClaimReward: (key, mode) => setState(claimDailyReward(key, mode, Date.now())),
       setTrialRewardChoice: choice => setState(setRewardChoice(choice)),
-      scaleUp: () => setState(scaleUpGame),
-      overclock: () => setState(overclockGame),
+      scaleUp: () => manualAction('scaleUp', scaleUpGame),
+      overclock: () => manualAction('overclock', overclockGame),
       setComputeAutoBoostEnabled: enabled => setState(setComputeAutoBoostEnabled(enabled)),
       setComputeAutoBoostType: boostType => setState(setComputeAutoBoostType(boostType)),
       // Manual Restage can earn Quetta broke after the player buys QB and spends their balance.
@@ -581,10 +553,10 @@ const computeInitialGame = () => {
       saveFoundrySpeed: selection => setState(saveFoundrySpeed(selection, Date.now())),
       savePoolFoundrySpeed: (poolIndex, selection) => setState(savePoolFoundrySpeed(poolIndex, selection, Date.now())),
       tapPoolBuffer: poolIndex => setState(tapPoolBuffer(poolIndex)),
-      combineIntroByte: () => setState(combineIntroByte),
+      combineIntroByte: () => manualAction('compile', combineIntroByte),
       pickIntroCapacityMilestone: () => setState(pickIntroCapacityMilestone),
       queueIntroSpeedUpgrade: () => setState(queueIntroSpeedUpgrade),
-      unlockNextDiskSize: () => setState(unlockNextDiskSizeByFoundryReset),
+      unlockNextDiskSize: () => manualAction('reformat', unlockNextDiskSizeByFoundryReset),
       clearIntroCapacityUpgradeQueue: () => setState(clearIntroCapacityUpgradeQueue),
       convertIntroBitsToKilobytes: () => setState(convertIntroBitsToKilobytes),
       provisionDisk: () => setState(provisionDisk),
@@ -628,7 +600,7 @@ const computeInitialGame = () => {
       pinMuseumEntry: entryId => setState(pinMuseumEntry(entryId)),
       unpinMuseumEntry: entryId => setState(unpinMuseumEntry(entryId)),
     }
-  }, [getViewedTrial, setTrialObscured, setTrialViewing])
+  }, [getViewedTrial, manualAction, setTrialObscured, setTrialViewing])
 
   const resetGame = useCallback(() => {
     if (!sandboxIdRef.current) clearGameState()
@@ -643,8 +615,8 @@ const computeInitialGame = () => {
   // Narrower than resetGame: only wipes Byte Foundry / Storage / Compute (state.intro), keeping
   // Tiers + Prestige intact. Persists via the ordinary save effect — does not clear the slot.
   const resetByteFoundryProgress = useCallback(() => {
-    setState(resetByteFoundry)
-  }, [])
+    manualAction('reformat', resetByteFoundry)
+  }, [manualAction])
 
   const restartPurgeProgress = useCallback(() => {
     setState(restartPurge)
@@ -794,6 +766,22 @@ const computeInitialGame = () => {
   // replace the active slot from a downloaded payload.
   const exportSaveJson = useCallback(() => sandboxIdRef.current ? null : serializeSaveForExport(stateRef.current), [])
 
+  // A clipboard write can finish after a slot switch or restore. Credit only the same real
+  // progress that supplied the pre-backup snapshot, never a newly loaded slot or Dev Mode.
+  const prepareManualBackup = () => {
+    const json = exportSaveJson()
+    if (json === null) return null
+    const owner = getSaveIdentity()
+    const canEarn = !isDevModeActive() && !sandboxTransition.current
+    return {
+      json,
+      complete: () => {
+        if (!canEarn || isDevModeActive() || getSaveIdentity() !== owner) return
+        setState(withEasterEggCounter('manualBackupMade'))
+      },
+    }
+  }
+
   const applyCloudSave = useCallback(jsonText => {
     if (sandboxIdRef.current || sandboxTransition.current) return { ok: false, reason: 'sandbox_active' }
     const result = importSaveJson(jsonText)
@@ -866,18 +854,6 @@ const computeInitialGame = () => {
     const result = completeDummySupporterPurchase()
     if (result.ok) setDevSupporterUnlocked(true)
     return result
-  }, [])
-
-  const computeSandboxCatchUp = useCallback(record => {
-    const elapsed = Number.isFinite(record.timestamp) ? (Date.now() - record.timestamp) / 1000 : 0
-    const caughtUp = computeOfflineCatchUp(elapsed, record.state, autobuyerBatchFor(record.buyUnitMode))
-    return {
-      state: caughtUp?.state ?? prepareLoadedTrialClock(record.state),
-      offlineProgress: caughtUp?.offlineProgress,
-      baselineEarned: record.state.achievements?.earned,
-      buyMaxMode: record.buyMaxMode,
-      buyUnitMode: record.buyUnitMode,
-    }
   }, [])
 
   const changeSandbox = useCallback(async (action, expectedSession = null) => {
@@ -968,7 +944,7 @@ const computeInitialGame = () => {
     } finally {
       sandboxTransition.current = false
     }
-  }, [computeSandboxCatchUp, currentBuyPreferences, offlineProgress, rebaseAchievements, savesMeta.activeSlotId])
+  }, [currentBuyPreferences, offlineProgress, rebaseAchievements, savesMeta.activeSlotId])
 
   useEffect(() => {
     if (sandboxActive || restoringSandbox || devModeActive || (IS_NATIVE_BUILD && !IAP_ENABLED)) return undefined
@@ -992,7 +968,7 @@ const computeInitialGame = () => {
     }
     void loadBackground().catch(() => {})
     return () => { live = false }
-  }, [computeSandboxCatchUp, devModeActive, persistBackgroundGame, restoringSandbox, sandboxActive, savesMeta.activeSlotId])
+  }, [devModeActive, persistBackgroundGame, restoringSandbox, sandboxActive, savesMeta.activeSlotId])
 
   const restoreStarted = useRef(false)
   useEffect(() => {
@@ -1035,6 +1011,7 @@ const computeInitialGame = () => {
     offlineProgress,
     achievementBaseline,
     opsSamples,
+    prepareManualBackup,
     purchaseSupporterDummy,
     redeemUnlockCode,
     renameSaveSlot: renameActiveSaveSlot,
@@ -1052,6 +1029,7 @@ const computeInitialGame = () => {
     setBuyUnitMode,
     setDevState,
     state,
+    tierBalanceFeedback: state[TIER_BALANCE_FEEDBACK]?.cue,
     switchSaveSlot,
     toggleDevMode,
   }
