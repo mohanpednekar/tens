@@ -1767,8 +1767,12 @@ describe('Byte Foundry Compute Boost', () => {
     expect(within(screen.getByLabelText(/^batteries tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()
     expect(screen.getAllByLabelText(/^compute boost$/i)).toHaveLength(1)
     const turbo = screen.getByRole('button', { name: /activate turbo compute boost/i })
+    expect(batteries).toHaveTextContent('🔋')
+    expect(turbo).toHaveTextContent('💥')
+    expect(screen.getByRole('button', { name: /activate balanced compute boost/i })).toHaveTextContent('⏱️')
+    expect(screen.getByRole('button', { name: /activate eco compute boost/i })).toHaveTextContent('🍃')
     expect(turbo).toHaveAccessibleDescription('Costs 1 Battery per Boost')
-    expect(screen.getByTitle('Costs 1 Battery per Boost')).toHaveTextContent(`${COST_ICON} 1 🔗`)
+    expect(screen.getByTitle('Costs 1 Battery per Boost')).toHaveTextContent(`${COST_ICON} 1 🔋`)
 
     fireEvent.click(batteries)
     expect(within(screen.getByLabelText(/^batteries tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()

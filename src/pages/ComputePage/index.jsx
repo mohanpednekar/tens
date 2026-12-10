@@ -170,7 +170,7 @@ const NodeTitle = styled.span`
 
 // A fixed width (rather than the symbol's own natural glyph width) keeps every tier's label
 // starting at the same horizontal offset — plain-text symbols (⬡, ▦) render noticeably narrower
-// than full-color emoji (🔗, 🧩, 🏢, …), which otherwise shifts the label a few px left for those
+// than full-color emoji (🔋, 🧩, 🏢, …), which otherwise shifts the label a few px left for those
 // tiers and reads as misaligned across the ten rows.
 const TierSymbol = styled.span`
   flex: 0 0 auto;
@@ -739,7 +739,7 @@ const ComputePage = ({ game }) => {
           )
         : (
           <StatusText>
-            {`⬡ ${formatAmount(intro.computeCores ?? 0)}/${COMPUTE_ENTITY_CAP} · 🔗 ${formatAmount(intro.computeNodes ?? 0)}/${COMPUTE_ENTITY_CAP}`}
+            {`${POWER_ENTITY_ICONS[0]} ${formatAmount(intro.computeCores ?? 0)}/${COMPUTE_ENTITY_CAP} · ${POWER_ENTITY_ICONS[1]} ${formatAmount(intro.computeNodes ?? 0)}/${COMPUTE_ENTITY_CAP}`}
           </StatusText>
           )}
     </RootDiv>
