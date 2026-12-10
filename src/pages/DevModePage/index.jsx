@@ -25,7 +25,7 @@ import styled from 'styled-components'
 import PageHeader from 'components/PageHeader'
 
 // Dev-only sandbox (see CLAUDE.md → "Dev Mode", docs/DEVMODE_REFERENCE.md). Reached only through
-// App.jsx/AppNav entry points gated behind `import.meta.env.DEV`, so this page's own code is
+// App.jsx/AppNav entry points gated behind the build-only Dev Mode flag, so this page's own code is
 // unreachable — and, once tree-shaken by `yarn build`, absent — from a production bundle. Everything
 // here operates on a save separate from every real player slot (game/storage.js's DEV_SLOT_ID).
 //

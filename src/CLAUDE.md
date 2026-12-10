@@ -360,8 +360,6 @@ game/
                           code), clearSaveSlot / clearAllSaveProgress (never revokes unlock), separately keyed
                           last-save timestamp for offline progress (slot 0 keeps legacy `tens_game_state` keys).
                           Owns Dev Mode's isolated `'dev'` slot and test Supporter entitlement ("Dev Mode").
-  storagePrefix.js      ← `createPrefixedStorage`: `dev:` key namespace so the dev build's saves never mix with
-                          production's on the shared origin (no-op prefix elsewhere)
   save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                           load (DESIGN_HISTORY.md "Save persistence")
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)

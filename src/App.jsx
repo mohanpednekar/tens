@@ -4,7 +4,7 @@ import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, OPENING_GUIDE_ID } from 'game/guides'
-import { CLOUD_SAVE_ENABLED } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
@@ -24,7 +24,7 @@ import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage, { IntroPingButton } from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
-import DevModePage from 'pages/DevModePage'
+import DevModePage from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
 import { getActiveChallenge, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
@@ -227,7 +227,7 @@ function App() {
     (!mainGameUnlocked || page === 'foundry')
 
   const showingProgress = isProgressPage(page)
-  const showDev = import.meta.env.DEV && !game.sandboxActive
+  const showDev = DEV_MODE_ENABLED && !game.sandboxActive
   // Progress → Dark web lists the secret achievements once one is earned.
   const showDarkWeb = ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
 
@@ -576,7 +576,7 @@ function App() {
         content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} />
         break
       case 'dev':
-        content = <DevModePage game={game} onGuidePreview={requestGuidePreview} />
+        content = showDev && DevModePage ? <DevModePage game={game} onGuidePreview={requestGuidePreview} /> : null
         break
       case 'settings':
         content = (

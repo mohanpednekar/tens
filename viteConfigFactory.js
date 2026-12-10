@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { parsePlayerChangelog } from './scripts/lib/player-changelog.mjs'
 
 export const FEATURES_MODULE_ID = 'virtual:tens-features'
+const DEV_PAGE_MODULE_ID = 'virtual:tens-dev-page'
 export const CHANGELOG_MODULE_ID = 'virtual:tens-changelog'
 
 /**
@@ -12,7 +13,8 @@ export const CHANGELOG_MODULE_ID = 'virtual:tens-changelog'
  * their flag; cloud save needs a Firebase web config; error reporting needs a Sentry DSN
  * (`VITE_SENTRY_DSN`). Everything defaults to off.
  */
-export const resolveFeatureFlags = ({ capacitor = false, env = {} } = {}) => ({
+export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env = {} } = {}) => ({
+  DEV_MODE_ENABLED: localDev || (capacitor && env.TENS_IOS_INTERNAL_DEV_MODE === '1'),
   IS_NATIVE_BUILD: capacitor,
   ADS_ENABLED: capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
   IAP_ENABLED: capacitor && env.VITE_TENS_IAP_ENABLED === 'true',
@@ -116,7 +118,7 @@ export const STANDALONE_PAGE_PATH_PATTERN = /\/(?:beta|privacy|terms|support)(?:
 const LEGACY_SITE_PATH_PATTERN = /^\/tens(?:[/?]|$)/
 
 /** Dev build paths must never be served by the production service worker's app-shell fallback. */
-export const DEV_BUILD_PATH_PATTERN = /^\/tens\/dev(\/|$|\?)/
+export const DEV_BUILD_PATH_PATTERN = /^\/(?:tens\/)?dev(\/|$|\?)/
 
 /**
  * Build the Vite config object. Kept separate from `vite.config.js` so tests can
@@ -130,26 +132,36 @@ export const DEV_BUILD_PATH_PATTERN = /^\/tens\/dev(\/|$|\?)/
  */
 export function createViteConfig({
   capacitor = process.env.CAPACITOR === '1',
-  devBuild = process.env.TENS_DEV_BUILD === '1',
+  localDev = false,
   srcPath = path.resolve('src'),
   env = process.env,
 } = {}) {
-  const features = resolveFeatureFlags({ capacitor, env })
+  const features = resolveFeatureFlags({ capacitor, localDev, env })
   const cloudflare = env.CF_PAGES === '1'
-  // Dev build (`yarn build:dev`): a production-optimized bundle with `import.meta.env.DEV` forced
-  // true, so Dev Mode ships in it. Served from `/tens/dev/` beside the production site; no service
-  // worker, so it can never cache-shadow or be shadowed by the production PWA. Every localStorage key
-  // is prefixed `dev:` (game/storagePrefix.js) so its saves are fully separate from the main game's.
   return {
-    base: capacitor ? './' : devBuild ? '/tens/dev/' : cloudflare ? '/' : '/tens/',
-    ...(devBuild ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.VITE_TENS_STORAGE_PREFIX': '"dev:"', 'import.meta.env.VITE_TENS_DEV_BUILD': '"1"' } } : {}),
+    base: capacitor ? './' : cloudflare ? '/' : '/tens/',
     plugins: [
       react(),
       tensFeaturesPlugin(features, srcPath),
+      {
+        name: 'tens-dev-page',
+        resolveId: id => id === DEV_PAGE_MODULE_ID ? `\0${DEV_PAGE_MODULE_ID}` : null,
+        load(id) {
+          if (id !== `\0${DEV_PAGE_MODULE_ID}`) return null
+          return features.DEV_MODE_ENABLED
+            ? `export { default } from ${toSafeStringLiteral(path.join(srcPath, 'pages/DevModePage/index.jsx'))}`
+            : 'export default null'
+        },
+        generateBundle(_options, bundle) {
+          const bundled = Object.values(bundle).some(output => output.type === 'chunk' &&
+            Object.keys(output.modules).some(id => id.replaceAll('\\', '/').includes('/pages/DevModePage/')))
+          if (bundled !== features.DEV_MODE_ENABLED) this.error('Dev Mode page does not match the selected build channel')
+        },
+      },
       tensChangelogPlugin(path.resolve(srcPath, '..', 'CHANGELOG.md')),
       devServerCspPlugin(),
       ...(features.ERROR_REPORTING_ENABLED ? [sentryCspPlugin(sentryIngestOrigin(env.VITE_SENTRY_DSN))] : []),
-      ...(capacitor || devBuild
+      ...(capacitor
         ? []
         : [
             VitePWA({
@@ -157,7 +169,7 @@ export function createViteConfig({
               includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'robots.txt'],
               // Beta and policy pages are standalone documents, never the SPA shell.
               workbox: {
-                navigateFallbackDenylist: [STANDALONE_PAGE_PATH_PATTERN, cloudflare ? LEGACY_SITE_PATH_PATTERN : DEV_BUILD_PATH_PATTERN],
+                navigateFallbackDenylist: [STANDALONE_PAGE_PATH_PATTERN, DEV_BUILD_PATH_PATTERN, ...(cloudflare ? [LEGACY_SITE_PATH_PATTERN] : [])],
                 // This script is only fetched to retire the old registration.
                 globIgnores: ['**/node_modules/**/*', 'tens/sw.js'],
               },

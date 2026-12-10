@@ -18,7 +18,7 @@ import PurchaseAction from './PurchaseAction'
 import AboutSection from './AboutSection'
 import { AllThemesOffer, ThemeShopPanel, useThemePrices } from './ThemeShop'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
-import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { THEMES_FOR_SALE, isThemeStyleUnlocked } from 'services/themeShop'
 import PageHeader from 'components/PageHeader'
@@ -481,13 +481,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
 
 const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
   const frozen = isProductionFrozen(game.state)
-  // game.devModeActive can only ever be true in a dev build (Dev Mode's own toggle is itself
-  // gated behind import.meta.env.DEV — see DevModePage/AppNav), so this condition is always
-  // false in production regardless of the extra `import.meta.env.DEV &&` check — but including it
-  // here too lets Terser/Rollup fold this whole branch (and its "Dev Mode" copy/title strings) away
-  // at build time instead of leaving inert-but-textually-present strings in the shipped bundle, the
-  // same "absent from yarn build" guarantee the rest of Dev Mode gets. See CLAUDE.md's "Dev Mode".
-  const devModeActive = import.meta.env.DEV && Boolean(game.devModeActive)
+  const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
   const sandboxActive = Boolean(game.sandboxActive)
   const supporter = game.supporterUnlocked
   const canRedeemSupporterCode = !IS_NATIVE_BUILD && !devModeActive && !sandboxActive
@@ -584,7 +578,7 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
             />
           </SettingsItem>
         )}
-        {devModeActive && (
+        {import.meta.env.DEV && devModeActive && (
           <SettingsItem icon="💛" label="Test Supporter" value={supporter ? 'Unlocked' : null}>
             <Section aria-label="test supporter section">
               <h2>Test Supporter</h2>
@@ -847,12 +841,12 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
       </SettingsGroup>
 
       <SettingsGroup label="Data">
-        {CLOUD_SAVE_ENABLED && !sandboxActive && (
+        {CLOUD_SAVE_ENABLED && !sandboxActive && !devModeActive && (
           <SettingsItem icon="☁" label="Cloud backup">
             <CloudSaveSection game={game} />
           </SettingsItem>
         )}
-        {!sandboxActive && (
+        {!sandboxActive && !devModeActive && (
           <SettingsItem icon="🗄" label="Back up progress">
             <ManualSaveSection game={game} />
           </SettingsItem>

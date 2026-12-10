@@ -7,7 +7,7 @@
 // Pages web build can never load ad or purchase code.
 import { THEME_STYLE_IDS } from 'theme/tokens'
 
-export { ADS_ENABLED, CLOUD_SAVE_ENABLED, GAME_SERVICES_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'virtual:tens-features'
+export { ADS_ENABLED, DEV_MODE_ENABLED, CLOUD_SAVE_ENABLED, GAME_SERVICES_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'virtual:tens-features'
 
 export const FIREBASE_CONFIG = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,

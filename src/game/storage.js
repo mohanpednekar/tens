@@ -5,7 +5,7 @@ import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
 import { DAILY_FORMATS } from './dailyChallenges.js'
 import { normalizeHackathonState } from './hackathon.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
-import { IS_NATIVE_BUILD } from 'services/config'
+import { DEV_MODE_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 
 
 
@@ -24,13 +24,11 @@ const safeJsonParse = jsonString =>
     return value
   })
 
-// Dev Mode (the toggle's isolated 'dev' slot, in any build) and the dev build (`yarn build:dev`):
+// Dev Mode uses an isolated 'dev' slot available only in local and Internal Only builds:
 // saves are edited live and never need backward compatibility, so any plain-object payload is accepted as-is apart from the migrateToV3 key renames (mergeState fills in whatever is missing) instead of going
 // through the rest of save-migration, and an unreadable one is dropped silently — no IncompatibleSaveNotice.
 
-export const IS_DEV_BUILD = import.meta.env.VITE_TENS_DEV_BUILD === '1'
-
-export const isBackwardCompatExempt = () => IS_DEV_BUILD || isDevModeActive()
+export const isBackwardCompatExempt = () => isDevModeActive()
 
 export const adaptSaveForLoad = (raw, devBuild = isBackwardCompatExempt()) => {
   if (!devBuild) return adaptSaveForCurrentSchema(raw)
@@ -179,6 +177,7 @@ export const loadSavesMeta = () => {
  * getActiveSlotId below must reflect a toggle immediately without a plumbed-through re-render.
  */
 export const isDevModeActive = () => {
+  if (!DEV_MODE_ENABLED) return false
   try {
     return localStorage.getItem(DEV_MODE_ACTIVE_KEY) === '1'
   } catch {
@@ -188,11 +187,14 @@ export const isDevModeActive = () => {
 
 /** Flips the Dev Mode flag. Does not touch game state itself — callers must reload after. */
 export const setDevModeActive = active => {
+  if (!DEV_MODE_ENABLED) return false
   try {
     if (active) localStorage.setItem(DEV_MODE_ACTIVE_KEY, '1')
     else localStorage.removeItem(DEV_MODE_ACTIVE_KEY)
+    return true
   } catch {
-    // Silently ignore (quota / private browsing)
+    // Keep the current slot and in-memory mode when the persisted switch fails.
+    return false
   }
 }
 
@@ -826,6 +828,7 @@ export const clearGameState = () => {
  * check — DEV_SLOT_ID is never one of the numbered player slots it validates against.
  */
 export const clearDevGameState = () => {
+  if (!isDevModeActive()) return { ok: false, reason: 'dev_mode_inactive' }
   removeSlotStorage(DEV_SLOT_ID)
   return { ok: true }
 }
