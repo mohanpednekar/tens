@@ -13,7 +13,7 @@ import styled from 'styled-components'
 export const COMPUTE_BOOST_DISPLAY = {
   burst: { icon: '💥', label: 'Turbo' },
   standard: { icon: '⏱️', label: 'Balanced' },
-  sustain: { icon: '🔋', label: 'Eco' },
+  sustain: { icon: '🍃', label: 'Eco' },
 }
 
 // Drops zero-valued trailing units ("10m 0s" → "10m"); countdowns keep formatOfflineDuration as-is.

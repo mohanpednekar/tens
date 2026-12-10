@@ -93,7 +93,7 @@ export const GUIDE_DEFINITIONS = [
     page: 'boosters', manualSection: 'power section', priority: 100,
     steps: [
       step('Power', 'The console shows a new reading. Storage wasn’t only keeping a record; it was charging the machine. Data Lakes turn stored data into Power units, starting with Cells. Spend them on Boosts or charge them into the next tier.', '⚡'),
-      step('Charge up', `Charge ups use ${COMPUTE_MERGE_RATIO} units of the same tier. Build its Charger to unlock Auto-charge, then manage it in Firmware → Automation.`, '🔋'),
+      step('Charge up', `Charge ups use ${COMPUTE_MERGE_RATIO} units of the same tier. Build its Charger to unlock Auto-charge, then manage it in Firmware → Automation.`, '🔌'),
     ],
   },
   {
