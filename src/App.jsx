@@ -17,7 +17,7 @@ import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmD
 import AppNav from 'components/AppNav'
 import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
-import { getCompanionPage, isIPadDevice, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
+import { getCompanionPage, isIPadDevice, isIPadSinglePage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import DailyThought from 'components/DailyThought'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
 import WhatsNew from 'components/WhatsNew'
@@ -197,13 +197,12 @@ function App() {
   // A modal utility page makes the split panes inert without unmounting their contents.
   useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
   const [layout, setLayout] = useState(loadLayoutPreference)
-  const [showPaneControls] = useState(() => !isIPadDevice())
+  const [iPad] = useState(() => isIPadDevice())
+  const showPaneControls = !iPad
   const [panesFit, setPanesFit] = useState(false)
   const [navClearance, setNavClearance] = useState(null)
   const viewport = useViewportLayout()
   const rail = viewport.layoutClass !== 'compact'
-  const splitAllowed = rail && isSplitEligible(viewport) &&
-    (layout.mode === 'split' || (layout.mode === 'auto' && viewport.width >= breakpoints.expanded))
   const railLabels = viewport.width >= breakpoints.expanded
   useEffect(() => saveLayoutPreference(layout), [layout])
   const [sandboxExitPending, setSandboxExitPending] = useState(false)
@@ -252,6 +251,9 @@ function App() {
   ])
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
+  const iPadSinglePage = isIPadSinglePage(currentPage, iPad)
+  const splitAllowed = rail && !iPadSinglePage && isSplitEligible(viewport) &&
+    (layout.mode === 'split' || (layout.mode === 'auto' && viewport.width >= breakpoints.expanded))
   const compactGroups = rail ? null : visibleNavGroups(available)
   const compactGroupID = compactGroups ? groupForPage(currentPage)?.id : undefined
   const compactGroup = compactGroups?.find(group => group.id === compactGroupID)
@@ -352,7 +354,7 @@ function App() {
     const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
     markVisited(target)
-    if (panesFit && target === secondary && mainGameUnlocked) {
+    if (panesFit && target === secondary && mainGameUnlocked && !isIPadSinglePage(target, iPad)) {
       swapPanes()
       return
     }
@@ -604,7 +606,7 @@ function App() {
         )
         break
       default:
-        content = <MainPage game={game} showOfflineProgress={primary && !swipePreview} />
+        content = <MainPage game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>

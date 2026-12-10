@@ -16,6 +16,15 @@ import { gameOnly } from 'theme/game'
 // Reused by RootDiv's own bottom padding so page content never scrolls out from under the bar.
 const PURGE_PROGRESS_BAR_HEIGHT = '2.5rem'
 
+// The primary iPad Factory uses the full workspace, never a second page. Keep normal phone,
+// split-companion, Sprint and narrow Slide Over density unchanged.
+const tabletFactoryWide = rules => css`
+  @media (orientation: landscape) {
+    @container game-pane (min-width: 52rem) { ${rules} }
+  }
+`
+
+
 export const RootDiv = styled.main`
   width: ${props => props.$sprint ? "100%" : "min(880px, calc(100% - 2rem))"};
   margin: 0 auto;
@@ -24,6 +33,15 @@ export const RootDiv = styled.main`
   gap: 0.85rem;
   padding: ${props => props.$sprint ? props.theme.space.xs : "calc(1.25rem + env(safe-area-inset-top))"} 0 calc(1.25rem + env(safe-area-inset-bottom) + ${PURGE_PROGRESS_BAR_HEIGHT});
   font-variant-numeric: tabular-nums;
+
+  ${props => props.$tabletSinglePage && css`
+    width: min(620px, calc(100% - 2rem));
+    ${tabletFactoryWide(css`
+      width: min(970px, calc(100% - 3rem));
+      padding-top: calc(1rem + env(safe-area-inset-top));
+      gap: .75rem;
+    `)}
+  `}
 `
 
 // Grid cells must never grow to fit their content — that's what lets a Buy button's or a stat's
@@ -39,6 +57,24 @@ export const TierList = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${props => props.theme.space.xs};
+
+  ${props => props.$tabletSinglePage && tabletFactoryWide(css`
+    &:has(> :nth-child(2)) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: .55rem .8rem;
+    }
+
+    > [data-tier-id] {
+      min-height: 52px;
+      border-radius: 12px;
+    }
+
+    > [data-tier-id]:has([aria-expanded="true"]) {
+      grid-column: 1 / -1;
+    }
+  `)}
 `
 
 // One accent hue per tier (cycled by index, via theme.tierAccents — see theme/tokens.js),
@@ -245,6 +281,14 @@ export const SpeedCardsRow = styled.div`
   > * {
     min-width: 0;
   }
+
+  ${props => props.$tabletSinglePage && tabletFactoryWide(css`
+    &:has(> :nth-child(2)) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .8rem;
+    }
+  `)}
 `
 
 // Shared by the Money and Purge Point balance displays — the only top-of-page blocks besides
