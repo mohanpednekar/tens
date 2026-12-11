@@ -2341,14 +2341,15 @@ test('Upgrade Capacity and the selected Auto Boost preset render with the presti
   // Three full App renders: ~3s locally, past the 5s default on a loaded CI runner (like the other multi-render tests here).
 }, 15000)
 
-test('the global latency panel renders above the tier list, not below it', () => {
-  seedMainGameState({
-    resources: { base: 10 },
-    owned: { tier02: 1 },
-  })
+test('the Factory mission appears before Accelerate and the tier list', () => {
+  seedMainGameState({ resources: { base: 8_000 } })
   render(<App />)
 
   const regions = screen.getAllByRole('region').map(region => region.getAttribute('aria-label'))
+  expect(regions).toContain('Current mission')
+  expect(regions).toContain('global accelerate panel')
+  expect(regions).toContain('Kilobytes layer')
+  expect(regions.indexOf('Current mission')).toBeLessThan(regions.indexOf('global accelerate panel'))
   expect(regions.indexOf('global accelerate panel')).toBeLessThan(regions.indexOf('Kilobytes layer'))
 })
 
