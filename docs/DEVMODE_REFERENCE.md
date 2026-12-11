@@ -45,7 +45,8 @@ Wherever the real game has a control, `DevControls` presses it rather than writi
 - **Skip time** — 1 min / 15 min / 1 hour / 8 hours through `game.skipDevTime(seconds)`, which replays
   the absence with `computeOfflineCatchUp` exactly as a real sleep: 50% speed past the threshold, the
   save's Sleep mode cap, and the real "Resumed from sleep" notice (on Foundry/Factory) for gaps past
-  `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS`. No-op outside Dev Mode or Sandbox.
+  `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS`. Covers the main save only: Trial runs (Sprints
+  included) keep the real clock, so a skip doesn't advance them. No-op outside Dev Mode and in Sandbox.
 - **Give** — Bits ×10 (1,000 from zero), Bits to the Purge goal, PP ×10 (10 from zero), +1 Kernel, +1
   Purge count (through `applyAutobuyerMilestones`, as a real Purge does). Direct `setDevState` writes.
 - **Unlock** — Factory, Power (`INTRO_COMPUTE_CORE_UNLOCK_CAPACITY`), Compute (`COMPUTE_FLOPS_REVEAL_PP` +

@@ -159,10 +159,9 @@ const SandboxBar = styled.aside`
 
 function App() {
   const game = useIncrementalGame()
-  // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play.
-  useEffect(() => {
-    if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
-  }, [game.devModeActive])
+  // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play. Set during
+  // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
+  if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
   const returningThoughtSession = useReturningThoughtSession(Boolean(intro.byteCreated || intro.mainGameUnlocked))
