@@ -375,6 +375,53 @@ test('collapsed and expanded Lake titles both navigate to Power', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Power' })).toBeInTheDocument()
 })
 
+test('each Lake selects its available funding tier, without activating a Boost or changing normal Power entry', () => {
+  seedIntroState({
+    byteCreated: true, capacity: POOL_2_VISIBLE_CAPACITY, computeMergePageUnlocked: true, computeNodes: 1,
+  }, { guides: { seen: { power: '0.51.0' } } })
+  render(<App />)
+
+  const selectCells = () => screen.getByRole('button', { name: 'select Cells to fund a compute boost' })
+  const selectBatteries = () => screen.getByRole('button', { name: 'select Batteries to fund a compute boost' })
+  const openFoundry = () => fireEvent.click(screen.getByRole('button', { name: /^open byte foundry$/i }))
+  const fromLake = label => fireEvent.click(screen.getByRole('button', { name: `${label} Lake: Go to Power` }))
+
+  fromLake('MB')
+  expect(selectBatteries()).toHaveAttribute('aria-pressed', 'true')
+  expect(selectBatteries()).toHaveTextContent('1/10')
+  expect(screen.getByText('No boost running')).toBeInTheDocument()
+  fireEvent.click(selectCells())
+  expect(selectCells()).toHaveAttribute('aria-pressed', 'true')
+  openFoundry()
+  fromLake('MB')
+  expect(selectBatteries()).toHaveAttribute('aria-pressed', 'true')
+
+  openFoundry()
+  fromLake('KB')
+  expect(selectCells()).toHaveAttribute('aria-pressed', 'true')
+
+  openFoundry()
+  fromLake('MB')
+  openFoundry()
+  fireEvent.click(screen.getByRole('button', { name: /^open power$/i }))
+  expect(selectCells()).toHaveAttribute('aria-pressed', 'true')
+})
+
+test.each([false, true])('a Lake title does not surface an unavailable funding tier (chain unlocked: %s)', unlocked => {
+  seedIntroState({
+    byteCreated: true, capacity: POOL_2_VISIBLE_CAPACITY, computeMergePageUnlocked: unlocked,
+  }, { guides: { seen: { power: '0.51.0' } } })
+  render(<App />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'MB Lake: Go to Power' }))
+  expect(screen.queryByRole('button', { name: 'select Batteries to fund a compute boost' })).not.toBeInTheDocument()
+  if (unlocked) {
+    expect(screen.getByRole('button', { name: 'select Cells to fund a compute boost' })).toHaveAttribute('aria-pressed', 'true')
+  } else {
+    expect(screen.getByRole('region', { name: 'boost', exact: true })).toBeInTheDocument()
+  }
+})
+
 test('opening Power from a Lake still presents the first-use Power guide', () => {
   seedIntroState(
     { byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY },
