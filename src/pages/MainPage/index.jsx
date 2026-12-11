@@ -8,10 +8,12 @@ import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
+import { readSafeAreaInsetTop, SCROLLED_DEFAULT_PURGES, scrollPastBalances, useNotchShoulders } from 'pages/MainPage/balancesLayout'
 import {
   RootDiv,
   TierList,
@@ -411,6 +413,33 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     return () => observer.disconnect()
   }, [showTopPurgeBar])
 
+  // A notch or Dynamic Island leaves a "shoulder" on each side of it; while pinned, the two
+  // balances move into those shoulders instead of the two side-by-side cards (native app only,
+  // where the status bar is hidden; not under TopPurgeBar, which already owns the top edge).
+  // Not on the first run either: with no PP balance yet, Money alone would centre under the cutout.
+  const notchShoulders = useNotchShoulders()
+  const shouldersAllowed = Boolean(notchShoulders) && !showTopPurgeBar && !isFirstRun
+  const balanceShoulders = balancesCompressed && shouldersAllowed ? notchShoulders : null
+
+  // From SCROLLED_DEFAULT_PURGES Purges on, the page opens scrolled just past the full-width
+  // balances, so they start pinned; nothing else changes. Mount-only: later Purges in the same visit
+  // never move the page. Skipped without IntersectionObserver, where the balances never compress.
+  const opensScrolled = useRef(purge.count >= SCROLLED_DEFAULT_PURGES)
+  const stickyBalancesRef = useRef(null)
+  const pinnedTopRef = useRef(0)
+  pinnedTopRef.current = showTopPurgeBar ? topPurgeBarHeight : shouldersAllowed ? 0 : null
+  useEffect(() => {
+    const sentinel = balancesSentinelRef.current
+    if (!opensScrolled.current || !sentinel || typeof IntersectionObserver === 'undefined') return undefined
+    // Compress first (synchronously, skipping the observer's debounce), so the full-width balances
+    // never flash pinned over the tiers before collapsing; the bar's position doesn't depend on its height.
+    const frame = requestAnimationFrame(() => {
+      flushSync(() => setBalancesCompressed(true))
+      scrollPastBalances(sentinel, stickyBalancesRef.current, pinnedTopRef.current ?? readSafeAreaInsetTop())
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
   if (showFullScreenPrompt) {
     return (
       <FullScreenOverlay role="dialog" aria-modal="true" aria-label="Purge required">
@@ -521,7 +550,10 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
 
       <BalancesSentinel ref={balancesSentinelRef} aria-hidden="true" />
       <StickyBalances
+        ref={stickyBalancesRef}
+        data-layout={balanceShoulders ? 'shoulders' : balancesCompressed ? 'cards' : 'full'}
         $compressed={balancesCompressed}
+        $shoulders={balanceShoulders}
         $belowBar={showTopPurgeBar}
         $belowBarHeight={topPurgeBarHeight}
       >
@@ -633,7 +665,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           >
             <HudMutedText>
               <HudGoldText>{formatAmount(purge.points)} PP</HudGoldText>
-              {prestigeBonusUnlocked && ` · ${formatBonusOrMultiplier(prestigeBonus)} production speed`}
+              {prestigeBonusUnlocked && !balanceShoulders && ` · ${formatBonusOrMultiplier(prestigeBonus)} production speed`}
             </HudMutedText>
           </PpHeaderCard>
         )}
