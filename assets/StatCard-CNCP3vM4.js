@@ -1,4 +1,4 @@
-import{m as e,oc as t}from"./PageHeader-CrjFJyss.js";var n=t.section`
+import{m as e,sc as t}from"./PageHeader-D3RY_LiS.js";var n=t.section`
   background: ${e=>e.$raised?e.theme.color.surfaceRaised:e.theme.color.surface};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.md};
