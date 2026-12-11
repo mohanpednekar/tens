@@ -544,7 +544,7 @@ function App() {
     let content
     switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'info':
         content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} />
@@ -565,7 +565,7 @@ function App() {
         content = <ArenaPage game={game} />
         break
       case 'milestones':
-        content = <MilestonesPage game={game} />
+        content = <MilestonesPage game={game} onNavigate={swipePreview ? undefined : navigate} />
         break
       case 'stats':
         content = <StatsPage game={game} />
@@ -606,7 +606,7 @@ function App() {
         )
         break
       default:
-        content = <MainPage game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <MainPage game={game} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>

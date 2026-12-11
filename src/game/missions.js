@@ -1,0 +1,136 @@
+import {
+  formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
+  getOverclockRequirement, getPurchaseBlockSize, getRunningUpgradeDraw, getScaleUpRequirement, getScaleUpTargetTier,
+  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isProductionFrozen, isTierUnlocked,
+} from 'game/engine'
+import { isGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
+import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
+
+const capacityLabel = bits => bits >= INTRO_DISK_UNLOCK_CAPACITY
+  ? '1 KiB'
+  : `${formatAmount(bits / BITS_PER_BYTE)} B`
+const factoryPage = 'game'
+const foundryPage = 'foundry'
+const completedLevels = (state, tier) => Math.max(0, (state.purchaseLevels?.[tier.id] ?? 1) - 1)
+const progress = (current, target, unit) => ({ current: Math.min(current, target), target, unit })
+const mission = (page, now, next, later) => ({ page, now, next, later })
+
+const foundryMission = intro => {
+  const capacity = intro.capacity
+  if (capacity >= INTRO_DISK_UNLOCK_CAPACITY) {
+    return mission(factoryPage, {
+      title: 'Open the Factory', hint: 'Your Data Stream reached 1 KiB.',
+      action: 'Open the Factory',
+    })
+  }
+  const doubling = Math.min(capacity * INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY)
+  const draw = getRunningUpgradeDraw(intro)
+  const status = intro.capacityUpgradeQueued ? 'Capacity upgrade running.'
+    : intro.speedUpgradeQueued ? 'Finish the Bitrate upgrade, then upgrade Capacity.'
+      : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}. It fills from the Data Stream.`
+  return mission(foundryPage, {
+    title: `Grow the Data Stream to ${capacityLabel(doubling)}`,
+    hint: status,
+    progress: draw?.cost > 0
+      ? progress(Math.floor(draw.progress), draw.cost, 'bits invested')
+      : progress(capacity / BITS_PER_BYTE, doubling / BITS_PER_BYTE, 'B capacity'),
+  }, doubling === INTRO_DISK_UNLOCK_CAPACITY
+    ? { title: 'Open the Factory' }
+    : { title: 'Reach 1 KiB to unlock the Factory', value: `${capacityLabel(capacity)} / 1 KiB` })
+}
+
+const getLevelMission = (state, tier) => ({
+  title: `Complete the next ${tier.symbol} level`,
+  hint: `Use Buy on the ${tier.symbol} row to fill the level.`,
+  progress: progress(state.purchaseLevelProgress?.[tier.id] ?? 0, getPurchaseBlockSize(state), 'purchases'),
+})
+
+// Derived from existing unlocks and run progress; missions don't add a reward,
+// persisted flag, or requirement. A Sprint/Factory challenge has its own goal.
+export const getProgressionMission = state => {
+  const intro = state.intro
+  if (!intro || getActiveChallenge(state)) return null
+  if (!intro.mainGameUnlocked) {
+    if (!intro.byteCreated || (isGuideSeen(state, OPENING_GUIDE_ID) && !isGuideSeen(state, 'byteFoundry'))) return null
+    return foundryMission(intro)
+  }
+  if (isEraEligible(state)) {
+    return mission('settings', {
+      title: (state.era?.count ?? 0) > 0 ? 'Reboot again' : 'Make your first Reboot',
+      hint: 'Open Settings → Reboot to review what carries over before you decide.',
+      action: 'Go to Settings',
+    })
+  }
+  if (!isProductionFrozen(state) && !isGuideSeen(state, 'factory') && !getLifetimePurges(state) && !(state.era?.count > 0)) {
+    return mission(factoryPage, {
+      title: 'Open the Factory', hint: 'Your Data Stream reached 1 KiB.',
+      action: 'Open the Factory',
+    })
+  }
+
+  const purged = getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0
+  const balance = state.resources?.[MONEY_ID] ?? 0
+  const power = getXpMilestoneExponent(balance)
+  const compute = purged && !isComputeFlopsPageRevealed(state) && (state.purge?.points ?? 0) >= 10
+    ? { title: 'Unlock Compute', value: `${formatAmount(state.purge?.points ?? 0)} / ${COMPUTE_FLOPS_REVEAL_PP} PP` }
+    : undefined
+  if (isProductionFrozen(state)) {
+    return mission(factoryPage, {
+      title: purged ? 'Purge to earn more Purge Points' : 'Make your first Purge',
+      hint: 'Use Purge to restart Factory production and earn Purge Points.',
+    }, undefined, compute)
+  }
+
+  const isUnlocked = isTierUnlocked(state)
+  const availableTiers = TIER_DEFINITIONS.filter(isUnlocked)
+  const scaleTier = getScaleUpTargetTier(state)
+  const scaleTarget = getScaleUpRequirement(state)
+  const scaleDone = completedLevels(state, scaleTier)
+  const lastTier = getEffectiveLastTier(state)
+  const finalTierReady = isUnlocked(lastTier)
+  const overclockLevel = getOverclockLevel(state)
+  const clockTarget = getOverclockRequirement(state)
+  const clockDone = completedLevels(state, lastTier)
+  const nextScale = {
+    title: 'Scale Up',
+    value: `${formatAmount(Math.min(scaleDone, scaleTarget))} / ${formatAmount(scaleTarget)} ${scaleTier.symbol} levels`,
+  }
+  const nextClock = {
+    title: 'Overclock',
+    value: `${formatAmount(Math.min(clockDone, clockTarget))} / ${formatAmount(clockTarget)} ${lastTier.symbol} levels`,
+  }
+  const googol = !purged && finalTierReady && (power >= 95 || (overclockLevel !== null && power >= 90))
+    ? { title: 'Reach a googol', value: `10^${power} / 10^100 Bytes` }
+    : undefined
+  const nearPower = !isGuideSeen(state, 'power') && !isAchievementConditionMet(state, { kind: 'powerPageUnlocked' })
+    && intro.capacity >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY / INTRO_CAPACITY_DOUBLING_STEP
+    && intro.capacity < INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
+  const later = googol ?? compute ?? (nearPower ? { title: 'Unlock Power with one more Capacity upgrade in Foundry' } : undefined)
+
+  if (finalTierReady && clockDone >= clockTarget) {
+    return mission(factoryPage, { title: 'Overclock', hint: 'Use Overclock to strengthen Accelerate for the next climb.' }, undefined, later)
+  }
+  if (isUnlocked(scaleTier) && scaleDone >= scaleTarget) {
+    const successor = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(scaleTier) + 1]
+    const hint = successor && !isUnlocked(successor)
+      ? `Use Scale Up to unlock the ${successor.symbol} tier.`
+      : 'Use Scale Up to boost Factory production.'
+    return mission(factoryPage, { title: 'Scale Up', hint }, finalTierReady ? nextClock : undefined, later)
+  }
+  if (googol && power >= 95) {
+    return mission(factoryPage, {
+      title: googol.title, hint: 'Build more levels and upgrade Accelerate to push the balance higher.',
+      progress: progress(power, 100, 'powers of ten'),
+    })
+  }
+
+  // After a reset, the next Scale Up tier can still be hidden. Point to the
+  // highest visible predecessor, not a Buy button the player can't access.
+  const tier = finalTierReady && overclockLevel === null ? lastTier
+    : isUnlocked(scaleTier) ? scaleTier : availableTiers.at(-1)
+  const followingTier = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(tier) + 1] ?? scaleTier
+  const next = finalTierReady && overclockLevel === null ? nextClock
+    : isUnlocked(scaleTier) ? nextScale
+      : { title: `Open the ${followingTier.symbol} tier`, value: `${Math.min(completedLevels(state, tier), 2)} / 2 ${tier.symbol} levels` }
+  return mission(factoryPage, getLevelMission(state, tier), next, later)
+}

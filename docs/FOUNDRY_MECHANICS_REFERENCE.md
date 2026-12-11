@@ -1,5 +1,7 @@
 # Foundry Mechanics Reference
 
+After the Compile guide, the current mission shows the next Data Stream Capacity doubling on the path to 1 KiB. It follows any running upgrade and hands off to the Factory once unlocked. No new reward or saved state is introduced.
+
 Full prose reference for the Byte Foundry / Storage / Data Lake / Boosters mechanics and the
 `ByteFoundryPage` / `ComputePage` architecture entries. **Moved verbatim out of `CLAUDE.md`** (which
 keeps a terse summary plus the hard rules) to cut per-session context cost; this file is the detailed

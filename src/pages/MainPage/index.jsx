@@ -9,6 +9,8 @@ import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCu
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'styled-components'
+import MissionCard from 'components/MissionCard'
+import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
 import {
   RootDiv,
@@ -104,11 +106,12 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }) => {
+const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
   const { purge } = state
+  const mission = showMission && !game.goal ? getProgressionMission(state) : null
   const canPurge = state.resources[MONEY_ID] >= getPurgeGoalBits(state)
   const isUnbounded = isOverflowModeUnlocked(state)
   const doublePpLevel = state.prestigeDoublePpLevel ?? 0
@@ -744,6 +747,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
         )}
       </SpeedCardsRow>
       )}
+
+      {mission?.page === 'game' && !mission.now.action && <MissionCard mission={mission} />}
 
       <TierList $tabletSinglePage={tabletSinglePage}>
         {TIER_DEFINITIONS.map((tier, tierIndex) => {

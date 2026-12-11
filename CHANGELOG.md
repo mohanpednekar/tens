@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
 
@@ -18,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 ### Security
+
+### What to Test
+- Start fresh: the first Ping and story are unchanged. Finish Compile’s guide, start a Capacity upgrade, and confirm the Foundry mission advances when it finishes. At 1 KiB, open the Factory and check that the mission updates with purchases and Scale Up. Visit Progress → Milestones to return to the active mission.
 
 
 ## [0.56.0] - 2026-12-11
