@@ -5,6 +5,7 @@ import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
+import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
 import { useICloudSync } from 'services/useICloudSync'
 import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
@@ -30,7 +31,7 @@ import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage, { IntroPingButton } from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
-import DevModePage from 'virtual:tens-dev-page'
+import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
 import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getNavAttentionDetails } from 'game/navAttention'
@@ -161,6 +162,9 @@ const SandboxBar = styled.aside`
 
 function RunningGame({ iCloudStartupProof }) {
   const game = useIncrementalGame()
+  // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play. Set during
+  // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
+  if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
   const iCloudSync = useICloudSync(game, iCloudStartupProof)
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
@@ -802,6 +806,9 @@ function RunningGame({ iCloudStartupProof }) {
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
         </>}
+        {showDev && DevDock && !showingFirstPing && currentPage !== 'dev' && (
+          <DevDock bottomClearance={rail ? undefined : navClearance} game={game} onOpenDevPage={() => navigate('dev')} />
+        )}
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>

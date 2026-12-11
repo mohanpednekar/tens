@@ -92,7 +92,8 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 7d. **`AchievementsPage/index.jsx`** — `'achievements'` and, with the `darkWeb` prop, `'darkweb'` (secrets only, dark-web
    theme; shown once a secret is earned); `{ game, onOpenManual }`, keyed by the state epoch. Gate-exempt. "Achievements" below.
 8. **`DevModePage/index.jsx`** — dev-build-only sandbox, see "Dev Mode". Reached via the Dev Mode destination in AppNav
-   (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game }`.
+   (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game }`. Its `DevDock.jsx` (floating 🧪 Dev
+   button over every other screen) and `DevControls.jsx` (one-tap buttons that press the real actions) ship only in dev builds too.
 
 ## Economy model
 
@@ -388,7 +389,7 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
                           rendered by `App.jsx` when `incompatibleSaveReason` is set
 pages/                  ← StatsPage (direct destination), ChallengesPage (🏁 Factory challenges, no tabs until a second challenge type; shown with Firmware), ArenaPage (🏆 Sprints via `SprintsTab.jsx`, Hackathon later — #1374), AchievementsPage (Progress subtab), ByteFoundryPage, StoragePage, ComputePage, ComputeFlopsPage, MainPage, PerksPage,
                           InfoPage, MilestonesPage, SettingsPage, DevModePage (+ `stateFields.js`: pure
-                          Variables-tree helpers) — roles in "Architecture — page renderers" above; layout in MAINPAGE_REFERENCE.
+                          Variables-tree helpers; `DevDock.jsx`/`DevControls.jsx`: floating Dev controls) — roles in "Architecture — page renderers" above; layout in MAINPAGE_REFERENCE.
                           Page ids: `'foundry'` (also holds Storage), `'boosters'` (Power), `'compute'` (Flops),
                           `'game'` (Factory), `'perks'` (Firmware), `'challenges'`, `'arena'`, `'milestones'`, `'stats'`,
                           `'achievements'`, `'darkweb'` (AchievementsPage `darkWeb`), `'info'`, `'settings'`, `'dev'`

@@ -2894,7 +2894,7 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     await user.type(bitsInput, '777')
     await user.click(screen.getByRole('button', { name: /^set resources\.base$/i }))
 
-    expect(screen.getByText(/777 b\b/)).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: /^dev game readouts$/i })).getByText(/777 b\b/)).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('tens_dev_state')).resources.base).toBe(777)
   })
 
@@ -3008,15 +3008,16 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     expect(screen.getByRole('button', { name: /^apply json to dev game$/i })).toBeDisabled()
   })
 
-  it('quick-seed presets and the raw JSON editor both stay scoped to the dev save', async () => {
+  it('dev controls and the raw JSON editor both stay scoped to the dev save', async () => {
     const user = userEvent.setup()
     seedMainGameState()
     render(<App />)
     await openDevMode(user)
     await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
 
-    await user.click(screen.getByRole('button', { name: /unlock byte factory/i }))
+    await user.click(screen.getByRole('button', { name: /^dev unlock factory$/i }))
     expect(JSON.parse(localStorage.getItem('tens_dev_state')).intro.mainGameUnlocked).toBe(true)
+    expect(screen.getByRole('button', { name: /^dev unlock factory$/i })).toBeDisabled()
 
     const jsonField = screen.getByLabelText(/dev game state json/i)
     fireEvent.change(jsonField, { target: { value: JSON.stringify({ purge: { points: 123 } }) } })
@@ -3026,24 +3027,18 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     expect(JSON.parse(localStorage.getItem('tens_dev_state')).purge.points).toBe(123)
   })
 
-  // Round-4 adversarial review flagged that only the 'unlock-factory' preset (covered above) had
-  // direct coverage — the other six were only traced by reading code. One table covers the rest,
-  // each asserting the exact state change its own label promises, per CLAUDE.md's test.each
-  // convention for near-identical cases.
   it.each([
-    [/^💰 Bits → 99% to Purge$/, state => expect(state.resources.base).toBe(PURGE_THRESHOLD * 0.99)],
-    [/^💰 Bits → Purge threshold$/, state => expect(state.resources.base).toBe(PURGE_THRESHOLD)],
-    [/^🏆 \+1,000 PP$/, state => expect(state.purge.points).toBe(1000)],
-    [/^🏆 PP → Reboot-ready \(1 Googol\)$/, state => expect(state.purge.points).toBe(ERA_ELIGIBILITY_PP)],
-    [/^🖥️ Unlock Compute \(Flops\)$/, state => {
+    [/^dev bits ×10$/, state => expect(state.resources.base).toBe((createInitialGameState().resources.base || 100) * 10)],
+    [/^dev bits to purge goal$/, state => expect(state.resources.base).toBe(PURGE_THRESHOLD)],
+    [/^dev pp ×10$/, state => expect(state.purge.points).toBe(10)],
+    [/^dev \+1 kernel$/, state => expect(state.eons.balance).toBe(1)],
+    [/^dev unlock compute$/, state => {
       expect(state.purge.points).toBe(COMPUTE_FLOPS_REVEAL_PP)
       expect(state.computeFlops.pageUnlocked).toBe(true)
     }],
-    [/^🔧 Unlock Power \(Cells\)$/, state => expect(state.intro.capacity).toBe(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)],
-    [/^🏆 \+1 Purge count$/, state => {
-      expect(state.purge.count).toBe(1)
-    }],
-  ])('quick-seed preset %s applies its documented effect to the dev save', async (buttonName, assertState) => {
+    [/^dev unlock power$/, state => expect(state.intro.capacity).toBe(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)],
+    [/^dev \+1 purge count$/, state => expect(state.purge.count).toBe(1)],
+  ])('dev control %s applies its documented effect to the dev save', async (buttonName, assertState) => {
     const user = userEvent.setup()
     seedMainGameState()
     render(<App />)
@@ -3051,6 +3046,56 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
     await user.click(screen.getByRole('button', { name: buttonName }))
     assertState(JSON.parse(localStorage.getItem('tens_dev_state')))
+  })
+
+  it('Purge now and Reboot now run the real actions on the dev save only', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await openDevMode(user)
+    await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
+
+    await user.click(screen.getByRole('button', { name: /^dev purge now$/i }))
+    let dev = JSON.parse(localStorage.getItem('tens_dev_state'))
+    expect(dev.purge.count).toBe(1)
+    expect(dev.purge.points).toBeGreaterThan(0)
+    expect(dev.resources.base).toBeLessThan(PURGE_THRESHOLD)
+
+    await user.click(screen.getByRole('button', { name: /^dev reboot now$/i }))
+    dev = JSON.parse(localStorage.getItem('tens_dev_state'))
+    expect(dev.era.count).toBe(1)
+    expect(dev.eons.balance).toBeGreaterThan(0)
+    expect(JSON.parse(localStorage.getItem('tens_game_state')).purge.count).toBe(0)
+  })
+
+  it('Skip time runs the real sleep catch-up and shows the Resumed from sleep notice', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
+    await user.click(screen.getByRole('button', { name: /^dev save$/i }))
+    expect(isDevModeActive()).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: /^dev skip 1 hour$/i }))
+    expect(screen.getByText(/^slept 1 hour:/i)).toBeInTheDocument()
+    expect(await screen.findByLabelText(/^offline progress notice$/i)).toHaveTextContent(/resumed from sleep/i)
+  })
+
+  it('the floating Dev button toggles the dev save from any screen and opens the full page', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
+    const dock = screen.getByRole('region', { name: /^dev controls$/i })
+    expect(within(dock).queryByRole('button', { name: /^dev purge now$/i })).not.toBeInTheDocument()
+
+    await user.click(within(dock).getByRole('button', { name: /^dev save$/i }))
+    expect(isDevModeActive()).toBe(true)
+    expect(within(dock).getByRole('button', { name: /^dev purge now$/i })).toBeInTheDocument()
+
+    await user.click(within(dock).getByRole('button', { name: /^open all dev tools$/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: /^dev mode$/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^open dev controls$/i })).not.toBeInTheDocument()
   })
 
   it('Settings disables real-slot actions (Play/Clear/Erase all) while Dev Mode is active', async () => {
