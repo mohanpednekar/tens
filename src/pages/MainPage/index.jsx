@@ -12,6 +12,7 @@ import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
+import { SCROLLED_DEFAULT_PURGES, scrollPastBalances, useNotchShoulders } from 'pages/MainPage/balancesLayout'
 import {
   RootDiv,
   TierList,
@@ -395,6 +396,23 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     }
   }, [showFullScreenPrompt])
 
+  // A notch or Dynamic Island leaves a "shoulder" on each side of it; while pinned, the two
+  // balances move into those shoulders instead of the two side-by-side cards (native app only,
+  // where the status bar is hidden; not under TopPurgeBar, which already owns the top edge).
+  const notchShoulders = useNotchShoulders()
+  const balanceShoulders = balancesCompressed && !showTopPurgeBar ? notchShoulders : null
+
+  // From SCROLLED_DEFAULT_PURGES Purges on, the page opens scrolled just past the full-width
+  // balances, so they start pinned; nothing else changes. Mount-only: later Purges in the same visit
+  // never move the page. Skipped without IntersectionObserver, where the balances never compress.
+  const opensScrolled = useRef(purge.count >= SCROLLED_DEFAULT_PURGES)
+  useEffect(() => {
+    const sentinel = balancesSentinelRef.current
+    if (!opensScrolled.current || !sentinel || typeof IntersectionObserver === 'undefined') return undefined
+    const frame = requestAnimationFrame(() => scrollPastBalances(sentinel))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
   // TopPurgeBar's own rendered height, measured live rather than assumed — its flex-wrap lets
   // the reminder sentence wrap to two lines on narrow viewports, and both TopPurgeBarSpacer
   // (below) and StickyBalances' stuck offset need the bar's *actual* height to avoid the fixed bar
@@ -522,6 +540,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       <BalancesSentinel ref={balancesSentinelRef} aria-hidden="true" />
       <StickyBalances
         $compressed={balancesCompressed}
+        $shoulders={balanceShoulders}
         $belowBar={showTopPurgeBar}
         $belowBarHeight={topPurgeBarHeight}
       >
@@ -633,7 +652,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           >
             <HudMutedText>
               <HudGoldText>{formatAmount(purge.points)} PP</HudGoldText>
-              {prestigeBonusUnlocked && ` · ${formatBonusOrMultiplier(prestigeBonus)} production speed`}
+              {prestigeBonusUnlocked && !balanceShoulders && ` · ${formatBonusOrMultiplier(prestigeBonus)} production speed`}
             </HudMutedText>
           </PpHeaderCard>
         )}

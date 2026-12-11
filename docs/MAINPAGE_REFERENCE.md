@@ -518,7 +518,18 @@ live inside the selected tier):
   `BalancesSentinel` (falls back to always-expanded when IntersectionObserver is unavailable, e.g.
   jsdom); the stick position drops below `TopPurgeBar` when it's showing, by that bar's own
   live-measured height (`topPurgeBarHeight`, see below) rather than a guessed constant, to avoid
-  underlap. There is no aggregate `+X/sec` line — each tier's `+X` production (first line of its row's
+  underlap. **Notch shoulders:** in the native app (status bar hidden), a phone whose top safe-area
+  inset is at least `NOTCH_MIN_INSET_PX` (20px; `pages/MainPage/balancesLayout.js` `useNotchShoulders`, measured
+  with an `env(safe-area-inset-top)` probe and re-measured on resize/rotation) has a notch, Dynamic Island or
+  cutout. While pinned there (and with no `TopPurgeBar`), `StickyBalances` gets `$shoulders = { height, gap }`:
+  it rises to `top: 0`, takes the inset's height, drops the two card boxes, and centres Money in the left
+  shoulder and PP (without the speed bonus) in the right one, keeping `gap` clear for the cutout
+  (`ISLAND_GAP_PX` 140 for insets ≥ `ISLAND_MIN_INSET_PX` 51, else `NOTCH_GAP_PX` 215). The web/PWA, landscape
+  and plain screens keep the two side-by-side cards. **Default scroll position:** from
+  `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled just past the full-width balances
+  (`scrollPastBalances`, mount-only, window or the page's own scrolling pane), so they start pinned;
+  scrolling up shows the full-width view.
+  There is no aggregate `+X/sec` line — each tier's `+X` production (first line of its row's
   details disclosure) is the per-tier replacement. In the compressed side-by-side layout, `CenteredCard`'s `align-items: center` (needed
   so its content centers when expanded) would otherwise let a flex-column child shrink-wrap to its own
   full content width instead of the card's allotted half-share — silently defeating the `overflow:

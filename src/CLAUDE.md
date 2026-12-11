@@ -13,7 +13,8 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    (a `game` prop from `App.jsx`, not its own `useIncrementalGame()` call). Renders each unlocked tier
    as one compact grid row — live controls, numbers, status text only; destinations live in `App.jsx`'s
    shared `AppNav` (Byte Factory is this page), so no page-to-page open-* links. Styled definitions
-   live in `MainPage/styles.js`. The Factory mission meter counts visible tiers, starting with KB;
+   live in `MainPage/styles.js`; `MainPage/balancesLayout.js` holds the pinned balances' notch-shoulder
+   detection and the scrolled-by-default opening position (from 10 Purges). The Factory mission meter counts visible tiers, starting with KB;
    per-level purchase progress stays on the tier controls. Layout: `docs/MAINPAGE_REFERENCE.md`.
 4. **`ByteFoundryPage/index.jsx`** — the tap screen, a pure renderer taking `{ game, focusNonce }`; how a
    save's first Prestige cycle earns its first Kilobytes. A mandatory gate while `intro.mainGameUnlocked`
