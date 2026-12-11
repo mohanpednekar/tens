@@ -573,8 +573,25 @@ const UpgradeStatusTile = styled(FillableStatCard)`
   border-radius: 0;
 `
 
+const ProvisionPassDividers = styled.div`
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+
+  > span {
+    flex: 1 1 0;
+    box-shadow: inset -2px 0 ${props => props.theme.color.surfaceSunken};
+  }
+
+  > span:last-child {
+    box-shadow: none;
+  }
+`
+
 // A readout, not a second action. Use the same full-height fill as the other Foundry tiles.
 const ProvisionPasses = styled(FillableStatCard).attrs(props => ({ $progressColor: props.theme.color.accent }))`
+  position: relative;
   min-block-size: 3rem;
   box-sizing: border-box;
   display: grid;
@@ -583,6 +600,11 @@ const ProvisionPasses = styled(FillableStatCard).attrs(props => ({ $progressColo
   border-top: 1px solid ${props => props.theme.color.border};
   border-radius: 0;
   padding-block: 0.35rem;
+
+  > span,
+  > strong {
+    position: relative;
+  }
 
   > span {
     grid-column: 1;
@@ -1405,6 +1427,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 aria-valuetext={`${diskPassesCollected} of ${diskPassesRequired} passes`}
                 $progress={diskPassesCollected / diskPassesRequired * 100}
               >
+                <ProvisionPassDividers aria-hidden="true" data-provision-pass-segments>
+                  {Array.from({ length: diskPassesRequired }, (_, index) => <span key={index} />)}
+                </ProvisionPassDividers>
                 <span aria-hidden="true">Passes done</span>
                 <strong aria-hidden="true">{diskPassesFraction}</strong>
               </ProvisionPasses>
