@@ -137,17 +137,53 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
   } })
   const factory = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
   await expect(factory).toHaveAttribute('data-guide-presentation', 'full', { timeout: 12000 })
-  const chain = factory.getByRole('region', { name: 'How data becomes Factory production' })
-  await expect(chain.getByRole('heading')).toHaveText(['Byte Foundry', '8,000 bits → 1 KB unit', 'Byte Factory'])
-  await expect(chain.getByText('Automatic transfer')).toBeVisible()
-  await expect(chain.getByText(/Tap Buy to spend that balance immediately/)).toBeVisible()
+  await expect(factory.getByText(/8,000 bits, transferred automatically/)).toBeVisible()
+  await expect(factory.getByText(/Tap Buy to spend the Factory balance instantly/)).toBeVisible()
+  const flow = factory.getByRole('figure', { name: 'Storage → Factory' })
+  const disk = flow.locator('[data-funding-route=disk]')
+  const cache = flow.locator('[data-funding-route=cache]')
+  await expect(disk).toContainText('Completes the matching untouched level')
+  await expect(cache).toContainText('Cache adds units to Level 1')
+  const diskPacket = disk.locator('[data-funding-track]')
+  const cachePacket = cache.locator('[data-funding-track]')
+  const motion = packet => packet.evaluate(el => {
+    const css = getComputedStyle(el, '::after')
+    return [css.animationName, css.animationIterationCount, css.animationDelay]
+  })
+  expect(await motion(diskPacket)).toEqual([expect.not.stringMatching(/^none$/), '1', '0.31s'])
+  expect(await motion(cachePacket)).toEqual([expect.not.stringMatching(/^none$/), '3', '2.05s'])
+  const priorPacket = await diskPacket.elementHandle()
+  await flow.getByRole('button', { name: 'Replay Factory funding animation' }).click()
+  expect(await priorPacket.evaluate(el => el.isConnected)).toBe(false)
+  await expect(flow.getByRole('button', { name: 'Replay Factory funding animation' })).toBeFocused()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(flow).toBeVisible()
+  await expect(flow.getByRole('button', { name: 'Replay Factory funding animation' })).toHaveCount(0)
+  expect((await motion(diskPacket))[0]).toBe('none')
   await expect(factory.getByText('1 KiB unlocks the Factory.')).toBeVisible()
-  await expect(factory.getByRole('button')).toHaveCount(1)
   await factory.getByRole('button', { name: 'Open Byte Factory', exact: true }).click()
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.factory, saveKey)).toBeTruthy()
   await expect(page.getByRole('dialog', { name: 'Scale Up', exact: true })).toHaveAttribute('data-guide-presentation', 'sheet', { timeout: 15000 })
 })
 
+
+test('the Storage Manual shows both funding paths at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 668 })
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', storage: '0.45.0', byteFoundry: '0.47.0', scaleUp: '0.41.0' } },
+    achievements: { earned: { kibiNotKilo: true } },
+  } })
+  await openToolsView(page, 'Manual')
+  await page.getByRole('button', { name: 'Storage topic', exact: true }).click()
+  await page.getByRole('button', { name: 'Cache and automatic pulling subtopic', exact: true }).click()
+  const flow = page.getByRole('figure', { name: 'Storage → Factory' })
+  await expect(flow).toBeVisible()
+  await expect(flow.getByText('Full disk', { exact: false })).toBeVisible()
+  await expect(flow.getByText('Level 1 units', { exact: false })).toBeVisible()
+  expect(await flow.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
 
 test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
   await page.clock.install()
