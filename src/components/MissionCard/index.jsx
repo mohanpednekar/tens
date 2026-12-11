@@ -138,7 +138,8 @@ const MissionCard = ({ mission, onContinue, continueLabel }) => {
         <Progress>
           <Readout aria-hidden="true">{scoreText}</Readout>
           <Track
-            role="progressbar" aria-labelledby={id} aria-valuemin={0} aria-valuemax={score.target}
+            role="progressbar" aria-label={score.label} aria-labelledby={score.label ? undefined : id}
+            aria-valuemin={0} aria-valuemax={score.target}
             aria-valuenow={score.current} aria-valuetext={scoreText}
             style={{ '--mission-progress': `${100 * score.current / score.target}%` }}
           />

@@ -47,11 +47,7 @@ const foundryMission = state => {
     : { title: 'Reach 1 KiB to unlock the Factory', value: `${capacityLabel(capacity)} / 1 KiB` })
 }
 
-const getLevelMission = (tier, tierProgress) => ({
-  title: `Complete the next ${tier.symbol} level`,
-  hint: `Use Buy on the ${tier.symbol} row to fill the level.`,
-  progress: tierProgress,
-})
+const unlockTierTitle = tier => `Unlock the ${tier.symbol} tier`
 
 // Derived from existing unlocks and run progress; missions don't add a reward,
 // persisted flag, or requirement. A Sprint/Factory challenge has its own goal.
@@ -97,20 +93,23 @@ export const getProgressionMission = state => {
 
   const isUnlocked = isTierUnlocked(state)
   const availableTiers = TIER_DEFINITIONS.filter(isUnlocked)
+  const firstTier = TIER_DEFINITIONS[0]
   const scaleTier = getScaleUpTargetTier(state)
   const scaleTarget = getScaleUpRequirement(state)
   const scaleDone = completedLevels(state, scaleTier)
   const lastTier = getEffectiveLastTier(state)
   // The ladder advances on tier reveals; Buy retains its own per-level progress.
-  const tierProgress = progress(availableTiers.length, TIER_DEFINITIONS.indexOf(lastTier) + 1, 'tiers unlocked')
+  const tierProgress = {
+    ...progress(availableTiers.length, TIER_DEFINITIONS.indexOf(lastTier) + 1, 'tiers open now'),
+    label: 'Factory tier roadmap',
+  }
   const finalTierReady = isUnlocked(lastTier)
+  const successor = scaleTier === lastTier ? undefined : TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(scaleTier) + 1]
+  const nextUnlock = successor && !isUnlocked(successor) ? successor : undefined
   const overclockLevel = getOverclockLevel(state)
   const clockTarget = getOverclockRequirement(state)
   const clockDone = completedLevels(state, lastTier)
-  const nextScale = {
-    title: 'Scale Up',
-    value: `${formatAmount(Math.min(scaleDone, scaleTarget))} / ${formatAmount(scaleTarget)} ${scaleTier.symbol} levels`,
-  }
+  const nextScale = { title: 'Scale Up' }
   const nextClock = {
     title: 'Overclock',
     value: `${formatAmount(Math.min(clockDone, clockTarget))} / ${formatAmount(clockTarget)} ${lastTier.symbol} levels`,
@@ -124,22 +123,22 @@ export const getProgressionMission = state => {
   const later = googol ?? compute ?? (nearPower ? { title: 'Unlock Power with one more Capacity upgrade in Foundry' } : undefined)
 
   if (!isScaleUpRevealed(state)) {
-    const firstTier = TIER_DEFINITIONS[0]
-    return mission(factoryPage, getLevelMission(firstTier, tierProgress), {
-      title: `Complete ${FIRST_SCALE_UP_REVEAL_LEVELS} KB levels`,
-      value: `${completedLevels(state, firstTier)} / ${FIRST_SCALE_UP_REVEAL_LEVELS}`,
-    }, later)
+    return mission(factoryPage, {
+      title: 'Grow the Factory',
+      hint: completedLevels(state, firstTier) === 0 ? 'Tap Buy on KB to build your first level.' : 'Build up the KB tier.',
+      progress: tierProgress,
+    }, { title: `Complete ${FIRST_SCALE_UP_REVEAL_LEVELS} KB levels` }, later)
   }
 
   if (finalTierReady && clockDone >= clockTarget) {
     return mission(factoryPage, { title: 'Overclock', hint: 'Use Overclock to strengthen Accelerate for the next climb.', progress: tierProgress }, undefined, later)
   }
   if (isUnlocked(scaleTier) && scaleDone >= scaleTarget) {
-    const successor = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(scaleTier) + 1]
-    const hint = successor && !isUnlocked(successor)
-      ? `Use Scale Up to unlock the ${successor.symbol} tier.`
+    const hint = nextUnlock
+      ? `Scale Up restarts the Factory. Rebuild ${scaleTier.symbol} to open ${nextUnlock.symbol}.`
       : 'Use Scale Up to boost Factory production.'
-    return mission(factoryPage, { title: 'Scale Up', hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
+    const title = nextUnlock ? unlockTierTitle(nextUnlock) : 'Scale Up'
+    return mission(factoryPage, { title, hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
   }
   if (googol && power >= 95) {
     return mission(factoryPage, {
@@ -148,13 +147,26 @@ export const getProgressionMission = state => {
     })
   }
 
-  // After a reset, the next Scale Up tier can still be hidden. Point to the
-  // highest visible predecessor, not a Buy button the player can't access.
-  const tier = finalTierReady && overclockLevel === null ? lastTier
-    : isUnlocked(scaleTier) ? scaleTier : availableTiers.at(-1)
-  const followingTier = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(tier) + 1] ?? scaleTier
-  const next = finalTierReady && overclockLevel === null ? nextClock
-    : isUnlocked(scaleTier) ? nextScale
-      : { title: `Open the ${followingTier.symbol} tier`, value: `${Math.min(completedLevels(state, tier), 2)} / 2 ${tier.symbol} levels` }
-  return mission(factoryPage, getLevelMission(tier, tierProgress), next, later)
+  // After Scale Up, the earned tier stays hidden until its predecessor is
+  // rebuilt. Keep the destination stable while the immediate instruction changes.
+  if (!isUnlocked(scaleTier) && !(finalTierReady && overclockLevel === null)) {
+    const tier = availableTiers.at(-1)
+    const rebuilding = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(tier) + 1] ?? scaleTier
+    const firstRebuild = !purged && overclockLevel === null && state.scaleUpCount === 1 && tier === firstTier
+    return mission(factoryPage, {
+      title: unlockTierTitle(rebuilding),
+      hint: firstRebuild ? 'Rebuild 2 KB levels to open MB.' : `Rebuild ${tier.symbol} to open ${rebuilding.symbol}.`,
+      progress: tierProgress,
+    }, undefined, later)
+  }
+  if (finalTierReady && overclockLevel === null) {
+    return mission(factoryPage, {
+      title: 'Prepare for Overclock', hint: `Build ${lastTier.symbol} levels.`, progress: tierProgress,
+    }, nextClock, later)
+  }
+  return mission(factoryPage, {
+    title: nextUnlock ? unlockTierTitle(nextUnlock) : 'Grow the Factory',
+    hint: `Build ${scaleTier.symbol} levels to prepare Scale Up.`,
+    progress: tierProgress,
+  }, nextScale, later)
 }
