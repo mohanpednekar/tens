@@ -139,8 +139,11 @@ test('Dev Mode previews any guide without consuming its seen state', async ({ pa
 test('the Factory handoff explains the Data Stream while a smaller guide remains a sheet', async ({ page }) => {
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
-    guides: { catalog: 2, seen: { storage: '0.45.0', byteFoundry: '0.47.0' } },
+    guides: { catalog: 2, seen: { storage: '0.45.0', byteFoundry: '0.47.0', accelerate: '0.43.0' } },
     achievements: { earned: { kibiNotKilo: true } },
+    resources: { base: 1000000 },
+    purchaseLevels: { tier01: 2 },
+    purchaseLevelProgress: { tier01: 7 },
   } })
   const factory = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
   await expect(factory).toHaveAttribute('data-guide-presentation', 'full', { timeout: 12000 })
@@ -190,6 +193,9 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
   await expect(factory.getByText('1 KiB unlocks the Factory.')).toBeVisible()
   await factory.getByRole('button', { name: 'Open Byte Factory', exact: true }).click()
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.factory, saveKey)).toBeTruthy()
+  await expect(page.getByLabel('scale up panel', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Scale Up', exact: true })).toHaveCount(0)
+  await page.getByRole('region', { name: 'Kilobytes layer' }).getByRole('button', { name: /^Buy / }).click()
   const scaleUp = page.getByRole('dialog', { name: 'Scale Up', exact: true })
   await expect(scaleUp).toHaveAttribute('data-guide-presentation', 'sheet', { timeout: 15000 })
   const visual = scaleUp.locator('[data-mechanic-visual]')
@@ -201,6 +207,8 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
   await expect(acknowledge).toBeFocused()
   await acknowledge.press('Tab')
   await expect(acknowledge).toBeFocused()
+  await acknowledge.click()
+  await expect(page.getByRole('button', { name: /^Scale Up \(requires 3 completed Kilobytes levels/ })).toBeDisabled()
 })
 
 
@@ -226,7 +234,7 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await page.clock.install()
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
-    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0', scaleUp: '0.41.0' } },
+    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0' } },
     achievements: { earned: { kibiNotKilo: true, itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
   } })
   await expect(page.getByRole('dialog', { name: 'Foundry feeds the Factory' })).toHaveCount(0)
@@ -244,7 +252,7 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await expect(ping).toHaveCount(0)
   const mission = page.getByRole('region', { name: 'Current mission' })
   await expect(mission).toContainText('Complete the next KB level')
-  await expect(mission).toContainText('0 / 3 KB levels')
+  await expect(mission).toContainText('Complete 2 KB levels · 0 / 2')
   await expect(mission).not.toContainText(/googol/i)
   await openFoundry(page)
   const purpose = page.getByText('Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.')

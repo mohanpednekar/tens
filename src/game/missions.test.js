@@ -69,6 +69,15 @@ describe('progression missions', () => {
     expect(getProgressionMission(synced).now.tip).toBeUndefined()
   })
 
+  test('the first Factory mission does not preview Scale Up before two completed KB levels', () => {
+    const initial = factory()
+    expect(getProgressionMission(initial).next).toEqual({ title: 'Complete 2 KB levels', value: '0 / 2' })
+    const almost = { ...initial, purchaseLevels: { tier01: 2 }, purchaseLevelProgress: { tier01: 7 } }
+    expect(getProgressionMission(almost).next).toEqual({ title: 'Complete 2 KB levels', value: '1 / 2' })
+    const ready = { ...almost, purchaseLevels: { tier01: 3 } }
+    expect(getProgressionMission(ready).next).toEqual({ title: 'Scale Up', value: '2 / 3 KB levels' })
+  })
+
   test('tracks actual purchase and Scale Up progress, then offers the next unlocked tier', () => {
     const state = factory()
     const mid = {

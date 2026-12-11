@@ -1,7 +1,7 @@
 import {
-  formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
+  FIRST_SCALE_UP_REVEAL_LEVELS, formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
   getOverclockRequirement, getPurchaseBlockSize, getScaleUpRequirement, getScaleUpTargetTier,
-  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isProductionFrozen, isSpeedUpgradeArmable, isTierUnlocked,
+  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isProductionFrozen, isScaleUpRevealed, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen } from 'game/guides'
 import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
@@ -120,6 +120,14 @@ export const getProgressionMission = state => {
     && intro.capacity >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY / INTRO_CAPACITY_DOUBLING_STEP
     && intro.capacity < INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
   const later = googol ?? compute ?? (nearPower ? { title: 'Unlock Power with one more Capacity upgrade in Foundry' } : undefined)
+
+  if (!isScaleUpRevealed(state)) {
+    const firstTier = TIER_DEFINITIONS[0]
+    return mission(factoryPage, getLevelMission(state, firstTier), {
+      title: `Complete ${FIRST_SCALE_UP_REVEAL_LEVELS} KB levels`,
+      value: `${completedLevels(state, firstTier)} / ${FIRST_SCALE_UP_REVEAL_LEVELS}`,
+    }, later)
+  }
 
   if (finalTierReady && clockDone >= clockTarget) {
     return mission(factoryPage, { title: 'Overclock', hint: 'Use Overclock to strengthen Accelerate for the next climb.' }, undefined, later)
