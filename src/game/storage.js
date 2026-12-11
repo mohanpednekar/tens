@@ -1,3 +1,4 @@
+import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
@@ -417,6 +418,7 @@ export const clearSaveSlot = slotId => {
   if (!Number.isInteger(index) || index < 0 || index >= meta.unlockedSlotCount) {
     return { ok: false, reason: 'locked' }
   }
+  if (!clearICloudSyncCheckpoint(id)) return { ok: false, reason: 'storage_error' }
   removeSlotStorage(id)
   return { ok: true, clearedActive: meta.activeSlotId === id, meta }
 }
@@ -430,9 +432,13 @@ export const clearAllSaveProgress = () => {
   // bypassing getActiveSlotId's dev-mode redirect entirely, so it must refuse to run at all while
   // Dev Mode is active rather than silently destroying real save data behind the dev save's back.
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
-  for (let i = 0; i < SUPPORTER_SLOT_COUNT; i += 1) {
-    removeSlotStorage(String(i))
+  // Disconnect every linked slot before erasing any of them. An erased local
+  // save must never become an automatic upload over a valid remote backup.
+  const ids = Array.from({ length: SUPPORTER_SLOT_COUNT }, (_, i) => String(i))
+  for (const id of ids) {
+    if (!clearICloudSyncCheckpoint(id)) return { ok: false, reason: 'storage_error' }
   }
+  for (const id of ids) removeSlotStorage(id)
   // Touch meta so coerce stays normalized without clearing entitlement.
   const meta = loadSavesMeta()
   return { ok: true, meta }
@@ -459,7 +465,7 @@ export const discardIncompatibleActiveSaveIfNeeded = () => {
   if (!parsed) return null
   const result = adaptSaveForLoad(parsed)
   if (result.ok) return null
-  removeSlotStorage(slotId)
+  if (clearICloudSyncCheckpoint(slotId)) removeSlotStorage(slotId)
   return isBackwardCompatExempt() ? null : result.reason
 }
 
@@ -826,7 +832,7 @@ export const clearGameState = () => {
     clearDevGameState()
     return
   }
-  clearSaveSlot(getActiveSlotId())
+  return clearSaveSlot(getActiveSlotId())
 }
 
 /**
@@ -946,13 +952,17 @@ export const parseImportedGame = jsonText => {
 
 export const importSaveJson = jsonText => {
   const result = parseImportedGame(jsonText)
-  if (result.ok) saveGameState(result.state)
+  if (result.ok) {
+    const slotId = getActiveSlotId()
+    if (slotId !== DEV_SLOT_ID && !clearICloudSyncCheckpoint(slotId)) return { ok: false, reason: 'storage_error' }
+    saveGameState(result.state)
+  }
   return result
 }
 
 // iCloud must not claim success until the imported slot and its offline-clock
 // marker are committed. Do not change the legacy/Firebase import contract.
-export const importICloudSaveJson = (jsonText, slotId) => {
+export const importICloudSaveJson = (jsonText, slotId, restoredTimestamp = null) => {
   if (slotId === DEV_SLOT_ID || getActiveSlotId() !== slotId) return { ok: false, reason: 'save_changed' }
   const result = parseImportedGame(jsonText)
   if (!result.ok) return result
@@ -962,8 +972,13 @@ export const importICloudSaveJson = (jsonText, slotId) => {
     // Write the smaller timestamp first, so if the full save is rejected by
     // quota the previous large save is still intact. Web Storage setItem is
     // atomic on failure; rewind any earlier writes if any check fails.
+    const now = Date.now()
+    // For startup sync only, catch up from the CloudKit server's save date on
+    // the accepted branch, not this device’s old clock or its app launch.
+    const timestamp = Number.isFinite(restoredTimestamp) && restoredTimestamp > 0
+      ? Math.min(restoredTimestamp, now) : now
     const entries = [
-      [slotTimestampKey(slotId), String(Date.now())],
+      [slotTimestampKey(slotId), String(timestamp)],
       [slotStateKey(slotId), serializeSaveForExport(result.state)],
     ].map(([key, value]) => [key, value, localStorage.getItem(key)])
     for (const [key, value, previous] of entries) {

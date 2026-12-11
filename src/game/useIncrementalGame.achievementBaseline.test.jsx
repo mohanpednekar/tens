@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from 'game/engine'
+import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { BUY_UNIT_PREFERENCE_KEY, loadGameState, saveGameState, serializeSaveForExport, setActiveSaveSlot } from 'game/storage'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 
@@ -138,6 +139,44 @@ describe('useIncrementalGame achievementBaseline', () => {
     expect(original()).toBeNull()
     expect(localStorage.getItem(BUY_UNIT_PREFERENCE_KEY)).toBe('true')
     expect(JSON.parse(result.current.prepareCloudUpload()()).achievements.earned.helloWorld).toBe(true)
+  })
+
+  it('an erased slot or a Firebase replacement cannot auto-upload over an old iCloud link', () => {
+    const base = { accountToken: 'A', version: 'v1', localHash: 'a'.repeat(64) }
+    saveGameState(withEarned({ helloWorld: true }))
+    expect(saveICloudSyncCheckpoint('0', base)).toBe(true)
+    const { result } = renderHook(useIncrementalGame)
+    act(() => { result.current.resetGame() })
+    expect(loadICloudSyncCheckpoint('0')).toBeNull()
+    expect(saveICloudSyncCheckpoint('0', base)).toBe(true)
+    act(() => { result.current.applyCloudSave(serializeSaveForExport(withEarned({ pingOfDeath: true }))) })
+    expect(loadICloudSyncCheckpoint('0')).toBeNull()
+    expect(result.current.state.achievements.earned.pingOfDeath).toBe(true)
+  })
+
+  it('never resets or imports over a linked slot when its checkpoint key cannot be read', () => {
+    const base = { accountToken: 'A', version: 'v1', localHash: 'a'.repeat(64) }
+    saveGameState(withEarned({ helloWorld: true }))
+    expect(saveICloudSyncCheckpoint('0', base)).toBe(true)
+    const { result } = renderHook(useIncrementalGame)
+    const saved = localStorage.getItem('tens_game_state')
+    const read = Storage.prototype.getItem
+    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (key) {
+      if (key === 'tens_icloud_sync_v1_0') throw new Error('checkpoint unavailable')
+      return read.call(this, key)
+    })
+    try {
+      act(() => { expect(result.current.resetGame()).toEqual({ ok: false, reason: 'storage_error' }) })
+      expect(result.current.clearSlot('0')).toEqual({ ok: false, reason: 'storage_error' })
+      expect(result.current.eraseAllSaveProgress()).toEqual({ ok: false, reason: 'storage_error' })
+      act(() => {
+        expect(result.current.applyCloudSave(serializeSaveForExport(withEarned({ pingOfDeath: true }))))
+          .toEqual({ ok: false, reason: 'storage_error' })
+      })
+      expect(localStorage.getItem('tens_game_state')).toBe(saved)
+      expect(result.current.state.achievements.earned.helloWorld).toBe(true)
+    } finally { spy.mockRestore() }
+    expect(loadICloudSyncCheckpoint('0').base).toEqual(base)
   })
 
   it('resetGame rebaselines to an empty map', () => {

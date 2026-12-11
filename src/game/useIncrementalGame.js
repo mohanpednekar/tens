@@ -1,3 +1,4 @@
+import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
@@ -605,7 +606,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [getViewedTrial, manualAction, setTrialObscured, setTrialViewing])
 
   const resetGame = useCallback(() => {
-    if (!sandboxIdRef.current) clearGameState()
+    if (!sandboxIdRef.current) {
+      const result = clearGameState()
+      if (result?.ok === false) return result
+    }
     rebaseAchievements(null)
     replaceState(createInitialGameState())
     setOfflineProgress(null)
@@ -674,7 +678,11 @@ const GAME_SERVICES_MAX_RETRIES = 10
     return true
   }, [rewardSession])
 
-  const dismissIncompatibleSaveNotice = useCallback(() => setIncompatibleSaveReason(null), [])
+  const dismissIncompatibleSaveNotice = useCallback(() => {
+    const slotId = getActiveSlotId()
+    if (!isDevModeActive() && !clearICloudSyncCheckpoint(slotId)) return
+    setIncompatibleSaveReason(null)
+  }, [])
 
   const switchSaveSlot = useCallback(slotId => {
     if (sandboxIdRef.current || sandboxTransition.current) return { ok: false, reason: 'sandbox_active' }

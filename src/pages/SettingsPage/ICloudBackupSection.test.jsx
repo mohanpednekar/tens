@@ -9,7 +9,7 @@ import ICloudBackupSection from './ICloudBackupSection'
 const remote = { accountToken: 'account-a', version: 'change-1', savedAt: '2026-12-11T00:00:00Z' }
 const input = { slotId: '2', accountToken: remote.accountToken, version: remote.version }
 const error = code => Object.assign(new Error(code), { code })
-const setup = (api = {}) => {
+const setup = (api = {}, sync) => {
   const backend = {
     inspect: vi.fn().mockResolvedValue(remote),
     backup: vi.fn().mockResolvedValue({}),
@@ -19,7 +19,7 @@ const setup = (api = {}) => {
   const exportSlot = vi.fn().mockReturnValue('current progress')
   const applySlot = vi.fn().mockReturnValue({ ok: true })
   const game = { prepareCloudUpload: vi.fn(() => exportSlot), prepareICloudRestore: vi.fn(() => applySlot) }
-  const ui = render(<ThemeProvider mode="dark"><ICloudBackupSection backend={backend} game={game} slotId="2" /></ThemeProvider>)
+  const ui = render(<ThemeProvider mode="dark"><ICloudBackupSection backend={backend} game={game} slotId="2" sync={sync} /></ThemeProvider>)
   return { backend, applySlot, exportSlot, game, ...ui }
 }
 
@@ -119,6 +119,26 @@ describe('Apple-only iCloud backups', () => {
     await confirm('Replace progress in this slot?', 'Replace progress')
     expect(await screen.findByRole('status')).toHaveTextContent(/Could not save the backup on this device/)
     expect(screen.queryByText('iCloud backup restored to this slot.')).not.toBeInTheDocument()
+  })
+
+  it('only enables sync after explicit setup and a successfully confirmed manual copy', async () => {
+    const sync = {
+      linked: false,
+      reserveManual: vi.fn(() => () => {}),
+      pauseForManual: vi.fn(() => true),
+      completeManual: vi.fn(async () => 'linked'),
+    }
+    const { backend } = setup({ backup: vi.fn(async () => ({ version: 'change-2' })) }, sync)
+    await click('Set up automatic sync')
+    expect(backend.inspect).not.toHaveBeenCalled()
+    expect(sync.completeManual).not.toHaveBeenCalled()
+    await click('Back up to iCloud')
+    expect(await screen.findByText(/also turn on automatic sync/i)).toBeInTheDocument()
+    await confirm('Replace this iCloud backup?', 'Replace backup')
+    expect(await screen.findByRole('status')).toHaveTextContent(/Automatic sync is on for this slot/i)
+    expect(sync.completeManual).toHaveBeenCalledWith({
+      slotId: '2', accountToken: 'account-a', version: 'change-2', payload: 'current progress', pair: true,
+    })
   })
 
   it('does not apply a downloaded backup after leaving the slot panel', async () => {

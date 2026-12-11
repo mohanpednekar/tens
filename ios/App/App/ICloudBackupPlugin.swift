@@ -11,7 +11,8 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "inspect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "backup", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "fingerprint", returnType: CAPPluginReturnPromise)
     ]
 
     private let containerID = "iCloud.com.mohanpednekar.tens"
@@ -106,6 +107,17 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["configured": configured])
     }
 
+    @objc func fingerprint(_ call: CAPPluginCall) {
+        // Local-only fallback for WKWebView setups without WebCrypto.
+        guard configured else { reject(call, BackupError.unavailable); return }
+        guard let payload = call.getString("payload"), !payload.isEmpty else {
+            reject(call, BackupError.invalid); return
+        }
+        guard payload.utf8.count <= maxBackupBytes else { reject(call, BackupError.tooLarge); return }
+        let hash = SHA256.hash(data: Data(payload.utf8)).map { String(format: "%02x", $0) }.joined()
+        call.resolve(["hash": hash])
+    }
+
     @objc func inspect(_ call: CAPPluginCall) {
         Task {
             do {
@@ -166,11 +178,11 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let result = try await database.modifyRecords(saving: [backup], deleting: [],
                                                               savePolicy: .ifServerRecordUnchanged, atomically: true)
                 guard let saved = result.saveResults[id] else { throw BackupError.server }
-                _ = try saved.get()
+                guard let version = try saved.get().recordChangeTag else { throw BackupError.server }
                 // Do not announce success for the newly selected account if
                 // the Apple identity changed as the upload was finishing.
                 try await requireAccount(account, in: cloud)
-                call.resolve()
+                call.resolve(["version": version])
             } catch { reject(call, error) }
         }
     }

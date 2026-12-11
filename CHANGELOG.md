@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 ### What to Test
-- In default builds, verify iCloud backup remains hidden and compatible Cloud backup still works. In a signed iOS test build with its iCloud container configured, back up and restore the same slot on two devices on the same Apple Account.
+- Check that iCloud controls stay hidden in default builds and compatible Cloud backup still works. In a signed iCloud-enabled internal build, test two same-account devices, a concurrent-edit conflict, and offline startup.
 - Flush a ready pool. The pool shows the active disk fill and a count of restored disks. Empty shells do not advance the count, and Factory consumption does not move it backward.
 - Open Settings → Data in local-only and Cloud backup builds. The progress notice distinguishes manual compatible Cloud backup from a save that stays local.
 - In web Arena, check the planned native competitions note and iOS beta link, then start a solo Sprint. Web does not show competitive entries; the iOS beta does not include ranked play.

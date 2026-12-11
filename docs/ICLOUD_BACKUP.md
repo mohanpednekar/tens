@@ -1,8 +1,8 @@
 # iCloud progress backup (iOS and iPadOS)
 
-This is explicit backup and restore, not automatic sync. It is initially **off in default builds**.
-When enabled on a signed device, Settings → iCloud backup reads the active numbered slot on
-request only. Other Apple devices signed into the same iCloud account can restore that slot.
+Manual backup and optional automatic sync are **off in default builds** until signed iCloud setup.
+When enabled on a signed device, Settings → iCloud backup always offers explicit backup and
+restore. Automatic syncing is separate and off until paired. Other Apple devices signed into the same iCloud account can restore that slot.
 No TENS/Firebase login, developer backend, public database, cross-platform migration,
 sandbox/dev progress, or device preferences are used. Firebase and manual file/clipboard backups
 remain independent. Save import uses the same schema checks and active-save identity guard as
@@ -56,21 +56,56 @@ The 8 MiB client-side cap is a memory guard for a CloudKit asset, not the key-va
 - Verify Apple storage management/deletion behavior for private CloudKit data and update the
   disclosure before broad rollout if users need a separate data-removal path.
 
-## Automatic synchronization follow-on (not implemented)
+## Optional automatic sync
 
-Opt in separately for each participating slot. Persist a device-local sync checkpoint scoped
-to the Apple account and numbered slot: last accepted CloudKit change tag + deterministic
-canonical gameplay fingerprint + local save generation. Exclude device preferences, encoding
-metadata, transient/derived engine state and transport time. Use the local canonical snapshot
-before any new offline catch-up when comparing, so a ticking device does not mistake elapsed
-time for a remote conflict.
+Opt in from Settings → iCloud backup → Set up automatic sync, then explicitly confirm a
+backup or restore. This establishes a common version for this particular numbered slot,
+Apple account and device. Repeat on the other device, using the reviewed iCloud copy to
+establish a shared version if that’s the progress you want to continue. No auto-sync occurs
+before the first confirmed pairing.
 
-When only this device diverged, upload at a durable lifecycle checkpoint using the expected
-CloudKit tag. When only the remote diverged, pull safely at a known progress-load boundary before
-local simulation, never into a live session silently. When both diverged or there is no agreed
-baseline, pause sync, preserve both snapshots, and ask which progress to continue. Do not merge
-counters or trust clocks to choose the winner. Keep a recoverable local copy before any accepted
-replacement, re-check tag/account/slot/epoch at the point of application, and preserve the new
-checkpoint only after local or remote commit succeeds. Handle offline queueing, CloudKit account
-changes, deletion/unknown remote and retries explicitly. Test real two-device and signed production
-conflicts before enabling this feature; manual backup is not a substitute for that verification.
+A device-local checkpoint holds the verified CloudKit change tag, an opaque Apple account
+token, and a SHA-256 fingerprint of the actual canonical gameplay snapshot. The sync
+preference is not in the backup and is never transferred between devices. The app checks
+at launch/return (and periodically while open and online); it does not schedule background
+uploads, and never inspects Sandbox/Dev Mode progress. It uploads only when the device is
+the only side that moved and CloudKit still accepts the expected version.
+
+A cold launch of an already paired slot checks for a remote-only update before starting the
+engine or simulating offline production, for at most 2.5 seconds. It rechecks the same local
+progress, Apple account and remote tag before committing. The engine then handles ordinary
+offline progression from the accepted CloudKit snapshot's server modification date. On timeout
+or network failure it starts from the untouched local progress and never applies the late reply.
+A running game only uploads after its ancestry was verified from a matching startup baseline
+or a confirmed manual pairing. If local data is missing, corrupted, or already differs before
+that proof, a reviewed backup can pair it again; an old link does not make a fresh local slot
+a new cloud backup. Nothing automatically replaces the running game; a check while playing can suggest reopening
+or manually restoring instead. An interrupted or mismatching operation cannot update the common
+checkpoint.
+
+If both copies advanced, if a previously linked cloud copy is missing, or if the Apple
+account or version changed during a request, automatic sync pauses for review. Neither
+version is overwritten automatically in a conflict. Back up local progress separately if
+you want to keep it, then choose the existing confirmed Back up to iCloud (keep this device)
+or Restore from iCloud (use the reviewed remote copy) to re-establish the same-account
+baseline. Stopping sync changes only this device’s preference, not either copy; already sent
+requests may finish under their original account/version. Erasing or replacing local progress
+through another backup provider disconnects the old automatic link. A cross-account manual
+restore never rebinds an existing link to the new account.
+
+Previously earned or simulated local progress counts as a change. If it and the other device
+both advanced since the last agreed version, automatic sync pauses rather than discarding
+either branch. Cold-start checking does not mistake newly calculated offline progress for a
+change because the engine has not run yet.
+
+## Additional sync device QA
+
+Use disposable progress on two signed devices on the production schema. Verify both install
+with automatic sync off, that opt-in does not happen before a confirmed copy, and that each
+device independently pairs. Test local-only pushes, remote-only pulls with no local progress
+since pairing, concurrent changes and offline catch-up, a late launch-time reply, no remote at startup, account or slot
+switch during a check, and stopping during a request. Try an interrupted manual resolution,
+local save quota failures, a native bridge without WebCrypto, and Device A with an older
+client that writes a newer version while Device B is downloading. Verify a paused conflict
+preserves both copies until explicit review and that Sandbox/Dev plus Firebase remain
+independent. TestFlight and physical signed checks are not replaced by web or mock tests.
