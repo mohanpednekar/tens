@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 ### What to Test
+- Check that iCloud controls stay hidden in default builds and compatible Cloud backup still works.
 - On a fresh load with Firmware unlocked, open Upgrades, switch between Automation and Prestige, then leave and reopen it. The controls should work after the initial load.
 - Flush a ready pool. The pool shows the active disk fill and a count of restored disks. Empty shells do not advance the count, and Factory consumption does not move it backward.
 - Open Settings → Data in local-only and Cloud backup builds. The progress notice distinguishes manual compatible Cloud backup from a save that stays local.

@@ -6,6 +6,9 @@ import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { useICloudSync } from 'services/useICloudSync'
+import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
+import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
@@ -156,8 +159,9 @@ const SandboxBar = styled.aside`
   z-index: 30;
 `
 
-function App() {
+function RunningGame({ iCloudStartupProof }) {
   const game = useIncrementalGame()
+  const iCloudSync = useICloudSync(game, iCloudStartupProof)
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
   const returningThoughtSession = useReturningThoughtSession(Boolean(intro.byteCreated || intro.mainGameUnlocked))
@@ -427,7 +431,10 @@ function App() {
   const handleReset = () => {
     if (isProductionFrozen(game.state)) return
     if (!window.confirm(buildResetActiveSlotConfirmMessage(game.sandboxActive))) return
-    game.resetGame()
+    if (game.resetGame()?.ok === false) {
+      window.alert('Could not disconnect local sync before resetting. Your progress has not been reset.')
+      return
+    }
     setUtilityPage(null)
     setPage('game')
   }
@@ -634,6 +641,7 @@ function App() {
       case 'settings':
         content = (
           <SettingsPage
+            iCloudSync={iCloudSync}
             achievementGestures={achievementGestures}
             onAchievementGestureChange={changeAchievementGesture}
             achievementNotificationSeconds={achievementNotificationSeconds}
@@ -798,6 +806,45 @@ function App() {
       </>}
     </ThemeProvider>
   )
+}
+
+const SyncBeforeStart = styled.div`
+  align-content: center;
+  background: #101622;
+  color: #f1f5ff;
+  display: grid;
+  font: 600 1rem system-ui, sans-serif;
+  min-height: 100dvh;
+  text-align: center;
+`
+
+function App() {
+  // No engine/offline timer mounts until the already-paired Apple slot is
+  // checked, or a short bounded delay hands control back to local play.
+  const [candidate] = useState(startupICloudCandidate)
+  const [waiting, setWaiting] = useState(Boolean(candidate))
+  const [iCloudStartupProof, setICloudStartupProof] = useState(null)
+  useEffect(() => {
+    if (!candidate) return undefined
+    let current = true
+    const finish = (status = null) => {
+      if (!current) return
+      current = false
+      const accepted = status === 'unchanged' ? candidate.checkpoint
+        : status === 'downloaded' ? loadICloudSyncCheckpoint(candidate.slotId) : null
+      if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
+      setWaiting(false)
+    }
+    const began = Date.now()
+    const timeout = window.setTimeout(finish, STARTUP_ICLOUD_WAIT_MS)
+    void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden' &&
+      Date.now() - began < STARTUP_ICLOUD_WAIT_MS)
+      .then(finish, () => finish()) // Network/account failures must never stop local play.
+      .finally(() => window.clearTimeout(timeout))
+    return () => { current = false; window.clearTimeout(timeout) }
+  }, [candidate])
+  if (waiting) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
+  return <RunningGame iCloudStartupProof={iCloudStartupProof} />
 }
 
 export default App
