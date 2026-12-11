@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
+- Tap any Data Lake title in Foundry to open Power once it is unlocked.
 - The Factory mission appears above Accelerate.
 - Tapping an achievement in Up next jumps to its full entry.
 - The Factory mission tracks the tier roadmap instead of individual purchases and explains the rebuild after Scale Up.
@@ -38,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 ### What to Test
+- After unlocking Power, open it from both a collapsed and an expanded Lake title in Foundry. Check that the Lake price still buys or starts filling toward its own Cell or Battery.
 - In Factory, confirm the mission appears below the balances and above Accelerate once both are visible.
 - In Progress → Achievements, tap a partially completed achievement in Up next. Its group opens and the full details come into view.
 - Provision a disk that needs several passes. Confirm the current-pass bar starts over as each pass completes, the completed-pass bar steps up, and an automatic rebuild retains its original progress display.

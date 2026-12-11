@@ -832,7 +832,7 @@ const getSpeedColor = percent => {
 // here is read-only. Data Stream + per-pool Memory/Storage are continuous sections on this one
 // screen (no second-level tabs). Forced priority: Disk Fill > Speed > Provision Disk > Compute.
 // focusNonce is accepted for App.jsx parity with MainPage; Foundry no longer has a tab to reset.
-const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory }) => {
+const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
   const candidate = showMission ? getProgressionMission(state) : null
@@ -1558,7 +1558,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
             </PoolTile>
             {!isExpanded && (
               <PoolLakeHeader>
-                <DataLakePanel actions={actions} state={state} bare section="header" tierIndex={poolIndex} />
+                <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare section="header" tierIndex={poolIndex} />
               </PoolLakeHeader>
             )}
             {isExpanded && canAdjustFoundrySpeed && (
@@ -1579,7 +1579,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 {poolSizes.map(size => (
                   <DiskArrayRow key={size} actions={actions} size={size} state={state} />
                 ))}
-                <DataLakePanel actions={actions} state={state} bare tierIndex={poolIndex} />
+                <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare tierIndex={poolIndex} />
               </PoolBody>
             )}
           </PoolCard>
