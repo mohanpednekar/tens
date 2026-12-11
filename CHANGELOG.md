@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The app opens faster because the Firmware page now loads only when you first visit it.
+
 ### Deprecated
 
 ### Removed

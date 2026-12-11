@@ -180,7 +180,8 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   const firmware = screen.getByRole('button', { name: /^open upgrades$/i })
   const selected = () => screen.getByRole('tab', { selected: true })
   await user.click(firmware)
-  expect(selected()).toHaveAccessibleName(/open automation/i)
+  // Firmware is a React.lazy chunk: wait for its tabs.
+  expect(await screen.findByRole('tab', { selected: true }, { timeout: 10000 })).toHaveAccessibleName(/open automation/i)
   await user.click(firmware)
   expect(selected()).toHaveAccessibleName(/open prestige/i)
   await user.click(firmware)

@@ -26,7 +26,6 @@ import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
 import DevModePage from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
-import PerksPage from 'pages/PerksPage'
 import { getActiveChallenge, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
 import { getNavAttentionDetails } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
@@ -67,6 +66,7 @@ export const lazyPage = loader => lazy(() => loadWithReload(loader))
 
 const AchievementsPage = lazyPage(() => import('pages/AchievementsPage'))
 const ChallengesPage = lazyPage(() => import('pages/ChallengesPage'))
+const PerksPage = lazyPage(() => import('pages/PerksPage'))
 const ArenaPage = lazyPage(() => import('pages/ArenaPage'))
 const InfoPage = lazyPage(() => import('pages/InfoPage'))
 const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
