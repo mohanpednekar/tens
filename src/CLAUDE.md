@@ -13,12 +13,13 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    (a `game` prop from `App.jsx`, not its own `useIncrementalGame()` call). Renders each unlocked tier
    as one compact grid row — live controls, numbers, status text only; destinations live in `App.jsx`'s
    shared `AppNav` (Byte Factory is this page), so no page-to-page open-* links. Styled definitions
-   live in `MainPage/styles.js`. Layout: `docs/MAINPAGE_REFERENCE.md`.
+   live in `MainPage/styles.js`. The Factory mission meter counts visible tiers, starting with KB;
+   per-level purchase progress stays on the tier controls. Layout: `docs/MAINPAGE_REFERENCE.md`.
 4. **`ByteFoundryPage/index.jsx`** — the tap screen, a pure renderer taking `{ game, focusNonce }`; how a
    save's first Prestige cycle earns its first Kilobytes. A mandatory gate while `intro.mainGameUnlocked`
    is false (AppNav omits Factory; utilities stay), permanently latched true the instant Storage's
    capacity threshold ("1 KiB") is crossed (`latchMainGameUnlocked`/`isStorageUnlocked`) — one-time-ever,
-   never resets. Once latched, the Data Stream tile itself is the tap target (`actions.tapIntroBit`).
+   never resets. The Data Stream Ping button disappears at Compile; pool Ping remains available.
    With Ping inactive, Data Stream and pool balances move below the title and speed in panes up to
    440 px wide. While Ping is active, the compact balance stays on the title row.
    Shows Data Stream (shared Compile/Bitrate/Capacity + Provision Disk in its own card) then one `PoolCard`
@@ -64,13 +65,13 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    The Last Bit (only if played), First Compile, Byte Factory unlocked, Power unlocked, Go Googol, First Purge, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
    reachable, including during the Foundry gate. `{ game }`. Pure renderer.
 7. **`SettingsPage/index.jsx`** — always-reachable utilities via the Settings destination in AppNav (`page = 'settings'`), laid out as a
-    grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Game / Data / Display / Danger zone captions; each `SettingsItem` row shows its
+    grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Game / Data / Purchases / Display / Danger zone captions; each `SettingsItem` row shows its
     key value and expands its section in place, aria-label `"<name> settings"`; Theme is an inline control; Style expands to the theme-style picker):
     Supporter pack (unlock code in normal web play, isolated dummy checkout only in active Dev Mode),
     Cloud save (`CloudSaveSection.jsx`, only when `CLOUD_SAVE_ENABLED`: sign-in, upload/download, Delete account and data),
     Back up progress (`ManualSaveSection.jsx`: copy/download only in the main game; credits `manualBackupComplete` via `prepareManualBackup`), and Tens Labs → Restore backup
     (active Sandbox only; Lab Access uses native Sandbox entitlement or web Supporter unlock; shared validation but writes only to active Sandbox storage), Restore purchases
-    (`PurchaseAction.jsx` `kind="restore"`, only when IAP is on; other purchases sit beside their feature — Sandbox,
+    in its own Purchases group (`PurchaseAction.jsx` `kind="restore"`, only when IAP is on; other purchases sit beside their feature — Sandbox,
     Remove ads by the offline reward video, Fund/Sponsor tips in About, `ThemeShop.jsx` in Style), multi-slot saves, System log, Reboot
     (Reboots/Kernels display + confirm-guarded `actions.eraAscend()`), Appearance (theme preference), Task
     Manager (Reboot / System log / Task Manager rows hidden until `rebootReached` / `googolReached` / `storageUnlocked`), Legal (`LegalSection.jsx`: Privacy Policy / Terms links, plus an Ad privacy options button when UMP requires it), and Danger zone — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
@@ -135,10 +136,12 @@ toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — rea
 `game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual. `App.jsx` queues
 the active page's guide behind higher-priority overlays, including on split layouts. Each guide
 requires all its steps and explicit acknowledgment. `guides: { seen, catalog, openingScene?, openingVersion? }` lives
-in each save; copy changes don't replay acknowledged IDs. A fresh game shows only Ping, then shows the first bit before The Last Bit opens. `computeInitialGame` queues The Last Bit
-for a new game, preserves the current scene on reload, and does not introduce it into existing games.
-Its opening hands off to Foundry without a second Ping. The existing first-Compile pause leads to the final scene, then the ordinary Data Stream guide. The opening and the Compile, Factory, Power,
-Purge, and Reboot guides use full-screen presentation; other guides stay in sheets. Old skips
+in each save; copy changes don't replay acknowledged IDs. A fresh game starts with the single-screen
+openingPrelude (shown before Ping). The one-bit reveal then hands off directly to the Foundry mission:
+collect eight bits, Compile the generator, then grow the Data Stream. The previous multi-scene Last Bit
+and the old Compile dialogs remain Dev Mode previews only;
+existing story acknowledgments are kept as history. The Factory, Power, Purge, and Reboot guides
+use full-screen presentation. Their first-use controls wait while a toast or Sleep notice has priority; the simulation is unchanged. Other live guides stay in sheets. Old skips
 are ignored and legacy device marks are folded into older saves. Replay is not offered to players.
 Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives in the Manual.
 
@@ -161,7 +164,7 @@ challenges" — read it before touching Sprint code or UI.
 
 ### Hackathon (epic #1374)
 
-Weekly 10-level ladder, `src/game/hackathon.js` (pure, `nowMs` passed in), behind `HACKATHON_FEATURE` (off) + Sprints availability; state `hackathon` survives every reset but a full Reset. Everyone starts at level 0 (`getWeekMove`): an empty week drops to 0, a scoring week lifts 0 → 1 and keeps 1+ at ≥ 1. Seeded rivals sit behind `HACKATHON_RIVALS` (off, kept for later — maintainer); off, they score nothing, so any score at 1+ ranks 1st and moves up. One problem per UTC day (the Daily Sprint generator in the `'hackathon'` seed namespace, `getHackathonProblem`), playable only that day (no catch-up; `seenDay`/`settledAt` are high-water marks against a clock set back), 11 − level attempts, best counts; Practice from level 8. Runs use the shared tracked-run stepper in `dailyChallenges.js`; `tickHackathon(nowMs)` (hook, every second) joins, advances/ends and settles. **Hard rules:** every start (attempt or Practice) needs a fresh host time sync (`services/timeSync`, `hasFreshTimeSync`, used up by any start, even a refused one), and the hook ticks/plays/finishes only on host time from a sync this session (re-sync on a >5 s device-clock jump); `actions.hackathonStart` is async, first requires a Game Center / Play Games account (`ensureArenaAccount`, else `'account_required'`; Dev Mode in a dev build exempt — so native-only; Sprints need no account), and drops a start whose save changed while waiting (`'save_changed'`). Results go to `services/gameServices` when `GAME_SERVICES_ENABLED` (off; `docs/NATIVE_APPS_REFERENCE.md`). Hook actions `hackathonStart`/`hackathonPlay`/`hackathonFinish`. Rewards and the Arena tab are not built yet. Bands, scoring, rivals, sync gaps, state shape: `docs/ECONOMY_REFERENCE.md` "Hackathon ladder" — read it before touching Hackathon code.
+Weekly 10-level ladder, `src/game/hackathon.js` (pure, `nowMs` passed in), behind `HACKATHON_FEATURE` (off) + Sprints availability; state `hackathon` survives every reset but a full Reset. Everyone starts at level 0 (`getWeekMove`): an empty week drops to 0, a scoring week lifts 0 → 1 and keeps 1+ at ≥ 1. Seeded rivals sit behind `HACKATHON_RIVALS` (off, kept for later — maintainer); off, they score nothing, so any score at 1+ ranks 1st and moves up. One problem per UTC day (the Daily Sprint generator in the `'hackathon'` seed namespace, `getHackathonProblem`), playable only that day (no catch-up; `seenDay`/`settledAt` are high-water marks against a clock set back), 11 − level attempts, best counts; Practice from level 8. Runs use the shared tracked-run stepper in `dailyChallenges.js`; `tickHackathon(nowMs)` (hook, every second) joins, advances/ends and settles. **Hard rules:** every start (attempt or Practice) needs a fresh host time sync (`services/timeSync`, `hasFreshTimeSync`, used up by any start, even a refused one), and the hook ticks/plays/finishes only on host time from a sync this session (re-sync on a >5 s device-clock jump); `actions.hackathonStart` is async, first requires the native provider account (Apple Game Center or Google Play Games) (`ensureArenaAccount`, else `'account_required'`; Sprints need no account), and drops a start whose save changed while waiting (`'save_changed'`). Browser/PWA builds (including Dev Mode) reject starts with `'platform_unavailable'` and never sync, tick, play, finish or report Hackathon. Retained native records stay intact; solo Sprints continue. Results go to `services/gameServices` when `GAME_SERVICES_ENABLED` (off; `docs/NATIVE_APPS_REFERENCE.md`). Hook actions `hackathonStart`/`hackathonPlay`/`hackathonFinish`. Rewards and the Arena tab are not built yet. Bands, scoring, rivals, sync gaps, state shape: `docs/ECONOMY_REFERENCE.md` "Hackathon ladder" — read it before touching Hackathon code.
 
 ### Tiers, Prestige, Reboot (Era ascension)
 
@@ -183,8 +186,10 @@ production is a whole-Byte amount (`BYTES_ID = 'bytes'`, displayed as `B`) credi
 `BITS_PER_BYTE` (8) per Byte. A tier's per-level cost is `getTierCost` = `baseCost × 10^(getTierCostExponent − 1)`: exponent 1, 2, 3 for the first three levels on every tier, then +spacing per level, where spacing starts at tierNumber (tier01 1 … tier10 10) and grows by 1 after every `TIER_COST_SPACING_GROWTH_LEVELS` (10) levels at the same spacing. **Bytes and Bits are ONE pool** (`resources.base`) — there is no separate
 Bytes balance; 8 Bits = 1 Byte everywhere (see `docs/DESIGN_HISTORY.md`). **Accelerate** (the global
 tickspeed multiplier on MainPage, formerly "Clock Speed"/"Latency"/"Tickspeed"; code: `globalTickspeed*`, automation key `speedUp`) is paid from that Bits balance —
-initial activation costs **10 Bytes (80 Bits)**. It unlocks once level 1 of tier01 is purchased; there
-are no milestone bonus levels — every level compounds the same Overclock-scaled 1% step.
+normal Factory reveals it at **1,000 B (8,000 bits)** and keeps it revealed through resets.
+Its starting price is **1,000 B**, reduced permanently to **10 B** by Megahertz myth (buy level 10).
+Each additional level costs 10× the previous one on the current ladder and compounds the same
+Overclock-scaled 1% step. Isolated challenges use their existing reveal and pricing.
 Reaching Money ≥ `PURGE_THRESHOLD` (`GOOGOL * BITS_PER_BYTE` = 8e100 — "1 Googol Bytes," in Bits
 since a Byte is 8 Bits) freezes the economy except for Prestige — unless `isOverflowModeUnlocked(state)`
 is true (permanent `purge.unboundedUnlocked` latch; unlocked once Auto-Prestige's interval is upgraded to
@@ -238,11 +243,11 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   From MB onward, tap the Data Stream title to reveal the slider. An expanded pool can set a local
   speed or follow the Data Stream. Both use the same 10-hour base cooldown, reducible by three
   achievements earned through ordinary Staging fills, disk
-  funding, and slider changes. Before Compile, each Ping adds one bit. After Compile and before
-  Storage, each Ping adds about one second of base production to the Buffer. Capacity and Bitrate use
+  funding, and slider changes. Before Compile, each Data Stream Ping adds one bit. Compile takes over
+  with passive production; successful pool Pings count for Ping achievements. Capacity and Bitrate use
   first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
-  Provision Disk appears at KB. **Tap bonuses speed consumers** ×(1 + bonus%),
-  decaying 1%/s: Data Stream ping → Upgrade Capacity/Bitrate drains (`getDataStreamTapMultiplier`); pool ping →
+  Provision Disk appears at KB. **Tap bonuses speed both refills and consumers** ×(1 + bonus%),
+  decaying 1%/s. Existing Data Stream bonuses can still affect production and upgrade drains until they expire; pool ping →
   Provision Disk draw, read-cache flush, write-cache merges, lower-size rebuild, Data Lake drain (`getPoolTapMultiplier`).
 - **Standing rule — `intro.capacity` keeps doubling plainly in binary** (IEC `KiB`/`MiB`, step 1024);
   non-binary (SI-clean/decade-power) transforms are for storage-pool-scoped values only
@@ -398,7 +403,7 @@ services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP
                           `getEntitlements`/`subscribeEntitlements`/`getPrices`; entitlements add `adFree` (remove-ads, All themes or any
                           active subscription), `themeBundle`, `themes`; `useEntitlements()` hook, null until known; `noop.js` for web/flags off, `admobAdapter` + `rewardedAdCache` — one video
                           preloaded at init and after each show, refreshed past 55 min — `revenueCatAdapter`; composed by
-                          `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — own origin on web, `SITE_URL` via CapacitorHttp native — for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
+                          `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — via `SITE_URL` through CapacitorHttp on supported native apps for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
                           `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization),
                           themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,

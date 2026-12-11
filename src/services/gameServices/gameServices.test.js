@@ -5,13 +5,14 @@ const boards = { hackathonWeek: { ios: 'gc.week', android: 'pg.week' }, hackatho
 
 const fakeAdapter = (overrides = {}) => ({
   platform: 'ios',
+  provider: 'game-center',
   signIn: vi.fn().mockResolvedValue({ signedIn: true }),
   submitScore: vi.fn().mockResolvedValue(undefined),
   showLeaderboard: vi.fn().mockResolvedValue(undefined),
   ...overrides,
 })
 
-const servicesWith = (adapter, leaderboards = boards) => createGameServices({ load: () => Promise.resolve(adapter), leaderboards })
+const servicesWith = (adapter, leaderboards = boards) => createGameServices({ platform: 'ios', load: () => Promise.resolve(adapter), leaderboards })
 
 describe('game services', () => {
   it('is a no-op when the build has no game services', async () => {
@@ -47,9 +48,36 @@ describe('game services', () => {
     expect(adapter.signIn).toHaveBeenCalledTimes(1)
   })
 
-  it('skips an empty week and a board with no id on this platform', async () => {
-    const adapter = fakeAdapter({ platform: 'android' })
-    const services = servicesWith(adapter)
+  it('only submits to the board served by the active device’s provider', async () => {
+    const android = fakeAdapter({ platform: 'android', provider: 'play-games' })
+    const services = createGameServices({ platform: 'android', load: async () => android, leaderboards: boards })
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 12, level: 2 })).toEqual({ week: 'sent', level: 'skipped' })
+    expect(await services.showHackathonLeaderboard()).toBe(true)
+    expect(android.submitScore).toHaveBeenCalledExactlyOnceWith('pg.week', 1200)
+    expect(android.showLeaderboard).toHaveBeenCalledExactlyOnceWith('pg.week')
+  })
+
+  it.each([
+    ['ios', 'android', 'play-games'],
+    ['android', 'android', 'game-center'],
+    ['web', 'ios', 'game-center'],
+    [null, 'ios', 'game-center'],
+  ])('rejects mismatched provider/platform (%s, %s, %s)', async (platform, adapterPlatform, provider) => {
+    const adapter = fakeAdapter({ platform: adapterPlatform, provider })
+    const load = vi.fn(async () => adapter)
+    const services = createGameServices({ platform, load, leaderboards: boards })
+    expect(await services.ensureArenaAccount()).toBe(false)
+    expect(await services.showHackathonLeaderboard()).toBe(false)
+    expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 12, level: 2 })).toEqual({ week: 'skipped', level: 'skipped' })
+    if (!platform || platform === 'web') expect(load).not.toHaveBeenCalled()
+    expect(adapter.signIn).not.toHaveBeenCalled()
+    expect(adapter.showLeaderboard).not.toHaveBeenCalled()
+    expect(adapter.submitScore).not.toHaveBeenCalled()
+  })
+
+  it('skips empty and unconfigured Game Center boards', async () => {
+    const adapter = fakeAdapter()
+    const services = servicesWith(adapter, { ...boards, hackathonLevel: {} })
     expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 0, level: 2 })).toEqual({ week: 'skipped', level: 'skipped' })
     expect(adapter.submitScore).not.toHaveBeenCalled()
   })
@@ -77,7 +105,7 @@ describe('game services', () => {
     vi.useFakeTimers()
     try {
       const adapter = fakeAdapter({ signIn: vi.fn().mockReturnValueOnce(new Promise(() => {})).mockResolvedValue({ signedIn: true }) })
-      const services = createGameServices({ load: () => Promise.resolve(adapter), leaderboards: boards, signInTimeoutMs: 1000 })
+      const services = createGameServices({ platform: 'ios', load: () => Promise.resolve(adapter), leaderboards: boards, signInTimeoutMs: 1000 })
       const pending = services.ensureArenaAccount()
       await vi.advanceTimersByTimeAsync(1000)
       expect(await pending).toBe(false)
@@ -88,7 +116,7 @@ describe('game services', () => {
   })
 
   it('survives a plugin that fails to load', async () => {
-    const services = createGameServices({ load: () => Promise.reject(new Error('missing')), leaderboards: boards })
+    const services = createGameServices({ platform: 'ios', load: () => Promise.reject(new Error('missing')), leaderboards: boards })
     expect(await services.reportHackathon({ weekId: '2026-W49', weekPoints: 10, level: 1 })).toEqual({ week: 'skipped', level: 'skipped' })
   })
 })

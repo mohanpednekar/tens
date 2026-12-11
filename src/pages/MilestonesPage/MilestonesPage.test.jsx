@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components'
 import { createInitialGameState } from 'game/engine'
-import { markGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
+import { markGuideSeen, OPENING_GUIDE_ID, OPENING_PRELUDE_ID } from 'game/guides'
 import { PURGE_THRESHOLD } from 'game/layers'
 import { buildTheme } from 'theme/tokens'
 import MilestonesPage from 'pages/MilestonesPage'
@@ -20,17 +20,23 @@ describe('MilestonesPage', () => {
     expect(screen.getByLabelText('milestones category')).toBeInTheDocument()
   })
 
-  test('before the main game: only the next milestone is shown, as not yet reached', () => {
+  test('the timeline is empty before the first Compile', () => {
     const initial = createInitialGameState()
     renderPage({ ...initial, intro: { ...initial.intro, mainGameUnlocked: false } })
-    expect(screen.getByLabelText('First Compile milestone not yet reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^First Compile milestone/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/^Go Googol milestone/)).not.toBeInTheDocument()
+  })
+
+  test('records the single-screen Prologue once Start is acknowledged', () => {
+    renderPage(markGuideSeen(OPENING_PRELUDE_ID)(createInitialGameState()))
+    expect(screen.getByLabelText('The Last Bit milestone reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText('First Compile milestone reached')).not.toBeInTheDocument()
   })
 
   test('the prologue is not recorded as complete after only the opening', () => {
     renderPage(markGuideSeen(OPENING_GUIDE_ID)(createInitialGameState()))
     expect(screen.queryByLabelText('The Last Bit milestone reached')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('First Compile milestone not yet reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^First Compile milestone/)).not.toBeInTheDocument()
   })
 
   test('the prologue is recorded once its Compile finale is acknowledged', () => {
@@ -46,13 +52,13 @@ describe('MilestonesPage', () => {
     expect(screen.getByLabelText('First Compile milestone reached')).toBeInTheDocument()
     expect(screen.getByLabelText('Byte Factory unlocked milestone reached')).toBeInTheDocument()
     expect(screen.getByLabelText('Power unlocked milestone reached')).toBeInTheDocument()
-    expect(screen.getByLabelText('Go Googol milestone not yet reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Go Googol milestone/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/^First Purge milestone/)).not.toBeInTheDocument()
   })
 
   test('Googol is reached before the first Purge, independently of Power', () => {
     renderPage(withState({ resources: { base: PURGE_THRESHOLD } }))
-    expect(screen.getByLabelText('Power unlocked milestone not yet reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Power unlocked milestone/)).not.toBeInTheDocument()
     expect(screen.getByLabelText('Go Googol milestone reached')).toBeInTheDocument()
     expect(screen.queryByLabelText('First Purge milestone reached')).not.toBeInTheDocument()
   })
@@ -66,7 +72,7 @@ describe('MilestonesPage', () => {
     expect(screen.getByLabelText('Power unlocked milestone reached')).toBeInTheDocument()
     expect(screen.getByLabelText('Go Googol milestone reached')).toBeInTheDocument()
     expect(screen.getByLabelText('First Purge milestone reached')).toBeInTheDocument()
-    expect(screen.getByLabelText('Open Compute milestone not yet reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Open Compute milestone/)).not.toBeInTheDocument()
   })
 
   test('acknowledging the Reboot guide does not count as Rebooting', () => {

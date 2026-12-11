@@ -6,6 +6,8 @@ import {
 import { getVisibleMilestones } from 'game/milestones'
 import { ERA_ELIGIBILITY_PP } from 'game/layers'
 import styled, { useTheme } from 'styled-components'
+import MissionCard from 'components/MissionCard'
+import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
 
 // Standalone Milestones screen (page id 'milestones') — a timeline of story milestones (no version
@@ -45,14 +47,14 @@ const Timeline = styled.ol`
 `
 
 const Event = styled.li`
-  color: ${props => (props.$reached ? props.theme.color.text : props.theme.color.textFaint)};
-  font-weight: ${props => (props.$reached ? 600 : 400)};
+  color: ${props => props.theme.color.text};
+  font-weight: 600;
   padding: 0.3rem 0;
   position: relative;
 
   &::before {
-    background: ${props => (props.$reached ? props.theme.color.good : props.theme.color.surfaceSunken)};
-    border: 2px solid ${props => (props.$reached ? props.theme.color.good : props.theme.color.borderStrong)};
+    background: ${props => props.theme.color.good};
+    border: 2px solid ${props => props.theme.color.good};
     border-radius: 50%;
     content: '';
     height: 0.65rem;
@@ -85,25 +87,31 @@ const Badge = styled.span`
   opacity: ${props => (props.$dimmed ? 0.75 : 1)};
 `
 
-const MilestonesPage = ({ game }) => {
+const MilestonesPage = ({ game, onNavigate }) => {
   const { state } = game
   const theme = useTheme()
   const eraCount = state.era?.count ?? 0
   const eonsBalance = state.eons?.balance ?? 0
   const eraEligible = isEraEligible(state)
-  const shown = getVisibleMilestones(state)
+  const shown = getVisibleMilestones(state).filter(milestone => milestone.reached)
+  const mission = getProgressionMission(state)
   const rebootRevealed = eraCount > 0 || eraEligible || isOverflowModeUnlocked(state)
 
   return (
     <RootDiv>
       <PageHeader title="Milestones" />
 
+      <MissionCard
+        mission={mission}
+        continueLabel={mission?.page === 'foundry' ? 'Go to Foundry' : 'Go to Factory'}
+        onContinue={onNavigate && mission ? () => onNavigate(mission.page) : undefined}
+      />
       <Category aria-label="milestones page">
+        {!shown.length && <span>No completed milestones yet.</span>}
         <Timeline aria-label="milestones category">
           {shown.map(milestone => (
             <Event
-              $reached={milestone.reached}
-              aria-label={`${milestone.label} milestone ${milestone.reached ? 'reached' : 'not yet reached'}`}
+              aria-label={`${milestone.label} milestone reached`}
               key={milestone.id}
             >
               {milestone.label}

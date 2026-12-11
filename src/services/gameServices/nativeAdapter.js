@@ -1,13 +1,15 @@
-// The in-app `TensGameServices` Capacitor plugin (Game Center on iOS, Play Games Services v2 on Android), bundled only
-// when GAME_SERVICES_ENABLED. Contract (both platforms):
+// The in-app `TensGameServices` Capacitor plugin (Game Center on iOS/iPadOS, Play Games on Android), bundled only
+// when GAME_SERVICES_ENABLED. Contract:
 //   signIn() → { signedIn: boolean }
 //   submitScore({ leaderboardId, score }) → void   (score: a non-negative integer)
 //   showLeaderboard({ leaderboardId }) → void
 import { Capacitor, registerPlugin } from '@capacitor/core'
+import { MULTIPLAYER_PROVIDERS } from 'services/config'
 
 const TensGameServices = registerPlugin('TensGameServices')
 
 export const platform = Capacitor.getPlatform()
+export const provider = MULTIPLAYER_PROVIDERS[platform]
 export const signIn = () => TensGameServices.signIn()
 export const submitScore = (leaderboardId, score) => TensGameServices.submitScore({ leaderboardId, score })
 export const showLeaderboard = leaderboardId => TensGameServices.showLeaderboard({ leaderboardId })

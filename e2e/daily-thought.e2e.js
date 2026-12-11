@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { DAILY_THOUGHT_KEY, DAILY_THOUGHTS } from '../src/components/DailyThought/thoughts.js'
-import { detectAchievements } from '../src/game/engine.js'
+import { buyTier, detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
@@ -16,7 +16,7 @@ const seedFactory = async (page, theme, layout = null) => {
   }, {
     theme, layout,
     snapshot: {
-      ...detectAchievements(SEEDS.s2()),
+      ...detectAchievements(buyTier('tier01')(SEEDS.s2())),
       guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
     },
   })
@@ -25,7 +25,7 @@ const seedFactory = async (page, theme, layout = null) => {
 
 
 for (const theme of ['dark', 'light']) {
-  test(`the first Factory session shows a dismissible daily thought in ${theme} mode, with no replay after reload`, async ({ page }) => {
+  test(`an existing player sees a dismissible daily thought in ${theme} mode, with no replay after reload`, async ({ page }) => {
     const width = 320
     await page.setViewportSize({ width, height: 668 })
     await seedFactory(page, theme)
@@ -52,20 +52,27 @@ for (const theme of ['dark', 'light']) {
   })
 }
 
-test('opening story takes priority and no daily thought day is spent until the card is shown', async ({ page }) => {
+test('the first session does not show or spend the thought, even after Compile', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 668 })
   await page.goto('')
-  await expect(page.getByRole('dialog', { name: 'No response' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'One bit left' })).toBeVisible()
+  await expect(dailyCard(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await ping.click()
+  await expect(page.getByRole('heading', { name: 'Collect 8 bits' })).toBeVisible()
+  expect(await page.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)).toBeNull()
+  for (let i = 1; i < 8; i += 1) await ping.click()
+  await page.getByRole('button', { name: 'compile 8 bits into a Byte' }).click()
+  const mission = page.getByRole('heading', { name: /^Grow the Data Stream to / })
+  await expect(mission).toBeVisible()
+  // Outwait the achievement toast(s) plus the card's 750 ms quiet window.
+  await page.waitForTimeout(13000)
   await expect(dailyCard(page)).toHaveCount(0)
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)).toBeNull()
-  for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await page.getByRole('button', { name: 'Take the shift' }).click()
-  await expect(dailyCard(page)).toBeVisible()
-  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
-  const pingBounds = await ping.boundingBox()
-  expect(pingBounds.y + pingBounds.height).toBeLessThan((await dailyCard(page).boundingBox()).y)
-  await ping.click()
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).achievements.counters.pings)).toBe(1)
+  await page.reload()
+  await expect(mission).toBeVisible()
+  await expect(dailyCard(page)).toContainText(DAILY_THOUGHTS[0], { timeout: 15000 })
 })
 
 

@@ -85,6 +85,7 @@ import {
   tickDataLakePoolDrain,
   tickIntroProduction,
   tickCapacityUpgradeDrain,
+  getTimedCapacityUpgradeCostBits,
   upgradePoolCapacity,
   queueIntroCapacityUpgrade,
   clearIntroCapacityUpgradeQueue,
@@ -360,6 +361,7 @@ import {
   isLaterPoolProvisioningLocked,
   isStoragePoolRebuilding,
   flushStoragePool,
+  getPoolFlushRecovery,
   tickPoolResetReprovision,
   isComputeEntityAutoMergeUnlocked,
   getComputeReserveHeld,
@@ -878,7 +880,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getDataStreamFillFraction({ bits: 0, capacity: 0 })).toBe(0)
     })
 
-    it('the Data Stream tap bonus never scales its fill — it is a ×(1 + bonus%) consumer multiplier', () => {
+    it('keeps the fill-curve percentage separate from the Data Stream Ping bonus', () => {
       const intro = { bits: 50, capacity: 100, dataStreamTapBonusPercent: 5 }
       expect(getDataStreamBaseMultiplierPercent(intro)).toBe(100)
       expect(getDataStreamMultiplierPercent(intro)).toBe(100)
@@ -887,10 +889,13 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getDataStreamTapMultiplier({})).toBe(1)
     })
 
-    it('tickIntroProduction ignores the Data Stream tap bonus', () => {
+    it('the Data Stream Ping bonus doubles production at 100% without changing base Bitrate', () => {
       const base = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 1_000_000 })
       const tapped = withIntro(base, { dataStreamTapBonusPercent: 100 })
-      expect(tickIntroProduction(0.01)(tapped).intro.bits).toBeCloseTo(tickIntroProduction(0.01)(base).intro.bits, 9)
+      const elapsed = 84 / getIntroProductionRate(base.intro)
+      expect(tickIntroProduction(elapsed)(base).intro.bits).toBe(80)
+      expect(tickIntroProduction(elapsed)(tapped).intro.bits).toBe(168)
+      expect(getIntroProductionRate(tapped.intro)).toBe(getIntroProductionRate(base.intro))
     })
 
     it('the tap bonus speeds the Upgrade Capacity / Upgrade Bitrate drains ×(1 + bonus%)', () => {
@@ -913,20 +918,36 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getPoolBufferFillFraction(state, 1)).toBeCloseTo(0.5)
     })
 
-    it('the pool tap bonus never scales the buffer fill — it is a ×(1 + bonus%) consumer multiplier', () => {
+    it('keeps the pool fill-curve percentage separate from the Ping bonus', () => {
       const state = withIntro(withPoolBuffer(createInitialGameState(), 4, 1), { poolTapBonusPercents: { 1: 5 } })
       expect(getPoolBaseMultiplierPercent(state, 1)).toBe(100)
       expect(getPoolTapBonusPercent(state, 1)).toBe(5)
       expect(getPoolMultiplierPercent(state, 1)).toBe(100)
-      expect(getPoolEffectMultiplier(state, 1)).toBeCloseTo(1)
+      expect(getPoolEffectMultiplier(state, 1)).toBeCloseTo(1.05)
       expect(getPoolTapMultiplier(state, 1)).toBeCloseTo(1.05)
       expect(getPoolTapMultiplier(createInitialGameState(), 1)).toBe(1)
     })
 
-    it('tickPoolBufferFill ignores the pool tap bonus', () => {
-      const base = withIntro(createInitialGameState(), { capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, bits: 1e9 })
-      const tapped = withIntro(base, { poolTapBonusPercents: { 1: 100 } })
-      expect(tickPoolBufferFill(0.1)(tapped).intro.poolBuffers[1]).toBeCloseTo(tickPoolBufferFill(0.1)(base).intro.poolBuffers[1], 9)
+    it('a real pool Ping speeds both a refill and disk provisioning without creating data', () => {
+      const startingBits = 1000
+      const base = withIntro(createInitialGameState(), {
+        capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, bits: startingBits, diskBuildQueued: true,
+        diskCache: { [FIRST_DISK_SIZE]: FIRST_DISK_SIZE },
+      })
+      const tapped = tapPoolBuffer(1)(base)
+      const speedup = getPoolTapMultiplier(tapped, 1)
+      const untappedRefill = tickPoolBufferFill(0.1)(base)
+      const tappedRefill = tickPoolBufferFill(0.1)(tapped)
+      expect(speedup).toBeGreaterThan(1)
+      expect(tappedRefill.intro.poolBuffers[1]).toBeCloseTo(untappedRefill.intro.poolBuffers[1] * speedup, 9)
+      expect(tappedRefill.intro.bits + tappedRefill.intro.poolBuffers[1]).toBeCloseTo(startingBits, 9)
+      expect(getPoolTapMultiplier(tapped, 2)).toBe(1)
+      expect(getDataStreamTapMultiplier(tapped.intro)).toBe(1)
+      const provisioned = tickQueuedDiskBuild(0.1)(withPoolBuffer(base, FIRST_DISK_SIZE, 1))
+      const tappedProvisioned = tickQueuedDiskBuild(0.1)(withPoolBuffer(tapped, FIRST_DISK_SIZE, 1))
+      const fraction = provisioned.intro.diskProvisionPasses[FIRST_DISK_SIZE]
+      expect(fraction).toBeGreaterThan(0)
+      expect(tappedProvisioned.intro.diskProvisionPasses[FIRST_DISK_SIZE]).toBeCloseTo(fraction * speedup, 9)
     })
 
     it('a locked/invalid pool has no fill fraction and no tap bonus', () => {
@@ -1043,15 +1064,16 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
     it('tickIntroProduction uses the selected curve at an empty MB Buffer', () => {
       const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8_388_608 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits).toBe(Math.floor(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2)))
+      expect(after.intro.bits % BITS_PER_BYTE).toBe(0)
+      expect(after.intro.bits + after.intro.byteCreditRemainder).toBeCloseTo(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2))
       expect(after.intro.bits).toBeGreaterThan(getIntroProductionRate(state.intro) * 0.01)
     })
 
     it('tickIntroProduction delivers exactly the displayed rate at a half-full Buffer (100%)', () => {
       const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 500_000, capacity: 1_000_000 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits - state.intro.bits).toBe(
-        Math.floor(getFillCurveDelta(500_000, 1_000_000, getIntroProductionRate(state.intro), 0.01)),
+      expect(after.intro.bits + after.intro.byteCreditRemainder - state.intro.bits).toBeCloseTo(
+        getFillCurveDelta(500_000, 1_000_000, getIntroProductionRate(state.intro), 0.01),
       )
     })
 
@@ -1071,7 +1093,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       let fine = start
       for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
       const coarse = tickIntroProduction(1)(start)
-      // Whole bits are credited; the fraction carries below 100 bits/s, so bits + carry matches.
+      // Whole bits are credited and the deferred sub-bit output still counts for the fill curve.
       expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(fine.intro.bits + fine.intro.bitsRemainder, 6)
       expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(
         getFillCurveDelta(0, 256, getIntroProductionRate(start.intro), 1),
@@ -1081,8 +1103,8 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
   })
 })
 
-describe('tickIntroProduction whole bits', () => {
-  it('credits whole bits only and carries the fraction below 100 bits/s', () => {
+describe('Data Stream credit quanta', () => {
+  it('credits whole bits below 1 KiB and carries the fraction', () => {
     let state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 64, speedCapacity: 16 })
     const rate = getIntroProductionRate(state.intro)
     expect(rate).toBeLessThan(2)
@@ -1093,29 +1115,76 @@ describe('tickIntroProduction whole bits', () => {
     expect(state.intro.bits + state.intro.bitsRemainder).toBeGreaterThan(Math.floor(rate * 4 * 0.9))
   })
 
-  it('discards the fraction from 100 bits/s on', () => {
-    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8192, bitsRemainder: 0.9, bitrateGainLevel: 3 })
-    const after = tickIntroProduction(0.1)(state)
-    expect(Number.isInteger(after.intro.bits)).toBe(true)
-    expect(after.intro.bitsRemainder).toBe(0)
+  it('switches at current 1 KiB Capacity, not Bitrate or balance', () => {
+    const slow = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
+    const under = tickIntroProduction(0.25)(withIntro(slow, { capacity: 4096 }))
+    expect(under.intro.bits).toBe(2)
+    const above = tickIntroProduction(0.25)(slow)
+    expect(above.intro.bits).toBe(0)
+    expect(above.intro.byteCreditRemainder).toBe(2)
+    expect(tickIntroProduction(0.75)(above).intro).toMatchObject({ bits: 8, byteCreditRemainder: 0 })
   })
 
-  it('a 1 s tick matches ten 0.1 s ticks at 100+ bits/s (fraction dropped per live-tick slice)', () => {
-    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8192, bitrateGainLevel: 3 })
+  it('carries at rates above 100 bit/s and has the same isolated live and offline accrual', () => {
+    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8_388_608, speedCapacity: 8192, bitrateGainLevel: 3 })
+    const rate = getIntroProductionRate(start.intro)
+    expect(rate).toBeGreaterThan(100)
     let fine = start
-    for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
+    for (let i = 0; i < 10; i += 1) {
+      fine = tickIntroProduction(0.1)(fine)
+      expect(fine.intro.bits % BITS_PER_BYTE).toBe(0)
+    }
     const coarse = tickIntroProduction(1)(start)
-    expect(coarse.intro.bits).toBeGreaterThanOrEqual(fine.intro.bits)
-    expect(coarse.intro.bits - fine.intro.bits).toBeLessThanOrEqual(10)
-    expect(coarse.intro.bitsRemainder).toBe(0)
+    expect(coarse.intro.bits).toBe(fine.intro.bits)
+    expect(coarse.intro.byteCreditRemainder).toBeCloseTo(fine.intro.byteCreditRemainder, 7)
+    expect(coarse.intro.bits + coarse.intro.byteCreditRemainder)
+      .toBeCloseTo(getFillCurveDelta(0, start.intro.capacity, rate, 1, 2), 7)
   })
 
-  it('carries at a Bitrate under 100 bits/s even past 1 KiB', () => {
-    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
-    expect(getIntroProductionRate(state.intro)).toBe(8)
-    const after = tickIntroProduction(0.1)(state)
-    expect(after.intro.bitsRemainder).toBeCloseTo(0.8)
-    expect(tickIntroProduction(0.1)(after).intro.bits).toBe(1)
+  it('discards bit carry at the exact 1 KiB upgrade while preserving the booked balance', () => {
+    const start = withIntro(createInitialGameState(), {
+      byteCreated: true, bits: 17, capacity: 4096, speedCapacity: 8, bitrateGainLevel: 3,
+      capacityUpgradeQueued: true, bitsRemainder: 0.9, byteCreditRemainder: 6,
+    })
+    const ready = withIntro(start, { capacityUpgradeProgress: getTimedCapacityUpgradeCostBits(start.intro) - 1 })
+    const crossed = tickCapacityUpgradeDrain(1)(ready)
+    expect(crossed.intro).toMatchObject({ capacity: 8192, bits: 16, bitsRemainder: 0, byteCreditRemainder: 0 })
+    expect(tickIntroProduction(0.9)(crossed).intro.bits).toBe(16)
+    expect(tickIntroProduction(1)(crossed).intro.bits).toBe(24)
+  })
+
+  it('clears carries on Reformat and enters Byte mode cleanly when its replay crosses 1 KiB', () => {
+    const before = withIntro(createInitialGameState(), { byteCreated: true, bits: 500, capacity: 8192, speedCapacity: 8, byteCreditRemainder: 7 })
+    const reformatted = resetByteFoundry(before)
+    expect(reformatted.intro).toMatchObject({ capacity: 8, bitsRemainder: 0, byteCreditRemainder: 0 })
+    const replay = withIntro(reformatted, {
+      byteCreated: true, bits: 42, capacity: 4096, speedCapacity: 8, bitsRemainder: 0.75,
+      capacityUpgradeQueued: true,
+    })
+    const ready = withIntro(replay, { capacityUpgradeProgress: getTimedCapacityUpgradeCostBits(replay.intro) - 1 })
+    expect(tickCapacityUpgradeDrain(1)(ready).intro)
+      .toMatchObject({ capacity: 8192, bits: 41, bitsRemainder: 0, byteCreditRemainder: 0 })
+  })
+
+  it('delivers the same Byte credit in offline catch-up when there are no competing consumers', () => {
+    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
+    const buffered = withIntro({ ...start, purchaseLevels: { [TIER_DEFINITIONS[0].id]: 2 } },
+      { poolBuffers: { 1: getPoolBufferCapacity(start, 1) }, diskCache: { 8000: 8000 } })
+    let live = buffered
+    for (let i = 0; i < 10; i += 1) live = tickGame(0.1)(live)
+    const offline = applyOfflineProgress(1)(buffered)
+    expect(live.intro.bits).toBe(8)
+    expect(offline.intro).toMatchObject({ bits: live.intro.bits, byteCreditRemainder: live.intro.byteCreditRemainder })
+  })
+
+  it('does not round a fractional balance or fill partial room before earning a whole Byte', () => {
+    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 8190.5, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
+    const half = tickIntroProduction(0.5)(start)
+    expect(half.intro).toMatchObject({ bits: 8190.5, byteCreditRemainder: 4 })
+    const full = tickIntroProduction(0.5)(half)
+    expect(full.intro).toMatchObject({ bits: 8192, byteCreditRemainder: 0 })
+    expect(tickIntroProduction(1)(start).intro).toEqual(full.intro)
+    expect(tickIntroProduction(1)(full)).toBe(full)
   })
 })
 
@@ -3040,7 +3109,7 @@ describe('tickIntroProduction', () => {
     const state = withIntro(createInitialGameState(), { byteCreated: true, mainGameUnlocked: true, bits: 500_000, capacity: 1_000_000, speedCapacity: 1024 })
     const after = tickIntroProduction(0.1)(state)
     expect(after.intro.bits).toBeGreaterThan(state.intro.bits)
-    expect(after.intro.bits - state.intro.bits).toBe(Math.floor(getIntroProductionRate(state.intro) * 0.1))
+    expect(after.intro.bits + after.intro.byteCreditRemainder - state.intro.bits).toBeCloseTo(getIntroProductionRate(state.intro) * 0.1)
   })
 
   it('returns the same state reference for a true zero-delta tick, not just an equal-valued one', () => {
@@ -3048,11 +3117,11 @@ describe('tickIntroProduction', () => {
     expect(tickIntroProduction(0)(state)).toBe(state)
   })
 
-  it('delivers continuously — a fractional second banks a fractional share of the rate, with no separate accumulator', () => {
+  it('accrues continuously over a fractional second but books only full Bytes', () => {
     const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: 100000 })
     const after = tickIntroProduction(0.4)(state)
-    // 0.4 s = four live-tick slices, each floored (rate is >= 100 bits/s here)
-    expect(after.intro.bits).toBe(4 * Math.floor(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4) / 4))
+    expect(after.intro.bits % BITS_PER_BYTE).toBe(0)
+    expect(after.intro.bits + after.intro.byteCreditRemainder).toBeCloseTo(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4))
     expect(after.intro.productionAccumulator).toBeUndefined()
   })
 
@@ -6168,17 +6237,19 @@ describe('getTickspeedProductionMultiplier', () => {
 // ─── getGlobalTickspeedMultiplierCost / getGlobalTickspeedProductionMultiplier ──
 
 describe('getGlobalTickspeedMultiplierCost', () => {
-  it('costs 10 Money to activate (level 0 → 1)', () => {
-    expect(getGlobalTickspeedMultiplierCost(0)).toBe(10)
+  const initial = createInitialGameState()
+  it('starts at 1,000 Bytes and multiplies by ten per level', () => {
+    expect(getGlobalTickspeedMultiplierCost(initial)).toBe(1000)
+    expect(getGlobalTickspeedMultiplierCost({ ...initial, globalTickspeedMultiplier: 1 })).toBe(10000)
+    expect(getGlobalTickspeedMultiplierCost({ ...initial, globalTickspeedMultiplier: 2 })).toBe(100000)
+    expect(getGlobalTickspeedMultiplierCost({ ...initial, globalTickspeedMultiplier: -1 })).toBe(1000)
   })
 
-  it('costs another power of ten per level after that', () => {
-    expect(getGlobalTickspeedMultiplierCost(1)).toBe(100)
-    expect(getGlobalTickspeedMultiplierCost(2)).toBe(1000)
-  })
-
-  it('treats a negative level as 0', () => {
-    expect(getGlobalTickspeedMultiplierCost(-1)).toBe(10)
+  it('starts at 10 Bytes with Megahertz myth or in an isolated run', () => {
+    const rewarded = { ...initial, achievements: { ...initial.achievements, earned: { megahertzMyth: true } } }
+    expect(getGlobalTickspeedMultiplierCost(rewarded)).toBe(10)
+    expect(getGlobalTickspeedMultiplierCost({ ...rewarded, globalTickspeedMultiplier: 1 })).toBe(100)
+    expect(getGlobalTickspeedMultiplierCost({ ...initial, runLevers: {} })).toBe(10)
   })
 })
 
@@ -7436,7 +7507,7 @@ describe('tickGame', () => {
 
   it('lets the global tickspeed autobuyer upgrade when autoGlobalTickspeedEnabled is missing from state entirely (defaults to active)', () => {
     const state = omit(
-      withBytes(withAutoGlobalTickspeed(withPurchaseLevel(createInitialGameState(), tensTier.id, 2)), 10),
+      withBytes(withAutoGlobalTickspeed(withPurchaseLevel(createInitialGameState(), tensTier.id, 2)), 1000),
       'autoGlobalTickspeedEnabled'
     )
     const after = tickGame(1)(state)
@@ -7970,7 +8041,7 @@ describe('tickGame', () => {
 
   it('automatically upgrades the global tickspeed multiplier when the Tickspeed Autobuyer is bought and it is affordable', () => {
     const state = withAutoGlobalTickspeed(
-      withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)
+      withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1000)
     )
     const after = tickGame(1)(state)
     expect(after.globalTickspeedMultiplier).toBe(1)
@@ -7978,21 +8049,21 @@ describe('tickGame', () => {
 
   it('does not upgrade the global tickspeed multiplier automatically without enough Bytes', () => {
     const state = withAutoGlobalTickspeed(
-      withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 9)
+      withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 999)
     )
     const after = tickGame(1)(state)
     expect(after.globalTickspeedMultiplier).toBeNull()
   })
 
   it('does not upgrade the global tickspeed multiplier automatically without the Tickspeed Autobuyer bought', () => {
-    const state = withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)
+    const state = withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1000)
     const after = tickGame(1)(state)
     expect(after.globalTickspeedMultiplier).toBeNull()
   })
 
   it('does not upgrade the global tickspeed multiplier automatically while the Tickspeed Autobuyer is paused (autoGlobalTickspeedEnabled false)', () => {
     const state = withAutoGlobalTickspeedEnabled(
-      withAutoGlobalTickspeed(withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)),
+      withAutoGlobalTickspeed(withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1000)),
       false
     )
     const after = tickGame(1)(state)
@@ -8001,7 +8072,7 @@ describe('tickGame', () => {
 
   it('resumes automatically upgrading the global tickspeed multiplier once the Tickspeed Autobuyer is re-enabled', () => {
     const paused = withAutoGlobalTickspeedEnabled(
-      withAutoGlobalTickspeed(withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)),
+      withAutoGlobalTickspeed(withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1000)),
       false
     )
     const resumed = setAutoGlobalTickspeedEnabled(true)(paused)
@@ -8474,13 +8545,14 @@ describe('getTickspeedMultiplierSpend / getTickspeedMultiplierRequirement', () =
 // ─── buyGlobalTickspeedMultiplier ───────────────────────────────────────────────
 
 describe('isGlobalTickspeedMultiplierUnlocked', () => {
-  it('is false before the first tier completes level 1, with no level bought yet', () => {
+  it('is false below the first 1,000 Bytes without reveal history', () => {
     expect(isGlobalTickspeedMultiplierUnlocked(createInitialGameState())).toBe(false)
   })
 
-  it('is true once level 1 of the first tier is purchased (purchaseLevels advances to 2)', () => {
+  it('reveals at precisely 1,000 Bytes, independent of completed KB levels', () => {
     const state = withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2)
-    expect(isGlobalTickspeedMultiplierUnlocked(state)).toBe(true)
+    expect(isGlobalTickspeedMultiplierUnlocked(withMoney(state, 8000 - 1))).toBe(false)
+    expect(isGlobalTickspeedMultiplierUnlocked(withBytes(createInitialGameState(), 1000))).toBe(true)
   })
 
   it('stays true once the multiplier is already active, even if the first tier is later reset', () => {
@@ -8494,42 +8566,32 @@ describe('isGlobalTickspeedMultiplierUnlocked', () => {
 })
 
 describe('buyGlobalTickspeedMultiplier', () => {
-  it('spends 10 Bytes to activate Accelerate (global tickspeed multiplier) at level 1', () => {
-    const state = withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)
+  it('spends 1,000 Bytes to activate and keeps the reveal after the balance drops', () => {
+    const state = withBytes(createInitialGameState(), 1000)
     const after = buyGlobalTickspeedMultiplier(state)
     expect(after.globalTickspeedMultiplier).toBe(1)
     expect(bytesOf(after)).toBe(0)
+    expect(after.guides.accelerateRevealed).toBe(true)
   })
 
-  it('spends Bits (10 Bytes = 80 Bits at level 0), and is a no-op one Bit short', () => {
-    const base = withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2)
-    const rich = { ...base, resources: { ...base.resources, [MONEY_ID]: 1000 } }
-    expect(buyGlobalTickspeedMultiplier(rich).resources[MONEY_ID]).toBe(1000 - 10 * BITS_PER_BYTE)
-    const short = { ...base, resources: { ...base.resources, [MONEY_ID]: 10 * BITS_PER_BYTE - 1 } }
+  it('spends 8,000 Bits, and is a no-op one Bit short even if already revealed', () => {
+    const base = createInitialGameState()
+    const rich = withMoney(base, 9000)
+    expect(buyGlobalTickspeedMultiplier(rich).resources[MONEY_ID]).toBe(1000)
+    const short = { ...withMoney(base, 7999), guides: { ...base.guides, accelerateRevealed: true } }
     expect(buyGlobalTickspeedMultiplier(short)).toBe(short)
   })
 
-  it('costs 100 Bytes for level 1 → 2, another power of ten each level after that', () => {
-    const state = withBytes(
-      withGlobalTickspeedMultiplier(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1),
-      100
-    )
+  it('costs 10,000 Bytes for level 1 → 2, then 100,000 for level 2 → 3', () => {
+    const state = withBytes(withGlobalTickspeedMultiplier(createInitialGameState(), 1), 10000)
     const after = buyGlobalTickspeedMultiplier(state)
     expect(after.globalTickspeedMultiplier).toBe(2)
     expect(bytesOf(after)).toBe(0)
 
-    const state2 = withBytes(
-      withGlobalTickspeedMultiplier(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 2),
-      1000
-    )
+    const state2 = withBytes(withGlobalTickspeedMultiplier(createInitialGameState(), 2), 100000)
     const after2 = buyGlobalTickspeedMultiplier(state2)
     expect(after2.globalTickspeedMultiplier).toBe(3)
     expect(bytesOf(after2)).toBe(0)
-  })
-
-  it('returns the same state before the first tier completes level 1, even with plenty of Bytes', () => {
-    const state = withBytes(createInitialGameState(), 1000)
-    expect(buyGlobalTickspeedMultiplier(state)).toBe(state)
   })
 
   it('returns the same state when there is not enough Bytes to activate', () => {
@@ -8546,7 +8608,7 @@ describe('buyGlobalTickspeedMultiplier', () => {
   })
 
   it('stays purchasable even if the first tier is reset once the multiplier is already active', () => {
-    const state = withBytes(withGlobalTickspeedMultiplier(createInitialGameState(), 1), 100)
+    const state = withBytes(withGlobalTickspeedMultiplier(createInitialGameState(), 1), 10000)
     const after = buyGlobalTickspeedMultiplier(state)
     expect(after.globalTickspeedMultiplier).toBe(2)
   })
@@ -11942,6 +12004,65 @@ describe('Data Lakes', () => {
       const purged = purgeGame(withMoney(reset, PURGE_THRESHOLD))
       expect(purged.intro.poolResetRebuildingCount).toBe(1)
       expect(tickPoolResetReprovision(purged).intro.disksBuiltTotal[kb1]).toBe(1)
+    })
+
+    it('does not restore an empty shell or lose a proven first fill if Factory spends it', () => {
+      const base = completePool(createInitialGameState())
+      const flushed = flushStoragePool(1)(withIntro(updateLake(base, 1, {
+        capacityLevel: 3, depositedUnits: 1000, purchased: 1000,
+      }), { capacity: 8 * 1024 ** 2 }))
+      const shell = { ...tickPoolResetReprovision(flushed), purchaseLevels: { [tensTier.id]: 2 } }
+      expect(getPoolFlushRecovery(shell, 1)).toMatchObject({ restored: 0, total: 27 })
+      expect(getPoolFlushRecovery(shell, 2)).toBeNull()
+      const inFlight = withIntro(shell, {
+        diskCache: { [kb1]: kb1 },
+        diskReadCacheFlush: { [kb1]: { remainingSeconds: 0.1, totalSeconds: 1 } },
+      })
+      const landed = tickDiskAutoFill(1)(inFlight)
+      expect(landed.intro.disks[kb1]).toBe(1)
+      expect(getPoolFlushRecovery(landed, 1).restored).toBe(1)
+      const spent = tickDiskPull({ ...landed, purchaseLevels: { [tensTier.id]: 1 } })
+      expect(spent.intro.disks[kb1] ?? 0).toBe(0)
+      expect(getPoolFlushRecovery(spent, 1).restored).toBe(1)
+      expect(getPoolFlushRecovery(purgeGame(withMoney(spent, PURGE_THRESHOLD)), 1).restored).toBe(1)
+      expect(getPoolFlushRecovery(resetByteFoundry(spent), 1)).toBeNull()
+    })
+
+    it('waits past the final shell and a mere refill, then hides on the authoritative final fill', () => {
+      let state = completePool(createInitialGameState())
+      state = withIntro(updateLake(state, 1, { rebuilding: true }), {
+        capacity: 8 * 1024 ** 2,
+        poolResetRebuildingCount: 1,
+        poolFlushRecovery: { 1: { [kb1]: 9, [kb10]: 9, [kb100]: 8 } },
+        disks: { [kb1]: 9, [kb10]: 9, [kb100]: 7 },
+      })
+      const finalShell = tickPoolResetReprovision(state)
+      expect(isStoragePoolRebuilding(finalShell, 1)).toBe(false)
+      expect(getPoolFlushRecovery(finalShell, 1).restored).toBe(26)
+      const fill = current => tickDiskWriteCache(1)(withIntro(current, {
+        diskWriteCache: { [kb100]: { sourceSize: kb10, collectedBits: kb100 - 1, segmentsCollected: 9, transfers: [] } },
+        poolBuffers: { 1: kb100 },
+      }))
+      const refill = fill(finalShell)
+      expect(refill.intro.disks[kb100]).toBe(8)
+      expect(getPoolFlushRecovery(refill, 1).restored).toBe(26)
+      const finished = fill(refill)
+      expect(finished.intro.disks[kb100]).toBe(9)
+      expect(getPoolFlushRecovery(finished, 1)).toBeNull()
+      expect(getPoolFlushRecovery(withIntro(finished, { disks: {} }), 1)).toBeNull()
+    })
+
+    it('bounds older unfinished recovery from proven previous shells, never from all empty shells', () => {
+      const base = completePool(createInitialGameState())
+      const legacy = withIntro(updateLake(base, 1, { rebuilding: true }), {
+        poolResetRebuildingCount: 1,
+        disks: {},
+      })
+      expect(getPoolFlushRecovery(legacy, 1)).toMatchObject({ restored: 24, total: 27 })
+      const afterShellGate = tickPoolResetReprovision(legacy)
+      expect(isStoragePoolRebuilding(afterShellGate, 1)).toBe(false)
+      expect(getPoolFlushRecovery(afterShellGate, 1).restored).toBe(24)
+      expect(getPoolFlushRecovery(base, 1)).toBeNull()
     })
 
     it('keeps legacy Reclamation flags and the exponent upgrades through Purge, Reformat and Reboot', () => {

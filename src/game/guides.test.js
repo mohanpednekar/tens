@@ -5,8 +5,8 @@ import { INTRO_DISK_UNLOCK_CAPACITY } from './layers.js'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createInitialGameState, isAchievementConditionMet, purgeGame, eraGame, scaleUpGame, overclockGame, resetByteFoundry } from './engine.js'
 import {
-  getGuidePresentation, GUIDE_DEFINITIONS, compareVersions, getNextGuide, getPendingGuides, isGuideSeen,
-  markGuideSeen, mergeGuides, createInitialGuides, advanceOpeningStory, beginOpeningStory, OPENING_GUIDE_ID,
+  getGuidePresentation, GUIDE_BY_ID, GUIDE_DEFINITIONS, compareVersions, getNextGuide, getPendingGuides, isGuideSeen,
+  markGuideSeen, mergeGuides, createInitialGuides, OPENING_GUIDE_ID, OPENING_PRELUDE_ID,
 } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
 import { loadGameState, saveGameState } from './storage.js'
@@ -32,37 +32,28 @@ test('the registry covers the Manual and uses valid release versions', () => {
   }
 })
 
-test('The Last Bit belongs to a fresh first run, resumes in order, and stays seen once finished', () => {
-  const fresh = beginOpeningStory(createInitialGameState())
-  expect(getNextGuide(fresh, 'foundry')?.id).toBe(OPENING_GUIDE_ID)
-  expect(advanceOpeningStory(3)(fresh)).toBe(fresh)
-  expect(advanceOpeningStory(1)(fresh).guides.openingScene).toBe(1)
-  saveGameState(advanceOpeningStory(1)(fresh))
+test('preserves old story progress for previews without auto-playing it', () => {
+  const state = mergeGuides(createInitialGameState(), { catalog: 2, openingScene: 1, openingVersion: 2 })
+  saveGameState(state)
   const loaded = loadGameState()
   expect(loaded.guides.openingScene).toBe(1)
-  expect(getGuidePresentation(loaded, getNextGuide(loaded, 'foundry')).steps.map(scene => scene.title))
+  expect(getNextGuide(loaded, 'foundry')).toBeNull()
+  expect(getGuidePresentation(loaded, GUIDE_BY_ID[OPENING_GUIDE_ID]).steps.map(scene => scene.title))
     .toEqual(['An answer', 'The workbench'])
-  expect(advanceOpeningStory(2)(loaded)).toBe(loaded)
-  saveGameState(markGuideSeen(OPENING_GUIDE_ID)(loaded))
-  const done = loadGameState()
-  expect(done.guides.openingScene).toBeUndefined()
-  expect(getNextGuide(done, 'foundry')).toBeNull()
-  expect(getNextGuide(mergeGuides(fresh, { catalog: 2, seen: {} }), 'foundry')).toBeNull()
-  expect(getNextGuide(mergeGuides(fresh, { catalog: 2, openingScene: 99 }), 'foundry')).toBeNull()
+  expect(markGuideSeen(OPENING_GUIDE_ID)(loaded).guides.openingScene).toBeUndefined()
 })
 
-test('legacy prologues resume the exact saved scene; the new finale does not repeat Compile', () => {
-  const legacy = mergeGuides(createInitialGameState(), { catalog: 2, seen: {}, openingScene: 3 })
-  expect(getGuidePresentation(legacy, getNextGuide(legacy, 'foundry')).steps[3].title).toBe('A note from the night shift')
-  expect(advanceOpeningStory(4)(legacy).guides.openingScene).toBe(4)
-  const afterOpening = markGuideSeen(OPENING_GUIDE_ID)(afterCompile())
-  expect(getGuidePresentation(afterOpening, getNextGuide(afterOpening, 'foundry')).steps.map(scene => scene.title))
-    .toEqual(['Company at last', 'Upgrade the Data Stream'])
+test('the single-screen prelude acknowledgment survives a save/load', () => {
+  const state = markGuideSeen(OPENING_PRELUDE_ID)(createInitialGameState())
+  saveGameState(state)
+  expect(isGuideSeen(loadGameState(), OPENING_PRELUDE_ID)).toBe(true)
+  expect(GUIDE_BY_ID[OPENING_PRELUDE_ID].steps).toHaveLength(1)
+  expect(getNextGuide(state, 'foundry')).toBeNull()
 })
 
 test('major system changes are full-screen but minor guides remain sheets', () => {
   const full = GUIDE_DEFINITIONS.filter(def => def.presentation === 'full').map(def => def.id)
-  expect(full).toEqual([OPENING_GUIDE_ID, 'byteFoundry', 'factory', 'power', 'purge', 'reboot'])
+  expect(full).toEqual([OPENING_GUIDE_ID, OPENING_PRELUDE_ID, 'byteFoundry', 'factory', 'power', 'purge', 'reboot'])
   const returning = { ...afterCompile(), guides: { ...createInitialGuides(), seen: { byteFoundry: '0.47.0' } } }
   expect(getNextGuide(returning, 'foundry')).toBeNull()
 })
@@ -75,14 +66,10 @@ describe('compareVersions', () => {
 })
 
 describe('guide selectors and mutations', () => {
-  test('the first guide waits for Compile and is pending on the Foundry only', () => {
+  test('the retired Compile dialog is available only as a preview', () => {
     expect(getPendingGuides(createInitialGameState())).toEqual([])
-    const state = afterCompile()
-    expect(state.guides).toEqual(createInitialGuides())
-    expect(getPendingGuides(state).map(g => g.id)).toEqual(['byteFoundry'])
-    expect(getNextGuide(state, 'foundry')?.id).toBe('byteFoundry')
-    expect(getNextGuide(state, 'perks')).toBeNull()
-    expect(getNextGuide(state)?.id).toBe('byteFoundry')
+    expect(getPendingGuides(afterCompile())).toEqual([])
+    expect(getGuidePresentation(afterCompile(), GUIDE_BY_ID.byteFoundry).steps[0].title).toBe('Byte Foundry')
   })
 
   test('markGuideSeen clears it and is a no-op (same ref) the second time or for unknown ids', () => {
@@ -103,7 +90,8 @@ describe('guide selectors and mutations', () => {
   test('legacy skip-all no longer suppresses a pending guide', () => {
     const state = mergeGuides(afterCompile(), { catalog: 1, seen: {}, skipAll: true })
     expect(state.guides).toEqual(createInitialGuides())
-    expect(getNextGuide(state, 'foundry')?.id).toBe('byteFoundry')
+    const unlocked = { ...state, intro: { ...state.intro, mainGameUnlocked: true, capacity: INTRO_DISK_UNLOCK_CAPACITY } }
+    expect(getNextGuide(unlocked, 'game')?.id).toBe('factory')
   })
 
   test('property: recording any reached guide at its current version removes it from the queue', () => {
@@ -131,7 +119,7 @@ describe('guide persistence across resets', () => {
     const state = markGuideSeen('byteFoundry')({ ...init, ...patch })
     const after = reset(state)
     expect(after).not.toBe(state)
-    expect(after.guides).toEqual(state.guides)
+    expect(after.guides).toMatchObject(state.guides)
   })
 })
 
@@ -177,12 +165,15 @@ test('Factory challenges can first appear before the first Purge', () => {
   expect(getNextGuide(state, 'challenges')?.id).toBe(guide.id)
 })
 
-test('Accelerate guide waits for the first completed Kilobyte level', () => {
+test('Accelerate guide and Manual entry wait for 1,000 Bytes', () => {
   const state = createInitialGameState()
-  state.purchased.tier01 = 1
-  expect(getPendingGuides(state).some(guide => guide.id === 'accelerate')).toBe(false)
   state.purchaseLevels.tier01 = 2
+  state.resources.base = 7999
+  expect(getPendingGuides(state).some(guide => guide.id === 'accelerate')).toBe(false)
+  expect(isAchievementConditionMet(state, MANUAL_SECTION_REVEALS['accelerate section'])).toBe(false)
+  state.resources.base = 8000
   expect(getPendingGuides(state).some(guide => guide.id === 'accelerate')).toBe(true)
+  expect(isAchievementConditionMet(state, MANUAL_SECTION_REVEALS['accelerate section'])).toBe(true)
 })
 
 describe('save state', () => {
@@ -197,7 +188,7 @@ describe('save state', () => {
     try {
       const state = mergeGuides(afterCompile(), { seen: {} })
       expect(state.guides.seen.byteFoundry).toBe(seenMark)
-      expect(getNextGuide(state, 'foundry')?.id).toBe(seenMark ? undefined : foundry.id)
+      expect(getNextGuide(state, 'foundry')).toBeNull()
     } finally {
       Object.assign(foundry, original)
     }

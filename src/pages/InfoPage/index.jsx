@@ -1,3 +1,4 @@
+import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
@@ -594,10 +595,8 @@ const InfoPage = ({ focus = null, game }) => {
           <ManualSub onOpen={recordTitleDescriptionOpened} title="The loop">
           <ul>
             <li>
-              <strong>Ping</strong> to add one bit to the Data Stream before Compile. After Compile, a
-              Ping adds about one second of base production, up to the buffer’s capacity. Once Storage
-              appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), Pinging the
-              Data Stream adds a temporary speed bonus to what it feeds (below).
+              <strong>Ping</strong> adds one bit to the Data Stream before Compile. Once you Compile,
+              the generator takes over and the button goes away. Storage pools still have their own Ping.
             </li>
             <li>
               <strong>Compile</strong> spends {INTRO_BYTE_COMBINE_COST} collected bits immediately to
@@ -608,12 +607,11 @@ const InfoPage = ({ focus = null, game }) => {
             <li>
               <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each
               pool’s Bandwidth show what’s being delivered into the buffer at its current fill level.
-              Pinging the Data Stream (once Storage appears) or a pool’s Staging tile adds a +
+              Pinging a pool’s Staging tile adds a +
               {getAchievementEffect(state, 'pingTap')}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
               which fades by {getAchievementEffect(state, 'pingDecay')}% per second and shows as a
-              thin bar and “+x% 👆”. Pings speed what the buffer feeds. On the Data Stream, that’s
-              Upgrade Capacity / Bitrate; on a pool, disk provisioning, disk fills and merges, rebuilds and
-              the Data Lake.
+              thin bar and “+x% 👆”. It refills that pool’s Staging faster and speeds up disk provisioning, disk and cache work,
+              and Data Lake transfers.
             </li>
             <li>
               <strong>Upgrade Capacity</strong> doubles Capacity. <strong>Upgrade Bitrate</strong> makes
@@ -712,6 +710,7 @@ const InfoPage = ({ focus = null, game }) => {
           </ManualSub>
 
           <ManualSub onOpen={recordTitleDescriptionOpened} title="Cache and automatic pulling">
+          <FactoryFundingFlow />
           <ul>
             <li>
               Each pool’s smallest array keeps a read Cache of {DISK_CACHE_BLOCK_COUNT} blocks that
@@ -736,8 +735,8 @@ const InfoPage = ({ focus = null, game }) => {
               the 1st/2nd/3rd size in a pool → that tier’s level 1/2/3). A full, clean-slate disk is{' '}
               <strong>pulled</strong> automatically — no click or autobuyer needed — the moment its tier
               is at exactly that level with no purchases toward it yet, completing the whole level at
-              once. A level you have already started buying is never topped off by a disk; the disk
-              waits for that tier’s next fresh level.
+              once. Only the data is spent: the disk empties and can refill. A disk never tops off a
+              level with progress; it waits until its exact matching level is untouched, such as after a reset.
             </li>
             <li>
               A tier still on its level 1 with no disk to pull draws from its pool’s Cache directly
@@ -931,8 +930,8 @@ const InfoPage = ({ focus = null, game }) => {
               Spend Bytes to make every tier’s production ticks 1% faster per level, compounding — more
               frequent deliveries, not bigger ones.
             </li>
-            <li>Each level costs the next power of ten (10 B, 100 B, 1,000 B, …).</li>
-            <li>Unlocks once {firstTierName} complete their first level.</li>
+            <li>The Factory reveals Accelerate at 1,000 B. It starts at 1,000 B, then costs 10× more per level.</li>
+            <li>Megahertz myth (Accelerate level 10) permanently lowers the starting price to 10 B.</li>
             <li>
               Each tier row also has its own tickspeed upgrade, paid for with units of that tier
               itself — buying one lowers that tier’s owned count.

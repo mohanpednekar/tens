@@ -199,6 +199,24 @@ describe('detectAchievements', () => {
     expect(tapIntroBit(state)).toBe(state) // already full: not counted
   })
 
+  it('earns Ping achievements through accepted pool Pings after Compile', () => {
+    const initial = createInitialGameState()
+    const state = {
+      ...initial,
+      intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+      autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, 1])),
+      achievements: { ...initial.achievements, counters: { ...initial.achievements.counters, pings: 255 } },
+    }
+    expect(tapPoolBuffer(2)(state)).toBe(state) // The next pool is still locked.
+    const pinged = tapPoolBuffer(1)(state)
+    expect(pinged.achievements.counters.pings).toBe(256)
+    expect(isAchievementEarned(pinged, 'pingOfDeath')).toBe(true)
+    expect(isAchievementEarned(pinged, 'stillClicker')).toBe(true)
+    expect(pinged.intro.dataStreamTapBonusPercent).toBe(state.intro.dataStreamTapBonusPercent)
+    const capped = { ...pinged, intro: { ...pinged.intro, poolTapBonusPercents: { 1: 100 } } }
+    expect(tapPoolBuffer(1)(capped)).toBe(capped)
+  })
+
   it('a group is complete only when every member is earned', () => {
     const state = createInitialGameState()
     expect(getCompletedAchievementGroups(state)).toEqual([])
@@ -552,7 +570,7 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     expect(base.intro.poolTapBonusPercents[1]).toBe(FILL_MULTIPLIER_TAP_BONUS_PERCENT)
     expect(rewarded.intro.poolTapBonusPercents[1]).toBe(PING_ACHIEVEMENT_TAP_BONUS_PERCENT)
     expect(tickFillMultiplierDecay(2)(rewarded).intro.poolTapBonusPercents[1]).toBeCloseTo(PING_ACHIEVEMENT_TAP_BONUS_PERCENT - 2 * PING_DECAY_ACHIEVEMENT_RATES[1])
-    expect(tickFillMultiplierDecay(2)(base).intro.poolTapBonusPercents[1]).toBeCloseTo(FILL_MULTIPLIER_TAP_BONUS_PERCENT - 2 * FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND)
+    expect(tickFillMultiplierDecay(2)(base).intro.poolTapBonusPercents[1]).toBeCloseTo(FILL_MULTIPLIER_TAP_BONUS_PERCENT - 2 * PING_DECAY_ACHIEVEMENT_RATES[0])
   })
 })
 

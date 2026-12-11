@@ -13,7 +13,11 @@ test.beforeEach(async ({ page }) => {
 const openSettings = async page => {
   const tools = page.getByRole('button', { name: 'open tools', exact: true })
   const achievements = page.getByRole('button', { name: 'Achievements settings', exact: true })
-  for (let i = 0; i < 3 && !await achievements.isVisible(); ++i) await tools.tap()
+  for (let i = 0; i < 3 && !await achievements.isVisible(); ++i) {
+    await tools.tap()
+    // Settings is a lazy route; let it mount before cycling past it.
+    try { await achievements.waitFor({ timeout: 1300 }) } catch { /* Try the next Tools page. */ }
+  }
   await expect(achievements).toHaveAttribute('aria-expanded', 'false')
   await achievements.tap()
   await expect(achievements).toHaveAttribute('aria-expanded', 'true')
@@ -23,6 +27,7 @@ const toast = page => page.locator('[data-achievement-toast]').filter({ hasText:
 
 test('an achievement toast expands on tap and dismisses on a horizontal touch swipe', async ({ page, context }) => {
   await page.goto('')
+  await page.getByRole('button', { name: 'Start', exact: true }).tap()
   await ping(page)
   const card = toast(page)
   const details = card.getByRole('button', { name: 'Details for Hello, World' })
@@ -44,6 +49,11 @@ test('an achievement toast expands on tap and dismisses on a horizontal touch sw
 })
 
 test('the Achievements section keeps duration and independently saves both gesture switches', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('achievement-preferences-seeded')) return
+    localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
+    sessionStorage.setItem('achievement-preferences-seeded', 'yes')
+  })
   await page.goto('')
   await openSettings(page)
   await expect(page.getByRole('slider')).toBeVisible()

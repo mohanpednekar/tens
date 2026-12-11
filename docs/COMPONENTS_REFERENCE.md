@@ -363,7 +363,9 @@ Props `{ state, baseline, durationSeconds }` (`baseline` = hook's `achievementBa
 ## DailyThought
 
 A nonmodal, dismissible pun that does not capture focus or intercept input outside its close button.
-App only enables it on the normal Foundry or Factory and defers to guides, critical feedback,
+The first visible play session on a fresh installation never shows or spends a thought, even after
+Compile. A later foreground session can show it on the same day. Existing progressed games remain
+eligible on upgrade. App only enables it after Compile on the normal Foundry or Factory and defers to guides, critical feedback,
 achievement toasts, modal/utility UI and offline notices. It waits for 750 ms of clear foreground,
 then announces politely and auto-dismisses after 10 seconds. The rotation index, exact last-shown
 copy and its **local calendar day** live solely in device storage (`tens_daily_thought`); loading,
@@ -397,11 +399,19 @@ styled card container used for every panel; background/border/text/ `border-radi
 small theme-aware sheet; `presentation: 'full'` fills the viewport for the opening story and
 major system reveals. Both respect safe areas, focus the active heading, trap keyboard focus,
 and complete only through the last action. Escape and backdrop clicks do not skip a step.
+Mechanic steps show replayable diagrams from the visual catalog. Progress meters, animated links,
+and outcome cards demonstrate the order of actions; unrelated choices are shown side by side.
+Reduced motion shows the whole diagram statically. The original explanation describes the dialog
+for assistive technology. Guide versions and visit order are unchanged.
 
 A new game shows only Ping at first. The first Ping briefly locks input and shows the one bit it added, then The Last Bit begins. Its pending scene and short-story version are stored together so a reload resumes the exact scene; older in-progress five-scene openings stay intact. Finishing records the per-guide acknowledgment
 without firing a Ping. Returning games without an opening scene do not receive it retroactively.
 The first Compile pauses the Foundry and ends the story with a final scene before the regular Byte Foundry guide. The Factory, Power, Purge, and Reboot also use full-screen guides; smaller controls retain sheets.
-The Factory reveal uses a three-card production diagram. It can open over the Foundry once
+The Factory reveal uses a compact bootstrap note and the shared FactoryFundingFlow illustration.
+The same illustration is available in Manual → Storage → Cache and automatic pulling. It shows two separate
+automatic paths: a disk fills, completes an untouched matching level, and refills; cache supplies units to level 1
+when no matching full disk can be pulled. The finite animation debits the source on launch and credits the destination on arrival; it can be replayed without changing game state;
+reduced motion displays both end states without animation. It can open over the Foundry once
 the Factory unlocks; its final action opens the Factory without triggering a purchase. The prologue
 shares the Factory chapter layout, status pill, cards, and primary action, with a scene counter.
 Milestones reads the major guide triggers, keeps one next goal visible, and records the opening

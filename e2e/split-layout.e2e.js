@@ -262,9 +262,8 @@ test('Foundry balances stay centered independently when Ping activates', async (
     await page.setViewportSize({ width, height: 844 })
     for (const heading of summaries) await expectCentered(heading, false)
   }
-  await page.getByRole('button', { name: 'ping to generate a bit', exact: true }).evaluate(button => button.click())
-  await expect(page.getByRole('progressbar', { name: 'data stream fill-based bitrate multiplier ping bonus' })).toBeVisible()
-  await expectCentered(summaries[0], true)
+  await expect(page.getByRole('button', { name: 'ping to generate a bit', exact: true })).toHaveCount(0)
+  await expectCentered(summaries[0], false)
   await expectCentered(summaries[1], false)
   await page.getByRole('button', { name: 'ping pool 1 staging', exact: true }).evaluate(button => button.click())
   await expect(page.getByRole('progressbar', { name: 'pool 1 fill-based bandwidth multiplier ping bonus' })).toBeVisible()

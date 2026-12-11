@@ -1,4 +1,4 @@
-import { isAchievementConditionMet } from './engine.js'
+import { isAchievementConditionMet, latchAccelerateReveal } from './engine.js'
 import {
   ACHIEVEMENTS_FEATURE, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_MERGE_RATIO,
   INTRO_BYTE_COMBINE_COST, OFFLINE_PROGRESS_SPEED_MULTIPLIER,
@@ -20,7 +20,7 @@ export const OPENING_GUIDE_ID = 'lastBit'
 const legacyOpening = {
   id: OPENING_GUIDE_ID, introducedIn: '0.51.0', updatedIn: '0.51.0',
   page: 'foundry', manualSection: 'overview section', priority: 1000,
-  trigger: always, firstRunOnly: true, presentation: 'full', finishLabel: 'Take the shift',
+  trigger: always, firstRunOnly: true, previewOnly: true, presentation: 'full', finishLabel: 'Take the shift',
   steps: [
     step('No response', 'The machine had been silent for so long that the night shift stopped logging it as a fault. Then, at 03:17, a light came on behind the glass.\n\nARCHIVE UNREADABLE\nSURVIVORS: 1 BIT\n\nThe incident report called this “better than zero.” It was the only part of the report anyone agreed on.', '📟'),
     step('The smallest possible reply', 'A bit couldn’t tell you who built the machine, what it had been counting, or why someone had left in such a hurry. But the bit was a 1.\n\nSomeone, somewhere, had answered yes. The machine had lost the question.', '01'),
@@ -64,31 +64,33 @@ export const getGuidePresentation = (state, guide) => {
   return guide
 }
 
-export const beginOpeningStory = state => ({
-  ...state, guides: { ...state.guides, openingScene: 0, openingVersion: CURRENT_OPENING_VERSION },
-})
-export const advanceOpeningStory = scene => state => (
-  state.guides?.openingScene === scene - 1 && hasOpeningScene(scene, state.guides?.openingVersion)
-    ? { ...state, guides: { ...state.guides, openingScene: scene } }
-    : state
-)
+export const OPENING_PRELUDE_ID = 'openingPrelude'
+const openingPrelude = {
+  id: OPENING_PRELUDE_ID, introducedIn: 'next', updatedIn: 'next',
+  page: 'foundry', manualSection: 'overview section', priority: 1000,
+  trigger: always, firstRunOnly: true, previewOnly: true, presentation: 'full', finishLabel: 'Start',
+  steps: [
+    step('One bit left', 'The Factory has gone quiet, but the Foundry console still responds.\n\nSend a Ping. One bit is enough to get started.', '📟'),
+  ],
+}
 
 export const GUIDE_DEFINITIONS = [
   opening,
+  openingPrelude,
   {
-    id: 'byteFoundry', milestone: 'First Compile', presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
+    id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [
       step('Byte Foundry', `Compile turns your first ${INTRO_BYTE_COMBINE_COST} Bits into a generator. It fills the Data Stream on its own.`, '🔥'),
-      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to store more, or Upgrade Bitrate to fill faster. You don’t pay up front: the upgrade draws bits from the Data Stream until the bar fills. Ping adds bits to the stream.', '⚡'),
+      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to store more, or Upgrade Bitrate to fill faster. You don’t pay up front: the upgrade draws bits from the Data Stream until the bar fills. After Compile, the generator fills the stream automatically.', '⚡'),
     ],
   },
   {
     id: 'storage', introducedIn: '0.11.0', updatedIn: '0.45.0',
     page: 'foundry', manualSection: 'storage section', priority: 90,
     steps: [
-      step('Storage & Disks', 'Provision Disk adds a disk that fills from its pool’s Staging. Full disks can fund matching Factory levels automatically.', '💾'),
+      step('Storage & Disks', 'Build a disk to store Foundry data. A full disk completes its matching Factory level automatically if that level has no progress yet. The disk then empties and refills.', '💾'),
       step('Move data sooner', 'Ping a pool to boost its transfers. Tap an empty disk to prioritize filling it with available data.', '⚡'),
     ],
   },
@@ -107,10 +109,11 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Foundry feeds the Factory', 'Your first production chain starts here. The two screens do different jobs.', '🏭')],
   },
   {
-    id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.43.0',
+    id: 'accelerate', introducedIn: '0.6.0', updatedIn: 'next',
+    whatsNew: { next: 'Accelerate opens at 1,000 B. Its first level costs 1,000 B until Megahertz myth lowers the starting price to 10 B.' },
     page: 'game', manualSection: 'accelerate section', priority: 85,
     trigger: { kind: 'anyOf', conditions: [{ kind: 'accelerateUnlocked' }, firstPurge] },
-    steps: [step('Accelerate', 'Spend Bits on Accelerate to increase production across all Factory tiers.', '⚡')],
+    steps: [step('Accelerate', 'Spend Bytes on Accelerate to make every Factory tier deliver more often.', '⚡')],
   },
   {
     id: 'scaleUp', introducedIn: '0.5.1', updatedIn: '0.41.0',
@@ -220,7 +223,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'store', introducedIn: '0.29.0', updatedIn: '0.46.0',
     page: 'settings', manualSection: 'overview section', priority: 45,
     trigger: always, legacyDeviceScoped: true, availability: 'store',
-    steps: [step('Store', 'Find optional purchases in Settings → Store. Use Restore purchases to recover purchases supported by your store account.', '🛒')],
+    steps: [step('Store', 'Find optional purchases where you use them, such as Sandbox, Sleep mode, and About. Use Restore purchases in Settings to recover supported purchases from your store account.', '🛒')],
   },
   {
     id: 'cloudSave', introducedIn: '0.29.0', updatedIn: '0.29.0',
@@ -278,7 +281,7 @@ export const getReachedGuides = (state, capabilities = {}) =>
 // Acknowledged guide IDs stay seen even when the copy changes.
 export const getPendingGuides = (state, { capabilities } = {}) =>
   getReachedGuides(state, capabilities)
-    .filter(def => !isGuideSeen(state, def.id))
+    .filter(def => !def.previewOnly && !isGuideSeen(state, def.id))
     .sort((a, b) => b.priority - a.priority)
 
 export const getNextGuide = (state, page, context) =>
@@ -319,5 +322,9 @@ export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
   const openingProgress = hasOpeningScene(openingScene, openingVersion) && !seen[OPENING_GUIDE_ID]
     ? { openingScene, ...(openingVersion === CURRENT_OPENING_VERSION ? { openingVersion } : {}) }
     : {}
-  return { ...state, guides: { ...createInitialGuides(), seen, ...openingProgress } }
+  const revealProgress = savedGuides?.scaleUpRevealed === true ? { scaleUpRevealed: true } : {}
+  return latchAccelerateReveal({ ...state, guides: {
+    ...createInitialGuides(), seen, ...openingProgress, ...revealProgress,
+    ...(savedGuides?.accelerateRevealed === true ? { accelerateRevealed: true } : {}),
+  } })
 }

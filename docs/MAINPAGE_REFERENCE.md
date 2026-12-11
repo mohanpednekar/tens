@@ -1,5 +1,8 @@
 # MainPage reference
 
+Missions are a roadmap: name the next meaningful destination and keep granular work on the relevant controls. A first level can briefly explain the action; later objectives stay broad. The Factory mission sits below the balances and above Accelerate, Restage, and the tier list. Its meter shows one step per currently open tier, starting with KB. During a Scale Up unlock, the destination stays the same from building the predecessor through the post-reset rebuild; the instruction changes and the meter moves only when the tier actually opens. Overclock and Googol surface when relevant.
+The pinned Purge meter remains a separate indicator. Factory challenges and Sprints retain their own goals instead.
+
 **Index:** this file is one long field-by-field reference for the tier-row grid, sticky HUD, Factory view and Firmware page, followed by `## App.jsx routing and the Foundry gate`. Grep for a field name (or `^#`) and read only that part.
 
 Referenced from `CLAUDE.md`'s Architecture section. Read this before touching
@@ -77,19 +80,13 @@ is no segmented block-bar rate meter any more (an earlier 8-block segmented `rol
 itself started carrying the fill-multiplier reading). There is no separate Cache tile — the same
 progress the old Cache tile showed (progress toward the next convertible Data Stream→Kilobyte unit) is
 implicit in the Data Stream balance itself — there's no separate manual transfer UI any more (see
-below). Before `intro.mainGameUnlocked` the tile is a plain, non-interactive `<section>`,
-`aria-label="data stream balance"`; once unlocked it becomes the tap target itself, built like a pool
-tile: a `DataStreamTile` div with a stretched `PoolTapButton` behind its readouts
-(`onClick={actions.tapIntroBit}`, `disabled={dataStreamMultiplierCapped}` — a full Buffer stays tappable, the bonus speeds consumers,
-`aria-label="ping to generate a bit"`), so the ⚡ speed can be its own button opening
-`SpeedDetailsPopover` without nesting interactive elements.
+below). The Data Stream tile is not a Ping target. Its Bitrate button still opens
+`SpeedDetailsPopover`; an already-active Ping bonus still displays while it decays.
 
 The Foundry heading, Data Stream, and controls are centered in the available play area until
-the first 1 KiB unlock. The play area can scroll on short screens. The full-width Ping button
-(`aria-label="ping to generate a bit"`) supplies the eight one-bit Pings before Compile. It stays
-the same size and label after Compile, adds about one second of base production to the Buffer,
-and only disables when the Buffer is full. The standalone button disappears
-with the Factory unlock.
+the first 1 KiB unlock. The full-width Ping button (`aria-label="ping to generate a bit"`) supplies
+the one-bit Pings before Compile. It disappears as soon as Compile starts automatic generation.
+Storage pool Ping is unchanged.
 
 Compile (`aria-label="compile 8 bits into a Byte"`, `actions.combineIntroByte`) consumes the
 first eight bits. After Compile, the two timed upgrade buttons preview their bit cost and the
@@ -145,7 +142,7 @@ Storage is continuous on this same page: **Provision Disk** — the common disk-
 hidden until `storageRevealed` (`isStorageUnlocked(state)` — Buffer has reached `INTRO_DISK_UNLOCK_CAPACITY`, 8,192 bits — "1 KiB" in Memory's own binary
 scale, deliberately equal to pool 1's own `getPoolCapacityUnlockThresholdBits(1)` so Storage and
 pool 1's card reveal simultaneously — a later gate than `revealed`'s own 8000-bit ("1,000 B") one above).
-Presents only the newest unlocked size (`getPresentedDiskSize`); smaller incomplete sizes (after a Reformat) rebuild by themselves (`tickAutoProvisionLowerDiskSizes`) while the button is disabled — Storage-revealed rebuilds with a pool fill rate use the same speed/time tile as a queued build (`Rebuilding`, `{current} → {largest}`, percent of smaller-size disks done (`getLowerRebuildSummary`), ⚡ the pool's BASE Bandwidth, ⏳ the total rebuild time at that speed — for a pool not live yet the Bandwidth the pool will have once live stands in (`getProjectedPoolBandwidth`), so the time is never unknown); otherwise (Storage not revealed, or Data Stream Speed 0) the `Rebuilding {size} first · <state>` status line, where `<state>` mirrors `tickAutoProvisionLowerDiskSizes`' stall conditions — `waiting for build` (legacy `intro.diskBuild`), `waiting for earlier pool` (`isLaterPoolProvisioningLocked`), `waiting for pool` (Bandwidth 0), `waiting for buffer` (buffer ≤ `getPoolCacheReservationBits`), else `automatic` — this status (with its suffix) is always the Provision Disk button's `aria-description`, even while the speed/time tile is shown; the ⏳ is toned down (italic, prefixed `~`) whenever any remaining size's pool isn't live yet (`getLowerRebuildSummary().projected`), and so is the ⚡ (title "Projected speed" when the current size's pool isn't live). Renders as soon as the Byte exists (`intro.byteCreated`, no Storage-reveal gate — a click before pool 1 can fund a pass simply queues the build) in its own standalone `ProvisionCard` (`aria-label="Provision Disk"`, no padding — the button fills the card flush), directly below the Data Stream card (one
+Presents only the newest unlocked size (`getPresentedDiskSize`); smaller incomplete sizes (after Reformat) reprovision themselves (`tickAutoProvisionLowerDiskSizes`), keeping the newest offer disabled. The upper green fill is the current disk's actual refill, with phase, usable bandwidth and an ETA for that disk only; the timer is absent while waiting for Staging, earlier/pool-local recovery, or capacity. The lower same-height segmented bar is the restored disk count for the current size (`disksBuiltTotal`, capped at nine), so spending a restored disk does not reduce the count. A legacy timed array job stays on its own timer rather than showing either paid passes or these two Reformat bars. Renders as soon as the Byte exists (`intro.byteCreated`, no Storage-reveal gate — a click before pool 1 can fund a pass simply queues the build) in its own standalone `ProvisionCard` (`aria-label="Provision Disk"`, no padding — the button fills the card flush), directly below the Data Stream card (one
 location regardless of which pool the offer belongs to — no per-pool copy, no fallback slot), hidden
 only while `isStoragePoolRebuilding(state, diskPoolIndex)`. Upgrade Data Stream itself shows only
 relative gains (current values are on the tile): `🏷️ <current Capacity (= cost)> · 📦 ×2 · ⚡ ×<speed
@@ -183,7 +180,7 @@ The pin-icon `QueueToggleButton` that used to sit beside the Provision Disk butt
 (`ProvisionDiskRow` wrapping the pair) has been removed from the page — `provisionDiskButton` now
 renders the plain `Button` directly, with no wrapper. Its click handler (`handleProvisionDiskClick`) only ARMS the build: `actions.provisionDisk()` when it can start now, else `actions.queueDiskBuild()`. An armed build then draws bits from the pool buffer every tick at the pool's base Bandwidth × pool tap bonus (`tickQueuedDiskBuild`), with no further clicks. `disabled` drops affordability/priority checks — the button refuses input only while a legacy `intro.diskBuild` is in flight, the ladder is exhausted for active pools, or a lower-size rebuild is pending; clicking while already armed is an idempotent no-op. Variant/icon reflect the live state: `'smart'`/⏳ whenever queued (checked first),
 else `'info'`/🏦 while turn-available (a click arms it), else `'neutral'`/🏦 (clickable to arm); `aria-label` stays anchored on "provision disk" in every one of them
-so the control's identity never changes out from under assistive tech or a `getByRole` query.
+so the control's identity never changes out from under assistive tech or a `getByRole` query. For paid builds, the standard green button fill tracks the current pass; a matching-height status tile underneath centers the completed-pass count, shows one segment per required pass, and only fills on a whole pass.
 `actions.clearDiskBuildQueue` remains implemented/tested with no UI control of its own — the same
 posture Capacity's own `queueIntroCapacityUpgrade` still has. See docs/ECONOMY_REFERENCE.md's
 "Disks" section for the full queue mechanic, and docs/DESIGN_HISTORY.md for why the first pass
@@ -743,7 +740,7 @@ progress fill + hidden `role="progressbar"` (`PpPurchaseButton`); see "Accessibi
 Money-funded (not PP-funded) and lives on the Factory view as its own `GlobalTickspeedCard`, rendered
 at the very top of the Factory view (sharing its `SpeedCardsRow` with `RestageCard` once Restage unlocks — #1137; Scale Up and Overclock share the row below the tier list) — above `TierList`/tier 1, before anything else — since it's
 relevant from the very start of a run, well before Overclock or Prestige are, or even the tier list
-itself — `ScaleUpCard` is likewise always shown (unlike `OverclockCard`, still gated on the last
+itself — `ScaleUpCard` first reveals after two completed KB levels, then stays available through resets (unlike `OverclockCard`, still gated on the last
 tier having ever been unlocked — see below), but stays down below `TierList` (stacked with Overclock) rather
 than joining this card, since its own target walks through the tier ladder one tier at a time (see
 "Scale Up" in docs/ECONOMY_REFERENCE.md) and reads more naturally beside the tier list it's advancing
@@ -772,13 +769,10 @@ every other multiplier badge in the app once the numbers get large. The button c
 (Money ÷ cost) the same way Buy does, reading just `🌐 {cost}` (the
 Enable/Upgrade wording lives in `aria-label`) — its `aria-label` alone still spells out the current cumulative bonus
 (same `formatGlobalTickspeedBonusPercent` formatting) for assistive tech, independent of the
-collapsed/expanded visual state. A `globalTickspeedCardEverRevealed` flag (seeded from/latched to
-`isGlobalTickspeedMultiplierUnlocked(state)`) follows the same `everRevealed` pattern as
-`OverclockCard` (see below) — once tier02 has ever been owned (or the multiplier is already active),
-the card stays visible rather than disappearing if tier02's owned count is later reset by a
-Prestige/Scale Up; Reset clears the flag alongside `overclockEverRevealed`. It
-needs no `!isFirstRun` gate — unlike the Firmware page, it has nothing to do with Prestige Points, so
-it's available (once tier02 is owned) even during a player's very first run. Clicking is optional: once
+collapsed/expanded visual state. Normal Factory first reveals Accelerate at 1,000 B and the card
+stays visible through spending, resets and reloads. The first upgrade costs 1,000 B unless
+Megahertz myth has been earned, which permanently lowers the starting price to 10 B.
+Clicking is optional: once
 Auto Accelerate is unlocked (Purge 8; see ECONOMY_REFERENCE "Global automations unlock by Purge count"), `tickGame` calls `buyGlobalTickspeedMultiplier` automatically every tick, so the
 level climbs on its own whenever Money allows — the manual button works identically either way.
 
@@ -1123,12 +1117,12 @@ Two stacked `SpeedCardsRow` groups of full-width rows: `global accelerate panel`
 
 ### Settings + Milestones (#1143)
 
-**Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Display ·
+**Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Purchases · Display ·
 Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
 icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
 log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
 `game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-backup and the Restore purchases row (a plain button, not an expandable item) appear only when their feature is on. Theme is an inline System / Light / Dark control
+backup appears in Data when configured. Restore purchases is a plain button in the dedicated Purchases group (only when store actions are available). Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

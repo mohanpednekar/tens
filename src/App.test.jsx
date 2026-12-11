@@ -115,11 +115,15 @@ const seedMainGameState = (overrides = {}) => {
   localStorage.setItem('tens_game_state', JSON.stringify(state))
 }
 
-test('a fresh save only offers Ping, records one bit during the lock, then opens the story', async () => {
+test('a single prelude precedes Ping and the first toast stays in front of play', async () => {
   vi.useFakeTimers()
   render(<App />)
+  const prelude = screen.getByRole('dialog', { name: 'One bit left' })
+  expect(screen.queryByRole('button', { name: 'ping to generate a bit' })).not.toBeInTheDocument()
+  fireEvent.click(within(prelude).getByRole('button', { name: 'Start' }))
   const ping = screen.getByRole('button', { name: 'ping to generate a bit' })
   expect(screen.getAllByRole('button')).toEqual([ping])
+  expect(ping).toHaveFocus()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   fireEvent.click(ping)
   expect(screen.getByText('0 → 1 bit')).toBeVisible()
@@ -127,38 +131,43 @@ test('a fresh save only offers Ping, records one bit during the lock, then opens
   fireEvent.click(ping)
   expect(loadGameState().intro.bits).toBe(1)
   expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   act(() => { vi.advanceTimersByTime(1100) })
-  expect(screen.getByRole('dialog', { name: 'An answer' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Collect 8 bits' })).toBeVisible()
+  expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-test('a resumed Compile finale waits for the offline notice, not the achievement toast', async () => {
+test('an existing Compile save keeps the offline notice but skips the old finale', () => {
   localStorage.setItem('tens_game_state', JSON.stringify({
     intro: { byteCreated: true },
     guides: { catalog: 2, seen: { lastBit: '0.51.0' } },
   }))
   localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
-  const toast = document.createElement('div')
-  toast.dataset.achievementToast = ''
-  document.body.append(toast)
-  try {
-    render(<App />)
-    expect(screen.getByLabelText('offline progress notice')).toBeVisible()
-    expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
-    expect(await screen.findByRole('dialog', { name: 'Company at last' })).toBeVisible()
-    expect(toast).toBeInTheDocument()
-  } finally {
-    toast.remove()
-  }
+  render(<App />)
+  expect(screen.getByLabelText('offline progress notice')).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
+  expect(screen.getByRole('heading', { name: 'Grow the Data Stream to 2 B' })).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
 })
 
-test('a new player at 03:00 sees only Ping, not the Night owl achievement', () => {
+test('an unfinished legacy story returns to its existing bit balance', () => {
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    intro: { bits: 1 },
+    guides: { catalog: 2, seen: {}, openingScene: 1, openingVersion: 2 },
+  }))
+  render(<App />)
+  expect(screen.getByRole('heading', { name: 'Collect 8 bits' })).toBeVisible()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(loadGameState().intro.bits).toBe(1)
+})
+
+test('a new player at 03:00 gets no Night owl toast during the prelude', () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 11, 10, 3))
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
   render(<App />)
-  expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'ping to generate a bit' })])
+  expect(screen.getByRole('dialog', { name: 'One bit left' })).toBeVisible()
   expect(loadGameState().achievements.earned.nightOwl).toBeUndefined()
 })
 
@@ -385,7 +394,8 @@ test('shows a blocking notice and starts fresh when an incompatible save is dete
   await user.click(screen.getByRole('button', { name: /start fresh/i }))
 
   expect(screen.queryByRole('dialog', { name: /progress not compatible/i })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'One bit left' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
 })
 
 // Regression: AppNav exposes Foundry/Manual (and later Storage/Compute) as accessibly-labeled
@@ -711,7 +721,7 @@ test('AppNav Foundry attention dot prioritizes a stalled Data Stream with a manu
 
 test('AppNav Factory attention dot lights when a full purchase level is affordable', () => {
   // Kilobytes costs 1,000/unit; a fresh block is 8 units → 8,000 Bits buys a full level.
-  seedMainGameState({ resources: { base: DEFAULT_PURCHASE_BLOCK_SIZE * 1000 } })
+  seedMainGameState({ resources: { base: DEFAULT_PURCHASE_BLOCK_SIZE * 1000 }, autoGlobalTickspeed: true })
   render(<App />)
 
   const tiersButton = screen.getByRole('button', { name: /open byte factory/i })
@@ -899,7 +909,8 @@ test('reset game restores starting state once the confirm dialog is accepted', a
   // A full Reset produces createInitialGameState()'s fresh intro.mainGameUnlocked: false, and the
   // app's bidirectional page sync (see App.jsx) follows it back to the Byte Foundry, same as a
   // real Prestige — a Reset is at least as much "a new run" as a Prestige is.
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'One bit left' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.owned.tier01).toBe(0)
   expect(saved.resources.base).toBe(1)
@@ -1421,6 +1432,7 @@ test('each tier name is rendered as a heading for screen-reader navigation', () 
 test('applies offline progress at 100% speed and shows no notice for an absence under the full-speed threshold', () => {
   seedMainGameState({
     resources: { base: 0 },
+    achievements: { earned: { megahertzMyth: true } },
     owned: { tier01: 5, tier02: 1 },
     purchaseLevels: { tier01: 2 }, // level 1 purchased → Accelerate unlocked
   })
@@ -1438,6 +1450,7 @@ test('applies offline progress at 100% speed and shows no notice for an absence 
 test('applies offline progress at 50% speed and shows a notice for an absence past the full-speed threshold', () => {
   seedMainGameState({
     resources: { base: 0 },
+    achievements: { earned: { megahertzMyth: true } },
     owned: { tier01: 5, tier02: 1 },
     purchaseLevels: { tier01: 2 },
   })
@@ -1535,6 +1548,7 @@ test('catches up a real-world gap detected mid-session by the live tick loop, wi
   vi.useFakeTimers()
   seedMainGameState({
     resources: { base: 0 },
+    achievements: { earned: { megahertzMyth: true } },
     owned: { tier01: 5, tier02: 1 },
     purchaseLevels: { tier01: 2 },
   })
@@ -1568,6 +1582,7 @@ test('catches up a real-world gap as soon as the page becomes visible again, eve
   vi.useFakeTimers()
   seedMainGameState({
     resources: { base: 0 },
+    achievements: { earned: { megahertzMyth: true } },
     owned: { tier01: 5, tier02: 1 },
     purchaseLevels: { tier01: 2 },
   })
@@ -1663,13 +1678,16 @@ test('production and every other control freeze once money reaches a googol', as
   expect(screen.getByRole('button', { name: /reset game/i })).toBeDisabled()
 })
 
-test('the Scale Up panel is always shown, unlike the Overclock panel which stays hidden before the last tier unlocks', () => {
+test('a new Factory hides Scale Up before two completed KB levels', () => {
   seedMainGameState({
     resources: { base: 10 },
+    purchaseLevels: { tier01: 2 }, // one completed level
+    purchaseLevelProgress: { tier01: 7 }, // close to two, but not yet complete
   })
   render(<App />)
 
-  expect(screen.getByLabelText(/^scale up panel$/i)).toBeInTheDocument()
+  expect(screen.queryByLabelText(/^scale up panel$/i)).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Current mission' })).not.toHaveTextContent('Scale Up')
   expect(screen.queryByLabelText(/^overclock panel$/i)).not.toBeInTheDocument()
 })
 
@@ -1759,7 +1777,7 @@ test('the Scale Up card\'s details line is collapsed until the heading is clicke
   const user = userEvent.setup()
   seedMainGameState({
     resources: { base: 10 },
-    purchaseLevels: { tier01: 2 },
+    purchaseLevels: { tier01: 3 },
   })
   render(<App />)
 
@@ -1913,7 +1931,7 @@ test('Scale Up resets the global tickspeed multiplier level back to not-yet-boug
   // again) but drops back to its not-yet-active "Enable" state, same as a save that never
   // bought it.
   expect(screen.getByLabelText(/^global accelerate panel$/i)).not.toHaveTextContent(/faster ticks on every tier/i)
-  expect(screen.getByRole('button', { name: /enable accelerate for 10 b/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })).toBeDisabled()
 })
 
 test('the Scale Up button is disabled once production freezes at a googol', () => {
@@ -2329,14 +2347,15 @@ test('Upgrade Capacity and the selected Auto Boost preset render with the presti
   // Three full App renders: ~3s locally, past the 5s default on a loaded CI runner (like the other multi-render tests here).
 }, 15000)
 
-test('the global latency panel renders above the tier list, not below it', () => {
-  seedMainGameState({
-    resources: { base: 10 },
-    owned: { tier02: 1 },
-  })
+test('the Factory mission appears before Accelerate and the tier list', () => {
+  seedMainGameState({ resources: { base: 8_000 } })
   render(<App />)
 
   const regions = screen.getAllByRole('region').map(region => region.getAttribute('aria-label'))
+  expect(regions).toContain('Current mission')
+  expect(regions).toContain('global accelerate panel')
+  expect(regions).toContain('Kilobytes layer')
+  expect(regions.indexOf('Current mission')).toBeLessThan(regions.indexOf('global accelerate panel'))
   expect(regions.indexOf('global accelerate panel')).toBeLessThan(regions.indexOf('Kilobytes layer'))
 })
 
@@ -2418,21 +2437,20 @@ test('no Global Accelerate panel appears before the second tier has ever been ow
   expect(screen.queryByLabelText(/^global accelerate panel$/i)).not.toBeInTheDocument()
 })
 
-test('an Enable Accelerate button appears once level 1 of the first tier completes (even during the first run), and spends 10 Bytes to activate level 1', async () => {
+test('an Enable Accelerate button appears at 1,000 Bytes and spends them to activate level 1', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
-    resources: { base: 80 },
-    purchaseLevels: { tier01: 2 },
+    resources: { base: 8_000 },
   })
   render(<App />)
 
-  const globalTickspeedButton = screen.getByRole('button', { name: /enable accelerate for 10 b/i })
+  const globalTickspeedButton = screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })
   expect(globalTickspeedButton).toBeEnabled()
 
   await user.click(globalTickspeedButton)
 
-  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 100 b/i })
+  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1e4 b/i })
   expect(upgradeButton).toBeInTheDocument()
   // The cumulative level/bonus shows only in the expanded description, never on the button
   // itself or the heading — both stay compact regardless of level.
@@ -2443,7 +2461,7 @@ test('an Enable Accelerate button appears once level 1 of the first tier complet
   expect(panel).not.toHaveTextContent(/lv\./i)
   // Level 1 is a regular (non-milestone) level, compounding the usual 1%.
   expect(panel).toHaveTextContent(/\+1%/i)
-  // Accelerate spends Bits (10 B = 80 b) from the one shared balance.
+  // Accelerate spends Bits (1,000 B = 8,000 b) from the one shared balance.
   expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('0 b')
 })
 
@@ -2473,12 +2491,12 @@ test('the Accelerate panel\'s bonus line is collapsed until the heading is click
 
 test('the Enable Accelerate button stays disabled without enough Bits', () => {
   seedMainGameState({
-    resources: { base: 79 },
-    purchaseLevels: { tier01: 2 },
+    resources: { base: 7_999 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', accelerate: '0.43.0', scaleUp: '0.41.0' }, accelerateRevealed: true },
   })
   render(<App />)
 
-  expect(screen.getByRole('button', { name: /enable accelerate for 10 b/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })).toBeDisabled()
 })
 
 test('the Accelerate Upgrade button costs another power of ten each level, and shows the compounding bonus with decimal precision below 100%', () => {
@@ -2488,7 +2506,7 @@ test('the Accelerate Upgrade button costs another power of ten each level, and s
   })
   render(<App />)
 
-  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1,000 b/i })
+  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1e5 b/i })
   expect(upgradeButton).toBeDisabled()
   // The cumulative level/bonus shows only in the expanded description, not on the button itself.
   expect(upgradeButton).not.toHaveTextContent(/2\.01%/i)
@@ -3332,7 +3350,8 @@ test('the money balance breakdown omits the Prestige speed bonus line before the
   seedMainGameState({
     resources: { base: 10 },
     owned: { tier02: 1, tier10: 10 },
-    purchaseLevels: { tier01: 2 },
+    purchaseLevels: { tier01: 3 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', accelerate: '0.43.0', scaleUp: '0.41.0' }, accelerateRevealed: true },
   })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /^money display$/i }))
@@ -3416,55 +3435,24 @@ test('tapping increments the bit balance and stops once capacity is reached', as
   expect(balanceBar).toHaveAttribute('aria-valuenow', String(INTRO_STARTING_CAPACITY))
 })
 
-test('once mainGameUnlocked, the standalone Tap button is gone and Data Stream itself is the tap target', async () => {
-  // Only setInterval is faked: the live tick loop never fires, while setTimeout stays real so
-  // userEvent / Testing Library's async wrappers still resolve.
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-  const user = userEvent.setup()
-
-  // Capacity stays well under INTRO_DISK_UNLOCK_CAPACITY (8,192) — this test uses real timers, so
-  // a real tick landing between mount and the assertion could otherwise let tickPoolBufferFill
-  // siphon a fractional bit out of intro.bits into pool 1's own (irrelevant here) buffer.
-  seedMainGameState({ intro: { mainGameUnlocked: true, bits: 0, capacity: 1000, byteCreated: true } })
-  render(<App />)
-  await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
-
-  // There is exactly one "ping to generate a bit" control — Data Stream's own tile, not a separate button.
-  const tapTarget = screen.getByRole('button', { name: /ping to generate a bit/i })
-  const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-
-  await user.click(tapTarget)
-
-  // Below the Storage-pools reveal threshold a tap credits the floor of the derived rate — at
-  // 1000 bits of capacity (125 B) that's 11.18 B/s = 89 bits, on top of whatever the
-  // continuous production delivered during the real-time click.
-  expect(Number(balanceBar.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(89)
-})
-
-test('the Data Stream tile stays tappable on a full Buffer (the bonus speeds consumers) without crediting bits', () => {
-  // Fake timers so auto-convert can't drain a full Buffer between mount and the assertion.
+test('after Factory unlock, Data Stream stays automatic and its readout is not a Ping target', () => {
   vi.useFakeTimers()
-
-  seedMainGameState({ intro: { mainGameUnlocked: true, bits: INTRO_CAPACITY_CAP_BITS, capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true } })
+  seedMainGameState({ intro: { mainGameUnlocked: true, bits: 0, capacity: 1000, byteCreated: true } })
   const { unmount } = render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
-
-  const tapTarget = screen.getByRole('button', { name: /ping to generate a bit/i })
-  expect(tapTarget).not.toBeDisabled()
-
-  fireEvent.click(tapTarget)
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  expect(balanceBar).toHaveAttribute('aria-valuenow', String(INTRO_CAPACITY_CAP_BITS))
-
+  expect(balanceBar).toHaveAttribute('aria-valuenow', '0')
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(Number(balanceBar.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
   unmount()
   vi.useRealTimers()
 })
 
-test('before mainGameUnlocked, Data Stream\'s tile is not itself a tap target — the standalone Tap button is the only one', () => {
+test('a compiled Foundry at the opening gate has no Ping target', () => {
   seedIntroState({ bits: 0, capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true, mainGameUnlocked: false })
   render(<App />)
-
-  expect(screen.getAllByRole('button', { name: /ping to generate a bit/i })).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   expect(screen.getByLabelText(/^data stream balance$/i)).toBeInTheDocument()
 })
 
@@ -3480,8 +3468,9 @@ test('combining 8 bits into a Byte resets the balance and starts passive product
 
   await user.click(combineButton)
 
-  // The combine action is one-time — its own button is gone once byteCreated flips true.
+  // Compile takes both bootstrap controls away.
   expect(screen.queryByRole('button', { name: /compile 8 bits into a Byte/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   // Consumes the full cost (8); production now delivers CONTINUOUSLY (1 B/s at the starting
   // capacity), so a real-time test can only assert the balance restarted near 0 rather than
   // exactly 0.
@@ -3502,21 +3491,16 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
   expect(upgradeButton).toHaveTextContent('97.65 KiB') // its cost = current capacity
 })
 
-test('the first Capacity upgrade keeps its timed cost and Ping has no charges', () => {
+test('the first Capacity upgrade is funded passively at its full timed cost', () => {
   vi.useFakeTimers()
   seedIntroState({ bits: 8, byteCreated: true })
   const { unmount } = render(<App />)
 
-  const ping = screen.getByRole('button', { name: /ping to generate a bit/i })
-  expect(ping).toBeDisabled() // The buffer is full.
-  expect(ping).not.toHaveTextContent(/\d+\/\d+/)
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  act(() => { vi.advanceTimersByTime(500) })
-  expect(ping).toBeEnabled()
-  fireEvent.click(ping)
-  act(() => { vi.advanceTimersByTime(9_400) })
+  act(() => { vi.advanceTimersByTime(9_900) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
   act(() => { vi.advanceTimersByTime(100) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
@@ -3562,7 +3546,7 @@ test('auto-converts a full block once the threshold is reached — the sole rema
     bits: FRESH_CYCLE_BLOCK_BITS - 1,
     capacity: INTRO_CAPACITY_CAP_BITS,
     byteCreated: true,
-  })
+  }, { guides: { catalog: 2, seen: { factory: '0.56.0' } } })
   const { unmount } = render(<App />)
 
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
@@ -3702,7 +3686,7 @@ test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
   act(() => { vi.advanceTimersByTime(2_500) })
   expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '16')
   expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('2 B')
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).not.toHaveTextContent(/\d+\/\d+/)
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
 
   unmount()
   vi.useRealTimers()
@@ -3764,7 +3748,7 @@ test('the intro auto-transitions into the main game once the bit balance crosses
     bits: FRESH_CYCLE_BLOCK_BITS - 1,
     capacity: FRESH_CYCLE_BLOCK_BITS,
     byteCreated: true,
-  })
+  }, { guides: { catalog: 2, seen: { factory: '0.56.0' } } })
   const { unmount } = render(<App />)
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()

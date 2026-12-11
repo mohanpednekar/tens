@@ -286,9 +286,9 @@ const Group = styled.div`
 `
 
 // A group with nothing to show (the Game group in Sandbox, say) is left out, not drawn as an empty frame.
-const SettingsGroup = ({ label, danger = false, children }) => (
+const SettingsGroup = ({ label, danger = false, landmark = false, children }) => (
   Children.toArray(children).length === 0 ? null : (
-    <div>
+    <div role={landmark ? 'region' : undefined} aria-label={landmark ? label : undefined}>
       <Caption $danger={danger}>{label}</Caption>
       <Group>{children}</Group>
     </div>
@@ -300,6 +300,26 @@ const Item = styled.div`
     border-top: 1px solid ${props => props.theme.color.border};
   }
 `
+
+const PortabilityNote = styled.p`
+  color: ${props => props.theme.color.textMuted};
+  font-size: ${props => props.theme.type.scale.sm.size};
+  line-height: 1.4;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+`
+
+export const ProgressPortabilityNote = ({ cloudAvailable }) => (
+  <Item>
+    <PortabilityNote>
+      Progress doesn’t transfer automatically between devices or between web and apps.{' '}
+      {cloudAvailable
+        ? 'Back it up first, then restore using the same account on a build with compatible Cloud backup.'
+        : 'Cloud backup isn’t available in this build, so your main progress stays local.'}
+      {' '}File and paste restores are for Sandbox with Lab Access.
+    </PortabilityNote>
+  </Item>
+)
 
 const headRow = css`
   align-items: center;
@@ -479,7 +499,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
+const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, rebootIntroPending = false, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
   const sandboxActive = Boolean(game.sandboxActive)
@@ -722,11 +742,11 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
               </p>
               <Button
                 aria-label={
-                  eraEligible
-                    ? 'Reboot — open confirmation'
-                    : 'Reboot — requires 1 Googol unspent Purge Points'
+                  rebootIntroPending ? 'Reboot — introduction pending'
+                    : eraEligible ? 'Reboot — open confirmation'
+                      : 'Reboot — requires 1 Googol unspent Purge Points'
                 }
-                disabled={!eraEligible}
+                disabled={!eraEligible || rebootIntroPending}
                 onClick={() => setEraConfirmOpen(true)}
                 type="button"
                 variant="prestige"
@@ -841,6 +861,7 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
       </SettingsGroup>
 
       <SettingsGroup label="Data">
+        {!sandboxActive && !devModeActive && <ProgressPortabilityNote cloudAvailable={CLOUD_SAVE_ENABLED} />}
         {CLOUD_SAVE_ENABLED && !sandboxActive && !devModeActive && (
           <SettingsItem icon="☁" label="Cloud backup">
             <CloudSaveSection game={game} />
@@ -851,13 +872,6 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
             <ManualSaveSection game={game} />
           </SettingsItem>
         )}
-        {storeAvailable && (
-          <Item>
-            <PurchaseRowBody>
-              <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
-            </PurchaseRowBody>
-          </Item>
-        )}
         <SettingsItem icon="ℹ" label="About">
           <AboutSection />
         </SettingsItem>
@@ -865,6 +879,16 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
           <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
         </SettingsItem>
       </SettingsGroup>
+
+      {storeAvailable && (
+        <SettingsGroup label="Purchases" landmark>
+          <Item>
+            <PurchaseRowBody>
+              <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
+            </PurchaseRowBody>
+          </Item>
+        </SettingsGroup>
+      )}
 
       <SettingsGroup label="Display">
         <DailyThoughtItem />

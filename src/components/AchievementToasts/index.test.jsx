@@ -4,8 +4,8 @@ import { ThemeProvider } from 'theme'
 import AchievementToasts from 'components/AchievementToasts'
 
 const mk = ids => ({ achievements: { earned: Object.fromEntries(ids.map(id => [id, true])), counters: {} } })
-const ui = (state, baseline = { epoch: 0, earned: {} }, durationSeconds) => (
-  <ThemeProvider mode="dark"><AchievementToasts baseline={baseline} durationSeconds={durationSeconds} state={state} /></ThemeProvider>
+const ui = (state, baseline = { epoch: 0, earned: {} }, durationSeconds, paused = false) => (
+  <ThemeProvider mode="dark"><AchievementToasts paused={paused} baseline={baseline} durationSeconds={durationSeconds} state={state} /></ThemeProvider>
 )
 const toasts = () => within(screen.getByRole('status', { name: 'achievement notifications' })).queryAllByText('Achievement unlocked')
 
@@ -160,6 +160,36 @@ describe('AchievementToasts', () => {
     expect(toasts()).toHaveLength(1)
     spy.mockRestore()
     unmount()
+  })
+
+  it('parks visible notifications and does not spend new notification time behind a story dialog', () => {
+    const first = mk(['helloWorld'])
+    const second = mk(['helloWorld', 'itCompiles'])
+    const { rerender } = render(ui(first, undefined, 3))
+    act(() => { vi.advanceTimersByTime(750) })
+    rerender(ui(first, undefined, 3, true))
+    expect(toasts()).toHaveLength(0)
+    rerender(ui(second, undefined, 3, true))
+    act(() => { vi.advanceTimersByTime(20000) })
+    expect(toasts()).toHaveLength(0)
+    rerender(ui(second, undefined, 3, false))
+    expect(screen.getByText('Hello, World')).toBeVisible()
+    expect(screen.getByText('It compiles, ship it')).toBeVisible()
+    act(() => { vi.advanceTimersByTime(2250) })
+    expect(screen.queryByText('Hello, World')).not.toBeInTheDocument()
+    expect(screen.getByText('It compiles, ship it')).toBeVisible()
+    act(() => { vi.advanceTimersByTime(750) })
+    expect(toasts()).toHaveLength(0)
+  })
+
+  it.each([true, false])('keeps old-slot notifications out of the next slot’s guide (already paused: %s)', oldPaused => {
+    const { rerender } = render(ui(mk(['helloWorld']), undefined, 3))
+    rerender(ui(mk(['helloWorld', 'itCompiles']), undefined, 3, oldPaused))
+    const newBaseline = { epoch: 1, earned: {} }
+    rerender(ui(mk([]), newBaseline, 3, !oldPaused))
+    rerender(ui(mk([]), newBaseline, 3, false))
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(toasts()).toHaveLength(0)
   })
 
   it('pauses all visible timers and gives each its full duration again when details close', () => {

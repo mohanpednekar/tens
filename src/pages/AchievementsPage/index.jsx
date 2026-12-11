@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
@@ -340,8 +340,13 @@ const SeriesHeader = styled.span`
 `
 
 
-const UpNextItem = styled.div`
+const UpNextItem = styled(NameButton)`
+  align-items: stretch;
+  color: ${props => props.theme.color.text};
   display: flex;
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
   flex-direction: column;
   gap: 0.2rem;
 
@@ -431,6 +436,21 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
   // Each group's default is fixed when first shown, so earning an achievement never opens or closes a group under the player.
   const defaultOpen = useRef({})
   const [openRows, setOpenRows] = useState({})
+  const [jump, setJump] = useState(null)
+  const pageRef = useRef(null)
+  useLayoutEffect(() => {
+    if (!jump) return
+    const target = pageRef.current?.querySelector(`[data-achievement-target="${jump.id}"]`)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+  }, [jump])
+  const openUpNextEntry = def => {
+    const series = ACHIEVEMENT_SERIES_BY_MEMBER[def.id]
+    setOpenGroups(prev => ({ ...prev, [def.group]: true }))
+    // Navigation opens the disclosures without counting as a deliberate title tap.
+    setOpenRows(prev => ({ ...prev, ...(series && { [series.id]: true }), [def.id]: true }))
+    setJump({ id: def.id })
+  }
   const [attemptedOnionAddress, setAttemptedOnionAddress] = useState(false)
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
   const toggleDescription = (id, earned = false) => {
@@ -461,7 +481,7 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
   const maxStars = groups.reduce((sum, group) => sum + getAchievementGroupStars(state, group.id).total, 0)
 
   const page = (
-    <RootDiv>
+    <RootDiv ref={pageRef}>
       {darkWeb ? (
         <Header>
           <PageHeader title="Dark web">
@@ -498,8 +518,8 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
         <UpNextCard aria-label="up next">
           <UpNextHeading>Up next</UpNextHeading>
           {upNext.map(({ def, current, target }) => (
-            <UpNextItem aria-label={`${def.name} up next ${current} of ${target}`} key={def.id}>
-              <UpNextTitle><strong>{def.name}</strong><Badge $color={theme.color.textMuted}>{def.progressLabel ? `${def.progressLabel}: ` : ''}{current}/{target}</Badge></UpNextTitle>
+            <UpNextItem aria-label={`${def.name} up next ${current} of ${target}`} key={def.id} onClick={() => openUpNextEntry(def)} type="button">
+              <UpNextTitle><strong>{def.name}</strong><Badge $color={theme.color.textMuted}>{def.progressLabel ? `${def.progressLabel}: ` : ''}{current}/{target}<Chevron aria-hidden="true">›</Chevron></Badge></UpNextTitle>
               <ProgressTrack $percent={Math.round((current / target) * 100)} />
               <Line kind="requirement" label={`${def.name} up next details`}>{getAchievementShortRequirement(def)}</Line>
             </UpNextItem>
@@ -613,7 +633,7 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                               <Detail $oneLine style={{ color: theme.color.text, minWidth: 0 }}>
                                 <Status state={status} />
                                 {revealed ? (
-                                  <NameButton aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggleDescription(def.id)} type="button">{i + 1}. {def.name}</NameButton>
+                                  <NameButton data-achievement-target={def.id} aria-expanded={lvlOpen} aria-label={`${def.name} details`} onClick={() => toggleDescription(def.id)} type="button">{i + 1}. {def.name}</NameButton>
                                 ) : `${i + 1}. ${def.name}`}
                                 {revealed && def.details && manualOpen && (
                                   <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>
@@ -661,6 +681,7 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                       ) : (
                         <span>
                           <NameButton
+                            data-achievement-target={def.id}
                             aria-expanded={full}
                             aria-label={`${def.name} details`}
                             onClick={() => toggleDescription(def.id, earned)}

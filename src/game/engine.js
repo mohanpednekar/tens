@@ -1,10 +1,11 @@
+import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
 import {
   INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
-  BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITS_CARRY_RATE_LIMIT, INTRO_BITRATE_UPGRADE_SECONDS,
+  BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITRATE_UPGRADE_SECONDS,
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { TICK_RATE_MS, KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
+import { KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { formatAmount } from './engine/format.js'
 export { formatAmount, formatCurrency, formatBytes, formatMoneyBalance } from './engine/format.js'
@@ -497,8 +498,9 @@ export const createInitialGameState = () => ({
     poolExponentBonuses: {},
     // Count of earned Bitrate-gain achievements (0-3), re-synced every detectAchievements pass; Bitrate = Bytes^exp × 2^level bits/s.
     bitrateGainLevel: 0,
-    // Fractional Data Stream bits carried to the next tick while the rate is under INTRO_BITS_CARRY_RATE_LIMIT (whole bits only are credited).
+    // Keep the credit modes separate so a legacy bit carry cannot fund the first Byte.
     bitsRemainder: 0,
+    byteCreditRemainder: 0,
     // PERMANENT — { [capacityBits]: count } of currently-FULL Disks of that size (see
     // tickDiskAutoFill/pullDiskForCurrentLevel below) — "never lost," survives Prestige/Scale
     // Up/Overclock exactly like the Byte generator itself (a full disk's contents ride through a
@@ -583,6 +585,7 @@ export const createInitialGameState = () => ({
     // overflow (see tickPoolBufferFill/fillDataLakeBuffer below) rather than from deposited Disks.
     dataLakes: createEmptyDataLakes(),
     poolResetRebuildingCount: 0,
+    poolFlushRecovery: null,
     poolResetCount: 0,
     // PERMANENT — like the Byte generator/Disks above, carried over every real Prestige
     // (see purgeGame). Granted by buyBooster (tier 1) below — spending that lake's own banked
@@ -694,7 +697,7 @@ export const createInitialGameState = () => ({
     dataStreamTapBonusPercent: 0,
     // NOT permanent, same reset posture as dataStreamTapBonusPercent above — { [poolIndex]: decaying
     // tap bonus percent } for each pool (see tapPoolBuffer/getPoolTapMultiplier in engine.js) — speeds
-    // that pool's consumers. Missing/zero entries are equivalent to "no bonus."
+    // that pool's refill and consumers. Missing/zero entries are equivalent to "no bonus."
     poolTapBonusPercents: {},
   },
 })
@@ -905,28 +908,35 @@ export const applyAutobuyerMilestones = state => {
 export const getTickspeedProductionMultiplier = (level, step = TICKSPEED_PRODUCTION_STEP) =>
   (1 + step) ** clampNonNegative((level ?? 1) - 1)
 
-// Money (Bits) cost to activate (null → 1) or upgrade (level N → N+1) the global tickspeed
-// multiplier — a single global upgrade track, not per-tier (mirroring Auto-Prestige's null/level
-// pattern): level 1 costs 10^1 = 10 Money, level 2 costs 10^2 = 100 Money, level 3 costs 10^3 =
-// 1000 Money, and so on — the same "powers of ten" theme as everything else in this economy.
-// `currentLevel` is the level *before* this purchase (null/not-yet-bought treated as 0).
-export const getGlobalTickspeedMultiplierCost = currentLevel =>
-  10 ** (clampNonNegative(currentLevel) + 1)
-
-// The same cost as a spendable Bits amount — Bytes and Bits are one pool (MONEY_ID), 8 Bits per Byte.
-export const getGlobalTickspeedMultiplierCostBits = currentLevel =>
-  getGlobalTickspeedMultiplierCost(currentLevel) * BITS_PER_BYTE
+// Keep seeded runs on their existing tuning. Normal Factory uses the 1,000 B ladder
+// until the home save earns Megahertz myth, which permanently restores a 10 B start.
+const isIsolatedAccelerateRun = state => Boolean(state.runLevers || getActiveChallenge(state))
+export const getGlobalTickspeedMultiplierCost = state => {
+  const base = isIsolatedAccelerateRun(state) || isAchievementEarned(state, 'megahertzMyth')
+    ? ACCELERATE_REWARDED_START_COST_BYTES
+    : ACCELERATE_START_COST_BYTES
+  return base * 10 ** clampNonNegative(state.globalTickspeedMultiplier)
+}
+export const getGlobalTickspeedMultiplierCostBits = state => getGlobalTickspeedMultiplierCost(state) * BITS_PER_BYTE
 
 export const isGlobalTickspeedAffordable = state =>
-  (state.resources?.[MONEY_ID] ?? 0) >= getGlobalTickspeedMultiplierCostBits(state.globalTickspeedMultiplier ?? 0)
+  (state.resources?.[MONEY_ID] ?? 0) >= getGlobalTickspeedMultiplierCostBits(state)
 
-// Whether the Speed Up multiplier can be bought/upgraded at all yet — unlocked once level 1 of the
-// first tier (TIER_DEFINITIONS[0]) has been purchased (i.e. completed: purchaseLevels advances past
-// its starting 1). Once the multiplier is already active (level
-// non-null), it stays purchasable/upgradable even if tier01 is later reset by a Prestige/Scale
-// Up — this only gates the *initial* activation; an already-active level is never revoked.
-export const isGlobalTickspeedMultiplierUnlocked = state =>
-  (state.purchaseLevels?.[TIER_DEFINITIONS[0].id] ?? 1) >= 2 || (state.globalTickspeedMultiplier ?? null) !== null
+const atAccelerateRevealBalance = state =>
+  (state.resources?.[MONEY_ID] ?? 0) >= ACCELERATE_START_COST_BYTES * BITS_PER_BYTE
+
+export const isGlobalTickspeedMultiplierUnlocked = state => {
+  if ((state.globalTickspeedMultiplier ?? null) !== null) return true
+  if (isIsolatedAccelerateRun(state)) return (state.purchaseLevels?.tier01 ?? 1) >= 2
+  return atAccelerateRevealBalance(state) || state.guides?.accelerateRevealed === true ||
+    Boolean(state.guides?.seen?.accelerate) || isAchievementEarned(state, 'tickTock') ||
+    isAchievementEarned(state, 'megahertzMyth') || getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0
+}
+
+export const latchAccelerateReveal = state =>
+  state.guides?.accelerateRevealed === true || isIsolatedAccelerateRun(state) || !isGlobalTickspeedMultiplierUnlocked(state)
+    ? state
+    : { ...state, guides: { ...state.guides, accelerateRevealed: true } }
 
 // The speed multiplier every tier gets from Speed Up. Every level compounds the same base
 // production step, scaled by the permanent Overclock multiplier.
@@ -1437,6 +1447,21 @@ const COMPUTE_LADDER_FIELDS = ['computeCores', 'computeNodes', 'computeClusters'
 // Lifetime Purges: the counter survives Reboot; `purge.count` is per-Reboot, so the larger of the two also seeds saves
 // that predate the counter.
 export const getLifetimePurges = state => Math.max(state.achievements?.counters?.purges ?? 0, state.purge?.count ?? 0)
+
+export const FIRST_SCALE_UP_REVEAL_LEVELS = 2
+export const isScaleUpRevealed = state => state.guides?.scaleUpRevealed === true ||
+  Boolean(state.guides?.seen?.scaleUp) ||
+  (state.scaleUpCount ?? 0) > 0 || (state.scaleUpTargetTierIndex ?? 0) > 0 ||
+  getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0 ||
+  (state.purchaseLevels?.tier01 ?? 1) > FIRST_SCALE_UP_REVEAL_LEVELS ||
+  TIER_DEFINITIONS.some((tier, i) => i > 0 && state.everUnlockedTierIds?.[tier.id] === true)
+
+const latchScaleUpReveal = (state, tierId) => {
+  if (tierId !== 'tier01' || state.guides?.scaleUpRevealed === true ||
+    (state.purchaseLevels?.tier01 ?? 1) <= FIRST_SCALE_UP_REVEAL_LEVELS) return state
+  return { ...state, guides: { ...state.guides, scaleUpRevealed: true } }
+}
+
 // Adds `amount` to a lifetime counter (mode 'add'), raises it to at least `amount` ('max') or sets it ('set'), then re-detects. Same state
 // reference with the feature off.
 const bumpAchievementCounter = (state, key, amount = 1, mode = 'add') => {
@@ -1494,6 +1519,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'buyMaxUnlocked': return isBuyMaxUnlocked(state)
     case 'foundrySpeedUnlocked': return getFoundrySpeedMaximum(state.intro) >= condition.min
     case 'storageUnlocked': return Boolean(state.intro?.mainGameUnlocked) || isStorageUnlocked(state)
+    case 'scaleUpRevealed': return isScaleUpRevealed(state)
     case 'tierPurchased': return (state.purchased?.[condition.tierId] ?? 0) > 0 || (state.purchaseLevels?.[condition.tierId] ?? 1) > 1
     case 'clockSpeedLevel': return (state.globalTickspeedMultiplier ?? 0) >= condition.min
     case 'overclocked': return state.overclockLastClaimCompletedLevels != null
@@ -1730,7 +1756,7 @@ const eraGameCore = state => {
     // Reboot ends an active challenge without completing it; completions/best times/lifetime counts stay.
     challenges: { ...initial.challenges, ...state.challenges, active: null, activeSeconds: 0, run: createChallengeRun() },
     achievements: state.achievements ?? initial.achievements,
-    guides: state.guides ?? initial.guides,
+    guides: latchAccelerateReveal(state).guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     hackathon: state.hackathon ?? initial.hackathon,
     era: { count: nextEraCount },
@@ -2622,7 +2648,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     }
   }
 
-  const producedState = {
+  const producedState = latchAccelerateReveal({
     ...stateAfterAutobuyers,
     lastTierLevelCreditTimer: levelCreditTimer,
     resources: newResources,
@@ -2638,7 +2664,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     ...(autoPurgeActive ? {
       autoPurgeAttemptBudget: (stateAfterAutobuyers.autoPurgeAttemptBudget ?? 0) + getAutoPurgeAttemptRate(stateAfterAutobuyers) * elapsedSeconds,
     } : {}),
-  }
+  })
 
   // A Daily challenge run (dailyChallenges.js) carries `runPeaks`: the highest balance, owned units, purchase
   // levels and Accelerate level it has reached. They are sampled from the state just BEFORE the reset
@@ -2882,7 +2908,7 @@ const buyTierCore = tierId => state => {
   const completesLevel = newProgress >= blockSize
 
   const nextState = {
-    ...state,
+    ...latchAccelerateReveal(state),
     resources: {
       ...state.resources,
       [tier.costResourceId]: clampNonNegative((state.resources[tier.costResourceId] ?? 0) - cost),
@@ -2903,7 +2929,7 @@ const buyTierCore = tierId => state => {
     },
   }
 
-  return nextState
+  return latchScaleUpReveal(nextState, tierId)
 }
 
 export const buyTier = (tierId) => state => applyChallengePurchaseEffects(tierId, state, buyTierCore(tierId)(state))
@@ -2936,7 +2962,7 @@ const buyTierQuantityCore = (tierId, quantity) => state => {
   const completesLevel = newProgress >= blockSize
 
   const nextState = {
-    ...state,
+    ...latchAccelerateReveal(state),
     resources: {
       ...state.resources,
       [tier.costResourceId]: clampNonNegative((state.resources[tier.costResourceId] ?? 0) - cost),
@@ -2957,7 +2983,7 @@ const buyTierQuantityCore = (tierId, quantity) => state => {
     },
   }
 
-  return nextState
+  return latchScaleUpReveal(nextState, tierId)
 }
 
 export const buyTierQuantity = (tierId, quantity) => state => applyChallengePurchaseEffects(tierId, state, buyTierQuantityCore(tierId, quantity)(state))
@@ -3116,7 +3142,7 @@ const grantTierUnits = (tierId, quantity) => state => {
     purchaseLevelProgress: { ...state.purchaseLevelProgress, [tierId]: newProgress },
   }
 
-  return result
+  return latchScaleUpReveal(result, tierId)
 }
 
 // Disk sizes the player may provision: ladder steps 1..unlockedDiskSteps. Step 1 is free; every later
@@ -3189,25 +3215,22 @@ export const getDataStreamFillFraction = intro =>
 export const getDataStreamBaseMultiplierPercent = intro =>
   getFillMultiplierPercent(getDataStreamFillFraction(intro), getFoundrySpeed(intro))
 
-// The Data Stream's fill multiplier percent — the fill-based value only. The Data Stream's tap bonus never scales this fill; it
-// speeds the stream's CONSUMERS instead (getDataStreamTapMultiplier). What ByteFoundryPage displays
-// alongside the Speed figure, and what getDataStreamEffectMultiplier turns into the production scale.
+// The displayed fill-based value is separate from the decaying Ping bonus.
 export const getDataStreamMultiplierPercent = intro =>
   getDataStreamBaseMultiplierPercent(intro)
 
-// ×(1 + live decaying Data Stream tap bonus %) on the stream's rate-limited consumers — the running
-// Upgrade Capacity / Upgrade Speed drain (tickCapacityUpgradeDrain/tickSpeedUpgradeDrain). Pool
-// buffers are fill curves of their own and don't take it.
+// The local Ping bonus speeds both production and running Capacity/Bitrate drains.
 export const getDataStreamTapMultiplier = intro =>
   1 + (intro?.dataStreamTapBonusPercent ?? 0) / 100
 
 export const getDataStreamEffectMultiplier = intro => getDataStreamMultiplierPercent(intro) / 100
 
-// Instantaneous Data Stream delivery (bits/s): base Speed × any active Compute Boost × the
-// fill-based multiplier. ByteFoundryPage shows this; tickIntroProduction integrates the same
-// curve over elapsedSeconds via getFillCurveDelta rather than multiplying this by dt.
+const getDataStreamUncurvedRate = intro =>
+  getIntroProductionRate(intro) * getComputeBoostMultiplier(intro) * getDataStreamTapMultiplier(intro)
+
+// Instantaneous delivery. Production integrates the same curve over elapsed time.
 export const getDataStreamDeliveredRate = intro =>
-  getIntroProductionRate(intro) * getComputeBoostMultiplier(intro) * getDataStreamEffectMultiplier(intro)
+  getDataStreamUncurvedRate(intro) * getDataStreamEffectMultiplier(intro)
 
 export const isIntroUpgradePacingActive = intro =>
   intro?.byteCreated && !intro.mainGameUnlocked && intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
@@ -3262,21 +3285,27 @@ const tapIntroBitCore = state => {
   }
   if (state.intro.bits >= state.intro.capacity) return state
   const tapAmount = state.intro.byteCreated ? Math.max(1, Math.floor(getIntroProductionRate(state.intro))) : 1
-  return { ...state, intro: { ...state.intro, bits: Math.min(state.intro.capacity, state.intro.bits + tapAmount) } }
+  const bits = Math.min(state.intro.capacity, state.intro.bits + tapAmount)
+  const bitsRemainder = bits < state.intro.capacity ? state.intro.bitsRemainder ?? 0 : 0
+  return { ...state, intro: { ...state.intro, bits, bitsRemainder } }
 }
 
 // A Ping also bumps the lifetime Ping counter (achievements) — a no-op with the feature off.
-export const tapIntroBit = state => {
-  const next = tapIntroBitCore(state)
-  // A no-op tap (already full / bonus at cap) is not counted and keeps the engine's same-reference signal.
-  if (!ACHIEVEMENTS_FEATURE.enabled || next === state) return next
-  const achievements = next.achievements ?? createInitialGameState().achievements
+const recordSuccessfulPing = state => {
+  if (!ACHIEVEMENTS_FEATURE.enabled) return state
+  const achievements = state.achievements ?? createInitialGameState().achievements
   const pinged = detectAchievements({
-    ...next,
+    ...state,
     achievements: { ...achievements, counters: { ...achievements.counters, pings: (achievements.counters?.pings ?? 0) + 1 } },
   })
   // 'Oh, it's still a clicker game!': a Ping while every tier autobuyer is unlocked.
   return areAllTierAutobuyersUnlocked(pinged) ? bumpAchievementCounter(pinged, 'automatedPings', 1, 'max') : pinged
+}
+
+export const tapIntroBit = state => {
+  const next = tapIntroBitCore(state)
+  // Blocked pings do not count, and preserve the engine's same-reference signal.
+  return next === state ? state : recordSuccessfulPing(next)
 }
 
 // One-time "combine into a Byte": consumes INTRO_BYTE_COMBINE_COST (8) bits, creates the single
@@ -3323,6 +3352,32 @@ export const isStoragePoolFullyBuilt = (state, poolIndex) => {
 const getStoragePoolSizes = poolIndex => {
   const firstStep = (poolIndex - 1) * DATA_LAKE_SUB_SIZES.length + 1
   return DATA_LAKE_SUB_SIZES.map((_, offset) => getDiskLadderSizeBits(firstStep + offset))
+}
+
+// This UI-only high-water mark is independent of the shell-provisioning gate.
+const poolFlushEvidence = (intro, sizes) => Object.fromEntries(sizes.map(size => [
+  size, Math.max(intro.disks?.[size] ?? 0, (intro.disksBuiltTotal?.[size] ?? 0) - 1),
+]))
+
+const recordPoolFlushFill = (recovery, size, full) => {
+  if (!recovery) return recovery
+  const poolIndex = getPoolIndexForDiskSize(size)
+  const observed = recovery[poolIndex]
+  if (!observed || full <= (observed[size] ?? 0)) return recovery
+  return { ...recovery, [poolIndex]: { ...observed, [size]: Math.min(full, DISK_ARRAY_LADDER_CAP) } }
+}
+
+export const getPoolFlushRecovery = (state, poolIndex) => {
+  const intro = state.intro
+  const tracked = intro.poolFlushRecovery?.[poolIndex]
+  if (!tracked && !isStoragePoolRebuilding(state, poolIndex)) return null
+  const sizes = getStoragePoolSizes(poolIndex)
+  const evidence = tracked ?? poolFlushEvidence(intro, sizes)
+  const full = sizes.map(size => Math.min(DISK_ARRAY_LADDER_CAP, Math.max(0, Math.floor(Number(evidence[size]) || 0))))
+  const total = sizes.length * DISK_ARRAY_LADDER_CAP
+  const restored = full.reduce((sum, count) => sum + count, 0)
+  if (restored === total) return null
+  return { total, restored, readSize: sizes[0], remainingSizes: sizes.filter((_, index) => full[index] < DISK_ARRAY_LADDER_CAP) }
 }
 
 // A rebuilding pool blocks only the START of later-pool provisioning. A legacy timed build that
@@ -3758,25 +3813,19 @@ export const getPoolBaseMultiplierPercent = (state, poolIndex) =>
 export const getPoolTapBonusPercent = (state, poolIndex) =>
   state.intro?.poolTapBonusPercents?.[poolIndex] ?? 0
 
-// The pool's buffer-FILL multiplier percent — the fill-based value only. Unlike the Data Stream, a
-// pool's tap bonus does NOT scale its buffer's fill (the source is already paced by Speed/Bandwidth
-// and keeps up on its own); it scales the pool's CONSUMERS instead — see getPoolTapMultiplier.
-// getPoolEffectMultiplier is the instantaneous scale; tickPoolBufferFill integrates the curve via
-// getFillCurveDelta.
+// The displayed fill-based value is separate from Compute Boost and the local Ping bonus.
 export const getPoolMultiplierPercent = (state, poolIndex) =>
   getPoolBaseMultiplierPercent(state, poolIndex)
 
-// ×(1 + live decaying tap bonus %) on everything that DRAINS one pool or moves its disks
-// (tapPoolBuffer/tickFillMultiplierDecay): the Provision Disk draw (tickQueuedDiskBuild), the
-// read-cache → disk flush (tickDiskAutoFill), write-cache merges (tickDiskWriteCache), the lower-size
-// rebuild (getLowerRebuildDiskSeconds) and the Data Lake drain (tickDataLakePoolDrain).
+// ×(1 + live decaying tap bonus %) on this pool’s refill and its consumers.
 export const getPoolTapMultiplier = (state, poolIndex) =>
   1 + getPoolTapBonusPercent(state, poolIndex) / 100
 
-// The boost's pool bonus (getComputeBoostPoolMultiplier) scales the real buffer fill on top of the
-// capped fill-based percent; the displayed percent/Bandwidth stay unboosted.
+const getPoolRefillMultiplier = (state, poolIndex) =>
+  getComputeBoostPoolMultiplier(state.intro, poolIndex) * getPoolTapMultiplier(state, poolIndex)
+
 export const getPoolEffectMultiplier = (state, poolIndex) =>
-  (getPoolMultiplierPercent(state, poolIndex) / 100) * getComputeBoostPoolMultiplier(state.intro, poolIndex)
+  (getPoolMultiplierPercent(state, poolIndex) / 100) * getPoolRefillMultiplier(state, poolIndex)
 
 // The raw fill rate (bits/s, before the fill-based multiplier) actually available to one pool's
 // buffer: its Bandwidth cap, limited by whatever Data Stream production earlier pools haven't
@@ -3791,7 +3840,7 @@ export const getPoolAvailableFillRate = (state, poolIndex) => {
 }
 
 // Manual tap on one pool's own local Memory buffer — adds FILL_MULTIPLIER_TAP_BONUS_PERCENT to
-// that pool's own decaying consumer bonus (poolTapBonusPercents[poolIndex], see getPoolTapMultiplier),
+// that pool's own decaying refill and transfer bonus (poolTapBonusPercents[poolIndex], see getPoolTapMultiplier),
 // scoped to this one pool only — never touches the Data Stream's own bonus or any other pool's. No-op
 // only for a locked/invalid pool or one whose stored tap bonus is already at
 // FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT (100) — a pool tap always grants its bonus, full buffer or not.
@@ -3800,7 +3849,7 @@ export const tapPoolBuffer = poolIndex => state => {
   // Same independent 0..FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT clamp as tapIntroBit above.
   const priorBonus = getPoolTapBonusPercent(state, poolIndex)
   if (priorBonus >= FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT) return state
-  return {
+  return recordSuccessfulPing({
     ...state,
     intro: {
       ...state.intro,
@@ -3809,7 +3858,7 @@ export const tapPoolBuffer = poolIndex => state => {
         [poolIndex]: Math.min(FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, priorBonus + getAchievementEffect(state, 'pingTap')),
       },
     },
-  }
+  })
 }
 
 // Decays the Data Stream's own tap bonus and every pool's own tap bonus by
@@ -3831,9 +3880,7 @@ export const tickFillMultiplierDecay = elapsedSeconds => state => {
   const poolTapBonusPercents = {}
   Object.keys(priorPoolBonuses).forEach(poolIndexKey => {
     const priorBonus = priorPoolBonuses[poolIndexKey]
-    // A pool's bonus speeds its consumers (getPoolTapMultiplier), which matter most on a full
-    // buffer, so it just decays — no full-buffer reset (that rule belonged to the retired
-    // fill-side pool bonus; see docs/DESIGN_HISTORY.md).
+    // A full buffer can still use the bonus for transfers; it decays rather than resetting.
     const decayedBonus = decay > 0 ? Math.max(0, priorBonus - decay) : priorBonus
     const finalBonus = Math.min(decayedBonus, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT)
     if (finalBonus !== priorBonus) poolsChanged = true
@@ -3866,9 +3913,8 @@ export const tickFillMultiplierDecay = elapsedSeconds => state => {
 // runs earlier in the pipeline) until the next tick — imperceptible at TICK_RATE_MS. The
 // reservation bookkeeping above (poolRate/fillRate/remainingRate) stays on each pool's RAW
 // Bandwidth throughout — the actual bits transferred into a pool's buffer at the end of its own
-// iteration integrate that reserved rate × pool Compute Boost via getFillCurveDelta (the pool tap
-// bonus speeds consumers, not this fill — getPoolTapMultiplier)
-// ("primary fill only" per FILL_MULTIPLIER_* in layers.js). getPoolEffectMultiplier remains the
+// iteration integrate that reserved rate × pool Compute Boost × local Ping via getFillCurveDelta.
+// The Ping changes transfer pace, not another pool’s reservation. getPoolEffectMultiplier remains the
 // instantaneous UI reading. Once a pool's own buffer is completely
 // full, its reserved share feeds that pool's own matching Data Lake instead, at a fill-based rate
 // (see getDataLakeOverflowRatePercent/fillDataLakeBuffer in the "Data Lakes" section below) rather
@@ -3902,7 +3948,7 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
     const current = poolBuffers[poolIndex] ?? 0
     const bufferCap = getPoolBufferCapacity(state, poolIndex)
     const room = Math.max(0, bufferCap - current)
-    const unmultipliedRate = fillRate * getComputeBoostPoolMultiplier(state.intro, poolIndex)
+    const unmultipliedRate = fillRate * getPoolRefillMultiplier(state, poolIndex)
 
     // How much of this tick's own elapsedSeconds interval is left over for lake overflow, once
     // the buffer-fill above has taken whatever it needed — 0 unless the buffer is (or just
@@ -3926,7 +3972,8 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
       }
       // The buffer didn't actually reach full capacity this tick (either `rawTransfer` itself
       // fell short of `room`, or `bits` ran out first) — nothing left to overflow either way.
-      if (observe) {
+      // A decaying Ping would make these slider-speed benchmarks incomparable.
+      if (observe && getPoolTapBonusPercent(state, poolIndex) === 0) {
         const fill = observeFoundryFill(previousFills?.[poolIndex], bufferCap,
           unmultipliedRate, current, current + transfer, elapsedSeconds, speed, unlockedCount)
         if (fill?.full) earned = settleObservedFoundryFill(earned, poolIndex, fill, unlockedCount)
@@ -3966,7 +4013,7 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
     // multiple disk completions this same tick isn't stuck using whichever rate applied to the
     // FIRST of them.
     const { lake: lakeAfterOverflow, remainingBits, changed: overflowChanged } =
-      applyDataLakeOverflow(state, poolIndex, fillRate * getDataLakeSpeedMultiplier(state, poolIndex), overflowSeconds, bits)
+      applyDataLakeOverflow(state, poolIndex, fillRate * getPoolTapMultiplier(state, poolIndex) * getDataLakeSpeedMultiplier(state, poolIndex), overflowSeconds, bits)
     if (!overflowChanged) continue
     dataLakes[poolIndex] = lakeAfterOverflow
     bits = remainingBits
@@ -4323,6 +4370,15 @@ export const tickPoolResetReprovision = state => {
     const lake = getDataLakeTier(nextState, poolIndex)
     if (!lake?.rebuilding) continue
     const sizes = getStoragePoolSizes(poolIndex)
+    // Old in-flight saves can prove that all but the last shell at each size
+    // filled: another shell could not have been added until the previous one did.
+    if (!nextState.intro.poolFlushRecovery?.[poolIndex]) {
+      const { intro } = nextState
+      nextState = {
+        ...nextState,
+        intro: { ...intro, poolFlushRecovery: { ...intro.poolFlushRecovery, [poolIndex]: poolFlushEvidence(intro, sizes) } },
+      }
+    }
     const size = sizes.find(candidate => (nextState.intro.disksBuiltTotal?.[candidate] ?? 0) < DISK_ARRAY_LADDER_CAP)
     if (!size) {
       nextState = setDataLakeAutoConvertActive(poolIndex, false)({
@@ -4344,6 +4400,7 @@ export const tickPoolResetReprovision = state => {
       intro: {
         ...nextState.intro,
         disksBuiltTotal: { ...nextState.intro.disksBuiltTotal, [size]: built + 1 },
+        poolFlushRecovery: recordPoolFlushFill(nextState.intro.poolFlushRecovery, size, built),
       },
     }
   }
@@ -4437,6 +4494,8 @@ const doubleIntroCapacity = state => {
       ...afterWipe.intro,
       speedCapacity: speedBasis,
       capacity: newCapacity,
+      ...(capacity < INTRO_DISK_UNLOCK_CAPACITY && newCapacity >= INTRO_DISK_UNLOCK_CAPACITY
+        ? { bitsRemainder: 0, byteCreditRemainder: 0 } : {}),
       capacityUpgradeQueued: false,
       capacityUpgradeProgress: 0,
     },
@@ -4824,37 +4883,37 @@ export const latchMainGameUnlocked = state => {
   return { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
 }
 
-// Tick-time passive production for the Byte generator — no-op immediately before byteCreated (a
-// player who hasn't built their Byte yet costs/gains nothing here). Delivers bits CONTINUOUSLY at
-// the capacity-derived rate (getIntroProductionRate), not in batches — Speed is derived from
-// Capacity rather than independently upgraded. Bits are capped at
-// capacity — any amount a capacity cap actually clips is simply not banked forward, same
-// rule tapIntroBit follows. Never freezes — keeps producing every cycle, even well past
-// mainGameUnlocked.
+// The Byte generator accrues continuously, but only whole bits are spendable below
+// 1 KiB Capacity and only whole Bytes are delivered from 1 KiB on. Partial credit
+// participates in the fill curve, never in spending, so live and offline slices
+// integrate the same curve without each slice wasting newly produced bits.
 export const tickIntroProduction = elapsedSeconds => state => {
-  if (!state.intro.byteCreated) return state
-
-  // Continuous delivery at the capacity-derived rate (see getIntroProductionRate) — no batching.
-  // Integrates the log-linear fill curve (getFillCurveDelta) so a 1s offline tick matches ten
-  // live 0.1s ticks; Compute Boost is constant over the tick and scales the unmultiplied rate (the
-  // tap bonus speeds consumers, not this fill — getDataStreamTapMultiplier).
-  // getDataStreamDeliveredRate remains the instantaneous reading ByteFoundryPage displays.
-  const unmultipliedRate = getIntroProductionRate(state.intro) * getComputeBoostMultiplier(state.intro)
-  const bitsToAdd = getFillCurveDelta(state.intro.bits, state.intro.capacity, unmultipliedRate, elapsedSeconds, getFoundrySpeed(state.intro))
-
-  if (bitsToAdd <= 0) return state
-
-  // Only whole bits are credited. Below INTRO_BITS_CARRY_RATE_LIMIT bits/s the fraction carries to the next tick. From it on the
-  // fraction is dropped per live-tick-sized slice (a longer offline tick floors each 0.1 s share), so game speed doesn't depend on tick length.
-  const carries = unmultipliedRate < INTRO_BITS_CARRY_RATE_LIMIT
-  const slices = carries ? 1 : Math.max(1, Math.round(elapsedSeconds / (TICK_RATE_MS / 1000)))
-  const total = bitsToAdd + (carries ? state.intro.bitsRemainder ?? 0 : 0)
-  const whole = carries ? Math.floor(total + TICK_ACCUMULATION_EPSILON) : slices * Math.floor(bitsToAdd / slices + TICK_ACCUMULATION_EPSILON)
-  const bits = Math.min(state.intro.capacity, state.intro.bits + whole)
-  const bitsRemainder = carries && bits < state.intro.capacity ? Math.max(0, total - whole) : 0
-  if (whole === 0 && bitsRemainder === (state.intro.bitsRemainder ?? 0)) return state
-
-  return { ...state, intro: { ...state.intro, bits, bitsRemainder } }
+  const intro = state.intro
+  if (!intro.byteCreated || elapsedSeconds <= 0) return state
+  const { bits, capacity } = intro
+  const quantum = capacity >= INTRO_DISK_UNLOCK_CAPACITY ? BITS_PER_BYTE : 1
+  const remainderKey = quantum === 1 ? 'bitsRemainder' : 'byteCreditRemainder'
+  const pending = intro[remainderKey] ?? 0
+  if (bits >= capacity) return pending === 0 ? state : { ...state, intro: { ...intro, [remainderKey]: 0 } }
+  const rate = getDataStreamUncurvedRate(intro)
+  if (!(rate > 0)) return state
+  const speed = getFoundrySpeed(intro)
+  const accrued = Math.min(capacity, bits + pending)
+  const room = capacity - accrued
+  let produced = getFillCurveDelta(accrued, capacity, rate, elapsedSeconds, speed)
+  // Fractional debits can leave less than one whole quantum's headroom. Wait
+  // until a full quantum has been earned at the full-buffer rate, then accept
+  // only what fits. Without this tail, a partial final credit would never settle.
+  if (produced >= room && (pending + room) % quantum > TICK_ACCUMULATION_EPSILON) {
+    const toFull = room > 0 ? getFillCurveSeconds(accrued, capacity, capacity, rate, speed) : 0
+    produced += Math.max(0, elapsedSeconds - toFull) * rate / speed
+  }
+  const total = pending + produced
+  const credit = Math.floor((total + TICK_ACCUMULATION_EPSILON) / quantum) * quantum
+  const balance = Math.min(capacity, bits + credit)
+  const remainder = balance < capacity ? Math.max(0, total - credit) : 0
+  if (balance === bits && remainder === pending) return state
+  return { ...state, intro: { ...intro, bits: balance, [remainderKey]: remainder } }
 }
 
 // Auto-convert convenience — fires every tick, converting one unit at a time (at
@@ -5562,6 +5621,7 @@ const sameTransfers = (a, b) =>
 export const tickDiskWriteCache = elapsedSeconds => state => {
   let intro = state.intro
   let disks = intro.disks ?? {}
+  let poolFlushRecovery = intro.poolFlushRecovery
   let diskWriteCache = { ...(intro.diskWriteCache ?? {}) }
   let changed = false
   let poolBuffers = null
@@ -5635,6 +5695,7 @@ export const tickDiskWriteCache = elapsedSeconds => state => {
         continue
       }
       disks = { ...disks, [targetSize]: (disks[targetSize] ?? 0) + 1 }
+      poolFlushRecovery = recordPoolFlushFill(poolFlushRecovery, targetSize, disks[targetSize])
       const { [targetSize]: _removed, ...remainingWriteCache } = diskWriteCache
       diskWriteCache = remainingWriteCache
       changed = true
@@ -5699,6 +5760,7 @@ export const tickDiskWriteCache = elapsedSeconds => state => {
       // expediting is never slower than the default fill. Only a LEGACY merge already flushing (above)
       // finishes its timed flush.
       disks = { ...disks, [targetSize]: (disks[targetSize] ?? 0) + 1 }
+      poolFlushRecovery = recordPoolFlushFill(poolFlushRecovery, targetSize, disks[targetSize])
       const { [targetSize]: _landed, ...remainingFills } = diskWriteCache
       diskWriteCache = remainingFills
       changed = true
@@ -5720,7 +5782,7 @@ export const tickDiskWriteCache = elapsedSeconds => state => {
   }
 
   if (!changed) return state
-  return { ...state, intro: { ...intro, disks, diskWriteCache, ...(poolBuffers ? { poolBuffers } : null) } }
+  return { ...state, intro: { ...intro, disks, diskWriteCache, poolFlushRecovery, ...(poolBuffers ? { poolBuffers } : null) } }
 }
 
 // Memory claim for read caches, then timed read-cache → disk flush when no tier claim blocks
@@ -5772,6 +5834,7 @@ export const tickDiskAutoFill = (elapsedSeconds = 0) => state => {
   // ⚡ Bolt Optimization: Replace O(N) object spreading with local mutations to avoid garbage collection overhead in hot loop
   const diskCache = { ...(state.intro.diskCache ?? {}) }
   const diskReadCacheFlush = { ...(state.intro.diskReadCacheFlush ?? {}) }
+  let poolFlushRecovery = state.intro.poolFlushRecovery
   let changed = false
 
   // Computed up front so the self-heal pass below can use the SAME "currently unlocked" test the
@@ -5935,13 +5998,14 @@ export const tickDiskAutoFill = (elapsedSeconds = 0) => state => {
     if (hasEmptyContainer && cached >= size) {
       diskCache[size] = cached - size
       disks[size] = (disks[size] ?? 0) + 1
+      poolFlushRecovery = recordPoolFlushFill(poolFlushRecovery, size, disks[size])
     }
     delete diskReadCacheFlush[size]
     changed = true
   }
 
   if (!changed) return state
-  return { ...state, intro: { ...state.intro, poolBuffers, disks, diskCache, diskReadCacheFlush } }
+  return { ...state, intro: { ...state.intro, poolBuffers, disks, diskCache, diskReadCacheFlush, poolFlushRecovery } }
 }
 
 // A Disk's size fixes, once and for all, exactly ONE (tier, level) pair it can ever redeem into —
@@ -6780,6 +6844,7 @@ export const flushStoragePool = tierIndex => state => {
           rebuilding: true,
         },
       },
+      poolFlushRecovery: { ...state.intro.poolFlushRecovery, [tierIndex]: {} },
       poolResetRebuildingCount: (state.intro.poolResetRebuildingCount ?? 0) + 1,
       poolResetCount: (state.intro.poolResetCount ?? 0) + 1,
     },
@@ -7993,29 +8058,25 @@ export const setAutoPurgeEnabled = enabled => state => {
   return { ...state, autoPurgeEnabled: !!enabled }
 }
 
-// Activate (currentLevel null → 1) or upgrade (level N → N+1) Speed Up (the global tickspeed
-// multiplier), always by spending Bits (MONEY_ID; 1 Byte = 8 Bits, one shared pool) — activation is
-// just the N=0 case of the same cost formula (getGlobalTickspeedMultiplierCost(0) = 10 Bytes = 80 Bits). A single global upgrade
-// track, not per-tier — unlike the per-tier tickspeed multiplier (funded from each tier's own
-// resource), this one requires the first tier's level 1 to be completed first (see
-// isGlobalTickspeedMultiplierUnlocked). A no-op if not yet unlocked, if Bits are short, or while
-// production is frozen.
+// Accelerate is Bytes-priced and debits the shared Bits balance. Recheck the gate and
+// price for manual, Buy max and automation; award the discount as level 10 is bought.
 export const buyGlobalTickspeedMultiplier = state => {
   if (isProductionFrozen(state)) return state
   if (hasChallengeEffect(state, 'clockSpeedDisabled')) return state
   if (!isGlobalTickspeedMultiplierUnlocked(state)) return state
 
-  const currentLevel = state.globalTickspeedMultiplier ?? null
-  const cost = getGlobalTickspeedMultiplierCostBits(currentLevel ?? 0)
+  const cost = getGlobalTickspeedMultiplierCostBits(state)
   const available = state.resources[MONEY_ID] ?? 0
   if (available < cost) return state
 
-  return {
-    ...state,
+  const nextLevel = (state.globalTickspeedMultiplier ?? 0) + 1
+  const next = {
+    ...latchAccelerateReveal(state),
     resources: { ...state.resources, [MONEY_ID]: available - cost },
-    globalTickspeedMultiplier: (currentLevel ?? 0) + 1,
+    globalTickspeedMultiplier: nextLevel,
     accelerateBoughtThisCycle: true,
   }
+  return nextLevel === 10 && !isIsolatedAccelerateRun(state) ? detectAchievements(next) : next
 }
 
 // Reaching PURGE_THRESHOLD money awards Prestige Points (see getPrestigePointsAwarded) and resets all
@@ -8405,7 +8466,9 @@ const resetFactoryCycle = (state, awardPurge) => {
     ...initial,
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
-    guides: state.guides ?? initial.guides,
+    guides: isScaleUpRevealed(state)
+      ? { ...(latchAccelerateReveal(state).guides ?? initial.guides), scaleUpRevealed: true }
+      : latchAccelerateReveal(state).guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     hackathon: state.hackathon ?? initial.hackathon,
     prestigeMuseum: {
@@ -8436,6 +8499,8 @@ const resetFactoryCycle = (state, awardPurge) => {
       foundrySpeedFillTimes: state.intro?.foundrySpeedFillTimes ?? {},
       // The Data Stream balance survives a Factory-cycle reset (Purge / challenge enter/exit) — Prestige never empties it.
       bits: state.intro?.bits ?? initial.intro.bits,
+      bitsRemainder: state.intro?.bitsRemainder ?? 0,
+      byteCreditRemainder: state.intro?.byteCreditRemainder ?? 0,
       // Convenience caps from resetByteFoundry — permanent across Prestige so auto-replay keeps
       // working after a real Prestige cycle; cleared only by a full save Reset.
       foundryResetCaps: state.intro?.foundryResetCaps ?? initial.intro.foundryResetCaps,
@@ -8489,6 +8554,7 @@ const resetFactoryCycle = (state, awardPurge) => {
       dataLakes: state.intro?.dataLakes ?? initial.intro.dataLakes,
       poolResetCount: state.intro?.poolResetCount ?? initial.intro.poolResetCount,
       poolResetRebuildingCount: state.intro?.poolResetRebuildingCount ?? initial.intro.poolResetRebuildingCount,
+      poolFlushRecovery: state.intro?.poolFlushRecovery ?? initial.intro.poolFlushRecovery,
       // Every compute-ladder entity (Core through Megacomputer), and the ComputePage reveal latch,
       // are just as permanent as the Byte generator/Storage above — carried over unchanged, never
       // wiped by a real Prestige.
@@ -8776,7 +8842,7 @@ const scaleUpGameCore = state => {
     },
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
-    guides: state.guides ?? initial.guides,
+    guides: latchAccelerateReveal(state).guides ?? initial.guides,
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,
@@ -8896,7 +8962,7 @@ const overclockGameCore = state => {
     },
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
-    guides: state.guides ?? initial.guides,
+    guides: latchAccelerateReveal(state).guides ?? initial.guides,
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,

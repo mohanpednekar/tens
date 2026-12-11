@@ -5,9 +5,23 @@
 // VITE_TENS_ADS_ENABLED / VITE_TENS_IAP_ENABLED=true, GAME_SERVICES_ENABLED likewise with
 // VITE_TENS_GAME_SERVICES_ENABLED=true, and CLOUD_SAVE_ENABLED only when a Firebase web config is supplied. With a flag off, that feature's code is never bundled, so the GitHub
 // Pages web build can never load ad or purchase code.
+import { Capacitor } from '@capacitor/core'
+import { IS_NATIVE_BUILD } from 'virtual:tens-features'
 import { THEME_STYLE_IDS } from 'theme/tokens'
 
 export { ADS_ENABLED, DEV_MODE_ENABLED, CLOUD_SAVE_ENABLED, GAME_SERVICES_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'virtual:tens-features'
+
+// Only real native runtimes can use the platform’s own separate leaderboard.
+export const MULTIPLAYER_PROVIDERS = Object.freeze({ ios: 'game-center', android: 'play-games' })
+export const getMultiplayerPlatform = ({ nativeBuild, nativePlatform, platform }) =>
+  nativeBuild && nativePlatform && Object.hasOwn(MULTIPLAYER_PROVIDERS, platform) ? platform : null
+
+export const MULTIPLAYER_PLATFORM = IS_NATIVE_BUILD ? getMultiplayerPlatform({
+  nativeBuild: IS_NATIVE_BUILD,
+  nativePlatform: Capacitor.isNativePlatform(),
+  platform: Capacitor.getPlatform(),
+}) : null
+export const MULTIPLAYER_PLATFORM_SUPPORTED = MULTIPLAYER_PLATFORM !== null
 
 export const FIREBASE_CONFIG = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -75,7 +89,7 @@ export const SITE_URL = 'https://tens.mohanpednekar.com/'
 export const PRIVACY_POLICY_URL = `${SITE_URL}privacy`
 export const TERMS_URL = `${SITE_URL}terms`
 
-// Game Center / Google Play Games leaderboard ids (App Store Connect / Play Console), per platform. Unset ids skip that
+// Separate Game Center and Play Games board IDs. Unset IDs skip that
 // board. Only read when GAME_SERVICES_ENABLED.
 export const GAME_SERVICES_LEADERBOARDS = {
   hackathonWeek: {

@@ -5,7 +5,7 @@ import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 test.use({ viewport: { width: 430, height: 932 }, hasTouch: true, reducedMotion: 'reduce' })
 
-const openFoundry = async (page, { enabled = true, state = { intro: { byteCreated: false } }, holdTicks = false, taps = true, events = true, hidden = false } = {}) => {
+const openFoundry = async (page, { enabled = true, state = { intro: { byteCreated: false }, guides: { catalog: 2, seen: { lastBit: '0.51.0' } } }, holdTicks = false, taps = true, events = true, hidden = false } = {}) => {
   await page.addInitScript(({ enabled, state, holdTicks, tickRate, taps, events, hidden }) => {
     if (hidden) Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.tensVisible ? 'visible' : 'hidden' })
     if (holdTicks) {

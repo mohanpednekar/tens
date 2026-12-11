@@ -1,11 +1,17 @@
 # Foundry Mechanics Reference
 
+After the Compile guide, the current mission shows the next Data Stream Capacity doubling on the path to 1 KiB. The mission meter counts finished Capacity doublings toward 1 KiB; partial upgrade funding remains on the upgrade control, and Bitrate upgrades do not advance the count. At 1 KiB the mission hands off to the Factory. When Upgrade Bitrate is available, the mission points out that it speeds up Capacity upgrades. No new reward or saved state is introduced.
+
 Full prose reference for the Byte Foundry / Storage / Data Lake / Boosters mechanics and the
 `ByteFoundryPage` / `ComputePage` architecture entries. **Moved verbatim out of `CLAUDE.md`** (which
 keeps a terse summary plus the hard rules) to cut per-session context cost; this file is the detailed
 current-behavior source for those areas. Formula/field detail also lives in `ECONOMY_REFERENCE.md`;
 UI layout in `MAINPAGE_REFERENCE.md`; rationale in `DESIGN_HISTORY.md`. Update this file in the same
 commit as any change to the mechanics it describes.
+
+At the first Storage reveal, the Provision Disk card explains why disks are worth building:
+a reusable disk fills with Foundry data, funds a matching Factory level, and refills. The Storage
+guide and Manual spell out the untouched-level rule.
 
 ## Architecture 4 — `ByteFoundryPage/index.jsx`
 
@@ -15,10 +21,9 @@ commit as any change to the mechanics it describes.
    intro"). A mandatory gate whenever `intro.mainGameUnlocked` is false (AppNav omits Factory during it;
    utilities stay), permanently latched true the instant Storage's capacity threshold is crossed
    (`latchMainGameUnlocked`/`isStorageUnlocked` in `engine.js`) — the SAME "1 KiB" threshold that
-   reveals pool 1's card and switches the tap into consumer-bonus mode. One-time-ever; never
-   resets (see `App.jsx`'s repo-layout entry). Once latched, the standalone Tap button is gone and the
-   Data Stream tile itself is the tap target (a stretched `PoolTapButton` inside `DataStreamTile`, calling
-   `actions.tapIntroBit`; see "Fill-based Speed/Bandwidth multiplier"). Compute lives on its own screen
+   reveals pool 1’s card. One-time-ever; never resets (see `App.jsx`'s repo-layout entry). The
+   standalone Data Stream Ping ends at Compile, not at Factory unlock. Pool Ping remains available.
+   Compute lives on its own screen
    (4b); Storage's every-size detail (4a) is continuous sections on this Foundry screen (and the reusable
    `StoragePage` wrapper), not a separate AppNav item or tab. Data Stream owns the shared
    Compile/Bitrate/Capacity actions and the common Provision Disk control; Storage pools 1–10 are derived
@@ -130,9 +135,8 @@ main-game-unlock gate once latched; only tier01's purchase-block progress resets
 each cycle. Nothing here ever fully freezes — every action stays live indefinitely, every cycle.
 
 **First trip to 1 KiB** (#1296). Before Compile each Ping produces exactly one bit, capacity
-permitting. After Compile, each Ping adds about one second of base production to the Buffer
-whether or not an upgrade is running. Upgrades draw from the Buffer over time; Ping does not
-advance the bar directly. Capacity funding grows with the ladder. An optional
+permitting. Compile removes the Data Stream Ping button and starts automatic production.
+Upgrades draw from the Buffer over time. Capacity funding grows with the ladder. An optional
 Bitrate upgrade takes roughly six seconds of current production and makes later jobs faster. The
 one-time Factory latch ends this pacing, including on all later Foundry rebuilds.
 
@@ -155,7 +159,7 @@ keep the preference and cooldown, and temporarily
 clamp the effective setting to the live maximum. Full Reset clears both. Only a manual changed
 selection restarts the cooldown. Achievement rewards shorten it immediately from the last save.
 
-The cooldown achievements observe normal Staging fills. Purge preserves in-progress measurements
+The cooldown achievements observe normal Staging fills without a pool Ping bonus, so the slider-speed benchmarks compare the same conditions. Purge preserves in-progress measurements
 alongside Staging. Reloads clear those measurements.
 No achievement changes Staging, modifies its consumers, or starts a separate run.
 
@@ -168,7 +172,7 @@ No achievement changes Staging, modifies its consumers, or starts a separate run
   40–60%, and reach full in at most 87% of that nominal time from the 10% mark. Even a lossless
   fixed fill spends at least 90% of the nominal time from 10% to full.
 
-A collapsed pool card also shows its Data Lake title/action row (`DataLakePanel section="header"`; an
+Once Power is available, either the collapsed or expanded Data Lake title opens Power and preselects that Lake’s funding tier if its Power row is available; the price and other Lake controls keep their own actions. A collapsed pool card also shows its Data Lake title/action row (`DataLakePanel section="header"`; an
 expanded pool renders the full lake). Tap-bonus headroom clamping: `docs/ECONOMY_REFERENCE.md`, `docs/MAINPAGE_REFERENCE.md`.
 
 **Data Stream Buffer / pool Memory Capacity** — **standing rule: non-binary (SI-clean or decade-power)
@@ -202,6 +206,10 @@ Capacity threshold." Folding the two into one shared primitive was tried once al
 `engine.js`) are a real storage medium, not tier01-only: a size's ladder (1 KB → 10 KB → 100 KB, …,
 `DISK_LADDER_SIZE_MULTIPLIER`) advances every `DISK_ARRAY_LADDER_CAP` (9 — the array's always-full cache
 substitutes for a 10th disk) disks built at that size, up to the highest size any unlocked pool can fund.
+Active Provision Disk shows a green fill in its button for the current pass and a same-height segmented bar below it for complete passes only.
+Waiting preserves both values. After Reformat, smaller-size automatic reprovisioning instead shows the current disk’s refill and the completed disks for that size. The lower count tracks disks that finished restoring, even if the Factory already spent one. Wait states preserve the current disk’s fill and do not show a live ETA. The legacy timer keeps its separate
+aggregate display.
+
 Provision Disk is **buffer-funded at a fixed speed**: its cost is `getDiskProvisionPassesRequired` passes of the disk's
 own face-value size (N for the array's Nth disk, 1…9), banked as fractional passes in
 `diskProvisionPasses[size]`. `provisionDisk` only ARMS the build (`diskBuildQueued`; `queueDiskBuild` arms it directly
@@ -309,6 +317,6 @@ balance) always renders in its own fixed unit (`formatDiskSizeInPoolUnit`) — a
 (`formatPoolBalance`/`formatPoolBalanceStable`, e.g. "398.3 KB / 1 MB"). Details:
 `docs/ECONOMY_REFERENCE.md`.
 
-**Smaller sizes after a Reformat (auto-provisioning, one fill per disk).** `getPresentedDiskSize` is the newest unlocked size (`getDiskLadderSizeBits(intro.unlockedDiskSteps)`, shown immediately even before its pool is reachable); `isLowerDiskSizePending` is true while `getDiskSize` (the smallest incomplete array) is smaller than it. In that state `tickAutoProvisionLowerDiskSizes` (in `tickStorage`, before `tickQueuedDiskBuild`) rebuilds the smallest incomplete array with no provisioning cost, one disk at a time: each disk costs exactly ONE fill — `size` bits drawn from the pool buffer (minus `getPoolCacheReservationBits`) at `getStoragePoolBandwidth × getPoolTapMultiplier` (BASE Bandwidth × pool tap bonus, never the fill multiplier), so it takes `size / (Bandwidth × tap)` while the buffer keeps up and stalls (progress kept) when it is empty; progress in `intro.lowerRebuild = { size, progress }` and landing FULL (a drained built disk is refilled before a new one is built; a long/offline `elapsedSeconds` completes several disks in one call). `getLowerRebuildSummary` returns the remaining `seconds` (exact for live pools; a pool not live yet uses `getProjectedPoolBandwidth` — the Bandwidth that pool will have once live (Capacity at its unlock threshold) — as a stand-in, so that part is an estimate and does not count down until the pool goes live; the summary's `projected` flag is true when any remaining size's pool is not live) and disks done/total for the UI. It does not claim the pool buffer (`isStoragePoolProvisioningInProgress`) while capacity-blocked, so the pool's Data Lake keeps draining and the Foundry-reset replay keeps scaling out/buying Boosters for completed sizes. It skips (like Provision Disk, and `tickPoolResetReprovision`'s flush reprovision) until its own pool's Capacity (`getPoolBufferCapacity`) can hold one disk of that size, and while that pool (or an earlier one) is rebuilding, during a legacy `diskBuild`, or before the Byte exists. While pending, `isProvisionDiskAvailable`/`queueDiskBuild` (hence `provisionDisk`, `tickQueuedDiskBuild`) are no-ops and `tickFoundryResetConvenience` skips its paid Provision Disk branch, so nothing is ever paid twice. `ByteFoundryPage` presents only the newest size, disabled with a "Rebuilding <size> first" note.
+**Smaller sizes after a Reformat (auto-provisioning, one fill per disk).** `getPresentedDiskSize` is the newest unlocked size (`getDiskLadderSizeBits(intro.unlockedDiskSteps)`, shown immediately even before its pool is reachable); `isLowerDiskSizePending` is true while `getDiskSize` (the smallest incomplete array) is smaller than it. In that state `tickAutoProvisionLowerDiskSizes` (in `tickStorage`, before `tickQueuedDiskBuild`) rebuilds the smallest incomplete array with no provisioning cost, one disk at a time: each disk costs exactly ONE fill — `size` bits drawn from the pool buffer (minus `getPoolCacheReservationBits`) at `getStoragePoolBandwidth × getPoolTapMultiplier` (BASE Bandwidth × pool tap bonus, never the fill multiplier), so it takes `size / (Bandwidth × tap)` while the buffer keeps up and stalls (progress kept) when it is empty; progress in `intro.lowerRebuild = { size, progress }` and landing FULL (a drained built disk is refilled before a new one is built; a long/offline `elapsedSeconds` completes several disks in one call). The older `getLowerRebuildSummary` helper estimates aggregate recovery with projected future bandwidth and no staging stalls, but the Foundry tile now shows only this disk’s live refill and whole completed disks at the current size. It shows no live timer while the current disk is blocked. It does not claim the pool buffer (`isStoragePoolProvisioningInProgress`) while capacity-blocked, so the pool's Data Lake keeps draining and the Foundry-reset replay keeps scaling out/buying Boosters for completed sizes. It skips (like Provision Disk, and `tickPoolResetReprovision`'s flush reprovision) until its own pool's Capacity (`getPoolBufferCapacity`) can hold one disk of that size, and while that pool (or an earlier one) is rebuilding, during a legacy `diskBuild`, or before the Byte exists. While pending, `isProvisionDiskAvailable`/`queueDiskBuild` (hence `provisionDisk`, `tickQueuedDiskBuild`) are no-ops and `tickFoundryResetConvenience` skips its paid Provision Disk branch, so nothing is ever paid twice. `ByteFoundryPage` keeps manual provisioning disabled until the lower sizes recover; its lower count uses disks already restored, never a count of disks still full.
 
 **Replay order.** After a Reformat `tickFoundryResetConvenience` replays Capacity and Speed upgrades up to their prior highs in order of increasing cost (Capacity costs the current Capacity, Speed its current basis; Speed is prioritised while armable, so it reaches the "needs Capacity" state before a Capacity upgrade is chosen): when no upgrade is running, the next pending, armable one is started through the ordinary progress-bar queue (`queueIntroCapacityUpgrade`/`queueIntroSpeedUpgrade`), so it is paid from the Data Stream by the usual drain; one at a time.

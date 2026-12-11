@@ -1,8 +1,8 @@
-// Hackathon results on Apple Game Center / Google Play Games (epic #1374): the boards are where players compare results
+// Hackathon results on Game Center or Play Games (epic #1374): the boards are where players compare results
 // (computer-generated rivals are switched off, HACKATHON_RIVALS). Everything is a no-op (and nothing is bundled) unless
 // GAME_SERVICES_ENABLED; failures are swallowed, because the boards are never needed to play.
 import { loadGameServicesModule } from 'virtual:tens-features'
-import { GAME_SERVICES_LEADERBOARDS } from 'services/config'
+import { GAME_SERVICES_LEADERBOARDS, MULTIPLAYER_PLATFORM, MULTIPLAYER_PROVIDERS } from 'services/config'
 
 // Leaderboard scores are integers: Hackathon points with two decimals kept.
 export const HACKATHON_SCORE_SCALE = 100
@@ -11,14 +11,17 @@ export const toLeaderboardScore = points => (Number.isFinite(points) && points >
 // Long enough for a player to finish the platform's sign-in sheet.
 export const SIGN_IN_TIMEOUT_MS = 120000
 
-const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME_SERVICES_LEADERBOARDS, signInTimeoutMs = SIGN_IN_TIMEOUT_MS } = {}) => {
+const createGameServices = ({ platform = MULTIPLAYER_PLATFORM, load = loadGameServicesModule, leaderboards = GAME_SERVICES_LEADERBOARDS, signInTimeoutMs = SIGN_IN_TIMEOUT_MS } = {}) => {
   let adapterPromise = null
   let signedIn = null
   const submitted = new Map()
 
   const getAdapter = () => {
-    if (!load) return Promise.resolve(null)
-    adapterPromise ??= load().catch(() => null)
+    if (!load || !platform || !Object.hasOwn(MULTIPLAYER_PROVIDERS, platform)) return Promise.resolve(null)
+    adapterPromise ??= load().then(
+      adapter => adapter?.platform === platform && adapter.provider === MULTIPLAYER_PROVIDERS[platform] ? adapter : null,
+      () => null,
+    )
     return adapterPromise
   }
 
@@ -60,8 +63,8 @@ const createGameServices = ({ load = loadGameServicesModule, leaderboards = GAME
       const levelSent = submit('hackathonLevel', String(level), level)
       return { week: await week, level: await levelSent }
     },
-    // Taking part in the Hackathon needs a game-center account (maintainer, 2026-12-05): resolves true once signed in
-    // to Game Center / Play Games, false without game services or when sign-in fails (asked again next time).
+    // Taking part in the Hackathon needs a platform account: resolves true once signed in
+    // to Game Center or Play Games as appropriate, false without game services or when sign-in fails (asked again next time).
     ensureArenaAccount: async () => {
       const adapter = await getAdapter()
       return Boolean(adapter) && ensureSignedIn(adapter)

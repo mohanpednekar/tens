@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const saveKey = 'tens_game_state'
-const foundryGuide = page => page.getByRole('dialog', { name: 'Byte Foundry', exact: true })
+const factoryGuide = page => page.getByRole('dialog', { name: 'Foundry feeds the Factory', exact: true })
 const openToolsView = async (page, view) => {
   const tools = page.getByRole('button', { name: 'open tools' })
   const active = page.getByRole('heading', { level: 1, name: view, exact: true })
@@ -10,14 +10,6 @@ const openToolsView = async (page, view) => {
 }
 const openSettings = page => openToolsView(page, 'Settings')
 const openFoundry = page => page.getByRole('button', { name: 'open data' }).click()
-const acknowledgeFoundry = async page => {
-  await foundryGuide(page).getByRole('button', { name: 'Next' }).click()
-  const guide = page.getByRole('dialog', { name: 'Upgrade the Data Stream' })
-  await expect(guide.getByText(/upgrade draws bits from the Data Stream/i)).toBeVisible()
-  await guide.getByRole('button', { name: 'Got it' }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-}
-
 const seed = async (page, entries) => {
   await page.addInitScript(values => {
     if (sessionStorage.getItem('tens_guide_test_seeded')) return
@@ -29,137 +21,90 @@ const seed = async (page, entries) => {
 
 test.use({ viewport: { width: 430, height: 932 } })
 
-test('the first Ping reveals one bit before the full-screen story, which resumes without repeating', async ({ page }) => {
+test('one Prologue precedes Ping, then missions teach Compile with both toasts visible', async ({ page }) => {
   await page.goto('')
+  const prelude = page.getByRole('dialog', { name: 'One bit left' })
   const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await expect(prelude).toBeVisible()
+  await expect(prelude.getByText('The Last Bit', { exact: true })).toBeVisible()
+  await expect(prelude.getByRole('button')).toHaveCount(1)
+  await expect(prelude.getByText(/Scene [0-9]/)).toHaveCount(0)
+  await expect(ping).toHaveCount(0)
+  await prelude.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(ping).toBeFocused()
   await expect(page.getByRole('button')).toHaveCount(1)
+  await page.reload()
+  await expect(prelude).toHaveCount(0)
   await expect(ping).toBeVisible()
-  await expect(page.getByRole('navigation')).toHaveCount(0)
-  await expect(page.getByRole('dialog')).toHaveCount(0)
   await ping.click()
   await expect(page.getByText('0 → 1 bit')).toBeVisible()
   await expect(ping).toHaveAttribute('aria-disabled', 'true')
   await ping.evaluate(button => button.click())
+  const mission = page.getByRole('region', { name: 'Current mission' })
+  await expect(mission).toContainText('Collect 8 bits')
   await expect(page.getByText('Now you’re qualified to play')).toBeVisible()
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(1)
-  const opening = page.getByRole('dialog', { name: 'An answer' })
-  await expect(opening).toHaveAttribute('data-guide-presentation', 'full')
-  const bounds = await opening.boundingBox()
-  await expect(opening.getByText('The Last Bit', { exact: true })).toBeVisible()
-  await expect(opening.getByText('Scene 1 of 2')).toBeVisible()
-  expect(bounds).toMatchObject({ x: 0, y: 0, width: 430, height: 932 })
-  await page.keyboard.press('Escape')
-  await expect(opening).toBeVisible()
-  await opening.getByRole('button', { name: 'Next' }).click()
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.openingScene, saveKey)).toBe(1)
-  await page.reload()
-  const nextScene = page.getByRole('dialog', { name: 'The workbench' })
-  await expect(nextScene.getByRole('heading')).toBeFocused()
-  await page.getByRole('button', { name: 'Take the shift' }).click()
-  await expect(ping).toBeVisible()
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.lastBit, saveKey)).toBeTruthy()
-  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings ?? 0, saveKey)).toBe(1)
-  await page.reload()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await ping.click()
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(2)
-  for (let i = 2; i < 8; i++) await ping.click()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(1)
+  for (let i = 1; i < 8; i++) await ping.click()
+  await expect(mission).toContainText('Compile your first Byte')
+  await expect(mission).toContainText('makes bits automatically')
   await page.getByRole('button', { name: 'compile 8 bits into a Byte' }).click()
+  await expect(ping).toHaveCount(0)
   await expect(page.locator('[data-manual-feedback="compile"]')).toHaveAttribute('data-first-manual-feedback', 'true')
-  const finale = page.getByRole('dialog', { name: 'Company at last' })
-  await expect(finale).toBeVisible()
-  await expect(finale.getByText('Final scene')).toBeVisible()
-  await finale.getByRole('button', { name: 'Continue' }).click()
-  const upgrades = page.getByRole('dialog', { name: 'Upgrade the Data Stream' })
-  await expect(upgrades.getByText(/no up-front payment/)).toBeVisible()
-  await upgrades.getByRole('button', { name: 'Got it' }).click()
-  await page.reload()
-  await expect(finale).toHaveCount(0)
-})
-
-test('Compile requires acknowledging every guide step and Escape cannot dismiss it', async ({ page }) => {
-  await seed(page, { [saveKey]: { intro: { byteCreated: false } } })
-  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
-  const compile = page.getByRole('button', { name: 'compile 8 bits into a Byte' })
-  for (let i = 0; i < 8; i += 1) await ping.click()
-  await expect(foundryGuide(page)).toHaveCount(0)
-
-  await compile.click()
-  await expect(page.locator('[data-manual-feedback="compile"]')).toHaveAttribute('data-first-manual-feedback', 'true')
-  const guide = foundryGuide(page)
+  await expect(mission).toContainText('Grow the Data Stream to 2 B')
   await expect(page.getByRole('status', { name: 'achievement notifications' })).toContainText('It compiles, ship it')
-  await expect(guide).toHaveCount(0)
-  await expect(guide).toBeVisible({ timeout: 12000 })
-  await expect(guide).toHaveAttribute('data-guide-presentation', 'full')
-  await expect(guide.getByRole('heading')).toBeFocused()
-  await page.keyboard.press('Shift+Tab')
-  await expect(guide.getByRole('button', { name: 'Next' })).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(guide.getByRole('button', { name: 'Next' })).toBeFocused()
-  await expect(guide.getByRole('button')).toHaveCount(1)
-  await page.keyboard.press('Escape')
-  await expect(guide).toBeVisible()
-  await page.mouse.click(8, 8)
-  await expect(guide).toBeVisible()
-  await page.evaluate(() => {
-    const toast = document.createElement('div')
-    toast.dataset.achievementToast = ''
-    toast.id = 'test-guide-toast'
-    document.body.append(toast)
-  })
-  await expect(guide).toBeVisible()
-  await page.evaluate(() => document.getElementById('test-guide-toast').remove())
-  await acknowledgeFoundry(page)
-
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.byteFoundry, saveKey)).toBeTruthy()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0 / 10 steps to 1 KiB')
+  await page.getByRole('button', { name: 'upgrade data stream capacity' }).click()
+  await expect(mission).toContainText('Capacity upgrade running')
+  await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0 / 10 steps to 1 KiB')
+  await expect(mission).toContainText('Grow the Data Stream to 4 B', { timeout: 15000 })
+  await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 / 10 steps to 1 KiB')
   await page.reload()
-  await expect(page.getByRole('button', { name: 'ping to generate a bit' })).toBeVisible()
-  await expect(foundryGuide(page)).toHaveCount(0)
+  await expect(mission).toContainText('Grow the Data Stream to 4 B')
+  const bitrateTip = mission.getByText('Upgrade Bitrate to finish Capacity upgrades faster.')
+  await expect(bitrateTip).toBeVisible()
+  await page.getByRole('button', { name: 'upgrade data stream bitrate' }).click()
+  await expect(mission).toContainText('Finish the Bitrate upgrade')
+  await expect(bitrateTip).toHaveCount(0)
+  await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 / 10 steps to 1 KiB')
 })
 
-test('each save acknowledges a guide once, with no replay or skip controls', async ({ page }) => {
-  const intro = { byteCreated: true }
-  const achievements = { earned: { itCompiles: true } }
-  const guides = { catalog: 1, seen: {}, skipAll: true }
-  await seed(page, {
-    [saveKey]: { intro, guides, achievements },
-    tens_saves_meta: { activeSlotId: '0', supporterUnlocked: true },
-    tens_slot_1_state: { intro, guides, achievements },
-  })
-
-  await acknowledgeFoundry(page)
-  await openSettings(page)
-  await expect(page.getByRole('button', { name: 'Guides settings' })).toHaveCount(0)
-  await openToolsView(page, 'Manual')
-  await page.getByRole('button', { name: 'Byte Foundry topic' }).click()
-  await page.getByRole('button', { name: 'The loop subtopic' }).click()
-  await expect(page.getByText(/Compile spends 8 collected bits immediately/)).toBeVisible()
-  await expect(page.getByRole('button', { name: /Replay.*guide/i })).toHaveCount(0)
-
-  await openSettings(page)
-  await page.getByRole('button', { name: 'Game slots settings' }).click()
-  await page.getByRole('button', { name: 'switch to Game 2' }).click()
-  await openFoundry(page)
-  await expect(foundryGuide(page)).toBeVisible()
-  await acknowledgeFoundry(page)
-
-  await openSettings(page)
-  await page.getByRole('button', { name: 'Game slots settings' }).click()
-  await page.getByRole('button', { name: 'switch to Game 1' }).click()
-  await openFoundry(page)
-  await expect(foundryGuide(page)).toHaveCount(0)
+test('existing partial story progress goes straight to its current Foundry mission', async ({ page }) => {
+  await seed(page, { [saveKey]: { intro: { bits: 4 }, guides: { catalog: 2, seen: {}, openingVersion: 2, openingScene: 1 } } })
+  await expect(page.getByRole('region', { name: 'Current mission' }).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '4 / 8 bits')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('a pending guide waits for the Sleep mode notice', async ({ page }) => {
+test('the first Factory guide waits for Sleep progress and gates Factory controls until read', async ({ page }) => {
   await seed(page, {
-    [saveKey]: { intro: { byteCreated: true }, achievements: { earned: { itCompiles: true } }, guides: { catalog: 1, seen: {} } },
+    [saveKey]: {
+      intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+      guides: { catalog: 2, seen: { scaleUp: '0.56.0' } },
+      achievements: { earned: { itCompiles: true, kibiNotKilo: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
+    },
     tens_last_save_timestamp: Date.now() - 11 * 60 * 1000,
   })
   const notice = page.getByRole('status', { name: 'offline progress notice' })
+  const guide = factoryGuide(page)
   await expect(notice).toBeVisible()
-  await expect(foundryGuide(page)).toHaveCount(0)
+  await expect(guide).toHaveCount(0)
+  await expect(page.getByText('Intro first, then you can get started.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Current mission' })).toHaveCount(0)
   await notice.getByRole('button', { name: 'Dismiss offline progress notice' }).click()
-  await expect(foundryGuide(page)).toBeVisible()
+  const kiloToast = page.getByRole('button', { name: 'Dismiss Kilo-what?' })
+  await expect(kiloToast).toBeVisible()
+  await expect(guide).toHaveCount(0)
+  await expect(page.getByText('Intro first, then you can get started.')).toBeVisible()
+  await kiloToast.click()
+  await expect(guide).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeVisible()
+  await guide.getByRole('button', { name: 'Open Byte Factory' }).click()
+  await expect(page.getByRole('region', { name: 'Current mission' })).toBeVisible()
+  await page.reload()
+  await expect(guide).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Current mission' })).toBeVisible()
 })
 
 test('existing saves back-fill mechanics already reached before guides shipped', async ({ page }) => {
@@ -175,12 +120,16 @@ test('existing saves back-fill mechanics already reached before guides shipped',
 })
 
 test('Dev Mode previews any guide without consuming its seen state', async ({ page }) => {
-  await seed(page, { [saveKey]: { intro: { byteCreated: false } } })
+  await seed(page, { [saveKey]: { intro: { byteCreated: false, bits: 1 } } })
   await openToolsView(page, 'Dev Mode')
   await page.getByRole('button', { name: 'dev mode', exact: true }).click()
   await page.getByRole('combobox', { name: 'Guide to preview' }).selectOption('reboot')
   await page.getByRole('button', { name: 'Preview guide' }).click()
   const guide = page.getByRole('dialog', { name: 'Reboot & Kernels' })
+  await expect(guide).toBeVisible()
+  await expect(guide.locator('[data-mechanic-visual]')).toContainText('Kernels')
+  await expect(guide).toHaveAccessibleDescription(/A Reboot awards Kernels/)
+  await guide.getByRole('button', { name: 'Replay mechanic animation' }).click()
   await expect(guide).toBeVisible()
   await guide.getByRole('button', { name: 'Got it' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -190,38 +139,170 @@ test('Dev Mode previews any guide without consuming its seen state', async ({ pa
 test('the Factory handoff explains the Data Stream while a smaller guide remains a sheet', async ({ page }) => {
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
-    guides: { catalog: 2, seen: { storage: '0.45.0', byteFoundry: '0.47.0' } },
+    guides: { catalog: 2, seen: { storage: '0.45.0', byteFoundry: '0.47.0', accelerate: '0.43.0' } },
     achievements: { earned: { kibiNotKilo: true } },
+    resources: { base: 1000000 },
+    purchaseLevels: { tier01: 2 },
+    purchaseLevelProgress: { tier01: 7 },
   } })
   const factory = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
   await expect(factory).toHaveAttribute('data-guide-presentation', 'full', { timeout: 12000 })
-  const chain = factory.getByRole('region', { name: 'How data becomes Factory production' })
-  await expect(chain.getByRole('heading')).toHaveText(['Byte Foundry', '8,000 bits → 1 KB unit', 'Byte Factory'])
-  await expect(chain.getByText('Automatic transfer')).toBeVisible()
-  await expect(chain.getByText(/Tap Buy to spend that balance immediately/)).toBeVisible()
+  await expect(factory.getByText(/8,000 bits, transferred automatically/)).toBeVisible()
+  await expect(factory.getByText(/Tap Buy to spend the Factory balance instantly/)).toBeVisible()
+  const flow = factory.getByRole('figure', { name: 'Storage → Factory' })
+  const disk = flow.locator('[data-funding-route=disk]')
+  const cache = flow.locator('[data-funding-route=cache]')
+  await expect(disk).toContainText('completes the matching untouched level')
+  await expect(cache).toContainText('Cache adds units to Level 1')
+  const diskPacket = disk.locator('[data-funding-track]')
+  // Scrub the real CSS timeline. Assert no credit while the packet is in transit and
+  // no debit before launch, for both routes, including every individual cache packet.
+  const frames = await flow.evaluate(el => {
+    const animation = el.getAnimations({ subtree: true })
+    animation.forEach(a => a.pause())
+    const shot = (route, time) => {
+      animation.forEach(a => { a.currentTime = time })
+      const row = el.querySelector(`[data-funding-route=${route}]`)
+      const amount = side => new DOMMatrix(getComputedStyle(row.querySelector(`[data-funding-${side}]`), '::before').transform).a
+      const moving = getComputedStyle(row.querySelector('[data-funding-track]'), '::after').opacity === '1'
+      return [amount('source'), moving, amount('destination')]
+    }
+    return [
+      shot('disk', 0), shot('disk', 400), shot('disk', 801), shot('disk', 1299),
+      shot('disk', 1301), shot('disk', 2029), shot('disk', 2032), shot('disk', 2831),
+      ...[[3050, 3480], [3620, 4050], [4190, 4620]].flatMap(([leave, arrive]) => [
+        shot('cache', leave - 1), shot('cache', leave + 1), shot('cache', arrive - 1), shot('cache', arrive + 2),
+      ]),
+    ]
+  })
+  expect(frames).toEqual([
+    [0, false, 0], [0.5, false, 0], [1, false, 0], [1, false, 0],
+    [0, true, 0], [0, true, 0], [0, false, 1], [1, false, 1],
+    [0.75, false, 0], [0.57, true, 0], [0.57, true, 0], [0.57, false, 0.18],
+    [0.57, false, 0.18], [0.4, true, 0.18], [0.4, true, 0.18], [0.4, false, 0.35],
+    [0.4, false, 0.35], [0.23, true, 0.35], [0.23, true, 0.35], [0.23, false, 0.52],
+  ])
+  const priorPacket = await diskPacket.elementHandle()
+  await flow.getByRole('button', { name: 'Replay Factory funding animation' }).click()
+  expect(await priorPacket.evaluate(el => el.isConnected)).toBe(false)
+  await expect(flow.getByRole('button', { name: 'Replay Factory funding animation' })).toBeFocused()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(flow).toBeVisible()
+  await expect(flow.getByRole('button', { name: 'Replay Factory funding animation' })).toHaveCount(0)
+  expect(await diskPacket.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none')
   await expect(factory.getByText('1 KiB unlocks the Factory.')).toBeVisible()
-  await expect(factory.getByRole('button')).toHaveCount(1)
   await factory.getByRole('button', { name: 'Open Byte Factory', exact: true }).click()
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.factory, saveKey)).toBeTruthy()
-  await expect(page.getByRole('dialog', { name: 'Scale Up', exact: true })).toHaveAttribute('data-guide-presentation', 'sheet', { timeout: 15000 })
+  await expect(page.getByLabel('scale up panel', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Scale Up', exact: true })).toHaveCount(0)
+  await page.getByRole('region', { name: 'Kilobytes layer' }).getByRole('button', { name: /^Buy / }).click()
+  const scaleUp = page.getByRole('dialog', { name: 'Scale Up', exact: true })
+  await expect(scaleUp).toHaveAttribute('data-guide-presentation', 'sheet', { timeout: 15000 })
+  const visual = scaleUp.locator('[data-mechanic-visual]')
+  await expect(visual).toContainText('Factory restarts')
+  await expect(visual).toContainText('Next tier, if available')
+  await expect(visual.getByRole('button', { name: 'Replay mechanic animation' })).toHaveCount(0)
+  const acknowledge = scaleUp.getByRole('button', { name: 'Got it' })
+  await scaleUp.getByRole('heading').press('Shift+Tab')
+  await expect(acknowledge).toBeFocused()
+  await acknowledge.press('Tab')
+  await expect(acknowledge).toBeFocused()
+  await acknowledge.click()
+  await expect(page.getByRole('button', { name: /^Scale Up \(requires 3 completed Kilobytes levels/ })).toBeDisabled()
 })
 
+
+test('the Storage Manual shows both funding paths at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 668 })
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', storage: '0.45.0', byteFoundry: '0.47.0', scaleUp: '0.41.0' } },
+    achievements: { earned: { kibiNotKilo: true } },
+  } })
+  await openToolsView(page, 'Manual')
+  await page.getByRole('button', { name: 'Storage topic', exact: true }).click()
+  await page.getByRole('button', { name: 'Cache and automatic pulling subtopic', exact: true }).click()
+  const flow = page.getByRole('figure', { name: 'Storage → Factory' })
+  await expect(flow).toBeVisible()
+  await expect(flow.getByText('💾 Disk', { exact: true })).toBeVisible()
+  await expect(flow.getByText('Level 1 units', { exact: false })).toBeVisible()
+  expect(await flow.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
 
 test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
   await page.clock.install()
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
-    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0', scaleUp: '0.41.0' } },
+    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0' } },
     achievements: { earned: { kibiNotKilo: true, itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
   } })
   await expect(page.getByRole('dialog', { name: 'Foundry feeds the Factory' })).toHaveCount(0)
   await openFoundry(page)
+  const foundryMission = page.getByRole('region', { name: 'Current mission' })
+  await expect(foundryMission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '9 / 10 steps to 1 KiB')
   await page.getByRole('button', { name: 'upgrade data stream capacity', exact: true }).click()
   const ping = page.getByRole('button', { name: 'ping to generate a bit' })
-  await expect(ping).toHaveText('👆 Ping')
+  await expect(ping).toHaveCount(0)
   await page.clock.runFor(60_000)
   const reveal = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
   await expect(reveal).toBeVisible({ timeout: 25000 })
   await reveal.getByRole('button', { name: 'Open Byte Factory' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
+  await expect(ping).toHaveCount(0)
+  const mission = page.getByRole('region', { name: 'Current mission' })
+  await expect(mission).toContainText('Grow the Factory')
+  await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 / 10 tiers open now')
+  await expect(mission).toContainText('Complete 2 KB levels')
+  await expect(mission).not.toContainText(/googol/i)
+  await openFoundry(page)
+  const purpose = page.getByText('Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.')
+  await expect(purpose).toBeVisible()
+  await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
+})
+
+test('Factory mission does not advance until the next tier is visible', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', storage: '0.45.0', byteFoundry: '0.47.0', scaleUp: '0.41.0', accelerate: '0.41.0' } },
+    resources: { base: 900000 },
+    owned: { tier01: 20 },
+    purchaseLevels: { tier01: 3 },
+    achievements: { earned: { kibiNotKilo: true, itCompiles: true, firstScaleUp: true } },
+  } })
+  const mission = page.getByRole('region', { name: 'Current mission' })
+  const meter = mission.getByRole('progressbar', { name: 'Factory tier roadmap' })
+  const buyKB = page.getByRole('region', { name: 'Kilobytes layer' }).getByRole('button', { name: /^Buy / })
+  await expect(meter).toHaveAttribute('aria-valuetext', '1 / 10 tiers open now')
+  await buyKB.click()
+  await expect(mission).toContainText('Scale Up restarts the Factory. Rebuild KB to open MB.')
+  await expect(meter).toHaveAttribute('aria-valuetext', '1 / 10 tiers open now')
+  await page.getByRole('button', { name: /^Scale Up \(requires 3 completed Kilobytes levels/ }).click()
+  await expect(mission.getByRole('heading', { name: 'Unlock the MB tier' })).toBeVisible()
+  await expect(mission).toContainText('Rebuild 2 KB levels to open MB.')
+  await expect(meter).toHaveAttribute('aria-valuetext', '1 / 10 tiers open now')
+  await expect(page.getByRole('region', { name: 'Megabytes layer' })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('Accelerate first reveals at 1,000 B and is priced from the same balance', async ({ page }) => {
+  await page.clock.install()
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', storage: '0.45.0', byteFoundry: '0.47.0' } },
+    resources: { base: 7999 },
+    owned: { tier01: 1 },
+    achievements: { earned: { kibiNotKilo: true, itCompiles: true } },
+  } })
+  const card = page.getByLabel('global accelerate panel', { exact: true })
+  const guide = page.getByRole('dialog', { name: 'Accelerate', exact: true })
+  await expect(card).toHaveCount(0)
+  await expect(guide).toHaveCount(0)
+  await page.clock.runFor(1600)
+  await guide.getByRole('button', { name: 'Got it', exact: true }).click()
+  const buy = card.getByRole('button', { name: 'Enable Accelerate for 1,000 B' })
+  await expect(buy).toBeEnabled()
+  await buy.click()
+  await expect(card.getByRole('button', { name: /^Upgrade Accelerate for 1e4 B/ })).toBeDisabled()
 })

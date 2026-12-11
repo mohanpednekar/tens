@@ -5,10 +5,12 @@ import { formatChallengeGoal } from 'game/challengeUi'
 import Button, { ButtonContent, ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
-import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
+import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'styled-components'
+import MissionCard from 'components/MissionCard'
+import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
 import {
   RootDiv,
@@ -104,11 +106,12 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }) => {
+const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
   const { purge } = state
+  const mission = showMission && !game.goal ? getProgressionMission(state) : null
   const canPurge = state.resources[MONEY_ID] >= getPurgeGoalBits(state)
   const isUnbounded = isOverflowModeUnlocked(state)
   const doublePpLevel = state.prestigeDoublePpLevel ?? 0
@@ -256,6 +259,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
   const scaleUpTargetTier = getScaleUpTargetTier(state)
   const scaleUpTargetTierLevel = state.purchaseLevels?.[scaleUpTargetTier.id] ?? 1
   const scaleUpCount = state.scaleUpCount ?? 0
+  const showScaleUp = Boolean(activeChallenge || game.goal) || isScaleUpRevealed(state)
   const scaleUpRequirement = getScaleUpRequirement(state)
   // Purchase levels are player-facing counts of completed levels, so display the engine's
   // one-based current-level cursor as a zero-based completed-level count. Scale Up's and
@@ -319,17 +323,12 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
   // permanently raised by Overclock — see above), not the amount delivered (see
   // getGlobalTickspeedProductionMultiplier/buyGlobalTickspeedMultiplier). Unlike every other
   // automation upgrade on this page, it's Bytes-funded (not PP) and lives on the Factory view instead
-  // of the Firmware page — see isGlobalTickspeedMultiplierUnlocked in engine.js: it only becomes
-  // purchasable once at least 1 of the second tier is owned, so a player can't spend their Bytes
-  // on it before Kilobytes are producing any. The level itself resets to not-yet-bought on both
-  // Up (see purgeGame/scaleUpGame in engine.js), same as tier02's owned count, so re-unlocking
-  // always requires owning tier02 again after either reset. The Overclock level, by contrast, is NOT
-  // reset by Scale Up — its boost to the per-level step survives across a re-unlock within the
-  // same Prestige cycle.
+  // of Firmware. Normal Factory reveals it at 1,000 B, and the reveal survives later resets.
+  // Its purchased level still resets on Scale Up; Megahertz myth changes the starting price.
   const globalTickspeedLevel = state.globalTickspeedMultiplier ?? null
   const isGlobalTickspeedActive = globalTickspeedLevel !== null
   const globalTickspeedMultiplier = getChallengeClockSpeedMultiplier(state)
-  const globalTickspeedCost = getGlobalTickspeedMultiplierCost(globalTickspeedLevel ?? 0)
+  const globalTickspeedCost = getGlobalTickspeedMultiplierCost(state)
   const globalTickspeedUnlocked = isGlobalTickspeedMultiplierUnlocked(state)
   const canBuyGlobalTickspeed = !isFrozen && !challengeDisabled('clockSpeedDisabled') && globalTickspeedUnlocked && isGlobalTickspeedAffordable(state)
   // The last tier's XP-funded tickspeed — a separate upgrade shown below Accelerate once the last tier
@@ -353,11 +352,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
       actions.consumeXpForLastTierTickspeed(lastTierXpBalance)
     }
   }
-  const globalTickspeedProgressPercent = progressPercent(state.resources[MONEY_ID] ?? 0, getGlobalTickspeedMultiplierCostBits(globalTickspeedLevel ?? 0))
-  // Progressive disclosure, same pattern as overclockEverRevealed above:
-  // once the card has ever been relevant (tier02 owned, or the multiplier already active from a
-  // prior run), it stays visible — in a disabled state — rather than disappearing again the
-  // moment a Prestige/Scale Up resets tier02's owned count back to 0.
+  const globalTickspeedProgressPercent = progressPercent(state.resources[MONEY_ID] ?? 0, getGlobalTickspeedMultiplierCostBits(state))
+  // Keep the existing in-run visibility behavior in isolated challenges as well.
   const [globalTickspeedCardEverRevealed, setGlobalTickspeedCardEverRevealed] = useState(globalTickspeedUnlocked)
   useEffect(() => {
     if (globalTickspeedUnlocked) setGlobalTickspeedCardEverRevealed(true)
@@ -598,11 +594,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
               {achievementBonus > 1 && (
                 <li>Achievement stars: {formatBonusOrMultiplier(achievementBonus)} production speed</li>
               )}
-              <li>
+              {showScaleUp && <li>
                 Scale Up: {scaleUpCount > 0
                   ? `${scaleUpCount} activation${scaleUpCount === 1 ? '' : 's'}; multiplier varies by tier`
                   : `not yet activated (reach ${formatAmount(scaleUpRequirementDisplay)} completed levels on ${scaleUpTargetTier.name})`}
-              </li>
+              </li>}
               {globalTickspeedCardEverRevealed && (
                 <li>
                   Accelerate: {isGlobalTickspeedActive
@@ -643,6 +639,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
         )}
       </StickyBalances>
 
+      {mission?.page === 'game' && !mission.now.action && <MissionCard mission={mission} />}
 
       {(globalTickspeedCardEverRevealed || isLastTierXpUnlocked) && (
       <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>
@@ -938,8 +935,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
       </TierList>
 
 
-      <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>
-        <ScaleUpCard aria-label="scale up panel">
+      {(showScaleUp || overclockEverRevealed) && <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>
+        {showScaleUp && <ScaleUpCard aria-label="scale up panel">
           <Disclosure>
             <summary onClick={onDescriptionSummaryClick}>
               <CardTitleGroup>
@@ -981,7 +978,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
               aria-valuemax={100}
             />
           </Button>
-        </ScaleUpCard>
+        </ScaleUpCard>}
 
         {overclockEverRevealed && (
         <OverclockCard aria-label="overclock panel">
@@ -1029,7 +1026,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false }
           </Button>
         </OverclockCard>
         )}
-      </SpeedCardsRow>
+      </SpeedCardsRow>}
 
     </RootDiv>
   )

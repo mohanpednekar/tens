@@ -53,20 +53,23 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   `virtual:tens-features` module export the flags and one loader per feature — `null` when off, so
   ad/IAP/Firebase code is never bundled (web builds can never enable ads/IAP). Cloud save turns on
   when `VITE_FIREBASE_API_KEY`/`_PROJECT_ID`/`_APP_ID` are set. See `docs/DESIGN_HISTORY.md`.
-- **Game services (Hackathon boards, #1382):** `GAME_SERVICES_ENABLED` = native build + `VITE_TENS_GAME_SERVICES_ENABLED=true`.
-  `services/gameServices` then lazy-loads `nativeAdapter.js`, a thin binding to the in-app `TensGameServices` Capacitor
-  plugin (`signIn`, `submitScore({ leaderboardId, score })`, `showLeaderboard({ leaderboardId })`; Game Center on iOS,
-  Play Games Services v2 on Android; the native halves are a follow-up). The hook reports the current ISO week's
-  Hackathon points (× 100, integer) and the level once a session time sync exists, from real player slots only (never
-  Sandbox or Dev Mode), and each board only when its value changed; a failed submission (sign-in or network) retries every 60 s, up to 10 times in a row. Leaderboard ids: `VITE_GAME_CENTER_HACKATHON_WEEK_ID`/
-  `_LEVEL_ID` and `VITE_PLAY_GAMES_HACKATHON_WEEK_ID`/`_LEVEL_ID` (`GAME_SERVICES_LEADERBOARDS`; an unset id skips that board).
-  Taking part needs the account: `ensureArenaAccount()` (sign-in, false without game services or after the 2-minute `SIGN_IN_TIMEOUT_MS`) gates every
-  `hackathonStart` (`'account_required'`; Dev Mode in a dev build exempt), so the Hackathon is native-only once enabled; Sprints need none.
-  Computer-generated rivals are switched off (`HACKATHON_RIVALS`, epic #1374), so these boards are where players compare. Both services keep a
-  board's best score, so the level board shows the peak level reached. Board setup: Game Center week board = recurring,
-  starting Monday 00:00 UTC, 7-day duration (the ISO week); Play Games' weekly view resets Sunday (Pacific), so a score
-  posted Sunday after its reset (before the ISO week ends) carries last week's total into the new Play Games week —
-  count weekly entrants from Game Center's occurrence, not Play Games' weekly view.
+- **Separate native rankings (planned Hackathon boards, #1382):** only native iOS/iPadOS and Android can
+  start, resume, play or finish a Hackathon run, sync its clock, or submit/display standings. Each uses its
+  own provider (Apple Game Center or Google Play Games), whose sign-in is required for every start, including
+  Practice and Dev Mode. A provider must match the current native platform; there is no cloud-auth fallback. The first-party Firebase backend remains private-save storage only.
+- The feature and service flags stay off; neither leaderboard bridge nor competitive UI is live. Optional
+  Capacitor builds can include the lazy `TensGameServices` adapter. The planned bridge exposes `signIn`,
+  `submitScore({ leaderboardId, score })` and `showLeaderboard({ leaderboardId })`. Separate board IDs are
+  `VITE_GAME_CENTER_HACKATHON_WEEK_ID` / `_LEVEL_ID` and `VITE_PLAY_GAMES_HACKATHON_WEEK_ID` / `_LEVEL_ID`;
+  unset IDs skip those boards. Scores are reported only for real player slots, not Sandbox or Dev Mode,
+  on synced host time; failed submissions retry every minute up to 10 times.
+  **Before enabling:** verify each native bridge signs in with its actual provider and submits only to that
+  provider’s boards. Bind competitive state to the authenticated native provider/platform or exclude it
+  from portable backups so a copied save can’t submit another platform’s results. Keep solo backups intact.
+- Web/PWA, including local web Dev Mode, remains free single-player, with solo Challenges/Sprints and
+  configured private cloud saves unchanged. Retained competitive records stay inactive in web saves.
+  The web Arena lobby notes the planned native rankings and links to the existing iOS beta page, not to
+  a multiplayer lobby. No multiplayer tests are offered in the current beta.
 - **Error reporting (Sentry, web and native):** on only when the build has a valid `VITE_SENTRY_DSN`
   (`ERROR_REPORTING_ENABLED`, `sentryIngestOrigin`). Then `services/errorReporting` lazy-loads
   `sentryAdapter.js` (`@sentry/react` v11; errors only — no tracing, replay or session pings;

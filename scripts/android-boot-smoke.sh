@@ -24,8 +24,8 @@ if ! adb shell pidof "$package" >/dev/null; then
   exit 1
 fi
 # In a release build, use the game's accessibility tree rather than console
-# output. Fresh progress shows only the first Ping button. Older progress
-# can resume The Last Bit or land directly in the Foundry.
+# output. Fresh progress starts with a short Prologue, then the first Ping.
+# Existing progress can land directly in Foundry or resume a legacy build.
 # UIAutomator emits XML with escaped attributes. Track its node nesting so
 # system buttons outside the app's WebView cannot satisfy a game marker, and
 # do not combine corroborating labels from separate WebViews.
@@ -45,6 +45,8 @@ has_current_launch_surface() {
           tag ~ / clickable="true"/ && tag ~ / enabled="true"/
         if (activeButton && label(tag, "ping to generate a bit")) found = 1
         if (label(tag, "the last bit")) badge[web] = 1
+        if (label(tag, "one bit left")) prelude[web] = 1
+        if (activeButton && label(tag, "start")) start[web] = 1
         if (label(tag, "an answer")) answer[web] = 1
         if (label(tag, "the workbench")) workbench[web] = 1
         if (label(tag, "company at last")) finale[web] = 1
@@ -56,7 +58,7 @@ has_current_launch_surface() {
     }
     END {
       for (web in badge)
-        if ((answer[web] && nextBeat[web]) || (workbench[web] && shift[web]) ||
+        if ((prelude[web] && start[web]) || (answer[web] && nextBeat[web]) || (workbench[web] && shift[web]) ||
             (finale[web] && finish[web])) found = 1
       exit !found
     }
