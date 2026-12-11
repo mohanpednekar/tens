@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
+- The Factory mission tracks the tier roadmap instead of individual purchases and explains the rebuild after Scale Up.
 - Accelerate reveals at 1,000 B and starts at that price. Megahertz myth permanently lowers the starting price to 10 B.
 - Scale Up first appears after two completed KB levels. Activating it still takes three.
 - The first Foundry mission counts completed Capacity upgrades on the way to 1 KiB.
@@ -37,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Start fresh: finish the single Prologue screen, tap Ping, read the Hello, World toast, and follow the inline mission to Compile. Confirm the Compile toast stays visible, Capacity becomes the next mission, and neither action opens a story dialog.
 - At first Storage unlock, check the purpose note beside Provision Disk. Build a disk and confirm the note clears; the existing Storage guide and Manual explain reuse and matching Factory levels.
 - When Upgrade Bitrate becomes available in early Foundry, confirm the mission explains how it helps. Start an upgrade and confirm the tip gives way to the live meter. Check the mission HUD in both themes.
-- After Compile, start a Capacity upgrade, and confirm the Foundry mission advances when it finishes. At 1 KiB, open the Factory and check that the mission updates with purchases and Scale Up. Visit Progress → Milestones to return to the active mission.
+- After Compile, start a Capacity upgrade, and confirm the Foundry mission advances when it finishes. At 1 KiB, open the Factory and confirm the mission shows 1 / 10 tiers open now. Buying levels alone does not advance the meter; when MB becomes available, it shows 2 / 10. Visit Progress → Milestones to return to the active mission.
 
 
 ## [0.56.0] - 2026-12-11

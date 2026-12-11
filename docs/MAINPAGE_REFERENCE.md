@@ -1,6 +1,7 @@
 # MainPage reference
 
-The current mission lives just above the Factory tier list. It derives a reachable purchase or reset step from the active run and introduces Overclock/Googol only when relevant. The pinned Purge meter remains a separate indicator. Factory challenges and Sprints retain their own goals instead.
+Missions are a roadmap: name the next meaningful destination and keep granular work on the relevant controls. A first level can briefly explain the action; later objectives stay broad. The Factory mission sits above the tier list. Its meter shows one step per currently open tier, starting with KB. During a Scale Up unlock, the destination stays the same from building the predecessor through the post-reset rebuild; the instruction changes and the meter moves only when the tier actually opens. Overclock and Googol surface when relevant.
+The pinned Purge meter remains a separate indicator. Factory challenges and Sprints retain their own goals instead.
 
 **Index:** this file is one long field-by-field reference for the tier-row grid, sticky HUD, Factory view and Firmware page, followed by `## App.jsx routing and the Foundry gate`. Grep for a field name (or `^#`) and read only that part.
 
