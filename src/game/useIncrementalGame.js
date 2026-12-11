@@ -1,7 +1,6 @@
-import { beginOpeningStory } from './guides.js'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
-import { advanceOpeningStory, markGuideSeen } from './guides.js'
+import { markGuideSeen } from './guides.js'
 import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
@@ -462,7 +461,6 @@ const GAME_SERVICES_MAX_RETRIES = 10
       recordEasterEgg: (key, value = 1) => setState(withEasterEggCounter(key, value)),
       recordTitleDescriptionOpened: () => setState(withEasterEggCounter('titleDescriptionOpened')),
       markGuideSeen: id => setState(markGuideSeen(id)),
-      advanceOpeningStory: scene => setState(advanceOpeningStory(scene)),
       buyTierQuantity: buyTierWithFeedback,
       buyTickspeedMultiplier: tierId => buyOneOrMax(buyTickspeedMultiplier(tierId), repeatPurchaseMax(buyTickspeedMultiplier(tierId))),
       buyAutobuyerIntervalUpgrade: tierId => setState(buyAutobuyerIntervalUpgrade(tierId)),
@@ -550,8 +548,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       setAutobuyerEnabled: (tierId, enabled) => setState(setAutobuyerEnabled(tierId, enabled)),
       setTierTickspeedAutobuyerEnabled: (tierId, enabled) => setState(setTierTickspeedAutobuyerEnabled(tierId, enabled)),
       setComputeFlopsAutobuyerEnabled: (flopId, enabled) => setState(setComputeFlopsAutobuyerEnabled(flopId, enabled)),
-      tapIntroBit: startOpening => setState(state =>
-        tapIntroBit(startOpening === true && state.guides?.openingScene == null ? beginOpeningStory(state) : state)),
+      tapIntroBit: () => setState(tapIntroBit),
 
       saveFoundrySpeed: selection => setState(saveFoundrySpeed(selection, Date.now())),
       savePoolFoundrySpeed: (poolIndex, selection) => setState(savePoolFoundrySpeed(poolIndex, selection, Date.now())),

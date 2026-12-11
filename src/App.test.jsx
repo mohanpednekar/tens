@@ -112,11 +112,15 @@ const seedMainGameState = (overrides = {}) => {
   localStorage.setItem('tens_game_state', JSON.stringify(state))
 }
 
-test('a fresh save only offers Ping, records one bit during the lock, then opens the story', async () => {
+test('a single prelude precedes Ping and the first toast stays in front of play', async () => {
   vi.useFakeTimers()
   render(<App />)
+  const prelude = screen.getByRole('dialog', { name: 'One bit left' })
+  expect(screen.queryByRole('button', { name: 'ping to generate a bit' })).not.toBeInTheDocument()
+  fireEvent.click(within(prelude).getByRole('button', { name: 'Start' }))
   const ping = screen.getByRole('button', { name: 'ping to generate a bit' })
   expect(screen.getAllByRole('button')).toEqual([ping])
+  expect(ping).toHaveFocus()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   fireEvent.click(ping)
   expect(screen.getByText('0 → 1 bit')).toBeVisible()
@@ -124,38 +128,43 @@ test('a fresh save only offers Ping, records one bit during the lock, then opens
   fireEvent.click(ping)
   expect(loadGameState().intro.bits).toBe(1)
   expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   act(() => { vi.advanceTimersByTime(1100) })
-  expect(screen.getByRole('dialog', { name: 'An answer' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Collect 8 bits' })).toBeVisible()
+  expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-test('a resumed Compile finale waits for the offline notice, not the achievement toast', async () => {
+test('an existing Compile save keeps the offline notice but skips the old finale', () => {
   localStorage.setItem('tens_game_state', JSON.stringify({
     intro: { byteCreated: true },
     guides: { catalog: 2, seen: { lastBit: '0.51.0' } },
   }))
   localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
-  const toast = document.createElement('div')
-  toast.dataset.achievementToast = ''
-  document.body.append(toast)
-  try {
-    render(<App />)
-    expect(screen.getByLabelText('offline progress notice')).toBeVisible()
-    expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
-    expect(await screen.findByRole('dialog', { name: 'Company at last' })).toBeVisible()
-    expect(toast).toBeInTheDocument()
-  } finally {
-    toast.remove()
-  }
+  render(<App />)
+  expect(screen.getByLabelText('offline progress notice')).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
+  expect(screen.getByRole('heading', { name: 'Grow the Data Stream to 2 B' })).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
 })
 
-test('a new player at 03:00 sees only Ping, not the Night owl achievement', () => {
+test('an unfinished legacy story returns to its existing bit balance', () => {
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    intro: { bits: 1 },
+    guides: { catalog: 2, seen: {}, openingScene: 1, openingVersion: 2 },
+  }))
+  render(<App />)
+  expect(screen.getByRole('heading', { name: 'Collect 8 bits' })).toBeVisible()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(loadGameState().intro.bits).toBe(1)
+})
+
+test('a new player at 03:00 gets no Night owl toast during the prelude', () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 11, 10, 3))
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
   render(<App />)
-  expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'ping to generate a bit' })])
+  expect(screen.getByRole('dialog', { name: 'One bit left' })).toBeVisible()
   expect(loadGameState().achievements.earned.nightOwl).toBeUndefined()
 })
 
@@ -379,7 +388,8 @@ test('shows a blocking notice and starts fresh when an incompatible save is dete
   await user.click(screen.getByRole('button', { name: /start fresh/i }))
 
   expect(screen.queryByRole('dialog', { name: /progress not compatible/i })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'One bit left' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
 })
 
 // Regression: AppNav exposes Foundry/Manual (and later Storage/Compute) as accessibly-labeled
@@ -893,7 +903,8 @@ test('reset game restores starting state once the confirm dialog is accepted', a
   // A full Reset produces createInitialGameState()'s fresh intro.mainGameUnlocked: false, and the
   // app's bidirectional page sync (see App.jsx) follows it back to the Byte Foundry, same as a
   // real Prestige — a Reset is at least as much "a new run" as a Prestige is.
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'One bit left' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.owned.tier01).toBe(0)
   expect(saved.resources.base).toBe(1)
@@ -3556,7 +3567,7 @@ test('auto-converts a full block once the threshold is reached — the sole rema
     bits: FRESH_CYCLE_BLOCK_BITS - 1,
     capacity: INTRO_CAPACITY_CAP_BITS,
     byteCreated: true,
-  })
+  }, { guides: { catalog: 2, seen: { factory: '0.56.0' } } })
   const { unmount } = render(<App />)
 
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
@@ -3758,7 +3769,7 @@ test('the intro auto-transitions into the main game once the bit balance crosses
     bits: FRESH_CYCLE_BLOCK_BITS - 1,
     capacity: FRESH_CYCLE_BLOCK_BITS,
     byteCreated: true,
-  })
+  }, { guides: { catalog: 2, seen: { factory: '0.56.0' } } })
   const { unmount } = render(<App />)
 
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()

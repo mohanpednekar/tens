@@ -18,10 +18,13 @@ const foundry = (capacity = 8) => {
 const factory = () => seen(latchMainGameUnlocked(foundry(INTRO_DISK_UNLOCK_CAPACITY)), 'factory')
 
 describe('progression missions', () => {
-  test('does not interrupt the opening or Compile finale', () => {
+  test('starts after Ping and advances from bit collection directly through Compile', () => {
     expect(getProgressionMission(fresh())).toBeNull()
     const state = seen(fresh(), OPENING_GUIDE_ID)
-    expect(getProgressionMission({ ...state, intro: { ...state.intro, byteCreated: true } })).toBeNull()
+    const pinged = { ...state, intro: { ...state.intro, bits: 1 } }
+    expect(getProgressionMission(pinged).now).toMatchObject({ title: 'Collect 8 bits', progress: { current: 1, target: 8 } })
+    expect(getProgressionMission({ ...pinged, intro: { ...pinged.intro, bits: 8 } }).now.title).toBe('Compile your first Byte')
+    expect(getProgressionMission({ ...pinged, intro: { ...pinged.intro, byteCreated: true } }).now.title).toBe('Grow the Data Stream to 2 B')
   })
 
   test('starts one doubling away, follows the real queued upgrade, and offers Factory at 1 KiB', () => {

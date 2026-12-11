@@ -76,7 +76,7 @@ describe('computeInitialGame', () => {
     const result = computeInitialGame()
     expect(result.offlineProgress).toBeNull()
     expect(result.baselineEarned).toEqual({})
-    expect(result.state.guides.openingScene).toBe(0)
+    expect(result.state.guides.openingScene).toBeUndefined()
   })
 
   test('a compatible save folds in offline progress and keeps the pre-catch-up baseline', () => {

@@ -20,7 +20,7 @@ export const OPENING_GUIDE_ID = 'lastBit'
 const legacyOpening = {
   id: OPENING_GUIDE_ID, introducedIn: '0.51.0', updatedIn: '0.51.0',
   page: 'foundry', manualSection: 'overview section', priority: 1000,
-  trigger: always, firstRunOnly: true, presentation: 'full', finishLabel: 'Take the shift',
+  trigger: always, firstRunOnly: true, previewOnly: true, presentation: 'full', finishLabel: 'Take the shift',
   steps: [
     step('No response', 'The machine had been silent for so long that the night shift stopped logging it as a fault. Then, at 03:17, a light came on behind the glass.\n\nARCHIVE UNREADABLE\nSURVIVORS: 1 BIT\n\nThe incident report called this “better than zero.” It was the only part of the report anyone agreed on.', '📟'),
     step('The smallest possible reply', 'A bit couldn’t tell you who built the machine, what it had been counting, or why someone had left in such a hurry. But the bit was a 1.\n\nSomeone, somewhere, had answered yes. The machine had lost the question.', '01'),
@@ -64,19 +64,21 @@ export const getGuidePresentation = (state, guide) => {
   return guide
 }
 
-export const beginOpeningStory = state => ({
-  ...state, guides: { ...state.guides, openingScene: 0, openingVersion: CURRENT_OPENING_VERSION },
-})
-export const advanceOpeningStory = scene => state => (
-  state.guides?.openingScene === scene - 1 && hasOpeningScene(scene, state.guides?.openingVersion)
-    ? { ...state, guides: { ...state.guides, openingScene: scene } }
-    : state
-)
+export const OPENING_PRELUDE_ID = 'openingPrelude'
+const openingPrelude = {
+  id: OPENING_PRELUDE_ID, introducedIn: 'next', updatedIn: 'next',
+  page: 'foundry', manualSection: 'overview section', priority: 1000,
+  trigger: always, firstRunOnly: true, previewOnly: true, presentation: 'full', finishLabel: 'Start',
+  steps: [
+    step('One bit left', 'The Factory has gone quiet, but the Foundry console still responds.\n\nSend a Ping. One bit is enough to get started.', '📟'),
+  ],
+}
 
 export const GUIDE_DEFINITIONS = [
   opening,
+  openingPrelude,
   {
-    id: 'byteFoundry', milestone: 'First Compile', presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
+    id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [
@@ -278,7 +280,7 @@ export const getReachedGuides = (state, capabilities = {}) =>
 // Acknowledged guide IDs stay seen even when the copy changes.
 export const getPendingGuides = (state, { capabilities } = {}) =>
   getReachedGuides(state, capabilities)
-    .filter(def => !isGuideSeen(state, def.id))
+    .filter(def => !def.previewOnly && !isGuideSeen(state, def.id))
     .sort((a, b) => b.priority - a.priority)
 
 export const getNextGuide = (state, page, context) =>

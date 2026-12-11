@@ -3,7 +3,7 @@ import { useGameHaptics } from 'components/ManualGameFeedback/haptics'
 import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
-import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, OPENING_GUIDE_ID } from 'game/guides'
+import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { useEntitlements } from 'services/monetization/useEntitlements'
@@ -19,6 +19,8 @@ import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isIPadDevice, isIPadSinglePage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import DailyThought from 'components/DailyThought'
+import OfflineProgressNotice from 'components/OfflineProgressNotice'
+import PageHeader from 'components/PageHeader'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
 import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage, { IntroPingButton } from 'pages/ByteFoundryPage'
@@ -27,7 +29,7 @@ import ComputePage from 'pages/ComputePage'
 import DevModePage from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
 import PerksPage from 'pages/PerksPage'
-import { getActiveChallenge, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen } from 'game/engine'
+import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getNavAttentionDetails } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
@@ -106,6 +108,14 @@ const FirstPingStage = styled.main`
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 `
 
+const GuideWaiting = styled.div`
+  width: min(calc(100% - 2rem), 34rem);
+  margin: 0 auto;
+  padding-block: calc(1.25rem + env(safe-area-inset-top));
+  color: ${props => props.theme.color.textMuted};
+  text-align: center;
+`
+
 const FirstPingControls = styled.div`
   width: min(100%, 24rem);
   position: relative;
@@ -154,6 +164,19 @@ function App() {
     !intro.byteCreated && !intro.mainGameUnlocked && !(intro.bits > 0) &&
     !(achievements?.counters?.pings > 0) && !Object.values(achievements?.earned ?? {}).some(Boolean) &&
     isAwaitingOpeningPing(guides) && !(game.state.purge?.count > 0) && !(game.state.era?.count > 0)
+  const preludePending = awaitingFirstPing && !isGuideSeen(game.state, OPENING_PRELUDE_ID)
+  const focusPingOnReveal = useRef(false)
+  const pingButton = useRef(null)
+  useLayoutEffect(() => {
+    if (!preludePending && awaitingFirstPing && focusPingOnReveal.current) {
+      focusPingOnReveal.current = false
+      pingButton.current?.focus()
+    }
+  }, [awaitingFirstPing, preludePending])
+  const finishPrelude = () => {
+    focusPingOnReveal.current = true
+    game.actions.markGuideSeen(OPENING_PRELUDE_ID)
+  }
   const [revealingFirstPing, setRevealingFirstPing] = useState(false)
   const firstPingPressed = useRef(false)
   const showingFirstPing = awaitingFirstPing || revealingFirstPing
@@ -161,7 +184,7 @@ function App() {
     if (!awaitingFirstPing || firstPingPressed.current) return
     firstPingPressed.current = true
     setRevealingFirstPing(true)
-    game.actions.tapIntroBit(true)
+    game.actions.tapIntroBit()
   }
   useEffect(() => {
     if (!revealingFirstPing) return undefined
@@ -368,7 +391,6 @@ function App() {
   }
 
   const selectNavPage = nextPage => {
-    if (compileStoryPaused) return
     if (compactGroups) {
       const group = compactGroups.find(item => item.id === nextPage)
       if (group) navigate(nextGroupPage(group, currentPage, lastGroupPages.current[group.id]))
@@ -510,18 +532,16 @@ function App() {
   const guidePages = new Set([guidePage])
   if (!utilityPage && panesFit && secondary) guidePages.add(secondary)
   if (factoryChallenge) guidePages.delete('game')
-  const pendingGuide = canAutoGuide && getPendingGuides(game.state, guideContext).find(def => guidePages.has(def.page) || (!factoryChallenge && def.layout === 'factoryChain' && guidePage === 'foundry'))
+  const hasPurged = getLifetimePurges(game.state) > 0 || game.state.era?.count > 0
+  const queuedGuides = canAutoGuide ? getPendingGuides(game.state, guideContext).filter(def =>
+    !(hasPurged && (def.id === 'factory' || def.id === 'purge')) &&
+    !(game.state.era?.count > 0 && def.id === 'reboot')
+  ) : []
+  const pendingGuide = queuedGuides.find(def => guidePages.has(def.page) || (!factoryChallenge && def.layout === 'factoryChain' && guidePage === 'foundry'))
   const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
-  // The first toast already had its own beat. Start the opening story without waiting for its
-  // full toast timeout (which a player can set independently in Settings).
-  const openingAfterFirstPing = candidate?.id === OPENING_GUIDE_ID && firstPingPressed.current
-  const compileAfterOpening = candidate?.id === 'byteFoundry' && Boolean(guides?.seen?.[OPENING_GUIDE_ID])
-  const guideBlocked = useGuideBlocker(Boolean(candidate), {
-    ignoreAchievementToasts: openingAfterFirstPing || compileAfterOpening,
-  })
+  const guideBlocked = useGuideBlocker(Boolean(candidate))
   const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
   const manualFeedback = game.state[MANUAL_FEEDBACK]
-  const compileStoryPaused = compileAfterOpening && manualFeedback?.id === 'compile'
   const guideToOpen = !guideBlocked && !manualFeedback && !game.incompatibleSaveReason ? candidate : null
   const visibleGuide = alreadyOpen ? GUIDE_BY_ID[openGuide.id] : guideToOpen
   // A toast can delay a guide, but must not interrupt or restart one already open.
@@ -541,8 +561,28 @@ function App() {
   }
 
   const renderPage = (id, primary, swipePreview = false) => {
+    // A waiting toast or Sleep notice must not expose an unintroduced mechanic.
+    // Keep the notice dismissible, and leave unrelated pages/simulation alone.
+    const needsFullGuide = queuedGuides.some(def => def.presentation === 'full' && def.page === id)
     let content
-    switch (id) {
+    if (needsFullGuide && (id === 'game' || id === 'boosters')) {
+      content = (
+        <>
+          {id === 'game' && primary && !swipePreview && (
+            <OfflineProgressNotice
+              capRaisable={isSleepModeCapRaisable(game.state)}
+              claimOfflineAdReward={game.claimOfflineAdReward}
+              dismissOfflineProgress={game.dismissOfflineProgress}
+              offlineProgress={game.offlineProgress}
+            />
+          )}
+          <GuideWaiting>
+            <PageHeader title={id === 'game' ? 'Byte Factory' : 'Power'} />
+            <p>Intro first, then you can get started.</p>
+          </GuideWaiting>
+        </>
+      )
+    } else switch (id) {
       case 'foundry':
         content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
@@ -588,6 +628,7 @@ function App() {
             achievementNotificationSeconds={achievementNotificationSeconds}
             onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
+            rebootIntroPending={needsFullGuide}
             gameHaptics={haptics}
             layoutMode={layout.mode}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
@@ -625,23 +666,23 @@ function App() {
   }
 
   const navAttention = getNavAttentionDetails(game.state)
-  const autoOpening = visibleGuide?.id === OPENING_GUIDE_ID && !(alreadyOpen ? openGuide.preview : preview)
 
   return (
     <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
       <GlobalStyle $darkWeb={currentPage === 'darkweb'} />
       {!game.restoringSandbox && <>
-        {showingFirstPing ? (
+        {preludePending ? (
+          <GuideSheet key="opening-prelude" guide={GUIDE_BY_ID[OPENING_PRELUDE_ID]} onAcknowledge={finishPrelude} />
+        ) : showingFirstPing ? (
           <FirstPingStage>
             <FirstPingControls>
               <FirstPingResult role="status">{revealingFirstPing ? '0 → 1 bit' : null}</FirstPingResult>
-              <IntroPingButton aria-label="ping to generate a bit" aria-disabled={revealingFirstPing} type="button" onClick={firstPing}>
+              <IntroPingButton ref={pingButton} aria-label="ping to generate a bit" aria-disabled={revealingFirstPing} type="button" onClick={firstPing}>
                 👆 Ping
               </IntroPingButton>
             </FirstPingControls>
           </FirstPingStage>
         ) : <>
-        <div inert={compileStoryPaused} data-nav-overlay={compileStoryPaused ? '' : undefined} style={{ display: 'contents' }}>
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
           rail={rail}
@@ -712,13 +753,10 @@ function App() {
             {renderPage(utilityPage, false)}
           </UtilitySheet>
         )}
-        </div>
         {visibleGuide && (
           <GuideSheet
             key={`${guideEpoch}:${visibleGuide.id}`}
             guide={getGuidePresentation(game.state, visibleGuide)}
-            initialIndex={autoOpening ? game.state.guides.openingScene : 0}
-            onAdvance={autoOpening ? game.actions.advanceOpeningStory : undefined}
             onAcknowledge={acknowledgeGuide}
           />
         )}
@@ -729,7 +767,7 @@ function App() {
           reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
           eligible={
             !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
-            !(guides?.seen?.[OPENING_GUIDE_ID] && !guides?.seen?.byteFoundry) &&
+            (intro.byteCreated || mainGameUnlocked) &&
             !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
           }
         />
@@ -745,7 +783,7 @@ function App() {
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
         </>}
-        <AchievementToasts gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
+        <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>
   )

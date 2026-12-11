@@ -1,6 +1,6 @@
 import { getAchievementShortReward } from 'game/engine'
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS_FEATURE } from 'game/layers'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { DEFAULT_ACHIEVEMENT_GESTURES, DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS } from './preference'
 
@@ -173,6 +173,7 @@ const createScheduler = onChange => {
   let lastStartAt = 0
   let seq = 0
   let pumpTimer = null
+  let pausedAt = null
   let mounted = false
   const timers = new Map()
 
@@ -190,14 +191,14 @@ const createScheduler = onChange => {
     expandedKey = key
     clearHideTimers()
     if (key === null) {
-      const now = Date.now()
+      const now = pausedAt ?? Date.now()
       visible = visible.map((entry, index) => ({
         ...entry,
         hideAt: now + durationMs + index * ACHIEVEMENT_TOAST_STAGGER_MS,
       }))
       // Reserve the same stagger slots for pending arrivals after these were reset.
       if (visible.length) lastStartAt = now + (visible.length - 1) * ACHIEVEMENT_TOAST_STAGGER_MS
-      if (mounted) visible.forEach(armHide)
+      if (mounted && pausedAt === null) visible.forEach(armHide)
     }
     publish()
     pump()
@@ -217,7 +218,7 @@ const createScheduler = onChange => {
     if (!mounted) return
     clearTimeout(pumpTimer)
     pumpTimer = null
-    if (expandedKey !== null || queue.length === 0 || isTabHidden() || visible.length >= ACHIEVEMENT_TOAST_MAX_VISIBLE) return
+    if (pausedAt !== null || expandedKey !== null || queue.length === 0 || isTabHidden() || visible.length >= ACHIEVEMENT_TOAST_MAX_VISIBLE) return
     const wait = lastStartAt + ACHIEVEMENT_TOAST_STAGGER_MS - Date.now()
     if (wait > 0) {
       pumpTimer = setTimeout(pump, wait)
@@ -238,7 +239,7 @@ const createScheduler = onChange => {
   return {
     mount() {
       mounted = true
-      if (expandedKey === null) visible.forEach(armHide)
+      if (expandedKey === null && pausedAt === null) visible.forEach(armHide)
       document.addEventListener('visibilitychange', onVisibility)
       pump()
     },
@@ -251,6 +252,30 @@ const createScheduler = onChange => {
     },
     setDuration(seconds) {
       durationMs = seconds * 1000
+    },
+    pause(paused, epochChanged) {
+      if (epochChanged && (paused || pausedAt !== null)) {
+        // Parked notifications are owned by the old progress, not the new slot.
+        queue = []
+        clearHideTimers()
+        visible = []
+        expandedKey = null
+        lastStartAt = 0
+        publish()
+      }
+      if (paused === (pausedAt !== null)) return
+      if (paused) {
+        pausedAt = Date.now()
+        clearHideTimers()
+        pump()
+        return
+      }
+      const elapsed = Math.max(0, Date.now() - pausedAt)
+      pausedAt = null
+      visible = visible.map(entry => ({ ...entry, hideAt: entry.hideAt + elapsed }))
+      if (mounted && expandedKey === null) visible.forEach(armHide)
+      publish()
+      pump()
     },
     enqueue(ids) {
       queue.push(...ids)
@@ -268,13 +293,16 @@ const createScheduler = onChange => {
 // Toasts every newly earned achievement. `baseline` = { epoch, earned }: the earned map of the loaded save
 // BEFORE its offline catch-up, so away-time unlocks are announced; a new `epoch` (slot switch, import,
 // reset, Dev Mode) rebaselines explicitly and drops still-queued toasts of the older save.
-function AchievementToasts({ state, baseline, durationSeconds = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS, gestures = DEFAULT_ACHIEVEMENT_GESTURES }) {
+function AchievementToasts({ state, baseline, paused = false, durationSeconds = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS, gestures = DEFAULT_ACHIEVEMENT_GESTURES }) {
   const [visible, setVisible] = useState([])
   const seen = useRef(null)
   const seenEpoch = useRef(null)
   const scheduler = useRef(null)
   if (scheduler.current === null) scheduler.current = createScheduler(setVisible)
 
+  useLayoutEffect(() => {
+    scheduler.current.pause(paused, seenEpoch.current !== null && seenEpoch.current !== baseline.epoch)
+  }, [paused, baseline.epoch])
   useEffect(() => { scheduler.current.setDuration(durationSeconds) }, [durationSeconds])
   useEffect(() => {
     if (!gestures.tapExpand) scheduler.current.setExpanded(null)
@@ -304,7 +332,7 @@ function AchievementToasts({ state, baseline, durationSeconds = DEFAULT_ACHIEVEM
   // One persistent live region (announces reliably); toasts are appended inside it, announced one by one.
   return (
     <Stack aria-atomic="false" aria-label="achievement notifications" aria-live="polite" aria-relevant="additions" role="status">
-      {visible.map(({ key, id, expanded }) => (
+      {!paused && visible.map(({ key, id, expanded }) => (
         <AchievementToast key={key} def={ACHIEVEMENT_BY_ID[id]} gestures={gestures} expanded={expanded}
           toggleDetails={() => scheduler.current.setExpanded(expanded ? null : key)} dismiss={() => scheduler.current.dismiss(key)} />
       ))}

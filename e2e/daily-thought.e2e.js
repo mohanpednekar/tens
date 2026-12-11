@@ -52,20 +52,20 @@ for (const theme of ['dark', 'light']) {
   })
 }
 
-test('opening story takes priority and no daily thought day is spent until the card is shown', async ({ page }) => {
+test('the single Prologue does not spend the daily thought before the player has Compiled', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 668 })
   await page.goto('')
-  await expect(page.getByRole('dialog', { name: 'No response' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'One bit left' })).toBeVisible()
   await expect(dailyCard(page)).toHaveCount(0)
-  expect(await page.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)).toBeNull()
-  for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await page.getByRole('button', { name: 'Take the shift' }).click()
-  await expect(dailyCard(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
   const ping = page.getByRole('button', { name: 'ping to generate a bit' })
-  const pingBounds = await ping.boundingBox()
-  expect(pingBounds.y + pingBounds.height).toBeLessThan((await dailyCard(page).boundingBox()).y)
   await ping.click()
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).achievements.counters.pings)).toBe(1)
+  await expect(page.getByRole('heading', { name: 'Collect 8 bits' })).toBeVisible()
+  expect(await page.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)).toBeNull()
+  for (let i = 1; i < 8; i += 1) await ping.click()
+  await page.getByRole('button', { name: 'compile 8 bits into a Byte' }).click()
+  await expect(dailyCard(page)).toBeVisible({ timeout: 15000 })
+  expect(await page.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)).not.toBeNull()
 })
 
 
