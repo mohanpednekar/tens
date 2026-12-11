@@ -41,7 +41,7 @@ const Frame = styled.div`
   ${props => !props.$wide && css`display: contents;`}
   ${props => props.$wide && css`
     display: grid;
-    grid-template-columns: minmax(18rem, 27rem) minmax(0, 40rem);
+    grid-template-columns: minmax(18rem, ${props.$mainWidth}) minmax(0, 40rem);
     justify-content: center;
     align-items: start;
     column-gap: 1.5rem;
@@ -104,8 +104,10 @@ const Placeholder = styled.p`
 // Wraps a page. `enabled` is the page's single-screen iPad flag; nothing changes when it is false.
 // `label` names the panel ("Settings details"); `placeholder` shows when nothing is selected;
 // `closable: false` keeps one item open at all times (the panel never empties); `defaultId` is the
-// item to show first when the player hasn't opened one (else the first item).
-export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, defaultId = null, children }) => {
+// item to show first when the player hasn't opened one (else the first item); with `preferDefault`
+// entering the wide layout shows `defaultId` even if another item was open in place. `mainWidth`
+// caps the page column.
+export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, defaultId = null, preferDefault = false, mainWidth = '27rem', children }) => {
   const frame = useRef(null)
   const viewport = useViewportLayout()
   const width = useAreaWidth(frame, enabled)
@@ -156,7 +158,7 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     setWasWide(wide)
     if (wide) {
       const ids = items.current.map(item => item.id)
-      const keep = [...opened.current].reverse().find(id => ids.includes(id))
+      const keep = preferDefault && ids.includes(defaultId) ? defaultId : [...opened.current].reverse().find(id => ids.includes(id))
       setSelectedId(keep ?? fallbackId())
       setCleared(false)
     }
@@ -221,7 +223,7 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
   const selected = items.current.find(item => item.id === selectedId)
   return (
     <SidePanelContext.Provider value={value}>
-      <Frame $wide={wide} data-side-panel={enabled ? (wide ? 'wide' : 'inline') : 'off'} ref={frame}>
+      <Frame $mainWidth={mainWidth} $wide={wide} data-side-panel={enabled ? (wide ? 'wide' : 'inline') : 'off'} ref={frame}>
         <Main $wide={wide} data-side-panel-main>{children}</Main>
         {wide && (
           <Panel aria-labelledby={headingId} data-no-view-swipe id={panelId} ref={aside}>
@@ -241,6 +243,9 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     </SidePanelContext.Provider>
   )
 }
+
+// Whether the page is showing the side panel layout now, for pages that change their own layout to fit.
+export const useSidePanelWide = () => Boolean(useContext(SidePanelContext)?.wide)
 
 // One expandable item. Outside the wide layout it behaves like disclosure state (as before); inside
 // it, the item's body renders in the side panel while it is the selected one.

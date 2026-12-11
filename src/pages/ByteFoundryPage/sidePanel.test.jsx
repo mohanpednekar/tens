@@ -1,0 +1,103 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, vi } from 'vitest'
+import { ThemeProvider } from 'theme'
+import { createInitialGameState, getTierCost } from 'game/engine'
+import { BITS_PER_BYTE, DISK_ARRAY_LADDER_CAP, TIER_DEFINITIONS } from 'game/layers'
+import ByteFoundryPage, { getProvisioningPoolIndex } from '.'
+
+// iPad single screen, Phase 3: on a wide landscape iPad the open pool reads in a side panel.
+// One pool is always open there, and by default it is the pool whose disk is being provisioned.
+const setViewport = (width, height) => {
+  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+  Object.defineProperty(window, 'innerHeight', { value: height, configurable: true })
+}
+
+const originalRect = HTMLElement.prototype.getBoundingClientRect
+beforeEach(() => {
+  setViewport(1133, 744)
+  HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+    return this.querySelector?.(':scope > [data-side-panel]') ? { width: 1077, height: 744, top: 0, left: 0, right: 1077, bottom: 744 } : originalRect.call(this)
+  }
+})
+
+afterEach(() => {
+  cleanup()
+  HTMLElement.prototype.getBoundingClientRect = originalRect
+})
+
+const bank = getTierCost(TIER_DEFINITIONS[0], 1) * BITS_PER_BYTE
+const twoPools = intro => {
+  const base = createInitialGameState()
+  return {
+    state: {
+      ...base,
+      intro: {
+        ...base.intro,
+        mainGameUnlocked: true,
+        bits: 0,
+        capacity: 1024 * 1024 * BITS_PER_BYTE,
+        byteCreated: true,
+        unlockedDiskSteps: 30,
+        disksBuiltTotal: { [bank]: DISK_ARRAY_LADDER_CAP, [bank * 10]: DISK_ARRAY_LADDER_CAP, [bank * 100]: DISK_ARRAY_LADDER_CAP },
+        ...intro,
+      },
+    },
+    actions: new Proxy({}, { get: () => () => {} }),
+    dismissOfflineProgress: () => {},
+    claimOfflineAdReward: () => {},
+    offlineProgress: null,
+  }
+}
+const ui = (game, tabletSinglePage = true) => <ThemeProvider><ByteFoundryPage game={game} tabletSinglePage={tabletSinglePage} /></ThemeProvider>
+
+test('the largest pool is open in the panel when no disk is being provisioned, and it cannot be closed', () => {
+  const game = twoPools({ unlockedDiskSteps: 3 })
+  expect(getProvisioningPoolIndex(game.state)).toBeNull()
+  render(ui(game))
+  const panel = screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[1].symbol} Pool` })
+  expect(screen.getByRole('button', { name: 'pool 2 details' })).toHaveAttribute('aria-expanded', 'true')
+  expect(within(panel).queryByRole('button', { name: /close/i })).toBeNull()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[1].symbol} Pool` })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'pool 1 details' }))
+  expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[0].symbol} Pool` })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'pool 2 details' })).toHaveAttribute('aria-expanded', 'false')
+  // Tapping the open pool again keeps it open: one pool stays open at all times.
+  fireEvent.click(screen.getByRole('button', { name: 'pool 1 details' }))
+  expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[0].symbol} Pool` })).toBeInTheDocument()
+})
+
+test('the pool whose disk waits to be provisioned opens by default', () => {
+  const game = twoPools()
+  expect(getProvisioningPoolIndex(game.state)).toBe(2)
+  render(ui(game))
+  expect(screen.getByRole('button', { name: 'pool 2 details' })).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('the pool with a disk being provisioned opens by default, even when it is not the largest', () => {
+  const game = twoPools({ diskBuild: { size: bank * 10, remainingSeconds: 5, totalSeconds: 10 } })
+  expect(getProvisioningPoolIndex(game.state)).toBe(1)
+  render(ui(game))
+  expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[0].symbol} Pool` })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'pool 1 details' })).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('portrait keeps pools expanding in place, with the panel pool still open', async () => {
+  render(ui(twoPools()))
+  fireEvent.click(screen.getByRole('button', { name: 'pool 1 details' }))
+  act(() => {
+    setViewport(744, 1133)
+    window.dispatchEvent(new Event('resize'))
+  })
+  await act(() => new Promise(resolve => setTimeout(resolve, 30)))
+  expect(screen.queryByRole('complementary')).toBeNull()
+  expect(screen.getByRole('button', { name: 'collapse pool 1' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'expand pool 2' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('off iPad single screen, pools expand in place with no panel', () => {
+  render(ui(twoPools(), false))
+  expect(screen.queryByRole('complementary')).toBeNull()
+  expect(screen.getByRole('button', { name: 'collapse pool 2' })).toBeInTheDocument()
+})

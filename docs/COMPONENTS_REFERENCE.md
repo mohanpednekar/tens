@@ -32,11 +32,13 @@ Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, 
 ## `SidePanel/index.jsx`
 
 Main/side layout for single-screen iPad pages (iPad single-screen rollout, Phase 3). `SidePanelLayout({ enabled,
-label, placeholder, closable = true, defaultId, children })` wraps a page; it goes wide when `enabled`, the viewport is
+label, placeholder, closable = true, defaultId, preferDefault = false, mainWidth = '27rem', children })` wraps a page; it goes wide when `enabled`, the viewport is
 landscape and the page area (the wrapper's parent) is at least `SIDE_PANEL_MIN_WIDTH` (832px), via
 `isSidePanelWide`. Wide: a centered two-column grid, the page on the left and a sticky right-hand panel (`<aside>`
 named by the open item's title, × and Escape close it unless `closable` is false, placeholder when empty). The
 wrapper always renders (`display: contents` until wide), so turning the layout on or rotating never remounts the page.
+`preferDefault` makes entering wide show `defaultId` even when another item was open in place; `mainWidth` caps the
+page column. `useSidePanelWide()` tells a page inside the layout whether it is wide now.
 
 `useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, render, controls }` for each expanding row.
 Narrow: local disclosure state, as before. Wide: one item at a time; the last item opened in place, else `defaultId`,
@@ -46,7 +48,7 @@ typed text and in-progress state survive rotation; style the body by `wide` inst
 Put `controls` on the row's `aria-controls`. Pass `open` + `onOpenChange(next, { byPlayer })` instead of `defaultOpen`
 when the page owns the open state: wide, `open` follows the panel and the page setting it true selects the item;
 `byPlayer` is false when the layout, not a row press, changed it. `show(event)` opens without toggling closed; `SidePanelItem({ id, title, ..., children: item => ... })` is the hook as a
-component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual) and ArenaPage (Sprint details).
+component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual) and ArenaPage (Sprint details) and ByteFoundryPage (pools).
 
 ## `PageHeader/index.jsx`
 

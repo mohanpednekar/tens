@@ -13,6 +13,7 @@ import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
+import { SidePanelItem, SidePanelLayout, useSidePanelWide } from 'components/SidePanel'
 import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getDataStreamTapMultiplier, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolEffectMultiplier, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, isStoragePoolRebuilding, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked, isSleepModeCapRaisable } from 'game/engine'
 import { DISK_ARRAY_LADDER_CAP, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
@@ -378,6 +379,12 @@ const PoolBody = styled.div`
   flex-direction: column;
   gap: ${props => props.theme.space.sm};
   padding: ${props => props.theme.space.sm} 0.5rem 0.5rem;
+`
+
+// An open pool's speed, disks and Data Lake: part of the card in place, or the side panel's body on a
+// wide landscape iPad.
+const PoolExpanded = styled.div`
+  ${props => (props.$panel ? css`padding-top: ${props.theme.space.xs};` : css`display: contents;`)}
 `
 
 // The Data Stream tile sits flush in its card; the action buttons below it (ActionsRow) are padded.
@@ -843,9 +850,44 @@ const getSpeedColor = percent => {
 // here is read-only. Data Stream + per-pool Memory/Storage are continuous sections on this one
 // screen (no second-level tabs). Forced priority: Disk Fill > Speed > Provision Disk > Compute.
 // focusNonce is accepted for App.jsx parity with MainPage; Foundry no longer has a tab to reset.
-const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower }) => {
+// The pool whose disk is being provisioned (or rebuilt) right now, else null.
+export const getProvisioningPoolIndex = state => {
+  const { intro } = state
+  const exhausted = isDiskLadderExhaustedForActivePools(state)
+  const lowerPending = isLowerDiskSizePending(state)
+  if (lowerPending && !intro.diskBuild && !isDiskSizeUnlockAvailable(state) && !exhausted) return getPoolIndexForDiskSize(getDiskSize(state))
+  if (intro.diskBuild) return getPoolIndexForDiskSize(intro.diskBuild.size)
+  if (intro.diskBuildQueued && !exhausted && !lowerPending) return getPoolIndexForDiskSize(getPresentedDiskSize(state))
+  return null
+}
+
+// On a wide landscape iPad (single screen) the open pool's disks and Data Lake read in a side panel.
+// One pool is always open there: the one the player picked, else the pool whose disk is being
+// provisioned, else the largest pool (the same default the in-place layout uses).
+const ByteFoundryPage = props => {
+  const { state } = props.game
+  const visiblePoolCount = getVisibleStoragePoolCount(state)
+  // Null follows the largest unlocked pool by default; 0 is an explicit "all collapsed" choice.
+  const [expandedPoolIndex, setExpandedPoolIndex] = useState(null)
+  useEffect(() => {
+    setExpandedPoolIndex(null)
+  }, [visiblePoolCount])
+  const provisioning = getProvisioningPoolIndex(state)
+  const panelDefault = expandedPoolIndex > 0
+    ? expandedPoolIndex
+    : provisioning >= 1 && provisioning <= visiblePoolCount ? provisioning : visiblePoolCount
+  const enabled = Boolean(props.tabletSinglePage && state.intro.mainGameUnlocked && isStorageUnlocked(state) && visiblePoolCount > 0)
+  return (
+    <SidePanelLayout closable={false} defaultId={`pool-${panelDefault}`} enabled={enabled} label="Pool" mainWidth="30rem" preferDefault>
+      <ByteFoundryContent {...props} expandedPoolIndex={expandedPoolIndex} setExpandedPoolIndex={setExpandedPoolIndex} />
+    </SidePanelLayout>
+  )
+}
+
+const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, setExpandedPoolIndex }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
+  const sidePanelWide = useSidePanelWide()
   const candidate = showMission ? getProgressionMission(state) : null
   const mission = candidate?.page === 'foundry' || candidate?.now.action === 'Open the Factory' ? candidate : null
 
@@ -863,11 +905,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const canAdjustFoundrySpeed = visiblePoolCount >= 2 && intro.byteCreated
   const [dataStreamExpanded, setDataStreamExpanded] = useState(false)
   const foundrySpeedId = useId()
-  // Null follows the largest unlocked pool by default; 0 is an explicit "all collapsed" choice.
-  const [expandedPoolIndex, setExpandedPoolIndex] = useState(null)
-  useEffect(() => {
-    setExpandedPoolIndex(null)
-  }, [visiblePoolCount])
   const visibleExpandedPool = expandedPoolIndex === 0 ? null : expandedPoolIndex ?? visiblePoolCount
   // Which speed-details popover is open: 'stream', 'upgrade', `pool-<n>`, or null; the anchor ref
   // follows that speed's button.
@@ -1209,7 +1246,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
     : null
 
   return (
-    <RootDiv $tabletSinglePage={tabletSinglePage && intro.mainGameUnlocked} $multiplePools={visiblePoolCount > 1}>
+    <RootDiv $tabletSinglePage={tabletSinglePage && intro.mainGameUnlocked && !sidePanelWide} $multiplePools={visiblePoolCount > 1}>
       {showOfflineProgress && (
         <OfflineProgressNotice
           capRaisable={isSleepModeCapRaisable(state)}
@@ -1505,7 +1542,10 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         // isDataLakePoolDrainAvailable (listed in the speed details below).
         const lakeDraining = isDataLakePoolDrainAvailable(state, poolIndex)
         const poolSizes = diskSizesToShow.filter(size => getPoolIndexForDiskSize(size) === poolIndex)
-        const isExpanded = visibleExpandedPool === poolIndex
+        const poolOpen = visibleExpandedPool === poolIndex
+        const onPoolOpenChange = next => setExpandedPoolIndex(current => (
+          next ? poolIndex : (current ?? visiblePoolCount) === poolIndex ? 0 : current
+        ))
         const poolSymbol = TIER_DEFINITIONS[poolIndex - 1]?.symbol ?? `#${poolIndex}`
         const formatPoolRate = bits => `${formatSpeedText(formatDiskSize(bits))}/s`
         const poolSpeedText = formatPoolRate(poolFillRate * getPoolEffectMultiplier(state, poolIndex))
@@ -1532,7 +1572,11 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
           ]
         }
         return (
-          <PoolCard key={poolIndex} data-foundry-pool={poolIndex} aria-label={`pool ${poolIndex}`} $boosted={isPoolBoosted(intro, poolIndex)}>
+          <SidePanelItem id={`pool-${poolIndex}`} key={poolIndex} onOpenChange={onPoolOpenChange} open={poolOpen} title={`${poolSymbol} Pool`}>
+          {pool => {
+          const isExpanded = pool.open
+          return (
+          <PoolCard data-foundry-pool={poolIndex} aria-label={`pool ${poolIndex}`} $boosted={isPoolBoosted(intro, poolIndex)}>
             {/* One tile: a stretched PoolTapButton (tapPoolBuffer/FILL_MULTIPLIER_* in game/engine and
                 game/layers) sits behind the readouts, and the "<symbol> Pool" title is its own
                 sibling TitleToggle button (expand/collapse) — never nested in the tap button. */}
@@ -1552,9 +1596,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                     <TitleToggle
                       type="button"
                       aria-expanded={isExpanded}
-                      aria-controls={isExpanded && canAdjustFoundrySpeed ? poolSpeedId : undefined}
-                      aria-label={`${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
-                      onClick={() => setExpandedPoolIndex(isExpanded ? 0 : poolIndex)}
+                      aria-controls={pool.wide ? pool.controls : isExpanded && canAdjustFoundrySpeed ? poolSpeedId : undefined}
+                      aria-label={pool.wide ? `pool ${poolIndex} details` : `${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
+                      onClick={pool.toggle}
                     >
                       <PoolTitleSymbol aria-hidden="true"><LeadIcon>💧</LeadIcon>{poolSymbol}</PoolTitleSymbol>
                       <span>Pool</span>
@@ -1616,7 +1660,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare section="header" tierIndex={poolIndex} />
               </PoolLakeHeader>
             )}
-            {isExpanded && canAdjustFoundrySpeed && (
+            {pool.render(
+              <PoolExpanded $panel={pool.wide}>
+            {canAdjustFoundrySpeed && (
               <FoundrySpeed
                 key={`${visiblePoolCount}:${poolFoundrySpeed}:${poolSpeedOverride}`}
                 id={poolSpeedId}
@@ -1629,15 +1675,18 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 onFollowDataStream={poolSpeedOverride === null ? undefined : () => actions.savePoolFoundrySpeed(poolIndex, null)}
               />
             )}
-            {isExpanded && (
               <PoolBody>
                 {poolSizes.map(size => (
                   <DiskArrayRow key={size} actions={actions} size={size} state={state} />
                 ))}
                 <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare tierIndex={poolIndex} />
               </PoolBody>
+              </PoolExpanded>,
             )}
           </PoolCard>
+          )
+          }}
+          </SidePanelItem>
         )
       })}
 
