@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useFactoryInversion } from './useFactoryInversion.js'
+import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
 
 const bridge = vi.hoisted(() => ({ read: vi.fn(), stop: vi.fn() }))
 vi.mock('@capacitor/core', () => ({

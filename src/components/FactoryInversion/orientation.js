@@ -13,8 +13,10 @@ export function readWebDisplayUpsideDown({ screen, orientation } = window) {
 
 export function readWebDeviceUpsideDown({ beta, gamma }) {
   if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return null
-  // Require an inverted portrait hold, not landscape or merely face down.
-  return Math.abs(beta) >= 150 && Math.abs(gamma) <= 30
+  // In the DeviceOrientation Z-X′-Y″ convention, sin(beta) is the world-up
+  // component of the device's top (+Y) axis. Require it to point within 30°
+  // of world-down, excluding face-up, face-down and landscape holds.
+  return Math.sin(beta * Math.PI / 180) <= -Math.sqrt(3) / 2
 }
 
 export function requiresWebDisplayInversion({ userAgent = '', platform = '', maxTouchPoints = 0 }) {

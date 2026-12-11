@@ -108,7 +108,7 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryInversion }) => {
+const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
@@ -535,10 +535,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </PurgeProgressBar>
 
-      <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryInversion?.control ? "🏭" : undefined} iconAction={factoryInversion?.control ? {
-        label: factoryInversion.flipped ? 'Restore Factory orientation' : factoryInversion.control === 'check' ? 'Check Factory orientation' : 'Flip Factory display',
-        activate: factoryInversion.toggle,
-      } : undefined} />
+      <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} />
 
       <BoostTimerBar actions={actions} state={state} />
 
@@ -674,7 +671,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </StickyBalances>
 
-      {mission?.page === 'game' && !mission.now.action && <MissionCard mission={mission} />}
+      {mission?.page === 'game' && !mission.now.action && <MissionCard mission={mission} onShown={game.actions?.recordMissionShown} />}
 
       {(globalTickspeedCardEverRevealed || isLastTierXpUnlocked) && (
       <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>

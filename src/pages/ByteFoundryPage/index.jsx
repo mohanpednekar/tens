@@ -1219,7 +1219,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         />
       )}
       <PageHeader title="Byte Foundry" />
-      <MissionCard mission={mission} onContinue={intro.mainGameUnlocked && mission?.now.action ? onOpenFactory : undefined} />
+      <MissionCard mission={mission} onShown={game.actions?.recordMissionShown} onContinue={intro.mainGameUnlocked && mission?.now.action ? onOpenFactory : undefined} />
 
       <DataStreamCard aria-label="Data Stream" $boosted={isDataStreamBoosted(intro)}>
         <DataStreamTile

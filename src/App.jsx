@@ -592,6 +592,11 @@ function RunningGame({ iCloudStartupProof }) {
     // A waiting toast or Sleep notice must not expose an unintroduced mechanic.
     // Keep the notice dismissible, and leave unrelated pages/simulation alone.
     const needsFullGuide = queuedGuides.some(def => def.presentation === 'full' && def.page === id)
+    const factoryTitleAction = id === 'game' && !swipePreview && !needsFullGuide && factoryInversion.control ? {
+      label: factoryInversion.flipped ? 'Restore Factory orientation'
+        : factoryInversion.control === 'check' ? 'Check Factory orientation' : 'Flip Factory display',
+      activate: factoryInversion.toggle,
+    } : undefined
     let content
     if (needsFullGuide && (id === 'game' || id === 'boosters')) {
       content = (
@@ -680,13 +685,14 @@ function RunningGame({ iCloudStartupProof }) {
         )
         break
       default:
-        content = <MainPage game={game} factoryInversion={id === 'game' && !swipePreview ? factoryInversion : undefined} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <MainPage game={game} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
     const paneView = primary ? (
       <NavGroupTabs
         group={compactGroup}
+        titleIconAction={factoryTitleAction}
         currentPage={id}
         onNavigate={navigate}
         wideProgress={rail && isProgressPage(id)}

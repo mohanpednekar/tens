@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   followsDisplayInversion, readWebDeviceUpsideDown, readWebDisplayUpsideDown,
   requiresWebDisplayInversion,
-} from './orientation.js'
+} from 'components/FactoryInversion/orientation'
 
 describe('Factory inversion routes', () => {
   it('never substitutes physical orientation for actual display rotation on a strict device', () => {
@@ -22,9 +22,11 @@ describe('Factory inversion routes', () => {
   })
   it('requires valid physical samples and excludes landscape, face-down and upright poses', () => {
     expect(readWebDeviceUpsideDown({ beta: null, gamma: null })).toBeNull()
-    for (const [beta, gamma] of [[0, 0], [94, 0], [0, 88], [180, 80]]) {
+    for (const [beta, gamma] of [[0, 0], [94, 0], [0, 88], [180, 0], [-179, 0], [-45, 0]]) {
       expect(readWebDeviceUpsideDown({ beta, gamma })).toBe(false)
     }
-    for (const beta of [-179, 178]) expect(readWebDeviceUpsideDown({ beta, gamma: 5 })).toBe(true)
+    for (const [beta, gamma] of [[-90, 0], [-75, -35], [-105, 35]]) {
+      expect(readWebDeviceUpsideDown({ beta, gamma })).toBe(true)
+    }
   })
 })

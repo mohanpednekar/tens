@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   FACTORY_INVERSION_HOLD_MS, followsDisplayInversion, readWebDeviceUpsideDown,
   readWebDisplayUpsideDown, requiresWebDisplayInversion,
-} from './orientation.js'
+} from 'components/FactoryInversion/orientation'
 
 const isNativeIOS = Capacitor.getPlatform() === 'ios'
 const NativeOrientation = isNativeIOS ? registerPlugin('FactoryOrientation') : null
