@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
-- On phones with a notch or Dynamic Island, the pinned Factory balances sit on either side of the cutout instead of in two boxes.
+- In the app on phones with a notch or Dynamic Island, the pinned Factory balances sit on either side of the cutout instead of in two boxes.
 - After 10 Purges, the Factory opens with the balances already pinned at the top; scroll up to see them full width.
 
 ### Deprecated

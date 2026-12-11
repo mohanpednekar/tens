@@ -21,7 +21,8 @@ describe('getNotchShoulders', () => {
     ['native, unreadable inset', { native: true, insetTop: Number.NaN }, null],
     ['native, phone portrait', { native: true, insetTop: 59, width: 393, height: 852 }, { height: 59, gap: ISLAND_GAP_PX }],
     ['native, landscape', { native: true, insetTop: 24, width: 852, height: 393 }, null],
-    ['native, iPad-sized window', { native: true, insetTop: 24, width: 820, height: 1180 }, null],
+    ['native, iPad, even a narrow window', { native: true, insetTop: 24, width: 320, height: 1180, screenShortSide: 820 }, null],
+    ['native, phone screen', { native: true, insetTop: 47, width: 390, height: 844, screenShortSide: 390 }, { height: 47, gap: NOTCH_GAP_PX }],
   ])('%s', (_, probe, expected) => {
     expect(getNotchShoulders(probe)).toEqual(expected)
   })

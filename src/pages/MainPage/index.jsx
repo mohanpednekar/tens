@@ -8,6 +8,7 @@ import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
@@ -419,8 +420,6 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const notchShoulders = useNotchShoulders()
   const shouldersAllowed = Boolean(notchShoulders) && !showTopPurgeBar && !isFirstRun
   const balanceShoulders = balancesCompressed && shouldersAllowed ? notchShoulders : null
-  // Bare text in the top corner is no place for a one-tap Purge; scrolling up shows the card again.
-  const ppPurges = canPurge && !balanceShoulders
 
   // From SCROLLED_DEFAULT_PURGES Purges on, the page opens scrolled just past the full-width
   // balances, so they start pinned; nothing else changes. Mount-only: later Purges in the same visit
@@ -432,11 +431,12 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   useEffect(() => {
     const sentinel = balancesSentinelRef.current
     if (!opensScrolled.current || !sentinel || typeof IntersectionObserver === 'undefined') return undefined
-    const frame = requestAnimationFrame(() => scrollPastBalances(
-      sentinel,
-      stickyBalancesRef.current,
-      pinnedTopRef.current ?? readSafeAreaInsetTop(),
-    ))
+    // Compress first (synchronously, skipping the observer's debounce), so the full-width balances
+    // never flash pinned over the tiers before collapsing; the bar's position doesn't depend on its height.
+    const frame = requestAnimationFrame(() => {
+      flushSync(() => setBalancesCompressed(true))
+      scrollPastBalances(sentinel, stickyBalancesRef.current, pinnedTopRef.current ?? readSafeAreaInsetTop())
+    })
     return () => cancelAnimationFrame(frame)
   }, [])
 
@@ -652,16 +652,16 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         {!isFirstRun && (
           <PpHeaderCard
             aria-label="purge points display"
-            $actionable={ppPurges}
-            onClick={ppPurges ? actions.purge : undefined}
+            $actionable={canPurge}
+            onClick={canPurge ? actions.purge : undefined}
             onKeyDown={event => {
-              if (!ppPurges || (event.key !== 'Enter' && event.key !== ' ')) return
+              if (!canPurge || (event.key !== 'Enter' && event.key !== ' ')) return
               event.preventDefault()
               actions.purge()
             }}
-            role={ppPurges ? 'button' : undefined}
-            tabIndex={ppPurges ? 0 : undefined}
-            title={ppPurges ? 'Awards Purge Points and resets your resources' : undefined}
+            role={canPurge ? 'button' : undefined}
+            tabIndex={canPurge ? 0 : undefined}
+            title={canPurge ? 'Awards Purge Points and resets your resources' : undefined}
           >
             <HudMutedText>
               <HudGoldText>{formatAmount(purge.points)} PP</HudGoldText>

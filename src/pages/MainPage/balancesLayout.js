@@ -13,17 +13,17 @@ export const ISLAND_MIN_INSET_PX = 51
 export const ISLAND_GAP_PX = 140
 export const NOTCH_GAP_PX = 215
 
-// Notches and islands sit on phones; wider or landscape viewports (iPad windows, rotated phones)
-// keep the cards even if they report a top inset.
-export const SHOULDERS_MAX_WIDTH_PX = 500
+// Notches and islands sit on phones: a device whose screen is wider than this on its short side
+// (any iPad, even in a narrow window) or a landscape viewport keeps the cards, whatever its inset.
+export const SHOULDERS_MAX_SCREEN_PX = 500
 
 /**
- * @param {{ native: boolean, insetTop: number, width?: number, height?: number }} probe
+ * @param {{ native: boolean, insetTop: number, width?: number, height?: number, screenShortSide?: number }} probe
  * @returns {{ height: number, gap: number } | null} the shoulder strip, or null for a plain screen
  */
-export const getNotchShoulders = ({ native, insetTop, width = 0, height = 1 }) => {
+export const getNotchShoulders = ({ native, insetTop, width = 0, height = 1, screenShortSide = 0 }) => {
   if (!native || !(insetTop >= NOTCH_MIN_INSET_PX)) return null
-  if (width > SHOULDERS_MAX_WIDTH_PX || width >= height) return null
+  if (screenShortSide > SHOULDERS_MAX_SCREEN_PX || width >= height) return null
   return { height: insetTop, gap: insetTop >= ISLAND_MIN_INSET_PX ? ISLAND_GAP_PX : NOTCH_GAP_PX }
 }
 
@@ -44,6 +44,7 @@ const probeViewport = (native, measure) => getNotchShoulders({
   insetTop: native ? measure() : 0,
   width: window.innerWidth,
   height: window.innerHeight,
+  screenShortSide: Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0),
 })
 
 export const useNotchShoulders = ({ native = Capacitor.isNativePlatform(), measure = readSafeAreaInsetTop } = {}) => {

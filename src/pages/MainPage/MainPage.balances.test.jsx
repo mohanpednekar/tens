@@ -1,13 +1,16 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components'
-import { createInitialGameState } from 'game/engine'
+import { createInitialGameState, getPurgeGoalBits } from 'game/engine'
+import { MONEY_ID } from 'game/layers'
 import { buildTheme } from 'theme/tokens'
 
 const shoulders = vi.hoisted(() => ({ value: null }))
-vi.mock('pages/MainPage/balancesLayout', async importOriginal => ({
-  ...(await importOriginal()),
-  useNotchShoulders: () => shoulders.value,
-}))
+const scrollPast = vi.hoisted(() => ({ spy: null }))
+vi.mock('pages/MainPage/balancesLayout', async importOriginal => {
+  const original = await importOriginal()
+  scrollPast.spy = vi.fn(original.scrollPastBalances)
+  return { ...original, scrollPastBalances: (...args) => scrollPast.spy(...args), useNotchShoulders: () => shoulders.value }
+})
 
 const { default: MainPage } = await import('pages/MainPage')
 
@@ -26,9 +29,11 @@ beforeEach(() => {
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => { callback(0); return 1 })
   scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   shoulders.value = null
+  scrollPast.spy.mockClear()
 })
 
 afterEach(() => {
+  cleanup() // unmount before restoring real timers (CLAUDE.md Testing)
   delete globalThis.IntersectionObserver
   vi.restoreAllMocks()
   vi.useRealTimers()
@@ -42,6 +47,8 @@ const stateWith = purgeCount => {
     purge: { ...initial.purge, count: purgeCount, points: 5 },
   }
 }
+
+const withMoneyAtGoal = state => ({ ...state, resources: { ...state.resources, [MONEY_ID]: getPurgeGoalBits(state) } })
 
 const renderPage = state => render(
   <ThemeProvider theme={buildTheme('dark')}>
@@ -67,6 +74,20 @@ describe('default scroll position', () => {
     expect(scrollTo).toHaveBeenCalledTimes(scrolled ? 1 : 0)
   })
 
+  test('opens already compact, flush at the top of the notch shoulders', () => {
+    shoulders.value = { height: 59, gap: 140 }
+    renderPage(stateWith(10))
+    expect(balancesBar()).toHaveAttribute('data-layout', 'shoulders')
+    expect(scrollPast.spy.mock.calls[0][2]).toBe(0)
+  })
+
+  test('pins below the purge reminder bar when production is frozen', () => {
+    shoulders.value = { height: 59, gap: 140 }
+    renderPage(withMoneyAtGoal(stateWith(10)))
+    expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
+    expect(scrollPast.spy.mock.calls[0][2]).toBe(60)
+  })
+
   test('only once on mount, not again after a later Purge', () => {
     const { rerender } = renderPage(stateWith(10))
     rerender(
@@ -88,6 +109,15 @@ describe('notch shoulders', () => {
     pin()
     expect(balancesBar()).toHaveAttribute('data-layout', 'shoulders')
     expect(screen.getByLabelText('purge points display')).not.toHaveTextContent(/production speed/)
+  })
+
+  test('PP still works as the Purge button in the shoulders', () => {
+    shoulders.value = { height: 59, gap: 140 }
+    const initial = stateWith(3)
+    renderPage(withMoneyAtGoal({ ...initial, purge: { ...initial.purge, unboundedUnlocked: true } }))
+    pin()
+    expect(balancesBar()).toHaveAttribute('data-layout', 'shoulders')
+    expect(screen.getByRole('button', { name: 'purge points display' })).toBeInTheDocument()
   })
 
   test('plain screens keep the two cards', () => {
