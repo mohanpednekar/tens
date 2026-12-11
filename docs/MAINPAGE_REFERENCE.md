@@ -1117,12 +1117,12 @@ Two stacked `SpeedCardsRow` groups of full-width rows: `global accelerate panel`
 
 ### Settings + Milestones (#1143)
 
-**Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Display ·
+**Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Purchases · Display ·
 Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
 icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
 log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
 `game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-backup and the Restore purchases row (a plain button, not an expandable item) appear only when their feature is on. Theme is an inline System / Light / Dark control
+backup appears in Data when configured. Restore purchases is a plain button in the dedicated Purchases group (only when store actions are available). Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

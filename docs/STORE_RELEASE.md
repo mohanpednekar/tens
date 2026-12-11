@@ -156,8 +156,7 @@ The legacy Supporter unlock code is available in normal web play. The dummy chec
 only while Dev Mode is active in the separate dev build or local development. Store builds omit
 both placeholder flows. The IAP feature flag controls real purchase actions. Sandbox checkout lives
 in Settings → Tens Labs, Fund and Sponsor tips in Settings → About → Support TENS
-(for permanent Full Stack owners when the respective products are available), and Restore purchases is a standalone
-Settings action, separate from game backups. Remove ads is offered only beside an eligible offline
+(for permanent Full Stack owners when the respective products are available), and Settings → Purchases groups the Restore purchases action separately from game backups. Remove ads is offered only beside an eligible offline
 reward video when real (not demo) ads are configured and the storefront offers the product. It is
 not offered in ad-free beta builds. There is no generic Store screen. Fund uses the existing `tens_support_tip` ID (or its override),
 and Sponsor uses `tens_sponsor_tip` (or `VITE_IAP_SPONSOR_TIP_ID`). Show the storefront’s localized prices, never hardcoded amounts. Both are consumable tips,

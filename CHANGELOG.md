@@ -14,7 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
+- Settings explains how progress can be restored when a compatible cloud backup is available.
 - Web Arena stays single-player and previews planned competitions for the iOS and Android apps.
+- Settings has a separate Purchases section for restoring purchases.
 - Tap a Data Lake title to open Power and select that lake’s funding tier if available.
 - Directional hints mark adjacent screens, and the neighbor icon slides into the destination title.
 - The Factory mission appears above Accelerate.
@@ -43,7 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 ### What to Test
+- Open Settings → Data in local-only and Cloud backup builds. The progress notice distinguishes manual compatible Cloud backup from a save that stays local.
 - In web Arena, check the planned native competitions note and iOS beta link, then start a solo Sprint. Web does not show competitive entries; the iOS beta does not include ranked play.
+- On a store-enabled build, open Settings → Purchases. Restore purchases should show its result in that section without touching game progress. The section is absent on web.
 - After unlocking Power, open it from both a collapsed and an expanded Lake title in Foundry. The title is not underlined. The MB Lake selects Batteries when its Power row is available, without activating a Boost. If that row is still hidden, Power keeps its usual default. Check that the Lake price still buys or starts filling toward its own Cell or Battery.
 - In Factory, confirm the mission appears below the balances and above Accelerate once both are visible.
 - In Progress → Achievements, tap a partially completed achievement in Up next. Its group opens and the full details come into view.
