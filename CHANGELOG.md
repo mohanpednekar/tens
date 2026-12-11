@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Tapping an achievement in Up next jumps to its full entry.
 - The Factory mission tracks the tier roadmap instead of individual purchases and explains the rebuild after Scale Up.
+- Active disk provisioning shows separate bars for the current pass and completed passes.
 - Accelerate reveals at 1,000 B and starts at that price. Megahertz myth permanently lowers the starting price to 10 B.
 - Scale Up first appears after two completed KB levels. Activating it still takes three.
 - The first Foundry mission counts completed Capacity upgrades on the way to 1 KiB.
@@ -36,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### What to Test
 - In Progress → Achievements, tap a partially completed achievement in Up next. Its group opens and the full details come into view.
+- Provision a disk that needs several passes. Confirm the current-pass bar starts over as each pass completes, the completed-pass bar steps up, and an automatic rebuild retains its original progress display.
 - In Foundry, watch production credit whole bits below 1 KiB and whole Bytes after reaching it. Pending bit carry is discarded at the switch without removing any credited balance. Reload above 1 KiB and verify only the unfinished Byte carries over.
 - Start fresh: finish the single Prologue screen, tap Ping, read the Hello, World toast, and follow the inline mission to Compile. Confirm the Compile toast stays visible, Capacity becomes the next mission, and neither action opens a story dialog.
 - At first Storage unlock, check the purpose note beside Provision Disk. Build a disk and confirm the note clears; the existing Storage guide and Manual explain reuse and matching Factory levels.
