@@ -88,7 +88,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'storage', introducedIn: '0.11.0', updatedIn: '0.45.0',
     page: 'foundry', manualSection: 'storage section', priority: 90,
     steps: [
-      step('Storage & Disks', 'Provision Disk adds a disk that fills from its pool’s Staging. Full disks can fund matching Factory levels automatically.', '💾'),
+      step('Storage & Disks', 'Build a disk to store Foundry data. A full disk completes its matching Factory level automatically if that level has no progress yet. The disk then empties and refills.', '💾'),
       step('Move data sooner', 'Ping a pool to boost its transfers. Tap an empty disk to prioritize filling it with available data.', '⚡'),
     ],
   },

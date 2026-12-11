@@ -609,11 +609,22 @@ describe('Byte Foundry Storage', () => {
     seedIntroState({ bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true })
     render(<App />)
     expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
+    expect(screen.getByText(/Disks fill with Foundry data and automatically complete matching Factory levels/)).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /open storage/i })).not.toBeInTheDocument()
     // Building the next disk stays on ByteFoundryPage itself — Data Stream + Storage are continuous.
     expect(screen.getByRole('group', { name: /^1 kb disks$/i })).toBeInTheDocument()
     expect(screen.queryByRole('tablist', { name: /foundry view/i })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
+  })
+
+  test.each([
+    { disksBuiltTotal: { [currentBankSize]: 1 }, disks: {} },
+    { disksBuiltTotal: {}, disks: { [currentBankSize]: 1 } },
+    { disksBuiltTotal: {}, disks: {}, poolExponentBonuses: { 1: 1 } },
+  ])('the first-disk note stays hidden after prior disk use: %j', history => {
+    seedIntroState({ bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, ...history })
+    render(<App />)
+    expect(screen.queryByText(/Disks fill with Foundry data and automatically complete matching Factory levels/)).not.toBeInTheDocument()
   })
 
   test('Provision Disk is startable with an empty pool buffer — clicking arms a buffer-funded build that spends nothing yet', () => {
