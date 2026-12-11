@@ -361,6 +361,7 @@ import {
   isLaterPoolProvisioningLocked,
   isStoragePoolRebuilding,
   flushStoragePool,
+  getPoolFlushRecovery,
   tickPoolResetReprovision,
   isComputeEntityAutoMergeUnlocked,
   getComputeReserveHeld,
@@ -12003,6 +12004,65 @@ describe('Data Lakes', () => {
       const purged = purgeGame(withMoney(reset, PURGE_THRESHOLD))
       expect(purged.intro.poolResetRebuildingCount).toBe(1)
       expect(tickPoolResetReprovision(purged).intro.disksBuiltTotal[kb1]).toBe(1)
+    })
+
+    it('does not restore an empty shell or lose a proven first fill if Factory spends it', () => {
+      const base = completePool(createInitialGameState())
+      const flushed = flushStoragePool(1)(withIntro(updateLake(base, 1, {
+        capacityLevel: 3, depositedUnits: 1000, purchased: 1000,
+      }), { capacity: 8 * 1024 ** 2 }))
+      const shell = { ...tickPoolResetReprovision(flushed), purchaseLevels: { [tensTier.id]: 2 } }
+      expect(getPoolFlushRecovery(shell, 1)).toMatchObject({ restored: 0, total: 27 })
+      expect(getPoolFlushRecovery(shell, 2)).toBeNull()
+      const inFlight = withIntro(shell, {
+        diskCache: { [kb1]: kb1 },
+        diskReadCacheFlush: { [kb1]: { remainingSeconds: 0.1, totalSeconds: 1 } },
+      })
+      const landed = tickDiskAutoFill(1)(inFlight)
+      expect(landed.intro.disks[kb1]).toBe(1)
+      expect(getPoolFlushRecovery(landed, 1).restored).toBe(1)
+      const spent = tickDiskPull({ ...landed, purchaseLevels: { [tensTier.id]: 1 } })
+      expect(spent.intro.disks[kb1] ?? 0).toBe(0)
+      expect(getPoolFlushRecovery(spent, 1).restored).toBe(1)
+      expect(getPoolFlushRecovery(purgeGame(withMoney(spent, PURGE_THRESHOLD)), 1).restored).toBe(1)
+      expect(getPoolFlushRecovery(resetByteFoundry(spent), 1)).toBeNull()
+    })
+
+    it('waits past the final shell and a mere refill, then hides on the authoritative final fill', () => {
+      let state = completePool(createInitialGameState())
+      state = withIntro(updateLake(state, 1, { rebuilding: true }), {
+        capacity: 8 * 1024 ** 2,
+        poolResetRebuildingCount: 1,
+        poolFlushRecovery: { 1: { [kb1]: 9, [kb10]: 9, [kb100]: 8 } },
+        disks: { [kb1]: 9, [kb10]: 9, [kb100]: 7 },
+      })
+      const finalShell = tickPoolResetReprovision(state)
+      expect(isStoragePoolRebuilding(finalShell, 1)).toBe(false)
+      expect(getPoolFlushRecovery(finalShell, 1).restored).toBe(26)
+      const fill = current => tickDiskWriteCache(1)(withIntro(current, {
+        diskWriteCache: { [kb100]: { sourceSize: kb10, collectedBits: kb100 - 1, segmentsCollected: 9, transfers: [] } },
+        poolBuffers: { 1: kb100 },
+      }))
+      const refill = fill(finalShell)
+      expect(refill.intro.disks[kb100]).toBe(8)
+      expect(getPoolFlushRecovery(refill, 1).restored).toBe(26)
+      const finished = fill(refill)
+      expect(finished.intro.disks[kb100]).toBe(9)
+      expect(getPoolFlushRecovery(finished, 1)).toBeNull()
+      expect(getPoolFlushRecovery(withIntro(finished, { disks: {} }), 1)).toBeNull()
+    })
+
+    it('bounds older unfinished recovery from proven previous shells, never from all empty shells', () => {
+      const base = completePool(createInitialGameState())
+      const legacy = withIntro(updateLake(base, 1, { rebuilding: true }), {
+        poolResetRebuildingCount: 1,
+        disks: {},
+      })
+      expect(getPoolFlushRecovery(legacy, 1)).toMatchObject({ restored: 24, total: 27 })
+      const afterShellGate = tickPoolResetReprovision(legacy)
+      expect(isStoragePoolRebuilding(afterShellGate, 1)).toBe(false)
+      expect(getPoolFlushRecovery(afterShellGate, 1).restored).toBe(24)
+      expect(getPoolFlushRecovery(base, 1)).toBeNull()
     })
 
     it('keeps legacy Reclamation flags and the exponent upgrades through Purge, Reformat and Reboot', () => {

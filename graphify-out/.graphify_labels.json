@@ -54,7 +54,6 @@
   "102": "store-release-notes.mjs",
   "103": "env",
   "104": "hackathon.js",
-  "105": "AchievementToasts/index.jsx",
   "106": ".scene",
   "107": "optimize-ai-files/SKILL.md",
   "110": "programmer.md",
@@ -99,7 +98,6 @@
   "172": "file:src/pages/SettingsPage/ManualSaveSection.jsx",
   "173": "CapApp-SPM.swift",
   "174": "scripts/autonomous-maintenance-workflow.test.js",
-  "175": "Android release (Google Play)",
   "176": "env",
   "177": "env",
   "178": "Store release (Google Play + App Store) — automated pipeline",
@@ -116,5 +114,6 @@
   "230": "play_promote_from",
   "232": "Repo meta reference (Funding, License)",
   "234": "Procedure",
+  "242": "sentryAdapter.js",
   "246": "sw.js"
 }
