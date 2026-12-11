@@ -1,4 +1,4 @@
-import{m as e,uc as t}from"./PageHeader-vXLI9eLS.js";var n=t.section`
+import{dc as e,h as t}from"./PageHeader-D-giXp2r.js";var n=e.section`
   background: ${e=>e.$raised?e.theme.color.surfaceRaised:e.theme.color.surface};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.md};
@@ -8,5 +8,5 @@ import{m as e,uc as t}from"./PageHeader-vXLI9eLS.js";var n=t.section`
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.85rem 1rem;
-  ${e}
+  ${t}
 `;export{n as t};
