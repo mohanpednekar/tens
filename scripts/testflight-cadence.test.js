@@ -14,7 +14,7 @@ const repo = 'mohanpednekar/tens';
 const target = { sha, version, number };
 const pending = { ...target, runId: '100', reservedAt: '2026-12-11T14:50:00.000Z' };
 const failedRun = { id: 100, workflow_id: 20, run_attempt: 1, event: 'schedule', head_branch: 'main',
-  head_repository: { full_name: repo }, status: 'completed', conclusion: 'failure' };
+  head_repository: { full_name: repo }, status: 'completed', conclusion: 'failure', updated_at: '2026-12-11T15:00:00Z' };
 const state = { schema: 1, period, targetSha: sha, uploaded: null, previousUploaded: null, pending: null, needsDistribution: false, floor: 0 };
 const runCi = { event: 'push', head_branch: 'main', head_sha: sha, head_repository: { full_name: repo }, status: 'completed', conclusion: 'success' };
 const appleReady = { id: '1', attributes: { buildAudienceType: 'INTERNAL_ONLY', processingState: 'VALID' } };
@@ -281,6 +281,39 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     const api = setupNetwork({ saved: failedPreviousState, ascBuilds: [], ...config });
     await expect(run(env, ['preflight'])).rejects.toThrow(/outcome is unknown|HTTP 503/);
     expect(api.mock.calls.every(([, opts]) => opts.method === 'GET')).toBe(true);
+  });
+
+  it('waits from the exact terminal attempt update after a long transport, then retries that same SHA', async () => {
+    const env = mockEnvironment();
+    const attempt = { ...failedRun, conclusion: 'cancelled', updated_at: '2026-12-11T15:31:00Z' };
+    const api = setupNetwork({ saved: failedPreviousState, ascBuilds: [], priorRun: attempt });
+    await expect(run(env, ['preflight'])).rejects.toThrow(/outcome is unknown/);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
+    expect(api.mock.calls.some(([url]) => url.endsWith('/buildUploads'))).toBe(false);
+    expect(api.mock.calls.every(([, opts]) => opts.method === 'GET')).toBe(true);
+
+    vi.setSystemTime(new Date('2026-12-11T16:34Z'));
+    setupNetwork({ created: '2026-12-11T16:32Z', saved: failedPreviousState, ascBuilds: [], priorRun: attempt });
+    await run(env, ['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=upload\nsha=${sha}`);
+  });
+
+  it.each([undefined, '2026-12-11', '2026-02-30T15:01:00Z', '2026-12-11T15:35:00Z'])(
+    'fails closed when the terminal update timestamp is missing, invalid or future: %s', async updated_at => {
+      const env = mockEnvironment();
+      const api = setupNetwork({ saved: failedPreviousState, ascBuilds: [], priorRun: { ...failedRun, updated_at } });
+      await expect(run(env, ['preflight'])).rejects.toThrow(/outcome is unknown/);
+      expect(api.mock.calls.every(([, opts]) => opts.method === 'GET')).toBe(true);
+    },
+  );
+
+  it('recovers an exact accepted build promptly even when the originating workflow just failed', async () => {
+    const env = mockEnvironment();
+    const api = setupNetwork({ saved: failedPreviousState, ascBuilds: [appleReady],
+      priorRun: { ...failedRun, updated_at: '2026-12-11T15:31:00Z' } });
+    await run(env, ['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=distribute\nsha=${sha}`);
+    expect(api.mock.calls.some(([url]) => url.endsWith('/attempts/1'))).toBe(false);
   });
 
   it('records reservation ownership before transport', async () => {

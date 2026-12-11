@@ -177,16 +177,29 @@ export function priorRunFailed(prior, run, repository, pending) {
     prior.status === 'completed' && RETRYABLE_RUN.has(prior.conclusion);
 }
 
+function terminalUpdateTime(value) {
+  // GitHub's attempt-specific response uses an ISO UTC timestamp. Don't let JS coerce
+  // a missing, malformed or date-only field into proof of when a workflow stopped.
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) return NaN;
+  const time = Date.parse(value);
+  if (!Number.isFinite(time)) return NaN;
+  return new Date(time).toISOString() === value.replace(/(T\d{2}:\d{2}:\d{2})Z$/, '$1.000Z') ? time : NaN;
+}
+
 async function reconcileReservation(env, gh, run, lane, pending) {
   const asc = apple(env);
   const app = await appId(asc);
   const status = uploadedStatus(await findBuild(asc, pending, app), lane);
   if (status !== 'unknown') return status;
-  if (!pending.runId || !pending.reservedAt || pending.runId === env.GITHUB_RUN_ID ||
-      Date.now() - Date.parse(pending.reservedAt) < RECONCILE_GRACE) return 'unknown';
+  if (!pending.runId || !pending.reservedAt || pending.runId === env.GITHUB_RUN_ID) return 'unknown';
   // Read the originating attempt, not a later manual rerun that skipped all cadence jobs.
   const prior = await gh(`/actions/runs/${pending.runId}/attempts/1`);
   if (!priorRunFailed(prior, run, env.GITHUB_REPOSITORY, pending)) return 'unknown';
+  // Only count the delay from the exact attempt's terminal update, not from when the
+  // archive reserved its number. Transport may have run until the attempt was cancelled.
+  const endedAt = terminalUpdateTime(prior.updated_at);
+  if (!Number.isFinite(endedAt) ||
+      Date.now() - Math.max(endedAt, Date.parse(pending.reservedAt)) < RECONCILE_GRACE) return 'unknown';
 
   // Apple tracks intake separately from the Builds list; for example a COMPLETE upload may
   // not be listed in Builds yet. Never infer absence from an API error or either list alone.

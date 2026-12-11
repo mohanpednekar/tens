@@ -125,8 +125,8 @@ Before any transport, Fastlane reserves the exact source SHA, marketing version 
 number in the ledger, along with its workflow run ID and reservation time. Failed builds
 are eligible at the next slot even if main has not changed. If Apple lists a reserved build,
 resume processing or delivery with that exact build instead of uploading again. If there
-is no build, wait for the original workflow to finish unsuccessfully and allow at least
-15 minutes for Apple to register the upload. Both the Apple Builds and Build Uploads APIs
+is no build, verify the original workflow attempt finished unsuccessfully and allow at least
+15 minutes after its terminal GitHub update (or the reservation time if later) for Apple to register the upload. Both the Apple Builds and Build Uploads APIs
 must then confirm no successful or pending upload for the reserved number before another
 archive may start. API failures or ambiguous results leave the reservation in place; the
 next slot rechecks it. Older reservations without run metadata require operator proof
