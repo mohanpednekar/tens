@@ -13,13 +13,14 @@ import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
-import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getDataStreamTapMultiplier, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getLowerRebuildSummary, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolEffectMultiplier, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, getProjectedPoolBandwidth, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked, isSleepModeCapRaisable } from 'game/engine'
-import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
+import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getDataStreamTapMultiplier, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolEffectMultiplier, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, isStoragePoolRebuilding, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked, isSleepModeCapRaisable } from 'game/engine'
+import { DISK_ARRAY_LADDER_CAP, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
+import PoolFlushRecovery from 'components/PoolFlushRecovery'
 
 const RootDiv = styled.div`
   display: flex;
@@ -190,6 +191,16 @@ const formatUpgradeTimeLeft = totalSeconds => {
 // fill multiplier; assumes nothing else draws from the buffer.
 export const getBufferSecondsToFull = (bits, capacity, baseRate, speed) =>
   getFillCurveSeconds(bits, capacity, capacity, baseRate, speed)
+
+// Refill and the disk draw happen concurrently. The ETA is bounded by both how fast
+// the disk can draw its remaining bytes and how fast the not-yet-banked bytes arrive.
+export const getReprovisionSeconds = (remaining, banked, drawRate, inflowRate) => {
+  if (!(drawRate > 0)) return Infinity
+  const shortage = Math.max(0, remaining - banked)
+  if (shortage === 0) return remaining / drawRate
+  if (!(inflowRate > 0)) return Infinity
+  return Math.max(remaining / drawRate, shortage / inflowRate)
+}
 
 const formatBufferTimeToFull = (bits, capacity, baseRate, speed) => {
   const seconds = getBufferSecondsToFull(bits, capacity, baseRate, speed)
@@ -996,14 +1007,42 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const diskProvisioningActive = Boolean(diskBuildQueued) && !diskBuildInProgress && !diskLadderExhausted && !lowerDiskSizePending
   const showDiskPasses = diskBuildEngaged && !diskBuildInProgress && !diskLadderExhausted && !lowerDiskSizePending && !diskUnlockAvailable
   const queuedDiskPhase = canStartDiskBuild ? (diskPoolSpendableBufferBits > 0 ? 'building' : 'waiting for staging') : diskBuildBlockedByPriority ? 'after disk fill' : 'waiting for pool'
-  // Mirrors tickAutoProvisionLowerDiskSizes' stall conditions so a paused rebuild says why.
+  // Reformat restores the smaller sizes one full disk at a time, not in paid passes.
+  const showDiskReprovision = lowerDiskSizePending && !diskBuildInProgress && !diskUnlockAvailable && !diskLadderExhausted
   const rebuildPoolIndex = getPoolIndexForDiskSize(autoDiskSize)
+  const rebuildDrawRate = showDiskReprovision
+    ? getStoragePoolBandwidth(state, rebuildPoolIndex) * getPoolTapMultiplier(state, rebuildPoolIndex)
+    : 0
+  const rebuildSpendable = showDiskReprovision
+    ? Math.max(0, getPoolBufferBits(state, rebuildPoolIndex) - getPoolCacheReservationBits(state, rebuildPoolIndex))
+    : 0
+  // Match the engine’s eligibility, and preserve the saved fill while any block is active.
   const lowerRebuildWaitReason = !lowerDiskSizePending ? null
     : intro.diskBuild ? 'waiting for build'
       : isLaterPoolProvisioningLocked(state, rebuildPoolIndex) ? 'waiting for earlier pool'
-      : getStoragePoolBandwidth(state, rebuildPoolIndex) <= 0 ? 'waiting for pool'
-        : getPoolBufferBits(state, rebuildPoolIndex) <= getPoolCacheReservationBits(state, rebuildPoolIndex) ? 'waiting for staging'
-          : null
+      : isStoragePoolRebuilding(state, rebuildPoolIndex) ? 'waiting for pool'
+      : getPoolBufferCapacity(state, rebuildPoolIndex) < autoDiskSize || !(rebuildDrawRate > 0) ? 'waiting for pool capacity'
+      : rebuildSpendable <= 0 ? 'waiting for staging'
+      : null
+  const currentReprovisionPercent = intro.lowerRebuild?.size === autoDiskSize
+    ? clampPercent(intro.lowerRebuild.progress * 100)
+    : 0
+  const lastReprovisionSize = showDiskReprovision ? getDiskLadderSizeBits(getUnlockedDiskSteps(intro) - 1) : autoDiskSize
+  const reprovisionRange = lastReprovisionSize > autoDiskSize
+    ? `${formatDiskSize(autoDiskSize)} → ${formatDiskSize(lastReprovisionSize)}`
+    : `${formatDiskSize(autoDiskSize)} disks`
+  const currentReprovisionLabel = Math.min(99, Math.floor(currentReprovisionPercent))
+  // Reformat only increments built after a disk fills. The live full count may drop when Factory spends it.
+  const restoredDiskCount = Math.min(DISK_ARRAY_LADDER_CAP, intro.disksBuiltTotal?.[autoDiskSize] ?? 0)
+  const reprovisionRemaining = Math.max(0, (1 - currentReprovisionPercent / 100) * autoDiskSize)
+  const reprovisionBanked = Math.min(reprovisionRemaining, rebuildSpendable)
+  const reprovisionInflow = showDiskReprovision && !lowerRebuildWaitReason
+    ? getPoolAvailableFillRate(state, rebuildPoolIndex) * getPoolEffectMultiplier(state, rebuildPoolIndex)
+    : 0
+  const reprovisionNeedsInflow = reprovisionRemaining > reprovisionBanked
+  const reprovisionSeconds = lowerRebuildWaitReason
+    ? Infinity
+    : getReprovisionSeconds(reprovisionRemaining, reprovisionBanked, rebuildDrawRate, reprovisionInflow)
   const diskBuildStatus = diskBuildInProgress
     ? { icon: '🏗', label: `Provisioning ${formatDiskSize(diskBuildInProgress.size)} Disk`, status: `${Math.ceil(diskBuildInProgress.remainingSeconds)}s left` }
     : diskLadderExhausted
@@ -1024,19 +1063,11 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
               status: `${COST_ICON} ${formatDiskSize(diskCost)}${diskPassesText} · tap to queue`,
               reason: diskBuildBlockedByPriority ? 'disk fill comes first' : 'pool not ready (offline, rebuilding or too small)',
             }
-  // Same stat layout as the running-upgrade tile. Provisioning (buffer-funded) and the post-Foundry-reset rebuild (one staging fill per disk, no provisioning cost) both run at
-  // the pool's BASE Bandwidth × its tap bonus (getPoolTapMultiplier; no fill multiplier), so ⚡ is that speed; ⏳ is the time left
-  // (provisioning also waits on the buffer; rebuild: getLowerRebuildSummary; hidden for a build waiting behind Disk Fill) — a projection from the Bandwidth the pool will have once live while the size's pool isn't live yet.
-  // Rebuild and provisioning are pool consumers, so the pool's tap bonus speeds both (getPoolTapMultiplier).
   const diskFundingTapMultiplier = getPoolTapMultiplier(state, lowerDiskSizePending ? rebuildPoolIndex : diskPoolIndex)
   const diskFundingMultiplierPercent = 100 * diskFundingTapMultiplier
-  const diskFundingRate = (lowerDiskSizePending ? getProjectedPoolBandwidth(state, rebuildPoolIndex) : getStoragePoolBandwidth(state, diskPoolIndex)) * diskFundingTapMultiplier
+  const diskFundingRate = lowerDiskSizePending ? rebuildDrawRate : getStoragePoolBandwidth(state, diskPoolIndex) * diskFundingTapMultiplier
   const diskFundingSpeedText = `${formatSpeedText(formatDiskSize(diskFundingRate))}/s`
-  const rebuildPoolNotLive = lowerDiskSizePending && getStoragePoolBandwidth(state, rebuildPoolIndex) <= 0
-  const rebuildSummary = getLowerRebuildSummary(state)
-  const rebuildProgress = rebuildSummary.disksTotal > 0 ? clampPercent((rebuildSummary.disksDone / rebuildSummary.disksTotal) * 100) : 0
-  const rebuildSeconds = rebuildSummary.seconds
-  const diskDisplayedProgress = lowerDiskSizePending ? rebuildProgress : diskBuildProgress
+  const diskDisplayedProgress = showDiskReprovision ? currentReprovisionPercent : diskBuildProgress
   // Provisioning draws the remaining bits at base Bandwidth × tap bonus; whatever the buffer can't cover yet arrives
   // at the (fill-multiplied) buffer pace, capped by that same fixed speed.
   const provisionRemainingBits = Math.max(0, (diskPassesRequired - diskPassesExact) * diskSize)
@@ -1046,11 +1077,11 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
     ? provisionFromBuffer / diskFundingRate + (provisionRemainingBits - provisionFromBuffer) / Math.max(Math.min(diskFundingRate, provisionDeliveredRate), Number.MIN_VALUE)
     : Infinity
   const diskFundingTimeText = lowerDiskSizePending
-    ? formatUpgradeTimeLeft(rebuildSeconds)
+    ? formatUpgradeTimeLeft(reprovisionSeconds)
     : diskBuildBlockedByPriority
       ? '—'
       : formatUpgradeTimeLeft(provisionSeconds)
-  const diskShowsFundingStats = storageRevealed && !diskLadderExhausted && !diskBuildInProgress && diskFundingRate > 0 && (lowerDiskSizePending || diskBuildQueued)
+  const diskShowsFundingStats = showDiskReprovision || (storageRevealed && !diskLadderExhausted && !diskBuildInProgress && diskFundingRate > 0 && diskBuildQueued)
   const unlockDiskSizeButton = (
     <Button
       aria-label="reformat to unlock disk size"
@@ -1095,19 +1126,17 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
     >
       {diskShowsFundingStats ? (
         <RunningUpgradeContent>
-          <RunningTitle>{diskBuildStatus.icon} {lowerDiskSizePending ? 'Rebuilding' : `${formatDiskSize(diskSize)} Disk…`}</RunningTitle>
-          <RunningChange>{lowerDiskSizePending ? (() => {
-            const maxRebuildSize = getDiskLadderSizeBits(getUnlockedDiskSteps(intro) - 1)
-            return maxRebuildSize > autoDiskSize ? `${formatDiskSize(autoDiskSize)} → ${formatDiskSize(maxRebuildSize)}` : `${formatDiskSize(autoDiskSize)} disks`
-          })() : queuedDiskPhase[0].toUpperCase() + queuedDiskPhase.slice(1)}</RunningChange>
-          <RunningPercent>{showDiskPasses ? currentDiskPassLabel : Math.floor(diskDisplayedProgress)}%</RunningPercent>
-          <ProvisionSpeed style={{ color: getSpeedColor(diskFundingMultiplierPercent), ...(lowerDiskSizePending && rebuildSummary.projected ? { opacity: 0.55 } : null) }} title={rebuildPoolNotLive ? "Projected bandwidth — this rebuild waits for the pool's Capacity" : lowerDiskSizePending && rebuildSummary.projected ? "Pool bandwidth — a later pool is not live yet, so the total time is an estimate" : "Pool fill bandwidth funding this disk"}>⚡ {lowerDiskSizePending && rebuildSummary.projected ? '~' : ''}{diskFundingSpeedText}</ProvisionSpeed>
+          <RunningTitle>{diskBuildStatus.icon} {showDiskReprovision ? reprovisionRange : `${formatDiskSize(diskSize)} Disk…`}</RunningTitle>
+          <RunningChange>{showDiskReprovision
+            ? lowerRebuildWaitReason ? lowerRebuildWaitReason[0].toUpperCase() + lowerRebuildWaitReason.slice(1) : 'Reprovisioning'
+            : queuedDiskPhase[0].toUpperCase() + queuedDiskPhase.slice(1)}</RunningChange>
+          <RunningPercent>{showDiskReprovision ? currentReprovisionLabel : showDiskPasses ? currentDiskPassLabel : Math.floor(diskDisplayedProgress)}%</RunningPercent>
+          {(!showDiskReprovision || !lowerRebuildWaitReason) && (
+            <ProvisionSpeed style={{ color: getSpeedColor(diskFundingMultiplierPercent) }} title="Pool fill bandwidth funding this disk">⚡ {diskFundingSpeedText}</ProvisionSpeed>
+          )}
           {diskFundingTimeText !== '—' && (
-            <RunningTime
-              style={rebuildSummary.projected ? { opacity: 0.5, fontStyle: 'italic' } : undefined}
-              title={rebuildSummary.projected ? "Estimate — part of this rebuild waits for a pool's Capacity" : undefined}
-            >
-              ⏳ {rebuildSummary.projected ? '~' : ''}{diskFundingTimeText}
+            <RunningTime title={showDiskReprovision ? 'Estimated time to fill the current disk at the present rate' : undefined}>
+              ⏳ {showDiskReprovision && reprovisionNeedsInflow ? '~' : ''}{diskFundingTimeText}
             </RunningTime>
           )}
         </RunningUpgradeContent>
@@ -1119,7 +1148,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
           )}
         </MilestoneButtonContent>
       )}
-      {!showDiskPasses && (
+      {!showDiskPasses && !showDiskReprovision && (
         <VisuallyHidden
           role="progressbar"
           aria-label="byte foundry disk build progress"
@@ -1394,7 +1423,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
       </DataStreamCard>
 
       {intro.byteCreated && storageRevealed && (
-        <ProvisionCard aria-label="Provision Disk" $showDiskPasses={showDiskPasses}>
+        <ProvisionCard aria-label="Provision Disk" $showDiskPasses={showDiskPasses || showDiskReprovision}>
           {provisionDiskButton}
           {showDiskPasses && (
             <>
@@ -1418,6 +1447,31 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                   {Array.from({ length: diskPassesRequired }, (_, index) => <span key={index} />)}
                 </ProvisionPassDividers>
                 <strong aria-hidden="true">{diskPassesFraction}</strong>
+              </ProvisionPasses>
+            </>
+          )}
+          {showDiskReprovision && (
+            <>
+              <VisuallyHidden
+                role="progressbar"
+                aria-label="Current disk refill during reprovisioning"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={currentReprovisionLabel}
+              />
+              <ProvisionPasses
+                role="progressbar"
+                aria-label={`${formatDiskSize(autoDiskSize)} disks restored`}
+                aria-valuemin={0}
+                aria-valuemax={DISK_ARRAY_LADDER_CAP}
+                aria-valuenow={restoredDiskCount}
+                aria-valuetext={`${restoredDiskCount} of ${DISK_ARRAY_LADDER_CAP} disks restored`}
+                $progress={restoredDiskCount / DISK_ARRAY_LADDER_CAP * 100}
+              >
+                <ProvisionPassDividers aria-hidden="true" data-reprovision-disk-segments>
+                  {Array.from({ length: DISK_ARRAY_LADDER_CAP }, (_, index) => <span key={index} />)}
+                </ProvisionPassDividers>
+                <strong aria-hidden="true">{restoredDiskCount}/{DISK_ARRAY_LADDER_CAP}</strong>
               </ProvisionPasses>
             </>
           )}
@@ -1556,6 +1610,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 />
               </PoolTileContent>
             </PoolTile>
+            <PoolFlushRecovery poolIndex={poolIndex} state={state} />
             {!isExpanded && (
               <PoolLakeHeader>
                 <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare section="header" tierIndex={poolIndex} />

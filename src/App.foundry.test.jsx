@@ -42,7 +42,7 @@ import { COST_ICON } from 'components/icons'
 import { isDevModeActive } from 'game/storage'
 import App from './App'
 import DiskArrayRow from 'components/DiskArrayRow'
-import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
+import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull, getReprovisionSeconds } from 'pages/ByteFoundryPage'
 
 // Enough Data Stream Capacity for Storage pool 2 (MB) to be visible — Battery merges are timed off
 // that pool's Bandwidth (getComputeMergeDurationSeconds), which is 0 until it's visible.
@@ -1052,22 +1052,27 @@ describe('Byte Foundry Storage', () => {
     expect(streamSettings).toHaveTextContent('Active 2× / 0.5×')
   })
 
-  test('after a Foundry reset the button presents only the newest unlocked size, disabled while smaller sizes rebuild automatically', () => {
+  test('Reformat separates the current fill and the number of disks restored, including a disk the Factory already spent', () => {
     seedIntroState({
       bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true,
       unlockedDiskSteps: 2,
-      disks: { [currentBankSize]: 3 },
+      disks: { [currentBankSize]: 2 },
       disksBuiltTotal: { [currentBankSize]: 3 },
+      lowerRebuild: { size: currentBankSize, progress: 0.4 },
+      diskCache: { [currentBankSize]: currentBankSize },
+      poolBuffers: { 1: currentBankSize },
     })
     render(<App />)
-    const provisionButton = screen.getByRole('button', { name: /provision disk/i })
-    expect(provisionButton).toBeDisabled()
-    // Rebuild layout: the time/percent cover the auto-rebuild of every smaller size up to the prior highs.
-    expect(provisionButton).toHaveTextContent(/Rebuilding.*1 KB disks/)
-    expect(provisionButton).toHaveTextContent(/⏳\s*\d/)  // always a time, from the pool's current speed
-    expect(provisionButton).toHaveTextContent('⚡')
-    expect(provisionButton).toHaveTextContent('33%')
-    expect(screen.getByRole('progressbar', { name: /disk build progress/i })).toHaveAttribute('aria-valuenow', '33')
+    const button = screen.getByRole('button', { name: /provision disk/i })
+    expect(button).toBeDisabled()
+    expect(button).toHaveTextContent(/1 KB disks.*Reprovisioning.*40%/)
+    expect(button).toHaveTextContent(/⏳\s*\d/)
+    expect(button).toHaveTextContent('⚡')
+    expect(screen.getByRole('progressbar', { name: 'Current disk refill during reprovisioning' })).toHaveAttribute('aria-valuenow', '40')
+    const restored = screen.getByRole('progressbar', { name: '1 KB disks restored' })
+    expect(restored).toHaveAttribute('aria-valuetext', '3 of 9 disks restored')
+    expect(restored).toHaveTextContent('3/9')
+    expect(restored.querySelectorAll('[data-reprovision-disk-segments] > span')).toHaveLength(9)
     expect(screen.queryByRole('progressbar', { name: 'Current disk provisioning pass' })).not.toBeInTheDocument()
   })
 
@@ -1097,7 +1102,9 @@ describe('Byte Foundry Storage', () => {
     })
     seed({})
     const { unmount } = render(<App />)
-    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · waiting for staging/))
+    const waitingButton = screen.getByRole('button', { name: /provision disk/i })
+    expect(waitingButton).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · waiting for staging/))
+    expect(waitingButton).not.toHaveTextContent('⏳')
     unmount()
     localStorage.clear()
     // Once the read cache is full its claim is 0, so the buffer funds the rebuild.
@@ -1128,7 +1135,7 @@ describe('Byte Foundry Storage', () => {
     expect(button).not.toHaveTextContent('—')
   })
 
-  test('a rebuild whose current size is in a pool that is not live yet still shows ⚡ and ⏳ (projected, labelled)', () => {
+  test('a rebuild waiting for a pool capacity does not show a live rate or ETA', () => {
     // Every pool-1 size full → the size being rebuilt (1 MB) sits in pool 2, which is not live at this Capacity.
     const pool1Sizes = [currentBankSize, currentBankSize * 10, currentBankSize * 100]
     const full = Object.fromEntries(pool1Sizes.map(size => [size, DISK_ARRAY_LADDER_CAP]))
@@ -1140,11 +1147,10 @@ describe('Byte Foundry Storage', () => {
     })
     render(<App />)
     const button = screen.getByRole('button', { name: /provision disk/i })
-    expect(button).toHaveTextContent(/Rebuilding/)
-    expect(button).toHaveTextContent(/⚡.*\/s/)
-    expect(button).toHaveTextContent(/⚡\s*~/) // the projected speed is marked with ~ too
-    expect(button).toHaveTextContent(/⏳\s*~\d/) // projected time is marked with ~ (and toned down)
-    expect(button.querySelector('[title^="Projected bandwidth"]')).not.toBeNull()
+    expect(button).toHaveTextContent('Waiting for pool capacity')
+    expect(button).not.toHaveTextContent('⚡')
+    expect(button).not.toHaveTextContent('⏳')
+    expect(screen.getByRole('progressbar', { name: '1 MB disks restored' })).toHaveTextContent('0/9')
   })
 
   test('the disk being provisioned is drawn as a radial progressbar; a rebuild is labelled distinctly', () => {
@@ -1180,7 +1186,8 @@ describe('Byte Foundry Storage', () => {
       disksBuiltTotal: { [currentBankSize]: 3 },
     })
     render(<App />)
-    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveTextContent(/Rebuilding.*1 KB → 10 KB/)
+    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveTextContent(/1 KB → 10 KB/)
+    expect(screen.getByRole('progressbar', { name: '1 KB disks restored' })).toHaveTextContent('3/9')
   })
 
   test('a full unlocked Disk array offers a confirm-guarded Foundry reset instead of Provision Disk, which unlocks the next size and raises the exponent', async () => {
@@ -3188,6 +3195,14 @@ test('a running Capacity upgrade shows percent on the first line, from → to ca
 
   unmount()
   vi.useRealTimers()
+})
+
+test('Reformat uses concurrent Staging refill and disk draw in the current-disk ETA', () => {
+  // 500 banked + 500 still coming in while the disk draws; the rates must not be added serially.
+  expect(getReprovisionSeconds(1000, 500, 100, 65)).toBe(10)
+  expect(getReprovisionSeconds(1000, 500, 100, 20)).toBe(25)
+  expect(getReprovisionSeconds(1000, 1000, 100, 0)).toBe(10)
+  expect(getReprovisionSeconds(1000, 500, 100, 0)).toBe(Infinity)
 })
 
 describe('getBufferSecondsToFull (tile time-to-full)', () => {

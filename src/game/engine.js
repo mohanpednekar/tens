@@ -585,6 +585,7 @@ export const createInitialGameState = () => ({
     // overflow (see tickPoolBufferFill/fillDataLakeBuffer below) rather than from deposited Disks.
     dataLakes: createEmptyDataLakes(),
     poolResetRebuildingCount: 0,
+    poolFlushRecovery: null,
     poolResetCount: 0,
     // PERMANENT — like the Byte generator/Disks above, carried over every real Prestige
     // (see purgeGame). Granted by buyBooster (tier 1) below — spending that lake's own banked
@@ -3353,6 +3354,32 @@ const getStoragePoolSizes = poolIndex => {
   return DATA_LAKE_SUB_SIZES.map((_, offset) => getDiskLadderSizeBits(firstStep + offset))
 }
 
+// This UI-only high-water mark is independent of the shell-provisioning gate.
+const poolFlushEvidence = (intro, sizes) => Object.fromEntries(sizes.map(size => [
+  size, Math.max(intro.disks?.[size] ?? 0, (intro.disksBuiltTotal?.[size] ?? 0) - 1),
+]))
+
+const recordPoolFlushFill = (recovery, size, full) => {
+  if (!recovery) return recovery
+  const poolIndex = getPoolIndexForDiskSize(size)
+  const observed = recovery[poolIndex]
+  if (!observed || full <= (observed[size] ?? 0)) return recovery
+  return { ...recovery, [poolIndex]: { ...observed, [size]: Math.min(full, DISK_ARRAY_LADDER_CAP) } }
+}
+
+export const getPoolFlushRecovery = (state, poolIndex) => {
+  const intro = state.intro
+  const tracked = intro.poolFlushRecovery?.[poolIndex]
+  if (!tracked && !isStoragePoolRebuilding(state, poolIndex)) return null
+  const sizes = getStoragePoolSizes(poolIndex)
+  const evidence = tracked ?? poolFlushEvidence(intro, sizes)
+  const full = sizes.map(size => Math.min(DISK_ARRAY_LADDER_CAP, Math.max(0, Math.floor(Number(evidence[size]) || 0))))
+  const total = sizes.length * DISK_ARRAY_LADDER_CAP
+  const restored = full.reduce((sum, count) => sum + count, 0)
+  if (restored === total) return null
+  return { total, restored, readSize: sizes[0], remainingSizes: sizes.filter((_, index) => full[index] < DISK_ARRAY_LADDER_CAP) }
+}
+
 // A rebuilding pool blocks only the START of later-pool provisioning. A legacy timed build that
 // was already underway is intentionally left alone and tickProvisionDisk may finish it.
 export const isLaterPoolProvisioningLocked = (state, poolIndex) =>
@@ -4343,6 +4370,15 @@ export const tickPoolResetReprovision = state => {
     const lake = getDataLakeTier(nextState, poolIndex)
     if (!lake?.rebuilding) continue
     const sizes = getStoragePoolSizes(poolIndex)
+    // Old in-flight saves can prove that all but the last shell at each size
+    // filled: another shell could not have been added until the previous one did.
+    if (!nextState.intro.poolFlushRecovery?.[poolIndex]) {
+      const { intro } = nextState
+      nextState = {
+        ...nextState,
+        intro: { ...intro, poolFlushRecovery: { ...intro.poolFlushRecovery, [poolIndex]: poolFlushEvidence(intro, sizes) } },
+      }
+    }
     const size = sizes.find(candidate => (nextState.intro.disksBuiltTotal?.[candidate] ?? 0) < DISK_ARRAY_LADDER_CAP)
     if (!size) {
       nextState = setDataLakeAutoConvertActive(poolIndex, false)({
@@ -4364,6 +4400,7 @@ export const tickPoolResetReprovision = state => {
       intro: {
         ...nextState.intro,
         disksBuiltTotal: { ...nextState.intro.disksBuiltTotal, [size]: built + 1 },
+        poolFlushRecovery: recordPoolFlushFill(nextState.intro.poolFlushRecovery, size, built),
       },
     }
   }
@@ -5584,6 +5621,7 @@ const sameTransfers = (a, b) =>
 export const tickDiskWriteCache = elapsedSeconds => state => {
   let intro = state.intro
   let disks = intro.disks ?? {}
+  let poolFlushRecovery = intro.poolFlushRecovery
   let diskWriteCache = { ...(intro.diskWriteCache ?? {}) }
   let changed = false
   let poolBuffers = null
@@ -5657,6 +5695,7 @@ export const tickDiskWriteCache = elapsedSeconds => state => {
         continue
       }
       disks = { ...disks, [targetSize]: (disks[targetSize] ?? 0) + 1 }
+      poolFlushRecovery = recordPoolFlushFill(poolFlushRecovery, targetSize, disks[targetSize])
       const { [targetSize]: _removed, ...remainingWriteCache } = diskWriteCache
       diskWriteCache = remainingWriteCache
       changed = true
@@ -5721,6 +5760,7 @@ export const tickDiskWriteCache = elapsedSeconds => state => {
       // expediting is never slower than the default fill. Only a LEGACY merge already flushing (above)
       // finishes its timed flush.
       disks = { ...disks, [targetSize]: (disks[targetSize] ?? 0) + 1 }
+      poolFlushRecovery = recordPoolFlushFill(poolFlushRecovery, targetSize, disks[targetSize])
       const { [targetSize]: _landed, ...remainingFills } = diskWriteCache
       diskWriteCache = remainingFills
       changed = true
@@ -5742,7 +5782,7 @@ export const tickDiskWriteCache = elapsedSeconds => state => {
   }
 
   if (!changed) return state
-  return { ...state, intro: { ...intro, disks, diskWriteCache, ...(poolBuffers ? { poolBuffers } : null) } }
+  return { ...state, intro: { ...intro, disks, diskWriteCache, poolFlushRecovery, ...(poolBuffers ? { poolBuffers } : null) } }
 }
 
 // Memory claim for read caches, then timed read-cache → disk flush when no tier claim blocks
@@ -5794,6 +5834,7 @@ export const tickDiskAutoFill = (elapsedSeconds = 0) => state => {
   // ⚡ Bolt Optimization: Replace O(N) object spreading with local mutations to avoid garbage collection overhead in hot loop
   const diskCache = { ...(state.intro.diskCache ?? {}) }
   const diskReadCacheFlush = { ...(state.intro.diskReadCacheFlush ?? {}) }
+  let poolFlushRecovery = state.intro.poolFlushRecovery
   let changed = false
 
   // Computed up front so the self-heal pass below can use the SAME "currently unlocked" test the
@@ -5957,13 +5998,14 @@ export const tickDiskAutoFill = (elapsedSeconds = 0) => state => {
     if (hasEmptyContainer && cached >= size) {
       diskCache[size] = cached - size
       disks[size] = (disks[size] ?? 0) + 1
+      poolFlushRecovery = recordPoolFlushFill(poolFlushRecovery, size, disks[size])
     }
     delete diskReadCacheFlush[size]
     changed = true
   }
 
   if (!changed) return state
-  return { ...state, intro: { ...state.intro, poolBuffers, disks, diskCache, diskReadCacheFlush } }
+  return { ...state, intro: { ...state.intro, poolBuffers, disks, diskCache, diskReadCacheFlush, poolFlushRecovery } }
 }
 
 // A Disk's size fixes, once and for all, exactly ONE (tier, level) pair it can ever redeem into —
@@ -6802,6 +6844,7 @@ export const flushStoragePool = tierIndex => state => {
           rebuilding: true,
         },
       },
+      poolFlushRecovery: { ...state.intro.poolFlushRecovery, [tierIndex]: {} },
       poolResetRebuildingCount: (state.intro.poolResetRebuildingCount ?? 0) + 1,
       poolResetCount: (state.intro.poolResetCount ?? 0) + 1,
     },
@@ -8511,6 +8554,7 @@ const resetFactoryCycle = (state, awardPurge) => {
       dataLakes: state.intro?.dataLakes ?? initial.intro.dataLakes,
       poolResetCount: state.intro?.poolResetCount ?? initial.intro.poolResetCount,
       poolResetRebuildingCount: state.intro?.poolResetRebuildingCount ?? initial.intro.poolResetRebuildingCount,
+      poolFlushRecovery: state.intro?.poolFlushRecovery ?? initial.intro.poolFlushRecovery,
       // Every compute-ladder entity (Core through Megacomputer), and the ComputePage reveal latch,
       // are just as permanent as the Byte generator/Storage above — carried over unchanged, never
       // wiped by a real Prestige.
