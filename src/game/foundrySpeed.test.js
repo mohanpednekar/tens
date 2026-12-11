@@ -4,7 +4,7 @@ import {
   combineIntroByte, createInitialGameState, getRunningUpgradeDraw, getFillCurveDelta, getFillCurveSeconds, getFoundrySpeed,
   getFoundrySpeedCooldownSeconds, getFoundrySpeedRemainingSeconds, getPoolAvailableFillRate,
   getPoolBaseMultiplierPercent, getPoolBufferCapacity, getPoolCapacityUnlockThresholdBits, getPoolFoundrySpeed, provisionDisk, purgeGame, resetByteFoundry,
-  queueIntroCapacityUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
+  queueIntroCapacityUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tapPoolBuffer, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
 } from './engine.js'
 
 const SECOND = 1000
@@ -209,6 +209,18 @@ describe('Foundry speed achievements in live staging', () => {
     const next = tickQueuedDiskBuild(0.1)(armed)
     expect(next.intro.poolBuffers[1]).toBeLessThan(filled.intro.poolBuffers[1])
     expect(next.achievements.earned.foundrySprint).toBe(true)
+  })
+
+  it('does not record a Ping-assisted fill as a Foundry speed benchmark', () => {
+    const initial = atPool(2)
+    const partial = fillPool(initial, 1, 0.3)
+    expect(partial.intro.foundrySpeedFills[1]).toBeDefined()
+    const assisted = fillPool(tapPoolBuffer(1)(partial), 1, 1)
+    expect(assisted.intro.poolBuffers[1]).toBe(getPoolBufferCapacity(assisted, 1))
+    expect(assisted.intro.foundrySpeedFills[1]).toBeUndefined()
+    expect(assisted.intro.foundrySpeedFillTimes[1]).toBeUndefined()
+    const clean = fillPool(initial, 1, 1)
+    expect(clean.intro.foundrySpeedFillTimes[1]).toBeDefined()
   })
 
   it('beats an earlier maximum fill with a live 1× fill in the same pool', () => {

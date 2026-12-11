@@ -604,7 +604,7 @@ export const INTRO_CONVERSION_UNLOCK_CAPACITY = INTRO_BITS_PER_KILOBYTE_CONVERSI
 // raw, un-multiplied rate exactly as before this mechanic existed). The
 // multiplier is fill-dependent (see foundryFillCurve.js); the player selects its reciprocal
 // endpoints once the second pool is live. Pings grant a separate bonus, added by tapIntroBit
-// after the KB pool is live or by tapPoolBuffer. The bonus speeds that buffer's consumers:
+// after the KB pool is live or by tapPoolBuffer. The bonus speeds both the buffer's refill and its consumers:
 // Data Stream upgrades or pool provisioning, disk/cache work, merges and the lake.
 // FILL_MULTIPLIER_TAP_BONUS_PERCENT / FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND are defined with the achievement
 // reward constants, which change them (getAchievementEffect).

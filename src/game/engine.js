@@ -696,7 +696,7 @@ export const createInitialGameState = () => ({
     dataStreamTapBonusPercent: 0,
     // NOT permanent, same reset posture as dataStreamTapBonusPercent above — { [poolIndex]: decaying
     // tap bonus percent } for each pool (see tapPoolBuffer/getPoolTapMultiplier in engine.js) — speeds
-    // that pool's consumers. Missing/zero entries are equivalent to "no bonus."
+    // that pool's refill and consumers. Missing/zero entries are equivalent to "no bonus."
     poolTapBonusPercents: {},
   },
 })
@@ -3214,25 +3214,22 @@ export const getDataStreamFillFraction = intro =>
 export const getDataStreamBaseMultiplierPercent = intro =>
   getFillMultiplierPercent(getDataStreamFillFraction(intro), getFoundrySpeed(intro))
 
-// The Data Stream's fill multiplier percent — the fill-based value only. The Data Stream's tap bonus never scales this fill; it
-// speeds the stream's CONSUMERS instead (getDataStreamTapMultiplier). What ByteFoundryPage displays
-// alongside the Speed figure, and what getDataStreamEffectMultiplier turns into the production scale.
+// The displayed fill-based value is separate from the decaying Ping bonus.
 export const getDataStreamMultiplierPercent = intro =>
   getDataStreamBaseMultiplierPercent(intro)
 
-// ×(1 + live decaying Data Stream tap bonus %) on the stream's rate-limited consumers — the running
-// Upgrade Capacity / Upgrade Speed drain (tickCapacityUpgradeDrain/tickSpeedUpgradeDrain). Pool
-// buffers are fill curves of their own and don't take it.
+// The local Ping bonus speeds both production and running Capacity/Bitrate drains.
 export const getDataStreamTapMultiplier = intro =>
   1 + (intro?.dataStreamTapBonusPercent ?? 0) / 100
 
 export const getDataStreamEffectMultiplier = intro => getDataStreamMultiplierPercent(intro) / 100
 
-// Instantaneous Data Stream delivery (bits/s): base Speed × any active Compute Boost × the
-// fill-based multiplier. ByteFoundryPage shows this; tickIntroProduction integrates the same
-// curve over elapsedSeconds via getFillCurveDelta rather than multiplying this by dt.
+const getDataStreamUncurvedRate = intro =>
+  getIntroProductionRate(intro) * getComputeBoostMultiplier(intro) * getDataStreamTapMultiplier(intro)
+
+// Instantaneous delivery. Production integrates the same curve over elapsed time.
 export const getDataStreamDeliveredRate = intro =>
-  getIntroProductionRate(intro) * getComputeBoostMultiplier(intro) * getDataStreamEffectMultiplier(intro)
+  getDataStreamUncurvedRate(intro) * getDataStreamEffectMultiplier(intro)
 
 export const isIntroUpgradePacingActive = intro =>
   intro?.byteCreated && !intro.mainGameUnlocked && intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
@@ -3789,25 +3786,19 @@ export const getPoolBaseMultiplierPercent = (state, poolIndex) =>
 export const getPoolTapBonusPercent = (state, poolIndex) =>
   state.intro?.poolTapBonusPercents?.[poolIndex] ?? 0
 
-// The pool's buffer-FILL multiplier percent — the fill-based value only. Unlike the Data Stream, a
-// pool's tap bonus does NOT scale its buffer's fill (the source is already paced by Speed/Bandwidth
-// and keeps up on its own); it scales the pool's CONSUMERS instead — see getPoolTapMultiplier.
-// getPoolEffectMultiplier is the instantaneous scale; tickPoolBufferFill integrates the curve via
-// getFillCurveDelta.
+// The displayed fill-based value is separate from Compute Boost and the local Ping bonus.
 export const getPoolMultiplierPercent = (state, poolIndex) =>
   getPoolBaseMultiplierPercent(state, poolIndex)
 
-// ×(1 + live decaying tap bonus %) on everything that DRAINS one pool or moves its disks
-// (tapPoolBuffer/tickFillMultiplierDecay): the Provision Disk draw (tickQueuedDiskBuild), the
-// read-cache → disk flush (tickDiskAutoFill), write-cache merges (tickDiskWriteCache), the lower-size
-// rebuild (getLowerRebuildDiskSeconds) and the Data Lake drain (tickDataLakePoolDrain).
+// ×(1 + live decaying tap bonus %) on this pool’s refill and its consumers.
 export const getPoolTapMultiplier = (state, poolIndex) =>
   1 + getPoolTapBonusPercent(state, poolIndex) / 100
 
-// The boost's pool bonus (getComputeBoostPoolMultiplier) scales the real buffer fill on top of the
-// capped fill-based percent; the displayed percent/Bandwidth stay unboosted.
+const getPoolRefillMultiplier = (state, poolIndex) =>
+  getComputeBoostPoolMultiplier(state.intro, poolIndex) * getPoolTapMultiplier(state, poolIndex)
+
 export const getPoolEffectMultiplier = (state, poolIndex) =>
-  (getPoolMultiplierPercent(state, poolIndex) / 100) * getComputeBoostPoolMultiplier(state.intro, poolIndex)
+  (getPoolMultiplierPercent(state, poolIndex) / 100) * getPoolRefillMultiplier(state, poolIndex)
 
 // The raw fill rate (bits/s, before the fill-based multiplier) actually available to one pool's
 // buffer: its Bandwidth cap, limited by whatever Data Stream production earlier pools haven't
@@ -3822,7 +3813,7 @@ export const getPoolAvailableFillRate = (state, poolIndex) => {
 }
 
 // Manual tap on one pool's own local Memory buffer — adds FILL_MULTIPLIER_TAP_BONUS_PERCENT to
-// that pool's own decaying consumer bonus (poolTapBonusPercents[poolIndex], see getPoolTapMultiplier),
+// that pool's own decaying refill and transfer bonus (poolTapBonusPercents[poolIndex], see getPoolTapMultiplier),
 // scoped to this one pool only — never touches the Data Stream's own bonus or any other pool's. No-op
 // only for a locked/invalid pool or one whose stored tap bonus is already at
 // FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT (100) — a pool tap always grants its bonus, full buffer or not.
@@ -3862,9 +3853,7 @@ export const tickFillMultiplierDecay = elapsedSeconds => state => {
   const poolTapBonusPercents = {}
   Object.keys(priorPoolBonuses).forEach(poolIndexKey => {
     const priorBonus = priorPoolBonuses[poolIndexKey]
-    // A pool's bonus speeds its consumers (getPoolTapMultiplier), which matter most on a full
-    // buffer, so it just decays — no full-buffer reset (that rule belonged to the retired
-    // fill-side pool bonus; see docs/DESIGN_HISTORY.md).
+    // A full buffer can still use the bonus for transfers; it decays rather than resetting.
     const decayedBonus = decay > 0 ? Math.max(0, priorBonus - decay) : priorBonus
     const finalBonus = Math.min(decayedBonus, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT)
     if (finalBonus !== priorBonus) poolsChanged = true
@@ -3897,9 +3886,8 @@ export const tickFillMultiplierDecay = elapsedSeconds => state => {
 // runs earlier in the pipeline) until the next tick — imperceptible at TICK_RATE_MS. The
 // reservation bookkeeping above (poolRate/fillRate/remainingRate) stays on each pool's RAW
 // Bandwidth throughout — the actual bits transferred into a pool's buffer at the end of its own
-// iteration integrate that reserved rate × pool Compute Boost via getFillCurveDelta (the pool tap
-// bonus speeds consumers, not this fill — getPoolTapMultiplier)
-// ("primary fill only" per FILL_MULTIPLIER_* in layers.js). getPoolEffectMultiplier remains the
+// iteration integrate that reserved rate × pool Compute Boost × local Ping via getFillCurveDelta.
+// The Ping changes transfer pace, not another pool’s reservation. getPoolEffectMultiplier remains the
 // instantaneous UI reading. Once a pool's own buffer is completely
 // full, its reserved share feeds that pool's own matching Data Lake instead, at a fill-based rate
 // (see getDataLakeOverflowRatePercent/fillDataLakeBuffer in the "Data Lakes" section below) rather
@@ -3933,7 +3921,7 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
     const current = poolBuffers[poolIndex] ?? 0
     const bufferCap = getPoolBufferCapacity(state, poolIndex)
     const room = Math.max(0, bufferCap - current)
-    const unmultipliedRate = fillRate * getComputeBoostPoolMultiplier(state.intro, poolIndex)
+    const unmultipliedRate = fillRate * getPoolRefillMultiplier(state, poolIndex)
 
     // How much of this tick's own elapsedSeconds interval is left over for lake overflow, once
     // the buffer-fill above has taken whatever it needed — 0 unless the buffer is (or just
@@ -3957,7 +3945,8 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
       }
       // The buffer didn't actually reach full capacity this tick (either `rawTransfer` itself
       // fell short of `room`, or `bits` ran out first) — nothing left to overflow either way.
-      if (observe) {
+      // A decaying Ping would make these slider-speed benchmarks incomparable.
+      if (observe && getPoolTapBonusPercent(state, poolIndex) === 0) {
         const fill = observeFoundryFill(previousFills?.[poolIndex], bufferCap,
           unmultipliedRate, current, current + transfer, elapsedSeconds, speed, unlockedCount)
         if (fill?.full) earned = settleObservedFoundryFill(earned, poolIndex, fill, unlockedCount)
@@ -3997,7 +3986,7 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
     // multiple disk completions this same tick isn't stuck using whichever rate applied to the
     // FIRST of them.
     const { lake: lakeAfterOverflow, remainingBits, changed: overflowChanged } =
-      applyDataLakeOverflow(state, poolIndex, fillRate * getDataLakeSpeedMultiplier(state, poolIndex), overflowSeconds, bits)
+      applyDataLakeOverflow(state, poolIndex, fillRate * getPoolTapMultiplier(state, poolIndex) * getDataLakeSpeedMultiplier(state, poolIndex), overflowSeconds, bits)
     if (!overflowChanged) continue
     dataLakes[poolIndex] = lakeAfterOverflow
     bits = remainingBits
@@ -4869,7 +4858,7 @@ export const tickIntroProduction = elapsedSeconds => state => {
   const remainderKey = quantum === 1 ? 'bitsRemainder' : 'byteCreditRemainder'
   const pending = intro[remainderKey] ?? 0
   if (bits >= capacity) return pending === 0 ? state : { ...state, intro: { ...intro, [remainderKey]: 0 } }
-  const rate = getIntroProductionRate(intro) * getComputeBoostMultiplier(intro)
+  const rate = getDataStreamUncurvedRate(intro)
   if (!(rate > 0)) return state
   const speed = getFoundrySpeed(intro)
   const accrued = Math.min(capacity, bits + pending)

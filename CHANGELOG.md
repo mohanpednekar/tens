@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Tapping an achievement in Up next jumps to its full entry.
 - The Factory mission tracks the tier roadmap instead of individual purchases and explains the rebuild after Scale Up.
-- Active disk provisioning shows separate bars for the current pass and completed passes.
+- Active disk provisioning fills the button in green for the current pass, with a separate rail for completed passes.
+- Ping a pool’s Staging tile: the same bonus speeds up refilling the pool and spending its data on work like disk provisioning.
 - Accelerate reveals at 1,000 B and starts at that price. Megahertz myth permanently lowers the starting price to 10 B.
 - Scale Up first appears after two completed KB levels. Activating it still takes three.
 - The first Foundry mission counts completed Capacity upgrades on the way to 1 KiB.

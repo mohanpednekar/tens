@@ -663,6 +663,8 @@ describe('Byte Foundry Storage', () => {
     const current = screen.getByRole('progressbar', { name: 'Current disk provisioning pass' })
     const passes = screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })
     expect(current).toHaveAttribute('aria-valuenow', String(currentPercent))
+    expect(parseFloat(buildButton.style.getPropertyValue('--fill-start'))).toBeCloseTo((funding - Math.floor(funding)) * 100, 5)
+    expect(buildButton).toHaveTextContent(`${currentPercent}%`)
     expect(passes).toHaveAttribute('aria-valuenow', String(completedPasses))
     expect(passes).toHaveAttribute('aria-valuemax', '9')
     expect(passes).toHaveAttribute('aria-valuetext', `${completedPasses} of 9 passes`)
