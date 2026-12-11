@@ -1,7 +1,7 @@
 # Graph Report - tens  (2026-12-11)
 
 ## Corpus Check
-- 406 files · ~811,985 words
+- 406 files · ~811,965 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `56b68b1e`
+- Built from commit: `50171d11`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1232,7 +1232,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `vitest` connect `vitest` to `layers.js`, `dailyChallenges.test.js`, `run-simulation.mjs`, `startupICloudSync.js`, `sandboxStorage.js`, `engine.test.js`, `guides.js`, `engine.achievements.test.js`, `react`, `useIncrementalGame.js`, `package.json`, `navAttention.js`, `storage.js`, `adaptSaveForCurrentSchema`, `bot.mjs`, `manualAssistant.js`, `App.jsx`, `capacitorConfig.test.js`, `SettingsPage/index.jsx`, `AppNav/index.jsx`, `ref_node_child_process`, `testflight-cadence.test.js`, `OfflineProgressNotice/index.jsx`, `tickGameCore`, `useSwipeViews`, `ref_node_fs`, `SprintsTab.test.jsx`, `firebaseBackend.js`, `theme/index.jsx`, `engine.challengesTier.test.js`, `asc-iap-products.mjs`, `formatAmount`, `hackathon.js`, `monetization/index.js`, `config.js`, `sentryAdapter.js`, `App.test.jsx`?**
-  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
 - **Are the 47 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 47 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
