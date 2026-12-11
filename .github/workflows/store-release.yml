@@ -7,15 +7,17 @@ name: Store release
 #
 # - Manual dispatch: pick platforms, Play track/status/rollout, and the iOS action.
 # - Version tags retain Android automation only (STORE_AUTO_RELEASE=true).
-# - Scheduled iOS: full IST hours (Internal Only), midnight UTC (external beta). An Ubuntu
-#   preflight claims the slot only for a new, CI-green main SHA. No scheduled listing/submission.
+# - Automatic iOS: Internal Only after each successful CI run on a push to main (that exact SHA, skipped
+#   once main has moved on); external beta nightly at 00:07 UTC, with 01:07, 02:07 and 03:07 UTC
+#   slots that claim the day again only while it has no upload. An Ubuntu preflight claims each upload for a new,
+#   CI-green main SHA. No automatic listing/submission.
 # - Pre-1.0 is TestFlight only (maintainer decision, 2026-12-03): while package.json's version is 0.x.y,
 #   the ios job skips every App Store-only step (store images, release notes, listing upload) unless the
 #   dispatch is `ios_action: submit`. They turn back on by themselves at 1.0.0.
 #   Production promotion and App Review submission stay manual dispatches (a human decision).
 # - Android is PARKED (maintainer decision, 2026-12): the android job runs only when the repo variable
 #   STORE_ANDROID_ENABLED is 'true', on both triggers. Until then it is skipped, so the workflow's
-#   result reflects the scheduled/manual iOS path when one is selected.
+#   result reflects the automatic/manual iOS path when one is selected.
 on:
   workflow_dispatch:
     inputs:
@@ -54,16 +56,21 @@ on:
         default: true
   push:
     tags: ['v*']
+  workflow_run: # Internal Only TestFlight for each green main push.
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
   schedule:
-    - cron: '37 * * * *' # HH:07 Asia/Kolkata (UTC+05:30); off the busy :00/:30 marks, which GitHub delays or drops under load
-    - cron: '7 0 * * *' # 00:07 UTC external beta
+    # 00:07 UTC external beta plus three hourly retries; off the busy :00/:30 marks, which GitHub
+    # delays or drops under load. A retry does nothing once that night's upload went through.
+    - cron: '7 0-3 * * *'
 
 permissions:
   contents: read
 
 concurrency:
   group: store-release
-  # One build-number allocator for manual uploads and scheduled snapshots; never replace pending runs.
+  # One build-number allocator for manual uploads and automatic snapshots; never replace pending runs.
   queue: max
   cancel-in-progress: false
 
@@ -204,7 +211,11 @@ jobs:
 
 
   testflight-preflight:
-    if: github.event_name == 'schedule' && github.run_attempt == 1
+    if: >-
+      github.run_attempt == 1 && (github.event_name == 'schedule' || (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: store-release
@@ -231,6 +242,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -242,7 +254,7 @@ jobs:
     if: >-
       !cancelled() && (
       (github.event_name == 'workflow_dispatch' && inputs.platforms != 'android' && inputs.ios_action != 'none') ||
-      (github.event_name == 'schedule' && github.run_attempt == 1 && needs.testflight-preflight.outputs.mode == 'upload'))
+      ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && github.run_attempt == 1 && needs.testflight-preflight.outputs.mode == 'upload'))
     permissions:
       contents: write # Reserve the build identity before transport and record Apple visibility.
     outputs:
@@ -407,7 +419,7 @@ jobs:
   testflight-distribute:
     needs: [testflight-preflight, ios]
     if: >-
-      !cancelled() && github.event_name == 'schedule' && github.run_attempt == 1 &&
+      !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_run') && github.run_attempt == 1 &&
       (needs.testflight-preflight.outputs.mode == 'distribute' ||
       (needs.testflight-preflight.outputs.mode == 'upload' && needs.ios.result == 'success'))
     runs-on: ubuntu-latest
@@ -435,7 +447,7 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
-      - name: Verify and distribute the exact scheduled build
+      - name: Verify and distribute the exact automatic build
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
