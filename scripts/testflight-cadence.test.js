@@ -12,6 +12,9 @@ const number = '85';
 const period = '2026-12-11T15:30:00.000Z';
 const repo = 'mohanpednekar/tens';
 const target = { sha, version, number };
+const pending = { ...target, runId: '100', reservedAt: '2026-12-11T14:50:00.000Z' };
+const failedRun = { id: 100, workflow_id: 20, run_attempt: 1, event: 'schedule', head_branch: 'main',
+  head_repository: { full_name: repo }, status: 'completed', conclusion: 'failure' };
 const state = { schema: 1, period, targetSha: sha, uploaded: null, previousUploaded: null, pending: null, needsDistribution: false, floor: 0 };
 const runCi = { event: 'push', head_branch: 'main', head_sha: sha, head_repository: { full_name: repo }, status: 'completed', conclusion: 'success' };
 const appleReady = { id: '1', attributes: { buildAudienceType: 'INTERNAL_ONLY', processingState: 'VALID' } };
@@ -109,13 +112,16 @@ function mockEnvironment() {
 }
 
 function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup = false, advance = false,
-  created = '2026-12-11T15:32Z', externalMembers = [] } = {}) {
+  created = '2026-12-11T15:32Z', externalMembers = [], priorRun = failedRun,
+  ascUploads = [], appearingBuilds = null, uploadStatus = 200 } = {}) {
   let count = 0;
   let ledger = saved;
+  let reads = 0;
   const api = vi.fn(async (uri, options) => {
     const path = new URL(uri).pathname.replace(`/repos/${repo}`, '');
     const data = (value) => new Response(JSON.stringify(value), { status: 200 });
-    if (path === '/actions/runs/123') return data({ event: 'schedule', created_at: created, head_branch: 'main', head_repository: { full_name: repo } });
+    if (path === '/actions/runs/100/attempts/1') return data(priorRun);
+    if (path === '/actions/runs/123') return data({ workflow_id: 20, event: 'schedule', created_at: created, head_branch: 'main', head_repository: { full_name: repo } });
     if (path === '/git/ref/heads/main') return data({ object: { sha: advance && count++ > 0 ? prior : sha } });
     if (path.startsWith('/git/ref/heads/automation/')) return ledger ? data({ object: { sha } }) : new Response(null, { status: 404 });
     if (path === '/actions/workflows/ci.yml/runs') {
@@ -131,9 +137,16 @@ function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup =
       { id: 'internal-id', attributes: { isInternalGroup: true, name: 'Tens Internal' } }, group,
     ] });
     if (path === '/v1/betaGroups/public-id/relationships/builds') return data({ data: externalMembers });
+    if (path === '/v1/apps/TENS/buildUploads') {
+      const params = new URL(uri).searchParams;
+      expect(params.get('filter[cfBundleVersion]')).toBe(number);
+      expect(params.get('filter[cfBundleShortVersionString]')).toBe(version);
+      expect(params.get('filter[platform]')).toBe('IOS');
+      return uploadStatus === 200 ? data({ data: ascUploads }) : new Response(null, { status: uploadStatus });
+    }
     if (path === '/v1/builds') {
       expect(new URL(uri).searchParams.get('filter[version]')).toBe(number);
-      return data({ data: ascBuilds });
+      return data({ data: appearingBuilds && reads++ > 0 ? appearingBuilds : ascBuilds });
     }
     if (path === '/git/blobs') return data({ sha });
     if (path === '/git/trees' || path === '/git/commits' || path === '/git/refs') return data({ sha });
@@ -208,14 +221,12 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
       saved: { ...state, uploaded: target, previousUploaded: { ...target, sha: prior, number: '84' }, needsDistribution: true, floor: 85 },
       ascBuilds: [{ attributes: { processingState: 'INVALID' } }],
     });
-    await expect(run(env, ['preflight'])).rejects.toThrow(/Apple rejected/);
-    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
+    await run(env, ['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=upload\nsha=${sha}`);
     const update = api.mock.calls.find(([, opts]) => opts.method === 'PUT')[1];
     expect(parseState(JSON.parse(update.body).content)).toMatchObject({
       uploaded: { sha: prior, number: '84' }, needsDistribution: false, floor: 85,
     });
-    await run(env, ['preflight']);
-    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=upload\nsha=${sha}`);
   });
 
   it('marks an external delivery only after ASC confirms the exact processed build ID in the intended group', async () => {
@@ -231,6 +242,68 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     await run(env, ['distributed', version, number]);
     const update = correct.mock.calls.find(([, opts]) => opts.method === 'PUT')[1];
     expect(parseState(JSON.parse(update.body).content)).toMatchObject({ uploaded: target, needsDistribution: false });
+  });
+
+  const failedPreviousState = { ...state, pending, floor: 85, period: '2026-12-11T14:30:00.000Z' };
+
+  it.each(['failure', 'cancelled', 'timed_out'])('retries the same SHA in the next slot after a proven %s and no intake', async conclusion => {
+    const env = mockEnvironment();
+    const api = setupNetwork({ saved: failedPreviousState, priorRun: { ...failedRun, conclusion }, ascBuilds: [] });
+    await run(env, ['preflight']);
+    const writes = api.mock.calls.filter(([, opts]) => opts.method === 'PUT').map(([, opts]) => parseState(JSON.parse(opts.body).content));
+    expect(writes).toHaveLength(2);
+    expect(writes[0]).toMatchObject({ pending: null, floor: 85, uploaded: null });
+    expect(writes[1]).toMatchObject({ pending: null, floor: 85, period, targetSha: sha });
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=upload\nsha=${sha}`);
+  });
+
+  it('rechecks ASC after intake and only recovers the exact build if it appears', async () => {
+    const env = mockEnvironment();
+    const api = setupNetwork({ saved: failedPreviousState, ascBuilds: [], appearingBuilds: [
+      { ...appleReady, attributes: { ...appleReady.attributes, processingState: 'PROCESSING' } },
+    ] });
+    await run(env, ['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=distribute\nsha=${sha}`);
+    expect(api.mock.calls.filter(([, opts]) => opts.method === 'PUT')).toHaveLength(1);
+  });
+
+  it.each([
+    ['in-flight GitHub run', { priorRun: { ...failedRun, status: 'in_progress', conclusion: null } }],
+    ['successful GitHub run', { priorRun: { ...failedRun, conclusion: 'success' } }],
+    ['foreign GitHub run', { priorRun: { ...failedRun, head_repository: { full_name: 'elsewhere/tens' } } }],
+    ['wrong workflow', { priorRun: { ...failedRun, workflow_id: 99 } }],
+    ['processing intake', { ascUploads: [{ attributes: { platform: 'IOS', cfBundleShortVersionString: version, cfBundleVersion: number, state: { state: 'PROCESSING' } } }] }],
+    ['complete intake', { ascUploads: [{ attributes: { platform: 'IOS', cfBundleShortVersionString: version, cfBundleVersion: number, state: 'COMPLETE' } }] }],
+    ['unknown intake fields', { ascUploads: [{}] }],
+    ['ASC intake API outage', { uploadStatus: 503 }],
+  ])('fails closed for %s', async (_case, config) => {
+    const env = mockEnvironment();
+    const api = setupNetwork({ saved: failedPreviousState, ascBuilds: [], ...config });
+    await expect(run(env, ['preflight'])).rejects.toThrow(/outcome is unknown|HTTP 503/);
+    expect(api.mock.calls.every(([, opts]) => opts.method === 'GET')).toBe(true);
+  });
+
+  it('records reservation ownership before transport', async () => {
+    const env = mockEnvironment();
+    const api = setupNetwork({ saved: state });
+    await run({ ...env, TESTFLIGHT_CADENCE_LANE: 'internal', TESTFLIGHT_CADENCE_SHA: sha,
+      TESTFLIGHT_CADENCE_PERIOD: period }, ['reserve', version, number]);
+    const update = api.mock.calls.find(([, opts]) => opts.method === 'PUT')[1];
+    expect(parseState(JSON.parse(update.body).content).pending).toMatchObject({
+      ...target, runId: env.GITHUB_RUN_ID, reservedAt: '2026-12-11T15:34:00.000Z',
+    });
+  });
+
+  it('defers reservations within the grace window and never reclaims a prior attempt in the same slot', async () => {
+    const env = mockEnvironment();
+    const grace = setupNetwork({ saved: { ...failedPreviousState, pending: {
+      ...pending, reservedAt: '2026-12-11T15:25:00.000Z',
+    } }, ascBuilds: [] });
+    await expect(run(env, ['preflight'])).rejects.toThrow(/outcome is unknown/);
+    expect(grace.mock.calls.every(([, opts]) => opts.method === 'GET')).toBe(true);
+    setupNetwork({ saved: { ...failedPreviousState, period }, ascBuilds: [] });
+    await run(env, ['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
   });
 
   it('does not evaluate a scheduled rerun', async () => {

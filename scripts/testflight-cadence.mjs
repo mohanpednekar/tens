@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 export const schedules = { '30 * * * *': 'internal', '0 0 * * *': 'external' };
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
+const RECONCILE_GRACE = 15 * 60_000;
+const RETRYABLE_RUN = new Set(['failure', 'cancelled', 'timed_out']);
 const shaPattern = /^[0-9a-f]{40}$/;
 const versionPattern = /^\d+\.\d+\.\d+$/;
 const numberPattern = /^[1-9]\d*$/;
@@ -39,6 +41,14 @@ export function nextAction(state, period, sha) {
   return 'claim';
 }
 
+function validReservation(pending) {
+  // Legacy reservations can still be recovered if ASC lists the exact build, but cannot
+  // be automatically discarded solely on an absent record without their originating run.
+  return (pending.runId === undefined && pending.reservedAt === undefined) ||
+    (typeof pending.runId === 'string' && numberPattern.test(pending.runId) &&
+     typeof pending.reservedAt === 'string' && Number.isFinite(Date.parse(pending.reservedAt)));
+}
+
 function validBuild(build) {
   return build && shaPattern.test(build.sha) && versionPattern.test(build.version) && numberPattern.test(build.number);
 }
@@ -51,7 +61,7 @@ export function parseState(encoded) {
       !(state.uploaded === null || validBuild(state.uploaded)) ||
       !(state.previousUploaded === null || (state.needsDistribution && validBuild(state.previousUploaded))) ||
       !Number.isSafeInteger(state.floor) || state.floor < 0 ||
-      !(state.pending === null || (validBuild(state.pending) && state.pending.sha === state.targetSha)) ||
+      !(state.pending === null || (validBuild(state.pending) && validReservation(state.pending) && state.pending.sha === state.targetSha)) ||
       typeof state.needsDistribution !== 'boolean' ||
       (state.needsDistribution && !state.uploaded)) throw new Error('Invalid TestFlight cadence state.');
   return state;
@@ -148,8 +158,8 @@ export function uploadedStatus(builds, lane) {
   return 'uploaded';
 }
 
-async function findBuild(asc, build) {
-  const app = await appId(asc);
+async function findBuild(asc, build, app = null) {
+  app ??= await appId(asc);
   return asc('/v1/builds', {
     'filter[app]': app, 'filter[preReleaseVersion.platform]': 'IOS',
     'filter[preReleaseVersion.version]': build.version, 'filter[version]': build.number,
@@ -158,6 +168,40 @@ async function findBuild(asc, build) {
 
 async function inspectPending(env, lane, build) {
   return uploadedStatus(await findBuild(apple(env), build), lane);
+}
+
+export function priorRunFailed(prior, run, repository, pending) {
+  return String(prior.id) === pending.runId && Number.isSafeInteger(run.workflow_id) &&
+    prior.workflow_id === run.workflow_id && prior.run_attempt === 1 && prior.event === 'schedule' &&
+    prior.head_branch === 'main' && prior.head_repository?.full_name === repository &&
+    prior.status === 'completed' && RETRYABLE_RUN.has(prior.conclusion);
+}
+
+async function reconcileReservation(env, gh, run, lane, pending) {
+  const asc = apple(env);
+  const app = await appId(asc);
+  const status = uploadedStatus(await findBuild(asc, pending, app), lane);
+  if (status !== 'unknown') return status;
+  if (!pending.runId || !pending.reservedAt || pending.runId === env.GITHUB_RUN_ID ||
+      Date.now() - Date.parse(pending.reservedAt) < RECONCILE_GRACE) return 'unknown';
+  // Read the originating attempt, not a later manual rerun that skipped all cadence jobs.
+  const prior = await gh(`/actions/runs/${pending.runId}/attempts/1`);
+  if (!priorRunFailed(prior, run, env.GITHUB_REPOSITORY, pending)) return 'unknown';
+
+  // Apple tracks intake separately from the Builds list; for example a COMPLETE upload may
+  // not be listed in Builds yet. Never infer absence from an API error or either list alone.
+  const uploads = await asc(`/v1/apps/${encodeURIComponent(app)}/buildUploads`, {
+    'filter[platform]': 'IOS', 'filter[cfBundleShortVersionString]': pending.version,
+    'filter[cfBundleVersion]': pending.number,
+  });
+  if (uploads.some((upload) => {
+    const { platform, cfBundleShortVersionString, cfBundleVersion, state } = upload.attributes ?? {};
+    return platform !== 'IOS' || cfBundleShortVersionString !== pending.version || cfBundleVersion !== pending.number ||
+      (typeof state === 'string' ? state : state?.state) !== 'FAILED';
+  })) return 'unknown';
+  // Close the window between these separate queries. A build observed now always wins.
+  const latest = uploadedStatus(await findBuild(asc, pending, app), lane);
+  return latest === 'unknown' ? 'failed' : latest;
 }
 
 async function verifyExternalAssignment(env, build) {
@@ -214,9 +258,9 @@ async function preflight(env, gh) {
   const action = nextAction(state, period, sha);
 
   if (action === 'reconcile') {
-    const status = await inspectPending(env, lane, state.pending);
+    const status = await reconcileReservation(env, gh, run, lane, state.pending);
     if (status === 'unknown') {
-      throw new Error(`Upload outcome is unknown for ${state.pending.version} (${state.pending.number}); check ASC and the previous run before clearing its reservation. No duplicate upload was attempted.`);
+      throw new Error(`Upload outcome is unknown for ${state.pending.version} (${state.pending.number}); the next slot will check again. No duplicate upload was attempted.`);
     }
     const reconciled = status === 'uploaded'
       ? transition(state, 'uploaded', state.pending, state.period)
@@ -251,7 +295,8 @@ async function preflight(env, gh) {
     const status = await inspectPending(env, lane, state.uploaded);
     if (status === 'failed') {
       await storeState(gh, info, transition(state, 'rejected', state.uploaded, period), `TestFlight ${lane}: Apple rejected processing`);
-      throw new Error(`Apple rejected ${state.uploaded.version} (${state.uploaded.number}); stopped distribution without re-uploading.`);
+      console.log(`Apple rejected ${state.uploaded.version} (${state.uploaded.number}); treating that attempt as failed.`);
+      return preflight(env, gh);
     }
     if (status === 'unknown') throw new Error('Apple no longer lists the exact build awaiting distribution.');
     exportBuild(env, 'distribute', state.uploaded);
@@ -278,7 +323,8 @@ export function transition(state, command, build, period) {
   }
   const match = (entry) => entry?.sha === build.sha && entry.version === build.version && entry.number === build.number;
   if (command === 'uploaded' && match(state.pending)) {
-    return { ...state, uploaded: build, previousUploaded: state.uploaded, pending: null, needsDistribution: true };
+    const { sha, version, number } = build;
+    return { ...state, uploaded: { sha, version, number }, previousUploaded: state.uploaded, pending: null, needsDistribution: true };
   }
   if (state.needsDistribution && match(state.uploaded)) {
     if (command === 'distributed') return { ...state, previousUploaded: null, needsDistribution: false };
@@ -308,6 +354,11 @@ export async function run(env, [command, version, number]) {
   if (!Object.values(schedules).includes(lane)) throw new Error('Missing TestFlight cadence lane.');
   if (!['reserve', 'uploaded', 'distributed'].includes(command)) throw new Error('Unknown TestFlight ledger command.');
   const build = { sha: env.TESTFLIGHT_CADENCE_SHA, version, number };
+  if (command === 'reserve') {
+    if (!env.GITHUB_RUN_ID || !numberPattern.test(env.GITHUB_RUN_ID)) throw new Error('Missing originating workflow run ID.');
+    build.runId = env.GITHUB_RUN_ID;
+    build.reservedAt = new Date().toISOString();
+  }
   const info = await loadState(gh, lane);
   const next = transition(info.state, command, build, env.TESTFLIGHT_CADENCE_PERIOD);
   if (command === 'distributed' && lane === 'external') await verifyExternalAssignment(env, build);
