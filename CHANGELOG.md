@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A new secret achievement is tucked away in Factory.
 
 ### Changed
+- On a wide iPad held sideways, Settings opens as its own screen, with the list of settings on the left and the one you pick open on the right.
 - Each mission shows once, while its feature is new. Missions you've already finished don't come back after a Purge or Reboot; a goal you left unfinished returns until you reach it, and Reboot is still offered whenever it becomes available.
 
 ### Deprecated

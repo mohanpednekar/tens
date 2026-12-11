@@ -1057,6 +1057,8 @@ the Googol freeze" below.
 
 **Phase 2:** primary iPad Foundry also becomes single-screen. After the Factory unlock, the Data Stream and actions span the workspace. Multiple storage pools sit side by side on a wide landscape iPad, but share the same page and scroll. Each expanded pool keeps its own controls and Lake; a single pool uses the available width. Portrait stacks the pools. Before Factory unlock, retain the existing compact onboarding layout. Unconverted destinations, including Power, still use their previous pairing.
 
+**Phase 3 (side panel):** `components/SidePanel` gives a single-screen iPad page a main column and a right-hand panel when the page is landscape and at least 832px wide (`isSidePanelWide`). Each expanding row calls `useSidePanelItem`: narrow, it opens in place as before; wide, the panel shows one item at a time, Esc or × closes it unless the page passes `closable={false}`, and rotating keeps the open item. Settings is the first page converted: on iPad it is its own screen instead of the utility sheet, with the first setting open in the panel.
+
 ## App.jsx routing and the Foundry gate
 
 `App.jsx` resolves the selected page against the current save's reveal predicates and passes the one
