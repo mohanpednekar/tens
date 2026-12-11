@@ -3,12 +3,20 @@ import { useState } from 'react'
 import { ThemeProvider } from 'theme'
 import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 
+const Body = ({ id, wide }) => (
+  <div>
+    <p>{id} {wide ? 'panel' : 'inline'} body</p>
+    <label>{id} note <input /></label>
+    <button type="button">{id} action</button>
+  </div>
+)
+
 const Item = ({ id }) => {
-  const { open, toggle, render: renderBody } = useSidePanelItem(id, { title: id })
+  const { open, wide, toggle, controls, render: renderBody } = useSidePanelItem(id, { title: id })
   return (
     <div>
-      <button aria-expanded={open} onClick={toggle} type="button">{id} row</button>
-      {renderBody(<p>{id} inline body</p>, <p>{id} panel body</p>)}
+      <button aria-controls={controls} aria-expanded={open} onClick={toggle} type="button">{id} row</button>
+      {renderBody(<Body id={id} wide={wide} />)}
     </div>
   )
 }
@@ -24,10 +32,19 @@ beforeEach(() => {
   frameWidth = 0
   setViewport(1133, 744)
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
-    return this.dataset?.sidePanel ? { width: frameWidth, height: 0, top: 0, left: 0, right: frameWidth, bottom: 0 } : originalRect.call(this)
+    // The layout measures the area it sits in: the frame's parent.
+    return this.querySelector?.(':scope > [data-side-panel]') ? { width: frameWidth, height: 0, top: 0, left: 0, right: frameWidth, bottom: 0 } : originalRect.call(this)
   }
 })
 afterEach(() => { HTMLElement.prototype.getBoundingClientRect = originalRect })
+
+const rotate = async (width, height) => {
+  act(() => {
+    setViewport(width, height)
+    window.dispatchEvent(new Event('resize'))
+  })
+  await act(() => new Promise(resolve => setTimeout(resolve, 30)))
+}
 
 const Page = ({ enabled = true, closable, defaultId, ids = ['Alpha', 'Beta', 'Gamma'] }) => (
   <ThemeProvider>
@@ -56,10 +73,17 @@ test('narrow pages keep in-place disclosure with no panel', () => {
   expect(screen.getByText('Gamma inline body')).toBeInTheDocument()
 })
 
-test('a disabled layout renders the page untouched', () => {
+test('a disabled layout keeps in-place disclosure, and turning it on keeps the page', () => {
   frameWidth = 1100
-  const { container } = render(<Page enabled={false} />)
-  expect(container.querySelector('[data-side-panel]')).toBeNull()
+  const { container, rerender } = render(<Page enabled={false} />)
+  expect(container.querySelector('[data-side-panel]')).toHaveAttribute('data-side-panel', 'off')
+  expect(screen.queryByRole('complementary')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  const input = screen.getByRole('textbox', { name: 'Beta note' })
+  fireEvent.change(input, { target: { value: 'kept' } })
+  rerender(<Page enabled />)
+  expect(screen.getByRole('textbox', { name: 'Beta note' })).toBe(input)
+  expect(within(screen.getByRole('complementary', { name: 'Beta' })).getByRole('textbox')).toHaveValue('kept')
 })
 
 test('wide pages open the first item in the side panel and swap on another row', () => {
@@ -83,12 +107,20 @@ test('the close button, Escape and the open row each empty the panel', () => {
   expect(screen.getByText('Pick one.')).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
-  fireEvent.keyDown(screen.getByRole('complementary', { name: 'Beta' }), { key: 'Escape' })
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Beta action' }), { key: 'Escape' })
   expect(screen.getByText('Pick one.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Beta row' })).toHaveFocus()
 
   fireEvent.click(screen.getByRole('button', { name: 'Gamma row' }))
   fireEvent.click(screen.getByRole('button', { name: 'Gamma row' }))
   expect(screen.getByText('Pick one.')).toBeInTheDocument()
+})
+
+test('closing the item the panel opened by itself puts focus on its row', () => {
+  frameWidth = 1100
+  render(<Page />)
+  fireEvent.click(screen.getByRole('button', { name: 'Close Alpha' }))
+  expect(screen.getByRole('button', { name: 'Alpha row' })).toHaveFocus()
 })
 
 test('a panel that may not close keeps one item open', () => {
@@ -97,30 +129,30 @@ test('a panel that may not close keeps one item open', () => {
   expect(within(screen.getByRole('complementary', { name: 'Beta' })).getByText('Beta panel body')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Close/ })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
-  fireEvent.keyDown(screen.getByRole('complementary', { name: 'Beta' }), { key: 'Escape' })
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Beta action' }), { key: 'Escape' })
   expect(screen.getByText('Beta panel body')).toBeInTheDocument()
 })
 
-test('rotation keeps the open item: in place in portrait, in the panel in landscape', () => {
+test('rotation keeps the open item and what is in it: in place in portrait, in the panel in landscape', async () => {
   frameWidth = 1100
   render(<Page />)
   fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
-  act(() => {
-    setViewport(744, 1133)
-    window.dispatchEvent(new Event('resize'))
-  })
-  return new Promise(resolve => setTimeout(resolve, 30)).then(() => {
-    expect(screen.queryByRole('complementary')).toBeNull()
-    expect(screen.getByText('Beta inline body')).toBeInTheDocument()
-    expect(screen.queryByText('Alpha inline body')).toBeNull()
-    act(() => {
-      setViewport(1133, 744)
-      window.dispatchEvent(new Event('resize'))
-    })
-    return new Promise(resolve => setTimeout(resolve, 30))
-  }).then(() => {
-    expect(within(screen.getByRole('complementary', { name: 'Beta' })).getByText('Beta panel body')).toBeInTheDocument()
-  })
+  const input = screen.getByRole('textbox', { name: 'Beta note' })
+  fireEvent.change(input, { target: { value: 'typed' } })
+
+  await rotate(744, 1133)
+  expect(screen.queryByRole('complementary')).toBeNull()
+  expect(screen.getByText('Beta inline body')).toBeInTheDocument()
+  expect(screen.queryByText('Alpha inline body')).toBeNull()
+  expect(screen.getByRole('textbox', { name: 'Beta note' })).toBe(input)
+  expect(input).toHaveValue('typed')
+  expect(screen.getByRole('button', { name: 'Beta row' }).parentElement).toContainElement(input)
+
+  await rotate(1133, 744)
+  const panel = screen.getByRole('complementary', { name: 'Beta' })
+  expect(within(panel).getByText('Beta panel body')).toBeInTheDocument()
+  expect(within(panel).getByRole('textbox')).toBe(input)
+  expect(input).toHaveValue('typed')
 })
 
 test('a selected item that goes away hands over to the first remaining one', () => {

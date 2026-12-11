@@ -27,7 +27,23 @@ showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, a
 
 ## iPad pane controls
 
-Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes and the utility sheet's Close button are unchanged. iPad detection controls presentation only; responsive breakpoints remain size-based.
+Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes are unchanged; on iPad, Settings opens as its own single screen instead of the utility sheet (see `SidePanel` below). iPad detection controls presentation only; responsive breakpoints remain size-based.
+
+## `SidePanel/index.jsx`
+
+Main/side layout for single-screen iPad pages (iPad single-screen rollout, Phase 3). `SidePanelLayout({ enabled,
+label, placeholder, closable = true, defaultId, children })` wraps a page; it goes wide when `enabled`, the viewport is
+landscape and the page area (the wrapper's parent) is at least `SIDE_PANEL_MIN_WIDTH` (832px), via
+`isSidePanelWide`. Wide: a centered two-column grid, the page on the left and a sticky right-hand panel (`<aside>`
+named by the open item's title, × and Escape close it unless `closable` is false, placeholder when empty). The
+wrapper always renders (`display: contents` until wide), so turning the layout on or rotating never remounts the page.
+
+`useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, render, controls }` for each expanding row.
+Narrow: local disclosure state, as before. Wide: one item at a time; the last item opened in place, else `defaultId`,
+else the first, fills the panel on entering wide, and a selected item that unmounts hands over the same way.
+`render(body)` renders the body once into a host node that moves between its slot under the row and the panel, so
+typed text and in-progress state survive rotation; style the body by `wide` instead of swapping components.
+Put `controls` on the row's `aria-controls`. Used by SettingsPage.
 
 ## `PageHeader/index.jsx`
 

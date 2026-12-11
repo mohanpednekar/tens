@@ -21,7 +21,7 @@ beforeEach(() => {
   agent = vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1')
   setViewport(1133, 744)
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
-    return this.dataset?.sidePanel ? { width: 1077, height: 744, top: 0, left: 0, right: 1077, bottom: 744 } : originalRect.call(this)
+    return this.querySelector?.(':scope > [data-side-panel]') ? { width: 1077, height: 744, top: 0, left: 0, right: 1077, bottom: 744 } : originalRect.call(this)
   }
   const state = createInitialGameState()
   localStorage.setItem('tens_game_state', JSON.stringify({ ...state, intro: { ...state.intro, mainGameUnlocked: true } }))

@@ -434,9 +434,13 @@ const PurchaseRowBody = styled(Body)`
 `
 
 // The same section, shown in the wide iPad side panel; the panel's own header names it.
-const PanelBody = styled(Body)`
-  border-top: 0;
-  padding: 0.75rem 0.85rem 0.9rem;
+// In the wide iPad side panel the panel's own header names the section. One styled component either
+// way, so the section keeps its state when the iPad rotates.
+const ItemBody = styled(Body)`
+  ${props => props.$panel && css`
+    border-top: 0;
+    padding: 0.75rem 0.85rem 0.9rem;
+  `}
 `
 
 const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, children }) => {
@@ -476,7 +480,7 @@ const ExpandingSettingsItem = ({ icon, label, value, danger, onOpen, children })
         {value != null && value !== '' && <Value>{value}</Value>}
         <Chevron $open={open && !wide} aria-hidden="true">›</Chevron>
       </HeadButton>
-      {render(<Body>{children}</Body>, <PanelBody>{children}</PanelBody>)}
+      {render(<ItemBody $panel={wide}>{children}</ItemBody>)}
     </Item>
   )
 }

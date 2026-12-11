@@ -15,27 +15,30 @@ export const isSidePanelWide = ({ enabled, width, viewport }) =>
 
 const SidePanelContext = createContext(null)
 
-const useFrameWidth = (ref, enabled) => {
+// Measures the page area the layout sits in (the frame's parent), never the frame itself: the wide
+// layout adds padding to the frame, and measuring that would flip the layout back and forth.
+const useAreaWidth = (ref, enabled) => {
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
-    const node = ref.current
-    if (!enabled || !node) {
+    const area = ref.current?.parentElement
+    if (!enabled || !area) {
       setWidth(0)
       return undefined
     }
-    setWidth(Math.round(node.getBoundingClientRect().width))
+    const measure = () => setWidth(Math.round(area.getBoundingClientRect().width))
+    measure()
     if (typeof ResizeObserver !== 'function') return undefined
-    const observer = new ResizeObserver(entries => {
-      const entry = entries[entries.length - 1]
-      if (entry) setWidth(Math.round(entry.contentRect.width))
-    })
-    observer.observe(node)
+    const observer = new ResizeObserver(measure)
+    observer.observe(area)
     return () => observer.disconnect()
   }, [ref, enabled])
   return width
 }
 
+// Frame and Main are always rendered, as `display: contents` until the layout is wide, so turning
+// the layout on or off, or rotating, never remounts the page (its state and scroll survive).
 const Frame = styled.div`
+  ${props => !props.$wide && css`display: contents;`}
   ${props => props.$wide && css`
     display: grid;
     grid-template-columns: minmax(18rem, 27rem) minmax(0, 40rem);
@@ -105,7 +108,7 @@ const Placeholder = styled.p`
 export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, defaultId = null, children }) => {
   const frame = useRef(null)
   const viewport = useViewportLayout()
-  const width = useFrameWidth(frame, enabled)
+  const width = useAreaWidth(frame, enabled)
   const wide = isSidePanelWide({ enabled, width, viewport })
   const panelId = useId()
   const headingId = useId()
@@ -117,6 +120,7 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
   const opened = useRef([])
   const trigger = useRef(null)
   const heading = useRef(null)
+  const aside = useRef(null)
   const focusHeading = useRef(false)
 
   const register = useCallback((id, entry) => {
@@ -141,23 +145,30 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
   // Entering the wide layout keeps the item the player last opened in place, else `defaultId`, else
   // the first item. A selected item that goes away (hidden by progress, say) hands over the same way,
   // and the panel fills itself once items arrive, unless the player closed it.
-  const lastWide = useRef(false)
+  // The switch into the wide layout is settled during render, so no item ever sees a render where it
+  // is briefly closed (which would rebuild its body).
+  const fallbackId = () => {
+    const ids = items.current.map(item => item.id)
+    return (ids.includes(defaultId) ? defaultId : ids[0]) ?? null
+  }
+  const [wasWide, setWasWide] = useState(wide)
+  if (wide !== wasWide) {
+    setWasWide(wide)
+    if (wide) {
+      const ids = items.current.map(item => item.id)
+      const keep = [...opened.current].reverse().find(id => ids.includes(id))
+      setSelectedId(keep ?? fallbackId())
+      setCleared(false)
+    }
+  }
   useLayoutEffect(() => {
-    const entering = wide && !lastWide.current
-    lastWide.current = wide
     if (!wide) return
     const ids = items.current.map(item => item.id)
-    const fallback = (ids.includes(defaultId) ? defaultId : ids[0]) ?? null
-    if (entering) {
-      const keep = [...opened.current].reverse().find(id => ids.includes(id))
-      setSelectedId(keep ?? fallback)
-      setCleared(false)
-      return
-    }
+    const fallback = fallbackId()
     if (selectedId != null && ids.includes(selectedId)) return
     if (selectedId == null && cleared && closable) return
     if (fallback !== selectedId) setSelectedId(fallback)
-  }, [wide, selectedId, cleared, closable, defaultId, itemsRevision])
+  }, [wide, selectedId, cleared, closable, defaultId, itemsRevision]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!focusHeading.current) return
@@ -178,36 +189,42 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     setCleared(false)
   }, [closable])
 
-  const close = () => {
-    const back = trigger.current
+  const close = useCallback(() => {
+    // Focus goes back to the row that opened the item, or to the open row if the panel filled itself.
+    const row = [...(frame.current?.querySelectorAll('[aria-expanded="true"]') ?? [])]
+      .find(element => element.getAttribute('aria-controls') === panelId)
+    const back = trigger.current?.isConnected ? trigger.current : row
     select(null)
-    if (back?.isConnected) back.focus({ preventScroll: true })
-  }
+    back?.focus({ preventScroll: true })
+  }, [select, panelId])
+
+  // Escape closes the panel from anywhere inside it. A native listener, because the item bodies are
+  // portalled in and their React events bubble through the rows, not through the panel. Keys meant
+  // for a dialog inside the panel are left alone.
+  const canClose = wide && closable && selectedId != null
+  useEffect(() => {
+    const node = aside.current
+    if (!node || !canClose) return undefined
+    const onKeyDown = event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.target?.closest?.('dialog')) return
+      event.preventDefault()
+      close()
+    }
+    node.addEventListener('keydown', onKeyDown)
+    return () => node.removeEventListener('keydown', onKeyDown)
+  }, [canClose, close])
 
   const value = useMemo(() => ({
     wide, selectedId, select, register, noteOpen, panelNode, panelId, closable,
   }), [wide, selectedId, select, register, noteOpen, panelNode, panelId, closable])
 
-  if (!enabled) return children
-
   const selected = items.current.find(item => item.id === selectedId)
   return (
     <SidePanelContext.Provider value={value}>
-      <Frame $wide={wide} data-side-panel={wide ? 'wide' : 'inline'} ref={frame}>
-        {/* One stable wrapper, so rotating never remounts the page (its state and scroll survive). */}
+      <Frame $wide={wide} data-side-panel={enabled ? (wide ? 'wide' : 'inline') : 'off'} ref={frame}>
         <Main $wide={wide} data-side-panel-main>{children}</Main>
         {wide && (
-          <Panel
-            aria-labelledby={headingId}
-            data-no-view-swipe
-            id={panelId}
-            onKeyDown={event => {
-              if (event.key === 'Escape' && closable && selectedId != null) {
-                event.stopPropagation()
-                close()
-              }
-            }}
-          >
+          <Panel aria-labelledby={headingId} data-no-view-swipe id={panelId} ref={aside}>
             <PanelCard>
               <PanelHeader>
                 <h2 id={headingId} ref={heading} tabIndex={-1}>{selected?.title ?? label}</h2>
@@ -236,16 +253,30 @@ export const useSidePanelItem = (id, { title, defaultOpen = false } = {}) => {
   useLayoutEffect(() => panel?.register(id, { title }), [panel?.register, id, title]) // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { panel?.noteOpen(id, localOpen) }, [panel?.noteOpen, id, localOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Leaving the wide layout keeps the selected item open in place and closes the rest.
-  const lastWide = useRef(wide)
-  const wasSelected = useRef(selected)
-  useLayoutEffect(() => {
-    if (lastWide.current && !wide) setLocalOpen(wasSelected.current)
-    lastWide.current = wide
-    wasSelected.current = selected
-  }, [wide, selected])
+  // Leaving the wide layout keeps the selected item open in place and closes the rest, settled during
+  // render so the open item's body is never dropped for a frame.
+  const [wasWide, setWasWide] = useState(wide)
+  if (wide !== wasWide) {
+    setWasWide(wide)
+    if (!wide) setLocalOpen(Boolean(panel) && panel.selectedId === id)
+  }
 
+  // The body renders once, into a host element that moves between its slot under the row and the
+  // panel, so switching layouts keeps what is inside it (typed text, progress, open confirms).
+  const [host] = useState(() => {
+    if (typeof document === 'undefined') return null
+    const element = document.createElement('div')
+    element.style.display = 'contents'
+    return element
+  })
+  const slot = useRef(null)
   const open = wide ? selected : localOpen
+  useEffect(() => () => host?.remove(), [host])
+  useLayoutEffect(() => {
+    const parent = wide ? panel?.panelNode : slot.current
+    if (open && host && parent && host.parentNode !== parent) parent.appendChild(host)
+  })
+
   const toggle = event => {
     if (wide) {
       if (selected) {
@@ -255,11 +286,13 @@ export const useSidePanelItem = (id, { title, defaultOpen = false } = {}) => {
     }
     setLocalOpen(previous => !previous)
   }
-  // `inline` renders under the row; `side` (defaults to `inline`) renders in the panel.
-  const render = (inline, side = inline) => {
-    if (!open) return null
-    if (!wide) return inline
-    return panel.panelNode ? createPortal(side, panel.panelNode) : null
-  }
+  // Renders the item's body under its row, or in the panel while the layout is wide. Style it by
+  // `wide` rather than swapping components, so the body keeps its state across a rotation.
+  const render = body => (
+    <>
+      <div ref={slot} style={{ display: 'contents' }} />
+      {open && host && createPortal(body, host)}
+    </>
+  )
   return { open, wide, toggle, render, controls: wide ? panel.panelId : undefined }
 }
