@@ -11,21 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Internal TestFlight builds upload again after every successful merge to main instead of hourly, and the nightly public TestFlight upload retries up to three times, an hour apart, if it doesn't go through.
-- In the app on phones with a notch or Dynamic Island, the pinned Factory balances sit on either side of the cutout instead of in two boxes.
-- After 10 Purges, the Factory opens with the balances already pinned at the top; scroll up to see them full width.
-
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
-- Internal TestFlight builds no longer fail when Apple takes more than 10 minutes to add them to the internal tester group; the upload now waits up to 25 minutes.
-- The nightly public TestFlight upload starts a few minutes past the hour, when GitHub is less likely to delay or skip it.
-
 ### Security
 
+
+## [0.57.1] - 2026-12-12
+
+### Changed
+- Internal TestFlight builds upload again after every successful merge to main instead of hourly, and the nightly public TestFlight upload retries up to three times, an hour apart, if it doesn't go through.
+- In the app on phones with a notch or Dynamic Island, the pinned Factory balances sit on either side of the cutout instead of in two boxes.
+- After 10 Purges, the Factory opens with the balances already pinned at the top; scroll up to see them full width.
+
+### Fixed
+- Internal TestFlight builds no longer fail when Apple takes more than 10 minutes to add them to the internal tester group; the upload now waits up to 25 minutes.
+- The nightly public TestFlight upload starts a few minutes past the hour, when GitHub is less likely to delay or skip it.
 
 ## [0.57.0] - 2026-12-11
 
