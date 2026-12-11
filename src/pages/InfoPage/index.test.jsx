@@ -220,3 +220,64 @@ describe('Manual Search and on-device selection', () => {
     expect(screen.queryByText(/Only one Data Stream upgrade can run at a time/)).not.toBeInTheDocument()
   })
 })
+
+describe('InfoPage (Manual) on a wide landscape iPad', () => {
+  const originalRect = HTMLElement.prototype.getBoundingClientRect
+  const setViewport = (width, height) => {
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { value: height, configurable: true })
+  }
+  beforeEach(() => {
+    setViewport(1133, 744)
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return this.querySelector?.(':scope > [data-side-panel]') ? { width: 1077, height: 744, top: 0, left: 0, right: 1077, bottom: 744 } : originalRect.call(this)
+    }
+  })
+  afterEach(() => {
+    HTMLElement.prototype.getBoundingClientRect = originalRect
+    setViewport(1024, 768)
+  })
+  const renderWide = (state, props = {}) => {
+    const recordTitleDescriptionOpened = vi.fn()
+    const view = render(<ThemeProvider theme={buildTheme('dark')}><InfoPage game={{ state, actions: { recordTitleDescriptionOpened } }} tabletSinglePage {...props} /></ThemeProvider>)
+    return { ...view, recordTitleDescriptionOpened }
+  }
+
+  test('topics list on the left and the open topic reads in the side panel', () => {
+    const { recordTitleDescriptionOpened } = renderWide(createInitialGameState())
+    const panel = screen.getByRole('complementary', { name: 'Overview' })
+    expect(topic('Overview')).toHaveAttribute('aria-expanded', 'true')
+    expect(within(panel).getByRole('button', { name: 'Troubleshooting subtopic' })).toBeInTheDocument()
+    expect(recordTitleDescriptionOpened).not.toHaveBeenCalled()
+
+    fireEvent.click(topic('Sleep mode'))
+    expect(screen.getByRole('complementary', { name: 'Sleep mode' })).toBeInTheDocument()
+    expect(topic('Overview')).toHaveAttribute('aria-expanded', 'false')
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'true')
+    expect(recordTitleDescriptionOpened).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close Sleep mode' }))
+    expect(screen.getByText('Pick a topic to read it here.')).toBeInTheDocument()
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('a topic opened from an achievement shows in the panel', () => {
+    const initial = createInitialGameState()
+    renderWide({ ...initial, intro: { ...initial.intro, mainGameUnlocked: true } }, { focus: { section: 'achievements section', anchor: 'manual-buyMaxRush', nonce: 1 } })
+    expect(screen.getByRole('complementary', { name: 'Achievements' })).toBeInTheDocument()
+    expect(topic('Achievements')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('turning to portrait keeps the open topic open in place', async () => {
+    renderWide(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    act(() => {
+      setViewport(744, 1133)
+      window.dispatchEvent(new Event('resize'))
+    })
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'true')
+    expect(topic('Overview')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText('sleep mode section')).toHaveTextContent(/Time away is simulated/)
+  })
+})

@@ -68,7 +68,8 @@ import {
   ACHIEVEMENT_DEFINITIONS,
 } from 'game/layers'
 import { version } from '../../../package.json'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
+import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import PageHeader, { PageSubtitle } from 'components/PageHeader'
 import { manualPlatform, useManualAssistant } from './useManualAssistant'
 
@@ -343,21 +344,26 @@ const ManualGroup = ({ title, children }) => {
 
 const topicAnchor = label => 'manual-topic-' + label.replaceAll(' ', '-')
 
-const ManualSection = ({ label, title, icon, revealed, open, onToggle, children }) => {
-  if (!revealed) return null
+// On a wide landscape iPad the open topic reads in the side panel; the panel's header names it.
+const ItemTopicBody = styled(TopicBody)`
+  ${p => p.$panel && css`border-top: 0;`}
+`
+
+const RevealedManualSection = ({ label, title, icon, open: openProp, onOpenChange, children }) => {
+  const { open, wide, toggle, controls, render } = useSidePanelItem(label, { title, open: openProp, onOpenChange })
   return (
     <Section aria-label={label} id={topicAnchor(label)}>
       <h2>
-        <TopicRow $open={open} aria-expanded={open} aria-label={title + ' topic'} onClick={onToggle} type="button">
-          <TopicIcon aria-hidden="true">{icon}</TopicIcon>{title}<TopicChevron $open={open} aria-hidden="true">›</TopicChevron>
+        <TopicRow $open={open} aria-controls={controls} aria-expanded={open} aria-label={title + ' topic'} onClick={toggle} type="button">
+          <TopicIcon aria-hidden="true">{icon}</TopicIcon>{title}<TopicChevron $open={open && !wide} aria-hidden="true">›</TopicChevron>
         </TopicRow>
       </h2>
-      {open && <TopicBody>
-        {children}
-      </TopicBody>}
+      {render(<ItemTopicBody $panel={wide}>{children}</ItemTopicBody>)}
     </Section>
   )
 }
+
+const ManualSection = ({ revealed, ...props }) => (revealed ? <RevealedManualSection {...props} /> : null)
 
 const InlineCheatCode = styled.button`
   appearance: none;
@@ -378,7 +384,7 @@ const InlineCheatCode = styled.button`
   }
 `
 
-const InfoPage = ({ focus = null, game }) => {
+const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const state = game?.state ?? {}
   const recordTitleDescriptionOpened = game?.actions?.recordTitleDescriptionOpened
   const [query, setQuery] = useState('')
@@ -413,9 +419,9 @@ const InfoPage = ({ focus = null, game }) => {
     title,
     revealed: isManualSectionRevealed(state, label) && matches(title, keywords),
     open: !!openSections[label],
-    onToggle: () => {
-      if (!openSections[label]) recordTitleDescriptionOpened?.()
-      setOpenSections(prev => ({ ...prev, [label]: !prev[label] }))
+    onOpenChange: (next, { byPlayer } = {}) => {
+      if (next && byPlayer && !openSections[label]) recordTitleDescriptionOpened?.()
+      setOpenSections(prev => (!!prev[label] === next ? prev : { ...prev, [label]: next }))
     },
   })
   const firstTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[0].id)
@@ -435,6 +441,7 @@ const InfoPage = ({ focus = null, game }) => {
   }
 
   return (
+    <SidePanelLayout enabled={tabletSinglePage} label="Manual" placeholder="Pick a topic to read it here.">
     <RootDiv>
       <PageHeader title="Manual">
         <PageSubtitle as="span">v{version}</PageSubtitle>
@@ -1185,6 +1192,7 @@ const InfoPage = ({ focus = null, game }) => {
         </ManualGroup>
       </>}
     </RootDiv>
+    </SidePanelLayout>
   )
 }
 
