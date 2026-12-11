@@ -263,7 +263,7 @@ test('title edge icons use the same direction and slide as a gesture, without wr
     const animate = Element.prototype.animate
     Element.prototype.animate = function (frames, options) {
       const result = animate.call(this, frames, options)
-      if (this.matches('[data-swipe-stage] > div') && frames[0]?.transform) {
+      if (this.matches('[data-swipe-stage] > div, [data-swipe-icon-flight]') && frames[0]?.transform) {
         result.playbackRate = 0.25
       }
       return result
@@ -283,6 +283,21 @@ test('title edge icons use the same direction and slide as a gesture, without wr
     expect(bounds.x + bounds.width / 2).toBeCloseTo(160)
   }
   await expect(next('Milestones')).toHaveText('🚩')
+  await expect(next('Milestones').locator('[data-page-neighbor-chevron]')).toBeVisible()
+  const flight = page.locator('[data-swipe-icon-flight]')
+  const flightFrames = () => flight.evaluate(element => {
+    const animation = element.getAnimations()[0]
+    if (!animation) return []
+    const stage = element.closest('[data-swipe-stage]')
+    const targetIcon = stage.querySelector('[data-swipe-preview] [data-page-title-icon]')
+    const incoming = stage.querySelector('[data-swipe-preview]')
+    const target = targetIcon.getBoundingClientRect()
+    const targetCenter = target.left + target.width / 2 - stage.getBoundingClientRect().left -
+      new DOMMatrix(getComputedStyle(incoming).transform).m41
+    const frames = animation.effect.getKeyframes().map(frame =>
+      new DOMMatrix(frame.transform).m41 + element.offsetWidth / 2)
+    return [frames[0], frames[1], targetCenter]
+  })
   await expect(page.locator('[data-page-neighbor="previous"]')).toHaveCount(0)
   await checkCentered('Achievements')
   await next('Milestones').tap()
@@ -292,7 +307,16 @@ test('title edge icons use the same direction and slide as a gesture, without wr
   ])
   await expect(incoming.locator('h1')).toHaveText(/Milestones/)
   await expect(incoming).toHaveAttribute('inert', '')
+  await expect(flight).toHaveText('🚩')
+  await expect(flight).toBeVisible()
+  await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(2)
+  await expect.poll(async () => {
+    const [start, end, destination] = await flightFrames()
+    return start > end && Math.abs(end - destination) < 1
+  }).toBe(true)
   await expect(title(page, 'Milestones')).toBeVisible()
+  await expect(flight).toBeHidden()
+  await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(0)
   await expect(previous('Achievements')).toBeVisible()
   await expect(next('Game Statistics')).toBeVisible()
   await checkCentered('Milestones')
@@ -303,6 +327,11 @@ test('title edge icons use the same direction and slide as a gesture, without wr
     ['translate3d(0px, 0px, 0px)', 'translate3d(320px, 0px, 0px)'],
     ['translate3d(-320px, 0px, 0px)', 'translate3d(0px, 0px, 0px)'],
   ])
+  await expect(flight).toHaveText('⭐')
+  await expect.poll(async () => {
+    const [start, end, destination] = await flightFrames()
+    return start < end && Math.abs(end - destination) < 1
+  }).toBe(true)
   await expect(title(page, 'Achievements')).toBeFocused()
 
   await next('Milestones').tap()
@@ -336,9 +365,102 @@ test('title icons navigate instantly with reduced motion and stay off split titl
   await page.keyboard.press('Enter')
   await expect(title(page, 'Milestones')).toBeFocused()
   expect(await page.evaluate(() => window.titleSlideChanges)).toBe(0)
+  await expect(page.locator('[data-swipe-icon-flight]')).toBeHidden()
   await expect(page.locator('[data-swipe-preview] h1')).toHaveCount(0)
 
   await page.setViewportSize({ width: 1133, height: 744 })
   await expect(page.getByRole('region', { name: 'Side: Achievements' })).toBeVisible()
   await expect(page.locator('[data-page-neighbor]')).toHaveCount(0)
+})
+
+test('the outgoing edge icon follows a drag continuously and returns on cancellation', async ({ page }) => {
+  await open(page, 's2', { width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  const current = title(page, 'Achievements')
+  await expect(current).toBeVisible()
+  // Direct the touch at the real title surface so Chromium does not retarget
+  // the start toward nearby interactive achievement text on compact layouts.
+  const at = (type, x) => current.evaluate((element, { type, x }) => {
+    const touch = new Touch({ identifier: 4, target: element, clientX: x, clientY: 38 })
+    element.dispatchEvent(new TouchEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      touches: type === 'touchstart' || type === 'touchmove' ? [touch] : [],
+      changedTouches: [touch],
+    }))
+  }, { type, x })
+  await at('touchstart', 285)
+  await at('touchmove', 230)
+  const flight = page.locator('[data-swipe-icon-flight]')
+  const source = page.locator('[data-page-neighbor="next"] [data-page-neighbor-icon]').first()
+  const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2
+  await expect(flight).toHaveText('🚩')
+  await expect(flight).toBeVisible()
+  await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(2)
+  // The lazy preview joined an already-moving panel; the replacement glyph
+  // starts at the actual position of the source, not at a guessed waypoint.
+  const start = await flight.evaluate(center)
+  expect(start).toBeCloseTo(await source.evaluate(center), 0)
+  await at('touchmove', 145)
+  expect(await flight.evaluate(center)).toBeLessThan(start)
+  await at('touchcancel', 145)
+  await expect(flight).toBeHidden()
+  await expect(current).toBeVisible()
+  await expect(source).toBeVisible()
+  await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(0)
+
+  await at('touchstart', 285)
+  await at('touchmove', 210)
+  await expect(flight).toBeVisible()
+  await at('touchmove', 125)
+  await at('touchend', 125)
+  const landing = title(page, 'Milestones')
+  await expect(landing).toBeVisible()
+  await expect(landing.locator('[data-page-title-icon]')).toHaveText('🚩')
+  await expect(flight).toBeHidden()
+  await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(0)
+
+  // Also take the real touch path, starting below the short Milestones list
+  // and away from interactive rows.
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type, x) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: x ? [{ x, y: 690, id: 1 }] : [],
+  })
+  try {
+    await send('touchStart', 310)
+    await send('touchMove', 240)
+    await expect(flight).toHaveText('📊')
+    await send('touchMove', 155)
+    await send('touchEnd')
+  } finally {
+    await cdp.detach()
+  }
+  await expect(title(page, 'Game Statistics')).toBeVisible()
+  await expect(flight).toBeHidden()
+})
+
+test('leaving mid-slide cancels the flight without taking over the new page', async ({ page }) => {
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
+      if (this.matches('[data-swipe-stage] > div, [data-swipe-icon-flight]') && frames[0]?.transform) {
+        animation.playbackRate = 0.12
+        if (this.hasAttribute('data-swipe-icon-flight')) {
+          animation.finished.then(() => { window.edgeFlightCancelled = false }, () => { window.edgeFlightCancelled = true })
+        }
+      }
+      return animation
+    }
+  })
+  await open(page, 's2', { width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).tap()
+  const flight = page.locator('[data-swipe-icon-flight]')
+  await expect(flight).toBeVisible()
+  await page.getByRole('button', { name: 'open tools', exact: true }).tap()
+  await expect(title(page, 'Settings')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.edgeFlightCancelled)).toBe(true)
+  await expect(flight).toBeHidden()
+  await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(0)
 })
