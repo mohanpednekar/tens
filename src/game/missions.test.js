@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest'
 import {
   createInitialGameState, latchMainGameUnlocked, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
 } from 'game/engine'
-import { markGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
+import { markGuideSeen, mergeGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
-import { getProgressionMission } from 'game/missions'
+import { getProgressionMission, isMissionDone, recordMissionShown } from 'game/missions'
 
 const fresh = () => createInitialGameState()
 const firstTier = TIER_DEFINITIONS[0]
@@ -141,5 +141,51 @@ describe('progression missions', () => {
     expect(getProgressionMission(reached).now.title).toBe('Make your first Purge')
     const restarted = { ...state, purge: { ...state.purge, count: 10, points: 12 } }
     expect(getProgressionMission(restarted).later).toEqual({ title: 'Unlock Compute', value: '12 / 100 PP' })
+  })
+})
+
+describe('missions are shown once while new', () => {
+  const show = state => {
+    const current = getProgressionMission(state)
+    return current ? recordMissionShown(current.id)(state) : state
+  }
+
+  test('a shown mission stays until another takes its place, then never returns', () => {
+    const start = show(factory())
+    expect(getProgressionMission(start).now.title).toBe('Grow the Factory')
+    expect(show(start)).toBe(start)
+    const moved = recordMissionShown('unlock:tier02')(start)
+    expect(isMissionDone(moved, 'growFactory')).toBe(true)
+    expect(getProgressionMission(moved)).toBeNull()
+  })
+
+  test('a mission that was never shown is not marked done', () => {
+    const state = recordMissionShown('unlock:tier02')(factory())
+    expect(isMissionDone(state, 'growFactory')).toBe(false)
+    expect(getProgressionMission(state).now.title).toBe('Grow the Factory')
+  })
+
+  test('an interrupted goal comes back until it is reached', () => {
+    const climbing = recordMissionShown('unlock:tier05')(recordMissionShown('unlock:tier04')(factory()))
+    const interrupted = recordMissionShown('firstPurge')(recordMissionShown('reboot')(climbing))
+    expect(interrupted).toBe(climbing)
+    expect(isMissionDone(interrupted, 'unlock:tier05')).toBe(false)
+    expect(isMissionDone(interrupted, 'unlock:tier04')).toBe(true)
+  })
+
+  test('Purge is only a mission before the first Purge', () => {
+    const state = factory()
+    const final = { ...state, scaleUpTargetTierIndex: 9, owned: { ...state.owned, [lastTier.id]: 1 } }
+    const frozen = { ...final, resources: { ...final.resources, [MONEY_ID]: PURGE_THRESHOLD } }
+    expect(getProgressionMission(frozen).now.title).toBe('Make your first Purge')
+    expect(getProgressionMission({ ...frozen, purge: { ...frozen.purge, count: 1 } })).toBeNull()
+  })
+
+  test('the record survives loading and drops malformed entries', () => {
+    const shown = recordMissionShown('unlock:tier02')(recordMissionShown('growFactory')(factory()))
+    const saved = { ...shown.guides, missions: { ...shown.guides.missions, done: { ...shown.guides.missions.done, bogus: 'yes' } } }
+    const loaded = mergeGuides(factory(), saved)
+    expect(loaded.guides.missions).toEqual({ active: 'unlock:tier02', done: { growFactory: true } })
+    expect(mergeGuides(factory(), { ...shown.guides, missions: undefined }).guides.missions).toBeUndefined()
   })
 })

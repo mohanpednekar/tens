@@ -103,6 +103,7 @@ const MilestonesPage = ({ game, onNavigate }) => {
 
       <MissionCard
         mission={mission}
+        onShown={game.actions?.recordMissionShown}
         continueLabel={mission?.page === 'foundry' ? 'Go to Foundry' : 'Go to Factory'}
         onContinue={onNavigate && mission ? () => onNavigate(mission.page) : undefined}
       />

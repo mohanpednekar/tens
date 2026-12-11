@@ -1,6 +1,6 @@
 # Foundry Mechanics Reference
 
-After the Compile guide, the current mission shows the next Data Stream Capacity doubling on the path to 1 KiB. The mission meter counts finished Capacity doublings toward 1 KiB; partial upgrade funding remains on the upgrade control, and Bitrate upgrades do not advance the count. At 1 KiB the mission hands off to the Factory. When Upgrade Bitrate is available, the mission points out that it speeds up Capacity upgrades. No new reward or saved state is introduced.
+After the Compile guide, the current mission shows the next Data Stream Capacity doubling on the path to 1 KiB. The mission meter counts finished Capacity doublings toward 1 KiB; partial upgrade funding remains on the upgrade control, and Bitrate upgrades do not advance the count. At 1 KiB the mission hands off to the Factory. When Upgrade Bitrate is available, the mission points out that it speeds up Capacity upgrades. No reward is introduced. Each mission is shown once while it is new: it is recorded as done after another mission replaces it, and a done mission is not shown again.
 
 Full prose reference for the Byte Foundry / Storage / Data Lake / Boosters mechanics and the
 `ByteFoundryPage` / `ComputePage` architecture entries. **Moved verbatim out of `CLAUDE.md`** (which
