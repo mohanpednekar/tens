@@ -21,10 +21,9 @@ guide and Manual spell out the untouched-level rule.
    intro"). A mandatory gate whenever `intro.mainGameUnlocked` is false (AppNav omits Factory during it;
    utilities stay), permanently latched true the instant Storage's capacity threshold is crossed
    (`latchMainGameUnlocked`/`isStorageUnlocked` in `engine.js`) — the SAME "1 KiB" threshold that
-   reveals pool 1's card and switches the tap into consumer-bonus mode. One-time-ever; never
-   resets (see `App.jsx`'s repo-layout entry). Once latched, the standalone Tap button is gone and the
-   Data Stream tile itself is the tap target (a stretched `PoolTapButton` inside `DataStreamTile`, calling
-   `actions.tapIntroBit`; see "Fill-based Speed/Bandwidth multiplier"). Compute lives on its own screen
+   reveals pool 1’s card. One-time-ever; never resets (see `App.jsx`'s repo-layout entry). The
+   standalone Data Stream Ping ends at Compile, not at Factory unlock. Pool Ping remains available.
+   Compute lives on its own screen
    (4b); Storage's every-size detail (4a) is continuous sections on this Foundry screen (and the reusable
    `StoragePage` wrapper), not a separate AppNav item or tab. Data Stream owns the shared
    Compile/Bitrate/Capacity actions and the common Provision Disk control; Storage pools 1–10 are derived
@@ -136,9 +135,8 @@ main-game-unlock gate once latched; only tier01's purchase-block progress resets
 each cycle. Nothing here ever fully freezes — every action stays live indefinitely, every cycle.
 
 **First trip to 1 KiB** (#1296). Before Compile each Ping produces exactly one bit, capacity
-permitting. After Compile, each Ping adds about one second of base production to the Buffer
-whether or not an upgrade is running. Upgrades draw from the Buffer over time; Ping does not
-advance the bar directly. Capacity funding grows with the ladder. An optional
+permitting. Compile removes the Data Stream Ping button and starts automatic production.
+Upgrades draw from the Buffer over time. Capacity funding grows with the ladder. An optional
 Bitrate upgrade takes roughly six seconds of current production and makes later jobs faster. The
 one-time Factory latch ends this pacing, including on all later Foundry rebuilds.
 

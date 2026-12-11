@@ -18,7 +18,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    save's first Prestige cycle earns its first Kilobytes. A mandatory gate while `intro.mainGameUnlocked`
    is false (AppNav omits Factory; utilities stay), permanently latched true the instant Storage's
    capacity threshold ("1 KiB") is crossed (`latchMainGameUnlocked`/`isStorageUnlocked`) — one-time-ever,
-   never resets. Once latched, the Data Stream tile itself is the tap target (`actions.tapIntroBit`).
+   never resets. The Data Stream Ping button disappears at Compile; pool Ping remains available.
    With Ping inactive, Data Stream and pool balances move below the title and speed in panes up to
    440 px wide. While Ping is active, the compact balance stays on the title row.
    Shows Data Stream (shared Compile/Bitrate/Capacity + Provision Disk in its own card) then one `PoolCard`
@@ -240,11 +240,11 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   From MB onward, tap the Data Stream title to reveal the slider. An expanded pool can set a local
   speed or follow the Data Stream. Both use the same 10-hour base cooldown, reducible by three
   achievements earned through ordinary Staging fills, disk
-  funding, and slider changes. Before Compile, each Ping adds one bit. After Compile and before
-  Storage, each Ping adds about one second of base production to the Buffer. Capacity and Bitrate use
+  funding, and slider changes. Before Compile, each Data Stream Ping adds one bit. Compile takes over
+  with passive production; successful pool Pings count for Ping achievements. Capacity and Bitrate use
   first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
   Provision Disk appears at KB. **Tap bonuses speed consumers** ×(1 + bonus%),
-  decaying 1%/s: Data Stream ping → Upgrade Capacity/Bitrate drains (`getDataStreamTapMultiplier`); pool ping →
+  decaying 1%/s. Existing Data Stream bonuses can still affect upgrade drains until they expire; pool ping →
   Provision Disk draw, read-cache flush, write-cache merges, lower-size rebuild, Data Lake drain (`getPoolTapMultiplier`).
 - **Standing rule — `intro.capacity` keeps doubling plainly in binary** (IEC `KiB`/`MiB`, step 1024);
   non-binary (SI-clean/decade-power) transforms are for storage-pool-scoped values only

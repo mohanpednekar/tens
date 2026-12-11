@@ -3421,55 +3421,24 @@ test('tapping increments the bit balance and stops once capacity is reached', as
   expect(balanceBar).toHaveAttribute('aria-valuenow', String(INTRO_STARTING_CAPACITY))
 })
 
-test('once mainGameUnlocked, the standalone Tap button is gone and Data Stream itself is the tap target', async () => {
-  // Only setInterval is faked: the live tick loop never fires, while setTimeout stays real so
-  // userEvent / Testing Library's async wrappers still resolve.
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-  const user = userEvent.setup()
-
-  // Capacity stays well under INTRO_DISK_UNLOCK_CAPACITY (8,192) — this test uses real timers, so
-  // a real tick landing between mount and the assertion could otherwise let tickPoolBufferFill
-  // siphon a fractional bit out of intro.bits into pool 1's own (irrelevant here) buffer.
-  seedMainGameState({ intro: { mainGameUnlocked: true, bits: 0, capacity: 1000, byteCreated: true } })
-  render(<App />)
-  await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
-
-  // There is exactly one "ping to generate a bit" control — Data Stream's own tile, not a separate button.
-  const tapTarget = screen.getByRole('button', { name: /ping to generate a bit/i })
-  const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-
-  await user.click(tapTarget)
-
-  // Below the Storage-pools reveal threshold a tap credits the floor of the derived rate — at
-  // 1000 bits of capacity (125 B) that's 11.18 B/s = 89 bits, on top of whatever the
-  // continuous production delivered during the real-time click.
-  expect(Number(balanceBar.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(89)
-})
-
-test('the Data Stream tile stays tappable on a full Buffer (the bonus speeds consumers) without crediting bits', () => {
-  // Fake timers so auto-convert can't drain a full Buffer between mount and the assertion.
+test('after Factory unlock, Data Stream stays automatic and its readout is not a Ping target', () => {
   vi.useFakeTimers()
-
-  seedMainGameState({ intro: { mainGameUnlocked: true, bits: INTRO_CAPACITY_CAP_BITS, capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true } })
+  seedMainGameState({ intro: { mainGameUnlocked: true, bits: 0, capacity: 1000, byteCreated: true } })
   const { unmount } = render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
-
-  const tapTarget = screen.getByRole('button', { name: /ping to generate a bit/i })
-  expect(tapTarget).not.toBeDisabled()
-
-  fireEvent.click(tapTarget)
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  expect(balanceBar).toHaveAttribute('aria-valuenow', String(INTRO_CAPACITY_CAP_BITS))
-
+  expect(balanceBar).toHaveAttribute('aria-valuenow', '0')
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(Number(balanceBar.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
   unmount()
   vi.useRealTimers()
 })
 
-test('before mainGameUnlocked, Data Stream\'s tile is not itself a tap target — the standalone Tap button is the only one', () => {
+test('a compiled Foundry at the opening gate has no Ping target', () => {
   seedIntroState({ bits: 0, capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true, mainGameUnlocked: false })
   render(<App />)
-
-  expect(screen.getAllByRole('button', { name: /ping to generate a bit/i })).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   expect(screen.getByLabelText(/^data stream balance$/i)).toBeInTheDocument()
 })
 
@@ -3485,8 +3454,9 @@ test('combining 8 bits into a Byte resets the balance and starts passive product
 
   await user.click(combineButton)
 
-  // The combine action is one-time — its own button is gone once byteCreated flips true.
+  // Compile takes both bootstrap controls away.
   expect(screen.queryByRole('button', { name: /compile 8 bits into a Byte/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   // Consumes the full cost (8); production now delivers CONTINUOUSLY (1 B/s at the starting
   // capacity), so a real-time test can only assert the balance restarted near 0 rather than
   // exactly 0.
@@ -3507,21 +3477,16 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
   expect(upgradeButton).toHaveTextContent('97.65 KiB') // its cost = current capacity
 })
 
-test('the first Capacity upgrade keeps its timed cost and Ping has no charges', () => {
+test('the first Capacity upgrade is funded passively at its full timed cost', () => {
   vi.useFakeTimers()
   seedIntroState({ bits: 8, byteCreated: true })
   const { unmount } = render(<App />)
 
-  const ping = screen.getByRole('button', { name: /ping to generate a bit/i })
-  expect(ping).toBeDisabled() // The buffer is full.
-  expect(ping).not.toHaveTextContent(/\d+\/\d+/)
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  act(() => { vi.advanceTimersByTime(500) })
-  expect(ping).toBeEnabled()
-  fireEvent.click(ping)
-  act(() => { vi.advanceTimersByTime(9_400) })
+  act(() => { vi.advanceTimersByTime(9_900) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
   act(() => { vi.advanceTimersByTime(100) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
@@ -3707,7 +3672,7 @@ test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
   act(() => { vi.advanceTimersByTime(2_500) })
   expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '16')
   expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('2 B')
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).not.toHaveTextContent(/\d+\/\d+/)
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
 
   unmount()
   vi.useRealTimers()

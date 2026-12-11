@@ -79,19 +79,13 @@ is no segmented block-bar rate meter any more (an earlier 8-block segmented `rol
 itself started carrying the fill-multiplier reading). There is no separate Cache tile — the same
 progress the old Cache tile showed (progress toward the next convertible Data Stream→Kilobyte unit) is
 implicit in the Data Stream balance itself — there's no separate manual transfer UI any more (see
-below). Before `intro.mainGameUnlocked` the tile is a plain, non-interactive `<section>`,
-`aria-label="data stream balance"`; once unlocked it becomes the tap target itself, built like a pool
-tile: a `DataStreamTile` div with a stretched `PoolTapButton` behind its readouts
-(`onClick={actions.tapIntroBit}`, `disabled={dataStreamMultiplierCapped}` — a full Buffer stays tappable, the bonus speeds consumers,
-`aria-label="ping to generate a bit"`), so the ⚡ speed can be its own button opening
-`SpeedDetailsPopover` without nesting interactive elements.
+below). The Data Stream tile is not a Ping target. Its Bitrate button still opens
+`SpeedDetailsPopover`; an already-active Ping bonus still displays while it decays.
 
 The Foundry heading, Data Stream, and controls are centered in the available play area until
-the first 1 KiB unlock. The play area can scroll on short screens. The full-width Ping button
-(`aria-label="ping to generate a bit"`) supplies the eight one-bit Pings before Compile. It stays
-the same size and label after Compile, adds about one second of base production to the Buffer,
-and only disables when the Buffer is full. The standalone button disappears
-with the Factory unlock.
+the first 1 KiB unlock. The full-width Ping button (`aria-label="ping to generate a bit"`) supplies
+the one-bit Pings before Compile. It disappears as soon as Compile starts automatic generation.
+Storage pool Ping is unchanged.
 
 Compile (`aria-label="compile 8 bits into a Byte"`, `actions.combineIntroByte`) consumes the
 first eight bits. After Compile, the two timed upgrade buttons preview their bit cost and the
