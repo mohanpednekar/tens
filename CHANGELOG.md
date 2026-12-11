@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.57.0] - 2026-12-11
+
+### Added
 - After Flush Pool, the affected pool shows the current disk fill and how many disks have been restored.
 
 - Title bars preview adjacent screens with tappable icons that slide to them.
@@ -40,14 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The app opens faster because the Firmware page now loads only when you first visit it.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 - First-use Factory, Power, Purge, and Reboot introductions come before their controls are available. Existing production and higher-priority notices are unaffected. Achievements earned while a guide is open show after it closes.
-
-### Security
 
 ### What to Test
 - Check that iCloud controls stay hidden in default builds and compatible Cloud backup still works.
@@ -65,7 +73,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - At first Storage unlock, check the purpose note beside Provision Disk. Build a disk and confirm the note clears; the existing Storage guide and Manual explain reuse and matching Factory levels.
 - When Upgrade Bitrate becomes available in early Foundry, confirm the mission explains how it helps. Start an upgrade and confirm the tip gives way to the live meter. Check the mission HUD in both themes.
 - After Compile, start a Capacity upgrade, and confirm the Foundry mission advances when it finishes. At 1 KiB, open the Factory and confirm the mission shows 1 / 10 tiers open now. Buying levels alone does not advance the meter; when MB becomes available, it shows 2 / 10. Visit Progress → Milestones to return to the active mission.
-
 
 ## [0.56.0] - 2026-12-11
 
