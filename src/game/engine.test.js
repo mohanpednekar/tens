@@ -879,7 +879,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getDataStreamFillFraction({ bits: 0, capacity: 0 })).toBe(0)
     })
 
-    it('the Data Stream tap bonus never scales its fill — it is a ×(1 + bonus%) consumer multiplier', () => {
+    it('keeps the fill-curve percentage separate from the Data Stream Ping bonus', () => {
       const intro = { bits: 50, capacity: 100, dataStreamTapBonusPercent: 5 }
       expect(getDataStreamBaseMultiplierPercent(intro)).toBe(100)
       expect(getDataStreamMultiplierPercent(intro)).toBe(100)
@@ -888,10 +888,13 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getDataStreamTapMultiplier({})).toBe(1)
     })
 
-    it('tickIntroProduction ignores the Data Stream tap bonus', () => {
+    it('the Data Stream Ping bonus doubles production at 100% without changing base Bitrate', () => {
       const base = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 1_000_000 })
       const tapped = withIntro(base, { dataStreamTapBonusPercent: 100 })
-      expect(tickIntroProduction(0.01)(tapped).intro.bits).toBeCloseTo(tickIntroProduction(0.01)(base).intro.bits, 9)
+      const elapsed = 84 / getIntroProductionRate(base.intro)
+      expect(tickIntroProduction(elapsed)(base).intro.bits).toBe(80)
+      expect(tickIntroProduction(elapsed)(tapped).intro.bits).toBe(168)
+      expect(getIntroProductionRate(tapped.intro)).toBe(getIntroProductionRate(base.intro))
     })
 
     it('the tap bonus speeds the Upgrade Capacity / Upgrade Bitrate drains ×(1 + bonus%)', () => {
@@ -914,20 +917,36 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getPoolBufferFillFraction(state, 1)).toBeCloseTo(0.5)
     })
 
-    it('the pool tap bonus never scales the buffer fill — it is a ×(1 + bonus%) consumer multiplier', () => {
+    it('keeps the pool fill-curve percentage separate from the Ping bonus', () => {
       const state = withIntro(withPoolBuffer(createInitialGameState(), 4, 1), { poolTapBonusPercents: { 1: 5 } })
       expect(getPoolBaseMultiplierPercent(state, 1)).toBe(100)
       expect(getPoolTapBonusPercent(state, 1)).toBe(5)
       expect(getPoolMultiplierPercent(state, 1)).toBe(100)
-      expect(getPoolEffectMultiplier(state, 1)).toBeCloseTo(1)
+      expect(getPoolEffectMultiplier(state, 1)).toBeCloseTo(1.05)
       expect(getPoolTapMultiplier(state, 1)).toBeCloseTo(1.05)
       expect(getPoolTapMultiplier(createInitialGameState(), 1)).toBe(1)
     })
 
-    it('tickPoolBufferFill ignores the pool tap bonus', () => {
-      const base = withIntro(createInitialGameState(), { capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, bits: 1e9 })
-      const tapped = withIntro(base, { poolTapBonusPercents: { 1: 100 } })
-      expect(tickPoolBufferFill(0.1)(tapped).intro.poolBuffers[1]).toBeCloseTo(tickPoolBufferFill(0.1)(base).intro.poolBuffers[1], 9)
+    it('a real pool Ping speeds both a refill and disk provisioning without creating data', () => {
+      const startingBits = 1000
+      const base = withIntro(createInitialGameState(), {
+        capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, bits: startingBits, diskBuildQueued: true,
+        diskCache: { [FIRST_DISK_SIZE]: FIRST_DISK_SIZE },
+      })
+      const tapped = tapPoolBuffer(1)(base)
+      const speedup = getPoolTapMultiplier(tapped, 1)
+      const untappedRefill = tickPoolBufferFill(0.1)(base)
+      const tappedRefill = tickPoolBufferFill(0.1)(tapped)
+      expect(speedup).toBeGreaterThan(1)
+      expect(tappedRefill.intro.poolBuffers[1]).toBeCloseTo(untappedRefill.intro.poolBuffers[1] * speedup, 9)
+      expect(tappedRefill.intro.bits + tappedRefill.intro.poolBuffers[1]).toBeCloseTo(startingBits, 9)
+      expect(getPoolTapMultiplier(tapped, 2)).toBe(1)
+      expect(getDataStreamTapMultiplier(tapped.intro)).toBe(1)
+      const provisioned = tickQueuedDiskBuild(0.1)(withPoolBuffer(base, FIRST_DISK_SIZE, 1))
+      const tappedProvisioned = tickQueuedDiskBuild(0.1)(withPoolBuffer(tapped, FIRST_DISK_SIZE, 1))
+      const fraction = provisioned.intro.diskProvisionPasses[FIRST_DISK_SIZE]
+      expect(fraction).toBeGreaterThan(0)
+      expect(tappedProvisioned.intro.diskProvisionPasses[FIRST_DISK_SIZE]).toBeCloseTo(fraction * speedup, 9)
     })
 
     it('a locked/invalid pool has no fill fraction and no tap bonus', () => {

@@ -159,7 +159,7 @@ keep the preference and cooldown, and temporarily
 clamp the effective setting to the live maximum. Full Reset clears both. Only a manual changed
 selection restarts the cooldown. Achievement rewards shorten it immediately from the last save.
 
-The cooldown achievements observe normal Staging fills. Purge preserves in-progress measurements
+The cooldown achievements observe normal Staging fills without a pool Ping bonus, so the slider-speed benchmarks compare the same conditions. Purge preserves in-progress measurements
 alongside Staging. Reloads clear those measurements.
 No achievement changes Staging, modifies its consumers, or starts a separate run.
 

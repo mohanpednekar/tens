@@ -246,8 +246,8 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   funding, and slider changes. Before Compile, each Data Stream Ping adds one bit. Compile takes over
   with passive production; successful pool Pings count for Ping achievements. Capacity and Bitrate use
   first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
-  Provision Disk appears at KB. **Tap bonuses speed consumers** ×(1 + bonus%),
-  decaying 1%/s. Existing Data Stream bonuses can still affect upgrade drains until they expire; pool ping →
+  Provision Disk appears at KB. **Tap bonuses speed both refills and consumers** ×(1 + bonus%),
+  decaying 1%/s. Existing Data Stream bonuses can still affect production and upgrade drains until they expire; pool ping →
   Provision Disk draw, read-cache flush, write-cache merges, lower-size rebuild, Data Lake drain (`getPoolTapMultiplier`).
 - **Standing rule — `intro.capacity` keeps doubling plainly in binary** (IEC `KiB`/`MiB`, step 1024);
   non-binary (SI-clean/decade-power) transforms are for storage-pool-scoped values only
