@@ -16,6 +16,17 @@ const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) 
 
 // Pin the clock: the run definitions are generated per UTC date, and a date whose 10h definition falls back to the
 // fixed (automation-free) definition would otherwise break these tests on that day.
+it('shows only the verified iOS beta link in the web Arena lobby and hides the note during solo play', () => {
+  const state = startDailyRun('10m', new Date('2026-11-14T12:00:00Z').getTime())(base())
+  wrap(<ArenaPage game={makeGame(state)} />)
+  const note = screen.getByRole('complementary', { name: 'Planned multiplayer' })
+  expect(note).toHaveTextContent(/free and single-player.*web progress stays in this browser.*no multiplayer in the current beta.*Android planned/)
+  expect(within(note).getAllByRole('link')).toHaveLength(1)
+  expect(within(note).getByRole('link', { name: 'iOS beta' })).toHaveAttribute('href', 'https://tens.mohanpednekar.com/beta')
+  fireEvent.click(screen.getByRole('button', { name: 'continue sprint 10m' }))
+  expect(screen.queryByRole('complementary', { name: 'Planned multiplayer' })).not.toBeInTheDocument()
+})
+
 beforeEach(() => {
   localStorage.clear()
   DAILY_CHALLENGES_FEATURE.enabled = true

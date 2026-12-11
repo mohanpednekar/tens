@@ -7,7 +7,7 @@ Setup status: see the pinned [maintainer checklist](https://github.com/mohanpedn
 
 Tens is a React incremental game built entirely around the theme of 10. Every mechanic — costs, production, prestige bonuses — uses powers of ten, multiples of ten, or 10% increments.
 
-Play it live at [tens.mohanpednekar.com](https://tens.mohanpednekar.com/).
+Play free at [tens.mohanpednekar.com](https://tens.mohanpednekar.com/). The web game is single-player, including solo Challenges and Sprints. Multiplayer is planned for the native apps, with separate Game Center and Google Play Games rankings. It is not available yet.
 
 ## Scripts
 

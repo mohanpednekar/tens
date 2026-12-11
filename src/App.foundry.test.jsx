@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
 import { ThemeProvider } from 'theme'
 import { themes } from 'theme/tokens'
@@ -42,7 +42,7 @@ import { COST_ICON } from 'components/icons'
 import { isDevModeActive } from 'game/storage'
 import App from './App'
 import DiskArrayRow from 'components/DiskArrayRow'
-import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
+import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull, getReprovisionSeconds } from 'pages/ByteFoundryPage'
 
 // Enough Data Stream Capacity for Storage pool 2 (MB) to be visible — Battery merges are timed off
 // that pool's Bandwidth (getComputeMergeDurationSeconds), which is 0 until it's visible.
@@ -59,6 +59,9 @@ const FRESH_CYCLE_BLOCK_BITS = DEFAULT_PURCHASE_BLOCK_SIZE * INTRO_BITS_PER_KILO
 const expandSettingsSections = () => {
   for (const toggle of screen.queryAllByRole('button', { name: / settings$/i, expanded: false })) fireEvent.click(toggle)
 }
+
+// PerksPage is a React.lazy chunk: load it once up front so every test (alone or in order) sees it resolve at the same speed.
+beforeAll(() => import('pages/PerksPage'))
 
 beforeEach(() => {
   localStorage.clear()
@@ -128,11 +131,7 @@ const openSettings = async user => {
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  await user.click(screen.getByRole('tab', { name: tab }))
-}
-const openPerksTabSync = tab => {
-  fireEvent.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  fireEvent.click(screen.getByRole('tab', { name: tab }))
+  await user.click(await screen.findByRole('tab', { name: tab }, { timeout: 10000 }))
 }
 const openFactorySync = () => fireEvent.click(screen.getByRole('button', { name: /^open byte factory$/i }))
 
@@ -345,6 +344,93 @@ test('the pool tap tile stays tappable and grants the bonus while the Data Lake 
   fireEvent.click(tap)
   expect(screen.getByRole('progressbar', { name: /pool 1 fill-based bandwidth multiplier ping bonus/i }))
     .toHaveAttribute('aria-valuenow', String(FILL_MULTIPLIER_TAP_BONUS_PERCENT))
+})
+
+test('Lake titles stay static before Power unlocks', () => {
+  seedIntroState({ byteCreated: true, capacity: INTRO_DISK_UNLOCK_CAPACITY })
+  render(<App />)
+
+  expect(screen.getByRole('heading', { name: 'KB Lake' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /go to power$/i })).not.toBeInTheDocument()
+})
+
+test('collapsed and expanded Lake titles both navigate to Power', () => {
+  seedIntroState(
+    { byteCreated: true, capacity: POOL_2_VISIBLE_CAPACITY },
+    { guides: { seen: { power: '0.51.0' } } },
+  )
+  render(<App />)
+
+  const kb = screen.getByLabelText('KB lake')
+  const mb = screen.getByLabelText('MB lake')
+  expect(screen.getByRole('button', { name: /expand pool 1/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /collapse pool 2/i })).toBeInTheDocument()
+  expect(within(mb).getByRole('button', { name: 'MB Lake: Go to Power' })).toBeEnabled()
+
+  fireEvent.click(within(kb).getByRole('button', { name: 'KB Lake: Go to Power' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Power' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^open byte foundry$/i }))
+  fireEvent.click(screen.getByRole('button', { name: 'MB Lake: Go to Power' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Power' })).toBeInTheDocument()
+})
+
+test('each Lake selects its available funding tier, without activating a Boost or changing normal Power entry', () => {
+  seedIntroState({
+    byteCreated: true, capacity: POOL_2_VISIBLE_CAPACITY, computeMergePageUnlocked: true, computeNodes: 1,
+  }, { guides: { seen: { power: '0.51.0' } } })
+  render(<App />)
+
+  const selectCells = () => screen.getByRole('button', { name: 'select Cells to fund a compute boost' })
+  const selectBatteries = () => screen.getByRole('button', { name: 'select Batteries to fund a compute boost' })
+  const openFoundry = () => fireEvent.click(screen.getByRole('button', { name: /^open byte foundry$/i }))
+  const fromLake = label => fireEvent.click(screen.getByRole('button', { name: `${label} Lake: Go to Power` }))
+
+  fromLake('MB')
+  expect(selectBatteries()).toHaveAttribute('aria-pressed', 'true')
+  expect(selectBatteries()).toHaveTextContent('1/10')
+  expect(screen.getByText('No boost running')).toBeInTheDocument()
+  fireEvent.click(selectCells())
+  expect(selectCells()).toHaveAttribute('aria-pressed', 'true')
+  openFoundry()
+  fromLake('MB')
+  expect(selectBatteries()).toHaveAttribute('aria-pressed', 'true')
+
+  openFoundry()
+  fromLake('KB')
+  expect(selectCells()).toHaveAttribute('aria-pressed', 'true')
+
+  openFoundry()
+  fromLake('MB')
+  openFoundry()
+  fireEvent.click(screen.getByRole('button', { name: /^open power$/i }))
+  expect(selectCells()).toHaveAttribute('aria-pressed', 'true')
+})
+
+test.each([false, true])('a Lake title does not surface an unavailable funding tier (chain unlocked: %s)', unlocked => {
+  seedIntroState({
+    byteCreated: true, capacity: POOL_2_VISIBLE_CAPACITY, computeMergePageUnlocked: unlocked,
+  }, { guides: { seen: { power: '0.51.0' } } })
+  render(<App />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'MB Lake: Go to Power' }))
+  expect(screen.queryByRole('button', { name: 'select Batteries to fund a compute boost' })).not.toBeInTheDocument()
+  if (unlocked) {
+    expect(screen.getByRole('button', { name: 'select Cells to fund a compute boost' })).toHaveAttribute('aria-pressed', 'true')
+  } else {
+    expect(screen.getByRole('region', { name: 'boost', exact: true })).toBeInTheDocument()
+  }
+})
+
+test('opening Power from a Lake still presents the first-use Power guide', () => {
+  seedIntroState(
+    { byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY },
+    { guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0' } } },
+  )
+  render(<App />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'KB Lake: Go to Power' }))
+  expect(screen.getByRole('dialog', { name: 'Power', exact: true })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /select cells to fund a compute boost/i })).not.toBeInTheDocument()
 })
 
 test('the Data Lake header shows target price, filled amount and fill speed', () => {
@@ -638,6 +724,7 @@ describe('Byte Foundry Storage', () => {
     fireEvent.click(buildButton)
     expect(screen.getByRole('progressbar', { name: 'Current disk provisioning pass' })).toHaveAttribute('aria-valuenow', '0')
     expect(screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })).toHaveAttribute('aria-valuetext', '0 of 1 passes')
+    expect(screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' }).querySelector('[data-provision-pass-segments]').children).toHaveLength(1)
     const savedState = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(savedState.intro.diskBuildQueued).toBe(true)
     expect(buildButton).toHaveTextContent(/⏳.*1 KB Disk…/)
@@ -663,8 +750,13 @@ describe('Byte Foundry Storage', () => {
     const current = screen.getByRole('progressbar', { name: 'Current disk provisioning pass' })
     const passes = screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })
     expect(current).toHaveAttribute('aria-valuenow', String(currentPercent))
+    expect(parseFloat(buildButton.style.getPropertyValue('--fill-start'))).toBeCloseTo((funding - Math.floor(funding)) * 100, 5)
+    expect(buildButton).toHaveTextContent(`${currentPercent}%`)
+    expect(passes).toHaveTextContent(new RegExp(`^${completedPasses}/9$`))
     expect(passes).toHaveAttribute('aria-valuenow', String(completedPasses))
+    expect(parseFloat(passes.style.getPropertyValue('--fill-start'))).toBeCloseTo(completedPasses / 9 * 100)
     expect(passes).toHaveAttribute('aria-valuemax', '9')
+    expect(passes.querySelector('[data-provision-pass-segments]').children).toHaveLength(9)
     expect(passes).toHaveAttribute('aria-valuetext', `${completedPasses} of 9 passes`)
     expect(screen.queryByRole('progressbar', { name: /disk build progress/i })).not.toBeInTheDocument()
   })
@@ -725,9 +817,9 @@ describe('Byte Foundry Storage', () => {
     })
     render(<App />)
 
-    const buildButton = screen.getByRole('button', { name: /provision disk/i })
-    expect(buildButton).toHaveTextContent('1/1')
-    expect(buildButton).not.toHaveTextContent('5/1')
+    const passes = screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })
+    expect(passes).toHaveTextContent('1/1')
+    expect(passes).not.toHaveTextContent('5/1')
   })
 
   test('a near-full pool without live churn shows its measured balance', () => {
@@ -959,22 +1051,27 @@ describe('Byte Foundry Storage', () => {
     expect(streamSettings).toHaveTextContent('Active 2× / 0.5×')
   })
 
-  test('after a Foundry reset the button presents only the newest unlocked size, disabled while smaller sizes rebuild automatically', () => {
+  test('Reformat separates the current fill and the number of disks restored, including a disk the Factory already spent', () => {
     seedIntroState({
       bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true,
       unlockedDiskSteps: 2,
-      disks: { [currentBankSize]: 3 },
+      disks: { [currentBankSize]: 2 },
       disksBuiltTotal: { [currentBankSize]: 3 },
+      lowerRebuild: { size: currentBankSize, progress: 0.4 },
+      diskCache: { [currentBankSize]: currentBankSize },
+      poolBuffers: { 1: currentBankSize },
     })
     render(<App />)
-    const provisionButton = screen.getByRole('button', { name: /provision disk/i })
-    expect(provisionButton).toBeDisabled()
-    // Rebuild layout: the time/percent cover the auto-rebuild of every smaller size up to the prior highs.
-    expect(provisionButton).toHaveTextContent(/Rebuilding.*1 KB disks/)
-    expect(provisionButton).toHaveTextContent(/⏳\s*\d/)  // always a time, from the pool's current speed
-    expect(provisionButton).toHaveTextContent('⚡')
-    expect(provisionButton).toHaveTextContent('33%')
-    expect(screen.getByRole('progressbar', { name: /disk build progress/i })).toHaveAttribute('aria-valuenow', '33')
+    const button = screen.getByRole('button', { name: /provision disk/i })
+    expect(button).toBeDisabled()
+    expect(button).toHaveTextContent(/1 KB disks.*Reprovisioning.*40%/)
+    expect(button).toHaveTextContent(/⏳\s*\d/)
+    expect(button).toHaveTextContent('⚡')
+    expect(screen.getByRole('progressbar', { name: 'Current disk refill during reprovisioning' })).toHaveAttribute('aria-valuenow', '40')
+    const restored = screen.getByRole('progressbar', { name: '1 KB disks restored' })
+    expect(restored).toHaveAttribute('aria-valuetext', '3 of 9 disks restored')
+    expect(restored).toHaveTextContent('3/9')
+    expect(restored.querySelectorAll('[data-reprovision-disk-segments] > span')).toHaveLength(9)
     expect(screen.queryByRole('progressbar', { name: 'Current disk provisioning pass' })).not.toBeInTheDocument()
   })
 
@@ -1004,7 +1101,9 @@ describe('Byte Foundry Storage', () => {
     })
     seed({})
     const { unmount } = render(<App />)
-    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · waiting for staging/))
+    const waitingButton = screen.getByRole('button', { name: /provision disk/i })
+    expect(waitingButton).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · waiting for staging/))
+    expect(waitingButton).not.toHaveTextContent('⏳')
     unmount()
     localStorage.clear()
     // Once the read cache is full its claim is 0, so the buffer funds the rebuild.
@@ -1035,7 +1134,7 @@ describe('Byte Foundry Storage', () => {
     expect(button).not.toHaveTextContent('—')
   })
 
-  test('a rebuild whose current size is in a pool that is not live yet still shows ⚡ and ⏳ (projected, labelled)', () => {
+  test('a rebuild waiting for a pool capacity does not show a live rate or ETA', () => {
     // Every pool-1 size full → the size being rebuilt (1 MB) sits in pool 2, which is not live at this Capacity.
     const pool1Sizes = [currentBankSize, currentBankSize * 10, currentBankSize * 100]
     const full = Object.fromEntries(pool1Sizes.map(size => [size, DISK_ARRAY_LADDER_CAP]))
@@ -1047,11 +1146,10 @@ describe('Byte Foundry Storage', () => {
     })
     render(<App />)
     const button = screen.getByRole('button', { name: /provision disk/i })
-    expect(button).toHaveTextContent(/Rebuilding/)
-    expect(button).toHaveTextContent(/⚡.*\/s/)
-    expect(button).toHaveTextContent(/⚡\s*~/) // the projected speed is marked with ~ too
-    expect(button).toHaveTextContent(/⏳\s*~\d/) // projected time is marked with ~ (and toned down)
-    expect(button.querySelector('[title^="Projected bandwidth"]')).not.toBeNull()
+    expect(button).toHaveTextContent('Waiting for pool capacity')
+    expect(button).not.toHaveTextContent('⚡')
+    expect(button).not.toHaveTextContent('⏳')
+    expect(screen.getByRole('progressbar', { name: '1 MB disks restored' })).toHaveTextContent('0/9')
   })
 
   test('the disk being provisioned is drawn as a radial progressbar; a rebuild is labelled distinctly', () => {
@@ -1087,7 +1185,8 @@ describe('Byte Foundry Storage', () => {
       disksBuiltTotal: { [currentBankSize]: 3 },
     })
     render(<App />)
-    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveTextContent(/Rebuilding.*1 KB → 10 KB/)
+    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveTextContent(/1 KB → 10 KB/)
+    expect(screen.getByRole('progressbar', { name: '1 KB disks restored' })).toHaveTextContent('3/9')
   })
 
   test('a full unlocked Disk array offers a confirm-guarded Foundry reset instead of Provision Disk, which unlocks the next size and raises the exponent', async () => {
@@ -2795,7 +2894,7 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     await user.type(bitsInput, '777')
     await user.click(screen.getByRole('button', { name: /^set resources\.base$/i }))
 
-    expect(screen.getByText(/777 b\b/)).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: /^dev game readouts$/i })).getByText(/777 b\b/)).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('tens_dev_state')).resources.base).toBe(777)
   })
 
@@ -2909,15 +3008,16 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     expect(screen.getByRole('button', { name: /^apply json to dev game$/i })).toBeDisabled()
   })
 
-  it('quick-seed presets and the raw JSON editor both stay scoped to the dev save', async () => {
+  it('dev controls and the raw JSON editor both stay scoped to the dev save', async () => {
     const user = userEvent.setup()
     seedMainGameState()
     render(<App />)
     await openDevMode(user)
     await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
 
-    await user.click(screen.getByRole('button', { name: /unlock byte factory/i }))
+    await user.click(screen.getByRole('button', { name: /^dev unlock factory$/i }))
     expect(JSON.parse(localStorage.getItem('tens_dev_state')).intro.mainGameUnlocked).toBe(true)
+    expect(screen.getByRole('button', { name: /^dev unlock factory$/i })).toBeDisabled()
 
     const jsonField = screen.getByLabelText(/dev game state json/i)
     fireEvent.change(jsonField, { target: { value: JSON.stringify({ purge: { points: 123 } }) } })
@@ -2927,24 +3027,18 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     expect(JSON.parse(localStorage.getItem('tens_dev_state')).purge.points).toBe(123)
   })
 
-  // Round-4 adversarial review flagged that only the 'unlock-factory' preset (covered above) had
-  // direct coverage — the other six were only traced by reading code. One table covers the rest,
-  // each asserting the exact state change its own label promises, per CLAUDE.md's test.each
-  // convention for near-identical cases.
   it.each([
-    [/^💰 Bits → 99% to Purge$/, state => expect(state.resources.base).toBe(PURGE_THRESHOLD * 0.99)],
-    [/^💰 Bits → Purge threshold$/, state => expect(state.resources.base).toBe(PURGE_THRESHOLD)],
-    [/^🏆 \+1,000 PP$/, state => expect(state.purge.points).toBe(1000)],
-    [/^🏆 PP → Reboot-ready \(1 Googol\)$/, state => expect(state.purge.points).toBe(ERA_ELIGIBILITY_PP)],
-    [/^🖥️ Unlock Compute \(Flops\)$/, state => {
+    [/^dev bits ×10$/, state => expect(state.resources.base).toBe((createInitialGameState().resources.base || 100) * 10)],
+    [/^dev bits to purge goal$/, state => expect(state.resources.base).toBe(PURGE_THRESHOLD)],
+    [/^dev pp ×10$/, state => expect(state.purge.points).toBe(10)],
+    [/^dev \+1 kernel$/, state => expect(state.eons.balance).toBe(1)],
+    [/^dev unlock compute$/, state => {
       expect(state.purge.points).toBe(COMPUTE_FLOPS_REVEAL_PP)
       expect(state.computeFlops.pageUnlocked).toBe(true)
     }],
-    [/^🔧 Unlock Power \(Cells\)$/, state => expect(state.intro.capacity).toBe(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)],
-    [/^🏆 \+1 Purge count$/, state => {
-      expect(state.purge.count).toBe(1)
-    }],
-  ])('quick-seed preset %s applies its documented effect to the dev save', async (buttonName, assertState) => {
+    [/^dev unlock power$/, state => expect(state.intro.capacity).toBe(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)],
+    [/^dev \+1 purge count$/, state => expect(state.purge.count).toBe(1)],
+  ])('dev control %s applies its documented effect to the dev save', async (buttonName, assertState) => {
     const user = userEvent.setup()
     seedMainGameState()
     render(<App />)
@@ -2952,6 +3046,56 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
     await user.click(screen.getByRole('button', { name: buttonName }))
     assertState(JSON.parse(localStorage.getItem('tens_dev_state')))
+  })
+
+  it('Purge now and Reboot now run the real actions on the dev save only', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await openDevMode(user)
+    await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
+
+    await user.click(screen.getByRole('button', { name: /^dev purge now$/i }))
+    let dev = JSON.parse(localStorage.getItem('tens_dev_state'))
+    expect(dev.purge.count).toBe(1)
+    expect(dev.purge.points).toBeGreaterThan(0)
+    expect(dev.resources.base).toBeLessThan(PURGE_THRESHOLD)
+
+    await user.click(screen.getByRole('button', { name: /^dev reboot now$/i }))
+    dev = JSON.parse(localStorage.getItem('tens_dev_state'))
+    expect(dev.era.count).toBe(1)
+    expect(dev.eons.balance).toBeGreaterThan(0)
+    expect(JSON.parse(localStorage.getItem('tens_game_state')).purge.count).toBe(0)
+  })
+
+  it('Skip time runs the real sleep catch-up and shows the Resumed from sleep notice', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
+    await user.click(screen.getByRole('button', { name: /^dev save$/i }))
+    expect(isDevModeActive()).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: /^dev skip 1 hour$/i }))
+    expect(screen.getByText(/^slept 1 hour:/i)).toBeInTheDocument()
+    expect(await screen.findByLabelText(/^offline progress notice$/i)).toHaveTextContent(/resumed from sleep/i)
+  })
+
+  it('the floating Dev button toggles the dev save from any screen and opens the full page', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
+    const dock = screen.getByRole('region', { name: /^dev controls$/i })
+    expect(within(dock).queryByRole('button', { name: /^dev purge now$/i })).not.toBeInTheDocument()
+
+    await user.click(within(dock).getByRole('button', { name: /^dev save$/i }))
+    expect(isDevModeActive()).toBe(true)
+    expect(within(dock).getByRole('button', { name: /^dev purge now$/i })).toBeInTheDocument()
+
+    await user.click(within(dock).getByRole('button', { name: /^open all dev tools$/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: /^dev mode$/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^open dev controls$/i })).not.toBeInTheDocument()
   })
 
   it('Settings disables real-slot actions (Play/Clear/Erase all) while Dev Mode is active', async () => {
@@ -3095,6 +3239,14 @@ test('a running Capacity upgrade shows percent on the first line, from → to ca
 
   unmount()
   vi.useRealTimers()
+})
+
+test('Reformat uses concurrent Staging refill and disk draw in the current-disk ETA', () => {
+  // 500 banked + 500 still coming in while the disk draws; the rates must not be added serially.
+  expect(getReprovisionSeconds(1000, 500, 100, 65)).toBe(10)
+  expect(getReprovisionSeconds(1000, 500, 100, 20)).toBe(25)
+  expect(getReprovisionSeconds(1000, 1000, 100, 0)).toBe(10)
+  expect(getReprovisionSeconds(1000, 500, 100, 0)).toBe(Infinity)
 })
 
 describe('getBufferSecondsToFull (tile time-to-full)', () => {

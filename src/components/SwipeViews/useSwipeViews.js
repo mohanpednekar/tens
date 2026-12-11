@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { makeSwipeIconFlight } from 'components/SwipeViews/iconFlight.js'
 import { hidePageIndicator, showPageIndicator, SWIPE_BLOCKER } from 'components/SwipeViews/pageIndicator.js'
 
 const SURFACE = '[data-swipe-views]'
@@ -15,12 +16,13 @@ const SWIPE_DISTANCE = 52
 const AXIS_RATIO = 1.4
 const MAX_DURATION = 700
 const EDGE_SPACE = 24
+const TAP_PREVIEW_WAIT = 180
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const translate = x => `translate3d(${x}px, 0, 0)`
 
-const viewInDirection = (views, id, direction) => {
-  const index = views.findIndex(view => view.id === id)
-  return index === -1 ? undefined : views[index + direction]?.id
+export const adjacentSwipeView = (views, id, direction) => {
+  const index = views?.findIndex(view => view.id === id) ?? -1
+  return index === -1 ? undefined : views[index + direction]
 }
 
 const hasScrollableChild = (target, root) => {
@@ -42,34 +44,44 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
   const outgoing = useRef(null)
   const incoming = useRef(null)
   const indicator = useRef(null)
+  const flyingIcon = useRef(null)
   const previousView = useRef(null)
   const landed = useRef(null)
   const [preview, setPreview] = useState(null)
+  const [keyboardLanding, setKeyboardLanding] = useState(null)
   const motion = useRef(null)
   const eligible = Boolean(onChange && views?.length > 1 && views.some(view => view.id === active))
   const enabled = eligible && !blocked
-  const getCurrent = useEffectEvent(() => ({ views, active, onChange }))
-  const showIndicator = useEffectEvent(tracking => {
+  const getCurrent = useEffectEvent(() => ({ views, active }))
+  const displayIndicator = tracking => {
     const surface = root.current
     if (!surface || !enabled) return
     showPageIndicator(root, indicator.current, surface, {
       pageCount: views.length, pageIndex: views.findIndex(view => view.id === active),
       tracking, rail, dark,
     })
-  })
-  const clearMotion = useEffectEvent(() => {
+  }
+  const showIndicator = useEffectEvent(displayIndicator)
+  const resetMotion = () => {
     const current = motion.current
     motion.current = null
+    current?.stopWaiting?.()
     current?.animations?.forEach(animation => animation.cancel())
+    current?.iconFlight?.clear()
     stage.current?.removeAttribute('data-sliding')
     outgoing.current?.style.removeProperty('transform')
     incoming.current?.style.removeProperty('transform')
     incoming.current?.style.removeProperty('top')
     setPreview(null)
+  }
+  const clearMotion = useEffectEvent(resetMotion)
+  const clearStaleKeyboardLanding = useEffectEvent(() => {
+    if (keyboardLanding && keyboardLanding.id !== active) setKeyboardLanding(null)
   })
   const viewOrder = enabled ? views.map(view => view.id).join('|') : ''
   useLayoutEffect(() => {
     clearMotion()
+    clearStaleKeyboardLanding()
     if (!enabled) {
       hidePageIndicator(root)
       return
@@ -90,10 +102,117 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
     if (!isFirstView || !inner || !root.current?.parentElement?.closest(SURFACE)) showIndicator(false)
   }, [active, enabled, viewOrder, inner])
   useLayoutEffect(() => () => {
+    motion.current?.stopWaiting?.()
     motion.current?.animations?.forEach(animation => animation.cancel())
+    motion.current?.iconFlight?.clear()
     motion.current = null
     hidePageIndicator(root)
   }, [])
+
+  const beginMotion = (next, direction) => {
+    const stageElement = stage.current
+    const width = stageElement?.getBoundingClientRect().width
+    if (!width || !incoming.current || prefersReducedMotion() || typeof outgoing.current?.animate !== 'function') return null
+    const top = root.current?.closest('[data-pane]')?.getBoundingClientRect().top ?? 0
+    const slide = { next, width, x: 0, direction }
+    motion.current = slide
+    incoming.current.style.top = `${Math.max(0, top - stageElement.getBoundingClientRect().top)}px`
+    incoming.current.style.transform = translate(width * direction)
+    stageElement.setAttribute('data-sliding', '')
+    setPreview(next)
+    return slide
+  }
+
+  const previewReady = () => {
+    const slide = motion.current
+    if (!slide || slide.animations || slide.iconFlight) return
+    slide.iconFlight = makeSwipeIconFlight({
+      stage: stage.current, outgoing: outgoing.current, incoming: incoming.current, element: flyingIcon.current,
+      x: slide.x, width: slide.width, direction: slide.direction,
+    })
+  }
+
+  function settleMotion(commit, next, keyboardSource = null) {
+    const slide = motion.current
+    const finish = () => {
+      if (!commit) {
+        resetMotion()
+        displayIndicator(false)
+        return
+      }
+      // Swap the two surfaces before paint: clearing the transforms must not
+      // briefly put the old live view back at x=0 after the slide completes.
+      flushSync(() => {
+        landed.current = next
+        setKeyboardLanding(keyboardSource && document.activeElement === keyboardSource
+          ? { id: next, source: keyboardSource }
+          : null)
+        resetMotion()
+        onChange(next)
+      })
+    }
+    if (!slide || prefersReducedMotion() || !incoming.current?.firstElementChild) {
+      finish()
+      return
+    }
+    const { width, x, direction } = slide
+    const endpoint = commit ? -width * direction : 0
+    if (x === endpoint) {
+      finish()
+      return
+    }
+    const options = { duration: Math.min(190, 105 + 85 * Math.abs(endpoint - x) / width), easing: 'cubic-bezier(.22,.75,.28,1)', fill: 'forwards' }
+    slide.animations = [
+      outgoing.current.animate([{ transform: translate(x) }, { transform: translate(endpoint) }], options),
+      incoming.current.animate([{ transform: translate(x + width * direction) }, { transform: translate(endpoint + width * direction) }], options),
+    ]
+    if (slide.iconFlight) slide.animations.push(slide.iconFlight.settle(x, endpoint, options))
+    slide.animations[0].finished.then(() => {
+      if (motion.current !== slide) return
+      if (document.querySelector(SWIPE_BLOCKER)) {
+        resetMotion()
+        hidePageIndicator(root)
+        return
+      }
+      finish()
+    }).catch(() => {})
+  }
+
+  const beginGestureMotion = useEffectEvent(beginMotion)
+  const settleGesture = useEffectEvent((commit, next) => settleMotion(commit, next))
+
+  const navigateAdjacent = (direction, keyboardSource) => {
+    const next = adjacentSwipeView(views, active, direction)?.id
+    if (!enabled || !next || motion.current || document.querySelector(SWIPE_BLOCKER)) return
+    const slide = beginMotion(next, direction)
+    if (!slide) {
+      settleMotion(true, next, keyboardSource)
+      return
+    }
+    // A button starts at zero drag distance. Wait for the real neighboring
+    // screen before using the same settlement path as a released swipe.
+    // A slow lazy chunk must never trap the user in the current view.
+    displayIndicator(true)
+    const proceed = () => {
+      if (motion.current !== slide) return
+      slide.stopWaiting()
+      if (document.querySelector(SWIPE_BLOCKER)) {
+        resetMotion()
+        hidePageIndicator(root)
+        return
+      }
+      settleMotion(true, next, keyboardSource)
+    }
+    const observer = new MutationObserver(() => {
+      if (incoming.current?.firstElementChild) proceed()
+    })
+    observer.observe(incoming.current, { childList: true })
+    const timeout = setTimeout(proceed, TAP_PREVIEW_WAIT)
+    slide.stopWaiting = () => {
+      observer.disconnect()
+      clearTimeout(timeout)
+    }
+  }
 
   useEffect(() => {
     const element = root.current
@@ -136,27 +255,20 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
           return
         }
         const direction = dx < 0 ? 1 : -1
-        if (!viewInDirection(current.views, current.active, direction)) {
+        const next = adjacentSwipeView(current.views, current.active, direction)?.id
+        if (!next) {
           gesture = null
           return
         }
         gesture.direction = direction
-        const stageElement = stage.current
-        if (stageElement && !prefersReducedMotion() && typeof outgoing.current?.animate === 'function') {
-          const bounds = stageElement.getBoundingClientRect()
-          const scroller = element.closest('[data-pane]')
-          const top = scroller?.getBoundingClientRect().top ?? 0
-          motion.current = { next: viewInDirection(current.views, current.active, direction), width: bounds.width, x: 0, direction }
-          incoming.current.style.top = `${Math.max(0, top - bounds.top)}px`
-          stageElement.setAttribute('data-sliding', '')
-          setPreview(motion.current.next)
-        }
+        beginGestureMotion(next, direction)
         showIndicator(true)
       }
       if (motion.current) {
         const { width, direction } = motion.current
         const x = Math.min(width, Math.max(0, -dx * direction)) * -direction
         motion.current.x = x
+        motion.current.iconFlight?.track(x)
         outgoing.current.style.transform = translate(x)
         incoming.current.style.transform = translate(x + width * direction)
       }
@@ -164,48 +276,6 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
       // after an outward swipe at the end of a section. That's not touchcancel:
       // keep tracking the horizontal gesture and only cancel when we can.
       if (event.cancelable) event.preventDefault()
-    }
-
-    function settle(commit, next) {
-      const slide = motion.current
-      const finish = () => {
-        if (!commit) {
-          clearMotion()
-          showIndicator(false)
-          return
-        }
-        // Swap the two surfaces before paint: clearing the transforms must not
-        // briefly put the old live view back at x=0 after the slide completes.
-        flushSync(() => {
-          landed.current = next
-          clearMotion()
-          getCurrent().onChange(next)
-        })
-      }
-      if (!slide || prefersReducedMotion() || !incoming.current?.firstElementChild) {
-        finish()
-        return
-      }
-      const { width, x, direction } = slide
-      const endpoint = commit ? -width * direction : 0
-      if (x === endpoint) {
-        finish()
-        return
-      }
-      const options = { duration: Math.min(190, 105 + 85 * Math.abs(endpoint - x) / width), easing: 'cubic-bezier(.22,.75,.28,1)', fill: 'forwards' }
-      slide.animations = [
-        outgoing.current.animate([{ transform: translate(x) }, { transform: translate(endpoint) }], options),
-        incoming.current.animate([{ transform: translate(x + width * direction) }, { transform: translate(endpoint + width * direction) }], options),
-      ]
-      slide.animations[0].finished.then(() => {
-        if (motion.current !== slide) return
-        if (document.querySelector(SWIPE_BLOCKER)) {
-          clearMotion()
-          hidePageIndicator(root)
-          return
-        }
-        finish()
-      }).catch(() => {})
     }
 
     function end(event) {
@@ -217,22 +287,22 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
       if (!touch || current.active !== start.active || event.touches.length !== 0 || event.defaultPrevented ||
         document.querySelector(SWIPE_BLOCKER) ||
         window.getSelection()?.isCollapsed === false) {
-        settle(false)
+        settleGesture(false)
         return
       }
       const dx = (start.x - touch.clientX) * start.direction
       const dy = Math.abs(touch.clientY - start.y)
-      const next = viewInDirection(current.views, current.active, start.direction)
+      const next = adjacentSwipeView(current.views, current.active, start.direction)?.id
       if (dx < SWIPE_DISTANCE || dx < dy * AXIS_RATIO || !next) {
-        settle(false)
+        settleGesture(false)
         return
       }
       if (event.cancelable) event.preventDefault()
-      settle(true, next)
+      settleGesture(true, next)
     }
 
     function cancel() {
-      if (gesture?.direction) settle(false)
+      if (gesture?.direction) settleGesture(false)
       gesture = null
     }
 
@@ -260,5 +330,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
     }
   }, [enabled, active, viewOrder])
 
-  return { ref: root, enabled, stage, outgoing, incoming, preview, indicator, views, active, eligible }
+  return { ref: root, enabled, stage, outgoing, incoming, preview, indicator, views, active, eligible, navigateAdjacent, flyingIcon, previewReady,
+    keyboardLanding, clearKeyboardLanding: () => setKeyboardLanding(null),
+  }
 }

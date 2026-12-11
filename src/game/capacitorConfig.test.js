@@ -62,7 +62,13 @@ describe('Capacitor foundation (#70)', () => {
 
   it('enables game services only in a Capacitor build with their flag', () => {
     const env = { VITE_TENS_GAME_SERVICES_ENABLED: 'true' }
-    expect(resolveFeatureFlags({ capacitor: false, env }).GAME_SERVICES_ENABLED).toBe(false)
+    for (const localDev of [false, true]) {
+      const web = resolveFeatureFlags({ capacitor: false, localDev, env })
+      expect(web).toMatchObject({ IS_NATIVE_BUILD: false, GAME_SERVICES_ENABLED: false })
+      const compiled = buildFeaturesModule(web, '/src')
+      expect(compiled).toContain('export const loadGameServicesModule = null')
+      expect(compiled).not.toContain('gameServices')
+    }
     expect(resolveFeatureFlags({ capacitor: true, env: {} }).GAME_SERVICES_ENABLED).toBe(false)
     expect(resolveFeatureFlags({ capacitor: true, env }).GAME_SERVICES_ENABLED).toBe(true)
     expect(buildFeaturesModule(resolveFeatureFlags({ capacitor: true, env }), '/src')).toContain('nativeAdapter.js')
@@ -122,8 +128,11 @@ describe('Dev Mode build isolation', () => {
     expect(resolveFeatureFlags(options).DEV_MODE_ENABLED).toBe(enabled)
     const plugin = createViteConfig(options).plugins.find(p => p.name === 'tens-dev-page')
     const resolvedId = plugin.resolveId('virtual:tens-dev-page')
-    if (enabled) expect(plugin.load(resolvedId)).toContain('DevModePage')
-    else expect(plugin.load(resolvedId)).toBe('export default null')
+    if (enabled) {
+      expect(plugin.load(resolvedId)).toMatch(/DevModePage\\u002Findex\.jsx|DevModePage\/index\.jsx/)
+      expect(plugin.load(resolvedId)).toMatch(/DevModePage\\u002FDevDock\.jsx|DevModePage\/DevDock\.jsx/)
+      expect(plugin.load(resolvedId)).toContain('as DevDock')
+    } else expect(plugin.load(resolvedId)).toBe('export default null\nexport const DevDock = null')
   })
 
   it('keeps relative native URLs, public bases and public PWA behaviour', () => {

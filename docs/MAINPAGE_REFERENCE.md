@@ -1,6 +1,6 @@
 # MainPage reference
 
-Missions are a roadmap: name the next meaningful destination and keep granular work on the relevant controls. A first level can briefly explain the action; later objectives stay broad. The Factory mission sits above the tier list. Its meter shows one step per currently open tier, starting with KB. During a Scale Up unlock, the destination stays the same from building the predecessor through the post-reset rebuild; the instruction changes and the meter moves only when the tier actually opens. Overclock and Googol surface when relevant.
+Missions are a roadmap: name the next meaningful destination and keep granular work on the relevant controls. A first level can briefly explain the action; later objectives stay broad. The Factory mission sits below the balances and above Accelerate, Restage, and the tier list. Its meter shows one step per currently open tier, starting with KB. During a Scale Up unlock, the destination stays the same from building the predecessor through the post-reset rebuild; the instruction changes and the meter moves only when the tier actually opens. Overclock and Googol surface when relevant.
 The pinned Purge meter remains a separate indicator. Factory challenges and Sprints retain their own goals instead.
 
 **Index:** this file is one long field-by-field reference for the tier-row grid, sticky HUD, Factory view and Firmware page, followed by `## App.jsx routing and the Foundry gate`. Grep for a field name (or `^#`) and read only that part.
@@ -142,7 +142,7 @@ Storage is continuous on this same page: **Provision Disk** — the common disk-
 hidden until `storageRevealed` (`isStorageUnlocked(state)` — Buffer has reached `INTRO_DISK_UNLOCK_CAPACITY`, 8,192 bits — "1 KiB" in Memory's own binary
 scale, deliberately equal to pool 1's own `getPoolCapacityUnlockThresholdBits(1)` so Storage and
 pool 1's card reveal simultaneously — a later gate than `revealed`'s own 8000-bit ("1,000 B") one above).
-Presents only the newest unlocked size (`getPresentedDiskSize`); smaller incomplete sizes (after a Reformat) rebuild by themselves (`tickAutoProvisionLowerDiskSizes`) while the button is disabled — Storage-revealed rebuilds with a pool fill rate use the same speed/time tile as a queued build (`Rebuilding`, `{current} → {largest}`, percent of smaller-size disks done (`getLowerRebuildSummary`), ⚡ the pool's BASE Bandwidth, ⏳ the total rebuild time at that speed — for a pool not live yet the Bandwidth the pool will have once live stands in (`getProjectedPoolBandwidth`), so the time is never unknown); otherwise (Storage not revealed, or Data Stream Speed 0) the `Rebuilding {size} first · <state>` status line, where `<state>` mirrors `tickAutoProvisionLowerDiskSizes`' stall conditions — `waiting for build` (legacy `intro.diskBuild`), `waiting for earlier pool` (`isLaterPoolProvisioningLocked`), `waiting for pool` (Bandwidth 0), `waiting for buffer` (buffer ≤ `getPoolCacheReservationBits`), else `automatic` — this status (with its suffix) is always the Provision Disk button's `aria-description`, even while the speed/time tile is shown; the ⏳ is toned down (italic, prefixed `~`) whenever any remaining size's pool isn't live yet (`getLowerRebuildSummary().projected`), and so is the ⚡ (title "Projected speed" when the current size's pool isn't live). Renders as soon as the Byte exists (`intro.byteCreated`, no Storage-reveal gate — a click before pool 1 can fund a pass simply queues the build) in its own standalone `ProvisionCard` (`aria-label="Provision Disk"`, no padding — the button fills the card flush), directly below the Data Stream card (one
+Presents only the newest unlocked size (`getPresentedDiskSize`); smaller incomplete sizes (after Reformat) reprovision themselves (`tickAutoProvisionLowerDiskSizes`), keeping the newest offer disabled. The upper green fill is the current disk's actual refill, with phase, usable bandwidth and an ETA for that disk only; the timer is absent while waiting for Staging, earlier/pool-local recovery, or capacity. The lower same-height segmented bar is the restored disk count for the current size (`disksBuiltTotal`, capped at nine), so spending a restored disk does not reduce the count. A legacy timed array job stays on its own timer rather than showing either paid passes or these two Reformat bars. Renders as soon as the Byte exists (`intro.byteCreated`, no Storage-reveal gate — a click before pool 1 can fund a pass simply queues the build) in its own standalone `ProvisionCard` (`aria-label="Provision Disk"`, no padding — the button fills the card flush), directly below the Data Stream card (one
 location regardless of which pool the offer belongs to — no per-pool copy, no fallback slot), hidden
 only while `isStoragePoolRebuilding(state, diskPoolIndex)`. Upgrade Data Stream itself shows only
 relative gains (current values are on the tile): `🏷️ <current Capacity (= cost)> · 📦 ×2 · ⚡ ×<speed
@@ -180,7 +180,7 @@ The pin-icon `QueueToggleButton` that used to sit beside the Provision Disk butt
 (`ProvisionDiskRow` wrapping the pair) has been removed from the page — `provisionDiskButton` now
 renders the plain `Button` directly, with no wrapper. Its click handler (`handleProvisionDiskClick`) only ARMS the build: `actions.provisionDisk()` when it can start now, else `actions.queueDiskBuild()`. An armed build then draws bits from the pool buffer every tick at the pool's base Bandwidth × pool tap bonus (`tickQueuedDiskBuild`), with no further clicks. `disabled` drops affordability/priority checks — the button refuses input only while a legacy `intro.diskBuild` is in flight, the ladder is exhausted for active pools, or a lower-size rebuild is pending; clicking while already armed is an idempotent no-op. Variant/icon reflect the live state: `'smart'`/⏳ whenever queued (checked first),
 else `'info'`/🏦 while turn-available (a click arms it), else `'neutral'`/🏦 (clickable to arm); `aria-label` stays anchored on "provision disk" in every one of them
-so the control's identity never changes out from under assistive tech or a `getByRole` query.
+so the control's identity never changes out from under assistive tech or a `getByRole` query. For paid builds, the standard green button fill tracks the current pass; a matching-height status tile underneath centers the completed-pass count, shows one segment per required pass, and only fills on a whole pass.
 `actions.clearDiskBuildQueue` remains implemented/tested with no UI control of its own — the same
 posture Capacity's own `queueIntroCapacityUpgrade` still has. See docs/ECONOMY_REFERENCE.md's
 "Disks" section for the full queue mechanic, and docs/DESIGN_HISTORY.md for why the first pass
@@ -518,7 +518,22 @@ live inside the selected tier):
   `BalancesSentinel` (falls back to always-expanded when IntersectionObserver is unavailable, e.g.
   jsdom); the stick position drops below `TopPurgeBar` when it's showing, by that bar's own
   live-measured height (`topPurgeBarHeight`, see below) rather than a guessed constant, to avoid
-  underlap. There is no aggregate `+X/sec` line — each tier's `+X` production (first line of its row's
+  underlap. **Notch shoulders:** in the native app (status bar hidden), a phone whose top safe-area
+  inset is at least `NOTCH_MIN_INSET_PX` (20px; `pages/MainPage/balancesLayout.js` `useNotchShoulders`, measured
+  with an `env(safe-area-inset-top)` probe and re-measured on resize/rotation) has a notch, Dynamic Island or
+  cutout, in portrait on a phone-sized screen (the screen's short side at most `SHOULDERS_MAX_SCREEN_PX`, 500, so an iPad window never qualifies). While pinned there (not on the
+  first run, which has no PP balance, and not under `TopPurgeBar`), `StickyBalances` gets
+  `$shoulders = { height, gap }` (`data-layout="shoulders"`; otherwise `cards`/`full`): it rises to `top: 0`,
+  spans the full screen width at the inset's height, drops the two card boxes, and centres Money in the left
+  shoulder and PP (without the speed bonus; still the one-tap Purge button when `canPurge`) in the right one, keeping `gap`
+  clear for the cutout (`ISLAND_GAP_PX` 140 for insets ≥ `ISLAND_MIN_INSET_PX` 51, else `NOTCH_GAP_PX` 215).
+  The web/PWA, landscape and plain screens keep the two side-by-side cards. **Default scroll position:**
+  from `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled so the bar sits flush at its pinned
+  top and the sentinel is off screen (`scrollPastBalances`, mount-only, window or the page's own scrolling
+  pane), compressing the balances first (`flushSync`, skipping the observer's debounce) so they open
+  already pinned with no full-size flash; scrolling up shows the full-width view and anything above it
+  (boost timers). The offline-progress notice is a fixed overlay, so the scroll doesn't hide it.
+  There is no aggregate `+X/sec` line — each tier's `+X` production (first line of its row's
   details disclosure) is the per-tier replacement. In the compressed side-by-side layout, `CenteredCard`'s `align-items: center` (needed
   so its content centers when expanded) would otherwise let a flex-column child shrink-wrap to its own
   full content width instead of the card's allotted half-share — silently defeating the `overflow:
@@ -1117,12 +1132,12 @@ Two stacked `SpeedCardsRow` groups of full-width rows: `global accelerate panel`
 
 ### Settings + Milestones (#1143)
 
-**Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Display ·
+**Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Purchases · Display ·
 Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
 icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
 log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
 `game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-backup and the Restore purchases row (a plain button, not an expandable item) appear only when their feature is on. Theme is an inline System / Light / Dark control
+backup appears in Data when configured. Restore purchases is a plain button in the dedicated Purchases group (only when store actions are available). Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

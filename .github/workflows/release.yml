@@ -122,7 +122,7 @@ jobs:
           # Sole owner of the CURRENT version's tag (backfill skips it): always tag the release
           # commit — the first main commit where package.json became this version — never HEAD.
           # Runs on every push, so a missed or overtaken run self-heals on the next push, and the
-          # tag is always pushed with the PAT, so store-release.yml fires exactly once per release.
+          # tag is always pushed with the PAT, so the Android tag trigger fires exactly once per release.
           head_sha=$(node scripts/release-automation.mjs version-commit "$version")
           echo "Current version ${version}: release commit ${head_sha}"
 

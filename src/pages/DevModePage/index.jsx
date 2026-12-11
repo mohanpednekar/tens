@@ -3,13 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import Button, { ButtonContent } from 'components/Button'
 import StatCard from 'components/StatCard'
 import Switch from 'components/Switch'
-import { applyAutobuyerMilestones, formatAmount, formatBitsInNearestUnit, formatCurrency } from 'game/engine'
-import {
-  COMPUTE_FLOPS_REVEAL_PP,
-  ERA_ELIGIBILITY_PP,
-  INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
-  PURGE_THRESHOLD,
-} from 'game/layers'
+import { formatAmount, formatBitsInNearestUnit, formatCurrency } from 'game/engine'
+import DevControls from 'pages/DevModePage/DevControls'
 import {
   VARIABLE_AREAS,
   collectLeaves,
@@ -385,94 +380,6 @@ const FieldNode = ({ path, value, onCommit }) => {
   )
 }
 
-// Quick-seed presets — each a small delta on the current dev game, applied via game.setDevState (a
-// direct state-updater escape hatch, not the engine's validated actions). Grouped by the AppNav
-// area they unlock/affect, and built from the same layers.js constants the real game gates on.
-const PRESET_GROUPS = [
-  {
-    id: 'foundry',
-    label: '🔥 Foundry',
-    presets: [
-      {
-        id: 'unlock-factory',
-        label: '🏭 Unlock Byte Factory',
-        apply: state => ({ ...state, intro: { ...state.intro, mainGameUnlocked: true } }),
-      },
-      {
-        id: 'unlock-boosters',
-        label: '🔧 Unlock Power (Cells)',
-        apply: state => ({
-          ...state,
-          intro: {
-            ...state.intro,
-            capacity: Math.max(state.intro?.capacity ?? 0, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY),
-          },
-        }),
-      },
-    ],
-  },
-  {
-    id: 'factory',
-    label: '📶 Factory',
-    presets: [
-      {
-        id: 'near-prestige',
-        label: '💰 Bits → 99% to Purge',
-        apply: state => ({ ...state, resources: { ...state.resources, base: PURGE_THRESHOLD * 0.99 } }),
-      },
-      {
-        id: 'prestige-ready',
-        label: '💰 Bits → Purge threshold',
-        apply: state => ({ ...state, resources: { ...state.resources, base: PURGE_THRESHOLD } }),
-      },
-    ],
-  },
-  {
-    id: 'purge',
-    label: '🏆 Purge',
-    presets: [
-      {
-        id: 'grant-1000-pp',
-        label: '🏆 +1,000 PP',
-        apply: state => ({
-          ...state,
-          purge: { ...state.purge, points: (state.purge?.points ?? 0) + 1000 },
-        }),
-      },
-      {
-        id: 'add-prestige',
-        label: '🏆 +1 Purge count',
-        // Same milestone unlocks a real Prestige applies (purgeGame), so the count-gated
-        // autobuyers this preset exists to test actually unlock.
-        apply: state => applyAutobuyerMilestones({
-          ...state,
-          purge: { ...state.purge, count: (state.purge?.count ?? 0) + 1 },
-        }),
-      },
-      {
-        id: 'unlock-flops',
-        label: '🖥️ Unlock Compute (Flops)',
-        apply: state => ({
-          ...state,
-          purge: { ...state.purge, points: Math.max(state.purge?.points ?? 0, COMPUTE_FLOPS_REVEAL_PP) },
-          computeFlops: { ...state.computeFlops, pageUnlocked: true },
-        }),
-      },
-    ],
-  },
-  {
-    id: 'era',
-    label: '⏻ Reboot',
-    presets: [
-      {
-        id: 'era-ready',
-        label: '🏆 PP → Reboot-ready (1 Googol)',
-        apply: state => ({ ...state, purge: { ...state.purge, points: ERA_ELIGIBILITY_PP } }),
-      },
-    ],
-  },
-]
-
 // Tabs follow AppNav's left-to-right order; VARIABLE_AREAS' own order is match priority.
 const VARIABLE_AREA_TABS = ['foundry', 'compute', 'factory', 'perks', 'purge', 'era']
   .map(id => VARIABLE_AREAS.find(area => area.id === id))
@@ -583,41 +490,16 @@ const DevModePage = ({ game, onGuidePreview }) => {
                 </Readout>
               ))}
             </Readouts>
-            <ButtonGrid>
-              <Button aria-label="reset dev game" onClick={handleReset} type="button" variant="danger">
-                <ButtonContent>↺ Reset dev game</ButtonContent>
-              </Button>
-            </ButtonGrid>
           </>
         )}
       </Section>
 
       {active && (
         <>
-          <Section aria-label="quick seed section">
-            <h2>Quick seed</h2>
-            <p>Jump straight to a milestone — applied on top of the current dev game.</p>
-            {PRESET_GROUPS.map(group => (
-              <div key={group.id}>
-                <h3>{group.label}</h3>
-                <ButtonGrid>
-                  {group.presets.map(preset => (
-                    <Button
-                      aria-label={preset.label}
-                      key={preset.id}
-                      onClick={() => {
-                        game.setDevState(preset.apply)
-                        setFieldsEpoch(epoch => epoch + 1)
-                      }}
-                      type="button"
-                      variant="neutral"
-                    >
-                      <ButtonContent>{preset.label}</ButtonContent>
-                    </Button>
-                  ))}
-                </ButtonGrid>
-              </div>
-            ))}
+          <Section aria-label="dev controls section">
+            <h2>Controls</h2>
+            <p>The same buttons as the 🧪 Dev button on every screen. Purge, Reboot and Skip time run the real game actions.</p>
+            <DevControls game={game} onChanged={() => setFieldsEpoch(epoch => epoch + 1)} onReset={handleReset} />
           </Section>
 
           {onGuidePreview && (
@@ -694,7 +576,7 @@ const DevModePage = ({ game, onGuidePreview }) => {
 
           <Section aria-label="raw state json section">
             <Details>
-              <Summary>Advanced: raw state (JSON)</Summary>
+              <Summary>Last resort: raw state (JSON)</Summary>
               <p>
                 Paste a partial object (e.g. <code>{'{ "resources": { "base": 1e50 } }'}</code>) —
                 missing fields keep their current values. The only way to edit null fields and arrays.

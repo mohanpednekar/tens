@@ -1,11 +1,18 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from './engine'
+import { recordHackathonTimeSync, startHackathonRun } from './hackathon'
 import { HACKATHON_FEATURE, TICK_RATE_MS } from './layers'
 import { saveGameState, setActiveSaveSlot } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
 import { syncTime } from 'services/timeSync'
 import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
+
+const platform = vi.hoisted(() => ({ native: true }))
+vi.mock('services/config', async importOriginal => ({
+  ...await importOriginal(),
+  get MULTIPLAYER_PLATFORM_SUPPORTED() { return platform.native },
+}))
 
 vi.mock('services/timeSync', () => ({ syncTime: vi.fn() }))
 vi.mock('services/gameServices', () => ({ reportHackathon: vi.fn().mockResolvedValue({}), ensureArenaAccount: vi.fn().mockResolvedValue(true) }))
@@ -33,6 +40,7 @@ describe('useIncrementalGame Hackathon wiring', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    platform.native = true
     HACKATHON_FEATURE.enabled = true
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
@@ -48,6 +56,62 @@ describe('useIncrementalGame Hackathon wiring', () => {
     ensureArenaAccount.mockReset()
     ensureArenaAccount.mockResolvedValue(true)
     HACKATHON_FEATURE.enabled = false
+  })
+
+  it.each([false, true])('blocks every Hackathon entry point on web (Dev Mode: %s) and leaves Sprints available', async dev => {
+    platform.native = false
+    syncTime.mockResolvedValue({ ok: true, offsetMs: 0, serverNowMs: NOW })
+    const fresh = createInitialGameState()
+    const eligible = { ...fresh, intro: { ...fresh.intro, mainGameUnlocked: true }, purge: { ...fresh.purge, count: 1 } }
+    const started = startHackathonRun(NOW)(recordHackathonTimeSync(0, NOW)(eligible))
+    expect(started.hackathon.run).not.toBeNull()
+    saveGameState(started)
+    const result = render()
+    if (dev) {
+      act(() => result.current.toggleDevMode())
+      act(() => result.current.setDevState(() => started))
+    }
+    expect(result.current.devModeActive).toBe(dev)
+    const before = result.current.state.hackathon
+
+    let outcome
+    await act(async () => {
+      outcome = await result.current.actions.hackathonStart({ practice: true })
+      result.current.actions.hackathonPlay('buyTier', 'tier01')
+      result.current.actions.hackathonFinish()
+    })
+    expect(outcome).toEqual({ ok: false, reason: 'platform_unavailable' })
+    await tickSeconds(2)
+    expect(result.current.state.hackathon).toEqual(before)
+    expect(syncTime).not.toHaveBeenCalled()
+    expect(ensureArenaAccount).not.toHaveBeenCalled()
+    expect(reportHackathon).not.toHaveBeenCalled()
+
+    act(() => result.current.actions.dailyStart('10m'))
+    const sprint = result.current.state.daily.runs['10m']
+    expect(sprint).toBeTruthy()
+    await tickSeconds(2)
+    expect(result.current.state.daily.runs['10m'].lastTickAt).toBeGreaterThan(sprint.lastTickAt)
+  })
+
+  it('does not resume or report a retained run while the feature is off', async () => {
+    const fresh = createInitialGameState()
+    const eligible = { ...fresh, intro: { ...fresh.intro, mainGameUnlocked: true }, purge: { ...fresh.purge, count: 1 } }
+    const started = startHackathonRun(NOW)(recordHackathonTimeSync(0, NOW)(eligible))
+    expect(started.hackathon.run).not.toBeNull()
+    saveGameState(started)
+    HACKATHON_FEATURE.enabled = false
+    const result = render()
+    const before = result.current.state.hackathon
+
+    let outcome
+    await act(async () => { outcome = await result.current.actions.hackathonStart() })
+    expect(outcome).toEqual({ ok: false, reason: 'feature_unavailable' })
+    await tickSeconds(2)
+    expect(result.current.state.hackathon).toEqual(before)
+    expect(syncTime).not.toHaveBeenCalled()
+    expect(ensureArenaAccount).not.toHaveBeenCalled()
+    expect(reportHackathon).not.toHaveBeenCalled()
   })
 
   it('needs a game-center account to start, before syncing', async () => {
@@ -66,7 +130,7 @@ describe('useIncrementalGame Hackathon wiring', () => {
     expect(result.current.state.hackathon.run).toMatchObject({ problemId: '2026-11-14' })
   })
 
-  it('lets Dev Mode start without a game-center account', async () => {
+  it('requires the native provider account even in eligible Dev Mode', async () => {
     syncTime.mockResolvedValue({ ok: true, offsetMs: 0, serverNowMs: NOW })
     ensureArenaAccount.mockResolvedValue(false)
     const result = render()
@@ -77,8 +141,11 @@ describe('useIncrementalGame Hackathon wiring', () => {
     await tickSeconds(1)
     let outcome
     await act(async () => { outcome = await result.current.actions.hackathonStart() })
+    expect(outcome).toEqual({ ok: false, reason: 'account_required' })
+    expect(ensureArenaAccount).toHaveBeenCalledTimes(1)
+    ensureArenaAccount.mockResolvedValue(true)
+    await act(async () => { outcome = await result.current.actions.hackathonStart() })
     expect(outcome.ok).toBe(true)
-    expect(ensureArenaAccount).not.toHaveBeenCalled()
     act(() => result.current.toggleDevMode())
   })
 

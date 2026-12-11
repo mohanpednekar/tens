@@ -463,20 +463,9 @@ const canMerge = (input, output, outputCap) => input >= COMPUTE_MERGE_RATIO && o
 // (isComputeCoreConversionUnlocked, well before 8 Cores are possible), but the merge chain stays
 // hidden behind its own later, one-time latch until the player has actually earned enough Cores to
 // use it (see engine.js's latchComputeMergePageIfNeeded for where that latch flips).
-const ComputePage = ({ game }) => {
+const ComputePage = ({ game, requestedBoostTierIndex }) => {
   const { actions, state } = game
   const { intro } = state
-  // Issue #326: which compute-ladder tier is armed to fund the next Boost activation — purely
-  // local UI state (free to change, no cost). One tier is ALWAYS selected (it can be switched, never cleared):
-  // on arrival, the highest tier whose charge is automated, else the active boost's own tier, else Cells.
-  // Before the merge chain unlocks, Cores (tier 1) is the only tier that can ever hold a balance at all, so
-  // it's armed implicitly without needing a clickable row.
-  const [selectedBoostTierIndex, setSelectedBoostTierIndex] = useState(() => {
-    const highestAutomated = ENTITY_ROWS.reduce((best, row, index) => (row.autoFlagField && intro[row.autoFlagField] ? index + 1 : best), 0)
-    if (highestAutomated > 0) return highestAutomated
-    return getComputeBoostLanes(intro)[0]?.queue[0] ?? 1
-  })
-
   const boostLanes = getComputeBoostLanes(intro)
   const boostActive = boostLanes.length > 0
   const activeBoostTierIndexes = boostLanes.map(lane => lane.queue[0])
@@ -493,6 +482,34 @@ const ComputePage = ({ game }) => {
     0,
   )
   const visibleEntityRowCount = Math.min(ENTITY_ROWS.length, lastHeldRowIndex + 2)
+  const isSelectableRow = rowIndex => {
+    const row = ENTITY_ROWS[rowIndex]
+    const prevRow = ENTITY_ROWS[rowIndex - 1]
+    return rowIndex === 0
+      || ENTITY_ROWS.some((other, index) => index >= rowIndex && (intro[other.countField] ?? 0) > 0)
+      || (row.autoFlagField && intro[row.autoFlagField])
+      || (intro[row.timerField] ?? 0) > 0
+      || activeBoostTierIndexes.includes(rowIndex + 1)
+      || (prevRow && ((intro[prevRow.countField] ?? 0) >= COMPUTE_MERGE_RATIO || intro[prevRow.autoFlagField]))
+  }
+
+  // Issue #326: which compute-ladder tier is armed to fund the next Boost activation — purely
+  // local UI state (free to change, no cost). One tier is ALWAYS selected (it can be switched, never cleared):
+  // prefer the Lake's tier if already selectable. Ordinary arrival uses the highest automated tier,
+  // else the running Boost's own tier, else Cells.
+  // Before the merge chain unlocks, Cores (tier 1) is the only tier that can ever hold a balance at all, so
+  // it's armed implicitly without needing a clickable row.
+  const [selectedBoostTierIndex, setSelectedBoostTierIndex] = useState(() => {
+    if (intro.computeMergePageUnlocked && requestedBoostTierIndex >= 1
+      && requestedBoostTierIndex <= visibleEntityRowCount && isSelectableRow(requestedBoostTierIndex - 1)) {
+      return requestedBoostTierIndex
+    }
+    const highestAutomated = ENTITY_ROWS.reduce((best, row, index) => (row.autoFlagField && intro[row.autoFlagField] ? index + 1 : best), 0)
+    if (highestAutomated > 0) return highestAutomated
+    return getComputeBoostLanes(intro)[0]?.queue[0] ?? 1
+  })
+
+
   // A tier row the player clicks always arms the presets — even mid-boost (the new boost queues or runs in parallel).
   const armedTierIndex = intro.computeMergePageUnlocked ? selectedBoostTierIndex : 1
   const armedRow = armedTierIndex ? ENTITY_ROWS[armedTierIndex - 1] : null
@@ -603,15 +620,8 @@ const ComputePage = ({ game }) => {
                 !autoEnabled || armedTierIndex === tierIndex || merging || charging || canMergeNow || reserveHeld > 0
               )
 
-              // Only unlocked tiers render: the first, anything held/automated/merging, one whose
-              // predecessor can already feed it (or any higher tier is held), or the selected/active
-              // boost tier — so the presets never vanish after a boost spends that tier's last unit.
-              const prevRow = rowIndex > 0 ? ENTITY_ROWS[rowIndex - 1] : null
-              const heldAtOrAbove = ENTITY_ROWS.some((r, i) => i >= rowIndex && (intro[r.countField] ?? 0) > 0)
-              const unlocked = rowIndex === 0 || heldAtOrAbove || autoEnabled || merging
-                || armedTierIndex === tierIndex || activeBoostTierIndexes.includes(tierIndex)
-                || (prevRow && ((intro[prevRow.countField] ?? 0) >= COMPUTE_MERGE_RATIO || intro[prevRow.autoFlagField]))
-              if (!unlocked) return null
+              // Keep a manually selected tier visible even if activating a Boost spends its last unit.
+              if (armedTierIndex !== tierIndex && !isSelectableRow(rowIndex)) return null
 
               const nextSymbol = ENTITY_ROWS[rowIndex + 1]?.symbol ?? '⬆'
               // Pre-unlock merge (instant 8→1) or post-unlock ⚡ Charge — on the connector to the next tier.

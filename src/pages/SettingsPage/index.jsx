@@ -11,6 +11,7 @@ import styled, { css, useTheme } from 'styled-components'
 import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
+import ICloudBackupSection from './ICloudBackupSection'
 import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
@@ -286,9 +287,9 @@ const Group = styled.div`
 `
 
 // A group with nothing to show (the Game group in Sandbox, say) is left out, not drawn as an empty frame.
-const SettingsGroup = ({ label, danger = false, children }) => (
+const SettingsGroup = ({ label, danger = false, landmark = false, children }) => (
   Children.toArray(children).length === 0 ? null : (
-    <div>
+    <div role={landmark ? 'region' : undefined} aria-label={landmark ? label : undefined}>
       <Caption $danger={danger}>{label}</Caption>
       <Group>{children}</Group>
     </div>
@@ -300,6 +301,27 @@ const Item = styled.div`
     border-top: 1px solid ${props => props.theme.color.border};
   }
 `
+
+const PortabilityNote = styled.p`
+  color: ${props => props.theme.color.textMuted};
+  font-size: ${props => props.theme.type.scale.sm.size};
+  line-height: 1.4;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+`
+
+export const ProgressPortabilityNote = ({ cloudAvailable, iCloudAvailable, iCloudPending, iCloudSyncEnabled }) => (
+  <Item>
+    <PortabilityNote>
+      {iCloudAvailable ? 'Progress does not transfer automatically between web and apps. ' : 'Progress doesn’t transfer automatically between devices or between web and apps. '}
+      {cloudAvailable && 'Back it up first, then restore using the same account on a build with compatible Cloud backup. '}
+      {iCloudAvailable && 'On Apple devices, iCloud backup uses the same Apple Account. Automatic iCloud sync is optional and stays within Apple devices. '}
+      {iCloudSyncEnabled && 'Automatic iCloud sync is enabled for this slot. '}
+      {!cloudAvailable && !iCloudAvailable && !iCloudPending && 'Cloud backup isn’t available in this build, so your main progress stays local. '}
+      File and paste restores are for Sandbox with Lab Access.
+    </PortabilityNote>
+  </Item>
+)
 
 const headRow = css`
   align-items: center;
@@ -479,7 +501,8 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, rebootIntroPending = false, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
+const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, rebootIntroPending = false, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
+  const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
   const sandboxActive = Boolean(game.sandboxActive)
@@ -537,13 +560,13 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
   const handleClearSlot = slot => {
     if (devModeActive || (frozen && slot.isActive)) return
     if (!window.confirm(buildClearSlotConfirmMessage(slot))) return
-    game.clearSlot(slot.id)
+    if (game.clearSlot(slot.id)?.reason === 'storage_error') window.alert('Could not disconnect local sync. The slot was not cleared.')
   }
 
   const handleEraseAll = () => {
     if (frozen || devModeActive) return
     if (!window.confirm(buildEraseAllSavesConfirmMessage())) return
-    game.eraseAllSaveProgress()
+    if (game.eraseAllSaveProgress()?.reason === 'storage_error') window.alert('Could not disconnect local sync. Progress was not erased.')
   }
 
   const confirmEraAscend = () => {
@@ -841,22 +864,28 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
       </SettingsGroup>
 
       <SettingsGroup label="Data">
+        {!sandboxActive && !devModeActive && (
+          <ProgressPortabilityNote
+            cloudAvailable={CLOUD_SAVE_ENABLED}
+            iCloudAvailable={Boolean(iCloudBackup)}
+            iCloudPending={Boolean(iCloudSync && iCloudSync.backend === undefined)}
+            iCloudSyncEnabled={Boolean(iCloudSync?.linked)}
+          />
+        )}
         {CLOUD_SAVE_ENABLED && !sandboxActive && !devModeActive && (
           <SettingsItem icon="☁" label="Cloud backup">
             <CloudSaveSection game={game} />
+          </SettingsItem>
+        )}
+        {iCloudBackup && !sandboxActive && !devModeActive && (
+          <SettingsItem icon="☁" label="iCloud backup" key={game.savesMeta?.activeSlotId}>
+            <ICloudBackupSection backend={iCloudBackup} game={game} sync={iCloudSync} slotId={game.savesMeta?.activeSlotId ?? '0'} />
           </SettingsItem>
         )}
         {!sandboxActive && !devModeActive && (
           <SettingsItem icon="🗄" label="Back up progress">
             <ManualSaveSection game={game} />
           </SettingsItem>
-        )}
-        {storeAvailable && (
-          <Item>
-            <PurchaseRowBody>
-              <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
-            </PurchaseRowBody>
-          </Item>
         )}
         <SettingsItem icon="ℹ" label="About">
           <AboutSection />
@@ -865,6 +894,16 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
           <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
         </SettingsItem>
       </SettingsGroup>
+
+      {storeAvailable && (
+        <SettingsGroup label="Purchases" landmark>
+          <Item>
+            <PurchaseRowBody>
+              <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
+            </PurchaseRowBody>
+          </Item>
+        </SettingsGroup>
+      )}
 
       <SettingsGroup label="Display">
         <DailyThoughtItem />

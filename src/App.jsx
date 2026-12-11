@@ -5,7 +5,11 @@ import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
+import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
+import { useICloudSync } from 'services/useICloudSync'
+import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
+import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
@@ -27,9 +31,8 @@ import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage, { IntroPingButton } from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
-import DevModePage from 'virtual:tens-dev-page'
+import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
-import PerksPage from 'pages/PerksPage'
 import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getNavAttentionDetails } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
@@ -70,6 +73,7 @@ export const lazyPage = loader => lazy(() => loadWithReload(loader))
 
 const AchievementsPage = lazyPage(() => import('pages/AchievementsPage'))
 const ChallengesPage = lazyPage(() => import('pages/ChallengesPage'))
+const PerksPage = lazyPage(() => import('pages/PerksPage'))
 const ArenaPage = lazyPage(() => import('pages/ArenaPage'))
 const InfoPage = lazyPage(() => import('pages/InfoPage'))
 const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
@@ -156,8 +160,12 @@ const SandboxBar = styled.aside`
   z-index: 30;
 `
 
-function App() {
+function RunningGame({ iCloudStartupProof }) {
   const game = useIncrementalGame()
+  // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play. Set during
+  // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
+  if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
+  const iCloudSync = useICloudSync(game, iCloudStartupProof)
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
   const returningThoughtSession = useReturningThoughtSession(Boolean(intro.byteCreated || intro.mainGameUnlocked))
@@ -374,10 +382,15 @@ function App() {
     setManualFocus({ section: 'achievements section', anchor: `manual-${achievementId}`, nonce: Date.now() })
   }
 
-  const navigate = destination => {
+  const [powerEntry, setPowerEntry] = useState(null)
+  const powerEntryNonce = useRef(0)
+  const navigate = (destination, { boostTierIndex } = {}) => {
     setManualFocus(null)
     const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
+    setPowerEntry(target === 'boosters' && boostTierIndex != null
+      ? { tierIndex: boostTierIndex, nonce: ++powerEntryNonce.current }
+      : null)
     markVisited(target)
     if (panesFit && target === secondary && mainGameUnlocked && !isIPadSinglePage(target, iPad)) {
       swapPanes()
@@ -422,7 +435,10 @@ function App() {
   const handleReset = () => {
     if (isProductionFrozen(game.state)) return
     if (!window.confirm(buildResetActiveSlotConfirmMessage(game.sandboxActive))) return
-    game.resetGame()
+    if (game.resetGame()?.ok === false) {
+      window.alert('Could not disconnect local sync before resetting. Your progress has not been reset.')
+      return
+    }
     setUtilityPage(null)
     setPage('game')
   }
@@ -586,13 +602,17 @@ function App() {
       )
     } else switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} onOpenPower={showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'info':
         content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} />
         break
       case 'boosters':
-        content = <ComputePage game={game} />
+        content = <ComputePage
+          key={primary && !swipePreview ? powerEntry?.nonce : undefined}
+          game={game}
+          requestedBoostTierIndex={primary && !swipePreview ? powerEntry?.tierIndex : undefined}
+        />
         break
       case 'compute':
         content = <ComputeFlopsPage game={game} />
@@ -625,6 +645,7 @@ function App() {
       case 'settings':
         content = (
           <SettingsPage
+            iCloudSync={iCloudSync}
             achievementGestures={achievementGestures}
             onAchievementGestureChange={changeAchievementGesture}
             achievementNotificationSeconds={achievementNotificationSeconds}
@@ -785,10 +806,52 @@ function App() {
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
         </>}
+        {showDev && DevDock && !showingFirstPing && currentPage !== 'dev' && (
+          <DevDock bottomClearance={rail ? undefined : navClearance} game={game} onOpenDevPage={() => navigate('dev')} />
+        )}
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>
   )
+}
+
+const SyncBeforeStart = styled.div`
+  align-content: center;
+  background: #101622;
+  color: #f1f5ff;
+  display: grid;
+  font: 600 1rem system-ui, sans-serif;
+  min-height: 100dvh;
+  text-align: center;
+`
+
+function App() {
+  // No engine/offline timer mounts until the already-paired Apple slot is
+  // checked, or a short bounded delay hands control back to local play.
+  const [candidate] = useState(startupICloudCandidate)
+  const [waiting, setWaiting] = useState(Boolean(candidate))
+  const [iCloudStartupProof, setICloudStartupProof] = useState(null)
+  useEffect(() => {
+    if (!candidate) return undefined
+    let current = true
+    const finish = (status = null) => {
+      if (!current) return
+      current = false
+      const accepted = status === 'unchanged' ? candidate.checkpoint
+        : status === 'downloaded' ? loadICloudSyncCheckpoint(candidate.slotId) : null
+      if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
+      setWaiting(false)
+    }
+    const began = Date.now()
+    const timeout = window.setTimeout(finish, STARTUP_ICLOUD_WAIT_MS)
+    void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden' &&
+      Date.now() - began < STARTUP_ICLOUD_WAIT_MS)
+      .then(finish, () => finish()) // Network/account failures must never stop local play.
+      .finally(() => window.clearTimeout(timeout))
+    return () => { current = false; window.clearTimeout(timeout) }
+  }, [candidate])
+  if (waiting) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
+  return <RunningGame iCloudStartupProof={iCloudStartupProof} />
 }
 
 export default App

@@ -44,10 +44,53 @@ export const PageTitle = styled.h1`
   ${gameTitle}
 `
 
+const TitleRow = styled.div`
+  align-items: center;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  width: 100%;
+
+  > h1 { grid-column: 2; grid-row: 1; }
+`
+
+const NeighborButton = styled.button`
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0.7rem;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  grid-column: ${p => p.$previous ? 1 : 3};
+  grid-row: 1;
+  height: 44px;
+  padding: 0;
+  width: 44px;
+
+  [data-page-neighbor-icon] { opacity: 0.75; }
+  &:hover [data-page-neighbor-icon], &:focus-visible [data-page-neighbor-icon] { opacity: 1; }
+  [data-swipe-icon-hidden] { visibility: hidden; }
+  &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: -2px; }
+`
+
+const NeighborChevron = styled.span`
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  flex: 0 0 6px;
+  height: 6px;
+  opacity: 0.55;
+  transform: rotate(${p => p.$previous ? '135deg' : '-45deg'});
+`
+
 const TitleIcon = styled.span`
   font-size: 0.82em;
   margin-inline-end: 0.36em;
   vertical-align: 0.04em;
+  &[data-swipe-icon-hidden] { visibility: hidden; }
 `
 
 export const PageSubtitle = styled.p`
@@ -60,6 +103,26 @@ export const PageSubtitle = styled.p`
 // page then keeps its heading for screen readers only, so the visible title never repeats.
 export const NestedPageContext = createContext(false)
 export const PageIconContext = createContext(undefined)
+export const PageNeighborContext = createContext(null)
+
+const Neighbor = ({ page, previous = false, onNavigate }) => {
+  if (!page?.icon) return null
+  const name = page.title ?? page.label
+  return (
+    <NeighborButton
+      $previous={previous}
+      aria-label={`${previous ? 'Previous' : 'Next'} screen: ${name}`}
+      data-page-neighbor={previous ? 'previous' : 'next'}
+      onClick={onNavigate ? event => onNavigate(previous ? -1 : 1, event.detail === 0 ? event.currentTarget : null) : undefined}
+      title={name}
+      type="button"
+    >
+      {previous && <NeighborChevron $previous aria-hidden="true" data-page-neighbor-chevron="" />}
+      <span aria-hidden="true" data-page-neighbor-icon="">{page.icon}</span>
+      {!previous && <NeighborChevron aria-hidden="true" data-page-neighbor-chevron="" />}
+    </NeighborButton>
+  )
+}
 
 /**
  * @param {object} props
@@ -71,6 +134,19 @@ export const PageIconContext = createContext(undefined)
 const PageHeader = ({ title, icon, hidden = false, children }) => {
   const nested = useContext(NestedPageContext)
   const inheritedIcon = useContext(PageIconContext)
+  const neighbors = useContext(PageNeighborContext)
+  const titleRef = useRef(null)
+  const focusSource = neighbors?.focusSource
+  const clearFocus = neighbors?.clearFocus
+  useLayoutEffect(() => {
+    // In the live view only. The destination may mount after navigation if it
+    // was lazy; do not move pointer/touch focus or scroll the pane.
+    if (!focusSource || !titleRef.current) return
+    if (document.activeElement === document.body || document.activeElement === focusSource) {
+      titleRef.current.focus({ preventScroll: true })
+    }
+    clearFocus?.()
+  }, [focusSource, clearFocus])
   const titleIcon = icon ?? inheritedIcon
   if (nested) {
     return (
@@ -83,12 +159,21 @@ const PageHeader = ({ title, icon, hidden = false, children }) => {
   // A standalone compact view still needs to identify itself when a status bar appears:
   // its fixed group tab cannot identify this screen in place of the header.
   if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
+  const heading = (
+    <PageTitle ref={titleRef} tabIndex={neighbors ? -1 : undefined}>
+      {titleIcon && <TitleIcon aria-hidden="true" data-page-title-icon="">{titleIcon}</TitleIcon>}
+      {title}
+    </PageTitle>
+  )
   return (
     <Header>
-      <PageTitle>
-        {titleIcon && <TitleIcon aria-hidden="true">{titleIcon}</TitleIcon>}
-        {title}
-      </PageTitle>
+      {neighbors?.previous?.icon || neighbors?.next?.icon ? (
+        <TitleRow>
+          <Neighbor page={neighbors.previous} previous onNavigate={neighbors.onNavigate} />
+          {heading}
+          <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} />
+        </TitleRow>
+      ) : heading}
       {children}
     </Header>
   )

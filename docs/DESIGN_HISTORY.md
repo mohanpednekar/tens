@@ -9942,7 +9942,7 @@ The engine slice ships behind `HACKATHON_FEATURE` (off) with no UI or problem ru
     - Playing 5 of 7 days costs two to four levels: 1.2× falls to L1, 1.0× to L3–4, 0.63× to L6.
     - A player oscillates between two adjacent levels at their skill boundary, which is the rule working as intended.
   - `HACKATHON_RIVAL_JITTER` (0.02) stays provisional until real players' times exist.
-- **Native game centers (#1382, maintainer 2026-12-05).** Hackathon results go to Apple Game Center and Google Play Games. Opponents stay seeded rivals, and the boards only display results, until at least 1000 weekly Hackathon entrants. That count is the weekly leaderboard's entry count, so it needs no backend; past it, players move to real players on real leaderboards.
+- **Native game centers (#1382, maintainer 2026-12-05; separate native boards confirmed 2026-12-11).** Hackathon results go to Apple Game Center and Google Play Games. Opponents stay seeded rivals, and the boards only display results, until at least 1000 weekly Hackathon entrants. That count is the weekly leaderboard's entry count, so it needs no backend; past it, players move to real players on real leaderboards.
   - Integration: a thin in-repo `TensGameServices` Capacitor plugin behind `GAME_SERVICES_ENABLED` (off by default; not bundled when off).
     - Rejected: `@openforge/capacitor-game-connect`, which targets Capacitor 5 while the app is on 8.
     - Rejected: `@bavrk/capacitor-game-center` plus `@idleflowgames/capacitor-play-games`, which are young 0.x packages with a single maintainer each, for two different vendors.

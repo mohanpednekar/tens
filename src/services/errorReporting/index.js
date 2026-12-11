@@ -27,6 +27,8 @@ export const createErrorReporter = ({ load = loadErrorReportingModule, dsn: rawD
   const enabled = Boolean(load && dsn)
   let adapter = null
   let pending = []
+  // Tags set before the Sentry chunk loads are applied once it has; later ones go straight through.
+  const tags = new Map()
 
   const forward = (error, errorInfo, handled) => {
     if (!enabled) return
@@ -44,6 +46,7 @@ export const createErrorReporter = ({ load = loadErrorReportingModule, dsn: rawD
       .then(module => {
         module.init({ dsn, release: ERROR_REPORTING_RELEASE, environment: environment ?? getErrorReportingEnvironment() })
         adapter = module
+        tags.forEach((value, key) => adapter.setTag?.(key, value))
         const queued = pending
         pending = null
         queued.forEach(([error, errorInfo, handled]) => forward(error, errorInfo, handled))
@@ -67,7 +70,17 @@ export const createErrorReporter = ({ load = loadErrorReportingModule, dsn: rawD
     ? { onUncaughtError: handlerFor(false), onCaughtError: handlerFor(true), onRecoverableError: handlerFor(true) }
     : {}
 
-  return { enabled, init, rootOptions }
+  const setTag = (key, value) => {
+    if (!enabled) return
+    tags.set(key, value)
+    try {
+      adapter?.setTag?.(key, value)
+    } catch {
+      // Reporting must never break the game.
+    }
+  }
+
+  return { enabled, init, rootOptions, setTag }
 }
 
 let defaultReporter = null

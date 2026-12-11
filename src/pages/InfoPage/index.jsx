@@ -610,7 +610,7 @@ const InfoPage = ({ focus = null, game }) => {
               Pinging a pool’s Staging tile adds a +
               {getAchievementEffect(state, 'pingTap')}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
               which fades by {getAchievementEffect(state, 'pingDecay')}% per second and shows as a
-              thin bar and “+x% 👆”. It speeds that pool’s disk provisioning, fills, merges, rebuilds,
+              thin bar and “+x% 👆”. It refills that pool’s Staging faster and speeds up disk provisioning, disk and cache work,
               and Data Lake transfers.
             </li>
             <li>

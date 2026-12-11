@@ -6,6 +6,8 @@ import {
   IAP_ENABLED,
   IAP_PRODUCTS,
   IS_NATIVE_BUILD,
+  MULTIPLAYER_PLATFORM_SUPPORTED,
+  getMultiplayerPlatform,
   PRIVACY_POLICY_URL,
   TERMS_URL,
   getRewardedAdUnit,
@@ -17,6 +19,15 @@ describe('services/config', () => {
     expect(ADS_ENABLED).toBe(false)
     expect(IAP_ENABLED).toBe(false)
     expect(CLOUD_SAVE_ENABLED).toBe(false)
+  })
+
+  it('supports separate native platforms but never the browser', () => {
+    expect(MULTIPLAYER_PLATFORM_SUPPORTED).toBe(false)
+    expect(getMultiplayerPlatform({ nativeBuild: true, nativePlatform: true, platform: 'ios' })).toBe('ios')
+    expect(getMultiplayerPlatform({ nativeBuild: true, nativePlatform: true, platform: 'android' })).toBe('android')
+    expect(getMultiplayerPlatform({ nativeBuild: true, nativePlatform: false, platform: 'ios' })).toBeNull()
+    expect(getMultiplayerPlatform({ nativeBuild: false, nativePlatform: true, platform: 'ios' })).toBeNull()
+    expect(getMultiplayerPlatform({ nativeBuild: true, nativePlatform: true, platform: 'web' })).toBeNull()
   })
 
   it('uses Google test rewarded units in dev or when no real id is configured', () => {

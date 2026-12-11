@@ -1,3 +1,4 @@
+import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
@@ -9,11 +10,11 @@ import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
 import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
-import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
-import { MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
-import { applyDevGameStateJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
+import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
+import { applyDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
@@ -289,7 +290,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           setHostSynced(false)
         }
         const offset = hostOffsetRef.current
-        const hackathon = offset === null ? state => state : tickHackathon(now + offset)
+        const hackathon = !MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || offset === null ? state => state : tickHackathon(now + offset)
         tickBackgroundGame(state => hackathon(syncDailyViewing(null, now, { fromLastTick: true })(state)))
         const viewed = getViewedTrial()
         setState(state => {
@@ -301,7 +302,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             ? withTierBalanceFeedback(state, next, mono, false, beforeRun.game, afterRun.game, `sprint:${viewed}:${beforeRun.startedAt}`)
             : next
         })
-        if (offset === null && !hostSyncPending.current && now - lastHostSyncAt.current >= HOST_SYNC_RETRY_MS
+        if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && offset === null && !hostSyncPending.current && now - lastHostSyncAt.current >= HOST_SYNC_RETRY_MS
           && (needsHackathonClock(stateRef.current) || (backgroundGame.current && needsHackathonClock(backgroundGame.current.state)))) {
           hostSyncPending.current = true
           lastHostSyncAt.current = now
@@ -316,7 +317,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       return () => window.clearInterval(id)
     }, [getViewedTrial, tickBackgroundGame])
 
-    // Hackathon results on the native game centers (display only; a no-op unless GAME_SERVICES_ENABLED): the current
+    // Hackathon results on the platform’s own native board (display only; a no-op unless GAME_SERVICES_ENABLED): the current
     // week's points and the level, from a real player slot only (never Sandbox or Dev Mode), on host time.
     const hackathonProblems = state.hackathon?.problems
     const hackathonLevel = state.hackathon?.level
@@ -326,7 +327,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const [reportRetry, setReportRetry] = useState(0)
     const reportFailures = useRef(0)
     useEffect(() => {
-      if (!hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
+      if (!MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || !hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
       const weekId = getWeekId(Date.now() + hostOffsetRef.current)
       let cancelled = false
       let retryTimer = null
@@ -510,11 +511,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
       // (`{ ok: false, reason }` when the sync failed and nothing started).
       // The request stays with the save it came from: a slot, Sandbox or Dev Mode switch while syncing drops it.
-      // Taking part needs a Game Center / Play Games account (`{ ok: false, reason: 'account_required' }` without one);
-      // Dev Mode in a dev build (a test slot that never reports) is exempt.
+      // Taking part needs the platform’s Game Center or Play Games account (`{ ok: false, reason: 'account_required' }` without one);
+      // Only supported native platforms participate, including for testing and Practice.
       hackathonStart: async ({ practice = false } = {}) => {
+        if (!MULTIPLAYER_PLATFORM_SUPPORTED) return { ok: false, reason: 'platform_unavailable' }
+        if (!HACKATHON_FEATURE.enabled) return { ok: false, reason: 'feature_unavailable' }
         const origin = getSaveIdentity()
-        if (!(import.meta.env.DEV && isDevModeActive()) && !(await ensureArenaAccount())) return { ok: false, reason: 'account_required' }
+        if (!(await ensureArenaAccount())) return { ok: false, reason: 'account_required' }
         if (getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
         const sync = await syncTime()
         if (!sync.ok) return sync
@@ -528,10 +531,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
         return sync
       },
       hackathonPlay: (actionName, arg) => {
-        if (hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
+        if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
       },
       hackathonFinish: () => {
-        if (hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
+        if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
       },
       dailyClaimReward: (key, mode) => setState(claimDailyReward(key, mode, Date.now())),
       setTrialRewardChoice: choice => setState(setRewardChoice(choice)),
@@ -603,7 +606,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [getViewedTrial, manualAction, setTrialObscured, setTrialViewing])
 
   const resetGame = useCallback(() => {
-    if (!sandboxIdRef.current) clearGameState()
+    if (!sandboxIdRef.current) {
+      const result = clearGameState()
+      if (result?.ok === false) return result
+    }
     rebaseAchievements(null)
     replaceState(createInitialGameState())
     setOfflineProgress(null)
@@ -672,7 +678,11 @@ const GAME_SERVICES_MAX_RETRIES = 10
     return true
   }, [rewardSession])
 
-  const dismissIncompatibleSaveNotice = useCallback(() => setIncompatibleSaveReason(null), [])
+  const dismissIncompatibleSaveNotice = useCallback(() => {
+    const slotId = getActiveSlotId()
+    if (!isDevModeActive() && !clearICloudSyncCheckpoint(slotId)) return
+    setIncompatibleSaveReason(null)
+  }, [])
 
   const switchSaveSlot = useCallback(slotId => {
     if (sandboxIdRef.current || sandboxTransition.current) return { ok: false, reason: 'sandbox_active' }
@@ -765,6 +775,20 @@ const GAME_SERVICES_MAX_RETRIES = 10
     setState(prev => normalizePoolMemoryCapacity(updater(prev)))
   }, [])
 
+  // Dev Mode's "Skip time": replays `seconds` of absence through the same catch-up a real sleep gets
+  // (computeOfflineCatchUp: 50% speed past the threshold, the save's Sleep mode cap, Trials clock),
+  // and raises the real "Resumed from sleep" notice for a long enough gap. No-op outside Dev Mode.
+  const skipDevTime = useCallback(seconds => {
+    if (!isDevModeActive() || sandboxIdRef.current || !(seconds > 0)) return { ok: false }
+    const before = stateRef.current
+    const caughtUp = computeOfflineCatchUp(seconds, before, autobuyerBatchFor(buyUnitModeRef.current))
+    if (!caughtUp) return { ok: false }
+    stateRef.current = caughtUp.state
+    setState(caughtUp.state)
+    if (caughtUp.offlineProgress) setOfflineProgress(caughtUp.offlineProgress)
+    return { ok: true, effectiveSeconds: getOfflineEffectiveSeconds(seconds, getMaxOfflineSeconds(before)) }
+  }, [])
+
   // Cloud save (SettingsPage's Cloud save section): serialize the live state for upload, and
   // replace the active slot from a downloaded payload.
   const canUseCloudBackup = () => !isDevModeActive() && !sandboxIdRef.current && !sandboxTransition.current
@@ -786,9 +810,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }
   }
 
-  const applyCloudSave = (jsonText, origin = getSaveIdentity()) => {
+  const applyRestoredProgress = (jsonText, origin, persist) => {
     if (!canUseCloudBackup() || getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
-    const result = importSaveJson(jsonText)
+    const result = persist(jsonText)
     if (result.ok) {
       // Update the ref now, not on the next passive effect: a tick firing before React commits
       // would otherwise catch up (and re-persist) the pre-import state over the imported save.
@@ -801,12 +825,30 @@ const GAME_SERVICES_MAX_RETRIES = 10
     return result
   }
 
+  const applyCloudSave = (jsonText, origin = getSaveIdentity()) =>
+    applyRestoredProgress(jsonText, origin, importSaveJson)
+
+  // A remote preflight/confirmation can outlive the progress it was bound to.
+  // Read live player progress only after confirming, and only for that same identity.
+  const prepareCloudUpload = () => {
+    if (!canUseCloudBackup()) return null
+    const origin = getSaveIdentity()
+    return () => getSaveIdentity() === origin ? exportSaveJson() : null
+  }
+
   // Bind the async download to the same numbered slot and save generation, even if a tester
   // switches into Dev Mode and back before the network request completes.
   const prepareCloudRestore = () => {
     if (!canUseCloudBackup()) return null
     const origin = getSaveIdentity()
     return payload => applyCloudSave(payload, origin)
+  }
+
+  const prepareICloudRestore = () => {
+    if (!canUseCloudBackup()) return null
+    const slotId = getActiveSlotId()
+    const origin = getSaveIdentity()
+    return payload => applyRestoredProgress(payload, origin, json => importICloudSaveJson(json, slotId))
   }
 
   const restoreSandboxBackup = useCallback(async jsonText => {
@@ -1024,6 +1066,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
     achievementBaseline,
     opsSamples,
     prepareCloudRestore,
+    prepareCloudUpload,
+    prepareICloudRestore,
     prepareManualBackup,
     purchaseSupporterDummy,
     redeemUnlockCode,
@@ -1041,6 +1085,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     setBuyMaxMode,
     setBuyUnitMode,
     setDevState,
+    skipDevTime,
     state,
     tierBalanceFeedback: state[TIER_BALANCE_FEEDBACK]?.cue,
     switchSaveSlot,

@@ -361,6 +361,7 @@ import {
   isLaterPoolProvisioningLocked,
   isStoragePoolRebuilding,
   flushStoragePool,
+  getPoolFlushRecovery,
   tickPoolResetReprovision,
   isComputeEntityAutoMergeUnlocked,
   getComputeReserveHeld,
@@ -879,7 +880,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getDataStreamFillFraction({ bits: 0, capacity: 0 })).toBe(0)
     })
 
-    it('the Data Stream tap bonus never scales its fill — it is a ×(1 + bonus%) consumer multiplier', () => {
+    it('keeps the fill-curve percentage separate from the Data Stream Ping bonus', () => {
       const intro = { bits: 50, capacity: 100, dataStreamTapBonusPercent: 5 }
       expect(getDataStreamBaseMultiplierPercent(intro)).toBe(100)
       expect(getDataStreamMultiplierPercent(intro)).toBe(100)
@@ -888,10 +889,13 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getDataStreamTapMultiplier({})).toBe(1)
     })
 
-    it('tickIntroProduction ignores the Data Stream tap bonus', () => {
+    it('the Data Stream Ping bonus doubles production at 100% without changing base Bitrate', () => {
       const base = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 1_000_000 })
       const tapped = withIntro(base, { dataStreamTapBonusPercent: 100 })
-      expect(tickIntroProduction(0.01)(tapped).intro.bits).toBeCloseTo(tickIntroProduction(0.01)(base).intro.bits, 9)
+      const elapsed = 84 / getIntroProductionRate(base.intro)
+      expect(tickIntroProduction(elapsed)(base).intro.bits).toBe(80)
+      expect(tickIntroProduction(elapsed)(tapped).intro.bits).toBe(168)
+      expect(getIntroProductionRate(tapped.intro)).toBe(getIntroProductionRate(base.intro))
     })
 
     it('the tap bonus speeds the Upgrade Capacity / Upgrade Bitrate drains ×(1 + bonus%)', () => {
@@ -914,20 +918,36 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       expect(getPoolBufferFillFraction(state, 1)).toBeCloseTo(0.5)
     })
 
-    it('the pool tap bonus never scales the buffer fill — it is a ×(1 + bonus%) consumer multiplier', () => {
+    it('keeps the pool fill-curve percentage separate from the Ping bonus', () => {
       const state = withIntro(withPoolBuffer(createInitialGameState(), 4, 1), { poolTapBonusPercents: { 1: 5 } })
       expect(getPoolBaseMultiplierPercent(state, 1)).toBe(100)
       expect(getPoolTapBonusPercent(state, 1)).toBe(5)
       expect(getPoolMultiplierPercent(state, 1)).toBe(100)
-      expect(getPoolEffectMultiplier(state, 1)).toBeCloseTo(1)
+      expect(getPoolEffectMultiplier(state, 1)).toBeCloseTo(1.05)
       expect(getPoolTapMultiplier(state, 1)).toBeCloseTo(1.05)
       expect(getPoolTapMultiplier(createInitialGameState(), 1)).toBe(1)
     })
 
-    it('tickPoolBufferFill ignores the pool tap bonus', () => {
-      const base = withIntro(createInitialGameState(), { capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, bits: 1e9 })
-      const tapped = withIntro(base, { poolTapBonusPercents: { 1: 100 } })
-      expect(tickPoolBufferFill(0.1)(tapped).intro.poolBuffers[1]).toBeCloseTo(tickPoolBufferFill(0.1)(base).intro.poolBuffers[1], 9)
+    it('a real pool Ping speeds both a refill and disk provisioning without creating data', () => {
+      const startingBits = 1000
+      const base = withIntro(createInitialGameState(), {
+        capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, bits: startingBits, diskBuildQueued: true,
+        diskCache: { [FIRST_DISK_SIZE]: FIRST_DISK_SIZE },
+      })
+      const tapped = tapPoolBuffer(1)(base)
+      const speedup = getPoolTapMultiplier(tapped, 1)
+      const untappedRefill = tickPoolBufferFill(0.1)(base)
+      const tappedRefill = tickPoolBufferFill(0.1)(tapped)
+      expect(speedup).toBeGreaterThan(1)
+      expect(tappedRefill.intro.poolBuffers[1]).toBeCloseTo(untappedRefill.intro.poolBuffers[1] * speedup, 9)
+      expect(tappedRefill.intro.bits + tappedRefill.intro.poolBuffers[1]).toBeCloseTo(startingBits, 9)
+      expect(getPoolTapMultiplier(tapped, 2)).toBe(1)
+      expect(getDataStreamTapMultiplier(tapped.intro)).toBe(1)
+      const provisioned = tickQueuedDiskBuild(0.1)(withPoolBuffer(base, FIRST_DISK_SIZE, 1))
+      const tappedProvisioned = tickQueuedDiskBuild(0.1)(withPoolBuffer(tapped, FIRST_DISK_SIZE, 1))
+      const fraction = provisioned.intro.diskProvisionPasses[FIRST_DISK_SIZE]
+      expect(fraction).toBeGreaterThan(0)
+      expect(tappedProvisioned.intro.diskProvisionPasses[FIRST_DISK_SIZE]).toBeCloseTo(fraction * speedup, 9)
     })
 
     it('a locked/invalid pool has no fill fraction and no tap bonus', () => {
@@ -11984,6 +12004,65 @@ describe('Data Lakes', () => {
       const purged = purgeGame(withMoney(reset, PURGE_THRESHOLD))
       expect(purged.intro.poolResetRebuildingCount).toBe(1)
       expect(tickPoolResetReprovision(purged).intro.disksBuiltTotal[kb1]).toBe(1)
+    })
+
+    it('does not restore an empty shell or lose a proven first fill if Factory spends it', () => {
+      const base = completePool(createInitialGameState())
+      const flushed = flushStoragePool(1)(withIntro(updateLake(base, 1, {
+        capacityLevel: 3, depositedUnits: 1000, purchased: 1000,
+      }), { capacity: 8 * 1024 ** 2 }))
+      const shell = { ...tickPoolResetReprovision(flushed), purchaseLevels: { [tensTier.id]: 2 } }
+      expect(getPoolFlushRecovery(shell, 1)).toMatchObject({ restored: 0, total: 27 })
+      expect(getPoolFlushRecovery(shell, 2)).toBeNull()
+      const inFlight = withIntro(shell, {
+        diskCache: { [kb1]: kb1 },
+        diskReadCacheFlush: { [kb1]: { remainingSeconds: 0.1, totalSeconds: 1 } },
+      })
+      const landed = tickDiskAutoFill(1)(inFlight)
+      expect(landed.intro.disks[kb1]).toBe(1)
+      expect(getPoolFlushRecovery(landed, 1).restored).toBe(1)
+      const spent = tickDiskPull({ ...landed, purchaseLevels: { [tensTier.id]: 1 } })
+      expect(spent.intro.disks[kb1] ?? 0).toBe(0)
+      expect(getPoolFlushRecovery(spent, 1).restored).toBe(1)
+      expect(getPoolFlushRecovery(purgeGame(withMoney(spent, PURGE_THRESHOLD)), 1).restored).toBe(1)
+      expect(getPoolFlushRecovery(resetByteFoundry(spent), 1)).toBeNull()
+    })
+
+    it('waits past the final shell and a mere refill, then hides on the authoritative final fill', () => {
+      let state = completePool(createInitialGameState())
+      state = withIntro(updateLake(state, 1, { rebuilding: true }), {
+        capacity: 8 * 1024 ** 2,
+        poolResetRebuildingCount: 1,
+        poolFlushRecovery: { 1: { [kb1]: 9, [kb10]: 9, [kb100]: 8 } },
+        disks: { [kb1]: 9, [kb10]: 9, [kb100]: 7 },
+      })
+      const finalShell = tickPoolResetReprovision(state)
+      expect(isStoragePoolRebuilding(finalShell, 1)).toBe(false)
+      expect(getPoolFlushRecovery(finalShell, 1).restored).toBe(26)
+      const fill = current => tickDiskWriteCache(1)(withIntro(current, {
+        diskWriteCache: { [kb100]: { sourceSize: kb10, collectedBits: kb100 - 1, segmentsCollected: 9, transfers: [] } },
+        poolBuffers: { 1: kb100 },
+      }))
+      const refill = fill(finalShell)
+      expect(refill.intro.disks[kb100]).toBe(8)
+      expect(getPoolFlushRecovery(refill, 1).restored).toBe(26)
+      const finished = fill(refill)
+      expect(finished.intro.disks[kb100]).toBe(9)
+      expect(getPoolFlushRecovery(finished, 1)).toBeNull()
+      expect(getPoolFlushRecovery(withIntro(finished, { disks: {} }), 1)).toBeNull()
+    })
+
+    it('bounds older unfinished recovery from proven previous shells, never from all empty shells', () => {
+      const base = completePool(createInitialGameState())
+      const legacy = withIntro(updateLake(base, 1, { rebuilding: true }), {
+        poolResetRebuildingCount: 1,
+        disks: {},
+      })
+      expect(getPoolFlushRecovery(legacy, 1)).toMatchObject({ restored: 24, total: 27 })
+      const afterShellGate = tickPoolResetReprovision(legacy)
+      expect(isStoragePoolRebuilding(afterShellGate, 1)).toBe(false)
+      expect(getPoolFlushRecovery(afterShellGate, 1).restored).toBe(24)
+      expect(getPoolFlushRecovery(base, 1)).toBeNull()
     })
 
     it('keeps legacy Reclamation flags and the exponent upgrades through Purge, Reformat and Reboot', () => {

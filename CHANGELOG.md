@@ -8,13 +8,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+- Internal TestFlight builds upload again after every successful merge to main instead of hourly, and the nightly public TestFlight upload retries up to three times, an hour apart, if it doesn't go through.
+- In the app on phones with a notch or Dynamic Island, the pinned Factory balances sit on either side of the cutout instead of in two boxes.
+- After 10 Purges, the Factory opens with the balances already pinned at the top; scroll up to see them full width.
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+- Internal TestFlight builds no longer fail when Apple takes more than 10 minutes to add them to the internal tester group; the upload now waits up to 25 minutes.
+- The nightly public TestFlight upload starts a few minutes past the hour, when GitHub is less likely to delay or skip it.
+
+### Security
+
+
+## [0.57.0] - 2026-12-11
+
+### Added
+- After Flush Pool, the affected pool shows the current disk fill and how many disks have been restored.
+
+- Title bars preview adjacent screens with tappable icons that slide to them.
 - The Factory intro and Storage Manual animate how full disks and read cache fund Factory levels.
 - The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
+- Reformat shows current disk refill and the number of disks restored at that size.
+- Settings explains how progress can be restored when a compatible cloud backup is available.
+- Web Arena stays single-player and previews planned competitions for the iOS and Android apps.
+- Settings has a separate Purchases section for restoring purchases.
+- Tap a Data Lake title to open Power and select that lake’s funding tier if available.
+- Directional hints mark adjacent screens, and the neighbor icon slides into the destination title.
+- The Factory mission appears above Accelerate.
 - Tapping an achievement in Up next jumps to its full entry.
 - The Factory mission tracks the tier roadmap instead of individual purchases and explains the rebuild after Scale Up.
-- Active disk provisioning shows separate bars for the current pass and completed passes.
+- Active disk provisioning fills the button in green for the current pass, with the completed-pass count centered on a matching, one-segment-per-pass bar below.
+- Ping a pool’s Staging tile: the same bonus speeds up refilling the pool and spending its data on work like disk provisioning.
 - Accelerate reveals at 1,000 B and starts at that price. Megahertz myth permanently lowers the starting price to 10 B.
 - Scale Up first appears after two completed KB levels. Activating it still takes three.
 - The first Foundry mission counts completed Capacity upgrades on the way to 1 KiB.
@@ -26,24 +59,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Foundry explains why to build a disk: it fills, can complete a matching Factory level, and refills for reuse.
 - Missions have a compact objective HUD with a segmented meter. Foundry highlights Upgrade Bitrate when it can speed up Capacity upgrades.
 
-### Deprecated
-
-### Removed
+- The app opens faster because the Firmware page now loads only when you first visit it.
 
 ### Fixed
 - First-use Factory, Power, Purge, and Reboot introductions come before their controls are available. Existing production and higher-priority notices are unaffected. Achievements earned while a guide is open show after it closes.
 
-### Security
-
 ### What to Test
+- Check that iCloud controls stay hidden in default builds and compatible Cloud backup still works.
+- On a fresh load with Firmware unlocked, open Upgrades, switch between Automation and Prestige, then leave and reopen it. The controls should work after the initial load.
+- Flush a ready pool. The pool shows the active disk fill and a count of restored disks. Empty shells do not advance the count, and Factory consumption does not move it backward.
+- Open Settings → Data in local-only and Cloud backup builds. The progress notice distinguishes manual compatible Cloud backup from a save that stays local.
+- In web Arena, check the planned native competitions note and iOS beta link, then start a solo Sprint. Web does not show competitive entries; the iOS beta does not include ranked play.
+- On a store-enabled build, open Settings → Purchases. Restore purchases should show its result in that section without touching game progress. The section is absent on web.
+- After unlocking Power, open it from both a collapsed and an expanded Lake title in Foundry. The title is not underlined. The MB Lake selects Batteries when its Power row is available, without activating a Boost. If that row is still hidden, Power keeps its usual default. Check that the Lake price still buys or starts filling toward its own Cell or Battery.
+- In Factory, confirm the mission appears below the balances and above Accelerate once both are visible.
+- On TestFlight Internal Only, tap the 🧪 Dev button above the bar on any screen. Turn on the dev save, then try Purge now, Reboot now and Skip 1 hour: each should behave like the real button or a real sleep, with the Resumed from sleep notice for the hour. Turn the dev save off and check your regular progress is unchanged.
 - In Progress → Achievements, tap a partially completed achievement in Up next. Its group opens and the full details come into view.
-- Provision a disk that needs several passes. Confirm the current-pass bar starts over as each pass completes, the completed-pass bar steps up, and an automatic rebuild retains its original progress display.
+- Provision a disk that needs several passes. Confirm the current-pass bar starts over as each pass completes, the completed-pass bar steps up, and a Reformat shows the current disk’s refill and the whole disks already restored, without a countdown while waiting for a pool or Staging.
 - In Foundry, watch production credit whole bits below 1 KiB and whole Bytes after reaching it. Pending bit carry is discarded at the switch without removing any credited balance. Reload above 1 KiB and verify only the unfinished Byte carries over.
 - Start fresh: finish the single Prologue screen, tap Ping, read the Hello, World toast, and follow the inline mission to Compile. Confirm the Compile toast stays visible, Capacity becomes the next mission, and neither action opens a story dialog.
 - At first Storage unlock, check the purpose note beside Provision Disk. Build a disk and confirm the note clears; the existing Storage guide and Manual explain reuse and matching Factory levels.
 - When Upgrade Bitrate becomes available in early Foundry, confirm the mission explains how it helps. Start an upgrade and confirm the tip gives way to the live meter. Check the mission HUD in both themes.
 - After Compile, start a Capacity upgrade, and confirm the Foundry mission advances when it finishes. At 1 KiB, open the Factory and confirm the mission shows 1 / 10 tiers open now. Buying levels alone does not advance the meter; when MB becomes available, it shows 2 / 10. Visit Progress → Milestones to return to the active mission.
-
 
 ## [0.56.0] - 2026-12-11
 

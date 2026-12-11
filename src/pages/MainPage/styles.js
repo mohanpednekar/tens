@@ -602,6 +602,40 @@ export const StickyBalances = styled.div`
       width: 100%;
     }
   `}
+
+  /* Notch shoulders ($shoulders = { height, gap } from useNotchShoulders): while pinned on a phone
+     with a notch or Dynamic Island, the bar rises into the top safe area and the two balances sit
+     as plain text, one centred in each shoulder (like the clock and battery would), with the
+     middle kept clear for the cutout. Plain screens keep the two cards above. */
+  ${props => props.$compressed && props.$shoulders && css`
+    align-items: center;
+    box-shadow: none;
+    box-sizing: border-box;
+    gap: ${props.$shoulders.gap}px;
+    height: ${props.$shoulders.height}px;
+    /* Span the whole screen width, not just the page column, so each half matches its shoulder. */
+    margin-inline: calc(50% - 50vw);
+    padding: 0 0.25rem;
+    top: 0;
+    width: 100vw;
+
+    ${CenteredCard} {
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      flex: 1 1 0;
+      padding: 0;
+    }
+
+    ${Money} {
+      font-size: 0.95em;
+    }
+
+    p {
+      font-size: 0.8em;
+    }
+  `}
 `
 
 // Zero-impact scroll marker for StickyBalances' "am I stuck?" detection — the negative margin
