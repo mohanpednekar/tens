@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import styled from 'styled-components'
 import Button from 'components/Button'
 import { formatAmount } from 'game/engine'
@@ -115,8 +115,10 @@ const Preview = ({ label, step }) => step && (
   <><dt>{label}</dt><dd>{step.title}{step.value && ` · ${step.value}`}</dd></>
 )
 
-const MissionCard = ({ mission, onContinue, continueLabel }) => {
+const MissionCard = ({ mission, onContinue, continueLabel, onShown }) => {
   const id = useId()
+  const missionId = mission?.id
+  useEffect(() => { if (missionId) onShown?.(missionId) }, [missionId, onShown])
   if (!mission) return null
   const { now, next, later } = mission
   const score = now.progress

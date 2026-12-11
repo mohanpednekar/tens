@@ -671,7 +671,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </StickyBalances>
 
-      {mission?.page === 'game' && !mission.now.action && <MissionCard mission={mission} />}
+      {mission?.page === 'game' && !mission.now.action && <MissionCard mission={mission} onShown={game.actions?.recordMissionShown} />}
 
       {(globalTickspeedCardEverRevealed || isLastTierXpUnlocked) && (
       <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>

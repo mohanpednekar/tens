@@ -298,6 +298,13 @@ export const markGuideSeen = id => state => {
   return { ...state, guides: { ...guides, seen: { ...guides.seen, [id]: getGuideVersionMark(def) } } }
 }
 
+// Keeps a saved mission record well-formed; older saves have none.
+const normalizeMissionRecord = saved => {
+  const done = Object.fromEntries(Object.entries(saved?.done ?? {}).filter(([, value]) => value === true))
+  const active = typeof saved?.active === 'string' ? saved.active : undefined
+  return active || Object.keys(done).length ? { ...(active ? { active } : {}), done } : undefined
+}
+
 // Keep old acknowledgments. Migrate legacy device marks only for saves that predate
 // per-save tracking; a fresh save must not inherit acknowledgments from another slot.
 export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
@@ -323,8 +330,10 @@ export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
     ? { openingScene, ...(openingVersion === CURRENT_OPENING_VERSION ? { openingVersion } : {}) }
     : {}
   const revealProgress = savedGuides?.scaleUpRevealed === true ? { scaleUpRevealed: true } : {}
+  const missions = normalizeMissionRecord(savedGuides?.missions)
   return latchAccelerateReveal({ ...state, guides: {
     ...createInitialGuides(), seen, ...openingProgress, ...revealProgress,
     ...(savedGuides?.accelerateRevealed === true ? { accelerateRevealed: true } : {}),
+    ...(missions ? { missions } : {}),
   } })
 }

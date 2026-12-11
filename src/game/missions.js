@@ -13,7 +13,7 @@ const factoryPage = 'game'
 const foundryPage = 'foundry'
 const completedLevels = (state, tier) => Math.max(0, (state.purchaseLevels?.[tier.id] ?? 1) - 1)
 const progress = (current, target, unit) => ({ current: Math.min(current, target), target, unit })
-const mission = (page, now, next, later) => ({ page, now, next, later })
+const mission = (id, page, now, next, later) => ({ id, page, now, next, later })
 
 // Derive the first climb's rungs from Capacity rather than the running upgrade's draw.
 const remainingCapacitySteps = capacity => Math.max(0, Math.ceil(
@@ -22,7 +22,7 @@ const remainingCapacitySteps = capacity => Math.max(0, Math.ceil(
 ))
 const capacitySteps = remainingCapacitySteps(INTRO_STARTING_CAPACITY)
 const capacityProgress = capacity => progress(capacitySteps - remainingCapacitySteps(capacity), capacitySteps, 'steps to 1 KiB')
-const openFactoryMission = () => mission(factoryPage, {
+const openFactoryMission = () => mission('openFactory', factoryPage, {
   title: 'Open the Factory', hint: 'Your Data Stream reached 1 KiB.',
   action: 'Open the Factory', progress: capacityProgress(INTRO_DISK_UNLOCK_CAPACITY),
 })
@@ -37,7 +37,7 @@ const foundryMission = state => {
   const status = intro.capacityUpgradeQueued ? 'Capacity upgrade running.'
     : intro.speedUpgradeQueued ? 'Finish the Bitrate upgrade, then upgrade Capacity.'
       : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}.`
-  return mission(foundryPage, {
+  return mission('growStream', foundryPage, {
     title: `Grow the Data Stream to ${capacityLabel(doubling)}`,
     hint: status,
     tip: isSpeedUpgradeArmable(state) ? 'Upgrade Bitrate to finish Capacity upgrades faster.' : undefined,
@@ -47,18 +47,22 @@ const foundryMission = state => {
     : { title: 'Reach 1 KiB to unlock the Factory', value: `${capacityLabel(capacity)} / 1 KiB` })
 }
 
+const REBOOT_MISSION = 'reboot'
+const FIRST_PURGE_MISSION = 'firstPurge'
+const INTERRUPTING_MISSIONS = new Set([REBOOT_MISSION, FIRST_PURGE_MISSION])
+
 const unlockTierTitle = tier => `Unlock the ${tier.symbol} tier`
 
-// Derived from existing unlocks and run progress; missions don't add a reward,
-// persisted flag, or requirement. A Sprint/Factory challenge has its own goal.
-export const getProgressionMission = state => {
+// Derived from existing unlocks and run progress; missions don't add a reward or requirement.
+// A Sprint/Factory challenge has its own goal.
+const deriveMission = state => {
   const intro = state.intro
   if (!intro || getActiveChallenge(state)) return null
   if (!intro.mainGameUnlocked) {
     if (!intro.byteCreated) {
       if (!(intro.bits > 0 || state.achievements?.counters?.pings > 0)) return null
       const ready = intro.bits >= INTRO_BYTE_COMBINE_COST
-      return mission(foundryPage, {
+      return mission(ready ? 'compileByte' : 'collectBits', foundryPage, {
         title: ready ? 'Compile your first Byte' : `Collect ${INTRO_BYTE_COMBINE_COST} bits`,
         hint: ready ? 'Compile starts a generator that makes bits automatically.'
           : 'Each Ping makes 1 bit. Collect enough to Compile a generator.',
@@ -68,7 +72,7 @@ export const getProgressionMission = state => {
     return foundryMission(state)
   }
   if (isEraEligible(state)) {
-    return mission('settings', {
+    return mission(REBOOT_MISSION, 'settings', {
       title: (state.era?.count ?? 0) > 0 ? 'Reboot again' : 'Make your first Reboot',
       hint: 'Open Settings → Reboot to review what carries over before you decide.',
       action: 'Go to Settings',
@@ -85,8 +89,9 @@ export const getProgressionMission = state => {
     ? { title: 'Unlock Compute', value: `${formatAmount(state.purge?.points ?? 0)} / ${COMPUTE_FLOPS_REVEAL_PP} PP` }
     : undefined
   if (isProductionFrozen(state)) {
-    return mission(factoryPage, {
-      title: purged ? 'Purge to earn more Purge Points' : 'Make your first Purge',
+    // Purge is no longer new once the player has made one; the Purge button itself carries the repeat.
+    return purged ? null : mission(FIRST_PURGE_MISSION, factoryPage, {
+      title: 'Make your first Purge',
       hint: 'Use Purge to restart Factory production and earn Purge Points.',
     }, undefined, compute)
   }
@@ -123,7 +128,7 @@ export const getProgressionMission = state => {
   const later = googol ?? compute ?? (nearPower ? { title: 'Unlock Power with one more Capacity upgrade in Foundry' } : undefined)
 
   if (!isScaleUpRevealed(state)) {
-    return mission(factoryPage, {
+    return mission('growFactory', factoryPage, {
       title: 'Grow the Factory',
       hint: completedLevels(state, firstTier) === 0 ? 'Tap Buy on KB to build your first level.' : 'Build up the KB tier.',
       progress: tierProgress,
@@ -131,17 +136,17 @@ export const getProgressionMission = state => {
   }
 
   if (finalTierReady && clockDone >= clockTarget) {
-    return mission(factoryPage, { title: 'Overclock', hint: 'Use Overclock to strengthen Accelerate for the next climb.', progress: tierProgress }, undefined, later)
+    return mission('overclock', factoryPage, { title: 'Overclock', hint: 'Use Overclock to strengthen Accelerate for the next climb.', progress: tierProgress }, undefined, later)
   }
   if (isUnlocked(scaleTier) && scaleDone >= scaleTarget) {
     const hint = nextUnlock
       ? `Scale Up restarts the Factory. Rebuild ${scaleTier.symbol} to open ${nextUnlock.symbol}.`
       : 'Use Scale Up to boost Factory production.'
     const title = nextUnlock ? unlockTierTitle(nextUnlock) : 'Scale Up'
-    return mission(factoryPage, { title, hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
+    return mission(nextUnlock ? `unlock:${nextUnlock.id}` : 'scaleUp', factoryPage, { title, hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
   }
   if (googol && power >= 95) {
-    return mission(factoryPage, {
+    return mission('googol', factoryPage, {
       title: googol.title, hint: 'Build more levels and upgrade Accelerate to push the balance higher.',
       progress: progress(power, 100, 'powers of ten'),
     })
@@ -153,20 +158,43 @@ export const getProgressionMission = state => {
     const tier = availableTiers.at(-1)
     const rebuilding = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(tier) + 1] ?? scaleTier
     const firstRebuild = !purged && overclockLevel === null && state.scaleUpCount === 1 && tier === firstTier
-    return mission(factoryPage, {
+    return mission(`unlock:${rebuilding.id}`, factoryPage, {
       title: unlockTierTitle(rebuilding),
       hint: firstRebuild ? 'Rebuild 2 KB levels to open MB.' : `Rebuild ${tier.symbol} to open ${rebuilding.symbol}.`,
       progress: tierProgress,
     }, undefined, later)
   }
   if (finalTierReady && overclockLevel === null) {
-    return mission(factoryPage, {
+    return mission('prepareOverclock', factoryPage, {
       title: 'Prepare for Overclock', hint: `Build ${lastTier.symbol} levels.`, progress: tierProgress,
     }, nextClock, later)
   }
-  return mission(factoryPage, {
+  return mission(nextUnlock ? `unlock:${nextUnlock.id}` : 'prepareScaleUp', factoryPage, {
     title: nextUnlock ? unlockTierTitle(nextUnlock) : 'Grow the Factory',
     hint: `Build ${scaleTier.symbol} levels to prepare Scale Up.`,
     progress: tierProgress,
   }, nextScale, later)
+}
+
+// Each mission is shown once, while its feature is new. A mission counts as done once it has been
+// shown and a different mission has taken its place, so a goal the player left unfinished (for
+// example, a climb cut short by Purge or Reboot) returns until it is reached. Interruptions don't
+// end the mission they interrupt, and Reboot is offered each time it becomes available because it
+// is a rare, deliberate decision. The record lives in `guides`, which every reset but a full
+// Reset keeps.
+export const isMissionDone = (state, id) => state.guides?.missions?.done?.[id] === true
+
+export const getProgressionMission = state => {
+  const current = deriveMission(state)
+  return current && !isMissionDone(state, current.id) ? current : null
+}
+
+export const recordMissionShown = id => state => {
+  const guides = state.guides ?? {}
+  const { active, done = {} } = guides.missions ?? {}
+  if (!id || INTERRUPTING_MISSIONS.has(id) || active === id || done[id] === true) return state
+  return {
+    ...state,
+    guides: { ...guides, missions: { active: id, done: active ? { ...done, [active]: true } : done } },
+  }
 }
