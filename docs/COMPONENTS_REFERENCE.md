@@ -363,7 +363,9 @@ Props `{ state, baseline, durationSeconds }` (`baseline` = hook's `achievementBa
 ## DailyThought
 
 A nonmodal, dismissible pun that does not capture focus or intercept input outside its close button.
-App only enables it on the normal Foundry or Factory and defers to guides, critical feedback,
+The first visible play session on a fresh installation never shows or spends a thought, even after
+Compile. A later foreground session can show it on the same day. Existing progressed games remain
+eligible on upgrade. App only enables it after Compile on the normal Foundry or Factory and defers to guides, critical feedback,
 achievement toasts, modal/utility UI and offline notices. It waits for 750 ms of clear foreground,
 then announces politely and auto-dismisses after 10 seconds. The rotation index, exact last-shown
 copy and its **local calendar day** live solely in device storage (`tens_daily_thought`); loading,

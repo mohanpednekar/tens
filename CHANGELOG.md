@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
+- Thought for the Day waits until the player returns for another session.
 - The Last Bit is one short screen before Ping. After that, Foundry missions explain how to collect bits, Compile a generator, and grow the Data Stream without another story popup.
 - The Data Stream credits whole bits below 1 KiB capacity and whole Bytes from 1 KiB. Any unfinished bit credit is discarded at the switch.
 - Foundry explains why to build a disk: it fills, can complete a matching Factory level, and refills for reuse.

@@ -19,6 +19,7 @@ import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { getCompanionPage, isIPadDevice, isIPadSinglePage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import DailyThought from 'components/DailyThought'
+import { useReturningThoughtSession } from 'components/DailyThought/useReturningThoughtSession'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import PageHeader from 'components/PageHeader'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
@@ -159,6 +160,7 @@ function App() {
   const game = useIncrementalGame()
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
+  const returningThoughtSession = useReturningThoughtSession(Boolean(intro.byteCreated || intro.mainGameUnlocked))
   // Keep resumed story scenes, existing game progress, recovery UI, and isolated saves intact.
   const awaitingFirstPing = !game.devModeActive && !game.sandboxActive && !game.incompatibleSaveReason &&
     !intro.byteCreated && !intro.mainGameUnlocked && !(intro.bits > 0) &&
@@ -767,7 +769,7 @@ function App() {
           reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
           eligible={
             !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
-            (intro.byteCreated || mainGameUnlocked) &&
+            returningThoughtSession && (intro.byteCreated || mainGameUnlocked) &&
             !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
           }
         />
