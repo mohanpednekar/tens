@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateDailyChallenge, setDailyAutoPause, startDailyRun } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
+import { readOpenedSprints } from 'game/sprintOpenedStorage'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
 import { describeManual, formatReset, getChallengeTraits } from './SprintsTab'
 import ArenaPage from './index'
@@ -410,5 +411,26 @@ describe('Sprint details on a wide landscape iPad', () => {
     expect(screen.queryByRole('complementary', { name: /Sprint$/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
     expect(screen.getByRole('dialog', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('swaps a sheet opened in portrait for the panel after turning to landscape', async () => {
+    setViewport(744, 1133)
+    wrap(<ArenaPage game={makeGame(base())} tabletSinglePage />)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    expect(screen.getByRole('dialog', { name: 'Weekly Sprint' })).toBeInTheDocument()
+    act(() => {
+      setViewport(1133, 744)
+      window.dispatchEvent(new Event('resize'))
+    })
+    await act(() => new Promise(resolve => setTimeout(resolve, 30)))
+    expect(screen.queryByRole('dialog', { name: 'Weekly Sprint' })).toBeNull()
+    expect(screen.getByRole('complementary', { name: /Sprint$/ })).toBeInTheDocument()
+  })
+
+  it('counts the Sprint the panel picked by itself as opened', () => {
+    localStorage.clear()
+    wrap(<ArenaPage game={makeGame(base())} tabletSinglePage />)
+    expect(screen.getByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
+    expect(Object.keys(readOpenedSprints())).toContain('10m')
   })
 })
