@@ -157,6 +157,7 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     if (wide) {
       const ids = items.current.map(item => item.id)
       const keep = [...opened.current].reverse().find(id => ids.includes(id))
+      trigger.current = null
       setSelectedId(keep ?? fallbackId())
       setCleared(false)
     }
@@ -167,7 +168,9 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     const fallback = fallbackId()
     if (selectedId != null && ids.includes(selectedId)) return
     if (selectedId == null && cleared && closable) return
-    if (fallback !== selectedId) setSelectedId(fallback)
+    if (fallback === selectedId) return
+    trigger.current = null
+    setSelectedId(fallback)
   }, [wide, selectedId, cleared, closable, defaultId, itemsRevision]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -200,13 +203,13 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
 
   // Escape closes the panel from anywhere inside it. A native listener, because the item bodies are
   // portalled in and their React events bubble through the rows, not through the panel. Keys meant
-  // for a dialog inside the panel are left alone.
+  // for a dialog inside the panel (native or `role="dialog"`, like ConfirmDialog) are left alone.
   const canClose = wide && closable && selectedId != null
   useEffect(() => {
     const node = aside.current
     if (!node || !canClose) return undefined
     const onKeyDown = event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.target?.closest?.('dialog')) return
+      if (event.key !== 'Escape' || event.defaultPrevented || event.target?.closest?.('dialog, [role="dialog"], [role="alertdialog"]')) return
       event.preventDefault()
       close()
     }
@@ -287,10 +290,11 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
   useLayoutEffect(() => {
     const opened = openProp && !lastOpenProp.current
     lastOpenProp.current = openProp
+    const byPlayer = pressed.current
+    pressed.current = false
     if (!controlled || !wide) return
     if (opened && !selected) panel.select(id)
-    else if (Boolean(openProp) !== selected) change.current?.(selected, { byPlayer: pressed.current })
-    pressed.current = false
+    else if (Boolean(openProp) !== selected) change.current?.(selected, { byPlayer })
   })
 
   // The body renders once, into a host element that moves between its slot under the row and the
