@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Internal TestFlight builds no longer fail when Apple takes more than 10 minutes to add them to the internal tester group; the upload now waits up to 25 minutes.
+
 ### Security
 
 
