@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import styled from 'styled-components'
 import Button, { ButtonContent } from 'components/Button'
-import DevControls, { DevSaveToggle } from './DevControls'
+import DevControls, { DevSaveToggle } from 'pages/DevModePage/DevControls'
 
 // Floating Dev Mode controls over every game screen (dev builds only: exported through
 // virtual:tens-dev-page like DevModePage, so a store build never bundles it). Collapsed it is one
