@@ -9,12 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A new secret achievement is tucked away in Factory.
-
 ### Changed
 - On iPad, Settings opens as its own screen instead of a sheet. On a wide iPad held sideways, the list of settings sits on the left and the one you pick opens on the right.
 - On iPad, the Manual opens as its own screen too. On a wide iPad held sideways, topics sit on the left and the one you're reading opens on the right.
-- Each mission shows once, while its feature is new. Missions you've already finished don't come back after a Purge or Reboot; a goal you left unfinished returns until you reach it, and Reboot is still offered whenever it becomes available.
 
 ### Deprecated
 
@@ -24,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.58.0] - 2026-12-12
+
+### Added
+- A new secret achievement is tucked away in Factory.
+
+### Changed
+- Each mission shows once, while its feature is new. Missions you've already finished don't come back after a Purge or Reboot; a goal you left unfinished returns until you reach it, and Reboot is still offered whenever it becomes available.
 
 ## [0.57.1] - 2026-12-12
 
