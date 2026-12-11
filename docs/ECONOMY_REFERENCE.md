@@ -221,21 +221,11 @@ after the permanent 1 KiB unlock.
 
 #### Tap, Compile and Data Stream
 
-1. **Tap** (`tapIntroBit`) — behavior depends on whether Storage itself has been revealed yet
-   (`isStorageUnlocked(state)`, i.e. Buffer/pool Memory Capacity has reached 1 KiB — NOT
-   `getVisibleStoragePoolCount(state) >= 1`, which pool 1's own always-live special case would
-   satisfy regardless of actual Capacity; see "Pool liveness is Capacity-only" below).
-   **Before Compile**, a Ping produces one bit, capped at the Buffer size. After Compile, any Ping
-   below 1 KiB (including on a later rebuild) adds a floored second of base production, at least
-   one bit, subject to the same cap. It never pays an upgrade directly or depends on a running job.
-   **Once Storage is revealed**, a Ping adds 5 percentage points to the Data Stream's decaying
-   consumer bonus, up to 100%, even with a full Buffer. The
-   tap TARGET changes once
-   `intro.mainGameUnlocked`: the
-   standalone Tap button (`ByteFoundryPage`'s `TapArea`) is removed entirely, and the Data Stream tile
-   (`DataStreamTile`, with a stretched `PoolTapButton` behind its readouts in that state) becomes clickable instead, calling the
-   identical `tapIntroBit` action — one control instead of two, once the main loop no longer needs
-   tapping to be the primary action.
+1. **Ping** (`tapIntroBit`) supplies one bit at a time before Compile, capped at the Buffer size.
+   Compile removes the Data Stream button and its later tap target: automatic generation funds
+   the Data Stream and upgrades from then on. The reducer's legacy post-Compile branches are not
+   exposed by gameplay; a saved Data Stream bonus can still decay normally. Successful Storage
+   pool Pings remain available after Compile and advance Ping achievements.
 2. Once `bits` reaches `INTRO_BYTE_COMBINE_COST` (8) and `byteCreated` is still false, **Combine into a
    Byte** (`combineIntroByte`) is a one-time action: consumes those 8 bits, sets `byteCreated: true`,
    and keeps Buffer (`intro.capacity`) on the shared Capacity doubling ladder up to the FINAL pool's
@@ -2783,7 +2773,7 @@ purchases were manual or automatic.
 | `getPoolEffectMultiplier` | `(state, poolIndex) → number` | `getPoolMultiplierPercent(...) / 100 × getComputeBoostPoolMultiplier` — instantaneous scale; `tickPoolBufferFill` integrates the curve via `getFillCurveDelta` |
 | `tapPoolBuffer` | `poolIndex → state → state` | Adds `FILL_MULTIPLIER_TAP_BONUS_PERCENT` (5), clamped to `FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT` (100), to `intro.poolTapBonusPercents[poolIndex]` only. No-op for a locked/invalid pool, or once that pool's stored tap bonus is already at `FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT` (100) |
 | `tickFillMultiplierDecay` | `elapsedSeconds → state → state` | Decays `intro.dataStreamTapBonusPercent` and every entry of `intro.poolTapBonusPercents` by `FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND * elapsedSeconds`, floored at 0 (no full-buffer reset). Run once per tick (`tickGame`), ahead of every consumer |
-| `tapIntroBit` | `state → state` | One bit before Compile. Charged instant upgrade funding on the first trip to 1 KiB, one second of base production on later rebuilds below 1 KiB, and a consumer bonus once Storage is live. |
+| `tapIntroBit` | `state → state` | The Foundry UI calls this for one-bit Pings only before Compile. Legacy reducer branches below storage add roughly one second of base production; with storage they add a consumer bonus. Successful calls advance Ping achievements. |
 | `combineIntroByte` | `state → state` | Byte Foundry: one-time — consumes `INTRO_BYTE_COMBINE_COST` (8) bits, sets `intro.byteCreated = true`. No-op once already created or below cost |
 | `isDiskFillAvailable` | `state → bool` | Byte Foundry forced-priority base predicate (not a reducer), ranked HIGHEST: true whenever any built Disk, of any size, is currently pull-eligible right now (`isDiskPullEligible` — full, matching its tier's current level, AND that level at zero progress; deliberately does NOT fire for a disk that's merely `isDiskRedeemable` but blocked by partial level progress, since that disk isn't going anywhere this tick regardless). Never itself blocked by anything below it in the order |
 | `isDiskPullEligible` | `(state, capacityBits) → bool` | Byte Foundry Disks: the base "is there something to pull right now" check both `isDiskFillAvailable` and `pullDiskForCurrentLevel` share — true only when a disk of that size is currently FULL, that size's array isn't mid-build, its fixed corresponding tier is currently at exactly the required level (`isDiskRedeemable`), **and** that level's own `purchaseLevelProgress` is exactly `0` — a disk only ever funds a level from a clean, zero-progress start |

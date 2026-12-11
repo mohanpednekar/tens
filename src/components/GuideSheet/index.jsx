@@ -3,6 +3,8 @@ import styled, { css } from 'styled-components'
 import Button from 'components/Button'
 import FactoryReveal from './FactoryReveal'
 import OpeningScene from './OpeningScene'
+import MechanicVisual from './MechanicVisual'
+import { MECHANIC_VISUALS } from './visuals'
 
 const Sheet = styled.dialog`
   background: ${({ theme }) => theme.color.surfaceRaised};
@@ -98,6 +100,16 @@ const Copy = styled.p`
   margin: 0;
 `
 
+const ScreenReaderCopy = styled.p`
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+`
+
 const Dots = styled.div`
   display: flex;
   gap: ${({ theme }) => theme.space.xs};
@@ -133,6 +145,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
   const factoryChain = guide.layout === 'factoryChain'
   const full = guide.presentation === 'full'
   const finalStep = index === guide.steps.length - 1
+  const visual = MECHANIC_VISUALS[guide.id]?.[index]
 
   useLayoutEffect(() => {
     const sheet = dialog.current
@@ -159,6 +172,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
     }
     if (event.key !== 'Tab') return
     const buttons = Array.from(dialog.current.querySelectorAll('button:not(:disabled)'))
+      .filter(button => button.getClientRects().length > 0)
     const first = buttons[0]
     const last = buttons.at(-1)
     if (event.shiftKey && (document.activeElement === first || document.activeElement === heading.current)) {
@@ -181,7 +195,12 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
       {full && <SceneLabel>TENS / Field guide</SceneLabel>}
       <Icon aria-hidden="true">{icon}</Icon>
       <Title $full={full} id={titleId} ref={heading} tabIndex={-1}>{title}</Title>
-      {full ? (
+      {visual ? (
+        <>
+          <ScreenReaderCopy id={copyId}>{body}</ScreenReaderCopy>
+          <MechanicVisual key={index} rows={visual} />
+        </>
+      ) : full ? (
         <SceneCopy id={copyId}>
           {body.split('\n\n').map((paragraph, i) =>
             paragraph.includes('\n') ? <Terminal key={i}>{paragraph}</Terminal> : <Copy key={i}>{paragraph}</Copy>)}

@@ -556,8 +556,7 @@ const FillableStatCard = styled.div.attrs(withProgressVars)`
   background-color: ${softInnerFill};
 `
 
-// The Data Stream tile: like PoolTile, a positioning context for its stretched tap button, so the
-// ⚡ speed can be its own button without nesting interactive elements.
+// The Data Stream tile is a readout; its title and Bitrate buttons still open their own controls.
 const DataStreamTile = styled(FillableStatCard)`
   position: relative;
 `
@@ -842,7 +841,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // Matches tapIntroBit's own post-reveal no-op guard (engine.js) — only relevant once Storage
   // pools are revealed (visiblePoolCount >= 1), the same condition that switches the tap itself
   // from a direct bit credit into a multiplier-bonus tap.
-  const dataStreamMultiplierCapped = visiblePoolCount >= 1 && streamTapPercent >= FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT
   // Every size ever reached (plus the ladder's current offer) — continuous Storage section on
   // this same screen, ascending via getDiskSizesToShow.
 
@@ -1101,7 +1099,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
       { label: 'Base Bitrate', value: formatStreamRate(productionRate) },
       ...(boostMultiplier !== 1 ? [{ label: 'Compute Boost', value: `×${boostMultiplier}` }] : []),
       { label: 'Fill multiplier', value: `${Math.round(streamBasePercent)}%` },
-      { label: 'Ping bonus (upgrades)', value: `+${Math.round(streamTapPercent)}%` },
+      ...(streamTapPercent > 0 ? [{ label: 'Remaining Ping bonus', value: `+${Math.round(streamTapPercent)}%` }] : []),
       { label: 'Bitrate exponent', value: speedExponentText },
       ...(storageRevealed && visiblePoolCount > 0
         ? [{ label: 'Reserved by pools', value: formatStreamRate(Math.min(productionRate, poolsBandwidth)) }]
@@ -1148,15 +1146,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
           aria-label={intro.mainGameUnlocked ? undefined : 'data stream balance'}
           $progress={fullProgress}
         >
-          {intro.mainGameUnlocked && (
-            <PoolTapButton
-              type="button"
-              onClick={actions.tapIntroBit}
-              disabled={dataStreamMultiplierCapped}
-              aria-label="ping to generate a bit"
-              title={dataStreamMultiplierCapped ? `Ping bonus already at the ${FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}% cap` : undefined}
-            />
-          )}
           <PoolTileContent>
             <BufferSummary>
               <SectionTitle>
@@ -1521,10 +1510,10 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         )
       })}
 
-      {!intro.mainGameUnlocked && (
+      {!intro.mainGameUnlocked && !intro.byteCreated && (
         <IntroPingButton
           aria-label="ping to generate a bit"
-          disabled={isFull || dataStreamMultiplierCapped}
+          disabled={isFull}
           onClick={actions.tapIntroBit}
           type="button"
         >

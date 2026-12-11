@@ -3269,17 +3269,21 @@ const tapIntroBitCore = state => {
 }
 
 // A Ping also bumps the lifetime Ping counter (achievements) — a no-op with the feature off.
-export const tapIntroBit = state => {
-  const next = tapIntroBitCore(state)
-  // A no-op tap (already full / bonus at cap) is not counted and keeps the engine's same-reference signal.
-  if (!ACHIEVEMENTS_FEATURE.enabled || next === state) return next
-  const achievements = next.achievements ?? createInitialGameState().achievements
+const recordSuccessfulPing = state => {
+  if (!ACHIEVEMENTS_FEATURE.enabled) return state
+  const achievements = state.achievements ?? createInitialGameState().achievements
   const pinged = detectAchievements({
-    ...next,
+    ...state,
     achievements: { ...achievements, counters: { ...achievements.counters, pings: (achievements.counters?.pings ?? 0) + 1 } },
   })
   // 'Oh, it's still a clicker game!': a Ping while every tier autobuyer is unlocked.
   return areAllTierAutobuyersUnlocked(pinged) ? bumpAchievementCounter(pinged, 'automatedPings', 1, 'max') : pinged
+}
+
+export const tapIntroBit = state => {
+  const next = tapIntroBitCore(state)
+  // Blocked pings do not count, and preserve the engine's same-reference signal.
+  return next === state ? state : recordSuccessfulPing(next)
 }
 
 // One-time "combine into a Byte": consumes INTRO_BYTE_COMBINE_COST (8) bits, creates the single
@@ -3803,7 +3807,7 @@ export const tapPoolBuffer = poolIndex => state => {
   // Same independent 0..FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT clamp as tapIntroBit above.
   const priorBonus = getPoolTapBonusPercent(state, poolIndex)
   if (priorBonus >= FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT) return state
-  return {
+  return recordSuccessfulPing({
     ...state,
     intro: {
       ...state.intro,
@@ -3812,7 +3816,7 @@ export const tapPoolBuffer = poolIndex => state => {
         [poolIndex]: Math.min(FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, priorBonus + getAchievementEffect(state, 'pingTap')),
       },
     },
-  }
+  })
 }
 
 // Decays the Data Stream's own tap bonus and every pool's own tap bonus by

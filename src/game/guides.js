@@ -83,7 +83,7 @@ export const GUIDE_DEFINITIONS = [
     trigger: byteCreated,
     steps: [
       step('Byte Foundry', `Compile turns your first ${INTRO_BYTE_COMBINE_COST} Bits into a generator. It fills the Data Stream on its own.`, '🔥'),
-      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to store more, or Upgrade Bitrate to fill faster. You don’t pay up front: the upgrade draws bits from the Data Stream until the bar fills. Ping adds bits to the stream.', '⚡'),
+      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to store more, or Upgrade Bitrate to fill faster. You don’t pay up front: the upgrade draws bits from the Data Stream until the bar fills. After Compile, the generator fills the stream automatically.', '⚡'),
     ],
   },
   {
@@ -222,7 +222,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'store', introducedIn: '0.29.0', updatedIn: '0.46.0',
     page: 'settings', manualSection: 'overview section', priority: 45,
     trigger: always, legacyDeviceScoped: true, availability: 'store',
-    steps: [step('Store', 'Find optional purchases in Settings → Store. Use Restore purchases to recover purchases supported by your store account.', '🛒')],
+    steps: [step('Store', 'Find optional purchases where you use them, such as Sandbox, Sleep mode, and About. Use Restore purchases in Settings to recover supported purchases from your store account.', '🛒')],
   },
   {
     id: 'cloudSave', introducedIn: '0.29.0', updatedIn: '0.29.0',

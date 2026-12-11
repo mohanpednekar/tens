@@ -399,6 +399,10 @@ styled card container used for every panel; background/border/text/ `border-radi
 small theme-aware sheet; `presentation: 'full'` fills the viewport for the opening story and
 major system reveals. Both respect safe areas, focus the active heading, trap keyboard focus,
 and complete only through the last action. Escape and backdrop clicks do not skip a step.
+Mechanic steps show replayable diagrams from the visual catalog. Progress meters, animated links,
+and outcome cards demonstrate the order of actions; unrelated choices are shown side by side.
+Reduced motion shows the whole diagram statically. The original explanation describes the dialog
+for assistive technology. Guide versions and visit order are unchanged.
 
 A new game shows only Ping at first. The first Ping briefly locks input and shows the one bit it added, then The Last Bit begins. Its pending scene and short-story version are stored together so a reload resumes the exact scene; older in-progress five-scene openings stay intact. Finishing records the per-guide acknowledgment
 without firing a Ping. Returning games without an opening scene do not receive it retroactively.

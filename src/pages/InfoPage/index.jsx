@@ -595,10 +595,8 @@ const InfoPage = ({ focus = null, game }) => {
           <ManualSub onOpen={recordTitleDescriptionOpened} title="The loop">
           <ul>
             <li>
-              <strong>Ping</strong> to add one bit to the Data Stream before Compile. After Compile, a
-              Ping adds about one second of base production, up to the buffer’s capacity. Once Storage
-              appears (at {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} Capacity), Pinging the
-              Data Stream adds a temporary speed bonus to what it feeds (below).
+              <strong>Ping</strong> adds one bit to the Data Stream before Compile. Once you Compile,
+              the generator takes over and the button goes away. Storage pools still have their own Ping.
             </li>
             <li>
               <strong>Compile</strong> spends {INTRO_BYTE_COMBINE_COST} collected bits immediately to
@@ -609,12 +607,11 @@ const InfoPage = ({ focus = null, game }) => {
             <li>
               <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each
               pool’s Bandwidth show what’s being delivered into the buffer at its current fill level.
-              Pinging the Data Stream (once Storage appears) or a pool’s Staging tile adds a +
+              Pinging a pool’s Staging tile adds a +
               {getAchievementEffect(state, 'pingTap')}% ping bonus (up to {FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT}%),
               which fades by {getAchievementEffect(state, 'pingDecay')}% per second and shows as a
-              thin bar and “+x% 👆”. Pings speed what the buffer feeds. On the Data Stream, that’s
-              Upgrade Capacity / Bitrate; on a pool, disk provisioning, disk fills and merges, rebuilds and
-              the Data Lake.
+              thin bar and “+x% 👆”. It speeds that pool’s disk provisioning, fills, merges, rebuilds,
+              and Data Lake transfers.
             </li>
             <li>
               <strong>Upgrade Capacity</strong> doubles Capacity. <strong>Upgrade Bitrate</strong> makes

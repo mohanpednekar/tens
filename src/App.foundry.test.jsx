@@ -186,9 +186,7 @@ describe('Data Stream and upgrade speed details popovers', () => {
     expect(screen.queryByLabelText('data stream fill-based bitrate multiplier ping bonus')).not.toBeInTheDocument()
     fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('dialog', { name: 'Data Stream bitrate' })).not.toBeInTheDocument()
-    // The stretched tile button still taps.
-    fireEvent.click(screen.getByRole('button', { name: 'ping to generate a bit' }))
-    expect(screen.getByLabelText('data stream fill-based bitrate multiplier ping bonus')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'ping to generate a bit' })).not.toBeInTheDocument()
   })
 
   it('does not reopen the upgrade details by itself after the upgrade it was open for finished', () => {
@@ -527,7 +525,7 @@ test('tapping a pool\'s own Memory buffer shows only that pool\'s tap bonus bar,
   vi.useRealTimers()
 })
 
-test('the Data Stream tap target disables once its own tap bonus is already at the 100% cap', () => {
+test('an existing Data Stream Ping bonus is displayed without bringing back the button', () => {
   seedMainGameState({
     intro: {
       mainGameUnlocked: true, bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true,
@@ -537,9 +535,8 @@ test('the Data Stream tap target disables once its own tap bonus is already at t
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
-  const tapTarget = screen.getByRole('button', { name: /ping to generate a bit/i })
-  expect(tapTarget).toBeDisabled()
-  // The capped bonus shows on its own bar at 100.
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
+  // Previously earned bonuses still show while they decay.
   expect(screen.getByRole('progressbar', { name: /data stream fill-based bitrate multiplier ping bonus/i }))
     .toHaveAttribute('aria-valuenow', String(FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT))
 })
@@ -2407,7 +2404,7 @@ test('a Prestige firing while on the Manual page does not disrupt the page — m
 // --- The Byte Foundry persists as a voluntarily-revisitable, always-interactive screen ---
 // Once intro.mainGameUnlocked is true, the Byte Foundry no longer disappears — AppNav's Foundry
 // item reopens it at any time. Unlike the old completed-gated design, nothing here ever goes
-// read-only: Tap/Speed stay live indefinitely. Convert stays visible only while still gated or
+// read-only: upgrades stay live indefinitely. Convert stays visible only while still gated or
 // before Storage unlocks — this fixture starts with Buffer at the pool end so Storage is revealed and
 // the transfer row hides once unlocked. Before mainGameUnlocked, it's still the same mandatory
 // gate as always — AppNav omits Factory, so there's no way onto MainPage.
@@ -2434,9 +2431,8 @@ test('AppNav\'s Foundry item navigates to the always-interactive screen; Factory
   // invariant to assert on; aria-valuemax is.
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   expect(balanceBar).toHaveAttribute('aria-valuemax', String(INTRO_CAPACITY_CAP_BITS))
-  // Tap + Upgrade Data Stream stay fully interactive — Sacrifice is gone; nothing here ever
-  // goes read-only.
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
+  // Upgrades stay interactive without bringing back Ping or Sacrifice.
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /sacrifice all bits for 2x capacity/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('Upgrade Capacity')
   expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
@@ -2473,8 +2469,7 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
 
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-  // Reached voluntarily — Tap was already live before the Prestige, same as after (see test above).
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /open byte factory/i })).toBeInTheDocument()
 
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
@@ -2482,7 +2477,7 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
   // Still on the same screen — no navigation jump — and mainGameUnlocked (now permanent — see
   // latchMainGameUnlocked in engine.js) is untouched: Factory stays reachable, nothing hidden.
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /ping to generate a bit/i })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /open byte factory/i })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /open progress/i })).toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument()

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
+- The Data Stream Ping button disappears at Compile. Pool Ping is unchanged.
+- Mechanic guides use short animated diagrams instead of paragraphs, with a static view for Reduce Motion.
 - Thought for the Day waits until the player returns for another session.
 - The Last Bit is one short screen before Ping. After that, Foundry missions explain how to collect bits, Compile a generator, and grow the Data Stream without another story popup.
 - The Data Stream credits whole bits below 1 KiB capacity and whole Bytes from 1 KiB. Any unfinished bit credit is discarded at the switch.
