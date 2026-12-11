@@ -34,25 +34,28 @@ const LogCard = styled(Card)`
   p { padding-inline-start: 0.625rem; }
 `
 
-const OpeningScene = ({ body, copyId, finishLabel, heading, icon, index, onAction, openingFinale, title, titleId, total }) => (
-  <Layout>
-    <SceneStatus>The Last Bit</SceneStatus>
-    <Hero>
-      <Tile aria-hidden="true">{icon}</Tile>
-      <SceneTitle id={titleId} ref={heading} tabIndex={-1}>{title}</SceneTitle>
-    </Hero>
-    <Story id={copyId}>
-      {body.split('\n\n').map((paragraph, i) => paragraph.includes('\n')
-        ? <LogCard key={i}><Log>{paragraph}</Log></LogCard>
-        : <Card key={i}><Lead>{paragraph}</Lead></Card>)}
-    </Story>
-    <Footer>
-      <Button onClick={onAction} type="button" variant="primary">
-        {openingFinale ? 'Continue' : index === total - 1 ? finishLabel : 'Next'} <span aria-hidden="true">→</span>
-      </Button>
-      <small>{openingFinale ? 'Final scene' : `Scene ${index + 1} of ${total}`}</small>
-    </Footer>
-  </Layout>
-)
+const OpeningScene = ({ body, copyId, finishLabel, heading, icon, index, onAction, openingFinale, title, titleId, total }) => {
+  const actionLabel = openingFinale ? 'Continue' : index === total - 1 ? finishLabel : 'Next'
+  return (
+    <Layout>
+      <SceneStatus>The Last Bit</SceneStatus>
+      <Hero>
+        <Tile aria-hidden="true">{icon}</Tile>
+        <SceneTitle id={titleId} ref={heading} tabIndex={-1}>{title}</SceneTitle>
+      </Hero>
+      <Story id={copyId}>
+        {body.split('\n\n').map((paragraph, i) => paragraph.includes('\n')
+          ? <LogCard key={i}><Log>{paragraph}</Log></LogCard>
+          : <Card key={i}><Lead>{paragraph}</Lead></Card>)}
+      </Story>
+      <Footer>
+        <Button onClick={onAction} aria-label={actionLabel} type="button" variant="primary">
+          {actionLabel} <span aria-hidden="true">→</span>
+        </Button>
+        {(openingFinale || total > 1) && <small>{openingFinale ? 'Final scene' : `Scene ${index + 1} of ${total}`}</small>}
+      </Footer>
+    </Layout>
+  )
+}
 
 export default OpeningScene

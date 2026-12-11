@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components'
 import { createInitialGameState } from 'game/engine'
-import { markGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
+import { markGuideSeen, OPENING_GUIDE_ID, OPENING_PRELUDE_ID } from 'game/guides'
 import { PURGE_THRESHOLD } from 'game/layers'
 import { buildTheme } from 'theme/tokens'
 import MilestonesPage from 'pages/MilestonesPage'
@@ -25,6 +25,12 @@ describe('MilestonesPage', () => {
     renderPage({ ...initial, intro: { ...initial.intro, mainGameUnlocked: false } })
     expect(screen.queryByLabelText(/^First Compile milestone/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/^Go Googol milestone/)).not.toBeInTheDocument()
+  })
+
+  test('records the single-screen Prologue once Start is acknowledged', () => {
+    renderPage(markGuideSeen(OPENING_PRELUDE_ID)(createInitialGameState()))
+    expect(screen.getByLabelText('The Last Bit milestone reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText('First Compile milestone reached')).not.toBeInTheDocument()
   })
 
   test('the prologue is not recorded as complete after only the opening', () => {

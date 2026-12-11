@@ -135,10 +135,12 @@ toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — rea
 `game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual. `App.jsx` queues
 the active page's guide behind higher-priority overlays, including on split layouts. Each guide
 requires all its steps and explicit acknowledgment. `guides: { seen, catalog, openingScene?, openingVersion? }` lives
-in each save; copy changes don't replay acknowledged IDs. A fresh game shows only Ping, then shows the first bit before The Last Bit opens. `computeInitialGame` queues The Last Bit
-for a new game, preserves the current scene on reload, and does not introduce it into existing games.
-Its opening hands off to Foundry without a second Ping. The existing first-Compile pause leads to the final scene, then the ordinary Data Stream guide. The opening and the Compile, Factory, Power,
-Purge, and Reboot guides use full-screen presentation; other guides stay in sheets. Old skips
+in each save; copy changes don't replay acknowledged IDs. A fresh game starts with the single-screen
+openingPrelude (shown before Ping). The one-bit reveal then hands off directly to the Foundry mission:
+collect eight bits, Compile the generator, then grow the Data Stream. The previous multi-scene Last Bit
+and the old Compile dialogs remain Dev Mode previews only;
+existing story acknowledgments are kept as history. The Factory, Power, Purge, and Reboot guides
+use full-screen presentation. Their first-use controls wait while a toast or Sleep notice has priority; the simulation is unchanged. Other live guides stay in sheets. Old skips
 are ignored and legacy device marks are folded into older saves. Replay is not offered to players.
 Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives in the Manual.
 

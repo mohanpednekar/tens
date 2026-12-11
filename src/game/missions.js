@@ -3,8 +3,8 @@ import {
   getOverclockRequirement, getPurchaseBlockSize, getRunningUpgradeDraw, getScaleUpRequirement, getScaleUpTargetTier,
   getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isProductionFrozen, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
-import { isGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
-import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
+import { isGuideSeen } from 'game/guides'
+import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
 
 const capacityLabel = bits => bits >= INTRO_DISK_UNLOCK_CAPACITY
   ? '1 KiB'
@@ -53,7 +53,16 @@ export const getProgressionMission = state => {
   const intro = state.intro
   if (!intro || getActiveChallenge(state)) return null
   if (!intro.mainGameUnlocked) {
-    if (!intro.byteCreated || (isGuideSeen(state, OPENING_GUIDE_ID) && !isGuideSeen(state, 'byteFoundry'))) return null
+    if (!intro.byteCreated) {
+      if (!(intro.bits > 0 || state.achievements?.counters?.pings > 0)) return null
+      const ready = intro.bits >= INTRO_BYTE_COMBINE_COST
+      return mission(foundryPage, {
+        title: ready ? 'Compile your first Byte' : `Collect ${INTRO_BYTE_COMBINE_COST} bits`,
+        hint: ready ? 'Compile starts a generator that makes bits automatically.'
+          : 'Each Ping makes 1 bit. Collect enough to Compile a generator.',
+        progress: progress(intro.bits, INTRO_BYTE_COMBINE_COST, 'bits'),
+      })
+    }
     return foundryMission(state)
   }
   if (isEraEligible(state)) {

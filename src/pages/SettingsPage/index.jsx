@@ -479,7 +479,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
+const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, rebootIntroPending = false, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
   const sandboxActive = Boolean(game.sandboxActive)
@@ -722,11 +722,11 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
               </p>
               <Button
                 aria-label={
-                  eraEligible
-                    ? 'Reboot — open confirmation'
-                    : 'Reboot — requires 1 Googol unspent Purge Points'
+                  rebootIntroPending ? 'Reboot — introduction pending'
+                    : eraEligible ? 'Reboot — open confirmation'
+                      : 'Reboot — requires 1 Googol unspent Purge Points'
                 }
-                disabled={!eraEligible}
+                disabled={!eraEligible || rebootIntroPending}
                 onClick={() => setEraConfirmOpen(true)}
                 type="button"
                 variant="prestige"
