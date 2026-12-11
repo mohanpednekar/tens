@@ -67,12 +67,15 @@ Claude to run it (`store-release` skill).
 
 - **Tag push** `v*` — when `STORE_AUTO_RELEASE=true`, release to the Play **internal** track
   with listing updates if Android is enabled. Tags do not upload iOS.
-- **Scheduled iOS** (#1541) — **Tens Internal** at HH:07 every hour in **Asia/Kolkata (IST)**,
-  **Tens Public** at **00:07 UTC** every day. The crons sit off the :00/:30 marks because GitHub
-  delays or drops scheduled runs there under load (no hourly run started for hours on 2026-12-11);
-  the slot is still the whole IST hour or UTC day. Each channel independently skips an unchanged
-  main commit and requires successful same-repository push CI for the exact latest main SHA.
-  Scheduled runs only upload/distribute TestFlight, never App Store listing or production
+- **Automatic iOS** — **Tens Internal** after every successful CI run on a same-repository push
+  to main (`workflow_run`), for that exact SHA; a run that starts after main has moved on skips,
+  because the newer push uploads instead. (The hourly IST schedule from #1541 was dropped on
+  2026-12-11: GitHub started no hourly run for hours.) **Tens Public** nightly at **00:07 UTC**,
+  with three retries at 01:07, 02:07 and 03:07 UTC (one `7 0-3 * * *` cron, off the busy :00/:30
+  marks). A retry does nothing once that UTC day's upload went through; it claims the day again
+  only while the day's claim never uploaded. Each channel independently skips an unchanged main
+  commit and requires successful same-repository push CI for the exact latest main SHA.
+  Automatic runs only upload/distribute TestFlight, never App Store listing or production
   App Review, even after 1.0.
 - **Pre-1.0 manual TestFlight** skips App Store listing, images and release notes; an explicit
   `ios_action: submit` keeps its existing review behavior and listing choice.
@@ -105,10 +108,10 @@ ambiguous groups fail closed. Apple still controls external beta review/availabi
 delay availability; `TENS_TESTFLIGHT_NOTIFY_EXTERNAL=true` opts in to tester notifications.
 
 GitHub can delay or drop a schedule; these times are release check slots, not promises that
-binaries appear at the minute. Hourly queue entries are discarded after their IST hour ends;
-nightly queue entries are discarded after 02:00 UTC. No missed slots are backfilled. A latest
-main SHA still awaiting CI, failed CI, or main advancing during the check waits for a future
-slot. Normal workflow re-runs never give a scheduled slot another upload attempt. Ordinary
+binaries appear at the minute. Nightly queue entries are discarded after 06:00 UTC. No missed
+nights are backfilled. For the public lane, a latest main SHA still awaiting CI, failed CI, or
+main advancing during the check waits for a later slot. Normal workflow re-runs never give an
+automatic run another upload attempt (the nightly retries are separate cron firings). Ordinary
 manual dispatch remains an exceptional upload-only TestFlight route unless distribution is
 separately requested. Manual dispatch is not counted as an automatic slot.
 
@@ -117,10 +120,11 @@ Linux preflight, signed iOS upload and Linux distribution use the same serialize
 and waiting can delay a run. A durable, secret-free state file on each bot-only
 `automation/testflight-internal` / `automation/testflight-external` branch records the claimed
 period, exact upload intent and last Apple-confirmed SHA. These branches are **not** release
-tags; do not delete them or merge them into main. They initialize on first eligible scheduled
+tags; do not delete them or merge them into main. They initialize on first eligible automatic
 upload. Private signing keys/passwords never go into the ledger. GitHub's ordinary workflow
 token must be allowed to write these two branches; it never writes main, release tags or
-workflow files. No per-merge iOS job remains.
+workflow files. An internal push run's claimed period is its own creation time, so a run that
+waited behind a newer one is skipped as already claimed.
 
 Internal Only still uses Xcode's native upload; public beta exports and uploads the exact IPA.
 Before any transport, Fastlane reserves the exact source SHA, marketing version and build

@@ -3,13 +3,15 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { confirmedCi, groupMatches, nextAction, parseState, periodFor, run, schedules, transition, uploadedStatus } from './testflight-cadence.mjs';
+import { confirmedCi, groupMatches, lanes, nextAction, parseState, periodFor, priorRunFailed, run, schedules, transition, triggerFor, uploadedStatus } from './testflight-cadence.mjs';
 
 const sha = 'a'.repeat(40);
 const prior = 'b'.repeat(40);
 const version = '0.55.0';
 const number = '85';
 const period = '2026-12-11T15:30:00.000Z';
+// A push-triggered internal run claims its own creation time (setupNetwork's default 15:32).
+const pushPeriod = '2026-12-11T15:32:00.000Z';
 const repo = 'mohanpednekar/tens';
 const target = { sha, version, number };
 const pending = { ...target, runId: '100', reservedAt: '2026-12-11T14:50:00.000Z' };
@@ -27,14 +29,30 @@ afterEach(() => {
   for (const folder of outputDirs.splice(0)) rmSync(folder, { recursive: true, force: true });
 });
 
-describe('scheduled TestFlight slots', () => {
-  it('checks on the hour IST internally and in the midnight UTC window externally', () => {
-    expect(schedules).toEqual({ '37 * * * *': 'internal', '7 0 * * *': 'external' });
+describe('TestFlight triggers and slots', () => {
+  it('runs internal on each green main push and external on the daily cron only', () => {
+    expect(lanes).toEqual(['internal', 'external']);
+    expect(schedules).toEqual({ '7 0-3 * * *': 'external' });
+    expect(triggerFor({ GITHUB_EVENT_NAME: 'workflow_run' })).toEqual({ event: 'workflow_run', lane: 'internal' });
+    expect(triggerFor({ GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '7 0-3 * * *' })).toEqual({ event: 'schedule', lane: 'external' });
+    expect(() => triggerFor({ GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '37 * * * *' })).toThrow(/Unexpected/);
+    expect(() => triggerFor({ GITHUB_EVENT_NAME: 'push', SCHEDULE_CRON: '7 0-3 * * *' })).toThrow(/Unexpected/);
+  });
+
+  it('keeps the IST-hour internal window for check-window and the midnight UTC window externally', () => {
     expect(periodFor('internal', '2026-12-11T15:32Z', '2026-12-11T15:59Z')).toBe(period);
     expect(periodFor('internal', '2026-12-11T15:32Z', '2026-12-11T16:30Z')).toBeNull();
     expect(periodFor('external', '2026-12-11T00:07Z', '2026-12-11T01:59Z')).toBe('2026-12-11T00:00:00.000Z');
-    expect(periodFor('external', '2026-12-11T00:07Z', '2026-12-11T02:00Z')).toBeNull();
+    expect(periodFor('external', '2026-12-11T03:07Z', '2026-12-11T05:59Z')).toBe('2026-12-11T00:00:00.000Z');
+    expect(periodFor('external', '2026-12-11T00:07Z', '2026-12-11T06:00Z')).toBeNull();
     expect(periodFor('internal', '2026-12-11T18:30Z', '2026-12-11T18:30Z')).toBe('2026-12-11T18:30:00.000Z');
+  });
+
+  it('recognizes a failed originating run from either automatic trigger', () => {
+    const current = { workflow_id: 20 };
+    expect(priorRunFailed(failedRun, current, repo, pending)).toBe(true);
+    expect(priorRunFailed({ ...failedRun, event: 'workflow_run' }, current, repo, pending)).toBe(true);
+    expect(priorRunFailed({ ...failedRun, event: 'workflow_dispatch' }, current, repo, pending)).toBe(false);
   });
 
   it('only accepts successful CI on the same repository, same commit, main push', () => {
@@ -51,6 +69,18 @@ describe('scheduled TestFlight slots', () => {
     expect(nextAction(state, next, sha)).toBe('claim'); // a prior claim with no upload is not success
     expect(nextAction({ ...state, uploaded: target }, next, sha)).toBe('unchanged');
     expect(nextAction({ ...state, uploaded: target }, next, prior)).toBe('claim');
+  });
+
+  it('lets the nightly retries claim the same day again only while that day never uploaded', () => {
+    const day = '2026-12-11T00:00:00.000Z';
+    const claimed = { ...state, period: day };
+    expect(nextAction(claimed, day, sha, 'external')).toBe('claim');
+    expect(nextAction(claimed, day, sha, 'internal')).toBe('already-claimed');
+    expect(nextAction({ ...claimed, uploaded: target }, day, sha, 'external')).toBe('already-claimed');
+    expect(nextAction({ ...claimed, uploaded: target }, day, prior, 'external')).toBe('already-claimed');
+    expect(nextAction({ ...claimed, uploaded: { ...target, sha: prior } }, day, sha, 'external')).toBe('claim');
+    expect(nextAction({ ...claimed, uploaded: target, needsDistribution: true }, day, sha, 'external')).toBe('distribute');
+    expect(nextAction({ ...claimed, period: '2026-12-12T00:00:00.000Z' }, day, sha, 'external')).toBe('already-claimed');
   });
 
   it('reserves an exact claimed build, then independently records upload and delivery', () => {
@@ -106,13 +136,13 @@ function mockEnvironment() {
   return {
     GITHUB_API_URL: 'https://api.github.test', GITHUB_REPOSITORY: repo, GITHUB_RUN_ATTEMPT: '1',
     GITHUB_RUN_ID: '123', GITHUB_OUTPUT: join(out, 'out'), GH_TOKEN: 'fake-github-token',
-    SCHEDULE_CRON: '37 * * * *', ASC_KEY_ID: 'test-id', ASC_ISSUER_ID: 'test-issuer',
+    GITHUB_EVENT_NAME: 'workflow_run', TRIGGER_SHA: sha, ASC_KEY_ID: 'test-id', ASC_ISSUER_ID: 'test-issuer',
     ASC_KEY_P8: privateKey.export({ type: 'pkcs8', format: 'pem' }), TENS_TESTFLIGHT_EXTERNAL_GROUP: 'Tens Public',
   };
 }
 
 function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup = false, advance = false,
-  created = '2026-12-11T15:32Z', externalMembers = [], priorRun = failedRun,
+  created = '2026-12-11T15:32Z', event = 'workflow_run', externalMembers = [], priorRun = failedRun,
   ascUploads = [], appearingBuilds = null, uploadStatus = 200 } = {}) {
   let count = 0;
   let ledger = saved;
@@ -121,7 +151,7 @@ function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup =
     const path = new URL(uri).pathname.replace(`/repos/${repo}`, '');
     const data = (value) => new Response(JSON.stringify(value), { status: 200 });
     if (path === '/actions/runs/100/attempts/1') return data(priorRun);
-    if (path === '/actions/runs/123') return data({ workflow_id: 20, event: 'schedule', created_at: created, head_branch: 'main', head_repository: { full_name: repo } });
+    if (path === '/actions/runs/123') return data({ workflow_id: 20, event, created_at: created, head_branch: 'main', head_repository: { full_name: repo } });
     if (path === '/git/ref/heads/main') return data({ object: { sha: advance && count++ > 0 ? prior : sha } });
     if (path.startsWith('/git/ref/heads/automation/')) return ledger ? data({ object: { sha } }) : new Response(null, { status: 404 });
     if (path === '/actions/workflows/ci.yml/runs') {
@@ -170,11 +200,12 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
 
   it.each([
     ['unchanged', { saved: { ...state, period: '2026-12-11T14:30:00.000Z', uploaded: target } }],
-    ['already claimed', { saved: state }],
+    ['already claimed by a newer push', { saved: { ...state, period: '2026-12-11T15:33:00.000Z' } }],
     ['CI pending or failed', { ci: false }],
     ['main moved since readiness', { advance: true }],
+    ['main moved past the pushed commit', { env: { TRIGGER_SHA: prior } }],
   ])('does not book an archive or mutate the ledger for %s', async (_reason, config) => {
-    const env = mockEnvironment();
+    const env = { ...mockEnvironment(), ...config.env };
     const api = setupNetwork(config);
     await run(env, ['preflight']);
     expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
@@ -199,12 +230,29 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
 
   it('uses only the public lane for midnight UTC and exports the verified exact group', async () => {
     const env = mockEnvironment();
-    vi.setSystemTime(new Date('2026-12-11T00:04Z'));
-    const api = setupNetwork({ created: '2026-12-11T00:02Z' });
-    await run({ ...env, SCHEDULE_CRON: '7 0 * * *' }, ['preflight']);
+    vi.setSystemTime(new Date('2026-12-11T00:09Z'));
+    const api = setupNetwork({ created: '2026-12-11T00:08Z', event: 'schedule' });
+    await run({ ...env, GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '7 0-3 * * *' }, ['preflight']);
     expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain('lane=external\ngroup=public-id');
     expect(api.mock.calls.some(([url, opts]) => url.endsWith('/git/refs') &&
       JSON.parse(opts.body).ref === 'refs/heads/automation/testflight-external')).toBe(true);
+  });
+
+  it('retries the nightly public upload in a later hour after that day\'s claim failed before upload', async () => {
+    const env = mockEnvironment();
+    vi.setSystemTime(new Date('2026-12-11T01:09Z'));
+    const day = '2026-12-11T00:00:00.000Z';
+    const api = setupNetwork({ created: '2026-12-11T01:08Z', event: 'schedule', saved: { ...state, period: day } });
+    await run({ ...env, GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '7 0-3 * * *' }, ['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`period=${day}\nmode=upload\nsha=${sha}`);
+    const update = api.mock.calls.find(([, opts]) => opts.method === 'PUT')[1];
+    expect(parseState(JSON.parse(update.body).content)).toMatchObject({ period: day, targetSha: sha });
+
+    vi.setSystemTime(new Date('2026-12-11T02:09Z'));
+    setupNetwork({ created: '2026-12-11T02:08Z', event: 'schedule', saved: { ...state, period: day, uploaded: target } });
+    const out = { ...env, GITHUB_OUTPUT: `${env.GITHUB_OUTPUT}-2`, GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '7 0-3 * * *' };
+    await run(out, ['preflight']);
+    expect(readFileSync(out.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
   });
 
   it('does not archive if runner capacity outlasts the logical slot', async () => {
@@ -253,7 +301,7 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     const writes = api.mock.calls.filter(([, opts]) => opts.method === 'PUT').map(([, opts]) => parseState(JSON.parse(opts.body).content));
     expect(writes).toHaveLength(2);
     expect(writes[0]).toMatchObject({ pending: null, floor: 85, uploaded: null });
-    expect(writes[1]).toMatchObject({ pending: null, floor: 85, period, targetSha: sha });
+    expect(writes[1]).toMatchObject({ pending: null, floor: 85, period: pushPeriod, targetSha: sha });
     expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=upload\nsha=${sha}`);
   });
 
@@ -334,7 +382,7 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     } }, ascBuilds: [] });
     await expect(run(env, ['preflight'])).rejects.toThrow(/outcome is unknown/);
     expect(grace.mock.calls.every(([, opts]) => opts.method === 'GET')).toBe(true);
-    setupNetwork({ saved: { ...failedPreviousState, period }, ascBuilds: [] });
+    setupNetwork({ saved: { ...failedPreviousState, period: pushPeriod }, ascBuilds: [] });
     await run(env, ['preflight']);
     expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
   });

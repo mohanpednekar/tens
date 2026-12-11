@@ -592,8 +592,8 @@ no steps and GitHub's "not acquired by Runner" annotation (`gh run rerun --job` 
 several), so a job that ran and failed, or a concurrency-group cancel (run conclusion `cancelled`), is
 never retried. At most three attempts per run. The re-run uses `GH_AUTOMATION_PAT` so the retried
 attempt's completion fires this workflow again (falls back to `GITHUB_TOKEN`, which allows one retry).
-Only manual/tag Store release runs are eligible for the runner retry; scheduled TestFlight waits for
-its next slot instead. Any allowed Store release rerun still respects the environment's reviewers.
+Only manual/tag Store release runs are eligible for the runner retry; automatic TestFlight (per-push
+internal, nightly public) waits for the next push or slot instead. Any allowed Store release rerun still respects the environment's reviewers.
 
 ### Auto-merge
 
@@ -688,9 +688,10 @@ Builds the store-signed AAB/IPA and uploads them plus the listing via fastlane (
 `Gemfile` pins fastlane). Manual dispatch (platforms, Play track/status/rollout, iOS
 `testflight`/`submit`/`none`, listing on/off), or a `v*` tag push from `release.yml` when variable
 `STORE_AUTO_RELEASE` is `true` (Play internal only; Play production promotes a tested version code).
-TestFlight checks the latest CI-green main SHA at HH:07 IST internally and 00:07 UTC externally (off the busy :00/:30 cron marks),
-independently of release tags. Unchanged SHAs skip the signed runner. Each scheduled channel claims
-its slot and records actual uploads separately; no scheduled App Store listing or production App Review.
+TestFlight Internal Only uploads after each successful CI run on a push to main (that exact SHA; skipped once main moves on);
+the public beta goes nightly at 00:07 UTC with three hourly retries (01:07 to 03:07 UTC) that act only if that night's upload failed,
+independently of release tags. Unchanged SHAs skip the signed runner. Each automatic channel claims
+its upload and records actual uploads separately; no automatic App Store listing or production App Review.
 Store jobs use the `store-release` environment (maintainer can add required reviewers there). **Android is parked:** the
 `android` job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` (maintainer decision,
 2026-12), so until then a run's result is the iOS job's.

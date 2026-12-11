@@ -2,7 +2,10 @@ import { createPrivateKey, sign } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const schedules = { '37 * * * *': 'internal', '7 0 * * *': 'external' };
+// Internal Only runs after each successful CI push to main (workflow_run). External is nightly:
+// 00:07 UTC, then three hourly retries (01:07-03:07) that act only if that day's claim didn't upload.
+export const lanes = ['internal', 'external'];
+export const schedules = { '7 0-3 * * *': 'external' };
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
 const RECONCILE_GRACE = 15 * 60_000;
@@ -15,7 +18,7 @@ const branchFor = (lane) => `automation/testflight-${lane}`;
 const initialState = () => ({ schema: 1, period: null, targetSha: null, uploaded: null, previousUploaded: null, pending: null, needsDistribution: false, floor: 0 });
 
 export function periodFor(lane, createdAt, now) {
-  if (!Object.values(schedules).includes(lane)) throw new Error('Unrecognized TestFlight schedule.');
+  if (!lanes.includes(lane)) throw new Error('Unrecognized TestFlight lane.');
   const created = new Date(createdAt).getTime();
   const current = new Date(now).getTime();
   if (!Number.isFinite(created) || !Number.isFinite(current) || current < created) throw new Error('Invalid workflow run time.');
@@ -23,7 +26,8 @@ export function periodFor(lane, createdAt, now) {
   const offset = lane === 'internal' ? 5.5 * HOUR : 0;
   const width = lane === 'internal' ? HOUR : DAY;
   const start = Math.floor((created + offset) / width) * width - offset;
-  const freshness = lane === 'internal' ? HOUR : 2 * HOUR;
+  // External covers the 03:07 retry plus a queue behind the earlier attempts.
+  const freshness = lane === 'internal' ? HOUR : 6 * HOUR;
   return current < start + freshness ? new Date(start).toISOString() : null;
 }
 
@@ -33,10 +37,12 @@ export function confirmedCi(data, sha, repo) {
     run.status === 'completed' && run.conclusion === 'success');
 }
 
-export function nextAction(state, period, sha) {
+export function nextAction(state, period, sha, lane = 'internal') {
   if (state.pending) return 'reconcile';
   if (state.needsDistribution) return 'distribute';
-  if (state.period && state.period >= period) return 'already-claimed';
+  // The nightly retries may claim the same day again, but only while that day's claim never uploaded.
+  const retry = lane === 'external' && state.period === period && state.uploaded?.sha !== state.targetSha;
+  if (state.period && state.period >= period && !retry) return 'already-claimed';
   if (state.uploaded?.sha === sha) return 'unchanged';
   return 'claim';
 }
@@ -172,7 +178,7 @@ async function inspectPending(env, lane, build) {
 
 export function priorRunFailed(prior, run, repository, pending) {
   return String(prior.id) === pending.runId && Number.isSafeInteger(run.workflow_id) &&
-    prior.workflow_id === run.workflow_id && prior.run_attempt === 1 && prior.event === 'schedule' &&
+    prior.workflow_id === run.workflow_id && prior.run_attempt === 1 && ['schedule', 'workflow_run'].includes(prior.event) &&
     prior.head_branch === 'main' && prior.head_repository?.full_name === repository &&
     prior.status === 'completed' && RETRYABLE_RUN.has(prior.conclusion);
 }
@@ -246,19 +252,32 @@ function exportBuild(env, mode, build) {
   }
 }
 
-async function preflight(env, gh) {
+export function triggerFor(env) {
+  if (env.GITHUB_EVENT_NAME === 'workflow_run') return { event: 'workflow_run', lane: 'internal' };
   const lane = schedules[env.SCHEDULE_CRON];
-  if (!lane) throw new Error('Unexpected TestFlight cron.');
+  if (env.GITHUB_EVENT_NAME !== 'schedule' || !lane) throw new Error('Unexpected TestFlight trigger.');
+  return { event: 'schedule', lane };
+}
+
+// A push run's "period" is its own creation time: later pushes always outrank it in the ledger,
+// so a run that waited in the queue behind a newer one is skipped as already claimed.
+const pushPeriod = (createdAt) => new Date(createdAt).toISOString();
+const currentPeriod = (trigger, run) =>
+  trigger.event === 'workflow_run' ? pushPeriod(run.created_at) : periodFor(trigger.lane, run.created_at, Date.now());
+
+async function preflight(env, gh) {
+  const trigger = triggerFor(env);
+  const { lane } = trigger;
   output(env, 'lane', lane);
   if (env.GITHUB_RUN_ATTEMPT !== '1') {
-    console.log('Scheduled reruns are not additional TestFlight slots.');
+    console.log('Reruns are not additional TestFlight uploads.');
     return;
   }
   const run = await gh(`/actions/runs/${env.GITHUB_RUN_ID}`);
-  if (run.event !== 'schedule' || run.head_branch !== 'main' || run.head_repository?.full_name !== env.GITHUB_REPOSITORY) {
+  if (run.event !== trigger.event || run.head_branch !== 'main' || run.head_repository?.full_name !== env.GITHUB_REPOSITORY) {
     throw new Error('Unexpected workflow run scope.');
   }
-  const period = periodFor(lane, run.created_at, Date.now());
+  const period = currentPeriod(trigger, run);
   if (!period) {
     console.log('Expired TestFlight slot; waiting for the next scheduled run.');
     return;
@@ -266,9 +285,13 @@ async function preflight(env, gh) {
   const ref = await gh('/git/ref/heads/main');
   const sha = ref.object.sha;
   if (!shaPattern.test(sha)) throw new Error('Invalid main SHA.');
+  if (trigger.event === 'workflow_run' && env.TRIGGER_SHA !== sha) {
+    console.log(`TestFlight ${lane} skipped: main moved past ${String(env.TRIGGER_SHA).slice(0, 12)}; the newer push uploads instead.`);
+    return;
+  }
   const info = await loadState(gh, lane);
   const { state } = info;
-  const action = nextAction(state, period, sha);
+  const action = nextAction(state, period, sha, lane);
 
   if (action === 'reconcile') {
     const status = await reconcileReservation(env, gh, run, lane, state.pending);
@@ -315,10 +338,10 @@ async function preflight(env, gh) {
     exportBuild(env, 'distribute', state.uploaded);
     return;
   }
-  if (!periodFor(lane, run.created_at, Date.now())) return;
+  if (trigger.event === 'schedule' && !periodFor(lane, run.created_at, Date.now())) return;
   const latest = await gh('/git/ref/heads/main');
   if (latest.object.sha !== sha) {
-    console.log('Main advanced during preflight; waiting for the next slot rather than releasing stale code.');
+    console.log('Main advanced during preflight; the next run uploads the newer code instead.');
     return;
   }
   await storeState(gh, info, { ...state, period, targetSha: sha }, `TestFlight ${lane}: claim ${period} for ${sha.slice(0, 12)}`);
@@ -358,13 +381,13 @@ export async function run(env, [command, version, number]) {
   const gh = github(env);
   if (command === 'preflight') return preflight(env, gh);
   if (command === 'number-floor') {
-    const ledgers = await Promise.all(Object.values(schedules).map((lane) => loadState(gh, lane)));
+    const ledgers = await Promise.all(lanes.map((lane) => loadState(gh, lane)));
     output(env, 'number', Math.max(0, ...ledgers.flatMap(({ state }) =>
       [state.floor, Number(state.pending?.number ?? 0), Number(state.uploaded?.number ?? 0)])));
     return;
   }
   const lane = env.TESTFLIGHT_CADENCE_LANE;
-  if (!Object.values(schedules).includes(lane)) throw new Error('Missing TestFlight cadence lane.');
+  if (!lanes.includes(lane)) throw new Error('Missing TestFlight cadence lane.');
   if (!['reserve', 'uploaded', 'distributed'].includes(command)) throw new Error('Unknown TestFlight ledger command.');
   const build = { sha: env.TESTFLIGHT_CADENCE_SHA, version, number };
   if (command === 'reserve') {
