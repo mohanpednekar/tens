@@ -4,7 +4,7 @@ import Button, { ButtonContent } from 'components/Button'
 import StatCard from 'components/StatCard'
 import Switch from 'components/Switch'
 import { formatAmount, formatBitsInNearestUnit, formatCurrency } from 'game/engine'
-import DevControls from './DevControls'
+import DevControls from 'pages/DevModePage/DevControls'
 import {
   VARIABLE_AREAS,
   collectLeaves,
