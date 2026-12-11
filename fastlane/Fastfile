@@ -426,14 +426,18 @@ platform :ios do
           end
         end
       end
-      UI.message("Waiting up to 10 min for #{version} (#{build}) to appear in Tens Internal.")
-      confirmed = 60.times.any? do |attempt|
-        sleep 10 unless attempt.zero?
-        assigned.call
+      UI.message("Waiting up to 25 min for #{version} (#{build}) to appear in Tens Internal.")
+      # Apple's auto-add usually lands in 5 to 7 min but often takes longer (builds 100, 102 and
+      # 112 to 116 missed a 10 min wait on 2026-12-11), so give it 25 min, checking every 10 s.
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 1500
+      confirmed = loop do
+        break true if assigned.call
+        break false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        sleep 10
       end
       unless confirmed
         detail = last_error ? " Last App Store Connect error: #{last_error.message}" : ''
-        UI.user_error!("#{version} (#{build}) is processed but did not appear in Tens Internal within 10 min.#{detail}")
+        UI.user_error!("#{version} (#{build}) is processed but did not appear in Tens Internal within 25 min.#{detail}")
       end
     end
     UI.success("Verified TestFlight Internal Only #{version} (#{build}) for Tens Internal.")
