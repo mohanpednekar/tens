@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { ThemeProvider } from 'theme'
+import ConfirmDialog from 'components/ConfirmDialog'
 import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 
 const Body = ({ id, wide }) => (
@@ -170,4 +171,31 @@ test('a selected item that goes away hands over to the first remaining one', () 
   fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
   fireEvent.click(screen.getByRole('button', { name: 'drop beta' }))
   expect(within(screen.getByRole('complementary', { name: 'Alpha' })).getByText('Alpha panel body')).toBeInTheDocument()
+})
+
+test('Escape in a confirm inside the panel cancels only the confirm', () => {
+  frameWidth = 1100
+  const Confirming = () => {
+    const [asking, setAsking] = useState(true)
+    const { render: renderBody } = useSidePanelItem('Alpha', { title: 'Alpha' })
+    return renderBody(<ConfirmDialog confirmLabel="Reset" onCancel={() => setAsking(false)} onConfirm={() => {}} open={asking} title="Reset Alpha?">Sure?</ConfirmDialog>)
+  }
+  render(<ThemeProvider><SidePanelLayout enabled label="Test details" placeholder="Pick one."><Confirming /></SidePanelLayout></ThemeProvider>)
+  const cancel = within(screen.getByRole('dialog', { name: 'Reset Alpha?' })).getByRole('button', { name: /cancel/i })
+  fireEvent.keyDown(cancel, { key: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'Reset Alpha?' })).toBeNull()
+  expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
+})
+
+test('after a rotation fills the panel, closing focuses the open row, not an older opener', async () => {
+  frameWidth = 1100
+  render(<Page />)
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha row' }))
+  await rotate(744, 1133)
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha row' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  await rotate(1133, 744)
+  const panel = screen.getByRole('complementary', { name: 'Beta' })
+  fireEvent.keyDown(within(panel).getByRole('button', { name: 'Beta action' }), { key: 'Escape' })
+  expect(screen.getByRole('button', { name: 'Beta row' })).toHaveFocus()
 })
