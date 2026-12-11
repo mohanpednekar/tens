@@ -666,6 +666,7 @@ describe('Byte Foundry Storage', () => {
     expect(current).toHaveAttribute('aria-valuenow', String(currentPercent))
     expect(parseFloat(buildButton.style.getPropertyValue('--fill-start'))).toBeCloseTo((funding - Math.floor(funding)) * 100, 5)
     expect(buildButton).toHaveTextContent(`${currentPercent}%`)
+    expect(passes).toHaveTextContent(new RegExp(`^${completedPasses}/9$`))
     expect(passes).toHaveAttribute('aria-valuenow', String(completedPasses))
     expect(parseFloat(passes.style.getPropertyValue('--fill-start'))).toBeCloseTo(completedPasses / 9 * 100)
     expect(passes).toHaveAttribute('aria-valuemax', '9')

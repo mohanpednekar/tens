@@ -595,26 +595,13 @@ const ProvisionPasses = styled(FillableStatCard).attrs(props => ({ $progressColo
   min-block-size: 3rem;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  justify-items: center;
+  place-items: center;
   border-top: 1px solid ${props => props.theme.color.border};
   border-radius: 0;
   padding-block: 0.35rem;
 
-  > span,
   > strong {
     position: relative;
-  }
-
-  > span {
-    grid-column: 1;
-    justify-self: start;
-    font-size: ${props => props.theme.type.scale.xs.size};
-  }
-
-  > strong {
-    grid-column: 2;
-    grid-row: 1;
     font-family: ${props => props.theme.font.display};
     font-size: ${props => props.theme.type.scale.lg.size};
     line-height: 1;
@@ -1430,7 +1417,6 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 <ProvisionPassDividers aria-hidden="true" data-provision-pass-segments>
                   {Array.from({ length: diskPassesRequired }, (_, index) => <span key={index} />)}
                 </ProvisionPassDividers>
-                <span aria-hidden="true">Passes done</span>
                 <strong aria-hidden="true">{diskPassesFraction}</strong>
               </ProvisionPasses>
             </>
