@@ -1,17 +1,17 @@
 # Graph Report - tens-accelerate-1000-byte  (2026-12-11)
 
 ## Corpus Check
-- 392 files · ~800,366 words
+- 392 files · ~800,419 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 36 file(s) not represented in the graph (top: (none) 14, .xml 9, .properties 2)
 
 ## Summary
-- 5440 nodes · 16032 edges · 296 communities (230 shown, 66 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 2556 edges (avg confidence: 0.94)
+- 5440 nodes · 16029 edges · 296 communities (230 shown, 66 thin omitted)
+- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 2553 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e31e5159`
+- Built from commit: `105a84ca`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -312,16 +312,16 @@
 10. `tickGame()` - 96 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Compute Cores / Nodes (Power)` --references--> `tickDataLakeTransfers()`  [INFERRED]
-  docs/ECONOMY_REFERENCE.md → src/game/engine.js
-- `Prestige info is hidden until first prestige` --references--> `isPerksPageRevealed()`  [INFERRED]
-  docs/ECONOMY_REFERENCE.md → src/game/engine.js
 - `2. Assets` --references--> `isPlayerFacing()`  [INFERRED]
   .claude/skills/store-release/SKILL.md → scripts/store-release-notes.mjs
 - `Build the signed AAB` --references--> `versionCode()`  [INFERRED]
   docs/RELEASE_ANDROID.md → scripts/store-release-notes.mjs
 - `Security` --references--> `safeJsonParse()`  [INFERRED]
   CHANGELOG.md → src/game/storage.js
+- `Compute Boost lanes (parallel multipliers + same-multiplier queue)` --references--> `getComputeBoostLanes()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- ``AchievementToasts/index.jsx`` --references--> `getAchievementShortReward()`  [INFERRED]
+  docs/COMPONENTS_REFERENCE.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -1257,15 +1257,15 @@ Nodes (53): Dev Mode, Dev Mode Reference, Guide previews, createEmptyDataLakes()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Changelog` connect `Changelog` to `[0.40.0] - 2026-11-22`, `[0.46.0] - 2026-12-01`, `[0.6.0] - 2026-07-28`, `[0.20.3] - 2026-09-07`, `[0.20.1] - 2026-09-05`, `[0.30.5] - 2026-11-01`, `[0.9.1] - 2026-08-11`, `[0.21.1] - 2026-09-09`, `[0.23.0] - 2026-09-12`, `[0.25.1] - 2026-10-13`, `[0.37.0] - 2026-11-19`, `[0.30.4] - 2026-10-31`, `[0.30.1] - 2026-10-28`, `[0.24.1] - 2026-09-24`, `[0.24.4] - 2026-09-29`, `[0.26.2] - 2026-10-18`, `[0.35.0] - 2026-11-12`, `[0.36.2] - 2026-11-16`, `[0.26.0] - 2026-10-16`, `[0.30.3] - 2026-10-30`, `[0.32.2] - 2026-11-09`, `[0.36.4] - 2026-11-18`, `[0.47.1] - 2026-12-02`, `[0.53.0] - 2026-12-08`, `Economy model — Byte Foundry (full text)`, `[0.6.1] - 2026-07-29`, `[0.8.1] - 2026-08-08`, `[0.52.0] - 2026-12-08`, `[0.54.0] - 2026-12-09`, `[0.11.0] - 2026-08-19`, `save-migration/index.js`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.48.0] - 2026-12-02`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.1.0] - 2026-07-05`, `[0.54.1] - 2026-12-09`, `[0.33.0] - 2026-11-10`, `Forced priority order`, `[0.47.0] - 2026-12-02`, `[0.31.0] - 2026-11-02`, `[0.50.0] - 2026-12-06`, `[0.34.0] - 2026-11-11`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.56.0] - 2026-12-11`, `[0.16.0] - 2026-08-31`, `[0.36.0] - 2026-11-14`, `[0.10.0] - 2026-08-18`, `[0.26.1] - 2026-10-17`, `[0.42.0] - 2026-11-26`, `[0.23.3] - 2026-09-15`, `[0.30.0] - 2026-10-27`, `[0.9.0] - 2026-08-10`, `[0.13.0] - 2026-08-21`, `[0.15.0] - 2026-08-25`, `[0.23.5] - 2026-09-17`, `[0.15.2] - 2026-08-27`, `[0.29.0] - 2026-10-25`, `[0.45.0] - 2026-12-01`, `[0.14.1] - 2026-08-23`, `[0.15.3] - 2026-08-30`, `[0.51.0] - 2026-12-07`, `[0.27.0] - 2026-10-22`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+  _High betweenness centrality (0.083) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _20 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `formatCurrency()` connect `formatCurrency` to `FactoryTab.jsx`, `[0.9.1] - 2026-08-11`, `layers.js`, `MainPage/index.jsx`, `isProductionFrozen`, `engine.test.js`, `clampNonNegative`, `DevModePage/index.jsx`, `challenges.js`, `Forced priority order`, `Changelog`, `SettingsPage/index.jsx`, `formatAmount`, `bot.mjs`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `vitest` connect `createInitialGameState` to `navAttention.js`, `layers.js`, `gameServices/index.js`, `PerksPage/index.jsx`, `engine.test.js`, `@capacitor/core`, `haptics.js`, `dailyChallenges.js`, `challenges.js`, `react`, `formatAmount`, `package.json`, `manualFeedback.test.js`, `timeSync/index.js`, `storage.js`, `save-migration/index.js`, `isProductionFrozen`, `engine.achievements.test.js`, `manualAssistant.js`, `capacitorConfig.test.js`, `ref_node_child_process`, `App.test.jsx`, `OfflineProgressNotice/index.jsx`, `ref_node_fs`, `clampNonNegative`, `firebaseBackend.js`, `SprintsTab.test.jsx`, `guides.js`, `useIncrementalGame.js`, `bot.mjs`, `asc-iap-products.mjs`, `hackathon.js`, `InfoPage/index.jsx`, `config.js`, `sentryAdapter.js`, `monetization/index.js`, `SettingsPage/index.jsx`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
 - **Are the 46 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 46 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**

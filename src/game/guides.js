@@ -109,7 +109,8 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Foundry feeds the Factory', 'Your first production chain starts here. The two screens do different jobs.', '🏭')],
   },
   {
-    id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.43.0',
+    id: 'accelerate', introducedIn: '0.6.0', updatedIn: 'next',
+    whatsNew: { next: 'Accelerate opens at 1,000 B. Its first level costs 1,000 B until Megahertz myth lowers the starting price to 10 B.' },
     page: 'game', manualSection: 'accelerate section', priority: 85,
     trigger: { kind: 'anyOf', conditions: [{ kind: 'accelerateUnlocked' }, firstPurge] },
     steps: [step('Accelerate', 'Spend Bytes on Accelerate to make every Factory tier deliver more often.', '⚡')],
