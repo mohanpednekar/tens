@@ -9,10 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A new secret achievement is tucked away in Factory.
-
 ### Changed
-- Each mission shows once, while its feature is new. Missions you've already finished don't come back after a Purge or Reboot; a goal you left unfinished returns until you reach it, and Reboot is still offered whenever it becomes available.
 
 ### Deprecated
 
@@ -22,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.58.0] - 2026-12-12
+
+### Added
+- A new secret achievement is tucked away in Factory.
+
+### Changed
+- Each mission shows once, while its feature is new. Missions you've already finished don't come back after a Purge or Reboot; a goal you left unfinished returns until you reach it, and Reboot is still offered whenever it becomes available.
 
 ## [0.57.1] - 2026-12-12
 
