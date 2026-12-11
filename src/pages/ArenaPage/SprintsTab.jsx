@@ -24,7 +24,7 @@ import {
 import { markSprintOpened, readOpenedSprints } from 'game/sprintOpenedStorage'
 import { formatAmount, isComputeCoreConversionUnlocked } from 'game/engine'
 import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN, MONTHLY_SPRINT_SPEED_BONUS } from 'game/layers'
-import { SidePanelItem } from 'components/SidePanel'
+import { SidePanelItem, useSidePanelWide } from 'components/SidePanel'
 import MainPage from 'pages/MainPage'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
@@ -848,6 +848,12 @@ const useSprintTeasers = (daily, weekly, monthly) => {
 }
 
 // Arena → Sprints: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
+// Marks a Sprint as opened once its details show in the side panel, also when the panel picked it.
+const MarkOpened = ({ formatId, period, onOpened }) => {
+  useEffect(() => { onOpened(formatId, period) }, [formatId, period]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
 const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
@@ -903,6 +909,12 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
     setOpenedSprints(markSprintOpened(format.id, run?.def.dateId ?? getPeriodId(format.id, Date.now())))
     item.show(event)
   }
+  // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape.
+  const sidePanelWide = useSidePanelWide()
+  useEffect(() => {
+    if (sidePanelWide) setDetails(null)
+  }, [sidePanelWide])
+  const markOpened = (formatId, period) => setOpenedSprints(markSprintOpened(formatId, period))
   const renderDetails = () => details && trialDetailsFor(details, { close: () => setDetails(null) })
   // `inPanel`: the side panel's copy, which stays open after a restart or forfeit (the sheet closes).
   const trialDetailsFor = (spec, { close, inPanel = false }) => {
@@ -1072,10 +1084,12 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
                       <span />
                     </CardBar>
                   )}
-                  {item.wide && item.render(trialDetailsFor(
-                    { format, period: run?.def.dateId ?? period },
-                    { close: () => {}, inPanel: true },
-                  ))}
+                  {item.wide && item.render(
+                    <>
+                      <MarkOpened formatId={format.id} onOpened={markOpened} period={run?.def.dateId ?? period} />
+                      {trialDetailsFor({ format, period: run?.def.dateId ?? period }, { close: () => {}, inPanel: true })}
+                    </>,
+                  )}
                 </Card>
                 )}
                 </SidePanelItem>

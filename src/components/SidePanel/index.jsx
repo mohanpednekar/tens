@@ -245,6 +245,9 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
   )
 }
 
+// Whether the page is showing the side panel layout now, for pages that change their own layout to fit.
+export const useSidePanelWide = () => Boolean(useContext(SidePanelContext)?.wide)
+
 // One expandable item. Outside the wide layout it behaves like disclosure state (as before); inside
 // it, the item's body renders in the side panel while it is the selected one.
 // Uncontrolled by default (`defaultOpen`). Pass `open` + `onOpenChange` when the page owns the open
