@@ -148,9 +148,11 @@ export function createViteConfig({
         resolveId: id => id === DEV_PAGE_MODULE_ID ? `\0${DEV_PAGE_MODULE_ID}` : null,
         load(id) {
           if (id !== `\0${DEV_PAGE_MODULE_ID}`) return null
+          // DevDock is the floating Dev controls App.jsx shows over every screen; null outside Dev builds too.
           return features.DEV_MODE_ENABLED
-            ? `export { default } from ${toSafeStringLiteral(path.join(srcPath, 'pages/DevModePage/index.jsx'))}`
-            : 'export default null'
+            ? `export { default } from ${toSafeStringLiteral(path.join(srcPath, 'pages/DevModePage/index.jsx'))}\n` +
+              `export { default as DevDock } from ${toSafeStringLiteral(path.join(srcPath, 'pages/DevModePage/DevDock.jsx'))}`
+            : 'export default null\nexport const DevDock = null'
         },
         generateBundle(_options, bundle) {
           const bundled = Object.values(bundle).some(output => output.type === 'chunk' &&

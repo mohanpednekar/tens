@@ -767,6 +767,20 @@ const GAME_SERVICES_MAX_RETRIES = 10
     setState(prev => normalizePoolMemoryCapacity(updater(prev)))
   }, [])
 
+  // Dev Mode's "Skip time": replays `seconds` of absence through the same catch-up a real sleep gets
+  // (computeOfflineCatchUp: 50% speed past the threshold, the save's Sleep mode cap, Trials clock),
+  // and raises the real "Resumed from sleep" notice for a long enough gap. No-op outside Dev Mode.
+  const skipDevTime = useCallback(seconds => {
+    if (!isDevModeActive() || sandboxIdRef.current || !(seconds > 0)) return { ok: false }
+    const before = stateRef.current
+    const caughtUp = computeOfflineCatchUp(seconds, before, autobuyerBatchFor(buyUnitModeRef.current))
+    if (!caughtUp) return { ok: false }
+    stateRef.current = caughtUp.state
+    setState(caughtUp.state)
+    if (caughtUp.offlineProgress) setOfflineProgress(caughtUp.offlineProgress)
+    return { ok: true, effectiveSeconds: getOfflineEffectiveSeconds(seconds, getMaxOfflineSeconds(before)) }
+  }, [])
+
   // Cloud save (SettingsPage's Cloud save section): serialize the live state for upload, and
   // replace the active slot from a downloaded payload.
   const canUseCloudBackup = () => !isDevModeActive() && !sandboxIdRef.current && !sandboxTransition.current
@@ -1043,6 +1057,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     setBuyMaxMode,
     setBuyUnitMode,
     setDevState,
+    skipDevTime,
     state,
     tierBalanceFeedback: state[TIER_BALANCE_FEEDBACK]?.cue,
     switchSaveSlot,

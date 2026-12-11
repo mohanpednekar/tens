@@ -80,6 +80,18 @@ describe('error reporting service', () => {
     expect(() => throwing.rootOptions.onRecoverableError(new Error('y'), {})).not.toThrow()
   })
 
+  it('applies tags set before the adapter loads, then forwards later ones', async () => {
+    const adapter = { ...fakeAdapter(), setTag: vi.fn() }
+    const reporter = createErrorReporter({ load: async () => adapter, dsn: DSN, environment: 'development' })
+    reporter.setTag('dev_save', 'on')
+    expect(adapter.setTag).not.toHaveBeenCalled()
+    await reporter.init()
+    expect(adapter.setTag).toHaveBeenCalledWith('dev_save', 'on')
+    reporter.setTag('dev_save', 'off')
+    expect(adapter.setTag).toHaveBeenLastCalledWith('dev_save', 'off')
+    expect(() => createErrorReporter({ load: null, dsn: DSN }).setTag('dev_save', 'on')).not.toThrow()
+  })
+
   it('bounds the queue of errors raised before the adapter loads', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const adapter = fakeAdapter()

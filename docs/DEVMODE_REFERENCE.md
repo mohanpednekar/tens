@@ -28,16 +28,39 @@ In local development only, Settings → Test Supporter exposes dummy checkout wh
 stored in `tens_dev_supporter_unlocked`, which lets the dev save exercise the System log and Task
 Manager without changing regular Supporter entitlements or numbered save slots.
 
-`DevModePage` mirrors the real game's UI: a header card with a Firmware-style `Switch` (`aria-label="dev
-mode"`) and HUD-style readouts (Bits, PP, Prestiges, Reboot · Kernels, Capacity in binary units), then three ways to
-seed/experiment, all going through `useIncrementalGame`'s `setDevState`/`applyDevStateJson` (both
-no-op outside Dev Mode as a defense-in-depth guard, though the UI only renders them while active):
-- **Quick seed** — one-click presets (`PRESET_GROUPS` in `DevModePage`, grouped Foundry / Factory /
-  Prestige / Era) applying a small delta onto the live state via `game.setDevState(updater)`, e.g.
-  unlocking the Byte Factory gate, Bits to the Prestige threshold, +1 Prestige count (run through
-  `applyAutobuyerMilestones`, as a real Prestige does, so count-gated autobuyers unlock). They reference
-  the same `layers.js` constants (`PURGE_THRESHOLD`/`ERA_ELIGIBILITY_PP`/etc.) the real game gates
-  on, so they can't drift.
+### Controls (floating Dev button and the Dev Mode page)
+
+Dev builds show a small **🧪 Dev** button above the bar on every screen except the Dev Mode page
+(`pages/DevModePage/DevDock.jsx`, exported as `DevDock` from `virtual:tens-dev-page` beside the page, so a
+store build bundles neither; `generateBundle` still fails a build whose bundle disagrees with
+`DEV_MODE_ENABLED`). Tapping it opens a panel with a **Dev save** switch (`aria-label="dev save"`,
+`game.toggleDevMode()`) and, while the dev save is on, the shared `DevControls` buttons. The Dev Mode
+page shows the same buttons in its Controls card under the header switch (`aria-label="dev mode"`).
+Every button's accessible name starts with `dev ` so it never collides with the real control it mirrors.
+
+Wherever the real game has a control, `DevControls` presses it rather than writing state:
+- **Do now** — *Purge now* tops Bits up to `getPurgeGoalBits(state)` (so a live challenge goal counts)
+  via `setDevState`, then calls `game.actions.purge()`; *Reboot now* tops PP up to `ERA_ELIGIBILITY_PP`,
+  then calls `game.actions.eraAscend()`. Both run the real reset, feedback and achievement counters.
+- **Skip time** — 1 min / 15 min / 1 hour / 8 hours through `game.skipDevTime(seconds)`, which replays
+  the absence with `computeOfflineCatchUp` exactly as a real sleep: 50% speed past the threshold, the
+  save's Sleep mode cap, and the real "Resumed from sleep" notice (on Foundry/Factory) for gaps past
+  `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS`. No-op outside Dev Mode or Sandbox.
+- **Give** — Bits ×10 (1,000 from zero), Bits to the Purge goal, PP ×10 (10 from zero), +1 Kernel, +1
+  Purge count (through `applyAutobuyerMilestones`, as a real Purge does). Direct `setDevState` writes.
+- **Unlock** — Factory, Power (`INTRO_COMPUTE_CORE_UNLOCK_CAPACITY`), Compute (`COMPUTE_FLOPS_REVEAL_PP` +
+  `computeFlops.pageUnlocked`); each disables itself once already unlocked.
+- **Reset dev game** (page only, confirm first).
+
+Dev builds also tag Sentry events `dev_save: on|off` (`getErrorReporter().setTag`, applied once the
+Sentry chunk loads), so crash reports from seeded dev saves can be filtered out of real play.
+
+### Dev Mode page
+
+`DevModePage` keeps the header switch and HUD-style readouts (Bits, PP, Prestiges, Reboot · Kernels,
+Capacity in binary units), then Controls, Guides, Variables, and the raw JSON editor last, as a last
+resort for corner cases. Variables and JSON go through `useIncrementalGame`'s
+`setDevState`/`applyDevStateJson` (both no-op outside Dev Mode as a defense-in-depth guard):
 - **Variables** — not a hand-maintained field list: `FieldNode` recursively walks `game.state`, one
   row per leaf, nested under a collapsible `<details>` per object ancestor. Top-level keys are split
   into AppNav-style icon tabs (Foundry / Compute / Factory / Firmware / Prestige / Reboot) by
@@ -58,8 +81,8 @@ no-op outside Dev Mode as a defense-in-depth guard, though the UI only renders t
   `[0, DATA_LAKE_CAPACITY_MAX_LEVEL]` and truncated to a whole level, `intro.capacity` is floored at 0,
   and an armed Upgrade Data Stream that can't fire is cleared. A value that "doesn't stick" was
   normalized, not ignored.
-- **Raw state JSON** — collapsed under "Advanced"; a textarea pre-filled with
-  `JSON.stringify(game.state, null, 2)` (reloaded whenever Dev Mode toggles; a successful Apply, Reset or quick-seed preset also remounts the Variables fields,
+- **Raw state JSON** — last resort, collapsed at the bottom; a textarea pre-filled with
+  `JSON.stringify(game.state, null, 2)` (reloaded whenever Dev Mode toggles; a successful Apply, Reset or any Controls button also remounts the Variables fields,
   dropping uncommitted drafts), with live parse
   validation (Apply disabled on invalid JSON or a non-object), ↻ Load live state, and ⧉ Copy. Apply
   calls `game.applyDevStateJson(text)` → `storage.js`'s `applyDevGameStateJson(jsonText, currentState)`.

@@ -128,8 +128,11 @@ describe('Dev Mode build isolation', () => {
     expect(resolveFeatureFlags(options).DEV_MODE_ENABLED).toBe(enabled)
     const plugin = createViteConfig(options).plugins.find(p => p.name === 'tens-dev-page')
     const resolvedId = plugin.resolveId('virtual:tens-dev-page')
-    if (enabled) expect(plugin.load(resolvedId)).toContain('DevModePage')
-    else expect(plugin.load(resolvedId)).toBe('export default null')
+    if (enabled) {
+      expect(plugin.load(resolvedId)).toMatch(/DevModePage\\u002Findex\.jsx|DevModePage\/index\.jsx/)
+      expect(plugin.load(resolvedId)).toMatch(/DevModePage\\u002FDevDock\.jsx|DevModePage\/DevDock\.jsx/)
+      expect(plugin.load(resolvedId)).toContain('as DevDock')
+    } else expect(plugin.load(resolvedId)).toBe('export default null\nexport const DevDock = null')
   })
 
   it('keeps relative native URLs, public bases and public PWA behaviour', () => {

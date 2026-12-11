@@ -1,4 +1,4 @@
-import { captureReactException, init as sentryInit } from '@sentry/react'
+import { captureReactException, init as sentryInit, setTag as sentrySetTag } from '@sentry/react'
 
 // Loaded only when the build has a Sentry DSN (`loadErrorReportingModule` in virtual:tens-features),
 // so a build without one never bundles the Sentry SDK. Errors only: no tracing, no session replay and
@@ -21,4 +21,9 @@ export const init = options => {
 /** `handled: false` marks a crash that unmounted the React root, so Sentry files it as unhandled. */
 export const captureReactError = (error, errorInfo, { handled }) => {
   captureReactException(error, errorInfo, { mechanism: { handled, type: 'auto.function.react.error_handler' } })
+}
+
+/** Labels every later event, e.g. `dev_save: on` while a Dev Mode build is playing its dev save. */
+export const setTag = (key, value) => {
+  sentrySetTag(key, value)
 }

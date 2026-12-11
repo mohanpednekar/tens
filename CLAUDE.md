@@ -451,7 +451,7 @@ Strict three-layer separation:
    resetByteFoundry, restartPurge, offlineProgress, dismissOfflineProgress, incompatibleSaveReason,
    dismissIncompatibleSaveNotice, achievementBaseline, tierBalanceFeedback, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
-   exportSaveJson, prepareManualBackup, prepareCloudRestore, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, applyDevStateJson, resetDevState,
+   exportSaveJson, prepareManualBackup, prepareCloudRestore, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, skipDevTime, applyDevStateJson, resetDevState,
    changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
    Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
@@ -493,8 +493,8 @@ The testing sandbox (`DevModePage`, reached via AppNav) is enabled only in local
 read/write to an isolated `'dev'` slot in `game/storage.js` (`getActiveSlotId`/`isDevModeActive`), so dev
 edits never touch real progress. **Always: real-slot isolation is enforced at the storage layer** —
 `setActiveSaveSlot`/`clearSaveSlot`/`clearAllSaveProgress` refuse (`{ ok: false, reason:
-'dev_mode_active' }`) while Dev Mode is active. Quick-seed presets, the auto-generated Variables tree
-(AppNav-style area tabs + search; Switch / power-of-ten number inputs), the raw state-JSON editor
+'dev_mode_active' }`) while Dev Mode is active. A floating 🧪 Dev button (`DevDock`, exported through the same virtual module) sits over every other screen: dev save on/off plus one-tap `DevControls` that press the real actions (Purge now, Reboot now, Skip time via `skipDevTime`). Those controls, the auto-generated Variables tree
+(AppNav-style area tabs + search; Switch / power-of-ten number inputs), the last-resort raw state-JSON editor
 (`mergeStateForDevWrite`), and `SettingsPage`'s dev-gating: `docs/DEVMODE_REFERENCE.md`.
 
 ## Economy model

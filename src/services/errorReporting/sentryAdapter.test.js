@@ -1,6 +1,6 @@
-import { close, getClient } from '@sentry/react'
+import { close, getClient, getIsolationScope } from '@sentry/react'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildSentryOptions, init } from 'services/errorReporting/sentryAdapter'
+import { buildSentryOptions, init, setTag } from 'services/errorReporting/sentryAdapter'
 
 const DSN = 'https://abc123@o42.ingest.us.sentry.io/7'
 
@@ -25,5 +25,10 @@ describe('Sentry adapter', () => {
     const installed = getClient().getOptions().integrations.map(i => i.name)
     expect(installed).not.toContain('BrowserSession')
     expect(installed.some(name => /tracing|replay|feedback/i.test(name))).toBe(false)
+  })
+
+  it('tags later events, e.g. which save a Dev Mode build is playing', () => {
+    setTag('dev_save', 'on')
+    expect(getIsolationScope().getScopeData().tags).toMatchObject({ dev_save: 'on' })
   })
 })
