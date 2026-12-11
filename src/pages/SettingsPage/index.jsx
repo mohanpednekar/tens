@@ -433,7 +433,6 @@ const PurchaseRowBody = styled(Body)`
   border-top: 0;
 `
 
-// The same section, shown in the wide iPad side panel; the panel's own header names it.
 // In the wide iPad side panel the panel's own header names the section. One styled component either
 // way, so the section keeps its state when the iPad rotates.
 const ItemBody = styled(Body)`
