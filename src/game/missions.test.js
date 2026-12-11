@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  createInitialGameState, getPurchaseBlockSize, getTimedCapacityUpgradeCostBits, latchMainGameUnlocked, queueIntroCapacityUpgrade, scaleUpGame,
+  createInitialGameState, getPurchaseBlockSize, getTimedCapacityUpgradeCostBits, latchMainGameUnlocked, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
 } from 'game/engine'
 import { markGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
@@ -42,6 +42,20 @@ describe('progression missions', () => {
     })
     const unlocked = latchMainGameUnlocked(foundry(INTRO_DISK_UNLOCK_CAPACITY))
     expect(getProgressionMission(unlocked)).toMatchObject({ page: 'game', now: { action: 'Open the Factory' } })
+  })
+
+  test('recommends Bitrate only when its separate purchase is actionable', () => {
+    expect(getProgressionMission(foundry()).now.tip).toBeUndefined()
+    const expanded = foundry(16)
+    const ready = { ...expanded, intro: { ...expanded.intro, speedCapacity: 8 } }
+    expect(getProgressionMission(ready).now.tip).toBe('Upgrade Bitrate to finish Capacity upgrades faster.')
+    const upgrading = queueIntroSpeedUpgrade(ready)
+    expect(getProgressionMission(upgrading).now.tip).toBeUndefined()
+    expect(getProgressionMission(upgrading).now.hint).toContain('Bitrate upgrade')
+    const caughtUp = { ...ready, intro: { ...ready.intro, speedCapacity: 16 } }
+    expect(getProgressionMission(caughtUp).now.tip).toBeUndefined()
+    const synced = { ...ready, intro: { ...ready.intro, poolExponentBonuses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])) } }
+    expect(getProgressionMission(synced).now.tip).toBeUndefined()
   })
 
   test('tracks actual purchase and Scale Up progress, then offers the next unlocked tier', () => {
