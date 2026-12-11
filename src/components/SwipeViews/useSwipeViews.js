@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { makeSwipeIconFlight } from 'components/SwipeViews/iconFlight.js'
 import { hidePageIndicator, showPageIndicator, SWIPE_BLOCKER } from 'components/SwipeViews/pageIndicator.js'
 
 const SURFACE = '[data-swipe-views]'
@@ -43,6 +44,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
   const outgoing = useRef(null)
   const incoming = useRef(null)
   const indicator = useRef(null)
+  const flyingIcon = useRef(null)
   const previousView = useRef(null)
   const landed = useRef(null)
   const [preview, setPreview] = useState(null)
@@ -65,6 +67,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
     motion.current = null
     current?.stopWaiting?.()
     current?.animations?.forEach(animation => animation.cancel())
+    current?.iconFlight?.clear()
     stage.current?.removeAttribute('data-sliding')
     outgoing.current?.style.removeProperty('transform')
     incoming.current?.style.removeProperty('transform')
@@ -101,6 +104,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
   useLayoutEffect(() => () => {
     motion.current?.stopWaiting?.()
     motion.current?.animations?.forEach(animation => animation.cancel())
+    motion.current?.iconFlight?.clear()
     motion.current = null
     hidePageIndicator(root)
   }, [])
@@ -117,6 +121,15 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
     stageElement.setAttribute('data-sliding', '')
     setPreview(next)
     return slide
+  }
+
+  const previewReady = () => {
+    const slide = motion.current
+    if (!slide || slide.animations || slide.iconFlight) return
+    slide.iconFlight = makeSwipeIconFlight({
+      stage: stage.current, outgoing: outgoing.current, incoming: incoming.current, element: flyingIcon.current,
+      x: slide.x, width: slide.width, direction: slide.direction,
+    })
   }
 
   function settleMotion(commit, next, keyboardSource = null) {
@@ -153,6 +166,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
       outgoing.current.animate([{ transform: translate(x) }, { transform: translate(endpoint) }], options),
       incoming.current.animate([{ transform: translate(x + width * direction) }, { transform: translate(endpoint + width * direction) }], options),
     ]
+    if (slide.iconFlight) slide.animations.push(slide.iconFlight.settle(x, endpoint, options))
     slide.animations[0].finished.then(() => {
       if (motion.current !== slide) return
       if (document.querySelector(SWIPE_BLOCKER)) {
@@ -254,6 +268,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
         const { width, direction } = motion.current
         const x = Math.min(width, Math.max(0, -dx * direction)) * -direction
         motion.current.x = x
+        motion.current.iconFlight?.track(x)
         outgoing.current.style.transform = translate(x)
         incoming.current.style.transform = translate(x + width * direction)
       }
@@ -315,7 +330,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
     }
   }, [enabled, active, viewOrder])
 
-  return { ref: root, enabled, stage, outgoing, incoming, preview, indicator, views, active, eligible, navigateAdjacent,
+  return { ref: root, enabled, stage, outgoing, incoming, preview, indicator, views, active, eligible, navigateAdjacent, flyingIcon, previewReady,
     keyboardLanding, clearKeyboardLanding: () => setKeyboardLanding(null),
   }
 }

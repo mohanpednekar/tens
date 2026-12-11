@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Tap a Data Lake title to open Power and select that lake’s funding tier if available.
+- Directional hints mark adjacent screens, and the neighbor icon slides into the destination title.
 - The Factory mission appears above Accelerate.
 - Tapping an achievement in Up next jumps to its full entry.
 - The Factory mission tracks the tier roadmap instead of individual purchases and explains the rebuild after Scale Up.

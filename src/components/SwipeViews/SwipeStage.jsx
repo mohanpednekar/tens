@@ -1,4 +1,4 @@
-import { Activity, useLayoutEffect, useState } from 'react'
+import { Activity, useEffectEvent, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styled from 'styled-components'
 import { DARK_WEB_BACKGROUND } from 'theme/darkWeb'
@@ -31,11 +31,24 @@ const Incoming = styled.div`
   }
 `
 
+const FlyingIcon = styled.span`
+  display: block;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  text-align: center;
+  top: 0;
+  z-index: 1;
+
+  &[hidden] { display: none; }
+`
+
 // The outgoing tree stays live and mounted until navigation commits. The visual
 // preview is cloned from a hidden Activity: render the real neighboring page
 // without running its effects, activating refs, or mounting a second game view.
 export const SwipeStage = ({ swipe, renderPreview, children }) => {
   const [source] = useState(() => typeof document === 'undefined' ? null : document.createElement('div'))
+  const previewReady = useEffectEvent(() => swipe.previewReady?.())
   useLayoutEffect(() => {
     const incoming = swipe.incoming.current
     if (!source || !incoming || !swipe.preview) return
@@ -50,6 +63,7 @@ export const SwipeStage = ({ swipe, renderPreview, children }) => {
       clone.querySelectorAll('dialog, [role="dialog"], [role="alertdialog"]').forEach(node => node.remove())
       clone.querySelectorAll('[autofocus]').forEach(node => node.removeAttribute('autofocus'))
       incoming.replaceChildren(clone)
+      previewReady()
       return true
     }
     // Do not continually clone an advancing game, or take a snapshot of
@@ -65,6 +79,7 @@ export const SwipeStage = ({ swipe, renderPreview, children }) => {
     <Stage ref={swipe.stage} data-swipe-stage="">
       <Panel ref={swipe.outgoing}>{children}</Panel>
       <Incoming $darkWeb={swipe.preview === 'darkweb'} ref={swipe.incoming} aria-hidden="true" inert data-swipe-preview="" />
+      <FlyingIcon ref={swipe.flyingIcon} aria-hidden="true" data-swipe-icon-flight="" hidden />
       {swipe.preview && source && createPortal(
         <Activity mode="hidden"><Panel key={swipe.preview}>{renderPreview(swipe.preview)}</Panel></Activity>,
         source,

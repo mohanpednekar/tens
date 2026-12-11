@@ -60,24 +60,37 @@ const NeighborButton = styled.button`
   border-radius: 0.7rem;
   color: inherit;
   cursor: pointer;
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font: inherit;
   grid-column: ${p => p.$previous ? 1 : 3};
   grid-row: 1;
   height: 44px;
   padding: 0;
-  place-items: center;
   width: 44px;
 
-  > span { opacity: 0.65; }
-  &:hover > span, &:focus-visible > span { opacity: 1; }
+  [data-page-neighbor-icon] { opacity: 0.75; }
+  &:hover [data-page-neighbor-icon], &:focus-visible [data-page-neighbor-icon] { opacity: 1; }
+  [data-swipe-icon-hidden] { visibility: hidden; }
   &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: -2px; }
+`
+
+const NeighborChevron = styled.span`
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  flex: 0 0 6px;
+  height: 6px;
+  opacity: 0.55;
+  transform: rotate(${p => p.$previous ? '135deg' : '-45deg'});
 `
 
 const TitleIcon = styled.span`
   font-size: 0.82em;
   margin-inline-end: 0.36em;
   vertical-align: 0.04em;
+  &[data-swipe-icon-hidden] { visibility: hidden; }
 `
 
 export const PageSubtitle = styled.p`
@@ -104,7 +117,9 @@ const Neighbor = ({ page, previous = false, onNavigate }) => {
       title={name}
       type="button"
     >
-      <span aria-hidden="true">{page.icon}</span>
+      {previous && <NeighborChevron $previous aria-hidden="true" data-page-neighbor-chevron="" />}
+      <span aria-hidden="true" data-page-neighbor-icon="">{page.icon}</span>
+      {!previous && <NeighborChevron aria-hidden="true" data-page-neighbor-chevron="" />}
     </NeighborButton>
   )
 }
@@ -146,7 +161,7 @@ const PageHeader = ({ title, icon, hidden = false, children }) => {
   if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
   const heading = (
     <PageTitle ref={titleRef} tabIndex={neighbors ? -1 : undefined}>
-      {titleIcon && <TitleIcon aria-hidden="true">{titleIcon}</TitleIcon>}
+      {titleIcon && <TitleIcon aria-hidden="true" data-page-title-icon="">{titleIcon}</TitleIcon>}
       {title}
     </PageTitle>
   )

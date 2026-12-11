@@ -1,6 +1,6 @@
-import PageHeader, { NestedPageContext, PageIconContext, PageTabs } from 'components/PageHeader'
+import PageHeader, { NestedPageContext, PageIconContext, PageNeighborContext, PageTabs } from 'components/PageHeader'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
-import { useId } from 'react'
+import { useContext, useId } from 'react'
 import styled, { css } from 'styled-components'
 
 // The wide rail keeps its existing Progress header and view links.
@@ -34,6 +34,7 @@ export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
 // Keep the active page at the same React tree position while folding/unfolding.
 export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, showDarkWeb, children }) => {
   const id = useId()
+  const neighbors = useContext(PageNeighborContext)
   const panelId = `${id}-panel`
   const progress = wideProgress && ACHIEVEMENTS_FEATURE.enabled
   const compact = Boolean(group?.pages.length > 1)
@@ -46,11 +47,13 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
     ariaLabel: `open ${tab.id}`,
   })) : []
 
+  const titleIcon = currentView?.icon ?? (neighbors ? tabs.find(tab => tab.id === currentPage)?.icon : undefined)
+
   return (
     <>
       {enabled && (
         <Top>
-          <PageHeader icon={currentView?.icon} title={title} />
+          <PageHeader icon={titleIcon} title={title} />
           {progress && <PageTabs label="progress views" onChange={onNavigate} panelId={panelId} tabs={tabs} value={currentPage} />}
         </Top>
       )}
