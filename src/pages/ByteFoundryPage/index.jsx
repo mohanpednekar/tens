@@ -327,6 +327,24 @@ const UpgradeBar = styled(ThinProgressBar)`
   margin-top: 0;
 `
 
+const ProvisionPasses = styled.div`
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: ${props => props.theme.space.sm};
+  row-gap: ${props => props.theme.space.xs};
+  padding: ${props => props.theme.space.xs} ${props => props.theme.space.md} ${props => props.theme.space.sm};
+  color: ${props => props.theme.color.textMuted};
+  font-size: ${props => props.theme.type.scale.xs.size};
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+
+  strong {
+    color: ${props => props.theme.color.text};
+    text-align: right;
+  }
+`
+
 const MilestoneCostLine = styled.span`
   font-size: 0.75em;
   font-weight: 500;
@@ -881,7 +899,11 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   const diskBuildBlockedByPriority = !lowerDiskSizePending && !diskLadderExhausted && isProvisionDiskAvailable(state) && !canStartDiskBuild && !diskBuildInProgress
   // Clamped at diskPassesRequired so a stale over-required entry can't read as N/M with N > M.
   const diskPassesExact = Math.min(diskPassesRequired, getDiskProvisionPassesCollected(state, diskSize))
-  const diskPassesCollected = Math.floor(diskPassesExact + 1e-9)
+  const diskPassesCollected = Math.min(diskPassesRequired, Math.floor(diskPassesExact + 1e-9))
+  const currentDiskPassPercent = diskPassesCollected === diskPassesRequired
+    ? 100
+    : clampPercent((diskPassesExact - diskPassesCollected) * 100)
+  const currentDiskPassLabel = currentDiskPassPercent === 100 ? 100 : Math.min(99, Math.floor(currentDiskPassPercent + 1e-9))
   const diskBuildEngaged = diskPassesExact > 0 || intro.diskBuildQueued
   const diskBuildProgress = diskBuildInProgress
     ? clampPercent(100 - (diskBuildInProgress.remainingSeconds / diskBuildInProgress.totalSeconds) * 100)
@@ -948,6 +970,8 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // the buffer allows), so it alone gets the progressive title, the pulse and the hourglass — idle
   // states keep the imperative "Provision …" so the two never read alike.
   const diskProvisioningActive = Boolean(diskBuildQueued) && !diskBuildInProgress && !diskLadderExhausted && !lowerDiskSizePending
+  const showDiskPasses = diskBuildEngaged && !diskBuildInProgress && !diskLadderExhausted && !lowerDiskSizePending && !diskUnlockAvailable
+  const queuedDiskPhase = canStartDiskBuild ? (diskPoolSpendableBufferBits > 0 ? 'building' : 'waiting for staging') : diskBuildBlockedByPriority ? 'after disk fill' : 'waiting for pool'
   // Mirrors tickAutoProvisionLowerDiskSizes' stall conditions so a paused rebuild says why.
   const rebuildPoolIndex = getPoolIndexForDiskSize(autoDiskSize)
   const lowerRebuildWaitReason = !lowerDiskSizePending ? null
@@ -966,7 +990,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         ? {
             icon: '⏳',
             label: `Provisioning ${formatDiskSize(diskSize)} Disk`,
-            status: `${diskPassesCollected > 0 ? diskPassesFraction : 'Queued'} · ${canStartDiskBuild ? (diskPoolSpendableBufferBits > 0 ? 'building' : 'waiting for staging') : diskBuildBlockedByPriority ? 'after disk fill' : 'waiting for pool'}`,
+            status: `${diskPassesCollected > 0 ? diskPassesFraction : 'Queued'} · ${queuedDiskPhase}`,
           }
         : canStartDiskBuild
           ? { icon: '🏦', label: diskOfferLabel, status: `Ready · ${COST_ICON} ${formatDiskSize(diskCost)}${diskPassesText}` }
@@ -1042,7 +1066,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
       }
       type="button"
       variant={diskLadderExhausted || lowerDiskSizePending ? 'neutral' : diskBuildQueued ? 'smart' : canStartDiskBuild ? 'info' : 'neutral'}
-      $progress={diskDisplayedProgress}
+      $progress={showDiskPasses ? 0 : diskDisplayedProgress}
       $pulse={diskProvisioningActive}
     >
       {diskShowsFundingStats ? (
@@ -1051,8 +1075,8 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
           <RunningChange>{lowerDiskSizePending ? (() => {
             const maxRebuildSize = getDiskLadderSizeBits(getUnlockedDiskSteps(intro) - 1)
             return maxRebuildSize > autoDiskSize ? `${formatDiskSize(autoDiskSize)} → ${formatDiskSize(maxRebuildSize)}` : `${formatDiskSize(autoDiskSize)} disks`
-          })() : diskPassesCollected > 0 ? diskPassesFraction : 'Queued'}</RunningChange>
-          <RunningPercent>{Math.floor(diskDisplayedProgress)}%</RunningPercent>
+          })() : queuedDiskPhase[0].toUpperCase() + queuedDiskPhase.slice(1)}</RunningChange>
+          {!showDiskPasses && <RunningPercent>{Math.floor(diskDisplayedProgress)}%</RunningPercent>}
           <ProvisionSpeed style={{ color: getSpeedColor(diskFundingMultiplierPercent), ...(lowerDiskSizePending && rebuildSummary.projected ? { opacity: 0.55 } : null) }} title={rebuildPoolNotLive ? "Projected bandwidth — this rebuild waits for the pool's Capacity" : lowerDiskSizePending && rebuildSummary.projected ? "Pool bandwidth — a later pool is not live yet, so the total time is an estimate" : "Pool fill bandwidth funding this disk"}>⚡ {lowerDiskSizePending && rebuildSummary.projected ? '~' : ''}{diskFundingSpeedText}</ProvisionSpeed>
           {diskFundingTimeText !== '—' && (
             <RunningTime
@@ -1069,13 +1093,15 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
           {diskBuildStatus.status && <MilestoneCostLine>{diskBuildStatus.status}</MilestoneCostLine>}
         </MilestoneButtonContent>
       )}
-      <VisuallyHidden
-        role="progressbar"
-        aria-label="byte foundry disk build progress"
-        aria-valuenow={Math.round(diskDisplayedProgress)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      />
+      {!showDiskPasses && (
+        <VisuallyHidden
+          role="progressbar"
+          aria-label="byte foundry disk build progress"
+          aria-valuenow={Math.round(diskDisplayedProgress)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        />
+      )}
     </Button>
   )
 
@@ -1344,6 +1370,31 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
       {intro.byteCreated && storageRevealed && (
         <ProvisionCard aria-label="Provision Disk">
           {provisionDiskButton}
+          {showDiskPasses && (
+            <ProvisionPasses>
+              <span aria-hidden="true">Current pass</span>
+              <UpgradeBar
+                role="progressbar"
+                aria-label="Current disk provisioning pass"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={currentDiskPassLabel}
+                $fill={currentDiskPassPercent / 100}
+              />
+              <strong aria-hidden="true">{currentDiskPassLabel}%</strong>
+              <span aria-hidden="true">Passes done</span>
+              <UpgradeBar
+                role="progressbar"
+                aria-label="Disk provisioning passes completed"
+                aria-valuemin={0}
+                aria-valuemax={diskPassesRequired}
+                aria-valuenow={diskPassesCollected}
+                aria-valuetext={`${diskPassesCollected} of ${diskPassesRequired} passes`}
+                $fill={diskPassesCollected / diskPassesRequired}
+              />
+              <strong aria-hidden="true">{diskPassesFraction}</strong>
+            </ProvisionPasses>
+          )}
           {showFirstDiskHint && (
             <FirstDiskHint>
               Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.

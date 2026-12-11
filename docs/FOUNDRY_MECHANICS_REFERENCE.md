@@ -206,6 +206,11 @@ Capacity threshold." Folding the two into one shared primitive was tried once al
 `engine.js`) are a real storage medium, not tier01-only: a size's ladder (1 KB → 10 KB → 100 KB, …,
 `DISK_LADDER_SIZE_MULTIPLIER`) advances every `DISK_ARRAY_LADDER_CAP` (9 — the array's always-full cache
 substitutes for a 10th disk) disks built at that size, up to the highest size any unlocked pool can fund.
+Active Provision Disk shows two thin bars below its status: **Current pass** shows the fractional progress
+toward the next whole pass, and **Passes done** shows only completed passes out of the required total.
+Waiting preserves both values. The legacy timer and smaller-size automatic rebuild keep their separate
+aggregate display.
+
 Provision Disk is **buffer-funded at a fixed speed**: its cost is `getDiskProvisionPassesRequired` passes of the disk's
 own face-value size (N for the array's Nth disk, 1…9), banked as fractional passes in
 `diskProvisionPasses[size]`. `provisionDisk` only ARMS the build (`diskBuildQueued`; `queueDiskBuild` arms it directly

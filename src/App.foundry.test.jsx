@@ -634,7 +634,10 @@ describe('Byte Foundry Storage', () => {
     expect(buildButton).toHaveTextContent(/Ready · /)
     expect(buildButton).not.toHaveTextContent(/Queued|Provisioning/)
     expect(buildButton).toHaveTextContent('Provision 1 KB Disk')
+    expect(screen.queryByRole('progressbar', { name: 'Current disk provisioning pass' })).not.toBeInTheDocument()
     fireEvent.click(buildButton)
+    expect(screen.getByRole('progressbar', { name: 'Current disk provisioning pass' })).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })).toHaveAttribute('aria-valuetext', '0 of 1 passes')
     const savedState = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(savedState.intro.diskBuildQueued).toBe(true)
     expect(buildButton).toHaveTextContent(/⏳.*1 KB Disk…/)
@@ -643,24 +646,27 @@ describe('Byte Foundry Storage', () => {
     expect(savedState.intro.poolBuffers?.[1] ?? 0).toBe(0)
   })
 
-  test('a queued Provision Disk reads the speed/time tile with its banked passes, unlike the idle "Provision …" label', () => {
-    // 8 built → this is the 9th disk (9 passes); 2 already banked and the queue is armed.
+  test.each([[2, 0, 2], [2.4, 40, 2], [2.9999, 99, 2], [3, 0, 3]])('paid provisioning shows separate current and completed bars at %s funded passes', (funding, currentPercent, completedPasses) => {
+    // 8 built → this is the 9th disk (9 passes); only whole passes advance the second bar.
     seedIntroState({
       bits: 0, capacity: currentBankCost, byteCreated: true,
       disksBuiltTotal: { [currentBankSize]: DISK_ARRAY_LADDER_CAP - 1 },
-      diskProvisionPasses: { [currentBankSize]: 2 },
+      diskProvisionPasses: { [currentBankSize]: funding },
       diskBuildQueued: true,
     })
     render(<App />)
 
     const buildButton = screen.getByRole('button', { name: /provision disk/i })
     expect(buildButton).toHaveTextContent(/⏳.*1 KB Disk…/)
-    expect(buildButton).toHaveTextContent('2/9')
     expect(buildButton).toHaveTextContent(/⚡.*\/s/)
-    expect(buildButton).toHaveTextContent('⚡')
-    expect(buildButton).toHaveTextContent('22%')
     expect(buildButton).not.toHaveTextContent(/tap to queue|Ready/)
-    expect(screen.getByRole('progressbar', { name: /disk build progress/i })).toHaveAttribute('aria-valuenow', '22')
+    const current = screen.getByRole('progressbar', { name: 'Current disk provisioning pass' })
+    const passes = screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })
+    expect(current).toHaveAttribute('aria-valuenow', String(currentPercent))
+    expect(passes).toHaveAttribute('aria-valuenow', String(completedPasses))
+    expect(passes).toHaveAttribute('aria-valuemax', '9')
+    expect(passes).toHaveAttribute('aria-valuetext', `${completedPasses} of 9 passes`)
+    expect(screen.queryByRole('progressbar', { name: /disk build progress/i })).not.toBeInTheDocument()
   })
 
   test('Provision Disk shows its cost in the nearest fitting SI unit (matching the Disk\'s own SI size), not a raw unitless bit count', () => {
@@ -969,6 +975,7 @@ describe('Byte Foundry Storage', () => {
     expect(provisionButton).toHaveTextContent('⚡')
     expect(provisionButton).toHaveTextContent('33%')
     expect(screen.getByRole('progressbar', { name: /disk build progress/i })).toHaveAttribute('aria-valuenow', '33')
+    expect(screen.queryByRole('progressbar', { name: 'Current disk provisioning pass' })).not.toBeInTheDocument()
   })
 
   test('the rebuild status says it is waiting for an earlier pool while that pool\'s reset rebuild still holds the lock', () => {
