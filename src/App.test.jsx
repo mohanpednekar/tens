@@ -1668,13 +1668,16 @@ test('production and every other control freeze once money reaches a googol', as
   expect(screen.getByRole('button', { name: /reset game/i })).toBeDisabled()
 })
 
-test('the Scale Up panel is always shown, unlike the Overclock panel which stays hidden before the last tier unlocks', () => {
+test('a new Factory hides Scale Up before two completed KB levels', () => {
   seedMainGameState({
     resources: { base: 10 },
+    purchaseLevels: { tier01: 2 }, // one completed level
+    purchaseLevelProgress: { tier01: 7 }, // close to two, but not yet complete
   })
   render(<App />)
 
-  expect(screen.getByLabelText(/^scale up panel$/i)).toBeInTheDocument()
+  expect(screen.queryByLabelText(/^scale up panel$/i)).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Current mission' })).not.toHaveTextContent('Scale Up')
   expect(screen.queryByLabelText(/^overclock panel$/i)).not.toBeInTheDocument()
 })
 
@@ -1764,7 +1767,7 @@ test('the Scale Up card\'s details line is collapsed until the heading is clicke
   const user = userEvent.setup()
   seedMainGameState({
     resources: { base: 10 },
-    purchaseLevels: { tier01: 2 },
+    purchaseLevels: { tier01: 3 },
   })
   render(<App />)
 
@@ -3337,7 +3340,7 @@ test('the money balance breakdown omits the Prestige speed bonus line before the
   seedMainGameState({
     resources: { base: 10 },
     owned: { tier02: 1, tier10: 10 },
-    purchaseLevels: { tier01: 2 },
+    purchaseLevels: { tier01: 3 },
   })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /^money display$/i }))

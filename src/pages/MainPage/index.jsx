@@ -5,7 +5,7 @@ import { formatChallengeGoal } from 'game/challengeUi'
 import Button, { ButtonContent, ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
-import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
+import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'styled-components'
@@ -259,6 +259,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const scaleUpTargetTier = getScaleUpTargetTier(state)
   const scaleUpTargetTierLevel = state.purchaseLevels?.[scaleUpTargetTier.id] ?? 1
   const scaleUpCount = state.scaleUpCount ?? 0
+  const showScaleUp = Boolean(activeChallenge || game.goal) || isScaleUpRevealed(state)
   const scaleUpRequirement = getScaleUpRequirement(state)
   // Purchase levels are player-facing counts of completed levels, so display the engine's
   // one-based current-level cursor as a zero-based completed-level count. Scale Up's and
@@ -601,11 +602,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
               {achievementBonus > 1 && (
                 <li>Achievement stars: {formatBonusOrMultiplier(achievementBonus)} production speed</li>
               )}
-              <li>
+              {showScaleUp && <li>
                 Scale Up: {scaleUpCount > 0
                   ? `${scaleUpCount} activation${scaleUpCount === 1 ? '' : 's'}; multiplier varies by tier`
                   : `not yet activated (reach ${formatAmount(scaleUpRequirementDisplay)} completed levels on ${scaleUpTargetTier.name})`}
-              </li>
+              </li>}
               {globalTickspeedCardEverRevealed && (
                 <li>
                   Accelerate: {isGlobalTickspeedActive
@@ -943,8 +944,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       </TierList>
 
 
-      <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>
-        <ScaleUpCard aria-label="scale up panel">
+      {(showScaleUp || overclockEverRevealed) && <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>
+        {showScaleUp && <ScaleUpCard aria-label="scale up panel">
           <Disclosure>
             <summary onClick={onDescriptionSummaryClick}>
               <CardTitleGroup>
@@ -986,7 +987,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
               aria-valuemax={100}
             />
           </Button>
-        </ScaleUpCard>
+        </ScaleUpCard>}
 
         {overclockEverRevealed && (
         <OverclockCard aria-label="overclock panel">
@@ -1034,7 +1035,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           </Button>
         </OverclockCard>
         )}
-      </SpeedCardsRow>
+      </SpeedCardsRow>}
 
     </RootDiv>
   )

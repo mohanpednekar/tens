@@ -739,7 +739,7 @@ progress fill + hidden `role="progressbar"` (`PpPurchaseButton`); see "Accessibi
 Money-funded (not PP-funded) and lives on the Factory view as its own `GlobalTickspeedCard`, rendered
 at the very top of the Factory view (sharing its `SpeedCardsRow` with `RestageCard` once Restage unlocks — #1137; Scale Up and Overclock share the row below the tier list) — above `TierList`/tier 1, before anything else — since it's
 relevant from the very start of a run, well before Overclock or Prestige are, or even the tier list
-itself — `ScaleUpCard` is likewise always shown (unlike `OverclockCard`, still gated on the last
+itself — `ScaleUpCard` first reveals after two completed KB levels, then stays available through resets (unlike `OverclockCard`, still gated on the last
 tier having ever been unlocked — see below), but stays down below `TierList` (stacked with Overclock) rather
 than joining this card, since its own target walks through the tier ladder one tier at a time (see
 "Scale Up" in docs/ECONOMY_REFERENCE.md) and reads more naturally beside the tier list it's advancing

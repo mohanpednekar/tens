@@ -321,5 +321,6 @@ export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
   const openingProgress = hasOpeningScene(openingScene, openingVersion) && !seen[OPENING_GUIDE_ID]
     ? { openingScene, ...(openingVersion === CURRENT_OPENING_VERSION ? { openingVersion } : {}) }
     : {}
-  return { ...state, guides: { ...createInitialGuides(), seen, ...openingProgress } }
+  const revealProgress = savedGuides?.scaleUpRevealed === true ? { scaleUpRevealed: true } : {}
+  return { ...state, guides: { ...createInitialGuides(), seen, ...openingProgress, ...revealProgress } }
 }

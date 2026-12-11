@@ -1438,6 +1438,21 @@ const COMPUTE_LADDER_FIELDS = ['computeCores', 'computeNodes', 'computeClusters'
 // Lifetime Purges: the counter survives Reboot; `purge.count` is per-Reboot, so the larger of the two also seeds saves
 // that predate the counter.
 export const getLifetimePurges = state => Math.max(state.achievements?.counters?.purges ?? 0, state.purge?.count ?? 0)
+
+export const FIRST_SCALE_UP_REVEAL_LEVELS = 2
+export const isScaleUpRevealed = state => state.guides?.scaleUpRevealed === true ||
+  Boolean(state.guides?.seen?.scaleUp) ||
+  (state.scaleUpCount ?? 0) > 0 || (state.scaleUpTargetTierIndex ?? 0) > 0 ||
+  getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0 ||
+  (state.purchaseLevels?.tier01 ?? 1) > FIRST_SCALE_UP_REVEAL_LEVELS ||
+  TIER_DEFINITIONS.some((tier, i) => i > 0 && state.everUnlockedTierIds?.[tier.id] === true)
+
+const latchScaleUpReveal = (state, tierId) => {
+  if (tierId !== 'tier01' || state.guides?.scaleUpRevealed === true ||
+    (state.purchaseLevels?.tier01 ?? 1) <= FIRST_SCALE_UP_REVEAL_LEVELS) return state
+  return { ...state, guides: { ...state.guides, scaleUpRevealed: true } }
+}
+
 // Adds `amount` to a lifetime counter (mode 'add'), raises it to at least `amount` ('max') or sets it ('set'), then re-detects. Same state
 // reference with the feature off.
 const bumpAchievementCounter = (state, key, amount = 1, mode = 'add') => {
@@ -1495,6 +1510,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'buyMaxUnlocked': return isBuyMaxUnlocked(state)
     case 'foundrySpeedUnlocked': return getFoundrySpeedMaximum(state.intro) >= condition.min
     case 'storageUnlocked': return Boolean(state.intro?.mainGameUnlocked) || isStorageUnlocked(state)
+    case 'scaleUpRevealed': return isScaleUpRevealed(state)
     case 'tierPurchased': return (state.purchased?.[condition.tierId] ?? 0) > 0 || (state.purchaseLevels?.[condition.tierId] ?? 1) > 1
     case 'clockSpeedLevel': return (state.globalTickspeedMultiplier ?? 0) >= condition.min
     case 'overclocked': return state.overclockLastClaimCompletedLevels != null
@@ -2904,7 +2920,7 @@ const buyTierCore = tierId => state => {
     },
   }
 
-  return nextState
+  return latchScaleUpReveal(nextState, tierId)
 }
 
 export const buyTier = (tierId) => state => applyChallengePurchaseEffects(tierId, state, buyTierCore(tierId)(state))
@@ -2958,7 +2974,7 @@ const buyTierQuantityCore = (tierId, quantity) => state => {
     },
   }
 
-  return nextState
+  return latchScaleUpReveal(nextState, tierId)
 }
 
 export const buyTierQuantity = (tierId, quantity) => state => applyChallengePurchaseEffects(tierId, state, buyTierQuantityCore(tierId, quantity)(state))
@@ -3117,7 +3133,7 @@ const grantTierUnits = (tierId, quantity) => state => {
     purchaseLevelProgress: { ...state.purchaseLevelProgress, [tierId]: newProgress },
   }
 
-  return result
+  return latchScaleUpReveal(result, tierId)
 }
 
 // Disk sizes the player may provision: ladder steps 1..unlockedDiskSteps. Step 1 is free; every later
@@ -8414,7 +8430,9 @@ const resetFactoryCycle = (state, awardPurge) => {
     ...initial,
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
-    guides: state.guides ?? initial.guides,
+    guides: isScaleUpRevealed(state)
+      ? { ...(state.guides ?? initial.guides), scaleUpRevealed: true }
+      : state.guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     hackathon: state.hackathon ?? initial.hackathon,
     prestigeMuseum: {
