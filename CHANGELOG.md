@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Internal TestFlight builds no longer fail when Apple takes more than 10 minutes to add them to the internal tester group; the upload now waits up to 25 minutes.
+- Hourly and daily TestFlight uploads now start a few minutes past the hour, when GitHub is less likely to delay or skip them.
 
 ### Security
 

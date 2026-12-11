@@ -55,8 +55,8 @@ on:
   push:
     tags: ['v*']
   schedule:
-    - cron: '30 * * * *' # HH:00 Asia/Kolkata (UTC+05:30)
-    - cron: '0 0 * * *' # 00:00 UTC external beta
+    - cron: '37 * * * *' # HH:07 Asia/Kolkata (UTC+05:30); off the busy :00/:30 marks, which GitHub delays or drops under load
+    - cron: '7 0 * * *' # 00:07 UTC external beta
 
 permissions:
   contents: read
