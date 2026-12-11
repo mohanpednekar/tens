@@ -105,6 +105,20 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 
 **Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
 
+### Factory orientation easter egg
+
+The native iOS bridge reads the foreground window's interface orientation on iPad. A physical
+upside-down hold alone cannot satisfy it, even with rotation locked. On iPhone the bridge reads
+physical device orientation separately, with no OS rotation change. The bridge observes device
+orientation only during a visible Factory visit; it does not store or upload motion data.
+
+On the web, use the reported display orientation on iPad (including desktop-class iPad Safari).
+For other browsers, real reverse portrait takes precedence when observed; browser APIs do not
+expose whether a currently locked display supports reverse portrait. The non-strict route uses
+physical orientation and the Factory title icon provides an in-game fallback on desktop or
+when browser motion data is blocked or unavailable. Confirm actual iPad and iPhone behavior on
+hardware for release QA; browser emulation and simulator builds do not validate the sensors.
+
 ## Player Sandbox
 
 Settings → Tens Labs makes a point-in-time copy of the active player save. Each unlocked save slot

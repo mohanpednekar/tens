@@ -10,6 +10,7 @@ final class TensBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ICloudBackupPlugin())
         bridge?.registerPluginInstance(ManualAssistantPlugin())
         bridge?.registerPluginInstance(GameHapticsPlugin())
+        bridge?.registerPluginInstance(FactoryOrientationPlugin())
         let navigation = NativeAppNavPlugin()
         navigation.container = navigationContainer
         bridge?.registerPluginInstance(navigation)

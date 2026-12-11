@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A new secret achievement is tucked away in Factory.
+
 ### Changed
 
 ### Deprecated

@@ -21,6 +21,7 @@ import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmD
 import AppNav from 'components/AppNav'
 import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
+import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
 import { getCompanionPage, isIPadDevice, isIPadSinglePage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
 import DailyThought from 'components/DailyThought'
 import { useReturningThoughtSession } from 'components/DailyThought/useReturningThoughtSession'
@@ -562,6 +563,15 @@ function RunningGame({ iCloudStartupProof }) {
   const manualFeedback = game.state[MANUAL_FEEDBACK]
   const guideToOpen = !guideBlocked && !manualFeedback && !game.incompatibleSaveReason ? candidate : null
   const visibleGuide = alreadyOpen ? GUIDE_BY_ID[openGuide.id] : guideToOpen
+  const factoryInversion = useFactoryInversion({
+    visible: ACHIEVEMENTS_FEATURE.enabled && !game.restoringSandbox && !showingFirstPing &&
+      !utilityPage && !visibleGuide && !manualFeedback && !game.incompatibleSaveReason &&
+      (currentPage === 'game' || (panesFit && secondary === 'game')) &&
+      !(game.state.purge?.count === 0 && isProductionFrozen(game.state)),
+    earned: isAchievementEarned(game.state, 'upsideDownMonitor'),
+    epoch: sessionEpoch,
+    onEarn: () => recordEasterEgg('factoryUpsideDown'),
+  })
   // A toast can delay a guide, but must not interrupt or restart one already open.
   useLayoutEffect(() => {
     if (!alreadyOpen && guideToOpen) {
@@ -670,7 +680,7 @@ function RunningGame({ iCloudStartupProof }) {
         )
         break
       default:
-        content = <MainPage game={game} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <MainPage game={game} factoryInversion={id === 'game' && !swipePreview ? factoryInversion : undefined} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -730,6 +740,7 @@ function RunningGame({ iCloudStartupProof }) {
           onSwap={mainGameUnlocked ? swapPanes : undefined}
           onCloseSide={() => setPin(currentPage, null)}
           renderPage={renderPage}
+          factoryFlipped={factoryInversion.flipped}
           banner={game.sandboxActive && (
             <SandboxBar aria-label="Sandbox mode">
               <strong>Sandbox</strong>
