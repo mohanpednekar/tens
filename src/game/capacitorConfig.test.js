@@ -62,7 +62,13 @@ describe('Capacitor foundation (#70)', () => {
 
   it('enables game services only in a Capacitor build with their flag', () => {
     const env = { VITE_TENS_GAME_SERVICES_ENABLED: 'true' }
-    expect(resolveFeatureFlags({ capacitor: false, env }).GAME_SERVICES_ENABLED).toBe(false)
+    for (const localDev of [false, true]) {
+      const web = resolveFeatureFlags({ capacitor: false, localDev, env })
+      expect(web).toMatchObject({ IS_NATIVE_BUILD: false, GAME_SERVICES_ENABLED: false })
+      const compiled = buildFeaturesModule(web, '/src')
+      expect(compiled).toContain('export const loadGameServicesModule = null')
+      expect(compiled).not.toContain('gameServices')
+    }
     expect(resolveFeatureFlags({ capacitor: true, env: {} }).GAME_SERVICES_ENABLED).toBe(false)
     expect(resolveFeatureFlags({ capacitor: true, env }).GAME_SERVICES_ENABLED).toBe(true)
     expect(buildFeaturesModule(resolveFeatureFlags({ capacitor: true, env }), '/src')).toContain('nativeAdapter.js')

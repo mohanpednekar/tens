@@ -9,10 +9,10 @@ import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
 import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
-import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
-import { MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
+import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
 import { applyDevGameStateJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
@@ -289,7 +289,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           setHostSynced(false)
         }
         const offset = hostOffsetRef.current
-        const hackathon = offset === null ? state => state : tickHackathon(now + offset)
+        const hackathon = !MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || offset === null ? state => state : tickHackathon(now + offset)
         tickBackgroundGame(state => hackathon(syncDailyViewing(null, now, { fromLastTick: true })(state)))
         const viewed = getViewedTrial()
         setState(state => {
@@ -301,7 +301,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             ? withTierBalanceFeedback(state, next, mono, false, beforeRun.game, afterRun.game, `sprint:${viewed}:${beforeRun.startedAt}`)
             : next
         })
-        if (offset === null && !hostSyncPending.current && now - lastHostSyncAt.current >= HOST_SYNC_RETRY_MS
+        if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && offset === null && !hostSyncPending.current && now - lastHostSyncAt.current >= HOST_SYNC_RETRY_MS
           && (needsHackathonClock(stateRef.current) || (backgroundGame.current && needsHackathonClock(backgroundGame.current.state)))) {
           hostSyncPending.current = true
           lastHostSyncAt.current = now
@@ -316,7 +316,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       return () => window.clearInterval(id)
     }, [getViewedTrial, tickBackgroundGame])
 
-    // Hackathon results on the native game centers (display only; a no-op unless GAME_SERVICES_ENABLED): the current
+    // Hackathon results on the platform’s own native board (display only; a no-op unless GAME_SERVICES_ENABLED): the current
     // week's points and the level, from a real player slot only (never Sandbox or Dev Mode), on host time.
     const hackathonProblems = state.hackathon?.problems
     const hackathonLevel = state.hackathon?.level
@@ -326,7 +326,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const [reportRetry, setReportRetry] = useState(0)
     const reportFailures = useRef(0)
     useEffect(() => {
-      if (!hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
+      if (!MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || !hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
       const weekId = getWeekId(Date.now() + hostOffsetRef.current)
       let cancelled = false
       let retryTimer = null
@@ -510,11 +510,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
       // (`{ ok: false, reason }` when the sync failed and nothing started).
       // The request stays with the save it came from: a slot, Sandbox or Dev Mode switch while syncing drops it.
-      // Taking part needs a Game Center / Play Games account (`{ ok: false, reason: 'account_required' }` without one);
-      // Dev Mode in a dev build (a test slot that never reports) is exempt.
+      // Taking part needs the platform’s Game Center or Play Games account (`{ ok: false, reason: 'account_required' }` without one);
+      // Only supported native platforms participate, including for testing and Practice.
       hackathonStart: async ({ practice = false } = {}) => {
+        if (!MULTIPLAYER_PLATFORM_SUPPORTED) return { ok: false, reason: 'platform_unavailable' }
+        if (!HACKATHON_FEATURE.enabled) return { ok: false, reason: 'feature_unavailable' }
         const origin = getSaveIdentity()
-        if (!(import.meta.env.DEV && isDevModeActive()) && !(await ensureArenaAccount())) return { ok: false, reason: 'account_required' }
+        if (!(await ensureArenaAccount())) return { ok: false, reason: 'account_required' }
         if (getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
         const sync = await syncTime()
         if (!sync.ok) return sync
@@ -528,10 +530,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
         return sync
       },
       hackathonPlay: (actionName, arg) => {
-        if (hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
+        if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
       },
       hackathonFinish: () => {
-        if (hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
+        if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
       },
       dailyClaimReward: (key, mode) => setState(claimDailyReward(key, mode, Date.now())),
       setTrialRewardChoice: choice => setState(setRewardChoice(choice)),
