@@ -838,7 +838,7 @@ const useSprintTeasers = (daily, weekly, monthly) => {
 }
 
 // Arena → Sprints: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
-const SprintsTab = ({ state, actions }) => {
+const SprintsTab = ({ state, actions, afterSprints }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
   const teasers = useSprintTeasers(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
@@ -1062,6 +1062,7 @@ const SprintsTab = ({ state, actions }) => {
               ))}
             </RewardRow>
           )}
+          {afterSprints}
         </>
       )}
       {renderDetails()}
