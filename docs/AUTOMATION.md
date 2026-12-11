@@ -592,7 +592,8 @@ no steps and GitHub's "not acquired by Runner" annotation (`gh run rerun --job` 
 several), so a job that ran and failed, or a concurrency-group cancel (run conclusion `cancelled`), is
 never retried. At most three attempts per run. The re-run uses `GH_AUTOMATION_PAT` so the retried
 attempt's completion fires this workflow again (falls back to `GITHUB_TOKEN`, which allows one retry).
-A re-run of a `Store release` still waits on the `store-release` environment's required reviewers.
+Only manual/tag Store release runs are eligible for the runner retry; scheduled TestFlight waits for
+its next slot instead. Any allowed Store release rerun still respects the environment's reviewers.
 
 ### Auto-merge
 
@@ -679,16 +680,18 @@ to an `ops/asc-iap-*` branch.
 
 ### Store release (`store-release.yml`)
 
-The iOS build enables Dev Mode only when the same trusted main-CI flag selects a TestFlight
-Internal Only archive. Tag/manual builds leave it off, and Pages deploys only the public web build.
+The iOS build enables Dev Mode only when the scheduled, exact CI-green main SHA targets a TestFlight
+Internal Only archive. External and manual builds leave it off, and Pages deploys only the public web build.
 Internal Dev Mode provides isolated save tooling, not dummy checkout.
 
 Builds the store-signed AAB/IPA and uploads them plus the listing via fastlane (`fastlane/Fastfile`;
 `Gemfile` pins fastlane). Manual dispatch (platforms, Play track/status/rollout, iOS
 `testflight`/`submit`/`none`, listing on/off), or a `v*` tag push from `release.yml` when variable
-`STORE_AUTO_RELEASE` is `true` (Play internal + TestFlight only — production/App Review stay manual;
-Play production is a `play_promote_from` promotion of the tested version code). Both jobs use the
-`store-release` environment (maintainer adds required reviewers there). **Android is parked:** the
+`STORE_AUTO_RELEASE` is `true` (Play internal only; Play production promotes a tested version code).
+TestFlight checks the latest CI-green main SHA at HH:00 IST internally and 00:00 UTC externally,
+independently of release tags. Unchanged SHAs skip the signed runner. Each scheduled channel claims
+its slot and records actual uploads separately; no scheduled App Store listing or production App Review.
+Store jobs use the `store-release` environment (maintainer can add required reviewers there). **Android is parked:** the
 `android` job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` (maintainer decision,
 2026-12), so until then a run's result is the iOS job's.
 Each job first fails with the list of missing secrets. Signing material lives only in repository
@@ -765,7 +768,7 @@ commit** (`release-automation.mjs version-commit` — the first first-parent com
 version, never HEAD), and exits when both the tag and its GitHub Release already exist. It runs on
 every push and is the sole owner of the current version's tag (backfill skips it), so a missed or
 overtaken run self-heals on the next push and the tag is always pushed with the PAT —
-`store-release.yml` fires exactly once per release. An existing tag is always verified first: it is
+The Android tag trigger of `store-release.yml` fires exactly once per release; the iOS schedules are independent. An existing tag is always verified first: it is
 accepted at the release commit, or at another earlier first-parent main commit whose `package.json`
 has the same version (a later `versionCode`-only raise moves the computed commit — the existing tag stays); a tag
 on a commit with a different version is a manual/historical tag and fails loudly. A backward/sideways version move fails loudly. Otherwise it extracts that version's

@@ -217,13 +217,13 @@ platform :ios do
     Spaceship::ConnectAPI.get_builds(filter: filter, includes: nil, sort: '-uploadedDate', limit: 1).first
   end
 
-  def wait_for_testflight_build(app, version, number, internal_only:)
+  def wait_for_testflight_build(app, version, number, internal_only:, verify_processing: true)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (internal_only ? 1800 : 600)
     loop do
       build = ios_testflight_build(app, version: version, build_number: number.to_s)
       if build
-        unless internal_only
-          # Only wait until ASC lists tagged/manual uploads so the next queued run sees the number.
+        unless internal_only && verify_processing
+          # Commit the upload as soon as ASC can see the exact number; distribution happens separately.
           return build
         end
         if %w[FAILED INVALID].include?(build.processing_state)
@@ -304,17 +304,24 @@ platform :ios do
     end
     version = package_version
     internal_only = flag?(options[:internal_only])
-    notes = testflight_notes(version, internal_only ? 'internal' : 'external')
-    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
-    if internal_only
-      groups = app.get_beta_groups.select { |group| group.is_internal_group == true && group.name == 'Tens Internal' }
-      UI.user_error!('Expected exactly one internal TestFlight group named Tens Internal; no build was uploaded.') unless groups.size == 1
-      internal_group = groups.first
+    cadence = ENV.fetch('TESTFLIGHT_CADENCE_LANE', '')
+    unless cadence.empty?
+      actual_sha, status = Open3.capture2e('git', 'rev-parse', 'HEAD', chdir: ROOT)
+      unless status.success? && actual_sha.strip == ENV.fetch('TESTFLIGHT_CADENCE_SHA') &&
+             internal_only == (cadence == 'internal')
+        UI.user_error!('TestFlight checkout or archive audience differs from the verified cadence claim.')
+      end
     end
-
+    notes = testflight_notes(version, internal_only ? 'internal' : (cadence.empty? ? 'external' : 'external-snapshot'))
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
     latest = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0)
     same_version = ios_testflight_build(app, version: version)&.version.to_i
-    build = [latest.to_i, same_version].max + 1
+    build = [latest.to_i, same_version, ENV.fetch('TESTFLIGHT_NUMBER_FLOOR', '0').to_i].max + 1
+    reserve = -> do
+      unless cadence.empty?
+        sh('node', File.join(ROOT, 'scripts/testflight-cadence.mjs'), 'reserve', version, build.to_s)
+      end
+    end
     Dir.mktmpdir do |dir|
       # Signing is manual for archive and export. The imported identity is the only allowed distribution signer.
       archive = File.join(dir, 'Tens.xcarchive')
@@ -364,6 +371,7 @@ platform :ios do
                   export.merge(destination: 'export')
                 end
       File.write(export_path, Plist::Emit.dump(options.transform_keys(&:to_s)))
+      reserve.call if internal_only
       sh('xcodebuild', '-exportArchive', '-archivePath', archive, '-exportOptionsPlist', export_path,
          '-exportPath', export_dir, *auth)
 
@@ -373,53 +381,75 @@ platform :ios do
         ipa = File.join(ROOT, 'build/ios/Tens.ipa')
         FileUtils.mkdir_p(File.dirname(ipa))
         FileUtils.cp(ipas.first, ipa)
+        reserve.call
         upload_to_testflight(api_key: key, ipa: ipa, changelog: notes, skip_waiting_for_build_processing: true,
                              wait_processing_timeout_duration: 600)
       end
     end
 
-    uploaded = wait_for_testflight_build(app, version, build, internal_only: internal_only)
-    if internal_only
-      save_testflight_notes(uploaded, app.primary_locale, notes)
-      assigned = -> { internal_group.fetch_builds.any? { |entry| entry.id == uploaded.id } }
-      # Tens Internal has automatic distribution (ASC hasAccessToAllBuilds), so Apple adds every
-      # processed build itself, a few minutes after VALID. A manual add can never succeed for such a
-      # group: ASC refuses it as "Cannot add internal group to a build" or, just as often, as a 404
-      # on the build. Only add when the group does not auto-receive builds; either way, wait for the
-      # build to show in the group and pass as soon as it does.
-      unless assigned.call
-        last_error = nil
-        unless internal_group.has_access_to_all_builds
-          3.times do |attempt|
-            sleep 20 unless attempt.zero?
-            begin
-              uploaded.add_beta_groups(beta_groups: [internal_group])
-              last_error = nil
-              break
-            rescue Spaceship::UnexpectedResponse => e
-              last_error = e
-              UI.important("Adding #{version} (#{build}) to Tens Internal failed (attempt #{attempt + 1}/3): #{e.message}")
-              break if assigned.call || e.message.include?('Cannot add internal group')
-            end
-          end
-        end
-        UI.message("Waiting up to 10 min for #{version} (#{build}) to appear in Tens Internal.")
-        confirmed = 60.times.any? do |attempt|
-          sleep 10 unless attempt.zero?
-          assigned.call
-        end
-        unless confirmed
-          detail = last_error ? " Last App Store Connect error: #{last_error.message}" : ''
-          UI.user_error!("#{version} (#{build}) is processed but did not appear in Tens Internal within 10 min.#{detail}")
-        end
-      end
-      UI.success("Verified TestFlight Internal Only #{version} (#{build}) for Tens Internal.")
+    uploaded = wait_for_testflight_build(app, version, build, internal_only: internal_only, verify_processing: cadence.empty?)
+    unless cadence.empty?
+      sh('node', File.join(ROOT, 'scripts/testflight-cadence.mjs'), 'uploaded', version, build.to_s)
     end
+    deliver_internal_beta(app, uploaded, version, build, notes) if internal_only && cadence.empty?
 
     output_path = ENV['GITHUB_OUTPUT']
     if output_path && !output_path.empty?
       File.open(output_path, 'a') { |file| file.write("version=#{version}\nbuild_number=#{build}\n") }
     end
+  end
+
+  def deliver_internal_beta(app, uploaded, version, build, notes)
+    groups = app.get_beta_groups.select { |group| group.is_internal_group == true && group.name == 'Tens Internal' }
+    UI.user_error!('Expected exactly one internal TestFlight group named Tens Internal.') unless groups.size == 1
+    internal_group = groups.first
+    save_testflight_notes(uploaded, app.primary_locale, notes)
+    assigned = -> { internal_group.fetch_builds.any? { |entry| entry.id == uploaded.id } }
+    # Tens Internal has automatic distribution (ASC hasAccessToAllBuilds), so Apple adds every
+    # processed build itself, a few minutes after VALID. A manual add can never succeed for such a
+    # group: ASC refuses it as "Cannot add internal group to a build" or, just as often, as a 404
+    # on the build. Only add when the group does not auto-receive builds; either way, wait for the
+    # build to show in the group and pass as soon as it does.
+    unless assigned.call
+      last_error = nil
+      unless internal_group.has_access_to_all_builds
+        3.times do |attempt|
+          sleep 20 unless attempt.zero?
+          begin
+            uploaded.add_beta_groups(beta_groups: [internal_group])
+            last_error = nil
+            break
+          rescue Spaceship::UnexpectedResponse => e
+            last_error = e
+            UI.important("Adding #{version} (#{build}) to Tens Internal failed (attempt #{attempt + 1}/3): #{e.message}")
+            break if assigned.call || e.message.include?('Cannot add internal group')
+          end
+        end
+      end
+      UI.message("Waiting up to 10 min for #{version} (#{build}) to appear in Tens Internal.")
+      confirmed = 60.times.any? do |attempt|
+        sleep 10 unless attempt.zero?
+        assigned.call
+      end
+      unless confirmed
+        detail = last_error ? " Last App Store Connect error: #{last_error.message}" : ''
+        UI.user_error!("#{version} (#{build}) is processed but did not appear in Tens Internal within 10 min.#{detail}")
+      end
+    end
+    UI.success("Verified TestFlight Internal Only #{version} (#{build}) for Tens Internal.")
+  end
+
+  desc 'Verify, annotate, and confirm group assignment for an already-uploaded Internal Only build.'
+  lane :internal_beta do |options|
+    version = options[:version].to_s
+    build = options[:build_number].to_s
+    unless version.match?(/\A\d+\.\d+\.\d+\z/) && build.match?(/\A[1-9]\d*\z/)
+      UI.user_error!('Both an exact iOS version and numeric build_number are required.')
+    end
+    asc_key
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
+    uploaded = wait_for_testflight_build(app, version, build, internal_only: true)
+    deliver_internal_beta(app, uploaded, version, build, testflight_notes(version, 'internal'))
   end
 
   desc 'Add an exact, already-uploaded iOS build to one external TestFlight group.'
@@ -440,7 +470,7 @@ platform :ios do
     end
     UI.user_error!('The configured group must match exactly one external TestFlight group.') unless groups.size == 1
 
-    notes = testflight_notes(version, 'external')
+    notes = testflight_notes(version, flag?(options[:snapshot]) ? 'external-snapshot' : 'external')
     upload_to_testflight(
       api_key: key,
       app_identifier: BUNDLE_ID,

@@ -83,7 +83,7 @@ export const formatNotes = (bullets, limit) => {
 // TestFlight notes use the same release metadata, but are independent from store listing uploads.
 export const BETA_NOTES_LIMIT = 4000
 const VERSION = /^\d+\.\d+\.\d+$/
-const modes = ['external', 'internal']
+const modes = ['external', 'internal', 'external-snapshot']
 
 export const cleanBetaNotes = text => text.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|</gu, '').trim()
 
@@ -94,12 +94,14 @@ const curatedBullets = section => {
 }
 
 export function makeBetaNotes({ changelog, version, mode, releaseNotes, commit }) {
-  if (!VERSION.test(version) || !modes.includes(mode)) throw new Error('Expected an exact version and internal/external TestFlight mode')
+  if (!VERSION.test(version) || !modes.includes(mode)) throw new Error('Expected an exact version and recognized TestFlight mode')
   const release = changelogSection(changelog, version)
   if (release === null) throw new Error(`Missing changelog section for TENS ${version}`)
   const unreleased = changelogSection(changelog, 'Unreleased')
-  const source = mode === 'internal' && (curatedBullets(unreleased).length || releaseBullets(unreleased ?? '').length)
-    ? unreleased : release
+  const useUnreleased = mode === 'internal'
+    ? curatedBullets(unreleased).length || releaseBullets(unreleased ?? '').length
+    : mode === 'external-snapshot' && curatedBullets(unreleased).length;
+  const source = useUnreleased ? unreleased : release
   if (source === release && releaseNotes !== undefined) {
     const notes = cleanBetaNotes(releaseNotes)
     if (!notes || Buffer.byteLength(notes) > BETA_NOTES_LIMIT) throw new Error(`Empty or oversized What to Test notes for TENS ${version}`)
