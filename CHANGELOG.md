@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
+- The Factory mission appears above Accelerate.
 - Tapping an achievement in Up next jumps to its full entry.
 - The Factory mission tracks the tier roadmap instead of individual purchases and explains the rebuild after Scale Up.
 - Active disk provisioning fills the button in green for the current pass, with the completed-pass count centered on a matching, one-segment-per-pass bar below.
@@ -37,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 ### What to Test
+- In Factory, confirm the mission appears below the balances and above Accelerate once both are visible.
 - In Progress → Achievements, tap a partially completed achievement in Up next. Its group opens and the full details come into view.
 - Provision a disk that needs several passes. Confirm the current-pass bar starts over as each pass completes, the completed-pass bar steps up, and an automatic rebuild retains its original progress display.
 - In Foundry, watch production credit whole bits below 1 KiB and whole Bytes after reaching it. Pending bit carry is discarded at the switch without removing any credited balance. Reload above 1 KiB and verify only the unfinished Byte carries over.

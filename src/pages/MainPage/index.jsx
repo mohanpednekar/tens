@@ -639,6 +639,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </StickyBalances>
 
+      {mission?.page === 'game' && !mission.now.action && <MissionCard mission={mission} />}
 
       {(globalTickspeedCardEverRevealed || isLastTierXpUnlocked) && (
       <SpeedCardsRow $tabletSinglePage={tabletSinglePage}>
@@ -740,8 +741,6 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </SpeedCardsRow>
       )}
-
-      {mission?.page === 'game' && !mission.now.action && <MissionCard mission={mission} />}
 
       <TierList $tabletSinglePage={tabletSinglePage}>
         {TIER_DEFINITIONS.map((tier, tierIndex) => {
