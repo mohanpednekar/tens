@@ -1425,6 +1425,31 @@ describe('challenge state persistence (#1044)', () => {
     expect(loaded.run.cycleSeconds).toBe(17)
   })
 
+  it('keeps a challenge entered in Dev Mode out of the real slot, and the reverse (#1044)', () => {
+    const base = createInitialGameState()
+    const withChallenges = patch => ({ ...base, challenges: { ...base.challenges, ...patch } })
+    saveGameState(withChallenges({ active: 'F21', activeSeconds: 40, completed: { F1: true } }))
+
+    setDevModeActive(true)
+    expect(loadGameState()).toBeNull()
+    saveGameState(withChallenges({ active: 'F5', activeSeconds: 7, completed: { F2: true } }))
+    expect(loadGameState().challenges.active).toBe('F5')
+
+    setDevModeActive(false)
+    const real = loadGameState().challenges
+    expect(real.active).toBe('F21')
+    expect(real.activeSeconds).toBe(40)
+    expect(real.completed).toMatchObject({ F1: true })
+    expect(real.completed.F2).toBeUndefined()
+
+    saveGameState(withChallenges({ active: null, completed: { F1: true, F3: true } }))
+    setDevModeActive(true)
+    const dev = loadGameState().challenges
+    expect(dev.active).toBe('F5')
+    expect(dev.completed.F3).toBeUndefined()
+    setDevModeActive(false)
+  })
+
   it('loads a pre-feature save (no challenges field) with empty challenge state', () => {
     const { challenges: _omitted, ...legacy } = createInitialGameState()
     saveGameState(legacy)
