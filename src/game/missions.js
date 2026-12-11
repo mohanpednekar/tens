@@ -1,10 +1,10 @@
 import {
   formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
-  getOverclockRequirement, getPurchaseBlockSize, getRunningUpgradeDraw, getScaleUpRequirement, getScaleUpTargetTier,
+  getOverclockRequirement, getPurchaseBlockSize, getScaleUpRequirement, getScaleUpTargetTier,
   getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isProductionFrozen, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen } from 'game/guides'
-import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
+import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
 
 const capacityLabel = bits => bits >= INTRO_DISK_UNLOCK_CAPACITY
   ? '1 KiB'
@@ -15,17 +15,25 @@ const completedLevels = (state, tier) => Math.max(0, (state.purchaseLevels?.[tie
 const progress = (current, target, unit) => ({ current: Math.min(current, target), target, unit })
 const mission = (page, now, next, later) => ({ page, now, next, later })
 
+// Derive the first climb's rungs from Capacity rather than the running upgrade's draw.
+const remainingCapacitySteps = capacity => Math.max(0, Math.ceil(
+  Math.log2(INTRO_DISK_UNLOCK_CAPACITY / Math.max(capacity, INTRO_STARTING_CAPACITY)) /
+  Math.log2(INTRO_CAPACITY_DOUBLING_STEP),
+))
+const capacitySteps = remainingCapacitySteps(INTRO_STARTING_CAPACITY)
+const capacityProgress = capacity => progress(capacitySteps - remainingCapacitySteps(capacity), capacitySteps, 'steps to 1 KiB')
+const openFactoryMission = () => mission(factoryPage, {
+  title: 'Open the Factory', hint: 'Your Data Stream reached 1 KiB.',
+  action: 'Open the Factory', progress: capacityProgress(INTRO_DISK_UNLOCK_CAPACITY),
+})
+
 const foundryMission = state => {
   const { intro } = state
   const capacity = intro.capacity
   if (capacity >= INTRO_DISK_UNLOCK_CAPACITY) {
-    return mission(factoryPage, {
-      title: 'Open the Factory', hint: 'Your Data Stream reached 1 KiB.',
-      action: 'Open the Factory',
-    })
+    return openFactoryMission()
   }
   const doubling = Math.min(capacity * INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY)
-  const draw = getRunningUpgradeDraw(intro)
   const status = intro.capacityUpgradeQueued ? 'Capacity upgrade running.'
     : intro.speedUpgradeQueued ? 'Finish the Bitrate upgrade, then upgrade Capacity.'
       : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}.`
@@ -33,9 +41,7 @@ const foundryMission = state => {
     title: `Grow the Data Stream to ${capacityLabel(doubling)}`,
     hint: status,
     tip: isSpeedUpgradeArmable(state) ? 'Upgrade Bitrate to finish Capacity upgrades faster.' : undefined,
-    progress: draw?.cost > 0
-      ? progress(Math.floor(draw.progress), draw.cost, 'bits invested')
-      : progress(capacity / BITS_PER_BYTE, doubling / BITS_PER_BYTE, 'B capacity'),
+    progress: capacityProgress(capacity),
   }, doubling === INTRO_DISK_UNLOCK_CAPACITY
     ? { title: 'Open the Factory' }
     : { title: 'Reach 1 KiB to unlock the Factory', value: `${capacityLabel(capacity)} / 1 KiB` })
@@ -73,10 +79,7 @@ export const getProgressionMission = state => {
     })
   }
   if (!isProductionFrozen(state) && !isGuideSeen(state, 'factory') && !getLifetimePurges(state) && !(state.era?.count > 0)) {
-    return mission(factoryPage, {
-      title: 'Open the Factory', hint: 'Your Data Stream reached 1 KiB.',
-      action: 'Open the Factory',
-    })
+    return openFactoryMission()
   }
 
   const purged = getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0

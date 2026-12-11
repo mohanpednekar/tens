@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  createInitialGameState, getPurchaseBlockSize, getTimedCapacityUpgradeCostBits, latchMainGameUnlocked, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
+  createInitialGameState, getPurchaseBlockSize, latchMainGameUnlocked, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
 } from 'game/engine'
 import { markGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
@@ -27,24 +27,31 @@ describe('progression missions', () => {
     expect(getProgressionMission({ ...pinged, intro: { ...pinged.intro, byteCreated: true } }).now.title).toBe('Grow the Data Stream to 2 B')
   })
 
-  test('starts one doubling away, follows the real queued upgrade, and offers Factory at 1 KiB', () => {
+  test('keeps the next reachable doubling but counts only finished Capacity upgrades toward 1 KiB', () => {
     const first = foundry()
+    const steps = current => ({ current, target: 10, unit: 'steps to 1 KiB' })
     expect(getProgressionMission(first)).toMatchObject({
-      page: 'foundry', now: { title: 'Grow the Data Stream to 2 B', progress: { current: 1, target: 2 } },
+      page: 'foundry', now: { title: 'Grow the Data Stream to 2 B', progress: steps(0) },
       next: { title: 'Reach 1 KiB to unlock the Factory' },
     })
     const queued = queueIntroCapacityUpgrade(first)
     expect(getProgressionMission(queued).now.hint).toBe('Capacity upgrade running.')
-    const cost = getTimedCapacityUpgradeCostBits(queued.intro)
     const inFlight = { ...queued, intro: { ...queued.intro, capacityUpgradeProgress: 4 } }
-    expect(getProgressionMission(inFlight).now.progress).toEqual({ current: 4, target: cost, unit: 'bits invested' })
+    expect(getProgressionMission(inFlight).now.progress).toEqual(steps(0))
+    for (let completed = 1; completed < 10; completed++) {
+      expect(getProgressionMission(foundry(8 * 2 ** completed)).now.progress).toEqual(steps(completed))
+    }
     const almost = foundry(INTRO_DISK_UNLOCK_CAPACITY / 2)
     expect(getProgressionMission(almost)).toMatchObject({
-      now: { title: 'Grow the Data Stream to 1 KiB', progress: { current: 512, target: 1024 } },
+      now: { title: 'Grow the Data Stream to 1 KiB', progress: steps(9) },
       next: { title: 'Open the Factory' },
     })
+    // Legacy off-ladder capacities report the number of full doublings still needed.
+    expect(getProgressionMission(foundry(8191)).now.progress).toEqual(steps(9))
     const unlocked = latchMainGameUnlocked(foundry(INTRO_DISK_UNLOCK_CAPACITY))
-    expect(getProgressionMission(unlocked)).toMatchObject({ page: 'game', now: { action: 'Open the Factory' } })
+    expect(getProgressionMission(unlocked)).toMatchObject({
+      page: 'game', now: { action: 'Open the Factory', progress: steps(10) },
+    })
   })
 
   test('recommends Bitrate only when its separate purchase is actionable', () => {
@@ -55,6 +62,7 @@ describe('progression missions', () => {
     const upgrading = queueIntroSpeedUpgrade(ready)
     expect(getProgressionMission(upgrading).now.tip).toBeUndefined()
     expect(getProgressionMission(upgrading).now.hint).toContain('Bitrate upgrade')
+    expect(getProgressionMission(upgrading).now.progress.current).toBe(1)
     const caughtUp = { ...ready, intro: { ...ready.intro, speedCapacity: 16 } }
     expect(getProgressionMission(caughtUp).now.tip).toBeUndefined()
     const synced = { ...ready, intro: { ...ready.intro, poolExponentBonuses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])) } }
