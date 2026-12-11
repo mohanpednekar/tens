@@ -145,13 +145,32 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
   await expect(disk).toContainText('Completes the matching untouched level')
   await expect(cache).toContainText('Cache adds units to Level 1')
   const diskPacket = disk.locator('[data-funding-track]')
-  const cachePacket = cache.locator('[data-funding-track]')
-  const motion = packet => packet.evaluate(el => {
-    const css = getComputedStyle(el, '::after')
-    return [css.animationName, css.animationIterationCount, css.animationDelay]
+  // Scrub the real CSS timeline. Assert no credit while the packet is in transit and
+  // no debit before launch, for both routes, including every individual cache packet.
+  const frames = await flow.evaluate(el => {
+    const animation = el.getAnimations({ subtree: true })
+    animation.forEach(a => a.pause())
+    const shot = (route, time) => {
+      animation.forEach(a => { a.currentTime = time })
+      const row = el.querySelector(`[data-funding-route=${route}]`)
+      const amount = side => new DOMMatrix(getComputedStyle(row.querySelector(`[data-funding-${side}]`), '::before').transform).a
+      const moving = getComputedStyle(row.querySelector('[data-funding-track]'), '::after').opacity === '1'
+      return [amount('source'), moving, amount('destination')]
+    }
+    return [
+      shot('disk', 349), shot('disk', 351), shot('disk', 1079), shot('disk', 1082),
+      shot('disk', 1881),
+      ...[[2100, 2530], [2670, 3100], [3240, 3670]].flatMap(([leave, arrive]) => [
+        shot('cache', leave - 1), shot('cache', leave + 1), shot('cache', arrive - 1), shot('cache', arrive + 2),
+      ]),
+    ]
   })
-  expect(await motion(diskPacket)).toEqual([expect.not.stringMatching(/^none$/), '1', '0.31s'])
-  expect(await motion(cachePacket)).toEqual([expect.not.stringMatching(/^none$/), '3', '2.05s'])
+  expect(frames).toEqual([
+    [1, false, 0], [0, true, 0], [0, true, 0], [0, false, 1], [1, false, 1],
+    [0.75, false, 0], [0.57, true, 0], [0.57, true, 0], [0.57, false, 0.18],
+    [0.57, false, 0.18], [0.4, true, 0.18], [0.4, true, 0.18], [0.4, false, 0.35],
+    [0.4, false, 0.35], [0.23, true, 0.35], [0.23, true, 0.35], [0.23, false, 0.52],
+  ])
   const priorPacket = await diskPacket.elementHandle()
   await flow.getByRole('button', { name: 'Replay Factory funding animation' }).click()
   expect(await priorPacket.evaluate(el => el.isConnected)).toBe(false)
@@ -159,7 +178,7 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(flow).toBeVisible()
   await expect(flow.getByRole('button', { name: 'Replay Factory funding animation' })).toHaveCount(0)
-  expect((await motion(diskPacket))[0]).toBe('none')
+  expect(await diskPacket.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none')
   await expect(factory.getByText('1 KiB unlocks the Factory.')).toBeVisible()
   await factory.getByRole('button', { name: 'Open Byte Factory', exact: true }).click()
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.factory, saveKey)).toBeTruthy()

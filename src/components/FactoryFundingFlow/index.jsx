@@ -1,28 +1,59 @@
 import { useId, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 
-const travel = keyframes`
-  0% { inset-inline-start: 0; opacity: 0; }
-  14% { opacity: 1; }
-  85% { opacity: 1; }
-  100% { inset-inline-start: calc(100% - 0.5625rem); opacity: 0; }
+// One clock for debits, moving packets and credits. Route times are illustrative, not game rates.
+const RUN_MS = 4400
+const DISK_PACKET = { leave: 350, arrive: 1080 }
+const CACHE_PACKETS = [
+  { leave: 2100, arrive: 2530 },
+  { leave: 2670, arrive: 3100 },
+  { leave: 3240, arrive: 3670 },
+]
+
+const at = ms => `${(ms / RUN_MS * 100).toFixed(6)}%`
+const frame = (ms, style) => `${at(ms)} { ${style} }`
+const meter = (ms, fill, smooth = false) =>
+  frame(ms, `transform: scaleX(${fill});${smooth ? ' animation-timing-function: linear;' : ''}`)
+
+const packetTravel = packets => keyframes`
+  0%, 100% { inset-inline-start: 0; opacity: 0; }
+  ${packets.map(({ leave, arrive }) => [
+    frame(leave - 1, 'inset-inline-start: 0; opacity: 0;'),
+    frame(leave, 'inset-inline-start: 0; opacity: 1;'),
+    frame(arrive, 'inset-inline-start: calc(100% - 0.5625rem); opacity: 1;'),
+    frame(arrive + 1, 'inset-inline-start: calc(100% - 0.5625rem); opacity: 0;'),
+  ].join('\n')).join('\n')}
 `
 
-const level = keyframes`
-  from { transform: scaleX(0); }
-  to { transform: scaleX(var(--level-fill)); }
+const diskTravel = packetTravel([DISK_PACKET])
+const cacheTravel = packetTravel(CACHE_PACKETS)
+const diskSource = keyframes`
+  ${meter(0, 1)}
+  ${meter(DISK_PACKET.leave, 0)}
+  ${meter(DISK_PACKET.arrive + 250, 0, true)}
+  ${meter(DISK_PACKET.arrive + 800, 1)}
+  ${meter(RUN_MS, 1)}
+`
+const diskTarget = keyframes`
+  ${meter(0, 0)}
+  ${meter(DISK_PACKET.arrive, 1)}
+  ${meter(RUN_MS, 1)}
+`
+const diskCheck = keyframes`
+  0% { opacity: 0; }
+  ${frame(DISK_PACKET.arrive, 'opacity: 1;')}
+  100% { opacity: 1; }
 `
 
-const disk = keyframes`
-  0%, 12% { transform: scaleX(1); }
-  40%, 63% { transform: scaleX(0); }
-  100% { transform: scaleX(1); }
+const cacheSourceLevels = [0.75, 0.57, 0.40, 0.23]
+const cacheTargetLevels = [0, 0.18, 0.35, 0.52]
+const cacheMeter = (edge, fills) => keyframes`
+  ${meter(0, fills[0])}
+  ${CACHE_PACKETS.map((packet, i) => meter(packet[edge], fills[i + 1])).join('\n')}
+  ${meter(RUN_MS, fills.at(-1))}
 `
-
-const cache = keyframes`
-  from { transform: scaleX(0.75); }
-  to { transform: scaleX(0.35); }
-`
+const cacheSource = cacheMeter('leave', cacheSourceLevels)
+const cacheTarget = cacheMeter('arrive', cacheTargetLevels)
 
 const Panel = styled.figure`
   background: ${p => p.theme.color.surface};
@@ -115,10 +146,8 @@ const Meter = styled.span`
 
   @media (prefers-reduced-motion: no-preference) {
     &::before {
-      animation: ${p => p.$source ? (p.$cache ? cache : disk) : level}
-        ${p => p.$source ? (p.$cache ? '1.1s' : '1.45s') : (p.$cache ? '1.65s' : '0.22s')}
-        ${p => p.$cache && !p.$source ? 'steps(3, end)' : 'ease-out'}
-        ${p => p.$cache ? '2.05s' : (p.$source ? '0.25s' : '1.02s')} both;
+      animation: ${p => p.$cache ? (p.$source ? cacheSource : cacheTarget) : (p.$source ? diskSource : diskTarget)}
+        ${RUN_MS}ms steps(1, end) both;
     }
   }
 `
@@ -128,6 +157,7 @@ const Track = styled.span`
   color: var(--flow-color);
   display: flex;
   height: 1rem;
+  margin-inline: -0.4375rem;
   position: relative;
 
   &::before { border-top: 1px dashed currentColor; content: ''; flex: 1; }
@@ -144,7 +174,7 @@ const Track = styled.span`
 
   @media (prefers-reduced-motion: no-preference) {
     &::after {
-      animation: ${travel} ${p => p.$cache ? '0.55s linear 2.05s 3' : '0.72s ease-in-out 0.31s'} both;
+      animation: ${p => p.$cache ? cacheTravel : diskTravel} ${RUN_MS}ms linear both;
     }
   }
 `
@@ -159,6 +189,12 @@ const Arrow = styled.span`
   [dir='rtl'] & { transform: rotate(45deg); }
 `
 
+const Check = styled.span`
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${diskCheck} ${RUN_MS}ms steps(1, end) both;
+  }
+`
+
 const Rule = styled.p`
   color: ${p => p.theme.color.textMuted};
   font-size: 0.75rem;
@@ -166,17 +202,17 @@ const Rule = styled.p`
   && { margin: 0.375rem 0 0; }
 `
 
-const FlowRoute = ({ from, to, rule, fromIcon, toIcon, cacheRoute = false }) => (
+const FlowRoute = ({ from, to, rule, fromIcon, cacheRoute = false }) => (
   <Route $cache={cacheRoute} data-funding-route={cacheRoute ? 'cache' : 'disk'}>
     <Nodes>
       <Node>
         <strong><span aria-hidden="true">{fromIcon} </span>{from}</strong>
-        <Meter aria-hidden="true" data-funding-source $source $cache={cacheRoute} style={{ '--level-fill': cacheRoute ? 0.35 : 1 }} />
+        <Meter aria-hidden="true" data-funding-source $source $cache={cacheRoute} style={{ '--level-fill': cacheRoute ? cacheSourceLevels.at(-1) : 1 }} />
       </Node>
       <Track aria-hidden="true" data-funding-track $cache={cacheRoute}><Arrow /></Track>
       <Node>
-        <strong><span aria-hidden="true">{toIcon} </span>{to}</strong>
-        <Meter aria-hidden="true" data-funding-destination $cache={cacheRoute} style={{ '--level-fill': cacheRoute ? 0.52 : 1 }} />
+        <strong>{cacheRoute ? <span aria-hidden="true">+ </span> : <Check aria-hidden="true">✓ </Check>}{to}</strong>
+        <Meter aria-hidden="true" data-funding-destination $cache={cacheRoute} style={{ '--level-fill': cacheRoute ? cacheTargetLevels.at(-1) : 1 }} />
       </Node>
     </Nodes>
     <Rule>{rule}</Rule>
@@ -199,8 +235,7 @@ export default function FactoryFundingFlow() {
         <FlowRoute
           from="Full disk"
           fromIcon="💾"
-          to="Level complete"
-          toIcon="✓"
+          to="Matching level"
           rule="Completes the matching untouched level. The disk refills."
         />
         <FlowRoute
@@ -208,7 +243,6 @@ export default function FactoryFundingFlow() {
           from="Read Cache"
           fromIcon="▤"
           to="Level 1 units"
-          toIcon="+"
           rule="No disk ready? Cache adds units to Level 1 as it can afford them."
         />
       </div>

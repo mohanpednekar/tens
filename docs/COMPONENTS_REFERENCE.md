@@ -406,7 +406,7 @@ The first Compile pauses the Foundry and ends the story with a final scene befor
 The Factory reveal uses a compact bootstrap note and the shared FactoryFundingFlow illustration.
 The same illustration is available in Manual → Storage → Cache and automatic pulling. It shows two separate
 automatic paths: a whole disk completes an untouched matching level and refills; cache supplies units to level 1
-when no matching full disk can be pulled. The finite animation can be replayed without changing game state;
+when no matching full disk can be pulled. The finite animation debits the source on launch and credits the destination on arrival; it can be replayed without changing game state;
 reduced motion displays both end states without animation. It can open over the Foundry once
 the Factory unlocks; its final action opens the Factory without triggering a purchase. The prologue
 shares the Factory chapter layout, status pill, cards, and primary action, with a scene counter.
