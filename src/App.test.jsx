@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
 import { ThemeProvider } from 'theme'
 import { themes } from 'theme/tokens'
@@ -56,6 +56,9 @@ const POOL_2_VISIBLE_CAPACITY = 8 * 1024 ** 2 * 4
 // round number for seeding tests below; no longer a named threshold in the engine itself (an
 // earlier version gated tickIntroAutoInvest on this exact value — see docs/DESIGN_HISTORY.md).
 const FRESH_CYCLE_BLOCK_BITS = DEFAULT_PURCHASE_BLOCK_SIZE * INTRO_BITS_PER_KILOBYTE_CONVERSION
+
+// PerksPage is a React.lazy chunk: load it once up front so every test (alone or in order) sees it resolve at the same speed.
+beforeAll(() => import('pages/PerksPage'))
 
 beforeEach(() => {
   localStorage.clear()
