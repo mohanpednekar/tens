@@ -6,17 +6,16 @@ name: Store release
 # setup this depends on: docs/STORE_RELEASE.md.
 #
 # - Manual dispatch: pick platforms, Play track/status/rollout, and the iOS action.
-# - Tag push (v*, pushed by release.yml after a version-bump PR merges): only when the repo variable
-#   STORE_AUTO_RELEASE is 'true' — ships to the Play internal track and TestFlight with the listing.
-#   If TENS_TESTFLIGHT_EXTERNAL_GROUP is set, the same iOS build also goes to that beta group.
-# - Successful CI on a same-repository push to main: iOS TestFlight Internal Only, exact tested SHA.
+# - Version tags retain Android automation only (STORE_AUTO_RELEASE=true).
+# - Scheduled iOS: full IST hours (Internal Only), midnight UTC (external beta). An Ubuntu
+#   preflight claims the slot only for a new, CI-green main SHA. No scheduled listing/submission.
 # - Pre-1.0 is TestFlight only (maintainer decision, 2026-12-03): while package.json's version is 0.x.y,
 #   the ios job skips every App Store-only step (store images, release notes, listing upload) unless the
 #   dispatch is `ios_action: submit`. They turn back on by themselves at 1.0.0.
 #   Production promotion and App Review submission stay manual dispatches (a human decision).
 # - Android is PARKED (maintainer decision, 2026-12): the android job runs only when the repo variable
 #   STORE_ANDROID_ENABLED is 'true', on both triggers. Until then it is skipped, so the workflow's
-#   result is the iOS job's. The job itself is kept intact and ready — flip the variable to enable it.
+#   result reflects the scheduled/manual iOS path when one is selected.
 on:
   workflow_dispatch:
     inputs:
@@ -55,17 +54,16 @@ on:
         default: true
   push:
     tags: ['v*']
-  workflow_run:
-    workflows: [CI]
-    branches: [main]
-    types: [completed]
+  schedule:
+    - cron: '30 * * * *' # HH:00 Asia/Kolkata (UTC+05:30)
+    - cron: '0 0 * * *' # 00:00 UTC external beta
 
 permissions:
   contents: read
 
 concurrency:
   group: store-release
-  # One build-number allocator for tags, manual uploads and main snapshots; never replace pending runs.
+  # One build-number allocator for manual uploads and scheduled snapshots; never replace pending runs.
   queue: max
   cancel-in-progress: false
 
@@ -205,13 +203,51 @@ jobs:
             metadata:"$UPLOAD_LISTING"
 
 
+  testflight-preflight:
+    if: github.event_name == 'schedule' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: store-release
+    permissions:
+      actions: read
+      contents: write # Only this workflow's automation/testflight-* state branches.
+    outputs:
+      lane: ${{ steps.plan.outputs.lane }}
+      mode: ${{ steps.plan.outputs.mode }}
+      sha: ${{ steps.plan.outputs.sha }}
+      period: ${{ steps.plan.outputs.period }}
+      version: ${{ steps.plan.outputs.version }}
+      number: ${{ steps.plan.outputs.number }}
+      group: ${{ steps.plan.outputs.group }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check cadence, exact main CI, and TestFlight group
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULE_CRON: ${{ github.event.schedule }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TENS_TESTFLIGHT_EXTERNAL_GROUP: ${{ vars.TENS_TESTFLIGHT_EXTERNAL_GROUP }}
+        run: node scripts/testflight-cadence.mjs preflight
+
   ios:
+    needs: testflight-preflight
     if: >-
+      !cancelled() && (
       (github.event_name == 'workflow_dispatch' && inputs.platforms != 'android' && inputs.ios_action != 'none') ||
-      (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository)
+      (github.event_name == 'schedule' && github.run_attempt == 1 && needs.testflight-preflight.outputs.mode == 'upload'))
+    permissions:
+      contents: write # Reserve the build identity before transport and record Apple visibility.
+    outputs:
+      version: ${{ steps.testflight_upload.outputs.version }}
+      number: ${{ steps.testflight_upload.outputs.build_number }}
     # Pin the Xcode major instead of inheriting the default macOS image's older SDK.
     runs-on: xcode-27
     environment: store-release
@@ -220,10 +256,13 @@ jobs:
     timeout-minutes: 90
     env:
       IOS_ACTION: ${{ inputs.ios_action || 'testflight' }}
-      TESTFLIGHT_INTERNAL_ONLY: ${{ github.event_name == 'workflow_run' }}
-      # Demo AdMob is compiled only into trusted Internal Only builds; tagged/manual beta stays ad-free.
-      VITE_TENS_ADS_ENABLED: ${{ github.event_name == 'workflow_run' && 'true' || 'false' }}
-      VITE_TENS_DEMO_ADS_ONLY: ${{ github.event_name == 'workflow_run' && 'true' || 'false' }}
+      TESTFLIGHT_INTERNAL_ONLY: ${{ needs.testflight-preflight.outputs.lane == 'internal' }}
+      TESTFLIGHT_CADENCE_LANE: ${{ needs.testflight-preflight.outputs.lane }}
+      TESTFLIGHT_CADENCE_PERIOD: ${{ needs.testflight-preflight.outputs.period }}
+      TESTFLIGHT_CADENCE_SHA: ${{ needs.testflight-preflight.outputs.sha }}
+      # Demo AdMob is compiled only into trusted Internal Only builds; external/manual stays ad-free.
+      VITE_TENS_ADS_ENABLED: ${{ needs.testflight-preflight.outputs.lane == 'internal' && 'true' || 'false' }}
+      VITE_TENS_DEMO_ADS_ONLY: ${{ needs.testflight-preflight.outputs.lane == 'internal' && 'true' || 'false' }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       TENS_ADMOB_APP_ID_IOS: ${{ vars.TENS_ADMOB_APP_ID_IOS }}
       VITE_ADMOB_REWARDED_ID_IOS: ${{ vars.VITE_ADMOB_REWARDED_ID_IOS }}
@@ -231,7 +270,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ needs.testflight-preflight.outputs.sha || github.sha }}
           persist-credentials: false
 
       - name: Check required secrets
@@ -259,6 +298,10 @@ jobs:
           fi
 
       - uses: ./.github/actions/setup-node-yarn
+
+      - name: Skip a slot that expired while waiting for a Mac
+        if: github.event_name == 'schedule'
+        run: node scripts/testflight-cadence.mjs check-window
 
       - name: Set up Ruby + fastlane
         uses: ruby/setup-ruby@v1
@@ -312,10 +355,19 @@ jobs:
           npx playwright install chromium
           yarn store:assets
 
+      - name: Read the reserved build-number floor
+        if: env.IOS_ACTION == 'testflight'
+        id: number_floor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/testflight-cadence.mjs number-floor
+
       - name: Archive and upload to TestFlight
         id: testflight_upload
         if: env.IOS_ACTION == 'testflight'
         env:
+          GH_TOKEN: ${{ github.token }}
+          TESTFLIGHT_NUMBER_FLOOR: ${{ steps.number_floor.outputs.number }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -326,19 +378,6 @@ jobs:
           bash scripts/with-ios-store-signing.sh bundle exec fastlane ios beta internal_only:"$TESTFLIGHT_INTERNAL_ONLY"
           printf 'Uploaded iOS commit `%s` (internal only: `%s`).\n' \
             "$(git rev-parse HEAD)" "$TESTFLIGHT_INTERNAL_ONLY" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Add the tagged build to the external TestFlight group
-        if: github.event_name == 'push' && steps.testflight_upload.outcome == 'success' && vars.TENS_TESTFLIGHT_EXTERNAL_GROUP != ''
-        timeout-minutes: 35
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          TENS_TESTFLIGHT_EXTERNAL_GROUP: ${{ vars.TENS_TESTFLIGHT_EXTERNAL_GROUP }}
-          TENS_TESTFLIGHT_NOTIFY_EXTERNAL: ${{ vars.TENS_TESTFLIGHT_NOTIFY_EXTERNAL }}
-          TESTFLIGHT_VERSION: ${{ steps.testflight_upload.outputs.version }}
-          TESTFLIGHT_BUILD: ${{ steps.testflight_upload.outputs.build_number }}
-        run: bundle exec fastlane ios external_beta version:"$TESTFLIGHT_VERSION" build_number:"$TESTFLIGHT_BUILD"
 
       - name: Upload the App Store listing
         if: steps.listing.outputs.upload == 'true' && env.IOS_ACTION != 'submit'
@@ -364,3 +403,53 @@ jobs:
             build/ios/
             fastlane/screenshots/
           if-no-files-found: ignore
+
+  testflight-distribute:
+    needs: [testflight-preflight, ios]
+    if: >-
+      !cancelled() && github.event_name == 'schedule' && github.run_attempt == 1 &&
+      (needs.testflight-preflight.outputs.mode == 'distribute' ||
+      (needs.testflight-preflight.outputs.mode == 'upload' && needs.ios.result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: store-release
+    permissions:
+      contents: write # Mark the exact delivered build without changing main.
+    env:
+      TESTFLIGHT_CADENCE_LANE: ${{ needs.testflight-preflight.outputs.lane }}
+      TESTFLIGHT_CADENCE_SHA: ${{ needs.testflight-preflight.outputs.sha }}
+      TESTFLIGHT_VERSION: ${{ needs.testflight-preflight.outputs.version || needs.ios.outputs.version }}
+      TESTFLIGHT_BUILD: ${{ needs.testflight-preflight.outputs.number || needs.ios.outputs.number }}
+      TENS_TESTFLIGHT_EXTERNAL_GROUP: ${{ needs.testflight-preflight.outputs.group }}
+      TENS_TESTFLIGHT_NOTIFY_EXTERNAL: ${{ vars.TENS_TESTFLIGHT_NOTIFY_EXTERNAL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.testflight-preflight.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Verify and distribute the exact scheduled build
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          args=(version:"$TESTFLIGHT_VERSION" build_number:"$TESTFLIGHT_BUILD")
+          if [ "$TESTFLIGHT_CADENCE_LANE" = internal ]; then
+            bundle exec fastlane ios internal_beta "${args[@]}"
+          else
+            bundle exec fastlane ios external_beta "${args[@]}" snapshot:true
+          fi
+      - name: Verify assignment and record delivery without another upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node scripts/testflight-cadence.mjs distributed "$TESTFLIGHT_VERSION" "$TESTFLIGHT_BUILD"

@@ -115,6 +115,15 @@ describe('TestFlight What to Test', () => {
     expect(() => makeBetaNotes({ changelog, version: '0.54.9', mode: 'external' })).toThrow(/Missing changelog/)
   })
 
+  it('uses curated current notes for a nightly on the same version, but never internal-only notes', () => {
+    const args = { changelog, version: '0.54.1', mode: 'external-snapshot', releaseNotes: 'Previous version test plan.' }
+    const notes = makeBetaNotes(args)
+    expect(notes).toContain('Confirm the timer stays still.')
+    expect(notes).not.toMatch(/Previous version|signing|snapshot/)
+    expect(makeBetaNotes({ ...args, changelog: changelog.replace(/### What to Test[\s\S]*?(?=## \[0\.54)/, '') }))
+      .toBe('Previous version test plan.')
+  })
+
   it('carries tester checks from Unreleased to the tag through the deterministic bump', () => {
     const plan = planChangelogBump(changelog, '0.54.1', '2026-12-09')
     const notes = makeBetaNotes({ changelog: plan.nextText, version: plan.nextVersion, mode: 'external' })
