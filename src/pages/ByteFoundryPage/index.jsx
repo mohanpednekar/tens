@@ -152,11 +152,13 @@ const ProvisionCard = styled(StatCard)`
   padding: 0;
   overflow: hidden;
   ${cardEdge}
+  ${props => props.$showDiskPasses && css`gap: 0;`}
 
   button {
     background-color: ${softInnerFill};
     border: 0;
     border-radius: 0;
+    min-block-size: ${props => props.$showDiskPasses ? '3rem' : 'auto'};
   }
 `
 
@@ -325,28 +327,6 @@ const ProvisionSpeed = styled.span`
 // The tile's own column gap already spaces the bar from the labels (as the lake header's margin does).
 const UpgradeBar = styled(ThinProgressBar)`
   margin-top: 0;
-`
-
-const ProvisionPasses = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: ${props => props.theme.space.sm};
-  row-gap: ${props => props.theme.space.xs};
-  padding: ${props => props.theme.space.xs} ${props => props.theme.space.md} ${props => props.theme.space.sm};
-  color: ${props => props.theme.color.textMuted};
-  font-size: ${props => props.theme.type.scale.xs.size};
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-
-  > ${UpgradeBar} {
-    grid-column: 1 / -1;
-  }
-
-  strong {
-    color: ${props => props.theme.color.text};
-    text-align: right;
-  }
 `
 
 const MilestoneCostLine = styled.span`
@@ -591,6 +571,37 @@ const UpgradeStatusTile = styled(FillableStatCard)`
   padding-top: calc(0.6rem - 1px);
   border-top: 1px solid ${props => props.theme.color.border};
   border-radius: 0;
+`
+
+// A readout, not a second action. Use the same full-height fill as the other Foundry tiles.
+const ProvisionPasses = styled(FillableStatCard).attrs(props => ({ $progressColor: props.theme.color.accent }))`
+  min-block-size: 3rem;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  justify-items: center;
+  border-top: 1px solid ${props => props.theme.color.border};
+  border-radius: 0;
+  padding-block: 0.35rem;
+
+  > span {
+    grid-column: 1;
+    justify-self: start;
+    font-size: ${props => props.theme.type.scale.xs.size};
+  }
+
+  > strong {
+    grid-column: 2;
+    grid-row: 1;
+    font-family: ${props => props.theme.font.display};
+    font-size: ${props => props.theme.type.scale.lg.size};
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+
+    @container game-pane (max-width: 360px) {
+      font-size: ${props => props.theme.type.scale.md.size};
+    }
+  }
 `
 
 // Square bottom corners whether collapsed (lake header below) or expanded (pool body below); the
@@ -968,7 +979,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   // One explicit status per state, so the button never reads the same while ready, queued, or
   // waiting. Pass count shows whenever it carries information (multi-pass, or any pass banked).
   const diskPassesFraction = `${diskPassesCollected}/${diskPassesRequired}`
-  const diskPassesText = diskPassesRequired > 1 || diskPassesCollected > 0 ? ` · ${diskPassesFraction}` : ''
+  const diskPassesText = !diskBuildEngaged && diskPassesRequired > 1 ? ` · ${diskPassesFraction}` : ''
   const diskOfferLabel = `Provision ${formatDiskSize(diskSize)} Disk`
   // An armed build is the only state where provisioning is actually progressing (it draws as
   // the buffer allows), so it alone gets the progressive title, the pulse and the hourglass — idle
@@ -994,7 +1005,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         ? {
             icon: '⏳',
             label: `Provisioning ${formatDiskSize(diskSize)} Disk`,
-            status: `${diskPassesCollected > 0 ? diskPassesFraction : 'Queued'} · ${queuedDiskPhase}`,
+            status: `Queued · ${queuedDiskPhase}`,
           }
         : canStartDiskBuild
           ? { icon: '🏦', label: diskOfferLabel, status: `Ready · ${COST_ICON} ${formatDiskSize(diskCost)}${diskPassesText}` }
@@ -1374,10 +1385,10 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
       </DataStreamCard>
 
       {intro.byteCreated && storageRevealed && (
-        <ProvisionCard aria-label="Provision Disk">
+        <ProvisionCard aria-label="Provision Disk" $showDiskPasses={showDiskPasses}>
           {provisionDiskButton}
           {showDiskPasses && (
-            <ProvisionPasses>
+            <>
               <VisuallyHidden
                 role="progressbar"
                 aria-label="Current disk provisioning pass"
@@ -1385,18 +1396,19 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
                 aria-valuemax={100}
                 aria-valuenow={currentDiskPassLabel}
               />
-              <span aria-hidden="true">Passes done</span>
-              <strong aria-hidden="true">{diskPassesFraction}</strong>
-              <UpgradeBar
+              <ProvisionPasses
                 role="progressbar"
                 aria-label="Disk provisioning passes completed"
                 aria-valuemin={0}
                 aria-valuemax={diskPassesRequired}
                 aria-valuenow={diskPassesCollected}
                 aria-valuetext={`${diskPassesCollected} of ${diskPassesRequired} passes`}
-                $fill={diskPassesCollected / diskPassesRequired}
-              />
-            </ProvisionPasses>
+                $progress={diskPassesCollected / diskPassesRequired * 100}
+              >
+                <span aria-hidden="true">Passes done</span>
+                <strong aria-hidden="true">{diskPassesFraction}</strong>
+              </ProvisionPasses>
+            </>
           )}
           {showFirstDiskHint && (
             <FirstDiskHint>

@@ -666,6 +666,7 @@ describe('Byte Foundry Storage', () => {
     expect(parseFloat(buildButton.style.getPropertyValue('--fill-start'))).toBeCloseTo((funding - Math.floor(funding)) * 100, 5)
     expect(buildButton).toHaveTextContent(`${currentPercent}%`)
     expect(passes).toHaveAttribute('aria-valuenow', String(completedPasses))
+    expect(parseFloat(passes.style.getPropertyValue('--fill-start'))).toBeCloseTo(completedPasses / 9 * 100)
     expect(passes).toHaveAttribute('aria-valuemax', '9')
     expect(passes).toHaveAttribute('aria-valuetext', `${completedPasses} of 9 passes`)
     expect(screen.queryByRole('progressbar', { name: /disk build progress/i })).not.toBeInTheDocument()
@@ -727,9 +728,9 @@ describe('Byte Foundry Storage', () => {
     })
     render(<App />)
 
-    const buildButton = screen.getByRole('button', { name: /provision disk/i })
-    expect(buildButton).toHaveTextContent('1/1')
-    expect(buildButton).not.toHaveTextContent('5/1')
+    const passes = screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })
+    expect(passes).toHaveTextContent('1/1')
+    expect(passes).not.toHaveTextContent('5/1')
   })
 
   test('a near-full pool without live churn shows its measured balance', () => {
