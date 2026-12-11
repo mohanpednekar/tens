@@ -613,8 +613,11 @@ export const StickyBalances = styled.div`
     box-sizing: border-box;
     gap: ${props.$shoulders.gap}px;
     height: ${props.$shoulders.height}px;
-    padding: 0 0.5rem;
+    /* Span the whole screen width, not just the page column, so each half matches its shoulder. */
+    margin-inline: calc(50% - 50vw);
+    padding: 0 0.25rem;
     top: 0;
+    width: 100vw;
 
     ${CenteredCard} {
       background: transparent;

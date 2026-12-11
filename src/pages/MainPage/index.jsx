@@ -12,7 +12,7 @@ import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
-import { SCROLLED_DEFAULT_PURGES, scrollPastBalances, useNotchShoulders } from 'pages/MainPage/balancesLayout'
+import { readSafeAreaInsetTop, SCROLLED_DEFAULT_PURGES, scrollPastBalances, useNotchShoulders } from 'pages/MainPage/balancesLayout'
 import {
   RootDiv,
   TierList,
@@ -396,23 +396,6 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     }
   }, [showFullScreenPrompt])
 
-  // A notch or Dynamic Island leaves a "shoulder" on each side of it; while pinned, the two
-  // balances move into those shoulders instead of the two side-by-side cards (native app only,
-  // where the status bar is hidden; not under TopPurgeBar, which already owns the top edge).
-  const notchShoulders = useNotchShoulders()
-  const balanceShoulders = balancesCompressed && !showTopPurgeBar ? notchShoulders : null
-
-  // From SCROLLED_DEFAULT_PURGES Purges on, the page opens scrolled just past the full-width
-  // balances, so they start pinned; nothing else changes. Mount-only: later Purges in the same visit
-  // never move the page. Skipped without IntersectionObserver, where the balances never compress.
-  const opensScrolled = useRef(purge.count >= SCROLLED_DEFAULT_PURGES)
-  useEffect(() => {
-    const sentinel = balancesSentinelRef.current
-    if (!opensScrolled.current || !sentinel || typeof IntersectionObserver === 'undefined') return undefined
-    const frame = requestAnimationFrame(() => scrollPastBalances(sentinel))
-    return () => cancelAnimationFrame(frame)
-  }, [])
-
   // TopPurgeBar's own rendered height, measured live rather than assumed — its flex-wrap lets
   // the reminder sentence wrap to two lines on narrow viewports, and both TopPurgeBarSpacer
   // (below) and StickyBalances' stuck offset need the bar's *actual* height to avoid the fixed bar
@@ -428,6 +411,34 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     observer.observe(bar)
     return () => observer.disconnect()
   }, [showTopPurgeBar])
+
+  // A notch or Dynamic Island leaves a "shoulder" on each side of it; while pinned, the two
+  // balances move into those shoulders instead of the two side-by-side cards (native app only,
+  // where the status bar is hidden; not under TopPurgeBar, which already owns the top edge).
+  // Not on the first run either: with no PP balance yet, Money alone would centre under the cutout.
+  const notchShoulders = useNotchShoulders()
+  const shouldersAllowed = Boolean(notchShoulders) && !showTopPurgeBar && !isFirstRun
+  const balanceShoulders = balancesCompressed && shouldersAllowed ? notchShoulders : null
+  // Bare text in the top corner is no place for a one-tap Purge; scrolling up shows the card again.
+  const ppPurges = canPurge && !balanceShoulders
+
+  // From SCROLLED_DEFAULT_PURGES Purges on, the page opens scrolled just past the full-width
+  // balances, so they start pinned; nothing else changes. Mount-only: later Purges in the same visit
+  // never move the page. Skipped without IntersectionObserver, where the balances never compress.
+  const opensScrolled = useRef(purge.count >= SCROLLED_DEFAULT_PURGES)
+  const stickyBalancesRef = useRef(null)
+  const pinnedTopRef = useRef(0)
+  pinnedTopRef.current = showTopPurgeBar ? topPurgeBarHeight : shouldersAllowed ? 0 : null
+  useEffect(() => {
+    const sentinel = balancesSentinelRef.current
+    if (!opensScrolled.current || !sentinel || typeof IntersectionObserver === 'undefined') return undefined
+    const frame = requestAnimationFrame(() => scrollPastBalances(
+      sentinel,
+      stickyBalancesRef.current,
+      pinnedTopRef.current ?? readSafeAreaInsetTop(),
+    ))
+    return () => cancelAnimationFrame(frame)
+  }, [])
 
   if (showFullScreenPrompt) {
     return (
@@ -539,6 +550,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
 
       <BalancesSentinel ref={balancesSentinelRef} aria-hidden="true" />
       <StickyBalances
+        ref={stickyBalancesRef}
+        data-layout={balanceShoulders ? 'shoulders' : balancesCompressed ? 'cards' : 'full'}
         $compressed={balancesCompressed}
         $shoulders={balanceShoulders}
         $belowBar={showTopPurgeBar}
@@ -639,16 +652,16 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         {!isFirstRun && (
           <PpHeaderCard
             aria-label="purge points display"
-            $actionable={canPurge}
-            onClick={canPurge ? actions.purge : undefined}
+            $actionable={ppPurges}
+            onClick={ppPurges ? actions.purge : undefined}
             onKeyDown={event => {
-              if (!canPurge || (event.key !== 'Enter' && event.key !== ' ')) return
+              if (!ppPurges || (event.key !== 'Enter' && event.key !== ' ')) return
               event.preventDefault()
               actions.purge()
             }}
-            role={canPurge ? 'button' : undefined}
-            tabIndex={canPurge ? 0 : undefined}
-            title={canPurge ? 'Awards Purge Points and resets your resources' : undefined}
+            role={ppPurges ? 'button' : undefined}
+            tabIndex={ppPurges ? 0 : undefined}
+            title={ppPurges ? 'Awards Purge Points and resets your resources' : undefined}
           >
             <HudMutedText>
               <HudGoldText>{formatAmount(purge.points)} PP</HudGoldText>

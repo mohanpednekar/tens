@@ -521,14 +521,17 @@ live inside the selected tier):
   underlap. **Notch shoulders:** in the native app (status bar hidden), a phone whose top safe-area
   inset is at least `NOTCH_MIN_INSET_PX` (20px; `pages/MainPage/balancesLayout.js` `useNotchShoulders`, measured
   with an `env(safe-area-inset-top)` probe and re-measured on resize/rotation) has a notch, Dynamic Island or
-  cutout. While pinned there (and with no `TopPurgeBar`), `StickyBalances` gets `$shoulders = { height, gap }`:
-  it rises to `top: 0`, takes the inset's height, drops the two card boxes, and centres Money in the left
-  shoulder and PP (without the speed bonus) in the right one, keeping `gap` clear for the cutout
-  (`ISLAND_GAP_PX` 140 for insets ≥ `ISLAND_MIN_INSET_PX` 51, else `NOTCH_GAP_PX` 215). The web/PWA, landscape
-  and plain screens keep the two side-by-side cards. **Default scroll position:** from
-  `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled just past the full-width balances
-  (`scrollPastBalances`, mount-only, window or the page's own scrolling pane), so they start pinned;
-  scrolling up shows the full-width view.
+  cutout, in a portrait viewport no wider than `SHOULDERS_MAX_WIDTH_PX` (500). While pinned there (not on the
+  first run, which has no PP balance, and not under `TopPurgeBar`), `StickyBalances` gets
+  `$shoulders = { height, gap }` (`data-layout="shoulders"`; otherwise `cards`/`full`): it rises to `top: 0`,
+  spans the full screen width at the inset's height, drops the two card boxes, and centres Money in the left
+  shoulder and PP (without the speed bonus, and not a Purge button there) in the right one, keeping `gap`
+  clear for the cutout (`ISLAND_GAP_PX` 140 for insets ≥ `ISLAND_MIN_INSET_PX` 51, else `NOTCH_GAP_PX` 215).
+  The web/PWA, landscape and plain screens keep the two side-by-side cards. **Default scroll position:**
+  from `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled so the bar sits flush at its pinned
+  top and the sentinel is off screen (`scrollPastBalances`, mount-only, window or the page's own scrolling
+  pane), so the balances start pinned; scrolling up shows the full-width view and anything above it
+  (boost timers). The offline-progress notice is a fixed overlay, so the scroll doesn't hide it.
   There is no aggregate `+X/sec` line — each tier's `+X` production (first line of its row's
   details disclosure) is the per-tier replacement. In the compressed side-by-side layout, `CenteredCard`'s `align-items: center` (needed
   so its content centers when expanded) would otherwise let a flex-column child shrink-wrap to its own

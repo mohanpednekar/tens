@@ -13,12 +13,17 @@ export const ISLAND_MIN_INSET_PX = 51
 export const ISLAND_GAP_PX = 140
 export const NOTCH_GAP_PX = 215
 
+// Notches and islands sit on phones; wider or landscape viewports (iPad windows, rotated phones)
+// keep the cards even if they report a top inset.
+export const SHOULDERS_MAX_WIDTH_PX = 500
+
 /**
- * @param {{ native: boolean, insetTop: number }} probe
+ * @param {{ native: boolean, insetTop: number, width?: number, height?: number }} probe
  * @returns {{ height: number, gap: number } | null} the shoulder strip, or null for a plain screen
  */
-export const getNotchShoulders = ({ native, insetTop }) => {
+export const getNotchShoulders = ({ native, insetTop, width = 0, height = 1 }) => {
   if (!native || !(insetTop >= NOTCH_MIN_INSET_PX)) return null
+  if (width > SHOULDERS_MAX_WIDTH_PX || width >= height) return null
   return { height: insetTop, gap: insetTop >= ISLAND_MIN_INSET_PX ? ISLAND_GAP_PX : NOTCH_GAP_PX }
 }
 
@@ -34,18 +39,33 @@ export const readSafeAreaInsetTop = (doc = globalThis.document) => {
 }
 
 /** The notch shoulder strip for this device right now (re-measured on rotation/resize), or null. */
+const probeViewport = (native, measure) => getNotchShoulders({
+  native,
+  insetTop: native ? measure() : 0,
+  width: window.innerWidth,
+  height: window.innerHeight,
+})
+
 export const useNotchShoulders = ({ native = Capacitor.isNativePlatform(), measure = readSafeAreaInsetTop } = {}) => {
-  const [shoulders, setShoulders] = useState(() => getNotchShoulders({ native, insetTop: native ? measure() : 0 }))
+  const [shoulders, setShoulders] = useState(() => probeViewport(native, measure))
   useEffect(() => {
     if (!native) return undefined
-    const update = () => {
-      const next = getNotchShoulders({ native, insetTop: measure() })
+    const apply = () => {
+      const next = probeViewport(native, measure)
       setShoulders(current => (current?.height === next?.height && current?.gap === next?.gap ? current : next))
     }
-    update()
+    // WKWebView can fire resize/orientationchange before env() catches up, so measure again a frame later.
+    let frame = 0
+    const update = () => {
+      apply()
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(apply)
+    }
+    apply()
     window.addEventListener('resize', update)
     window.addEventListener('orientationchange', update)
     return () => {
+      cancelAnimationFrame(frame)
       window.removeEventListener('resize', update)
       window.removeEventListener('orientationchange', update)
     }
@@ -65,11 +85,16 @@ const findScroller = element => {
   return null
 }
 
-/** Scrolls the page (or its own scrolling pane) until the balances sentinel just leaves the top. */
-export const scrollPastBalances = sentinel => {
+/**
+ * Scrolls the page (or its own scrolling pane) until the balances bar sits exactly where it pins
+ * (`pinnedTop` px from the top) and the sentinel above it has left the screen, so it opens compact.
+ */
+export const scrollPastBalances = (sentinel, bar, pinnedTop = 0) => {
   const scroller = findScroller(sentinel)
   const scrollerTop = scroller ? scroller.getBoundingClientRect().top : 0
   const current = scroller ? scroller.scrollTop : window.scrollY
-  const top = Math.max(0, Math.ceil(current + sentinel.getBoundingClientRect().bottom - scrollerTop + 1))
+  const pastSentinel = sentinel.getBoundingClientRect().bottom + 1
+  const barFlush = bar ? bar.getBoundingClientRect().top - pinnedTop : pastSentinel
+  const top = Math.max(0, Math.ceil(current + Math.max(pastSentinel, barFlush) - scrollerTop))
   ;(scroller ?? window).scrollTo({ top, behavior: 'instant' })
 }

@@ -19,6 +19,9 @@ describe('getNotchShoulders', () => {
     ['native, notched iPhone', { native: true, insetTop: 47 }, { height: 47, gap: NOTCH_GAP_PX }],
     ['native, Dynamic Island iPhone', { native: true, insetTop: 59 }, { height: 59, gap: ISLAND_GAP_PX }],
     ['native, unreadable inset', { native: true, insetTop: Number.NaN }, null],
+    ['native, phone portrait', { native: true, insetTop: 59, width: 393, height: 852 }, { height: 59, gap: ISLAND_GAP_PX }],
+    ['native, landscape', { native: true, insetTop: 24, width: 852, height: 393 }, null],
+    ['native, iPad-sized window', { native: true, insetTop: 24, width: 820, height: 1180 }, null],
   ])('%s', (_, probe, expected) => {
     expect(getNotchShoulders(probe)).toEqual(expected)
   })
@@ -38,7 +41,14 @@ describe('useNotchShoulders', () => {
     expect(measure).not.toHaveBeenCalled()
   })
 
+  const setViewport = (width, height) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: height })
+  }
+  afterEach(() => setViewport(1024, 768))
+
   test('follows the inset across a rotation', () => {
+    setViewport(393, 852)
     let inset = 59
     const measure = () => inset
     const { result } = renderHook(() => useNotchShoulders({ native: true, measure }))
@@ -60,6 +70,22 @@ describe('scrollPastBalances', () => {
     scrollPastBalances(sentinel)
     expect(scrollTo).toHaveBeenCalledWith({ top: 122, behavior: 'instant' })
     sentinel.remove()
+  })
+
+  test('lands the bar flush at its pinned top, not just past the sentinel', () => {
+    const sentinel = document.createElement('div')
+    const bar = document.createElement('div')
+    document.body.append(sentinel, bar)
+    vi.spyOn(sentinel, 'getBoundingClientRect').mockReturnValue({ bottom: 120 })
+    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ top: 134 })
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    scrollPastBalances(sentinel, bar, 0)
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 134, behavior: 'instant' })
+    // A taller pinned offset (a safe-area inset) still has to clear the sentinel.
+    scrollPastBalances(sentinel, bar, 47)
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 121, behavior: 'instant' })
+    sentinel.remove()
+    bar.remove()
   })
 
   test('scrolls its own pane when the page sits in a scrolling pane', () => {
