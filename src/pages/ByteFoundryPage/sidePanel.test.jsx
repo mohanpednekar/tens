@@ -101,3 +101,25 @@ test('off iPad single screen, pools expand in place with no panel', () => {
   expect(screen.queryByRole('complementary')).toBeNull()
   expect(screen.getByRole('button', { name: 'collapse pool 2' })).toBeInTheDocument()
 })
+
+test('a pool the panel opened by itself is not kept as a pick, so the panel follows provisioning', async () => {
+  const rotate = async (width, height) => {
+    act(() => {
+      setViewport(width, height)
+      window.dispatchEvent(new Event('resize'))
+    })
+    await act(() => new Promise(resolve => setTimeout(resolve, 30)))
+  }
+  const { rerender } = render(ui(twoPools({ diskBuild: { size: bank * 10, remainingSeconds: 5, totalSeconds: 10 } })))
+  expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[0].symbol} Pool` })).toBeInTheDocument()
+  await rotate(744, 1133)
+  rerender(ui(twoPools()))
+  await rotate(1133, 744)
+  expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[1].symbol} Pool` })).toBeInTheDocument()
+
+  // A pool the player picks stays picked.
+  fireEvent.click(screen.getByRole('button', { name: 'pool 1 details' }))
+  await rotate(744, 1133)
+  await rotate(1133, 744)
+  expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[0].symbol} Pool` })).toBeInTheDocument()
+})

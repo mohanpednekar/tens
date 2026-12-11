@@ -869,22 +869,26 @@ const ByteFoundryPage = props => {
   const visiblePoolCount = getVisibleStoragePoolCount(state)
   // Null follows the largest unlocked pool by default; 0 is an explicit "all collapsed" choice.
   const [expandedPoolIndex, setExpandedPoolIndex] = useState(null)
+  // The pool the player opened themselves; a pool the layout opened (on rotation, or by default)
+  // doesn't count, so the panel keeps following the provisioning pool until the player picks one.
+  const [pickedPoolIndex, setPickedPoolIndex] = useState(null)
   useEffect(() => {
     setExpandedPoolIndex(null)
+    setPickedPoolIndex(null)
   }, [visiblePoolCount])
   const provisioning = getProvisioningPoolIndex(state)
-  const panelDefault = expandedPoolIndex > 0
-    ? expandedPoolIndex
+  const panelDefault = pickedPoolIndex > 0
+    ? pickedPoolIndex
     : provisioning >= 1 && provisioning <= visiblePoolCount ? provisioning : visiblePoolCount
   const enabled = Boolean(props.tabletSinglePage && state.intro.mainGameUnlocked && isStorageUnlocked(state) && visiblePoolCount > 0)
   return (
     <SidePanelLayout closable={false} defaultId={`pool-${panelDefault}`} enabled={enabled} label="Pool" mainWidth="30rem" preferDefault>
-      <ByteFoundryContent {...props} expandedPoolIndex={expandedPoolIndex} setExpandedPoolIndex={setExpandedPoolIndex} />
+      <ByteFoundryContent {...props} expandedPoolIndex={expandedPoolIndex} setExpandedPoolIndex={setExpandedPoolIndex} setPickedPoolIndex={setPickedPoolIndex} />
     </SidePanelLayout>
   )
 }
 
-const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, setExpandedPoolIndex }) => {
+const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, setExpandedPoolIndex, setPickedPoolIndex }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
   const sidePanelWide = useSidePanelWide()
@@ -1543,9 +1547,12 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
         const lakeDraining = isDataLakePoolDrainAvailable(state, poolIndex)
         const poolSizes = diskSizesToShow.filter(size => getPoolIndexForDiskSize(size) === poolIndex)
         const poolOpen = visibleExpandedPool === poolIndex
-        const onPoolOpenChange = next => setExpandedPoolIndex(current => (
-          next ? poolIndex : (current ?? visiblePoolCount) === poolIndex ? 0 : current
-        ))
+        const onPoolOpenChange = (next, { byPlayer } = {}) => {
+          setExpandedPoolIndex(current => (
+            next ? poolIndex : (current ?? visiblePoolCount) === poolIndex ? 0 : current
+          ))
+          if (byPlayer) setPickedPoolIndex(current => (next ? poolIndex : current === poolIndex ? null : current))
+        }
         const poolSymbol = TIER_DEFINITIONS[poolIndex - 1]?.symbol ?? `#${poolIndex}`
         const formatPoolRate = bits => `${formatSpeedText(formatDiskSize(bits))}/s`
         const poolSpeedText = formatPoolRate(poolFillRate * getPoolEffectMultiplier(state, poolIndex))
