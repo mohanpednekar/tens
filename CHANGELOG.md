@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - The Last Bit is one short screen before Ping. After that, Foundry missions explain how to collect bits, Compile a generator, and grow the Data Stream without another story popup.
+- The Data Stream credits whole bits below 1 KiB capacity and whole Bytes from 1 KiB. Any unfinished bit credit is discarded at the switch.
 - Foundry explains why to build a disk: it fills, can complete a matching Factory level, and refills for reuse.
 - Missions have a compact objective HUD with a segmented meter. Foundry highlights Upgrade Bitrate when it can speed up Capacity upgrades.
 
@@ -25,10 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 ### What to Test
+- In Foundry, watch production credit whole bits below 1 KiB and whole Bytes after reaching it. Pending bit carry is discarded at the switch without removing any credited balance. Reload above 1 KiB and verify only the unfinished Byte carries over.
 - Start fresh: finish the single Prologue screen, tap Ping, read the Hello, World toast, and follow the inline mission to Compile. Confirm the Compile toast stays visible, Capacity becomes the next mission, and neither action opens a story dialog.
 - At first Storage unlock, check the purpose note beside Provision Disk. Build a disk and confirm the note clears; the existing Storage guide and Manual explain reuse and matching Factory levels.
 - When Upgrade Bitrate becomes available in early Foundry, confirm the mission explains how it helps. Start an upgrade and confirm the tip gives way to the live meter. Check the mission HUD in both themes.
-- Start fresh: the first Ping and story are unchanged. Finish Compile’s guide, start a Capacity upgrade, and confirm the Foundry mission advances when it finishes. At 1 KiB, open the Factory and check that the mission updates with purchases and Scale Up. Visit Progress → Milestones to return to the active mission.
+- After Compile, start a Capacity upgrade, and confirm the Foundry mission advances when it finishes. At 1 KiB, open the Factory and check that the mission updates with purchases and Scale Up. Visit Progress → Milestones to return to the active mission.
 
 
 ## [0.56.0] - 2026-12-11

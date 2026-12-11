@@ -85,6 +85,7 @@ import {
   tickDataLakePoolDrain,
   tickIntroProduction,
   tickCapacityUpgradeDrain,
+  getTimedCapacityUpgradeCostBits,
   upgradePoolCapacity,
   queueIntroCapacityUpgrade,
   clearIntroCapacityUpgradeQueue,
@@ -1043,15 +1044,16 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
     it('tickIntroProduction uses the selected curve at an empty MB Buffer', () => {
       const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8_388_608 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits).toBe(Math.floor(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2)))
+      expect(after.intro.bits % BITS_PER_BYTE).toBe(0)
+      expect(after.intro.bits + after.intro.byteCreditRemainder).toBeCloseTo(getFillCurveDelta(0, 8_388_608, getIntroProductionRate(state.intro), 0.01, 2))
       expect(after.intro.bits).toBeGreaterThan(getIntroProductionRate(state.intro) * 0.01)
     })
 
     it('tickIntroProduction delivers exactly the displayed rate at a half-full Buffer (100%)', () => {
       const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 500_000, capacity: 1_000_000 })
       const after = tickIntroProduction(0.01)(state)
-      expect(after.intro.bits - state.intro.bits).toBe(
-        Math.floor(getFillCurveDelta(500_000, 1_000_000, getIntroProductionRate(state.intro), 0.01)),
+      expect(after.intro.bits + after.intro.byteCreditRemainder - state.intro.bits).toBeCloseTo(
+        getFillCurveDelta(500_000, 1_000_000, getIntroProductionRate(state.intro), 0.01),
       )
     })
 
@@ -1071,7 +1073,7 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
       let fine = start
       for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
       const coarse = tickIntroProduction(1)(start)
-      // Whole bits are credited; the fraction carries below 100 bits/s, so bits + carry matches.
+      // Whole bits are credited and the deferred sub-bit output still counts for the fill curve.
       expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(fine.intro.bits + fine.intro.bitsRemainder, 6)
       expect(coarse.intro.bits + coarse.intro.bitsRemainder).toBeCloseTo(
         getFillCurveDelta(0, 256, getIntroProductionRate(start.intro), 1),
@@ -1081,8 +1083,8 @@ describe('fill-based Speed/Bandwidth multiplier (FILL_MULTIPLIER_* in layers.js)
   })
 })
 
-describe('tickIntroProduction whole bits', () => {
-  it('credits whole bits only and carries the fraction below 100 bits/s', () => {
+describe('Data Stream credit quanta', () => {
+  it('credits whole bits below 1 KiB and carries the fraction', () => {
     let state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 64, speedCapacity: 16 })
     const rate = getIntroProductionRate(state.intro)
     expect(rate).toBeLessThan(2)
@@ -1093,29 +1095,76 @@ describe('tickIntroProduction whole bits', () => {
     expect(state.intro.bits + state.intro.bitsRemainder).toBeGreaterThan(Math.floor(rate * 4 * 0.9))
   })
 
-  it('discards the fraction from 100 bits/s on', () => {
-    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8192, bitsRemainder: 0.9, bitrateGainLevel: 3 })
-    const after = tickIntroProduction(0.1)(state)
-    expect(Number.isInteger(after.intro.bits)).toBe(true)
-    expect(after.intro.bitsRemainder).toBe(0)
+  it('switches at current 1 KiB Capacity, not Bitrate or balance', () => {
+    const slow = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
+    const under = tickIntroProduction(0.25)(withIntro(slow, { capacity: 4096 }))
+    expect(under.intro.bits).toBe(2)
+    const above = tickIntroProduction(0.25)(slow)
+    expect(above.intro.bits).toBe(0)
+    expect(above.intro.byteCreditRemainder).toBe(2)
+    expect(tickIntroProduction(0.75)(above).intro).toMatchObject({ bits: 8, byteCreditRemainder: 0 })
   })
 
-  it('a 1 s tick matches ten 0.1 s ticks at 100+ bits/s (fraction dropped per live-tick slice)', () => {
-    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8192, bitrateGainLevel: 3 })
+  it('carries at rates above 100 bit/s and has the same isolated live and offline accrual', () => {
+    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8_388_608, speedCapacity: 8192, bitrateGainLevel: 3 })
+    const rate = getIntroProductionRate(start.intro)
+    expect(rate).toBeGreaterThan(100)
     let fine = start
-    for (let i = 0; i < 10; i += 1) fine = tickIntroProduction(0.1)(fine)
+    for (let i = 0; i < 10; i += 1) {
+      fine = tickIntroProduction(0.1)(fine)
+      expect(fine.intro.bits % BITS_PER_BYTE).toBe(0)
+    }
     const coarse = tickIntroProduction(1)(start)
-    expect(coarse.intro.bits).toBeGreaterThanOrEqual(fine.intro.bits)
-    expect(coarse.intro.bits - fine.intro.bits).toBeLessThanOrEqual(10)
-    expect(coarse.intro.bitsRemainder).toBe(0)
+    expect(coarse.intro.bits).toBe(fine.intro.bits)
+    expect(coarse.intro.byteCreditRemainder).toBeCloseTo(fine.intro.byteCreditRemainder, 7)
+    expect(coarse.intro.bits + coarse.intro.byteCreditRemainder)
+      .toBeCloseTo(getFillCurveDelta(0, start.intro.capacity, rate, 1, 2), 7)
   })
 
-  it('carries at a Bitrate under 100 bits/s even past 1 KiB', () => {
-    const state = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
-    expect(getIntroProductionRate(state.intro)).toBe(8)
-    const after = tickIntroProduction(0.1)(state)
-    expect(after.intro.bitsRemainder).toBeCloseTo(0.8)
-    expect(tickIntroProduction(0.1)(after).intro.bits).toBe(1)
+  it('discards bit carry at the exact 1 KiB upgrade while preserving the booked balance', () => {
+    const start = withIntro(createInitialGameState(), {
+      byteCreated: true, bits: 17, capacity: 4096, speedCapacity: 8, bitrateGainLevel: 3,
+      capacityUpgradeQueued: true, bitsRemainder: 0.9, byteCreditRemainder: 6,
+    })
+    const ready = withIntro(start, { capacityUpgradeProgress: getTimedCapacityUpgradeCostBits(start.intro) - 1 })
+    const crossed = tickCapacityUpgradeDrain(1)(ready)
+    expect(crossed.intro).toMatchObject({ capacity: 8192, bits: 16, bitsRemainder: 0, byteCreditRemainder: 0 })
+    expect(tickIntroProduction(0.9)(crossed).intro.bits).toBe(16)
+    expect(tickIntroProduction(1)(crossed).intro.bits).toBe(24)
+  })
+
+  it('clears carries on Reformat and enters Byte mode cleanly when its replay crosses 1 KiB', () => {
+    const before = withIntro(createInitialGameState(), { byteCreated: true, bits: 500, capacity: 8192, speedCapacity: 8, byteCreditRemainder: 7 })
+    const reformatted = resetByteFoundry(before)
+    expect(reformatted.intro).toMatchObject({ capacity: 8, bitsRemainder: 0, byteCreditRemainder: 0 })
+    const replay = withIntro(reformatted, {
+      byteCreated: true, bits: 42, capacity: 4096, speedCapacity: 8, bitsRemainder: 0.75,
+      capacityUpgradeQueued: true,
+    })
+    const ready = withIntro(replay, { capacityUpgradeProgress: getTimedCapacityUpgradeCostBits(replay.intro) - 1 })
+    expect(tickCapacityUpgradeDrain(1)(ready).intro)
+      .toMatchObject({ capacity: 8192, bits: 41, bitsRemainder: 0, byteCreditRemainder: 0 })
+  })
+
+  it('delivers the same Byte credit in offline catch-up when there are no competing consumers', () => {
+    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 0, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
+    const buffered = withIntro({ ...start, purchaseLevels: { [TIER_DEFINITIONS[0].id]: 2 } },
+      { poolBuffers: { 1: getPoolBufferCapacity(start, 1) }, diskCache: { 8000: 8000 } })
+    let live = buffered
+    for (let i = 0; i < 10; i += 1) live = tickGame(0.1)(live)
+    const offline = applyOfflineProgress(1)(buffered)
+    expect(live.intro.bits).toBe(8)
+    expect(offline.intro).toMatchObject({ bits: live.intro.bits, byteCreditRemainder: live.intro.byteCreditRemainder })
+  })
+
+  it('does not round a fractional balance or fill partial room before earning a whole Byte', () => {
+    const start = withIntro(createInitialGameState(), { byteCreated: true, bits: 8190.5, capacity: 8192, speedCapacity: 8, bitrateGainLevel: 3 })
+    const half = tickIntroProduction(0.5)(start)
+    expect(half.intro).toMatchObject({ bits: 8190.5, byteCreditRemainder: 4 })
+    const full = tickIntroProduction(0.5)(half)
+    expect(full.intro).toMatchObject({ bits: 8192, byteCreditRemainder: 0 })
+    expect(tickIntroProduction(1)(start).intro).toEqual(full.intro)
+    expect(tickIntroProduction(1)(full)).toBe(full)
   })
 })
 
@@ -3040,7 +3089,7 @@ describe('tickIntroProduction', () => {
     const state = withIntro(createInitialGameState(), { byteCreated: true, mainGameUnlocked: true, bits: 500_000, capacity: 1_000_000, speedCapacity: 1024 })
     const after = tickIntroProduction(0.1)(state)
     expect(after.intro.bits).toBeGreaterThan(state.intro.bits)
-    expect(after.intro.bits - state.intro.bits).toBe(Math.floor(getIntroProductionRate(state.intro) * 0.1))
+    expect(after.intro.bits + after.intro.byteCreditRemainder - state.intro.bits).toBeCloseTo(getIntroProductionRate(state.intro) * 0.1)
   })
 
   it('returns the same state reference for a true zero-delta tick, not just an equal-valued one', () => {
@@ -3048,11 +3097,11 @@ describe('tickIntroProduction', () => {
     expect(tickIntroProduction(0)(state)).toBe(state)
   })
 
-  it('delivers continuously — a fractional second banks a fractional share of the rate, with no separate accumulator', () => {
+  it('accrues continuously over a fractional second but books only full Bytes', () => {
     const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: 100000 })
     const after = tickIntroProduction(0.4)(state)
-    // 0.4 s = four live-tick slices, each floored (rate is >= 100 bits/s here)
-    expect(after.intro.bits).toBe(4 * Math.floor(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4) / 4))
+    expect(after.intro.bits % BITS_PER_BYTE).toBe(0)
+    expect(after.intro.bits + after.intro.byteCreditRemainder).toBeCloseTo(getFillCurveDelta(0, 100000, getIntroProductionRate(state.intro), 0.4))
     expect(after.intro.productionAccumulator).toBeUndefined()
   })
 

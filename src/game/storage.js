@@ -1,5 +1,5 @@
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, normalizePoolMemoryCapacity } from './engine.js'
-import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS } from './layers'
+import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
 import { DAILY_FORMATS } from './dailyChallenges.js'
@@ -579,6 +579,7 @@ const normalizeTrialAutoPause = saved => Object.fromEntries(DAILY_FORMATS
 
 const mergeState = rawSaved => {
   const saved = rawSaved
+  const validCarry = (value, quantum) => Number.isFinite(value) && value >= 0 && value < quantum ? value : 0
   const fresh = createInitialGameState()
   // speedUpCount/autoSpeedUp/autoSpeedUpEnabled are the pre-rename names of
   // scaleUpCount/autoScaleUp/autoScaleUpEnabled (see engine.js) — stripped here (like
@@ -739,6 +740,12 @@ const mergeState = rawSaved => {
     intro: applyPendingComputeGrants({
       ...fresh.intro,
       ...savedIntroClean,
+      // Old saves only carried bits, even above 1 KiB. Do not use that balance
+      // to fund a Byte; only a carry from the currently active mode survives.
+      bitsRemainder: (savedIntroClean.capacity ?? fresh.intro.capacity) < INTRO_DISK_UNLOCK_CAPACITY
+        ? validCarry(savedIntroClean.bitsRemainder, 1) : 0,
+      byteCreditRemainder: (savedIntroClean.capacity ?? fresh.intro.capacity) >= INTRO_DISK_UNLOCK_CAPACITY
+        ? validCarry(savedIntroClean.byteCreditRemainder, BITS_PER_BYTE) : 0,
       // Only brand-new saves start at the slow Bitrate gain; any save written before the field existed keeps full pace.
       bitrateGainLevel: savedIntroClean.bitrateGainLevel ?? BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.length,
       // Keep completed comparisons, but reloads start timing the next ordinary fill.
