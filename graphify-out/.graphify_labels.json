@@ -34,7 +34,6 @@
   "63": "resolutions",
   "64": "scripts",
   "66": "palette.md",
-  "69": "SandboxFilePlugin",
   "70": "capacitor.settings.gradle",
   "72": "settings.gradle",
   "73": "body",
@@ -117,6 +116,5 @@
   "230": "play_promote_from",
   "232": "Repo meta reference (Funding, License)",
   "234": "Procedure",
-  "242": "sentryAdapter.js",
   "246": "sw.js"
 }

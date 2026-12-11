@@ -11,6 +11,8 @@ import styled, { css, useTheme } from 'styled-components'
 import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
+import ICloudBackupSection from './ICloudBackupSection'
+import { isICloudBackupPlatform, loadICloudBackup } from 'services/iCloudBackup'
 import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
@@ -309,14 +311,14 @@ const PortabilityNote = styled.p`
   padding: 0.65rem 0.75rem;
 `
 
-export const ProgressPortabilityNote = ({ cloudAvailable }) => (
+export const ProgressPortabilityNote = ({ cloudAvailable, iCloudAvailable, iCloudPending }) => (
   <Item>
     <PortabilityNote>
       Progress doesn’t transfer automatically between devices or between web and apps.{' '}
-      {cloudAvailable
-        ? 'Back it up first, then restore using the same account on a build with compatible Cloud backup.'
-        : 'Cloud backup isn’t available in this build, so your main progress stays local.'}
-      {' '}File and paste restores are for Sandbox with Lab Access.
+      {cloudAvailable && 'Back it up first, then restore using the same account on a build with compatible Cloud backup. '}
+      {iCloudAvailable && 'On Apple devices, iCloud backup lets you back up and restore manually with the same Apple Account. '}
+      {!cloudAvailable && !iCloudAvailable && !iCloudPending && 'Cloud backup isn’t available in this build, so your main progress stays local. '}
+      File and paste restores are for Sandbox with Lab Access.
     </PortabilityNote>
   </Item>
 )
@@ -500,6 +502,12 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
 })
 
 const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, rebootIntroPending = false, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
+  const [iCloudBackup, setICloudBackup] = useState(() => isICloudBackupPlatform() ? undefined : null)
+  useEffect(() => {
+    let live = true
+    loadICloudBackup().then(backend => { if (live) setICloudBackup(backend) })
+    return () => { live = false }
+  }, [])
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
   const sandboxActive = Boolean(game.sandboxActive)
@@ -861,10 +869,21 @@ const SettingsPage = ({ achievementGestures, onAchievementGestureChange, achieve
       </SettingsGroup>
 
       <SettingsGroup label="Data">
-        {!sandboxActive && !devModeActive && <ProgressPortabilityNote cloudAvailable={CLOUD_SAVE_ENABLED} />}
+        {!sandboxActive && !devModeActive && (
+          <ProgressPortabilityNote
+            cloudAvailable={CLOUD_SAVE_ENABLED}
+            iCloudAvailable={Boolean(iCloudBackup)}
+            iCloudPending={iCloudBackup === undefined}
+          />
+        )}
         {CLOUD_SAVE_ENABLED && !sandboxActive && !devModeActive && (
           <SettingsItem icon="☁" label="Cloud backup">
             <CloudSaveSection game={game} />
+          </SettingsItem>
+        )}
+        {iCloudBackup && !sandboxActive && !devModeActive && (
+          <SettingsItem icon="☁" label="iCloud backup" key={game.savesMeta?.activeSlotId}>
+            <ICloudBackupSection backend={iCloudBackup} game={game} slotId={game.savesMeta?.activeSlotId ?? '0'} />
           </SettingsItem>
         )}
         {!sandboxActive && !devModeActive && (

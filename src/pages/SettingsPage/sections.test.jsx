@@ -51,6 +51,21 @@ describe('progress portability notice', () => {
     expect(note).toHaveTextContent(expected)
     expect(note).toHaveTextContent(/file and paste restores are for Sandbox with Lab Access/i)
   })
+
+  it.each([false, true])('keeps iCloud and cross-platform copies distinct (compatible cloud: %s)', cloudAvailable => {
+    renderInTheme(<ProgressPortabilityNote cloudAvailable={cloudAvailable} iCloudAvailable />)
+    const note = screen.getByText(/progress doesn’t transfer automatically/i)
+    expect(note).toHaveTextContent(/back up and restore manually with the same Apple Account/i)
+    expect(note).not.toHaveTextContent(/progress stays local/i)
+    expect(note.textContent.includes('compatible Cloud backup')).toBe(cloudAvailable)
+  })
+
+  it('does not call progress local-only while checking Apple availability', () => {
+    renderInTheme(<ProgressPortabilityNote cloudAvailable={false} iCloudPending />)
+    const note = screen.getByText(/progress doesn’t transfer automatically/i)
+    expect(note).not.toHaveTextContent(/progress stays local/i)
+    expect(note).not.toHaveTextContent(/on Apple devices/i)
+  })
 })
 
 describe('LegalSection', () => {

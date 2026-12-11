@@ -950,6 +950,42 @@ export const importSaveJson = jsonText => {
   return result
 }
 
+// iCloud must not claim success until the imported slot and its offline-clock
+// marker are committed. Do not change the legacy/Firebase import contract.
+export const importICloudSaveJson = (jsonText, slotId) => {
+  if (slotId === DEV_SLOT_ID || getActiveSlotId() !== slotId) return { ok: false, reason: 'save_changed' }
+  const result = parseImportedGame(jsonText)
+  if (!result.ok) return result
+
+  const updates = []
+  try {
+    // Write the smaller timestamp first, so if the full save is rejected by
+    // quota the previous large save is still intact. Web Storage setItem is
+    // atomic on failure; rewind any earlier writes if any check fails.
+    const entries = [
+      [slotTimestampKey(slotId), String(Date.now())],
+      [slotStateKey(slotId), serializeSaveForExport(result.state)],
+    ].map(([key, value]) => [key, value, localStorage.getItem(key)])
+    for (const [key, value, previous] of entries) {
+      localStorage.setItem(key, value)
+      updates.push([key, previous])
+      if (localStorage.getItem(key) !== value) throw new Error('iCloud restore write did not persist')
+    }
+    return result
+  } catch {
+    for (const [key, previous] of updates.reverse()) {
+      try {
+        if (previous === null) localStorage.removeItem(key)
+        else localStorage.setItem(key, previous)
+      } catch {
+        // If storage itself becomes unavailable no rollback can be promised.
+        // The caller still keeps the current live progress and reports failure.
+      }
+    }
+    return { ok: false, reason: 'storage_error' }
+  }
+}
+
 /** Buy max mode preference (see isBuyMaxUnlocked in engine.js) — a per-device UI preference like
  * the theme below, separate from game save data; survives reset/clearGameState. */
 export const BUY_MAX_PREFERENCE_KEY = 'tens_buy_max_mode'

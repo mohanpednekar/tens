@@ -13,7 +13,7 @@ import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SU
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
-import { applyDevGameStateJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
+import { applyDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
@@ -788,9 +788,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }
   }
 
-  const applyCloudSave = (jsonText, origin = getSaveIdentity()) => {
+  const applyRestoredProgress = (jsonText, origin, persist) => {
     if (!canUseCloudBackup() || getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
-    const result = importSaveJson(jsonText)
+    const result = persist(jsonText)
     if (result.ok) {
       // Update the ref now, not on the next passive effect: a tick firing before React commits
       // would otherwise catch up (and re-persist) the pre-import state over the imported save.
@@ -803,12 +803,30 @@ const GAME_SERVICES_MAX_RETRIES = 10
     return result
   }
 
+  const applyCloudSave = (jsonText, origin = getSaveIdentity()) =>
+    applyRestoredProgress(jsonText, origin, importSaveJson)
+
+  // A remote preflight/confirmation can outlive the progress it was bound to.
+  // Read live player progress only after confirming, and only for that same identity.
+  const prepareCloudUpload = () => {
+    if (!canUseCloudBackup()) return null
+    const origin = getSaveIdentity()
+    return () => getSaveIdentity() === origin ? exportSaveJson() : null
+  }
+
   // Bind the async download to the same numbered slot and save generation, even if a tester
   // switches into Dev Mode and back before the network request completes.
   const prepareCloudRestore = () => {
     if (!canUseCloudBackup()) return null
     const origin = getSaveIdentity()
     return payload => applyCloudSave(payload, origin)
+  }
+
+  const prepareICloudRestore = () => {
+    if (!canUseCloudBackup()) return null
+    const slotId = getActiveSlotId()
+    const origin = getSaveIdentity()
+    return payload => applyRestoredProgress(payload, origin, json => importICloudSaveJson(json, slotId))
   }
 
   const restoreSandboxBackup = useCallback(async jsonText => {
@@ -1026,6 +1044,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
     achievementBaseline,
     opsSamples,
     prepareCloudRestore,
+    prepareCloudUpload,
+    prepareICloudRestore,
     prepareManualBackup,
     purchaseSupporterDummy,
     redeemUnlockCode,

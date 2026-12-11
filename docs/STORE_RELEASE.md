@@ -305,3 +305,9 @@ No AI service or runtime request is used to compose these notes.
 The **Correct TestFlight build notes** workflow runs when `fastlane/testflight/backfill.json`
 changes on main. It reads the specific iOS version and build number, then updates and verifies
 the app's primary TestFlight localization. It does not build, upload, notify or redistribute.
+
+## Optional iCloud backup (iOS only)
+
+See [iCloud backup prerequisites and device QA](ICLOUD_BACKUP.md). Its default signing and
+feature configuration are unchanged; do not enable it until the App ID, container, profiles,
+and production schema are ready.

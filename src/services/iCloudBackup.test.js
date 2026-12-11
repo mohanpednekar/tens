@@ -1,0 +1,50 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const native = vi.hoisted(() => ({
+  platform: vi.fn(),
+  bridge: {
+    status: vi.fn(),
+    inspect: vi.fn(),
+    backup: vi.fn(),
+    restore: vi.fn(),
+  },
+}))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { getPlatform: native.platform },
+  registerPlugin: () => native.bridge,
+}))
+vi.mock('services/config', () => ({ IS_NATIVE_BUILD: true }))
+
+import { loadICloudBackup } from 'services/iCloudBackup'
+
+describe('iCloud native capability gate', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it.each(['android', 'web'])('does not call iCloud native methods on %s', async platform => {
+    native.platform.mockReturnValue(platform)
+    expect(await loadICloudBackup()).toBeNull()
+    expect(native.bridge.status).not.toHaveBeenCalled()
+  })
+
+  it('hides iCloud backup when iOS has the default-off configuration', async () => {
+    native.platform.mockReturnValue('ios')
+    native.bridge.status.mockResolvedValue({ configured: false })
+    expect(await loadICloudBackup()).toBeNull()
+    expect(native.bridge.inspect).not.toHaveBeenCalled()
+  })
+
+  it('treats a missing or older native capability as unavailable', async () => {
+    native.platform.mockReturnValue('ios')
+    native.bridge.status.mockRejectedValue(new Error('unimplemented'))
+    expect(await loadICloudBackup()).toBeNull()
+  })
+
+  it('exposes configured Apple builds without inspecting the account or saving progress', async () => {
+    native.platform.mockReturnValue('ios')
+    native.bridge.status.mockResolvedValue({ configured: true })
+    expect(await loadICloudBackup()).toBe(native.bridge)
+    expect(native.bridge.inspect).not.toHaveBeenCalled()
+    expect(native.bridge.backup).not.toHaveBeenCalled()
+    expect(native.bridge.restore).not.toHaveBeenCalled()
+  })
+})
