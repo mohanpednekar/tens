@@ -2,12 +2,15 @@ import { useId, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 
 // One clock for debits, moving packets and credits. Route times are illustrative, not game rates.
-const RUN_MS = 4400
-const DISK_PACKET = { leave: 350, arrive: 1080 }
+const RUN_MS = 5350
+const DISK_FILL_MS = 800
+const DISK_FULL_HOLD_MS = 500
+const DISK_LEAVE_MS = DISK_FILL_MS + DISK_FULL_HOLD_MS
+const DISK_PACKET = { leave: DISK_LEAVE_MS, arrive: DISK_LEAVE_MS + 730 }
 const CACHE_PACKETS = [
-  { leave: 2100, arrive: 2530 },
-  { leave: 2670, arrive: 3100 },
-  { leave: 3240, arrive: 3670 },
+  { leave: DISK_PACKET.arrive + 1020, arrive: DISK_PACKET.arrive + 1450 },
+  { leave: DISK_PACKET.arrive + 1590, arrive: DISK_PACKET.arrive + 2020 },
+  { leave: DISK_PACKET.arrive + 2160, arrive: DISK_PACKET.arrive + 2590 },
 ]
 
 const at = ms => `${(ms / RUN_MS * 100).toFixed(6)}%`
@@ -28,7 +31,8 @@ const packetTravel = packets => keyframes`
 const diskTravel = packetTravel([DISK_PACKET])
 const cacheTravel = packetTravel(CACHE_PACKETS)
 const diskSource = keyframes`
-  ${meter(0, 1)}
+  ${meter(0, 0, true)}
+  ${meter(DISK_FILL_MS, 1)}
   ${meter(DISK_PACKET.leave, 0)}
   ${meter(DISK_PACKET.arrive + 250, 0, true)}
   ${meter(DISK_PACKET.arrive + 800, 1)}
@@ -233,10 +237,10 @@ export default function FactoryFundingFlow() {
       </Header>
       <div key={run}>
         <FlowRoute
-          from="Full disk"
+          from="Disk"
           fromIcon="💾"
           to="Matching level"
-          rule="Completes the matching untouched level. The disk refills."
+          rule="Fills, completes the matching untouched level, then refills."
         />
         <FlowRoute
           cacheRoute

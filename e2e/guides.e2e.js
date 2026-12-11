@@ -142,7 +142,7 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
   const flow = factory.getByRole('figure', { name: 'Storage → Factory' })
   const disk = flow.locator('[data-funding-route=disk]')
   const cache = flow.locator('[data-funding-route=cache]')
-  await expect(disk).toContainText('Completes the matching untouched level')
+  await expect(disk).toContainText('completes the matching untouched level')
   await expect(cache).toContainText('Cache adds units to Level 1')
   const diskPacket = disk.locator('[data-funding-track]')
   // Scrub the real CSS timeline. Assert no credit while the packet is in transit and
@@ -158,15 +158,16 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
       return [amount('source'), moving, amount('destination')]
     }
     return [
-      shot('disk', 349), shot('disk', 351), shot('disk', 1079), shot('disk', 1082),
-      shot('disk', 1881),
-      ...[[2100, 2530], [2670, 3100], [3240, 3670]].flatMap(([leave, arrive]) => [
+      shot('disk', 0), shot('disk', 400), shot('disk', 801), shot('disk', 1299),
+      shot('disk', 1301), shot('disk', 2029), shot('disk', 2032), shot('disk', 2831),
+      ...[[3050, 3480], [3620, 4050], [4190, 4620]].flatMap(([leave, arrive]) => [
         shot('cache', leave - 1), shot('cache', leave + 1), shot('cache', arrive - 1), shot('cache', arrive + 2),
       ]),
     ]
   })
   expect(frames).toEqual([
-    [1, false, 0], [0, true, 0], [0, true, 0], [0, false, 1], [1, false, 1],
+    [0, false, 0], [0.5, false, 0], [1, false, 0], [1, false, 0],
+    [0, true, 0], [0, true, 0], [0, false, 1], [1, false, 1],
     [0.75, false, 0], [0.57, true, 0], [0.57, true, 0], [0.57, false, 0.18],
     [0.57, false, 0.18], [0.4, true, 0.18], [0.4, true, 0.18], [0.4, false, 0.35],
     [0.4, false, 0.35], [0.23, true, 0.35], [0.23, true, 0.35], [0.23, false, 0.52],
@@ -198,7 +199,7 @@ test('the Storage Manual shows both funding paths at 320px', async ({ page }) =>
   await page.getByRole('button', { name: 'Cache and automatic pulling subtopic', exact: true }).click()
   const flow = page.getByRole('figure', { name: 'Storage → Factory' })
   await expect(flow).toBeVisible()
-  await expect(flow.getByText('Full disk', { exact: false })).toBeVisible()
+  await expect(flow.getByText('💾 Disk', { exact: true })).toBeVisible()
   await expect(flow.getByText('Level 1 units', { exact: false })).toBeVisible()
   expect(await flow.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
