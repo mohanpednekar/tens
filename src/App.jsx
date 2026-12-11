@@ -374,10 +374,15 @@ function App() {
     setManualFocus({ section: 'achievements section', anchor: `manual-${achievementId}`, nonce: Date.now() })
   }
 
-  const navigate = destination => {
+  const [powerEntry, setPowerEntry] = useState(null)
+  const powerEntryNonce = useRef(0)
+  const navigate = (destination, { boostTierIndex } = {}) => {
     setManualFocus(null)
     const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
+    setPowerEntry(target === 'boosters' && boostTierIndex != null
+      ? { tierIndex: boostTierIndex, nonce: ++powerEntryNonce.current }
+      : null)
     markVisited(target)
     if (panesFit && target === secondary && mainGameUnlocked && !isIPadSinglePage(target, iPad)) {
       swapPanes()
@@ -586,13 +591,17 @@ function App() {
       )
     } else switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} onOpenPower={showBoosters && !swipePreview ? () => navigate('boosters') : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} onOpenPower={showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'info':
         content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} />
         break
       case 'boosters':
-        content = <ComputePage game={game} />
+        content = <ComputePage
+          key={primary && !swipePreview ? powerEntry?.nonce : undefined}
+          game={game}
+          requestedBoostTierIndex={primary && !swipePreview ? powerEntry?.tierIndex : undefined}
+        />
         break
       case 'compute':
         content = <ComputeFlopsPage game={game} />

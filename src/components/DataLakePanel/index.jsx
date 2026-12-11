@@ -97,8 +97,7 @@ const LakeTitleButton = styled.button`
   color: inherit;
   font: inherit;
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  text-decoration: none;
 
   &:focus-visible {
     outline: 2px solid currentColor;
@@ -490,7 +489,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                 <LakeHeaderRow>
                   <LakeTitle title={`${label} Data Lake — funds ${boosterLabels}`}>
                     {onOpenPower ? (
-                      <LakeTitleButton type="button" aria-label={`${label} Lake: Go to Power`} onClick={onOpenPower}>
+                      <LakeTitleButton type="button" aria-label={`${label} Lake: Go to Power`} onClick={() => onOpenPower(tierIndex)}>
                         {titleContent}
                       </LakeTitleButton>
                     ) : titleContent}

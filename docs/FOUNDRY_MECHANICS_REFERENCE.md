@@ -172,7 +172,7 @@ No achievement changes Staging, modifies its consumers, or starts a separate run
   40–60%, and reach full in at most 87% of that nominal time from the 10% mark. Even a lossless
   fixed fill spends at least 90% of the nominal time from 10% to full.
 
-Once Power is available, either the collapsed or expanded Data Lake title opens Power; the price and other Lake controls keep their own actions. A collapsed pool card also shows its Data Lake title/action row (`DataLakePanel section="header"`; an
+Once Power is available, either the collapsed or expanded Data Lake title opens Power and preselects that Lake’s funding tier if its Power row is available; the price and other Lake controls keep their own actions. A collapsed pool card also shows its Data Lake title/action row (`DataLakePanel section="header"`; an
 expanded pool renders the full lake). Tap-bonus headroom clamping: `docs/ECONOMY_REFERENCE.md`, `docs/MAINPAGE_REFERENCE.md`.
 
 **Data Stream Buffer / pool Memory Capacity** — **standing rule: non-binary (SI-clean or decade-power)
