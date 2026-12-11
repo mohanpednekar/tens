@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
 import { ThemeProvider } from 'theme'
 import { themes } from 'theme/tokens'
@@ -56,6 +56,9 @@ const POOL_2_VISIBLE_CAPACITY = 8 * 1024 ** 2 * 4
 // round number for seeding tests below; no longer a named threshold in the engine itself (an
 // earlier version gated tickIntroAutoInvest on this exact value — see docs/DESIGN_HISTORY.md).
 const FRESH_CYCLE_BLOCK_BITS = DEFAULT_PURCHASE_BLOCK_SIZE * INTRO_BITS_PER_KILOBYTE_CONVERSION
+
+// PerksPage is a React.lazy chunk: load it once up front so every test (alone or in order) sees it resolve at the same speed.
+beforeAll(() => import('pages/PerksPage'))
 
 beforeEach(() => {
   localStorage.clear()
@@ -189,7 +192,8 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   const firmware = screen.getByRole('button', { name: /^open upgrades$/i })
   const selected = () => screen.getByRole('tab', { selected: true })
   await user.click(firmware)
-  expect(selected()).toHaveAccessibleName(/open automation/i)
+  // Firmware is a React.lazy chunk: wait for its tabs.
+  expect(await screen.findByRole('tab', { selected: true }, { timeout: 10000 })).toHaveAccessibleName(/open automation/i)
   await user.click(firmware)
   expect(selected()).toHaveAccessibleName(/open prestige/i)
   await user.click(firmware)
@@ -319,10 +323,12 @@ test('Sandbox settings keep only Tens Labs in the Game group', async () => {
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  await user.click(screen.getByRole('tab', { name: tab }))
+  await user.click(await screen.findByRole('tab', { name: tab }, { timeout: 10000 }))
 }
-const openPerksTabSync = tab => {
+const openPerksTabSync = async tab => {
   fireEvent.click(screen.getByRole('button', { name: /^open upgrades$/i }))
+  // Timer-free wait (some callers fake timers): resolve the lazy chunk, then flush its render.
+  await act(async () => { await import('pages/PerksPage') })
   fireEvent.click(screen.getByRole('tab', { name: tab }))
 }
 const openFactorySync = () => fireEvent.click(screen.getByRole('button', { name: /^open byte factory$/i }))
@@ -2220,7 +2226,7 @@ test('Power pre-selects the highest automated tier on arrival', () => {
   expect(within(screen.getByLabelText(/^cells tier$/i)).queryByLabelText(/^compute boost$/i)).not.toBeInTheDocument()
 })
 
-test('Auto Boost needs no purchase: its preset preference appears on Firmware (not Power) once any charge is automated', () => {
+test('Auto Boost needs no purchase: its preset preference appears on Firmware (not Power) once any charge is automated', async () => {
   seedMainGameState({
     intro: { mainGameUnlocked: true, byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY },
   })
@@ -2237,7 +2243,7 @@ test('Auto Boost needs no purchase: its preset preference appears on Firmware (n
   })
   render(<App />)
   // The Auto Boost switch and preset live on Firmware, never on Power.
-  openPerksTabSync(/open automation/i)
+  await openPerksTabSync(/open automation/i)
   expect(screen.getByRole('group', { name: /auto boost preference/i })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /open power/i }))
   expect(screen.queryByRole('group', { name: /auto boost preference/i })).not.toBeInTheDocument()
@@ -2315,7 +2321,7 @@ test('the Firmware Auto-charge switch is absent until a Power boundary has Auto-
   expect(screen.queryByRole('button', { name: /^auto-charge$/i })).not.toBeInTheDocument()
 })
 
-test('Upgrade Capacity and the selected Auto Boost preset render with the prestige (warn) variant', () => {
+test('Upgrade Capacity and the selected Auto Boost preset render with the prestige (warn) variant', async () => {
   const warn = themes.dark.color.warn
   seedIntroState({ bits: 5, capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true })
   const { unmount } = render(<App />)
@@ -2334,7 +2340,7 @@ test('Upgrade Capacity and the selected Auto Boost preset render with the presti
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  openPerksTabSync(/open automation/i)
+  await openPerksTabSync(/open automation/i)
   const selected = within(screen.getByRole('group', { name: /auto boost preference/i }))
     .getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')
   expect(selected).toHaveStyle({ color: warn })
@@ -2388,7 +2394,7 @@ test('Auto Scale Up remains active at the final tier', async () => {
   expect(screen.queryByLabelText('Auto Scale Up suspended at final tier')).not.toBeInTheDocument()
 })
 
-test('pausing Auto Scale Up via its toggle stops it from firing automatically, even once eligible; resuming fires it again', () => {
+test('pausing Auto Scale Up via its toggle stops it from firing automatically, even once eligible; resuming fires it again', async () => {
   vi.useFakeTimers()
 
   seedMainGameState({
@@ -2407,7 +2413,7 @@ test('pausing Auto Scale Up via its toggle stops it from firing automatically, e
 
   // The pause toggle lives on Firmware → Automation; the tick timer itself keeps running
   // regardless of which view is currently rendered.
-  openPerksTabSync(/open automation/i)
+  await openPerksTabSync(/open automation/i)
   fireEvent.click(screen.getByRole('button', { name: /^Auto Scale Up automation$/i }))
   openFactorySync()
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
@@ -3197,7 +3203,7 @@ test('no autobuyer pause button appears on Firmware → Automation before its au
   expect(screen.getByRole('button', { name: /^Kilobytes's autobuyer$/i })).toBeInTheDocument()
 })
 
-test('pausing a tier\'s autobuyer via its Firmware toggle stops it from buying automatically; resuming resumes it', () => {
+test('pausing a tier\'s autobuyer via its Firmware toggle stops it from buying automatically; resuming resumes it', async () => {
   vi.useFakeTimers()
 
   seedMainGameState({
@@ -3207,7 +3213,7 @@ test('pausing a tier\'s autobuyer via its Firmware toggle stops it from buying a
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 },
   })
   const { unmount } = render(<App />)
-  openPerksTabSync(/open automation/i)
+  await openPerksTabSync(/open automation/i)
 
   // The autobuyer attempt budget accumulates at a flat rate of 1 per real second, so a single
   // 100ms tick isn't enough to trigger a purchase attempt either way — advance a full second
@@ -3217,7 +3223,7 @@ test('pausing a tier\'s autobuyer via its Firmware toggle stops it from buying a
   openFactorySync()
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 0\b/i)
 
-  openPerksTabSync(/open automation/i)
+  await openPerksTabSync(/open automation/i)
   fireEvent.click(screen.getByRole('button', { name: /^Kilobytes's autobuyer$/i }))
   act(() => { vi.advanceTimersByTime(1000) })
 
@@ -3228,7 +3234,7 @@ test('pausing a tier\'s autobuyer via its Firmware toggle stops it from buying a
   vi.useRealTimers()
 })
 
-test('pausing a tier\'s tickspeed autobuyer via its Firmware toggle stops it from upgrading automatically; resuming resumes it', () => {
+test('pausing a tier\'s tickspeed autobuyer via its Firmware toggle stops it from upgrading automatically; resuming resumes it', async () => {
   vi.useFakeTimers()
 
   // tier09 (Ronnabytes, tierIndex 8) has a much cheaper tickspeed multiplier base cost (100) than
@@ -3243,7 +3249,7 @@ test('pausing a tier\'s tickspeed autobuyer via its Firmware toggle stops it fro
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 },
   })
   const { unmount } = render(<App />)
-  openPerksTabSync(/open automation/i)
+  await openPerksTabSync(/open automation/i)
 
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
   expect(screen.getByRole('button', { name: /^Ronnabytes's tickspeed autobuyer$/i })).toBeInTheDocument()
