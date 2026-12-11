@@ -85,6 +85,27 @@ const LakeTitle = styled.h4`
   color: ${props => props.theme.color.text};
 `
 
+const LakeTitleButton = styled.button`
+  display: inline-flex;
+  align-items: baseline;
+  gap: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  min-block-size: 24px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+`
+
 const LakeTitleSymbol = styled.span`
   flex-shrink: 0;
 `
@@ -355,7 +376,7 @@ const getVisibleLakeTierIndexes = state => {
 // `section` splits one lake across two call sites: 'header' renders only the title + action row (the
 // always-visible part of a collapsed pool card), 'body' only the fill tile / disk squares (the
 // expanded part); omitted renders both.
-const DataLakePanel = ({ actions, state, bare = false, tierIndex, section }) => {
+const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpenPower }) => {
   const showHeader = section !== 'body'
   const showBody = section !== 'header'
   const headerOnly = section === 'header'
@@ -460,6 +481,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section }) => 
             <span aria-hidden="true">{` → ${POWER_ENTITY_ICONS[tierIndex - 1]}`}</span>
           </>
         )
+        const titleContent = <><LakeTitleSymbol><LeadIcon>🏞️</LeadIcon>{label}</LakeTitleSymbol><span>Lake</span></>
         const barText = `${poolReady ? boosterPercent : 0}%`
         return (
           <LakeBlock aria-label={showHeader ? `${label} lake` : undefined} key={tierIndex}>
@@ -467,8 +489,11 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section }) => 
               <LakeHeader $flush={headerOnly}>
                 <LakeHeaderRow>
                   <LakeTitle title={`${label} Data Lake — funds ${boosterLabels}`}>
-                    <LakeTitleSymbol aria-hidden="true"><LeadIcon>🏞️</LeadIcon>{label}</LakeTitleSymbol>
-                    <span>Lake</span>
+                    {onOpenPower ? (
+                      <LakeTitleButton type="button" aria-label={`${label} Lake: Go to Power`} onClick={onOpenPower}>
+                        {titleContent}
+                      </LakeTitleButton>
+                    ) : titleContent}
                   </LakeTitle>
                   <LakeSpeedText title="Current fill speed">⚡ {formatDiskSize(fillSpeed)}/s</LakeSpeedText>
                 </LakeHeaderRow>

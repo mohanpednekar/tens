@@ -347,6 +347,46 @@ test('the pool tap tile stays tappable and grants the bonus while the Data Lake 
     .toHaveAttribute('aria-valuenow', String(FILL_MULTIPLIER_TAP_BONUS_PERCENT))
 })
 
+test('Lake titles stay static before Power unlocks', () => {
+  seedIntroState({ byteCreated: true, capacity: INTRO_DISK_UNLOCK_CAPACITY })
+  render(<App />)
+
+  expect(screen.getByRole('heading', { name: 'KB Lake' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /go to power$/i })).not.toBeInTheDocument()
+})
+
+test('collapsed and expanded Lake titles both navigate to Power', () => {
+  seedIntroState(
+    { byteCreated: true, capacity: POOL_2_VISIBLE_CAPACITY },
+    { guides: { seen: { power: '0.51.0' } } },
+  )
+  render(<App />)
+
+  const kb = screen.getByLabelText('KB lake')
+  const mb = screen.getByLabelText('MB lake')
+  expect(screen.getByRole('button', { name: /expand pool 1/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /collapse pool 2/i })).toBeInTheDocument()
+  expect(within(mb).getByRole('button', { name: 'MB Lake: Go to Power' })).toBeEnabled()
+
+  fireEvent.click(within(kb).getByRole('button', { name: 'KB Lake: Go to Power' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Power' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^open byte foundry$/i }))
+  fireEvent.click(screen.getByRole('button', { name: 'MB Lake: Go to Power' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Power' })).toBeInTheDocument()
+})
+
+test('opening Power from a Lake still presents the first-use Power guide', () => {
+  seedIntroState(
+    { byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY },
+    { guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0' } } },
+  )
+  render(<App />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'KB Lake: Go to Power' }))
+  expect(screen.getByRole('dialog', { name: 'Power', exact: true })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /select cells to fund a compute boost/i })).not.toBeInTheDocument()
+})
+
 test('the Data Lake header shows target price, filled amount and fill speed', () => {
   const poolCapacity = getPoolBufferCapacity(
     { intro: { capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true } },
