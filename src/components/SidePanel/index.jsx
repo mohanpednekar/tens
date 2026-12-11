@@ -320,6 +320,11 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
     if (controlled) change.current?.(!narrowOpen, { byPlayer: true })
     else setLocalOpen(previous => !previous)
   }
+  // Opens the item (selects it when wide) without closing it when it is already open.
+  const show = event => {
+    if (open) return
+    toggle(event)
+  }
   // Renders the item's body under its row, or in the panel while the layout is wide. Style it by
   // `wide` rather than swapping components, so the body keeps its state across a rotation.
   const render = body => (
@@ -328,5 +333,9 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
       {open && host && createPortal(body, host)}
     </>
   )
-  return { open, wide, toggle, render, controls: wide ? panel.panelId : undefined }
+  return { open, wide, toggle, show, render, controls: wide ? panel.panelId : undefined }
 }
+
+// The hook as a component, for rows rendered in a loop: `children(item)` gets what the hook returns.
+export const SidePanelItem = ({ id, title, defaultOpen, open, onOpenChange, children }) =>
+  children(useSidePanelItem(id, { title, defaultOpen, open, onOpenChange }))

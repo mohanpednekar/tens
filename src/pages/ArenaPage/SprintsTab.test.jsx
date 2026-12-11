@@ -363,3 +363,52 @@ it('shows ten chronological streak symbols and moves repair beside the gap until
   expect(screen.queryByRole('button', { name: /repair.*missed days/ })).toBeNull()
   expect(screen.getByLabelText('2026-11-05: Missed, cannot be repaired')).toBeVisible()
 })
+
+describe('Sprint details on a wide landscape iPad', () => {
+  const originalRect = HTMLElement.prototype.getBoundingClientRect
+  const setViewport = (width, height) => {
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { value: height, configurable: true })
+  }
+  beforeEach(() => {
+    setViewport(1133, 744)
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return this.querySelector?.(':scope > [data-side-panel]') ? { width: 1077, height: 744, top: 0, left: 0, right: 1077, bottom: 744 } : originalRect.call(this)
+    }
+  })
+  afterEach(() => {
+    HTMLElement.prototype.getBoundingClientRect = originalRect
+    setViewport(1024, 768)
+  })
+
+  it('shows the picked Sprint in the side panel instead of a sheet', () => {
+    const game = makeGame(base())
+    wrap(<ArenaPage game={game} tabletSinglePage />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close Sprint details' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    const panel = screen.getByRole('complementary', { name: 'Weekly Sprint' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'open sprint 1h' })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(within(panel).getByRole('button', { name: 'start sprint 1h' }))
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('1h')
+  })
+
+  it('opens on the running Sprint, and a run takes the whole screen', () => {
+    const state = startDailyRun('1h', Date.now())(base())
+    wrap(<ArenaPage game={makeGame(state)} tabletSinglePage />)
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
+    expect(screen.queryByRole('complementary', { name: /Sprint$/ })).toBeNull()
+  })
+
+  it('keeps the details sheet in portrait', () => {
+    setViewport(744, 1133)
+    wrap(<ArenaPage game={makeGame(base())} tabletSinglePage />)
+    expect(screen.queryByRole('complementary', { name: /Sprint$/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    expect(screen.getByRole('dialog', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+})

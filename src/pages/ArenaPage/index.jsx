@@ -2,6 +2,9 @@ import PageHeader from 'components/PageHeader'
 import { RootDiv } from 'pages/ChallengesPage'
 import { CLOUD_SAVE_ENABLED, IS_NATIVE_BUILD, SITE_URL } from 'services/config'
 import styled from 'styled-components'
+import { SidePanelLayout } from 'components/SidePanel'
+import { DAILY_FORMATS } from 'game/dailyChallenges'
+import { useState } from 'react'
 import SprintsTab from './SprintsTab'
 
 const NativeRankingsNote = styled.aside`
@@ -30,11 +33,19 @@ const ranksNote = !IS_NATIVE_BUILD && (
 
 // Arena — its own AppNav destination (page id 'arena', shown once Sprints are available): the competitive timed modes.
 // Today only 🏆 Sprints (Daily / Weekly / Monthly timed Factory runs); the Hackathon ladder (#1374) joins as a `PageTabs` tab.
-const ArenaPage = ({ game }) => (
-  <RootDiv>
-    <PageHeader title="Arena" />
-    <SprintsTab actions={game.actions} state={game.state} afterSprints={ranksNote} />
-  </RootDiv>
-)
+// On a single-screen iPad the Sprint list sits on the left and the picked Sprint's details on the right
+// (while a run plays, the Factory takes the whole screen).
+const ArenaPage = ({ game, tabletSinglePage = false }) => {
+  const [runView, setRunView] = useState(false)
+  const defaultId = DAILY_FORMATS.find(format => game.state.daily.runs[format.id])?.id ?? null
+  return (
+    <SidePanelLayout defaultId={defaultId} enabled={tabletSinglePage && !runView} label="Sprint details" placeholder="Pick a Sprint to see its details.">
+      <RootDiv>
+        <PageHeader title="Arena" />
+        <SprintsTab actions={game.actions} state={game.state} afterSprints={ranksNote} onRunViewChange={setRunView} />
+      </RootDiv>
+    </SidePanelLayout>
+  )
+}
 
 export default ArenaPage

@@ -24,6 +24,7 @@ import {
 import { markSprintOpened, readOpenedSprints } from 'game/sprintOpenedStorage'
 import { formatAmount, isComputeCoreConversionUnlocked } from 'game/engine'
 import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN, MONTHLY_SPRINT_SPEED_BONUS } from 'game/layers'
+import { SidePanelItem } from 'components/SidePanel'
 import MainPage from 'pages/MainPage'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
@@ -502,6 +503,12 @@ const DetailsSheet = styled.dialog`
   }
 `
 
+// The same details, shown in the wide iPad side panel (the panel's header names the Sprint).
+const PanelDetails = styled.div`
+  background: ${props => props.theme.color.surfaceRaised};
+  padding: ${props => props.theme.space.md} ${props => props.theme.space.md} 0;
+`
+
 const DetailsTitle = styled.h2`
   color: ${props => accentOf(props.theme, props.$formatId)};
   font-family: ${props => props.theme.font.display};
@@ -541,7 +548,7 @@ const TrialResult = ({ result }) => (
 const getRemaining = run => formatDuration(run.def.limitSeconds - run.simSeconds)
 const getPercent = run => Math.round(getRunProgress(run) * 100)
 
-const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
+const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, inPanel = false, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const cancelButton = useRef(null)
@@ -561,6 +568,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
   const actionLabel = restarting ? 'Restart' : 'Forfeit'
 
   useLayoutEffect(() => {
+    if (inPanel) return undefined
     const sheet = dialog.current
     const returnFocus = document.activeElement
     if (typeof sheet.showModal === 'function') sheet.showModal()
@@ -573,7 +581,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
       if (returnFocus?.isConnected &&
         (sheet.contains(document.activeElement) || document.activeElement === document.body)) returnFocus.focus()
     }
-  }, [])
+  }, [inPanel])
 
   useLayoutEffect(() => {
     if (confirming) cancelButton.current?.focus()
@@ -595,30 +603,32 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
     if (outcome) setNotice(outcome)
   }
 
+  const sheetProps = inPanel ? {} : {
+    'aria-label': `${format.cadenceLabel} Sprint`,
+    'aria-modal': 'true',
+    'data-guide-blocker': true,
+    onCancel: event => {
+      event.preventDefault()
+      event.stopPropagation()
+      dismiss()
+    },
+    onClick: event => {
+      if (event.target !== event.currentTarget) return
+      const box = event.currentTarget.getBoundingClientRect()
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss()
+    },
+    ref: dialog,
+    role: 'dialog',
+  }
+  const Root = inPanel ? PanelDetails : DetailsSheet
   return (
-    <DetailsSheet
-      aria-label={`${format.cadenceLabel} Sprint`}
-      aria-modal="true"
-      data-guide-blocker
-      onCancel={event => {
-        event.preventDefault()
-        event.stopPropagation()
-        dismiss()
-      }}
-      onClick={event => {
-        if (event.target !== event.currentTarget) return
-        const box = event.currentTarget.getBoundingClientRect()
-        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss()
-      }}
-      ref={dialog}
-      role="dialog"
-    >
+    <Root {...sheetProps}>
       <BackBanner>
         <div>
           <DetailsTitle $formatId={format.id} ref={heading} tabIndex={-1}>{getSprintTeaser(def).title}</DetailsTitle>
           <Muted>{format.cadenceLabel} Sprint · {format.label}{!current && ` · from ${period}`}</Muted>
         </div>
-        <CloseRunPopover aria-label="Close Sprint details" onClick={onClose} type="button" variant="ghost">×</CloseRunPopover>
+        {!inPanel && <CloseRunPopover aria-label="Close Sprint details" onClick={onClose} type="button" variant="ghost">×</CloseRunPopover>}
       </BackBanner>
       <DetailsBlock>
         <DetailsLabel>Objective</DetailsLabel>
@@ -685,7 +695,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
           )}
         </>
       )}
-    </DetailsSheet>
+    </Root>
   )
 }
 
@@ -838,7 +848,7 @@ const useSprintTeasers = (daily, weekly, monthly) => {
 }
 
 // Arena → Sprints: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
-const SprintsTab = ({ state, actions, afterSprints }) => {
+const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
   const teasers = useSprintTeasers(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
@@ -866,6 +876,8 @@ const SprintsTab = ({ state, actions, afterSprints }) => {
   }
   const openRun = openFormat ? state.daily.runs[openFormat] : null
   const openTrial = DAILY_FORMATS.find(format => format.id === openFormat)
+  // A run plays the Factory full width: the iPad side panel is only for the Sprint list.
+  useLayoutEffect(() => { onRunViewChange?.(Boolean(openRun)) }, [onRunViewChange, openRun])
 
   const [openedSprints, setOpenedSprints] = useState(readOpenedSprints)
   // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
@@ -881,20 +893,31 @@ const SprintsTab = ({ state, actions, afterSprints }) => {
     setOpenedSprints(markSprintOpened(format.id, period))
     setDetails({ format, period, def: run?.def })
   }
-  const renderDetails = () => {
-    if (!details) return null
-    const { format, period } = details
+  // On a wide iPad the Sprint list's Open and Details buttons show the details in the side panel.
+  const openDetails = (format, item, event) => {
+    if (!item.wide) {
+      showDetails(format)
+      return
+    }
+    const run = state.daily.runs[format.id]
+    setOpenedSprints(markSprintOpened(format.id, run?.def.dateId ?? getPeriodId(format.id, Date.now())))
+    item.show(event)
+  }
+  const renderDetails = () => details && trialDetailsFor(details, { close: () => setDetails(null) })
+  // `inPanel`: the side panel's copy, which stays open after a restart or forfeit (the sheet closes).
+  const trialDetailsFor = (spec, { close, inPanel = false }) => {
+    const { format, period } = spec
     const candidate = state.daily.runs[format.id]
     const run = candidate?.def.dateId === period ? candidate : null
     const current = period === getPeriodId(format.id, now) && !run?.pauseLocked
     const result = state.daily.results[period]?.[format.id]
-    const close = () => setDetails(null)
     return (
       <TrialDetails
         key={`${format.id}|${period}`}
+        inPanel={inPanel}
         autoPause={isTrialAutoPauseOn(state, format.id)}
         current={current}
-        def={run?.def ?? details.def ?? generateDailyChallenge(period, format.id)}
+        def={run?.def ?? spec.def ?? generateDailyChallenge(period, format.id)}
         format={format}
         now={now}
         onAutoPause={enabled => actions.setTrialAutoPause(format.id, enabled)}
@@ -910,7 +933,7 @@ const SprintsTab = ({ state, actions, afterSprints }) => {
             actions.dailyForfeit(format.id)
             if (openFormat === format.id) setOpenFormat(null)
           }
-          close()
+          if (!inPanel) close()
           return null
         }}
         onToggle={(key, enabled) => actions.dailyPlay(format.id, 'automation', { key, enabled })}
@@ -918,7 +941,7 @@ const SprintsTab = ({ state, actions, afterSprints }) => {
           const currentPeriod = getPeriodId(format.id, Date.now())
           if (currentPeriod !== period) {
             setNow(Date.now())
-            setDetails({ format, period: currentPeriod })
+            if (!inPanel) setDetails({ format, period: currentPeriod })
             return
           }
           if (Object.keys(draft).length) actions.dailyStart(format.id, { period, automations: draft })
@@ -989,7 +1012,9 @@ const SprintsTab = ({ state, actions, afterSprints }) => {
               const teaser = run ? getSprintTeaser(run.def)
                 : teasers[format.id]?.period === period ? teasers[format.id] : null
               return (
-                <Card $formatId={format.id} aria-label={`sprint ${format.id}`} key={format.id}>
+                <SidePanelItem id={format.id} key={format.id} title={`${format.cadenceLabel} Sprint`}>
+                {item => (
+                <Card $formatId={format.id} aria-label={`sprint ${format.id}`}>
                   <CardHead>
                     <Cadence $formatId={format.id}>{format.cadenceLabel}</Cadence>
                     <Muted>· {SHORT_LIMIT[format.id]}</Muted>
@@ -1015,9 +1040,9 @@ const SprintsTab = ({ state, actions, afterSprints }) => {
                     {!run && !result && !reward && <Status>Not started</Status>}
                     <TileActions>
                       {hasDetails ? (
-                        <SecondaryButton aria-label={`sprint ${format.id} details`} onClick={() => showDetails(format)} type="button" variant="plain">Details</SecondaryButton>
+                        <SecondaryButton aria-controls={item.controls} aria-expanded={item.wide ? item.open : undefined} aria-label={`sprint ${format.id} details`} onClick={event => openDetails(format, item, event)} type="button" variant="plain">Details</SecondaryButton>
                       ) : (
-                        <ActionButton $pulse={openedSprints[format.id] !== period} aria-label={`open sprint ${format.id}`} onClick={() => showDetails(format)} type="button" variant="prestige">Open</ActionButton>
+                        <ActionButton $pulse={openedSprints[format.id] !== period} aria-controls={item.controls} aria-expanded={item.wide ? item.open : undefined} aria-label={`open sprint ${format.id}`} onClick={event => openDetails(format, item, event)} type="button" variant="prestige">Open</ActionButton>
                       )}
                       {!run && result && (
                         <ActionButton
@@ -1047,7 +1072,13 @@ const SprintsTab = ({ state, actions, afterSprints }) => {
                       <span />
                     </CardBar>
                   )}
+                  {item.wide && item.render(trialDetailsFor(
+                    { format, period: run?.def.dateId ?? period },
+                    { close: () => {}, inPanel: true },
+                  ))}
                 </Card>
+                )}
+                </SidePanelItem>
               )
             })}
           </CardList>

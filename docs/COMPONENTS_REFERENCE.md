@@ -45,7 +45,8 @@ else the first, fills the panel on entering wide, and a selected item that unmou
 typed text and in-progress state survive rotation; style the body by `wide` instead of swapping components.
 Put `controls` on the row's `aria-controls`. Pass `open` + `onOpenChange(next, { byPlayer })` instead of `defaultOpen`
 when the page owns the open state: wide, `open` follows the panel and the page setting it true selects the item;
-`byPlayer` is false when the layout, not a row press, changed it. Used by SettingsPage and InfoPage (Manual).
+`byPlayer` is false when the layout, not a row press, changed it. `show(event)` opens without toggling closed; `SidePanelItem({ id, title, ..., children: item => ... })` is the hook as a
+component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual) and ArenaPage (Sprint details).
 
 ## `PageHeader/index.jsx`
 

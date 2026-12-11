@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - On iPad, Settings opens as its own screen instead of a sheet. On a wide iPad held sideways, the list of settings sits on the left and the one you pick opens on the right.
 - On iPad, the Manual opens as its own screen too. On a wide iPad held sideways, topics sit on the left and the one you're reading opens on the right.
+- On iPad, Arena fills the screen. On a wide iPad held sideways, the Sprint you pick shows its details on the right instead of in a pop-up, starting with the one you have running.
 - Each mission shows once, while its feature is new. Missions you've already finished don't come back after a Purge or Reboot; a goal you left unfinished returns until you reach it, and Reboot is still offered whenever it becomes available.
 
 ### Deprecated
