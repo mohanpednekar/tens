@@ -9,6 +9,10 @@ current-behavior source for those areas. Formula/field detail also lives in `ECO
 UI layout in `MAINPAGE_REFERENCE.md`; rationale in `DESIGN_HISTORY.md`. Update this file in the same
 commit as any change to the mechanics it describes.
 
+At the first Storage reveal, the Provision Disk card explains why disks are worth building:
+a reusable disk fills with Foundry data, funds a matching Factory level, and refills. The Storage
+guide and Manual spell out the untouched-level rule.
+
 ## Architecture 4 — `ByteFoundryPage/index.jsx`
 
 4. **`ByteFoundryPage/index.jsx`** — the tap screen (see "Economy model"), a pure renderer taking

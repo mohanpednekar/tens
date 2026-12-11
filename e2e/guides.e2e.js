@@ -245,4 +245,8 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await expect(mission).toContainText('Complete the next KB level')
   await expect(mission).toContainText('0 / 3 KB levels')
   await expect(mission).not.toContainText(/googol/i)
+  await openFoundry(page)
+  const purpose = page.getByText('Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.')
+  await expect(purpose).toBeVisible()
+  await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
 })

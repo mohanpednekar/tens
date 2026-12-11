@@ -146,7 +146,7 @@ const ActionsRow = styled.div`
 `
 
 // Provision Disk is its own card, independent of the Data Stream card above it.
-// Its single button fills the card flush (no card padding, no inner border).
+// Its button fills the card flush. The first build also gets a short purpose note.
 const ProvisionCard = styled(StatCard)`
   width: 100%;
   padding: 0;
@@ -158,6 +158,15 @@ const ProvisionCard = styled(StatCard)`
     border: 0;
     border-radius: 0;
   }
+`
+
+const FirstDiskHint = styled.p`
+  margin: 0;
+  padding: 0.42rem 0.68rem;
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.78rem;
+  line-height: 1.35;
+  border-top: 1px solid ${props => props.theme.color.border};
 `
 
 // "Upgrade Data Stream" is the single recurring upgrade — placing it in MilestonesRow keeps the
@@ -794,6 +803,9 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
   )
   const canCombine = !intro.byteCreated && intro.bits >= INTRO_BYTE_COMBINE_COST
   const storageRevealed = isStorageUnlocked(state)
+  // Legacy saves can hold full disks without build totals; Flush temporarily wipes those totals.
+  const showFirstDiskHint = storageRevealed && ![intro.disksBuiltTotal, intro.disks, intro.poolExponentBonuses]
+    .some(counts => Object.values(counts ?? {}).some(count => count > 0))
   const visiblePoolCount = getVisibleStoragePoolCount(state)
   const foundrySpeed = getFoundrySpeed(intro, visiblePoolCount)
   const canAdjustFoundrySpeed = visiblePoolCount >= 2 && intro.byteCreated
@@ -1341,7 +1353,14 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
       </DataStreamCard>
 
       {intro.byteCreated && storageRevealed && (
-        <ProvisionCard aria-label="Provision Disk">{provisionDiskButton}</ProvisionCard>
+        <ProvisionCard aria-label="Provision Disk">
+          {provisionDiskButton}
+          {showFirstDiskHint && (
+            <FirstDiskHint>
+              Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.
+            </FirstDiskHint>
+          )}
+        </ProvisionCard>
       )}
 
       {storageRevealed && Array.from({ length: visiblePoolCount }, (_, offset) => {

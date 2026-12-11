@@ -736,8 +736,8 @@ const InfoPage = ({ focus = null, game }) => {
               the 1st/2nd/3rd size in a pool → that tier’s level 1/2/3). A full, clean-slate disk is{' '}
               <strong>pulled</strong> automatically — no click or autobuyer needed — the moment its tier
               is at exactly that level with no purchases toward it yet, completing the whole level at
-              once. A level you have already started buying is never topped off by a disk; the disk
-              waits for that tier’s next fresh level.
+              once. Only the data is spent: the disk empties and can refill. A disk never tops off a
+              level with progress; it waits until its exact matching level is untouched, such as after a reset.
             </li>
             <li>
               A tier still on its level 1 with no disk to pull draws from its pool’s Cache directly
