@@ -1,7 +1,8 @@
 import Button from 'components/Button'
+import { PageNeighborContext } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
 import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
-import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
+import { adjacentSwipeView, useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes, useTheme } from 'styled-components'
@@ -220,6 +221,23 @@ const AppLayout = ({
     '--pane-right': 'env(safe-area-inset-right)',
   } : undefined
 
+  // The visible title follows the same unlocked order as the outer swipe.
+  // A split keeps its existing navigation in the rail and Progress tabs.
+  const renderPrimary = (id, isPreview = false) => {
+    const neighbors = swipeEnabled && !split ? {
+      previous: adjacentSwipeView(swipeViews, id, -1),
+      next: adjacentSwipeView(swipeViews, id, 1),
+      onNavigate: isPreview ? undefined : swipe.navigateAdjacent,
+      focusSource: !isPreview && swipe.keyboardLanding?.id === id ? swipe.keyboardLanding.source : null,
+      clearFocus: swipe.clearKeyboardLanding,
+    } : null
+    return (
+      <PageNeighborContext.Provider value={neighbors}>
+        {renderPage(id, true, isPreview)}
+      </PageNeighborContext.Provider>
+    )
+  }
+
   return (
     <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
@@ -231,8 +249,8 @@ const AppLayout = ({
               <Button type="button" variant="ghost" onClick={() => onPin(pinTarget)}>Pin to side</Button>
             </PaneTools>
           )}
-          <SwipeStage swipe={swipe} renderPreview={id => renderPage(id, true, true)}>
-            {renderPage(primary, true)}
+          <SwipeStage swipe={swipe} renderPreview={id => renderPrimary(id, true)}>
+            {renderPrimary(primary)}
           </SwipeStage>
           <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom)" />
         </Pane>

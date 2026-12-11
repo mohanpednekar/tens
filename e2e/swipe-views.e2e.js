@@ -257,3 +257,88 @@ test('a single unlocked view has no position dots, and a short wide drag never m
   }
   await expect(side).toBeVisible()
 })
+
+test('title edge icons use the same direction and slide as a gesture, without wrapping', async ({ page }) => {
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const result = animate.call(this, frames, options)
+      if (this.matches('[data-swipe-stage] > div') && frames[0]?.transform) {
+        result.playbackRate = 0.25
+      }
+      return result
+    }
+  })
+  await open(page, 's2', { width: 320, height: 760 })
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  const previous = name => page.getByRole('button', { name: `Previous screen: ${name}`, exact: true })
+  const next = name => page.getByRole('button', { name: `Next screen: ${name}`, exact: true })
+  const incoming = page.locator('[data-swipe-preview]')
+  const transforms = () => incoming.evaluate(element => [
+    element.previousElementSibling.getAnimations()[0]?.effect.getKeyframes().map(frame => frame.transform),
+    element.getAnimations()[0]?.effect.getKeyframes().map(frame => frame.transform),
+  ])
+  const checkCentered = async name => {
+    const bounds = await title(page, name).boundingBox()
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(160)
+  }
+  await expect(next('Milestones')).toHaveText('🚩')
+  await expect(page.locator('[data-page-neighbor="previous"]')).toHaveCount(0)
+  await checkCentered('Achievements')
+  await next('Milestones').tap()
+  await expect.poll(transforms).toEqual([
+    ['translate3d(0px, 0px, 0px)', 'translate3d(-320px, 0px, 0px)'],
+    ['translate3d(320px, 0px, 0px)', 'translate3d(0px, 0px, 0px)'],
+  ])
+  await expect(incoming.locator('h1')).toHaveText(/Milestones/)
+  await expect(incoming).toHaveAttribute('inert', '')
+  await expect(title(page, 'Milestones')).toBeVisible()
+  await expect(previous('Achievements')).toBeVisible()
+  await expect(next('Game Statistics')).toBeVisible()
+  await checkCentered('Milestones')
+
+  await previous('Achievements').focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(transforms).toEqual([
+    ['translate3d(0px, 0px, 0px)', 'translate3d(320px, 0px, 0px)'],
+    ['translate3d(-320px, 0px, 0px)', 'translate3d(0px, 0px, 0px)'],
+  ])
+  await expect(title(page, 'Achievements')).toBeFocused()
+
+  await next('Milestones').tap()
+  await expect(title(page, 'Milestones')).toBeVisible()
+  await expect(title(page, 'Milestones')).not.toBeFocused()
+  await next('Game Statistics').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-sliding]')).toHaveCount(1)
+  // The player can move focus before the animation finishes. Navigation still
+  // settles, but must not steal focus from their newer target.
+  const stableControl = page.getByRole('button', { name: 'open progress', exact: true })
+  await stableControl.focus()
+  await expect(title(page, 'Game Statistics')).toBeVisible()
+  await expect(stableControl).toBeFocused()
+  await expect(page.locator('[data-page-neighbor="next"]')).toHaveCount(0)
+  await expect(previous('Milestones')).toBeVisible()
+  await checkCentered('Game Statistics')
+})
+
+test('title icons navigate instantly with reduced motion and stay off split titles', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page, 's2', { width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open progress', exact: true }).tap()
+  await page.evaluate(() => {
+    const surface = document.querySelector('[data-swipe-stage]')
+    window.titleSlideChanges = 0
+    const observer = new MutationObserver(events => { window.titleSlideChanges += events.length })
+    observer.observe(surface, { attributes: true, attributeFilter: ['data-sliding'] })
+  })
+  await page.getByRole('button', { name: 'Next screen: Milestones' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(title(page, 'Milestones')).toBeFocused()
+  expect(await page.evaluate(() => window.titleSlideChanges)).toBe(0)
+  await expect(page.locator('[data-swipe-preview] h1')).toHaveCount(0)
+
+  await page.setViewportSize({ width: 1133, height: 744 })
+  await expect(page.getByRole('region', { name: 'Side: Achievements' })).toBeVisible()
+  await expect(page.locator('[data-page-neighbor]')).toHaveCount(0)
+})
