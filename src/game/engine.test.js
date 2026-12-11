@@ -6217,17 +6217,19 @@ describe('getTickspeedProductionMultiplier', () => {
 // ─── getGlobalTickspeedMultiplierCost / getGlobalTickspeedProductionMultiplier ──
 
 describe('getGlobalTickspeedMultiplierCost', () => {
-  it('costs 10 Money to activate (level 0 → 1)', () => {
-    expect(getGlobalTickspeedMultiplierCost(0)).toBe(10)
+  const initial = createInitialGameState()
+  it('starts at 1,000 Bytes and multiplies by ten per level', () => {
+    expect(getGlobalTickspeedMultiplierCost(initial)).toBe(1000)
+    expect(getGlobalTickspeedMultiplierCost({ ...initial, globalTickspeedMultiplier: 1 })).toBe(10000)
+    expect(getGlobalTickspeedMultiplierCost({ ...initial, globalTickspeedMultiplier: 2 })).toBe(100000)
+    expect(getGlobalTickspeedMultiplierCost({ ...initial, globalTickspeedMultiplier: -1 })).toBe(1000)
   })
 
-  it('costs another power of ten per level after that', () => {
-    expect(getGlobalTickspeedMultiplierCost(1)).toBe(100)
-    expect(getGlobalTickspeedMultiplierCost(2)).toBe(1000)
-  })
-
-  it('treats a negative level as 0', () => {
-    expect(getGlobalTickspeedMultiplierCost(-1)).toBe(10)
+  it('starts at 10 Bytes with Megahertz myth or in an isolated run', () => {
+    const rewarded = { ...initial, achievements: { ...initial.achievements, earned: { megahertzMyth: true } } }
+    expect(getGlobalTickspeedMultiplierCost(rewarded)).toBe(10)
+    expect(getGlobalTickspeedMultiplierCost({ ...rewarded, globalTickspeedMultiplier: 1 })).toBe(100)
+    expect(getGlobalTickspeedMultiplierCost({ ...initial, runLevers: {} })).toBe(10)
   })
 })
 
@@ -7485,7 +7487,7 @@ describe('tickGame', () => {
 
   it('lets the global tickspeed autobuyer upgrade when autoGlobalTickspeedEnabled is missing from state entirely (defaults to active)', () => {
     const state = omit(
-      withBytes(withAutoGlobalTickspeed(withPurchaseLevel(createInitialGameState(), tensTier.id, 2)), 10),
+      withBytes(withAutoGlobalTickspeed(withPurchaseLevel(createInitialGameState(), tensTier.id, 2)), 1000),
       'autoGlobalTickspeedEnabled'
     )
     const after = tickGame(1)(state)
@@ -8019,7 +8021,7 @@ describe('tickGame', () => {
 
   it('automatically upgrades the global tickspeed multiplier when the Tickspeed Autobuyer is bought and it is affordable', () => {
     const state = withAutoGlobalTickspeed(
-      withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)
+      withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1000)
     )
     const after = tickGame(1)(state)
     expect(after.globalTickspeedMultiplier).toBe(1)
@@ -8027,21 +8029,21 @@ describe('tickGame', () => {
 
   it('does not upgrade the global tickspeed multiplier automatically without enough Bytes', () => {
     const state = withAutoGlobalTickspeed(
-      withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 9)
+      withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 999)
     )
     const after = tickGame(1)(state)
     expect(after.globalTickspeedMultiplier).toBeNull()
   })
 
   it('does not upgrade the global tickspeed multiplier automatically without the Tickspeed Autobuyer bought', () => {
-    const state = withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)
+    const state = withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1000)
     const after = tickGame(1)(state)
     expect(after.globalTickspeedMultiplier).toBeNull()
   })
 
   it('does not upgrade the global tickspeed multiplier automatically while the Tickspeed Autobuyer is paused (autoGlobalTickspeedEnabled false)', () => {
     const state = withAutoGlobalTickspeedEnabled(
-      withAutoGlobalTickspeed(withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)),
+      withAutoGlobalTickspeed(withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1000)),
       false
     )
     const after = tickGame(1)(state)
@@ -8050,7 +8052,7 @@ describe('tickGame', () => {
 
   it('resumes automatically upgrading the global tickspeed multiplier once the Tickspeed Autobuyer is re-enabled', () => {
     const paused = withAutoGlobalTickspeedEnabled(
-      withAutoGlobalTickspeed(withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)),
+      withAutoGlobalTickspeed(withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1000)),
       false
     )
     const resumed = setAutoGlobalTickspeedEnabled(true)(paused)
@@ -8523,13 +8525,14 @@ describe('getTickspeedMultiplierSpend / getTickspeedMultiplierRequirement', () =
 // ─── buyGlobalTickspeedMultiplier ───────────────────────────────────────────────
 
 describe('isGlobalTickspeedMultiplierUnlocked', () => {
-  it('is false before the first tier completes level 1, with no level bought yet', () => {
+  it('is false below the first 1,000 Bytes without reveal history', () => {
     expect(isGlobalTickspeedMultiplierUnlocked(createInitialGameState())).toBe(false)
   })
 
-  it('is true once level 1 of the first tier is purchased (purchaseLevels advances to 2)', () => {
+  it('reveals at precisely 1,000 Bytes, independent of completed KB levels', () => {
     const state = withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2)
-    expect(isGlobalTickspeedMultiplierUnlocked(state)).toBe(true)
+    expect(isGlobalTickspeedMultiplierUnlocked(withMoney(state, 8000 - 1))).toBe(false)
+    expect(isGlobalTickspeedMultiplierUnlocked(withBytes(createInitialGameState(), 1000))).toBe(true)
   })
 
   it('stays true once the multiplier is already active, even if the first tier is later reset', () => {
@@ -8543,42 +8546,32 @@ describe('isGlobalTickspeedMultiplierUnlocked', () => {
 })
 
 describe('buyGlobalTickspeedMultiplier', () => {
-  it('spends 10 Bytes to activate Accelerate (global tickspeed multiplier) at level 1', () => {
-    const state = withBytes(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 10)
+  it('spends 1,000 Bytes to activate and keeps the reveal after the balance drops', () => {
+    const state = withBytes(createInitialGameState(), 1000)
     const after = buyGlobalTickspeedMultiplier(state)
     expect(after.globalTickspeedMultiplier).toBe(1)
     expect(bytesOf(after)).toBe(0)
+    expect(after.guides.accelerateRevealed).toBe(true)
   })
 
-  it('spends Bits (10 Bytes = 80 Bits at level 0), and is a no-op one Bit short', () => {
-    const base = withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2)
-    const rich = { ...base, resources: { ...base.resources, [MONEY_ID]: 1000 } }
-    expect(buyGlobalTickspeedMultiplier(rich).resources[MONEY_ID]).toBe(1000 - 10 * BITS_PER_BYTE)
-    const short = { ...base, resources: { ...base.resources, [MONEY_ID]: 10 * BITS_PER_BYTE - 1 } }
+  it('spends 8,000 Bits, and is a no-op one Bit short even if already revealed', () => {
+    const base = createInitialGameState()
+    const rich = withMoney(base, 9000)
+    expect(buyGlobalTickspeedMultiplier(rich).resources[MONEY_ID]).toBe(1000)
+    const short = { ...withMoney(base, 7999), guides: { ...base.guides, accelerateRevealed: true } }
     expect(buyGlobalTickspeedMultiplier(short)).toBe(short)
   })
 
-  it('costs 100 Bytes for level 1 → 2, another power of ten each level after that', () => {
-    const state = withBytes(
-      withGlobalTickspeedMultiplier(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 1),
-      100
-    )
+  it('costs 10,000 Bytes for level 1 → 2, then 100,000 for level 2 → 3', () => {
+    const state = withBytes(withGlobalTickspeedMultiplier(createInitialGameState(), 1), 10000)
     const after = buyGlobalTickspeedMultiplier(state)
     expect(after.globalTickspeedMultiplier).toBe(2)
     expect(bytesOf(after)).toBe(0)
 
-    const state2 = withBytes(
-      withGlobalTickspeedMultiplier(withPurchaseLevel(createInitialGameState(), TIER_DEFINITIONS[0].id, 2), 2),
-      1000
-    )
+    const state2 = withBytes(withGlobalTickspeedMultiplier(createInitialGameState(), 2), 100000)
     const after2 = buyGlobalTickspeedMultiplier(state2)
     expect(after2.globalTickspeedMultiplier).toBe(3)
     expect(bytesOf(after2)).toBe(0)
-  })
-
-  it('returns the same state before the first tier completes level 1, even with plenty of Bytes', () => {
-    const state = withBytes(createInitialGameState(), 1000)
-    expect(buyGlobalTickspeedMultiplier(state)).toBe(state)
   })
 
   it('returns the same state when there is not enough Bytes to activate', () => {
@@ -8595,7 +8588,7 @@ describe('buyGlobalTickspeedMultiplier', () => {
   })
 
   it('stays purchasable even if the first tier is reset once the multiplier is already active', () => {
-    const state = withBytes(withGlobalTickspeedMultiplier(createInitialGameState(), 1), 100)
+    const state = withBytes(withGlobalTickspeedMultiplier(createInitialGameState(), 1), 10000)
     const after = buyGlobalTickspeedMultiplier(state)
     expect(after.globalTickspeedMultiplier).toBe(2)
   })

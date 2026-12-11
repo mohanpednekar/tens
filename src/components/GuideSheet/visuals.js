@@ -40,7 +40,7 @@ export const MECHANIC_VISUALS = {
     ),
   ],
   accelerate: [
-    guide(path(node('01', 'Factory Bits'), node('⚡', 'Accelerate'), node('▥', 'All Factory tiers', 'Produce faster', 0.9))),
+    guide(path(node('01', 'Factory Bytes'), node('⚡', 'Accelerate'), node('▥', 'All Factory tiers', 'Produce faster', 0.9))),
   ],
   scaleUp: [
     guide(

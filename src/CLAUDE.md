@@ -185,8 +185,10 @@ production is a whole-Byte amount (`BYTES_ID = 'bytes'`, displayed as `B`) credi
 `BITS_PER_BYTE` (8) per Byte. A tier's per-level cost is `getTierCost` = `baseCost × 10^(getTierCostExponent − 1)`: exponent 1, 2, 3 for the first three levels on every tier, then +spacing per level, where spacing starts at tierNumber (tier01 1 … tier10 10) and grows by 1 after every `TIER_COST_SPACING_GROWTH_LEVELS` (10) levels at the same spacing. **Bytes and Bits are ONE pool** (`resources.base`) — there is no separate
 Bytes balance; 8 Bits = 1 Byte everywhere (see `docs/DESIGN_HISTORY.md`). **Accelerate** (the global
 tickspeed multiplier on MainPage, formerly "Clock Speed"/"Latency"/"Tickspeed"; code: `globalTickspeed*`, automation key `speedUp`) is paid from that Bits balance —
-initial activation costs **10 Bytes (80 Bits)**. It unlocks once level 1 of tier01 is purchased; there
-are no milestone bonus levels — every level compounds the same Overclock-scaled 1% step.
+normal Factory reveals it at **1,000 B (8,000 bits)** and keeps it revealed through resets.
+Its starting price is **1,000 B**, reduced permanently to **10 B** by Megahertz myth (buy level 10).
+Each additional level costs 10× the previous one on the current ladder and compounds the same
+Overclock-scaled 1% step. Isolated challenges use their existing reveal and pricing.
 Reaching Money ≥ `PURGE_THRESHOLD` (`GOOGOL * BITS_PER_BYTE` = 8e100 — "1 Googol Bytes," in Bits
 since a Byte is 8 Bits) freezes the economy except for Prestige — unless `isOverflowModeUnlocked(state)`
 is true (permanent `purge.unboundedUnlocked` latch; unlocked once Auto-Prestige's interval is upgraded to

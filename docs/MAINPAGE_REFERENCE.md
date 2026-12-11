@@ -768,13 +768,10 @@ every other multiplier badge in the app once the numbers get large. The button c
 (Money ÷ cost) the same way Buy does, reading just `🌐 {cost}` (the
 Enable/Upgrade wording lives in `aria-label`) — its `aria-label` alone still spells out the current cumulative bonus
 (same `formatGlobalTickspeedBonusPercent` formatting) for assistive tech, independent of the
-collapsed/expanded visual state. A `globalTickspeedCardEverRevealed` flag (seeded from/latched to
-`isGlobalTickspeedMultiplierUnlocked(state)`) follows the same `everRevealed` pattern as
-`OverclockCard` (see below) — once tier02 has ever been owned (or the multiplier is already active),
-the card stays visible rather than disappearing if tier02's owned count is later reset by a
-Prestige/Scale Up; Reset clears the flag alongside `overclockEverRevealed`. It
-needs no `!isFirstRun` gate — unlike the Firmware page, it has nothing to do with Prestige Points, so
-it's available (once tier02 is owned) even during a player's very first run. Clicking is optional: once
+collapsed/expanded visual state. Normal Factory first reveals Accelerate at 1,000 B and the card
+stays visible through spending, resets and reloads. The first upgrade costs 1,000 B unless
+Megahertz myth has been earned, which permanently lowers the starting price to 10 B.
+Clicking is optional: once
 Auto Accelerate is unlocked (Purge 8; see ECONOMY_REFERENCE "Global automations unlock by Purge count"), `tickGame` calls `buyGlobalTickspeedMultiplier` automatically every tick, so the
 level climbs on its own whenever Money allows — the manual button works identically either way.
 

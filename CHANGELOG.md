@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Foundry and Factory show a current mission, with short previews of reachable next steps. Progress → Milestones keeps completed milestones and links to the active mission.
 
 ### Changed
+- Accelerate reveals at 1,000 B and starts at that price. Megahertz myth permanently lowers the starting price to 10 B.
 - Scale Up first appears after two completed KB levels. Activating it still takes three.
 - The first Foundry mission counts completed Capacity upgrades on the way to 1 KiB.
 - The Data Stream Ping button disappears at Compile. Pool Ping is unchanged.

@@ -1,3 +1,4 @@
+import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
 import {
   INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
   BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITRATE_UPGRADE_SECONDS,
@@ -906,28 +907,35 @@ export const applyAutobuyerMilestones = state => {
 export const getTickspeedProductionMultiplier = (level, step = TICKSPEED_PRODUCTION_STEP) =>
   (1 + step) ** clampNonNegative((level ?? 1) - 1)
 
-// Money (Bits) cost to activate (null → 1) or upgrade (level N → N+1) the global tickspeed
-// multiplier — a single global upgrade track, not per-tier (mirroring Auto-Prestige's null/level
-// pattern): level 1 costs 10^1 = 10 Money, level 2 costs 10^2 = 100 Money, level 3 costs 10^3 =
-// 1000 Money, and so on — the same "powers of ten" theme as everything else in this economy.
-// `currentLevel` is the level *before* this purchase (null/not-yet-bought treated as 0).
-export const getGlobalTickspeedMultiplierCost = currentLevel =>
-  10 ** (clampNonNegative(currentLevel) + 1)
-
-// The same cost as a spendable Bits amount — Bytes and Bits are one pool (MONEY_ID), 8 Bits per Byte.
-export const getGlobalTickspeedMultiplierCostBits = currentLevel =>
-  getGlobalTickspeedMultiplierCost(currentLevel) * BITS_PER_BYTE
+// Keep seeded runs on their existing tuning. Normal Factory uses the 1,000 B ladder
+// until the home save earns Megahertz myth, which permanently restores a 10 B start.
+const isIsolatedAccelerateRun = state => Boolean(state.runLevers || getActiveChallenge(state))
+export const getGlobalTickspeedMultiplierCost = state => {
+  const base = isIsolatedAccelerateRun(state) || isAchievementEarned(state, 'megahertzMyth')
+    ? ACCELERATE_REWARDED_START_COST_BYTES
+    : ACCELERATE_START_COST_BYTES
+  return base * 10 ** clampNonNegative(state.globalTickspeedMultiplier)
+}
+export const getGlobalTickspeedMultiplierCostBits = state => getGlobalTickspeedMultiplierCost(state) * BITS_PER_BYTE
 
 export const isGlobalTickspeedAffordable = state =>
-  (state.resources?.[MONEY_ID] ?? 0) >= getGlobalTickspeedMultiplierCostBits(state.globalTickspeedMultiplier ?? 0)
+  (state.resources?.[MONEY_ID] ?? 0) >= getGlobalTickspeedMultiplierCostBits(state)
 
-// Whether the Speed Up multiplier can be bought/upgraded at all yet — unlocked once level 1 of the
-// first tier (TIER_DEFINITIONS[0]) has been purchased (i.e. completed: purchaseLevels advances past
-// its starting 1). Once the multiplier is already active (level
-// non-null), it stays purchasable/upgradable even if tier01 is later reset by a Prestige/Scale
-// Up — this only gates the *initial* activation; an already-active level is never revoked.
-export const isGlobalTickspeedMultiplierUnlocked = state =>
-  (state.purchaseLevels?.[TIER_DEFINITIONS[0].id] ?? 1) >= 2 || (state.globalTickspeedMultiplier ?? null) !== null
+const atAccelerateRevealBalance = state =>
+  (state.resources?.[MONEY_ID] ?? 0) >= ACCELERATE_START_COST_BYTES * BITS_PER_BYTE
+
+export const isGlobalTickspeedMultiplierUnlocked = state => {
+  if ((state.globalTickspeedMultiplier ?? null) !== null) return true
+  if (isIsolatedAccelerateRun(state)) return (state.purchaseLevels?.tier01 ?? 1) >= 2
+  return atAccelerateRevealBalance(state) || state.guides?.accelerateRevealed === true ||
+    Boolean(state.guides?.seen?.accelerate) || isAchievementEarned(state, 'tickTock') ||
+    isAchievementEarned(state, 'megahertzMyth') || getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0
+}
+
+export const latchAccelerateReveal = state =>
+  state.guides?.accelerateRevealed === true || isIsolatedAccelerateRun(state) || !isGlobalTickspeedMultiplierUnlocked(state)
+    ? state
+    : { ...state, guides: { ...state.guides, accelerateRevealed: true } }
 
 // The speed multiplier every tier gets from Speed Up. Every level compounds the same base
 // production step, scaled by the permanent Overclock multiplier.
@@ -1747,7 +1755,7 @@ const eraGameCore = state => {
     // Reboot ends an active challenge without completing it; completions/best times/lifetime counts stay.
     challenges: { ...initial.challenges, ...state.challenges, active: null, activeSeconds: 0, run: createChallengeRun() },
     achievements: state.achievements ?? initial.achievements,
-    guides: state.guides ?? initial.guides,
+    guides: latchAccelerateReveal(state).guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     hackathon: state.hackathon ?? initial.hackathon,
     era: { count: nextEraCount },
@@ -2639,7 +2647,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     }
   }
 
-  const producedState = {
+  const producedState = latchAccelerateReveal({
     ...stateAfterAutobuyers,
     lastTierLevelCreditTimer: levelCreditTimer,
     resources: newResources,
@@ -2655,7 +2663,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     ...(autoPurgeActive ? {
       autoPurgeAttemptBudget: (stateAfterAutobuyers.autoPurgeAttemptBudget ?? 0) + getAutoPurgeAttemptRate(stateAfterAutobuyers) * elapsedSeconds,
     } : {}),
-  }
+  })
 
   // A Daily challenge run (dailyChallenges.js) carries `runPeaks`: the highest balance, owned units, purchase
   // levels and Accelerate level it has reached. They are sampled from the state just BEFORE the reset
@@ -2899,7 +2907,7 @@ const buyTierCore = tierId => state => {
   const completesLevel = newProgress >= blockSize
 
   const nextState = {
-    ...state,
+    ...latchAccelerateReveal(state),
     resources: {
       ...state.resources,
       [tier.costResourceId]: clampNonNegative((state.resources[tier.costResourceId] ?? 0) - cost),
@@ -2953,7 +2961,7 @@ const buyTierQuantityCore = (tierId, quantity) => state => {
   const completesLevel = newProgress >= blockSize
 
   const nextState = {
-    ...state,
+    ...latchAccelerateReveal(state),
     resources: {
       ...state.resources,
       [tier.costResourceId]: clampNonNegative((state.resources[tier.costResourceId] ?? 0) - cost),
@@ -8018,29 +8026,25 @@ export const setAutoPurgeEnabled = enabled => state => {
   return { ...state, autoPurgeEnabled: !!enabled }
 }
 
-// Activate (currentLevel null → 1) or upgrade (level N → N+1) Speed Up (the global tickspeed
-// multiplier), always by spending Bits (MONEY_ID; 1 Byte = 8 Bits, one shared pool) — activation is
-// just the N=0 case of the same cost formula (getGlobalTickspeedMultiplierCost(0) = 10 Bytes = 80 Bits). A single global upgrade
-// track, not per-tier — unlike the per-tier tickspeed multiplier (funded from each tier's own
-// resource), this one requires the first tier's level 1 to be completed first (see
-// isGlobalTickspeedMultiplierUnlocked). A no-op if not yet unlocked, if Bits are short, or while
-// production is frozen.
+// Accelerate is Bytes-priced and debits the shared Bits balance. Recheck the gate and
+// price for manual, Buy max and automation; award the discount as level 10 is bought.
 export const buyGlobalTickspeedMultiplier = state => {
   if (isProductionFrozen(state)) return state
   if (hasChallengeEffect(state, 'clockSpeedDisabled')) return state
   if (!isGlobalTickspeedMultiplierUnlocked(state)) return state
 
-  const currentLevel = state.globalTickspeedMultiplier ?? null
-  const cost = getGlobalTickspeedMultiplierCostBits(currentLevel ?? 0)
+  const cost = getGlobalTickspeedMultiplierCostBits(state)
   const available = state.resources[MONEY_ID] ?? 0
   if (available < cost) return state
 
-  return {
-    ...state,
+  const nextLevel = (state.globalTickspeedMultiplier ?? 0) + 1
+  const next = {
+    ...latchAccelerateReveal(state),
     resources: { ...state.resources, [MONEY_ID]: available - cost },
-    globalTickspeedMultiplier: (currentLevel ?? 0) + 1,
+    globalTickspeedMultiplier: nextLevel,
     accelerateBoughtThisCycle: true,
   }
+  return nextLevel === 10 && !isIsolatedAccelerateRun(state) ? detectAchievements(next) : next
 }
 
 // Reaching PURGE_THRESHOLD money awards Prestige Points (see getPrestigePointsAwarded) and resets all
@@ -8431,8 +8435,8 @@ const resetFactoryCycle = (state, awardPurge) => {
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
     guides: isScaleUpRevealed(state)
-      ? { ...(state.guides ?? initial.guides), scaleUpRevealed: true }
-      : state.guides ?? initial.guides,
+      ? { ...(latchAccelerateReveal(state).guides ?? initial.guides), scaleUpRevealed: true }
+      : latchAccelerateReveal(state).guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     hackathon: state.hackathon ?? initial.hackathon,
     prestigeMuseum: {
@@ -8805,7 +8809,7 @@ const scaleUpGameCore = state => {
     },
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
-    guides: state.guides ?? initial.guides,
+    guides: latchAccelerateReveal(state).guides ?? initial.guides,
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,
@@ -8925,7 +8929,7 @@ const overclockGameCore = state => {
     },
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
-    guides: state.guides ?? initial.guides,
+    guides: latchAccelerateReveal(state).guides ?? initial.guides,
     accelerateBoughtThisCycle: Boolean(state.accelerateBoughtThisCycle),
     manualPurchaseThisCycle: Boolean(state.manualPurchaseThisCycle),
     daily: state.daily ?? initial.daily,

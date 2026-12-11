@@ -715,7 +715,7 @@ test('AppNav Foundry attention dot prioritizes a stalled Data Stream with a manu
 
 test('AppNav Factory attention dot lights when a full purchase level is affordable', () => {
   // Kilobytes costs 1,000/unit; a fresh block is 8 units → 8,000 Bits buys a full level.
-  seedMainGameState({ resources: { base: DEFAULT_PURCHASE_BLOCK_SIZE * 1000 } })
+  seedMainGameState({ resources: { base: DEFAULT_PURCHASE_BLOCK_SIZE * 1000 }, autoGlobalTickspeed: true })
   render(<App />)
 
   const tiersButton = screen.getByRole('button', { name: /open byte factory/i })
@@ -1426,6 +1426,7 @@ test('each tier name is rendered as a heading for screen-reader navigation', () 
 test('applies offline progress at 100% speed and shows no notice for an absence under the full-speed threshold', () => {
   seedMainGameState({
     resources: { base: 0 },
+    achievements: { earned: { megahertzMyth: true } },
     owned: { tier01: 5, tier02: 1 },
     purchaseLevels: { tier01: 2 }, // level 1 purchased → Accelerate unlocked
   })
@@ -1443,6 +1444,7 @@ test('applies offline progress at 100% speed and shows no notice for an absence 
 test('applies offline progress at 50% speed and shows a notice for an absence past the full-speed threshold', () => {
   seedMainGameState({
     resources: { base: 0 },
+    achievements: { earned: { megahertzMyth: true } },
     owned: { tier01: 5, tier02: 1 },
     purchaseLevels: { tier01: 2 },
   })
@@ -1540,6 +1542,7 @@ test('catches up a real-world gap detected mid-session by the live tick loop, wi
   vi.useFakeTimers()
   seedMainGameState({
     resources: { base: 0 },
+    achievements: { earned: { megahertzMyth: true } },
     owned: { tier01: 5, tier02: 1 },
     purchaseLevels: { tier01: 2 },
   })
@@ -1573,6 +1576,7 @@ test('catches up a real-world gap as soon as the page becomes visible again, eve
   vi.useFakeTimers()
   seedMainGameState({
     resources: { base: 0 },
+    achievements: { earned: { megahertzMyth: true } },
     owned: { tier01: 5, tier02: 1 },
     purchaseLevels: { tier01: 2 },
   })
@@ -1921,7 +1925,7 @@ test('Scale Up resets the global tickspeed multiplier level back to not-yet-boug
   // again) but drops back to its not-yet-active "Enable" state, same as a save that never
   // bought it.
   expect(screen.getByLabelText(/^global accelerate panel$/i)).not.toHaveTextContent(/faster ticks on every tier/i)
-  expect(screen.getByRole('button', { name: /enable accelerate for 10 b/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })).toBeDisabled()
 })
 
 test('the Scale Up button is disabled once production freezes at a googol', () => {
@@ -2426,21 +2430,20 @@ test('no Global Accelerate panel appears before the second tier has ever been ow
   expect(screen.queryByLabelText(/^global accelerate panel$/i)).not.toBeInTheDocument()
 })
 
-test('an Enable Accelerate button appears once level 1 of the first tier completes (even during the first run), and spends 10 Bytes to activate level 1', async () => {
+test('an Enable Accelerate button appears at 1,000 Bytes and spends them to activate level 1', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
-    resources: { base: 80 },
-    purchaseLevels: { tier01: 2 },
+    resources: { base: 8_000 },
   })
   render(<App />)
 
-  const globalTickspeedButton = screen.getByRole('button', { name: /enable accelerate for 10 b/i })
+  const globalTickspeedButton = screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })
   expect(globalTickspeedButton).toBeEnabled()
 
   await user.click(globalTickspeedButton)
 
-  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 100 b/i })
+  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1e4 b/i })
   expect(upgradeButton).toBeInTheDocument()
   // The cumulative level/bonus shows only in the expanded description, never on the button
   // itself or the heading — both stay compact regardless of level.
@@ -2451,7 +2454,7 @@ test('an Enable Accelerate button appears once level 1 of the first tier complet
   expect(panel).not.toHaveTextContent(/lv\./i)
   // Level 1 is a regular (non-milestone) level, compounding the usual 1%.
   expect(panel).toHaveTextContent(/\+1%/i)
-  // Accelerate spends Bits (10 B = 80 b) from the one shared balance.
+  // Accelerate spends Bits (1,000 B = 8,000 b) from the one shared balance.
   expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('0 b')
 })
 
@@ -2481,12 +2484,12 @@ test('the Accelerate panel\'s bonus line is collapsed until the heading is click
 
 test('the Enable Accelerate button stays disabled without enough Bits', () => {
   seedMainGameState({
-    resources: { base: 79 },
-    purchaseLevels: { tier01: 2 },
+    resources: { base: 7_999 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', accelerate: '0.43.0', scaleUp: '0.41.0' }, accelerateRevealed: true },
   })
   render(<App />)
 
-  expect(screen.getByRole('button', { name: /enable accelerate for 10 b/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })).toBeDisabled()
 })
 
 test('the Accelerate Upgrade button costs another power of ten each level, and shows the compounding bonus with decimal precision below 100%', () => {
@@ -2496,7 +2499,7 @@ test('the Accelerate Upgrade button costs another power of ten each level, and s
   })
   render(<App />)
 
-  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1,000 b/i })
+  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1e5 b/i })
   expect(upgradeButton).toBeDisabled()
   // The cumulative level/bonus shows only in the expanded description, not on the button itself.
   expect(upgradeButton).not.toHaveTextContent(/2\.01%/i)
@@ -3341,6 +3344,7 @@ test('the money balance breakdown omits the Prestige speed bonus line before the
     resources: { base: 10 },
     owned: { tier02: 1, tier10: 10 },
     purchaseLevels: { tier01: 3 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', accelerate: '0.43.0', scaleUp: '0.41.0' }, accelerateRevealed: true },
   })
   render(<App />)
   await user.click(screen.getByRole('button', { name: /^money display$/i }))
