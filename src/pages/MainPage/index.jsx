@@ -323,17 +323,12 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // permanently raised by Overclock — see above), not the amount delivered (see
   // getGlobalTickspeedProductionMultiplier/buyGlobalTickspeedMultiplier). Unlike every other
   // automation upgrade on this page, it's Bytes-funded (not PP) and lives on the Factory view instead
-  // of the Firmware page — see isGlobalTickspeedMultiplierUnlocked in engine.js: it only becomes
-  // purchasable once at least 1 of the second tier is owned, so a player can't spend their Bytes
-  // on it before Kilobytes are producing any. The level itself resets to not-yet-bought on both
-  // Up (see purgeGame/scaleUpGame in engine.js), same as tier02's owned count, so re-unlocking
-  // always requires owning tier02 again after either reset. The Overclock level, by contrast, is NOT
-  // reset by Scale Up — its boost to the per-level step survives across a re-unlock within the
-  // same Prestige cycle.
+  // of Firmware. Normal Factory reveals it at 1,000 B, and the reveal survives later resets.
+  // Its purchased level still resets on Scale Up; Megahertz myth changes the starting price.
   const globalTickspeedLevel = state.globalTickspeedMultiplier ?? null
   const isGlobalTickspeedActive = globalTickspeedLevel !== null
   const globalTickspeedMultiplier = getChallengeClockSpeedMultiplier(state)
-  const globalTickspeedCost = getGlobalTickspeedMultiplierCost(globalTickspeedLevel ?? 0)
+  const globalTickspeedCost = getGlobalTickspeedMultiplierCost(state)
   const globalTickspeedUnlocked = isGlobalTickspeedMultiplierUnlocked(state)
   const canBuyGlobalTickspeed = !isFrozen && !challengeDisabled('clockSpeedDisabled') && globalTickspeedUnlocked && isGlobalTickspeedAffordable(state)
   // The last tier's XP-funded tickspeed — a separate upgrade shown below Accelerate once the last tier
@@ -357,11 +352,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       actions.consumeXpForLastTierTickspeed(lastTierXpBalance)
     }
   }
-  const globalTickspeedProgressPercent = progressPercent(state.resources[MONEY_ID] ?? 0, getGlobalTickspeedMultiplierCostBits(globalTickspeedLevel ?? 0))
-  // Progressive disclosure, same pattern as overclockEverRevealed above:
-  // once the card has ever been relevant (tier02 owned, or the multiplier already active from a
-  // prior run), it stays visible — in a disabled state — rather than disappearing again the
-  // moment a Prestige/Scale Up resets tier02's owned count back to 0.
+  const globalTickspeedProgressPercent = progressPercent(state.resources[MONEY_ID] ?? 0, getGlobalTickspeedMultiplierCostBits(state))
+  // Keep the existing in-run visibility behavior in isolated challenges as well.
   const [globalTickspeedCardEverRevealed, setGlobalTickspeedCardEverRevealed] = useState(globalTickspeedUnlocked)
   useEffect(() => {
     if (globalTickspeedUnlocked) setGlobalTickspeedCardEverRevealed(true)

@@ -379,7 +379,7 @@ describe('Progress achievements subtab', () => {
     const REWARD_PENDING = [
       'kibiNotKilo', 'tier01Bought', 'tier02Bought',
       'tier03Bought', 'tier04Bought', 'tier05Bought', 'tier06Bought', 'tier07Bought', 'tier08Bought',
-      'tier09Bought', 'tier10Bought', 'tickTock', 'megahertzMyth', 'warrantyVoid', 'powerUser',
+      'tier09Bought', 'tier10Bought', 'tickTock', 'warrantyVoid', 'powerUser',
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'hibernate',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'hex10', 'cronJob',
       'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',

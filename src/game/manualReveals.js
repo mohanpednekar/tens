@@ -8,7 +8,7 @@ export const MANUAL_SECTION_REVEALS = {
   'milestones section': { kind: 'googolReached' },
   'storage section': { kind: 'storageUnlocked' },
   'scale up section': { kind: 'scaleUpRevealed' },
-  'accelerate section': { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier01' }, { kind: 'achievementEarned', id: 'tier01Bought' }, { kind: 'lifetimePurges', min: 1 }] },
+  'accelerate section': { kind: 'accelerateUnlocked' },
   'overclock section': { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] },
   'power section': { kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] },
   'prestige section': { kind: 'googolReached' },

@@ -405,7 +405,7 @@ describe('navAttention', () => {
       ...initial,
       intro: { ...initial.intro, mainGameUnlocked: true, byteCreated: true },
       purchaseLevels: { [tier01.id]: 2 },
-      resources: { ...initial.resources, [MONEY_ID]: 10 * BITS_PER_BYTE },
+      resources: { ...initial.resources, [MONEY_ID]: 1000 * BITS_PER_BYTE },
       globalTickspeedMultiplier: null,
       autoGlobalTickspeed: true,
     }
@@ -540,11 +540,11 @@ describe('navAttention', () => {
     const state = {
       ...createInitialGameState(),
       intro: { ...createInitialGameState().intro, mainGameUnlocked: true, byteCreated: true },
-      // Accelerate unlocks once level 1 of the first tier completes (purchaseLevels advances to 2).
+      // The same 1,000 B threshold reveals Accelerate and pays for its first level.
       purchaseLevels: { [tier01.id]: 2 },
       resources: {
         ...createInitialGameState().resources,
-        [MONEY_ID]: 10 * BITS_PER_BYTE,
+        [MONEY_ID]: 1000 * BITS_PER_BYTE,
       },
       globalTickspeedMultiplier: null,
     }
@@ -558,7 +558,7 @@ describe('navAttention', () => {
       ...createInitialGameState(),
       intro: { ...createInitialGameState().intro, mainGameUnlocked: true, byteCreated: true },
       purchaseLevels: { [TIER_DEFINITIONS[0].id]: 2 },
-      resources: { ...createInitialGameState().resources, [MONEY_ID]: 10 * BITS_PER_BYTE - 1 },
+      resources: { ...createInitialGameState().resources, [MONEY_ID]: 1000 * BITS_PER_BYTE - 1 },
       globalTickspeedMultiplier: null,
     }
     expect(hasAffordableGlobalTickspeed(state)).toBe(false)

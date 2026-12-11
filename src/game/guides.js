@@ -1,4 +1,4 @@
-import { isAchievementConditionMet } from './engine.js'
+import { isAchievementConditionMet, latchAccelerateReveal } from './engine.js'
 import {
   ACHIEVEMENTS_FEATURE, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_MERGE_RATIO,
   INTRO_BYTE_COMBINE_COST, OFFLINE_PROGRESS_SPEED_MULTIPLIER,
@@ -112,7 +112,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.43.0',
     page: 'game', manualSection: 'accelerate section', priority: 85,
     trigger: { kind: 'anyOf', conditions: [{ kind: 'accelerateUnlocked' }, firstPurge] },
-    steps: [step('Accelerate', 'Spend Bits on Accelerate to increase production across all Factory tiers.', '⚡')],
+    steps: [step('Accelerate', 'Spend Bytes on Accelerate to make every Factory tier deliver more often.', '⚡')],
   },
   {
     id: 'scaleUp', introducedIn: '0.5.1', updatedIn: '0.41.0',
@@ -322,5 +322,8 @@ export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
     ? { openingScene, ...(openingVersion === CURRENT_OPENING_VERSION ? { openingVersion } : {}) }
     : {}
   const revealProgress = savedGuides?.scaleUpRevealed === true ? { scaleUpRevealed: true } : {}
-  return { ...state, guides: { ...createInitialGuides(), seen, ...openingProgress, ...revealProgress } }
+  return latchAccelerateReveal({ ...state, guides: {
+    ...createInitialGuides(), seen, ...openingProgress, ...revealProgress,
+    ...(savedGuides?.accelerateRevealed === true ? { accelerateRevealed: true } : {}),
+  } })
 }

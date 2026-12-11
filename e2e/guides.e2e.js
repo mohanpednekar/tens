@@ -259,3 +259,24 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await expect(purpose).toBeVisible()
   await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
 })
+
+test('Accelerate first reveals at 1,000 B and is priced from the same balance', async ({ page }) => {
+  await page.clock.install()
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', storage: '0.45.0', byteFoundry: '0.47.0' } },
+    resources: { base: 7999 },
+    owned: { tier01: 1 },
+    achievements: { earned: { kibiNotKilo: true, itCompiles: true } },
+  } })
+  const card = page.getByLabel('global accelerate panel', { exact: true })
+  const guide = page.getByRole('dialog', { name: 'Accelerate', exact: true })
+  await expect(card).toHaveCount(0)
+  await expect(guide).toHaveCount(0)
+  await page.clock.runFor(1600)
+  await guide.getByRole('button', { name: 'Got it', exact: true }).click()
+  const buy = card.getByRole('button', { name: 'Enable Accelerate for 1,000 B' })
+  await expect(buy).toBeEnabled()
+  await buy.click()
+  await expect(card.getByRole('button', { name: /^Upgrade Accelerate for 1e4 B/ })).toBeDisabled()
+})

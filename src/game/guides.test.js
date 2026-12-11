@@ -119,7 +119,7 @@ describe('guide persistence across resets', () => {
     const state = markGuideSeen('byteFoundry')({ ...init, ...patch })
     const after = reset(state)
     expect(after).not.toBe(state)
-    expect(after.guides).toEqual(state.guides)
+    expect(after.guides).toMatchObject(state.guides)
   })
 })
 
@@ -165,12 +165,15 @@ test('Factory challenges can first appear before the first Purge', () => {
   expect(getNextGuide(state, 'challenges')?.id).toBe(guide.id)
 })
 
-test('Accelerate guide waits for the first completed Kilobyte level', () => {
+test('Accelerate guide and Manual entry wait for 1,000 Bytes', () => {
   const state = createInitialGameState()
-  state.purchased.tier01 = 1
-  expect(getPendingGuides(state).some(guide => guide.id === 'accelerate')).toBe(false)
   state.purchaseLevels.tier01 = 2
+  state.resources.base = 7999
+  expect(getPendingGuides(state).some(guide => guide.id === 'accelerate')).toBe(false)
+  expect(isAchievementConditionMet(state, MANUAL_SECTION_REVEALS['accelerate section'])).toBe(false)
+  state.resources.base = 8000
   expect(getPendingGuides(state).some(guide => guide.id === 'accelerate')).toBe(true)
+  expect(isAchievementConditionMet(state, MANUAL_SECTION_REVEALS['accelerate section'])).toBe(true)
 })
 
 describe('save state', () => {

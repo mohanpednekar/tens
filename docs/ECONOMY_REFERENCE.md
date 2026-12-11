@@ -1932,21 +1932,18 @@ moment the tier itself unlocks — no autobuyer unlock or PP prerequisite of any
 
 #### The global tickspeed multiplier
 
-A Bits-funded (10 Bytes = 80 Bits at level 0) global **Accelerate** track (formerly "Speed Up", earlier "Latency") speeds every tier's delivery
-frequency. Every level compounds
-the same `GLOBAL_TICKSPEED_PRODUCTION_STEP` (1%) — there are no milestone bonus levels; milestones
-were removed outright rather than replaced. Overclock scales this one shared step.
+The Bytes-priced, Bits-funded global **Accelerate** track speeds up every tier’s delivery
+frequency. Each level compounds the same 1% step; Overclock scales that step.
 
-- `isGlobalTickspeedMultiplierUnlocked(state) = purchaseLevels[TIER_DEFINITIONS[0].id] >= 2 ||
-  globalTickspeedMultiplier != null` — gates the *initial* activation on level 1 of the FIRST tier
-  being purchased (`purchaseLevels` advancing past its starting 1); once active this stays true even
-  if `tier01` is later reset by a Prestige/Scale Up — the check never revokes an already-active
-  level.
-- `getGlobalTickspeedMultiplierCost(currentLevel) = 10 ** (currentLevel + 1)` — `currentLevel` is the
-  level *before* the purchase (`null`/not-yet-bought treated as 0): 10 Bytes to activate (level 0 → 1),
-  100 for the next level, 1000 after that, and so on — charged as `getGlobalTickspeedMultiplierCostBits`
-  (`cost × BITS_PER_BYTE`) from `resources[MONEY_ID]`, the single shared balance (`isGlobalTickspeedAffordable`
-  is used by the button, the buy action and the nav dot).
+- Normal Factory first reveals Accelerate at 1,000 B (8,000 bits). Its reveal persists through
+  spending, restarts and resets; an existing acknowledged guide or prior activation counts.
+- `getGlobalTickspeedMultiplierCost(state)` charges 1,000 × 10^currentLevel Bytes, treating
+  not-yet-bought as level zero. Megahertz myth (buy level 10) permanently changes the base to 10 B,
+  including future resets. The button, progress bar, nav dot, and manual and automated purchases
+  use the same state-based price; the reducer spends `cost × BITS_PER_BYTE`.
+- Factory challenges and seeded Sprints/Hackathons retain their original first-KB-level unlock
+  and 10 B ladder for run balance. As with other achievements, Factory challenge gameplay may
+  earn the normal-save discount; a seeded Sprint or Hackathon progresses separately.
 - `getGlobalTickspeedProductionMultiplier(level, overclockLevel = 0)` returns
   `(1 + GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel)) ** level`.
   `null` is level 0 (×1); every level uses exactly the same step (no milestone bonuses).
@@ -2910,7 +2907,7 @@ purchases were manual or automatic.
 | `getTierTickspeedAutobuyerMilestone` | `tierId → number` | `TIER_TICKSPEED_AUTOBUYER_MILESTONE_START + tierIndex * TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP` (`11`, `1`) — the number of purges required before a tier's own tickspeed autobuyer unlocks automatically: n + 10 for the nth tier (11 … 20) |
 | `getTickspeedProductionMultiplier` | `level → number` | `1.1 ** (level - 1)` (`TICKSPEED_PRODUCTION_STEP = 0.1`; `null`/never-unlocked and level ≤ 1 all treated as the baseline ×1, no bonus); despite the name, this factor is no longer multiplied into a production credit directly — `getEffectiveTierTickSpeedSeconds` divides it into the tier's base tickspeed instead, so it speeds up delivery frequency rather than delivery size |
 | `getAutoPurgeAttemptRate` | `state → number` | `1 / getAutomationIntervalSeconds(state, 'purge')` — attempts per second (base interval 1024 s, ×0.9 per speed level) |
-| `getGlobalTickspeedMultiplierCost` | `currentLevel → number` | `10 ** (currentLevel + 1)` — the Money cost to activate (level 0→1, costing 10 Money) or upgrade (level N→N+1) the global tickspeed multiplier; doubles the exponent each level (100, 1000, …) |
+| `getGlobalTickspeedMultiplierCost` | `state → number` | Bytes cost to activate or upgrade Accelerate: 1,000 × 10^currentLevel, with a 10 B base after Megahertz myth or in isolated runs; doubles the exponent each level (100, 1000, …) |
 | `getGlobalTickspeedProductionMultiplier` | `(level, overclockLevel = 0) → number` | `(1 + GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel)) ** level`; every level uses the same step and milestones add no bonus |
 | `getPrestigePointsAwarded` | `(money, doublePpLevel = 0, unbounded = false) → number` | 0 below `PURGE_THRESHOLD`; otherwise `floor(powers / getPrestigePowersPerPp(doublePpLevel)) * getPrestigePpPerPower(doublePpLevel)` where `powers` = the Bytes exponent (`getMoneyExponent(money / BITS_PER_BYTE)`), held at 100 unless `unbounded` — 100/64 = 1 PP at Googol, 100/32 = 3 after one Compression (powers-per-PP halves through level 6, then PP-per-power doubles) |
 | `getPrestigePowersPerPp` | `doublePpLevel → number` | `PRESTIGE_POWERS_PER_PP_BASE / 2^min(level, log2(64))` — 64 down to 1 |
