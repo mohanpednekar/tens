@@ -67,8 +67,10 @@ Claude to run it (`store-release` skill).
 
 - **Tag push** `v*` — when `STORE_AUTO_RELEASE=true`, release to the Play **internal** track
   with listing updates if Android is enabled. Tags do not upload iOS.
-- **Scheduled iOS** (#1541) — **Tens Internal** at every HH:00 in **Asia/Kolkata (IST)**,
-  **Tens Public** at **00:00 UTC** every day. Each channel independently skips an unchanged
+- **Scheduled iOS** (#1541) — **Tens Internal** at HH:07 every hour in **Asia/Kolkata (IST)**,
+  **Tens Public** at **00:07 UTC** every day. The crons sit off the :00/:30 marks because GitHub
+  delays or drops scheduled runs there under load (no hourly run started for hours on 2026-12-11);
+  the slot is still the whole IST hour or UTC day. Each channel independently skips an unchanged
   main commit and requires successful same-repository push CI for the exact latest main SHA.
   Scheduled runs only upload/distribute TestFlight, never App Store listing or production
   App Review, even after 1.0.

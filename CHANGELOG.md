@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Hourly and daily TestFlight uploads now start a few minutes past the hour, when GitHub is less likely to delay or skip them.
+
 ### Security
 
 

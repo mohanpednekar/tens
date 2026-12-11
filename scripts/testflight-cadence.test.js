@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('scheduled TestFlight slots', () => {
   it('checks on the hour IST internally and in the midnight UTC window externally', () => {
-    expect(schedules).toEqual({ '30 * * * *': 'internal', '0 0 * * *': 'external' });
+    expect(schedules).toEqual({ '37 * * * *': 'internal', '7 0 * * *': 'external' });
     expect(periodFor('internal', '2026-12-11T15:32Z', '2026-12-11T15:59Z')).toBe(period);
     expect(periodFor('internal', '2026-12-11T15:32Z', '2026-12-11T16:30Z')).toBeNull();
     expect(periodFor('external', '2026-12-11T00:07Z', '2026-12-11T01:59Z')).toBe('2026-12-11T00:00:00.000Z');
@@ -106,7 +106,7 @@ function mockEnvironment() {
   return {
     GITHUB_API_URL: 'https://api.github.test', GITHUB_REPOSITORY: repo, GITHUB_RUN_ATTEMPT: '1',
     GITHUB_RUN_ID: '123', GITHUB_OUTPUT: join(out, 'out'), GH_TOKEN: 'fake-github-token',
-    SCHEDULE_CRON: '30 * * * *', ASC_KEY_ID: 'test-id', ASC_ISSUER_ID: 'test-issuer',
+    SCHEDULE_CRON: '37 * * * *', ASC_KEY_ID: 'test-id', ASC_ISSUER_ID: 'test-issuer',
     ASC_KEY_P8: privateKey.export({ type: 'pkcs8', format: 'pem' }), TENS_TESTFLIGHT_EXTERNAL_GROUP: 'Tens Public',
   };
 }
@@ -201,7 +201,7 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     const env = mockEnvironment();
     vi.setSystemTime(new Date('2026-12-11T00:04Z'));
     const api = setupNetwork({ created: '2026-12-11T00:02Z' });
-    await run({ ...env, SCHEDULE_CRON: '0 0 * * *' }, ['preflight']);
+    await run({ ...env, SCHEDULE_CRON: '7 0 * * *' }, ['preflight']);
     expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain('lane=external\ngroup=public-id');
     expect(api.mock.calls.some(([url, opts]) => url.endsWith('/git/refs') &&
       JSON.parse(opts.body).ref === 'refs/heads/automation/testflight-external')).toBe(true);

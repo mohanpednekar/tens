@@ -2,7 +2,7 @@ import { createPrivateKey, sign } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const schedules = { '30 * * * *': 'internal', '0 0 * * *': 'external' };
+export const schedules = { '37 * * * *': 'internal', '7 0 * * *': 'external' };
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
 const RECONCILE_GRACE = 15 * 60_000;
