@@ -32,7 +32,7 @@ export const progressViews = showDarkWeb => PROGRESS_TABS.filter(tab => tab.id !
 export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
 
 // Keep the active page at the same React tree position while folding/unfolding.
-export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, showDarkWeb, children }) => {
+export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, showDarkWeb, titleIconAction, children }) => {
   const id = useId()
   const neighbors = useContext(PageNeighborContext)
   const panelId = `${id}-panel`
@@ -53,7 +53,7 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
     <>
       {enabled && (
         <Top>
-          <PageHeader icon={titleIcon} title={title} />
+          <PageHeader icon={titleIcon} iconAction={titleIconAction} title={title} />
           {progress && <PageTabs label="progress views" onChange={onNavigate} panelId={panelId} tabs={tabs} value={currentPage} />}
         </Top>
       )}

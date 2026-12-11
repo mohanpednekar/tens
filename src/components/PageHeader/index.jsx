@@ -93,6 +93,19 @@ const TitleIcon = styled.span`
   &[data-swipe-icon-hidden] { visibility: hidden; }
 `
 
+// The existing title icon doubles as a small, keyboard-accessible Easter-egg control.
+const TitleIconButton = styled.button`
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0.25rem;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  &:focus-visible { outline: 2px solid currentColor; }
+`
+
 export const PageSubtitle = styled.p`
   color: ${props => props.theme.color.textMuted};
   font-size: 0.9rem;
@@ -131,7 +144,7 @@ const Neighbor = ({ page, previous = false, onNavigate }) => {
  * @param {boolean} [props.hidden] keep the h1 for screen readers only, except in a compact view with its own icon
  * @param {import('react').ReactNode} [props.children] subtitle / extra header lines
  */
-const PageHeader = ({ title, icon, hidden = false, children }) => {
+const PageHeader = ({ title, icon, hidden = false, children, iconAction }) => {
   const nested = useContext(NestedPageContext)
   const inheritedIcon = useContext(PageIconContext)
   const neighbors = useContext(PageNeighborContext)
@@ -159,9 +172,12 @@ const PageHeader = ({ title, icon, hidden = false, children }) => {
   // A standalone compact view still needs to identify itself when a status bar appears:
   // its fixed group tab cannot identify this screen in place of the header.
   if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
+  const glyph = titleIcon && <TitleIcon aria-hidden="true" data-page-title-icon="">{titleIcon}</TitleIcon>
   const heading = (
-    <PageTitle ref={titleRef} tabIndex={neighbors ? -1 : undefined}>
-      {titleIcon && <TitleIcon aria-hidden="true" data-page-title-icon="">{titleIcon}</TitleIcon>}
+    <PageTitle ref={titleRef} aria-label={iconAction ? title : undefined} tabIndex={neighbors ? -1 : undefined}>
+      {glyph && (iconAction
+        ? <TitleIconButton type="button" aria-label={iconAction.label} onClick={iconAction.activate}>{glyph}</TitleIconButton>
+        : glyph)}
       {title}
     </PageTitle>
   )

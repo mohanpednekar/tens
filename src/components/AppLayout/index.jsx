@@ -62,6 +62,13 @@ const Pane = styled.section`
     align-content: safe center;
   `}
 
+  ${props => props.$factoryFlipped && css`
+    height: ${props.$rail ? '100%' : `calc(100dvh - ${APP_NAV_BOTTOM_PAD})`};
+    overflow: auto;
+    overscroll-behavior: contain;
+    transform: rotate(180deg);
+  `}
+
   /* Keep viewport-fixed game dialogs global. Use container queries for page density only. */
   container: game-pane / inline-size;
 
@@ -159,7 +166,7 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 
 const AppLayout = ({
   rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
-  onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, navigation, banner, navClearance,
+  onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, factoryFlipped, navigation, banner, navClearance,
   showPaneControls = true, swipeViews, onSwipeView, swipeBlocked,
 }) => {
   const panes = useRef(null)
@@ -243,7 +250,7 @@ const AppLayout = ({
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
       <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
-        <Pane ref={primaryPane} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
+        <Pane data-factory-inverted={factoryFlipped && primary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && primary === 'game'} ref={primaryPane} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
           {showPaneControls && fits && !split && pinTarget && (
             <PaneTools>
               <Button type="button" variant="ghost" onClick={() => onPin(pinTarget)}>Pin to side</Button>
@@ -281,7 +288,7 @@ const AppLayout = ({
               role="separator"
               tabIndex={0}
             /> : <PaneSeam aria-hidden="true" />}
-            <Pane $rail $darkWeb={secondary === 'darkweb'} $ordinaryCompanion={primary === 'darkweb' && secondary !== 'darkweb'} aria-label={`Side: ${PAGE_LABELS[secondary]}`} data-pane="side" style={sideStyle}>
+            <Pane data-factory-inverted={factoryFlipped && secondary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && secondary === 'game'} $rail $darkWeb={secondary === 'darkweb'} $ordinaryCompanion={primary === 'darkweb' && secondary !== 'darkweb'} aria-label={`Side: ${PAGE_LABELS[secondary]}`} data-pane="side" style={sideStyle}>
               {showPaneControls && <PaneTools key={secondary}>
                 <Button type="button" variant="ghost" onClick={pinned ? onUnpin : () => onPin(secondary)}>
                   {pinned ? 'Unpin' : 'Pin to side'}

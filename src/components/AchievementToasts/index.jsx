@@ -33,6 +33,7 @@ const Toast = styled.div`
   pointer-events: ${props => props.$interactive ? 'auto' : 'none'};
   position: relative;
   touch-action: ${props => props.$swipe ? 'pan-y pinch-zoom' : 'auto'};
+  ${props => props.$inverted && css`transform: rotate(180deg);`}
   padding: ${props => props.theme.space.sm} ${props => props.theme.space.lg};
   text-align: center;
   width: 100%;
@@ -128,7 +129,7 @@ const AchievementToast = ({ def, gestures, expanded, toggleDetails, dismiss }) =
     }
   }
   return (
-    <Toast $secret={def.secret} $interactive={gestures.tapExpand || gestures.swipeDismiss} $swipe={gestures.swipeDismiss}
+    <Toast $secret={def.secret} $inverted={def.invertToast} $interactive={gestures.tapExpand || gestures.swipeDismiss} $swipe={gestures.swipeDismiss}
       data-achievement-toast data-secret={def.secret ? 'true' : undefined}
       onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { gestureStart.current = null }}>
       <ToastTitle $secret={def.secret}>{def.secret ? '🕵️ Secret unlocked' : 'Achievement unlocked'}</ToastTitle>

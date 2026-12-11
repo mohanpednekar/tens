@@ -42,6 +42,16 @@ describe('AchievementToasts', () => {
     unmount()
   })
 
+  it('rotates just the upside-down Factory toast while leaving accessible copy intact', () => {
+    const { rerender } = render(ui(mk([])))
+    rerender(ui(mk(['rtfm', 'upsideDownMonitor'])))
+    act(() => { vi.advanceTimersByTime(250) })
+    const upsideDown = screen.getByText('Why is my monitor upside down?').closest('[data-achievement-toast]')
+    const normal = screen.getByText('RTFM').closest('[data-achievement-toast]')
+    expect(getComputedStyle(upsideDown).transform).toBe('rotate(180deg)')
+    expect(getComputedStyle(normal).transform).not.toBe('rotate(180deg)')
+  })
+
   it('keeps an existing toast deadline and starts subsequent toasts with the new duration', () => {
     const { rerender } = render(ui(mk(['helloWorld'])))
     act(() => { vi.advanceTimersByTime(300) })

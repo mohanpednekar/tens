@@ -514,6 +514,15 @@ describe('secret achievements', () => {
     expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS - 1)(base()), 'paymentRequired')).toBe(false)
     expect(isAchievementEarned(withEasterEggCounter('unaffordableTaps', SECRET_PAYMENT_REQUIRED_TAPS)(base()), 'paymentRequired')).toBe(true)
   })
+  it('the Factory inversion secret is stored once and grants no stars or production', () => {
+    const before = detectAchievements(base())
+    const after = withEasterEggCounter('factoryUpsideDown')(before)
+    expect(isAchievementEarned(before, 'upsideDownMonitor')).toBe(false)
+    expect(isAchievementEarned(after, 'upsideDownMonitor')).toBe(true)
+    expect(getAchievementStars(after)).toBe(getAchievementStars(before))
+    expect(getAchievementProductionMultiplier(after)).toBe(getAchievementProductionMultiplier(before))
+    expect(withEasterEggCounter('factoryUpsideDown')(after)).toBe(after)
+  })
   it('Tear One grants no stars or production bonus', () => {
     const before = detectAchievements(base())
     const after = withEasterEggCounter('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)(before)

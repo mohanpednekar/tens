@@ -457,6 +457,15 @@ export const PurgeProgressBar = styled.div`
     left: var(--pane-left);
     right: var(--pane-right);
   }
+
+  /* The flipped scrollport's top is visually at the bottom. Stick to that
+     edge in pane coordinates instead of using viewport insets. */
+  [data-factory-inverted] & {
+    position: sticky;
+    inset: 0 auto auto;
+    align-self: center;
+    width: 100cqw;
+  }
 `
 
 // The "N% to Prestige" label renders INSIDE this track (PurgeProgressLabel below), via the
