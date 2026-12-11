@@ -290,10 +290,11 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
   useLayoutEffect(() => {
     const opened = openProp && !lastOpenProp.current
     lastOpenProp.current = openProp
+    const byPlayer = pressed.current
+    pressed.current = false
     if (!controlled || !wide) return
     if (opened && !selected) panel.select(id)
-    else if (Boolean(openProp) !== selected) change.current?.(selected, { byPlayer: pressed.current })
-    pressed.current = false
+    else if (Boolean(openProp) !== selected) change.current?.(selected, { byPlayer })
   })
 
   // The body renders once, into a host element that moves between its slot under the row and the
