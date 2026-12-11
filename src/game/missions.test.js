@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  createInitialGameState, getPurchaseBlockSize, latchMainGameUnlocked, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
+  createInitialGameState, latchMainGameUnlocked, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
 } from 'game/engine'
 import { markGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
@@ -9,6 +9,7 @@ import { getProgressionMission } from 'game/missions'
 const fresh = () => createInitialGameState()
 const firstTier = TIER_DEFINITIONS[0]
 const secondTier = TIER_DEFINITIONS[1]
+const tierSteps = current => ({ current, target: 10, unit: 'tiers unlocked' })
 const lastTier = TIER_DEFINITIONS.at(-1)
 const seen = (state, ...ids) => ids.reduce((game, id) => markGuideSeen(id)(game), state)
 const foundry = (capacity = 8) => {
@@ -78,27 +79,37 @@ describe('progression missions', () => {
     expect(getProgressionMission(ready).next).toEqual({ title: 'Scale Up', value: '2 / 3 KB levels' })
   })
 
-  test('tracks actual purchase and Scale Up progress, then offers the next unlocked tier', () => {
+  test('counts each visible tier once, not purchases or completed levels', () => {
     const state = factory()
+    expect(getProgressionMission(state).now.progress).toEqual(tierSteps(1))
     const mid = {
       ...state,
       purchaseLevels: { ...state.purchaseLevels, [firstTier.id]: 3 },
       purchaseLevelProgress: { ...state.purchaseLevelProgress, [firstTier.id]: 2 },
     }
     expect(getProgressionMission(mid)).toMatchObject({
-      now: { title: 'Complete the next KB level', progress: { current: 2, target: getPurchaseBlockSize(mid) } },
+      now: { title: 'Complete the next KB level', progress: tierSteps(1) },
       next: { title: 'Scale Up', value: '2 / 3 KB levels' },
     })
     expect(getProgressionMission(mid).later).toBeUndefined()
     const ready = { ...mid, purchaseLevels: { ...mid.purchaseLevels, [firstTier.id]: 4 } }
-    expect(getProgressionMission(ready).now.title).toBe('Scale Up')
+    expect(getProgressionMission(ready).now).toMatchObject({ title: 'Scale Up', progress: tierSteps(1) })
     const scaled = scaleUpGame(ready)
     expect(getProgressionMission(scaled)).toMatchObject({
-      now: { title: 'Complete the next KB level' },
+      now: { title: 'Complete the next KB level', progress: tierSteps(1) },
       next: { title: 'Open the MB tier', value: '0 / 2 KB levels' },
     })
     const reOpened = { ...scaled, purchaseLevels: { ...scaled.purchaseLevels, [firstTier.id]: 3 } }
-    expect(getProgressionMission(reOpened).now.title).toBe(`Complete the next ${secondTier.symbol} level`)
+    expect(getProgressionMission(reOpened).now).toMatchObject({
+      title: `Complete the next ${secondTier.symbol} level`, progress: tierSteps(2),
+    })
+  })
+
+  test('counts all ten steps when every tier is visible', () => {
+    const state = factory()
+    const purchaseLevels = Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, 3]))
+    const progress = { ...state, scaleUpTargetTierIndex: 9, purchaseLevels }
+    expect(getProgressionMission(progress).now.progress).toEqual(tierSteps(10))
   })
 
   test('does not turn a hidden tier into a Now mission', () => {

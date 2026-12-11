@@ -252,12 +252,37 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await expect(ping).toHaveCount(0)
   const mission = page.getByRole('region', { name: 'Current mission' })
   await expect(mission).toContainText('Complete the next KB level')
+  await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 / 10 tiers unlocked')
   await expect(mission).toContainText('Complete 2 KB levels · 0 / 2')
   await expect(mission).not.toContainText(/googol/i)
   await openFoundry(page)
   const purpose = page.getByText('Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.')
   await expect(purpose).toBeVisible()
   await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
+})
+
+test('Factory mission does not advance until the next tier is visible', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { factory: '0.41.0', storage: '0.45.0', byteFoundry: '0.47.0', scaleUp: '0.41.0', accelerate: '0.41.0' } },
+    resources: { base: 900000 },
+    owned: { tier01: 20 },
+    purchaseLevels: { tier01: 3 },
+    achievements: { earned: { kibiNotKilo: true, itCompiles: true, firstScaleUp: true } },
+  } })
+  const mission = page.getByRole('region', { name: 'Current mission' })
+  const meter = mission.getByRole('progressbar')
+  const buyKB = page.getByRole('region', { name: 'Kilobytes layer' }).getByRole('button', { name: /^Buy / })
+  await expect(meter).toHaveAttribute('aria-valuetext', '1 / 10 tiers unlocked')
+  await buyKB.click()
+  await expect(mission).toContainText('Scale Up')
+  await expect(meter).toHaveAttribute('aria-valuetext', '1 / 10 tiers unlocked')
+  await page.getByRole('button', { name: /^Scale Up \(requires 3 completed Kilobytes levels/ }).click()
+  await expect(mission).toContainText('Open the MB tier')
+  await expect(meter).toHaveAttribute('aria-valuetext', '1 / 10 tiers unlocked')
+  await expect(page.getByRole('region', { name: 'Megabytes layer' })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
 test('Accelerate first reveals at 1,000 B and is priced from the same balance', async ({ page }) => {
