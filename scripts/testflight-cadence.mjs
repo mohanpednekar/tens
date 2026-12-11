@@ -1,0 +1,322 @@
+import { createPrivateKey, sign } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+export const schedules = { '30 * * * *': 'internal', '0 0 * * *': 'external' };
+const HOUR = 3600000;
+const DAY = 24 * HOUR;
+const shaPattern = /^[0-9a-f]{40}$/;
+const versionPattern = /^\d+\.\d+\.\d+$/;
+const numberPattern = /^[1-9]\d*$/;
+const stateFile = 'testflight-cadence.json';
+const branchFor = (lane) => `automation/testflight-${lane}`;
+const initialState = () => ({ schema: 1, period: null, targetSha: null, uploaded: null, previousUploaded: null, pending: null, needsDistribution: false, floor: 0 });
+
+export function periodFor(lane, createdAt, now) {
+  if (!Object.values(schedules).includes(lane)) throw new Error('Unrecognized TestFlight schedule.');
+  const created = new Date(createdAt).getTime();
+  const current = new Date(now).getTime();
+  if (!Number.isFinite(created) || !Number.isFinite(current) || current < created) throw new Error('Invalid workflow run time.');
+  // Fixed UTC+05:30 (Asia/Kolkata) for internal; external is midnight UTC.
+  const offset = lane === 'internal' ? 5.5 * HOUR : 0;
+  const width = lane === 'internal' ? HOUR : DAY;
+  const start = Math.floor((created + offset) / width) * width - offset;
+  const freshness = lane === 'internal' ? HOUR : 2 * HOUR;
+  return current < start + freshness ? new Date(start).toISOString() : null;
+}
+
+export function confirmedCi(data, sha, repo) {
+  return data.workflow_runs.some((run) => run.event === 'push' && run.head_branch === 'main' &&
+    run.head_sha === sha && run.head_repository?.full_name === repo &&
+    run.status === 'completed' && run.conclusion === 'success');
+}
+
+export function nextAction(state, period, sha) {
+  if (state.pending) return 'reconcile';
+  if (state.needsDistribution) return 'distribute';
+  if (state.period && state.period >= period) return 'already-claimed';
+  if (state.uploaded?.sha === sha) return 'unchanged';
+  return 'claim';
+}
+
+function validBuild(build) {
+  return build && shaPattern.test(build.sha) && versionPattern.test(build.version) && numberPattern.test(build.number);
+}
+
+export function parseState(encoded) {
+  const state = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
+  if (state.schema !== 1 ||
+      !(state.period === null || (typeof state.period === 'string' && new Date(state.period).toISOString() === state.period)) ||
+      !(state.period === null ? state.targetSha === null : typeof state.targetSha === 'string' && shaPattern.test(state.targetSha)) ||
+      !(state.uploaded === null || validBuild(state.uploaded)) ||
+      !(state.previousUploaded === null || (state.needsDistribution && validBuild(state.previousUploaded))) ||
+      !Number.isSafeInteger(state.floor) || state.floor < 0 ||
+      !(state.pending === null || (validBuild(state.pending) && state.pending.sha === state.targetSha)) ||
+      typeof state.needsDistribution !== 'boolean' ||
+      (state.needsDistribution && !state.uploaded)) throw new Error('Invalid TestFlight cadence state.');
+  return state;
+}
+
+function output(env, name, value) {
+  appendFileSync(env.GITHUB_OUTPUT, `${name}=${value}\n`);
+}
+
+async function json(uri, token, { method = 'GET', body, missing = false } = {}) {
+  const response = await fetch(uri, {
+    method,
+    headers: { authorization: `Bearer ${token}`, accept: 'application/json', 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(20_000),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  if (missing && response.status === 404) return null;
+  if (!response.ok) throw new Error(`${method} ${new URL(uri).pathname}: HTTP ${response.status}`);
+  return response.json();
+}
+
+function github(env) {
+  if (!env.GH_TOKEN) throw new Error('Missing GitHub workflow token.');
+  return (path, options) => json(`${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}${path}`, env.GH_TOKEN, options);
+}
+
+async function loadState(gh, lane) {
+  const branch = branchFor(lane);
+  const ref = await gh(`/git/ref/heads/${branch}`, { missing: true });
+  if (!ref) return { branch, exists: false, fileSha: undefined, state: initialState() };
+  const file = await gh(`/contents/${stateFile}?ref=${encodeURIComponent(branch)}`);
+  if (file.type !== 'file' || file.encoding !== 'base64') throw new Error('Unknown TestFlight cadence state format.');
+  return { branch, exists: true, fileSha: file.sha, state: parseState(file.content) };
+}
+
+async function storeState(gh, info, state, message) {
+  if (!info.exists) {
+    // Initialize the branch AND file together; a failure cannot leave an empty ledger branch.
+    const blob = await gh('/git/blobs', { method: 'POST', body: { content: JSON.stringify(state, null, 2) + '\n', encoding: 'utf-8' } });
+    const tree = await gh('/git/trees', { method: 'POST', body: {
+      tree: [{ path: stateFile, mode: '100644', type: 'blob', sha: blob.sha }],
+    } });
+    const next = await gh('/git/commits', { method: 'POST', body: { message, tree: tree.sha, parents: [] } });
+    await gh('/git/refs', { method: 'POST', body: { ref: `refs/heads/${info.branch}`, sha: next.sha } });
+    return;
+  }
+  await gh(`/contents/${stateFile}`, { method: 'PUT', body: {
+    branch: info.branch, sha: info.fileSha, message,
+    content: Buffer.from(JSON.stringify(state, null, 2) + '\n').toString('base64'),
+  } });
+}
+
+const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+function apple(env) {
+  const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss, ASC_KEY_P8: key } = env;
+  if (!kid || !iss || !key) throw new Error('App Store Connect API credentials are missing.');
+  const now = Math.floor(Date.now() / 1000);
+  const encoded = `${b64({ alg: 'ES256', kid, typ: 'JWT' })}.${b64({ iss, iat: now, exp: now + 300, aud: 'appstoreconnect-v1' })}`;
+  const signature = sign('sha256', Buffer.from(encoded), { key: createPrivateKey(key), dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  const origin = 'https://api.appstoreconnect.apple.com';
+  return async (path, parameters) => {
+    let uri = new URL(path, origin);
+    if (parameters) uri.search = new URLSearchParams(parameters).toString();
+    const found = [];
+    do {
+      if (uri.origin !== origin) throw new Error('App Store Connect returned an out-of-origin link.');
+      const payload = await json(uri.toString(), `${encoded}.${signature}`);
+      found.push(...payload.data);
+      uri = payload.links?.next && new URL(payload.links.next, origin);
+    } while (uri);
+    return found;
+  };
+}
+
+async function appId(asc) {
+  const apps = await asc('/v1/apps', { 'filter[bundleId]': 'com.mohanpednekar.tens' });
+  if (apps.length !== 1) throw new Error('Expected exactly one TENS app in App Store Connect.');
+  return apps[0].id;
+}
+
+export function groupMatches(groups, selected, internal) {
+  return groups.filter((group) => group.attributes.isInternalGroup === internal &&
+    (internal ? group.attributes.name === selected : group.id === selected || group.attributes.name === selected));
+}
+
+export function uploadedStatus(builds, lane) {
+  if (!builds.length) return 'unknown';
+  if (builds.length !== 1) throw new Error('Ambiguous TestFlight build identity.');
+  const { processingState, buildAudienceType } = builds[0].attributes;
+  if (['INVALID', 'FAILED'].includes(processingState)) return 'failed';
+  if (buildAudienceType !== (lane === 'internal' ? 'INTERNAL_ONLY' : 'APP_STORE_ELIGIBLE')) {
+    throw new Error('ASC returned a build with an unexpected TestFlight audience.');
+  }
+  return 'uploaded';
+}
+
+async function findBuild(asc, build) {
+  const app = await appId(asc);
+  return asc('/v1/builds', {
+    'filter[app]': app, 'filter[preReleaseVersion.platform]': 'IOS',
+    'filter[preReleaseVersion.version]': build.version, 'filter[version]': build.number,
+  });
+}
+
+async function inspectPending(env, lane, build) {
+  return uploadedStatus(await findBuild(apple(env), build), lane);
+}
+
+async function verifyExternalAssignment(env, build) {
+  const groupId = env.TENS_TESTFLIGHT_EXTERNAL_GROUP;
+  if (!/^[A-Za-z0-9-]+$/.test(groupId ?? '')) throw new Error('Missing verified external TestFlight group ID.');
+  const asc = apple(env);
+  const builds = await findBuild(asc, build);
+  if (uploadedStatus(builds, 'external') !== 'uploaded' || builds[0].attributes.processingState !== 'VALID') {
+    throw new Error('ASC did not return the exact valid external TestFlight build.');
+  }
+  const path = `/v1/betaGroups/${groupId}/relationships/builds`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const members = await asc(path, { limit: '200' });
+    if (members.some(({ id }) => id === builds[0].id)) {
+      console.log(`Verified TestFlight build ${build.version} (${build.number}) in its exact external group. Apple review/availability is separate.`);
+      return;
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  throw new Error('ASC did not list the exact uploaded build in the verified external TestFlight group.');
+}
+
+function exportBuild(env, mode, build) {
+  output(env, 'mode', mode);
+  output(env, 'sha', build.sha);
+  if (build.version) {
+    output(env, 'version', build.version);
+    output(env, 'number', build.number);
+  }
+}
+
+async function preflight(env, gh) {
+  const lane = schedules[env.SCHEDULE_CRON];
+  if (!lane) throw new Error('Unexpected TestFlight cron.');
+  output(env, 'lane', lane);
+  if (env.GITHUB_RUN_ATTEMPT !== '1') {
+    console.log('Scheduled reruns are not additional TestFlight slots.');
+    return;
+  }
+  const run = await gh(`/actions/runs/${env.GITHUB_RUN_ID}`);
+  if (run.event !== 'schedule' || run.head_branch !== 'main' || run.head_repository?.full_name !== env.GITHUB_REPOSITORY) {
+    throw new Error('Unexpected workflow run scope.');
+  }
+  const period = periodFor(lane, run.created_at, Date.now());
+  if (!period) {
+    console.log('Expired TestFlight slot; waiting for the next scheduled run.');
+    return;
+  }
+  const ref = await gh('/git/ref/heads/main');
+  const sha = ref.object.sha;
+  if (!shaPattern.test(sha)) throw new Error('Invalid main SHA.');
+  const info = await loadState(gh, lane);
+  const { state } = info;
+  const action = nextAction(state, period, sha);
+
+  if (action === 'reconcile') {
+    const status = await inspectPending(env, lane, state.pending);
+    if (status === 'unknown') {
+      throw new Error(`Upload outcome is unknown for ${state.pending.version} (${state.pending.number}); check ASC and the previous run before clearing its reservation. No duplicate upload was attempted.`);
+    }
+    const reconciled = status === 'uploaded'
+      ? transition(state, 'uploaded', state.pending, state.period)
+      : { ...state, pending: null };
+    await storeState(gh, info, reconciled, `TestFlight ${lane}: reconcile ${status}`);
+    // Don't use the old compare-and-swap file SHA if we write again below.
+    return preflight(env, gh);
+  }
+  if (action === 'unchanged' || action === 'already-claimed') {
+    console.log(`TestFlight ${lane} skipped: ${action}.`);
+    return;
+  }
+  if (action === 'claim') {
+    const ci = await gh(`/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=${sha}&status=success&per_page=10`);
+    if (!confirmedCi(ci, sha, env.GITHUB_REPOSITORY)) {
+      console.log(`TestFlight ${lane} skipped: no successful main CI for ${sha} yet.`);
+      return;
+    }
+  }
+  const group = lane === 'internal' ? 'Tens Internal' : env.TENS_TESTFLIGHT_EXTERNAL_GROUP?.trim();
+  if (!group) throw new Error('Set TENS_TESTFLIGHT_EXTERNAL_GROUP before scheduling a public TestFlight build.');
+  const asc = apple(env);
+  const app = await appId(asc);
+  const groups = groupMatches(await asc(`/v1/apps/${encodeURIComponent(app)}/betaGroups`), group, lane === 'internal');
+  if (groups.length !== 1) {
+    throw new Error(`Expected exactly one matching ${lane} TestFlight group; no iOS runner was started.`);
+  }
+  if (!/^[A-Za-z0-9-]+$/.test(groups[0].id)) throw new Error('App Store Connect returned an invalid group ID.');
+  output(env, 'group', groups[0].id);
+  if (action === 'distribute') {
+    // Recover the exact verified build, never re-upload just to retry its distribution.
+    const status = await inspectPending(env, lane, state.uploaded);
+    if (status === 'failed') {
+      await storeState(gh, info, transition(state, 'rejected', state.uploaded, period), `TestFlight ${lane}: Apple rejected processing`);
+      throw new Error(`Apple rejected ${state.uploaded.version} (${state.uploaded.number}); stopped distribution without re-uploading.`);
+    }
+    if (status === 'unknown') throw new Error('Apple no longer lists the exact build awaiting distribution.');
+    exportBuild(env, 'distribute', state.uploaded);
+    return;
+  }
+  if (!periodFor(lane, run.created_at, Date.now())) return;
+  const latest = await gh('/git/ref/heads/main');
+  if (latest.object.sha !== sha) {
+    console.log('Main advanced during preflight; waiting for the next slot rather than releasing stale code.');
+    return;
+  }
+  await storeState(gh, info, { ...state, period, targetSha: sha }, `TestFlight ${lane}: claim ${period} for ${sha.slice(0, 12)}`);
+  output(env, 'period', period);
+  exportBuild(env, 'upload', { sha });
+}
+
+export function transition(state, command, build, period) {
+  if (!validBuild(build)) throw new Error('Invalid TestFlight upload identity.');
+  if (command === 'reserve') {
+    if (state.period !== period || state.targetSha !== build.sha || state.pending || state.needsDistribution || state.uploaded?.sha === build.sha) {
+      throw new Error('TestFlight cadence claim no longer matches; no upload was attempted.');
+    }
+    return { ...state, pending: build, floor: Math.max(state.floor, Number(build.number)) };
+  }
+  const match = (entry) => entry?.sha === build.sha && entry.version === build.version && entry.number === build.number;
+  if (command === 'uploaded' && match(state.pending)) {
+    return { ...state, uploaded: build, previousUploaded: state.uploaded, pending: null, needsDistribution: true };
+  }
+  if (state.needsDistribution && match(state.uploaded)) {
+    if (command === 'distributed') return { ...state, previousUploaded: null, needsDistribution: false };
+    if (command === 'rejected') {
+      return { ...state, uploaded: state.previousUploaded, previousUploaded: null, needsDistribution: false };
+    }
+  }
+  throw new Error('TestFlight ledger update did not match the exact upload.');
+}
+
+export async function run(env, [command, version, number]) {
+  if (command === 'check-window') {
+    const lane = env.TESTFLIGHT_CADENCE_LANE;
+    const claim = env.TESTFLIGHT_CADENCE_PERIOD;
+    if (!claim || periodFor(lane, claim, Date.now()) !== claim) throw new Error('The scheduled TestFlight slot expired before macOS began.');
+    return;
+  }
+  const gh = github(env);
+  if (command === 'preflight') return preflight(env, gh);
+  if (command === 'number-floor') {
+    const ledgers = await Promise.all(Object.values(schedules).map((lane) => loadState(gh, lane)));
+    output(env, 'number', Math.max(0, ...ledgers.flatMap(({ state }) =>
+      [state.floor, Number(state.pending?.number ?? 0), Number(state.uploaded?.number ?? 0)])));
+    return;
+  }
+  const lane = env.TESTFLIGHT_CADENCE_LANE;
+  if (!Object.values(schedules).includes(lane)) throw new Error('Missing TestFlight cadence lane.');
+  if (!['reserve', 'uploaded', 'distributed'].includes(command)) throw new Error('Unknown TestFlight ledger command.');
+  const build = { sha: env.TESTFLIGHT_CADENCE_SHA, version, number };
+  const info = await loadState(gh, lane);
+  const next = transition(info.state, command, build, env.TESTFLIGHT_CADENCE_PERIOD);
+  if (command === 'distributed' && lane === 'external') await verifyExternalAssignment(env, build);
+  await storeState(gh, info, next, `TestFlight ${lane}: ${command} ${version} (${number})`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  run(process.env, process.argv.slice(2)).catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
