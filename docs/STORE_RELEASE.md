@@ -122,15 +122,17 @@ workflow files. No per-merge iOS job remains.
 
 Internal Only still uses Xcode's native upload; public beta exports and uploads the exact IPA.
 Before any transport, Fastlane reserves the exact source SHA, marketing version and build
-number in the ledger. If signing/archive/export fails before transport, the next eligible
-slot can try again. If Apple lists a reserved build at the next check, resume with that exact
-build rather than uploading again. If Apple's result is ambiguous, the lane fails closed:
-inspect the identified version/build in ASC and the failed Actions run, and clear **only**
-the ledger's `pending` field once an operator has positively confirmed that transport did
-not reach Apple. Do not reset the period or last uploaded SHA. Existing upload numbers (even
-for in-flight or Apple-rejected reservations) are excluded from later workflow allocations.
-If Apple definitively rejects the build during processing, the lane restores its prior good
-upload marker, so it may try the same commit in a later slot.
+number in the ledger, along with its workflow run ID and reservation time. Failed builds
+are eligible at the next slot even if main has not changed. If Apple lists a reserved build,
+resume processing or delivery with that exact build instead of uploading again. If there
+is no build, verify the original workflow attempt finished unsuccessfully and allow at least
+15 minutes after its terminal GitHub update (or the reservation time if later) for Apple to register the upload. Both the Apple Builds and Build Uploads APIs
+must then confirm no successful or pending upload for the reserved number before another
+archive may start. API failures or ambiguous results leave the reservation in place; the
+next slot rechecks it. Older reservations without run metadata require operator proof
+before manually clearing only `pending`. Never reset the claimed period, allocator floor
+or last good upload. A new attempt uses a new, higher build number, even after Apple rejects
+an earlier one.
 
 After an upload, distribution (including processing, notes and group assignment) can retry
 that already uploaded build without a new signed archive. A public success means the
