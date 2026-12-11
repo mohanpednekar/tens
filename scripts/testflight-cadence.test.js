@@ -71,6 +71,13 @@ describe('TestFlight triggers and slots', () => {
     expect(nextAction({ ...state, uploaded: target }, next, prior)).toBe('claim');
   });
 
+  it('lets a newer internal push supersede a build whose distribution never finished', () => {
+    const stuck = { ...state, uploaded: { ...target, sha: prior }, needsDistribution: true };
+    expect(nextAction(stuck, '2026-12-11T16:32:00.000Z', sha, 'internal')).toBe('supersede');
+    expect(nextAction(stuck, '2026-12-11T16:32:00.000Z', prior, 'internal')).toBe('distribute');
+    expect(nextAction(stuck, '2026-12-11T00:00:00.000Z', sha, 'external')).toBe('distribute');
+  });
+
   it('lets the nightly retries claim the same day again only while that day never uploaded', () => {
     const day = '2026-12-11T00:00:00.000Z';
     const claimed = { ...state, period: day };
@@ -90,7 +97,8 @@ describe('TestFlight triggers and slots', () => {
     expect(nextAction(reserved, period, sha)).toBe('reconcile');
     expect(() => transition(reserved, 'uploaded', { ...target, number: '86' }, period)).toThrow(/exact/);
     const uploaded = transition(reserved, 'uploaded', target, period);
-    expect(nextAction(uploaded, period, prior)).toBe('distribute');
+    expect(nextAction(uploaded, period, prior, 'external')).toBe('distribute');
+    expect(nextAction(uploaded, period, sha)).toBe('distribute');
     expect(transition(uploaded, 'distributed', target, period)).toEqual({ ...state, uploaded: target, floor: Number(number) });
   });
 
@@ -214,9 +222,9 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
 
   it('recovers an acknowledged upload as distribution-only, with its original SHA and number', async () => {
     const env = mockEnvironment();
-    setupNetwork({ saved: { ...state, targetSha: prior, pending: { ...target, sha: prior } } });
+    setupNetwork({ saved: { ...state, pending: target } });
     await run(env, ['preflight']);
-    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=distribute\nsha=${prior}\nversion=${version}\nnumber=${number}`);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=distribute\nsha=${sha}\nversion=${version}\nnumber=${number}`);
   });
 
   it('fails closed on missing Apple evidence or group readiness', async () => {
@@ -253,6 +261,19 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     const out = { ...env, GITHUB_OUTPUT: `${env.GITHUB_OUTPUT}-2`, GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '7 0-3 * * *' };
     await run(out, ['preflight']);
     expect(readFileSync(out.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
+  });
+
+  it('uploads a newer internal push instead of re-distributing an older stuck build', async () => {
+    const env = mockEnvironment();
+    const api = setupNetwork({ saved: { ...state, period: '2026-12-11T15:00:00.000Z', targetSha: prior,
+      uploaded: { ...target, sha: prior, number: '84' }, needsDistribution: true, floor: 84 } });
+    await run(env, ['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`period=${pushPeriod}\nmode=upload\nsha=${sha}`);
+    const update = api.mock.calls.find(([, opts]) => opts.method === 'PUT')[1];
+    expect(parseState(JSON.parse(update.body).content)).toMatchObject({
+      period: pushPeriod, targetSha: sha, needsDistribution: false, previousUploaded: null, floor: 84,
+      uploaded: { sha: prior, number: '84' },
+    });
   });
 
   it('does not archive if runner capacity outlasts the logical slot', async () => {

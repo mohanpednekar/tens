@@ -73,7 +73,8 @@ Claude to run it (`store-release` skill).
   2026-12-11: GitHub started no hourly run for hours.) **Tens Public** nightly at **00:07 UTC**,
   with three retries at 01:07, 02:07 and 03:07 UTC (one `7 0-3 * * *` cron, off the busy :00/:30
   marks). A retry does nothing once that UTC day's upload went through; it claims the day again
-  only while the day's claim never uploaded. Each channel independently skips an unchanged main
+  only while the day's claim never uploaded (so if 00:07 found nothing new, a later slot can still
+  upload a newly green SHA, and a build Apple rejects is retried at the next slot). Each channel independently skips an unchanged main
   commit and requires successful same-repository push CI for the exact latest main SHA.
   Automatic runs only upload/distribute TestFlight, never App Store listing or production
   App Review, even after 1.0.
@@ -98,7 +99,7 @@ the `store-release` GitHub environment: add required reviewers there (Settings â
 every store run waits for your approval, including internal snapshots, and optionally move the
 store secrets into that environment. App Review submission only considers App Store-eligible builds.
 
-## Scheduled TestFlight distribution
+## Automatic TestFlight distribution
 
 Keep an internal group named exactly **Tens Internal**. Set `TENS_TESTFLIGHT_EXTERNAL_GROUP`
 to the exact name or ID of the **Tens Public** external group, with TestFlight review contact
@@ -124,7 +125,9 @@ tags; do not delete them or merge them into main. They initialize on first eligi
 upload. Private signing keys/passwords never go into the ledger. GitHub's ordinary workflow
 token must be allowed to write these two branches; it never writes main, release tags or
 workflow files. An internal push run's claimed period is its own creation time, so a run that
-waited behind a newer one is skipped as already claimed.
+waited behind a newer one is skipped as already claimed. If an internal build uploaded but
+never reached Tens Internal, the next green push uploads its own build instead of retrying that
+distribution (the public lane still retries distribution of the exact build).
 
 Internal Only still uses Xcode's native upload; public beta exports and uploads the exact IPA.
 Before any transport, Fastlane reserves the exact source SHA, marketing version and build

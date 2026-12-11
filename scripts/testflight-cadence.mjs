@@ -39,7 +39,11 @@ export function confirmedCi(data, sha, repo) {
 
 export function nextAction(state, period, sha, lane = 'internal') {
   if (state.pending) return 'reconcile';
-  if (state.needsDistribution) return 'distribute';
+  if (state.needsDistribution) {
+    // A newer green push replaces an internal build that never reached Tens Internal, so a failed
+    // distribution can't hold back every later push now that no hourly slot retries it.
+    return lane === 'internal' && state.uploaded.sha !== sha ? 'supersede' : 'distribute';
+  }
   // The nightly retries may claim the same day again, but only while that day's claim never uploaded.
   const retry = lane === 'external' && state.period === period && state.uploaded?.sha !== state.targetSha;
   if (state.period && state.period >= period && !retry) return 'already-claimed';
@@ -279,7 +283,7 @@ async function preflight(env, gh) {
   }
   const period = currentPeriod(trigger, run);
   if (!period) {
-    console.log('Expired TestFlight slot; waiting for the next scheduled run.');
+    console.log('Expired TestFlight slot; waiting for the next nightly slot.');
     return;
   }
   const ref = await gh('/git/ref/heads/main');
@@ -309,7 +313,7 @@ async function preflight(env, gh) {
     console.log(`TestFlight ${lane} skipped: ${action}.`);
     return;
   }
-  if (action === 'claim') {
+  if (action === 'claim' || action === 'supersede') {
     const ci = await gh(`/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=${sha}&status=success&per_page=10`);
     if (!confirmedCi(ci, sha, env.GITHUB_REPOSITORY)) {
       console.log(`TestFlight ${lane} skipped: no successful main CI for ${sha} yet.`);
@@ -344,7 +348,8 @@ async function preflight(env, gh) {
     console.log('Main advanced during preflight; the next run uploads the newer code instead.');
     return;
   }
-  await storeState(gh, info, { ...state, period, targetSha: sha }, `TestFlight ${lane}: claim ${period} for ${sha.slice(0, 12)}`);
+  const base = action === 'supersede' ? { ...state, previousUploaded: null, needsDistribution: false } : state;
+  await storeState(gh, info, { ...base, period, targetSha: sha }, `TestFlight ${lane}: claim ${period} for ${sha.slice(0, 12)}`);
   output(env, 'period', period);
   exportBuild(env, 'upload', { sha });
 }
