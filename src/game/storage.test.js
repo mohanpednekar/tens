@@ -23,6 +23,17 @@ describe('loadGameState', () => {
     expect(loadGameState().intro.bitrateGainLevel).toBe(1)
   })
 
+  it('does not inherit legacy bit carry in Byte mode, but round-trips saved Byte carry', () => {
+    const fresh = createInitialGameState()
+    const legacy = { byteCreated: true, capacity: 8192, speedCapacity: 8, bits: 17.25, bitsRemainder: 0.9 }
+    saveGameState({ ...fresh, intro: legacy })
+    expect(loadGameState().intro).toMatchObject({ bits: 17.25, bitsRemainder: 0, byteCreditRemainder: 0 })
+    saveGameState({ ...fresh, intro: { ...legacy, byteCreditRemainder: 7.25 } })
+    expect(loadGameState().intro).toMatchObject({ bits: 17.25, bitsRemainder: 0, byteCreditRemainder: 7.25 })
+    saveGameState({ ...fresh, intro: { ...legacy, capacity: 4096, byteCreditRemainder: 7.25 } })
+    expect(loadGameState().intro).toMatchObject({ bits: 17.25, bitsRemainder: 0.9, byteCreditRemainder: 0 })
+  })
+
   it('returns null when nothing is saved', () => {
     expect(loadGameState()).toBeNull()
   })
