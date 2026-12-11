@@ -128,11 +128,7 @@ const openSettings = async user => {
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  await user.click(await screen.findByRole("tab", { name: tab }, { timeout: 10000 }))
-}
-const openPerksTabSync = tab => {
-  fireEvent.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  fireEvent.click(screen.getByRole('tab', { name: tab }))
+  await user.click(await screen.findByRole('tab', { name: tab }, { timeout: 10000 }))
 }
 const openFactorySync = () => fireEvent.click(screen.getByRole('button', { name: /^open byte factory$/i }))
 
