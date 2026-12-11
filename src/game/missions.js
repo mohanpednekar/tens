@@ -1,7 +1,7 @@
 import {
   formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
   getOverclockRequirement, getPurchaseBlockSize, getRunningUpgradeDraw, getScaleUpRequirement, getScaleUpTargetTier,
-  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isProductionFrozen, isTierUnlocked,
+  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isProductionFrozen, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen, OPENING_GUIDE_ID } from 'game/guides'
 import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
@@ -15,7 +15,8 @@ const completedLevels = (state, tier) => Math.max(0, (state.purchaseLevels?.[tie
 const progress = (current, target, unit) => ({ current: Math.min(current, target), target, unit })
 const mission = (page, now, next, later) => ({ page, now, next, later })
 
-const foundryMission = intro => {
+const foundryMission = state => {
+  const { intro } = state
   const capacity = intro.capacity
   if (capacity >= INTRO_DISK_UNLOCK_CAPACITY) {
     return mission(factoryPage, {
@@ -27,10 +28,11 @@ const foundryMission = intro => {
   const draw = getRunningUpgradeDraw(intro)
   const status = intro.capacityUpgradeQueued ? 'Capacity upgrade running.'
     : intro.speedUpgradeQueued ? 'Finish the Bitrate upgrade, then upgrade Capacity.'
-      : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}. It fills from the Data Stream.`
+      : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}.`
   return mission(foundryPage, {
     title: `Grow the Data Stream to ${capacityLabel(doubling)}`,
     hint: status,
+    tip: isSpeedUpgradeArmable(state) ? 'Upgrade Bitrate to finish Capacity upgrades faster.' : undefined,
     progress: draw?.cost > 0
       ? progress(Math.floor(draw.progress), draw.cost, 'bits invested')
       : progress(capacity / BITS_PER_BYTE, doubling / BITS_PER_BYTE, 'B capacity'),
@@ -52,7 +54,7 @@ export const getProgressionMission = state => {
   if (!intro || getActiveChallenge(state)) return null
   if (!intro.mainGameUnlocked) {
     if (!intro.byteCreated || (isGuideSeen(state, OPENING_GUIDE_ID) && !isGuideSeen(state, 'byteFoundry'))) return null
-    return foundryMission(intro)
+    return foundryMission(state)
   }
   if (isEraEligible(state)) {
     return mission('settings', {
