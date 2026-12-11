@@ -303,6 +303,31 @@ describe('Progress achievements subtab', () => {
     expect(screen.queryByLabelText('up next')).toBeNull()
   })
 
+  it('jumps to a standalone achievement even when its group is collapsed', () => {
+    const recordTitleDescriptionOpened = vi.fn()
+    const game = gameInMain({}, { achievements: { earned: {}, counters: { maxRapidClicks: 6 } } })
+    renderWithTheme(<AchievementsPage game={{ ...game, actions: { recordTitleDescriptionOpened } }} />)
+    const entry = 'Click fast, buy max details'
+    expect(screen.queryByRole('button', { name: entry, exact: true })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Click fast, buy max up next 6 of 10' }))
+    const details = screen.getByRole('button', { name: entry, exact: true })
+    expect(details).toHaveFocus()
+    expect(details).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByLabelText('Click fast, buy max requirement')).toBeVisible()
+    expect(recordTitleDescriptionOpened).not.toHaveBeenCalled()
+  })
+
+  it('opens a collapsed series and focuses the exact listed level', () => {
+    const counters = { pings: 200 }
+    renderWithTheme(<AchievementsPage game={gameInMain({ helloWorld: true }, { achievements: { earned: { helloWorld: true }, counters } })} />)
+    expect(screen.queryByRole('button', { name: 'Ping of Death details', exact: true })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Ping of Death up next 200 of 256' }))
+    const details = screen.getByRole('button', { name: 'Ping of Death details', exact: true })
+    expect(details).toHaveFocus()
+    expect(details).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByLabelText('Ping of Death requirement')).toBeVisible()
+  })
+
   it('Up next never lists a spoiler-hidden series step or a secret achievement', () => {
     // Ping of Death has progress, but its previous step (Hello, World) is unearned, so it stays hidden.
     const counters = { pings: 200, maxRapidClicks: 6 }
