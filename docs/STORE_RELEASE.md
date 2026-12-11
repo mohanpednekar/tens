@@ -245,7 +245,7 @@ the certificate inventory before and after both runs; neither run should create 
 Nightly releases use the separate external TestFlight path, and uploads for the App Store remain
 subject to the same existing release gates.
 
-**Tens Internal** uses automatic distribution, so Apple adds each processed build to it a few minutes after processing. The lane does not try to add the build to a group with automatic distribution (App Store Connect refuses that with either "Cannot add internal group to a build" or a 404 on the build). It waits up to 10 min for the build to appear in the group and passes as soon as it does. If the group ever loses automatic distribution, the lane adds the build itself (up to 3 tries, 20 s apart) before the same wait.
+**Tens Internal** uses automatic distribution, so Apple adds each processed build to it a few minutes after processing. The lane does not try to add the build to a group with automatic distribution (App Store Connect refuses that with either "Cannot add internal group to a build" or a 404 on the build). It waits up to 25 min for the build to appear in the group (Apple's auto-add often takes longer than 10 min) and passes as soon as it does. If the group ever loses automatic distribution, the lane adds the build itself (up to 3 tries, 20 s apart) before the same wait.
 
 ### Internal iOS rewarded-ad QA
 
