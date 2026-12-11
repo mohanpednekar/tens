@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Foundry explains why to build a disk: it fills, can complete a matching Factory level, and refills for reuse.
 - Missions have a compact objective HUD with a segmented meter. Foundry highlights Upgrade Bitrate when it can speed up Capacity upgrades.
 
+- The app opens faster because the Firmware page now loads only when you first visit it.
+
 ### Deprecated
 
 ### Removed
@@ -48,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 ### What to Test
+- On a fresh load with Firmware unlocked, open Upgrades, switch between Automation and Prestige, then leave and reopen it. The controls should work after the initial load.
 - Flush a ready pool. The pool shows the active disk fill and a count of restored disks. Empty shells do not advance the count, and Factory consumption does not move it backward.
 - Open Settings → Data in local-only and Cloud backup builds. The progress notice distinguishes manual compatible Cloud backup from a save that stays local.
 - In web Arena, check the planned native competitions note and iOS beta link, then start a solo Sprint. Web does not show competitive entries; the iOS beta does not include ranked play.

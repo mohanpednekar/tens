@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
 import { ThemeProvider } from 'theme'
 import { themes } from 'theme/tokens'
@@ -59,6 +59,9 @@ const FRESH_CYCLE_BLOCK_BITS = DEFAULT_PURCHASE_BLOCK_SIZE * INTRO_BITS_PER_KILO
 const expandSettingsSections = () => {
   for (const toggle of screen.queryAllByRole('button', { name: / settings$/i, expanded: false })) fireEvent.click(toggle)
 }
+
+// PerksPage is a React.lazy chunk: load it once up front so every test (alone or in order) sees it resolve at the same speed.
+beforeAll(() => import('pages/PerksPage'))
 
 beforeEach(() => {
   localStorage.clear()
@@ -128,11 +131,7 @@ const openSettings = async user => {
 // Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
 const openPerksTab = async (user, tab) => {
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  await user.click(screen.getByRole('tab', { name: tab }))
-}
-const openPerksTabSync = tab => {
-  fireEvent.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  fireEvent.click(screen.getByRole('tab', { name: tab }))
+  await user.click(await screen.findByRole('tab', { name: tab }, { timeout: 10000 }))
 }
 const openFactorySync = () => fireEvent.click(screen.getByRole('button', { name: /^open byte factory$/i }))
 
