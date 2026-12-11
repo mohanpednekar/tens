@@ -1,3 +1,4 @@
+import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
@@ -712,6 +713,7 @@ const InfoPage = ({ focus = null, game }) => {
           </ManualSub>
 
           <ManualSub onOpen={recordTitleDescriptionOpened} title="Cache and automatic pulling">
+          <FactoryFundingFlow />
           <ul>
             <li>
               Each pool’s smallest array keeps a read Cache of {DISK_CACHE_BLOCK_COUNT} blocks that
