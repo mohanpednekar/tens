@@ -2503,7 +2503,9 @@ test.each([
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^byte factory unlocked milestone reached$/i)).toHaveTextContent('Byte Factory unlocked')
-  expect(screen.getByLabelText(reached ? /^go googol milestone reached$/i : /^go googol milestone not yet reached$/i)).toBeInTheDocument()
+  const googol = screen.queryByLabelText(/^go googol milestone reached$/i)
+  if (reached) expect(googol).toBeInTheDocument()
+  else expect(googol).not.toBeInTheDocument()
   // No version numbers on the timeline (#1143).
   expect(screen.getByLabelText(/^milestones category$/i)).not.toHaveTextContent(/v\d\.0/)
 })

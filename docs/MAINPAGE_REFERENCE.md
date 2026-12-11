@@ -1,5 +1,7 @@
 # MainPage reference
 
+The current mission lives just above the Factory tier list. It derives a reachable purchase or reset step from the active run and introduces Overclock/Googol only when relevant. The pinned Purge meter remains a separate indicator. Factory challenges and Sprints retain their own goals instead.
+
 **Index:** this file is one long field-by-field reference for the tier-row grid, sticky HUD, Factory view and Firmware page, followed by `## App.jsx routing and the Foundry gate`. Grep for a field name (or `^#`) and read only that part.
 
 Referenced from `CLAUDE.md`'s Architecture section. Read this before touching

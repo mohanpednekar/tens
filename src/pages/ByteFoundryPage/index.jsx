@@ -17,6 +17,8 @@ import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps
 import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
+import MissionCard from 'components/MissionCard'
+import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
 
 const RootDiv = styled.div`
@@ -780,9 +782,11 @@ const getSpeedColor = percent => {
 // here is read-only. Data Stream + per-pool Memory/Storage are continuous sections on this one
 // screen (no second-level tabs). Forced priority: Disk Fill > Speed > Provision Disk > Compute.
 // focusNonce is accepted for App.jsx parity with MainPage; Foundry no longer has a tab to reset.
-const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false }) => {
+const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
+  const candidate = showMission ? getProgressionMission(state) : null
+  const mission = candidate?.page === 'foundry' || candidate?.now.action === 'Open the Factory' ? candidate : null
 
   const isFull = intro.bits >= intro.capacity
   const dataStreamBalanceTrimmed = useTrimBalanceWhenSettled(
@@ -1124,6 +1128,7 @@ const ByteFoundryPage = ({ game, focusNonce: _focusNonce = 0, showOfflineProgres
         />
       )}
       <PageHeader title="Byte Foundry" />
+      <MissionCard mission={mission} onContinue={intro.mainGameUnlocked && mission?.now.action ? onOpenFactory : undefined} />
 
       <DataStreamCard aria-label="Data Stream" $boosted={isDataStreamBoosted(intro)}>
         <DataStreamTile
