@@ -36,7 +36,7 @@ test('Flush Pool shows actual recovery inside its own card, including while coll
   await expect(meter.getByRole('progressbar', { name: 'Disks restored' })).toHaveText('0/27')
   await expect(meter.getByRole('progressbar', { name: 'Disks restored' })).toHaveAttribute('aria-valuetext', '0 of 27 disks restored')
   await expect(other.getByRole('region', { name: 'Pool Flush recovery' })).toHaveCount(0)
-  await expect(meter.getByRole('progressbar', { name: 'Preparing next disk' })).toBeVisible()
+  await expect(meter.getByRole('progressbar', { name: 'Preparing next disk' })).toHaveAttribute('aria-valuetext', '0% for 1 KB disk')
   await page.clock.runFor(100)
   await expect(meter.getByRole('progressbar', { name: /staging|filling read cache/i })).toBeVisible()
   await pool.getByRole('button', { name: 'expand pool 1' }).click()

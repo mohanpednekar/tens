@@ -116,10 +116,11 @@ const PoolFlushRecovery = ({ poolIndex, state }) => {
   const current = remainingSizes.map(size => ({ size, ...getPhase(state, poolIndex, size, readSize) }))
     .reduce((best, phase) => !best || phase.priority > best.priority ? phase : best, null)
   const percent = Math.min(100, Math.max(0, Math.floor(current.fill * 100) || 0))
+  const diskName = `${formatDiskSizeInPoolUnit(current.size, poolIndex)} disk`
   return (
     <Panel aria-label="Pool Flush recovery" role="region">
-      <Header role="progressbar" aria-label={current.label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} $progress={percent}>
-        <strong>{formatDiskSizeInPoolUnit(current.size, poolIndex)} disk</strong>
+      <Header role="progressbar" aria-label={current.label} aria-valuenow={percent} aria-valuetext={`${percent}% for ${diskName}`} aria-valuemin={0} aria-valuemax={100} $progress={percent}>
+        <strong>{diskName}</strong>
         <CurrentPercent aria-hidden="true">{percent}%</CurrentPercent>
         <Phase>{current.label}</Phase>
       </Header>
