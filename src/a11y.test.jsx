@@ -31,6 +31,8 @@ const AXE_OPTIONS = {
   rules: { 'color-contrast': { enabled: false } },
 }
 
+// Not yet covered: Power, the Milestones tab, and Foundry once disks/caches exist (aria-label on role-less divs,
+// `aria-prohibited-attr` — #1562).
 const pages = [
   ['Foundry', 'open byte foundry', /foundry/i],
   ['Factory', 'open byte factory', /factory/i],
