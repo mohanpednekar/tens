@@ -1,6 +1,7 @@
 import Button from 'components/Button'
 import StatCard from 'components/StatCard'
 import { useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import styled from 'styled-components'
 
 // Every cancelled confirmation (this dialog, or a native `window.confirm` answered No — see `trackNativeConfirm`)
@@ -125,7 +126,9 @@ const ConfirmDialog = ({
 
   if (!open) return null
 
-  return (
+  // Portalled to <body>: a confirm opened from inside a positioned layer (the iPad side panel is
+  // `position: sticky`, a stacking context of its own) must still cover the nav rail and the page.
+  return createPortal(
     <Overlay
       role="dialog"
       aria-modal="true"
@@ -159,7 +162,8 @@ const ConfirmDialog = ({
           </Button>
         </Actions>
       </Card>
-    </Overlay>
+    </Overlay>,
+    document.body,
   )
 }
 

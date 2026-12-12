@@ -8,6 +8,9 @@ import { useViewportLayout } from 'theme'
 // landscape page the content that expands in place on phones opens in a side panel on the right;
 // in portrait and on every other device it still expands in place. Same threshold as the wide iPad
 // Factory workspace (landscape + a 52rem page area, `tabletFactoryWide` in pages/MainPage/styles.js).
+const DIALOG_SELECTOR = 'dialog, [role="dialog"], [role="alertdialog"]'
+const OPEN_MODAL_SELECTOR = 'dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]'
+
 export const SIDE_PANEL_MIN_WIDTH = 832
 
 export const isSidePanelWide = ({ enabled, width, viewport }) =>
@@ -203,13 +206,15 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
 
   // Escape closes the panel from anywhere inside it. A native listener, because the item bodies are
   // portalled in and their React events bubble through the rows, not through the panel. Keys meant
-  // for a dialog inside the panel (native or `role="dialog"`, like ConfirmDialog) are left alone.
+  // for a dialog (native or `role="dialog"`, like ConfirmDialog) are left alone, and so is any Escape
+  // while a modal dialog is open, since that dialog's own listener answers it.
   const canClose = wide && closable && selectedId != null
   useEffect(() => {
     const node = aside.current
     if (!node || !canClose) return undefined
     const onKeyDown = event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.target?.closest?.('dialog, [role="dialog"], [role="alertdialog"]')) return
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (event.target?.closest?.(DIALOG_SELECTOR) || document.querySelector(OPEN_MODAL_SELECTOR)) return
       event.preventDefault()
       close()
     }

@@ -187,15 +187,29 @@ test('Escape in a confirm inside the panel cancels only the confirm', () => {
   expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
 })
 
+test('Escape from the panel while a confirm is open cancels only the confirm', () => {
+  frameWidth = 1100
+  const Confirming = () => {
+    const [asking, setAsking] = useState(true)
+    const { render: renderBody } = useSidePanelItem('Alpha', { title: 'Alpha' })
+    return renderBody(<><button type="button">Alpha field</button><ConfirmDialog confirmLabel="Reset" onCancel={() => setAsking(false)} onConfirm={() => {}} open={asking} title="Reset Alpha?">Sure?</ConfirmDialog></>)
+  }
+  render(<ThemeProvider><SidePanelLayout enabled label="Test details" placeholder="Pick one."><Confirming /></SidePanelLayout></ThemeProvider>)
+  const panel = screen.getByRole('complementary', { name: 'Alpha' })
+  fireEvent.keyDown(within(panel).getByRole('button', { name: 'Alpha field' }), { key: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'Reset Alpha?' })).toBeNull()
+  expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
+})
+
 test('after a rotation fills the panel, closing focuses the open row, not an older opener', async () => {
   frameWidth = 1100
   render(<Page />)
-  fireEvent.click(screen.getByRole('button', { name: 'Alpha row' }))
-  await rotate(744, 1133)
-  fireEvent.click(screen.getByRole('button', { name: 'Alpha row' }))
   fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  expect(screen.getByRole('complementary', { name: 'Beta' })).toBeInTheDocument()
+  await rotate(744, 1133)
+  fireEvent.click(screen.getByRole('button', { name: 'Gamma row' }))
   await rotate(1133, 744)
-  const panel = screen.getByRole('complementary', { name: 'Beta' })
-  fireEvent.keyDown(within(panel).getByRole('button', { name: 'Beta action' }), { key: 'Escape' })
-  expect(screen.getByRole('button', { name: 'Beta row' })).toHaveFocus()
+  const panel = screen.getByRole('complementary', { name: 'Gamma' })
+  fireEvent.keyDown(within(panel).getByRole('button', { name: 'Gamma action' }), { key: 'Escape' })
+  expect(screen.getByRole('button', { name: 'Gamma row' })).toHaveFocus()
 })
