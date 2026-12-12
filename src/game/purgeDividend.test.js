@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+import { applyOfflineProgress, buyPurgeDividend, createInitialGameState, enterChallenge, eraGame, purgeGame, restartPurge, tickGame } from './engine.js'
+import { ERA_ELIGIBILITY_PP, MONEY_ID, PURGE_THRESHOLD } from './layers.js'
+import { createPurgeDividend, getPurgeDividendNextCost, getPurgeDividendTerms, recordPurgeDividendRun, sanitizePurgeDividend } from './purgeDividend.js'
+
+const game = () => {
+  const state = createInitialGameState()
+  state.intro.mainGameUnlocked = true
+  state.intro.byteCreated = true
+  state.purge.count = 1
+  state.purge.points = 100
+  return state
+}
+const timedPurge = (state, seconds, compression) => purgeGame({
+  ...state,
+  purge: { ...state.purge, cycleSeconds: seconds },
+  prestigeDoublePpLevel: compression,
+  resources: { ...state.resources, [MONEY_ID]: PURGE_THRESHOLD },
+})
+
+describe('Purge Dividend', () => {
+  it('charges exactly 100 PP for level one; old saves wait for a measured real Purge', () => {
+    const state = game()
+    delete state.purge.dividend
+    const short = { ...state, purge: { ...state.purge, points: 99 } }
+    expect(buyPurgeDividend(short)).toBe(short)
+    const bought = buyPurgeDividend(state)
+    expect(bought.purge.points).toBe(0)
+    expect(buyPurgeDividend(bought)).toBe(bought)
+    expect(tickGame(10)(bought).purge.points).toBe(0)
+    expect(timedPurge(bought, 0, 0).purge.dividend.shortest).toBe(0)
+  })
+
+  it('costs 10^(2 × level), pays from 10 to 100%, and stops at ten upgrades', () => {
+    let state = game()
+    state.purge.dividend = { ...createPurgeDividend(), shortest: 5, bestAward: 500, bestSeconds: 10 }
+    for (let nextLevel = 1; nextLevel <= 10; nextLevel += 1) {
+      const cost = 10 ** (2 * nextLevel)
+      expect(getPurgeDividendNextCost(state.purge.dividend)).toBe(cost)
+      state.purge.points = cost
+      state = buyPurgeDividend(state)
+      expect(state.purge.points).toBe(0)
+      expect(state.purge.dividend.level).toBe(nextLevel)
+      expect(getPurgeDividendTerms(state.purge.dividend).amount).toBeCloseTo(nextLevel * 50)
+    }
+    state.purge.points = 1e25
+    expect(getPurgeDividendNextCost(state.purge.dividend)).toBeNull()
+    expect(buyPurgeDividend(state)).toBe(state)
+  })
+
+  it('gets amount from best rate and interval from shortest real Purge, not highest award', () => {
+    let saved = createPurgeDividend(1)
+    saved = recordPurgeDividendRun(saved, 100, 50) // best PP/s
+    saved = recordPurgeDividendRun(saved, 2, 8) // shortest
+    saved = recordPurgeDividendRun(saved, 200, 200) // biggest
+    expect(getPurgeDividendTerms(saved)).toEqual({ amount: 10, interval: 8 })
+  })
+
+  it('pays ordinary and offline time with the same cadence and never counts itself as a Purge', () => {
+    const afterPurge = timedPurge(buyPurgeDividend(game()), 10, 0)
+    expect(getPurgeDividendTerms(afterPurge.purge.dividend)).toEqual({ amount: 0.1, interval: 10 })
+    const before = afterPurge.purge.points
+    const noPayment = tickGame(9.5)(afterPurge)
+    expect(noPayment.purge.points).toBe(before)
+    const paid = tickGame(0.5)(noPayment)
+    expect(paid.purge.points).toBeCloseTo(before + 0.1)
+    expect(paid.purge.count).toBe(afterPurge.purge.count)
+    expect(paid.purge.highestAward).toBe(afterPurge.purge.highestAward)
+    expect(applyOfflineProgress(25)(afterPurge).purge.points).toBeCloseTo(before + 0.2)
+  })
+
+  it('preserves a partial clock through a Restart and faster record; Reboot keeps only ownership', () => {
+    const state = timedPurge(buyPurgeDividend(game()), 100, 0)
+    const partial = tickGame(50)(state)
+    const restarted = restartPurge(partial)
+    expect(restarted.purge.dividend.progress).toBeCloseTo(0.5)
+    const faster = timedPurge(restarted, 20, 0)
+    const paid = tickGame(10)(faster)
+    expect(paid.purge.points).toBeCloseTo(faster.purge.points + 0.1)
+    const reboot = eraGame({ ...paid, purge: { ...paid.purge, points: ERA_ELIGIBILITY_PP } })
+    expect(reboot.purge.dividend).toEqual(createPurgeDividend(1))
+  })
+
+  it('cannot credit or purchase in a live Challenge, and run-only levers do not count', () => {
+    const state = game()
+    state.purge.count = 30
+    state.autobuyers.tier01 = 1
+    state.purge.dividend = { ...createPurgeDividend(1), shortest: 1, bestAward: 10, bestSeconds: 1 }
+    const challenge = enterChallenge('F1')(state)
+    expect(challenge.challenges.active).toBe('F1')
+    expect(tickGame(6)(challenge).purge.points).toBe(challenge.purge.points)
+    const cleared = timedPurge(challenge, 0.1, 10)
+    expect(cleared.purge.dividend).toEqual(challenge.purge.dividend)
+    const unowned = { ...challenge, purge: { ...challenge.purge, dividend: createPurgeDividend() } }
+    expect(buyPurgeDividend(unowned)).toBe(unowned)
+    expect(tickGame(10)({ ...state, runLevers: {} }).purge.points).toBe(state.purge.points)
+  })
+
+  it('includes the triggering tick in an automatic Purge record', () => {
+    const state = game()
+    state.resources[MONEY_ID] = PURGE_THRESHOLD
+    state.autoPurge = 0
+    state.autoPurgeAttemptBudget = 1
+    state.purge.cycleSeconds = 4
+    const next = tickGame(1)(state)
+    expect(next.purge.count).toBe(state.purge.count + 1)
+    expect(getPurgeDividendTerms(next.purge.dividend, 1)).toEqual({ amount: 0.1, interval: 5 })
+  })
+
+  it('rejects invalid saved records and invalid progress', () => {
+    expect(sanitizePurgeDividend({ level: 1, shortest: 0, bestAward: Infinity, bestSeconds: 0, progress: -3 }))
+      .toEqual(createPurgeDividend(1))
+    expect(sanitizePurgeDividend({ level: 1, shortest: 5, bestAward: 10, bestSeconds: 6, progress: 0.3 }))
+      .toEqual({ level: 1, shortest: 5, bestAward: 10, bestSeconds: 6, progress: 0.3 })
+  })
+})

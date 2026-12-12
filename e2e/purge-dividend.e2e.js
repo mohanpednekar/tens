@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test'
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`Purge Dividend is purchasable in Prestige and credits without Purging (${colorScheme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 430, height: 844 })
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    const state = SEEDS.mid()
+    state.purge = { ...state.purge, count: 10, points: 150,
+      dividend: { level: 0, shortest: 2, bestAward: 100, bestSeconds: 4, progress: 0 } }
+    state.autoPurgeEnabled = false
+    state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+    await page.addInitScript(state => {
+      window.CapacitorCustomPlatform = { name: 'ios' }
+      localStorage.setItem('tens_game_state', JSON.stringify(state))
+      localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+      localStorage.setItem('tens_whats_new_seen', '999.0.0')
+    }, state)
+    await page.goto('')
+    await page.getByRole('button', { name: 'open firmware', exact: true }).click()
+    await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
+    const unlock = page.getByRole('button', { name: 'Buy Purge Dividend 10% for 100 Purge Points', exact: true })
+    await expect(unlock).toBeEnabled()
+    await expect(page.getByText('10% · +10 PP every 2s', { exact: true })).toBeVisible()
+    await unlock.click()
+    const readPurge = () => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge)
+    await expect.poll(async () => (await readPurge()).dividend.level).toBe(1)
+    await expect.poll(async () => (await readPurge()).points, { timeout: 7000 }).toBeGreaterThanOrEqual(60)
+    expect((await readPurge()).count).toBe(10)
+    await expect(unlock).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Buy Purge Dividend 20% for 1e4 Purge Points', exact: true })).toBeDisabled()
+    await expect(page.getByText('10% · +10 PP every 2s', { exact: true })).toBeVisible()
+  })
+}

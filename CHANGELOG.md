@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Purge Dividend in Prestige Firmware pays recurring PP based on your Purge records, starting at 10% for 100 PP and rising to 100%.
 
 ### Changed
 - On iPhone and iPad, Foundry keeps each tier’s Pool, Lake and Power together. Expand any section on iPhone; on a landscape iPad, select a tier on the left to see all three sections and disk work on the right.
