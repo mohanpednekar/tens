@@ -1,7 +1,7 @@
 # Graph Report - tens  (2026-12-12)
 
 ## Corpus Check
-- 417 files · ~822,586 words
+- 417 files · ~822,661 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e8653650`
+- Built from commit: `49a2368b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -312,16 +312,16 @@
 10. `tickGame()` - 96 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Sandbox Mode` --references--> `useIncrementalGame()`  [INFERRED]
-  CLAUDE.md → src/game/useIncrementalGame.js
 - `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
   docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
 - `2. Assets` --references--> `isPlayerFacing()`  [INFERRED]
   .claude/skills/store-release/SKILL.md → scripts/store-release-notes.mjs
 - `Build the signed AAB` --references--> `versionCode()`  [INFERRED]
   docs/RELEASE_ANDROID.md → scripts/store-release-notes.mjs
-- `Fixed` --references--> `formatCurrency()`  [INFERRED]
-  CHANGELOG.md → src/game/engine/format.js
+- `Production speed bonus: automatic log10 → 1 PP purchase, 1 + log10(n) with ×1.1 first Purge — 2026-11-15 (#1098, #1097, #1100)` --references--> `buyPrestigeSpeedBonus()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Last tier: tickspeed kept at 10% spend; XP Tickspeed split out beside Latency (2026-11)` --references--> `consumeXpForLastTierTickspeed()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -1289,7 +1289,7 @@ Nodes (3): [0.29.0] - 2026-10-25, Added, Fixed
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Changelog` connect `Changelog` to `Constants (`src/game/layers.js`)`, `[0.15.0] - 2026-08-25`, `[0.6.0] - 2026-07-28`, `[0.18.0] - 2026-09-02`, `[0.37.0] - 2026-11-19`, `[0.27.0] - 2026-10-22`, `[0.47.1] - 2026-12-02`, `[0.23.3] - 2026-09-15`, `normalizePoolMemoryCapacity`, `[0.11.0] - 2026-08-19`, `[0.20.3] - 2026-09-07`, `[0.42.0] - 2026-11-26`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.2.0] - 2026-07-12`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.46.0] - 2026-12-01`, `[0.28.0] - 2026-10-23`, `[0.36.0] - 2026-11-14`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.58.0] - 2026-12-12`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.54.1] - 2026-12-09`, `[0.33.0] - 2026-11-10`, `[0.31.0] - 2026-11-02`, `[0.34.0] - 2026-11-11`, `[0.40.0] - 2026-11-22`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.56.0] - 2026-12-11`, `[0.10.0] - 2026-08-18`, `[0.57.0] - 2026-12-11`, `[0.26.1] - 2026-10-17`, `mergeState`, `[0.9.0] - 2026-08-10`, `[0.50.0] - 2026-12-06`, `[0.13.0] - 2026-08-21`, `[0.15.2] - 2026-08-27`, `[0.45.0] - 2026-12-01`, `[0.14.1] - 2026-08-23`, `[0.15.3] - 2026-08-30`, `[0.51.0] - 2026-12-07`, `[0.52.0] - 2026-12-08`, `[0.26.2] - 2026-10-18`, `[0.9.1] - 2026-08-11`, `[0.16.0] - 2026-08-31`, `[0.30.5] - 2026-11-01`, `[0.30.0] - 2026-10-27`, `[0.23.0] - 2026-09-12`, `[0.24.0] - 2026-09-20`, `[0.30.4] - 2026-10-31`, `[0.24.4] - 2026-09-29`, `[0.26.4] - 2026-10-20`, `[0.30.2] - 2026-10-29`, `[0.32.2] - 2026-11-09`, `[0.44.0] - 2026-11-27`, `[0.6.1] - 2026-07-29`, `[0.48.0] - 2026-12-02`, `[0.57.1] - 2026-12-12`, `[0.53.0] - 2026-12-08`, `[0.23.5] - 2026-09-17`, `[0.50.1] - 2026-12-06`, `[0.26.0] - 2026-10-16`, `[0.21.1] - 2026-09-09`, `[0.29.0] - 2026-10-25`, `[0.6.2] - 2026-08-04`, `[0.23.1] - 2026-09-13`, `[0.30.3] - 2026-10-30`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+  _High betweenness centrality (0.109) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
@@ -1297,7 +1297,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `vitest` connect `vitest` to `guides.js`, `dailyChallenges.test.js`, `layers.js`, `haptics.js`, `AchievementsPage/index.jsx`, `startupICloudSync.js`, `monetization/index.js`, `PerksPage/index.jsx`, `bot.mjs`, `useIncrementalGame.js`, `SettingsPage/index.jsx`, `clampNonNegative`, `engine.challengesTier.test.js`, `SprintsTab.test.jsx`, `missions.js`, `engine.test.js`, `package.json`, `storage.js`, `adaptSaveForCurrentSchema`, `manualAssistant.js`, `App.jsx`, `capacitorConfig.test.js`, `useFactoryInversion.js`, `App.test.jsx`, `manualFeedback.test.js`, `OfflineProgressNotice/index.jsx`, `getTierCost`, `asc-iap-products.mjs`, `ref_node_fs`, `formatAmount`, `styled-components`, `testflight-cadence.test.js`, `gameServices/index.js`, `hackathon.js`, `InfoPage/index.jsx`, `react`, `sandboxStorage.js`, `config.js`, `sentryAdapter.js`, `navAttention.js`, `AppNav/index.jsx`, `ref_node_child_process`, `useSwipeViews`?**
-  _High betweenness centrality (0.060) - this node is a cross-community bridge._
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._
 - **Are the 47 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 47 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**

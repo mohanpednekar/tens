@@ -14,10 +14,11 @@ name: graphify weekly upgrade
 #   then installs it, runs `graphify update .` and re-stamps graph.json (graphify leaves it untouched
 #   when the topology is unchanged) inside a throwaway `docker run --rm` container that only sees a
 #   COPY of the checkout and has no tokens. Back on the runner, only regular files at already-tracked
-#   graphify-out/ paths are copied from that copy into the clean checkout, and the diff is uploaded.
+#   graphify-out/ paths are copied from that copy into the clean checkout; the freshness check runs
+#   there and the diff is uploaded.
 # - `open-pr` (PAT): applies that diff only if it modifies nothing but existing graphify-out/ files
-#   (no mode changes) and stamps exactly that version, runs the freshness check from its own fresh
-#   checkout, pushes chore/graphify-upgrade-<version> and opens a PR.
+#   (no mode changes) and stamps exactly that version (no repo scripts run in this job), pushes
+#   chore/graphify-upgrade-<version> and opens a PR.
 # Never pushes to main, never merges or enables auto-merge (the PR babysitter routine does).
 # See docs/AUTOMATION.md "graphify weekly upgrade".
 
@@ -101,8 +102,8 @@ jobs:
           set -euo pipefail
           branch="chore/graphify-upgrade-$LATEST"
           skip=false
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
-            --jq "[.[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\" and (.head.ref | startswith(\"chore/graphify-upgrade-\")))] | length")
+          open=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\" and (.head.ref | startswith(\"chore/graphify-upgrade-\"))) | .number" | wc -l)
           if [ "$open" -ge 1 ]; then
             echo "A chore/graphify-upgrade-* PR is already open; skipping."; skip=true
           else
@@ -110,7 +111,7 @@ jobs:
             # the stamp was later overwritten by an older graphify, so bump it again.
             closed=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&per_page=100&head=${GITHUB_REPOSITORY%%/*}:$branch" --jq '[.[] | select(.merged_at == null)] | length')
             if [ "$closed" -ge 1 ]; then
-              echo "A PR for $branch was closed unmerged; treating $LATEST as declined. Reopen that PR to retry."; skip=true
+              echo "A PR for $branch was closed unmerged; treating $LATEST as declined. Reopen that PR (restoring its branch first if it was deleted) to retry."; skip=true
             elif git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY" "$branch" >/dev/null 2>&1; then
               echo "::warning::Branch $branch exists without a PR (an earlier run may have failed after pushing); skipping. Delete the branch to retry this version."; skip=true
             fi
@@ -168,6 +169,16 @@ jobs:
               echo "::warning::skipping $f (missing, not a regular file, or outside the copy)"
             fi
           done
+          # Freshness check runs here, in the job without secrets, on exactly the patched tree, so the
+          # PAT job runs no repo scripts.
+          # Its output echoes paths from the regenerated graph.json, so log it with workflow commands disabled.
+          rc=0
+          node scripts/check-graphify-freshness.mjs > "$RUNNER_TEMP/fresh.log" 2>&1 || rc=$?
+          stop=$(openssl rand -hex 16)
+          echo "::stop-commands::$stop"
+          cat "$RUNNER_TEMP/fresh.log"
+          printf '\n::%s::\n' "$stop"
+          [ "$rc" -eq 0 ] || { echo "::error::freshness check failed"; exit 1; }
           git -c core.fsmonitor= -c core.hooksPath=/dev/null diff --no-ext-diff --binary -- graphify-out > "$RUNNER_TEMP/graphify.patch"
           [ -s "$RUNNER_TEMP/graphify.patch" ] || { echo "::error::regeneration produced no change"; exit 1; }
           echo "upgrade=true" >> "$GITHUB_OUTPUT"
@@ -218,14 +229,6 @@ jobs:
           if [ "$stamped" != "$LATEST" ]; then
             echo "::error::patched graph.json is not stamped '$LATEST'"; exit 1
           fi
-          # Its output echoes paths from the regenerated graph.json, so log it with workflow commands disabled.
-          rc=0
-          node scripts/check-graphify-freshness.mjs > "$RUNNER_TEMP/fresh.log" 2>&1 || rc=$?
-          stop=$(openssl rand -hex 16)
-          echo "::stop-commands::$stop"
-          cat "$RUNNER_TEMP/fresh.log"
-          printf '\n::%s::\n' "$stop"
-          [ "$rc" -eq 0 ] || { echo "::error::freshness check failed"; exit 1; }
           branch="chore/graphify-upgrade-$LATEST"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

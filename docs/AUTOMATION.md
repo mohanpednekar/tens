@@ -596,16 +596,16 @@ a token is and nothing it writes is ever executed on the runner:
   `docker run --rm` container that sees only that copy and has no tokens, installs the release, runs
   `graphify update .` and rewrites the stamp (graphify leaves `graph.json` untouched when the topology is unchanged).
   Back on the runner it copies only regular files at already-tracked `graphify-out/` paths from the copy into the
-  clean checkout and uploads the resulting diff.
+  clean checkout, runs the freshness check there and uploads the resulting diff.
 - `open-pr` (PAT): applies the diff, refuses it unless it only modifies already-tracked `graphify-out/` files with
-  no mode changes and stamps exactly the chosen version, runs the freshness check, pushes the branch and opens the
-  PR. Never merges; the PR babysitter does.
+  no mode changes and stamps exactly the chosen version, pushes the branch and opens the PR. It runs no repo
+  scripts, so the PAT never meets repo code beyond git itself. Never merges; the PR babysitter does.
 
 If another PR changes `graphify-out/` while an upgrade PR waits, resolve the conflict by taking main's
 `graphify-out/` and rerunning `graphify update .` with the upgrade PR's graphify version installed. A session still on
 the old version that regenerates the map after the merge re-stamps the old version; the next weekly run bumps it again
 (merged upgrade PRs don't count as declined). Closing an upgrade PR unmerged declines that version; to retry it,
-reopen the PR. Upgrade PRs only touch `graphify-out/`, so the babysitter can merge them on review approval; the
+reopen the PR (restoring its branch first if it was deleted). Upgrade PRs only touch `graphify-out/`, so the babysitter can merge them on review approval; the
 14 MB generated diff can't be reviewed line by line, so the 7-day release cooldown is the real gate before every
 cloud session installs the new version.
 
