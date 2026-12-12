@@ -58,12 +58,12 @@ jobs:
           read -r latest pinned newer cutoff < <(python3 - "$RUNNER_TEMP/pypi.json" <<'PY'
           import json, re, sys
           from datetime import datetime, timedelta, timezone
-          final = re.compile(r"^\d+(\.\d+)*$")
+          final = re.compile(r"\d+(\.\d+)*")
           cutoff = datetime.now(timezone.utc) - timedelta(days=7)
           releases = json.load(open(sys.argv[1]))["releases"]
           ok = []
           for v, files in releases.items():
-              if not final.match(v) or not files or any(f.get("yanked") for f in files):
+              if not final.fullmatch(v) or not files or any(f.get("yanked") for f in files):
                   continue
               first = min(datetime.fromisoformat(f["upload_time_iso_8601"].replace("Z", "+00:00")) for f in files)
               if first <= cutoff:
@@ -71,15 +71,15 @@ jobs:
           key = lambda v: tuple(int(p) for p in v.split("."))
           latest = max(ok, key=key) if ok else ""
           pinned = json.load(open("graphify-out/graph.json")).get("graph", {}).get("graphify_version", "")
-          if pinned and not re.match(r"^[0-9A-Za-z.+-]+$", pinned):
+          if pinned and not re.fullmatch(r"[0-9A-Za-z.+-]+", pinned):
               sys.exit("unexpected stamped version in graph.json")
-          if pinned and not final.match(pinned):
+          if pinned and not final.fullmatch(pinned):
               newer = False  # stamp is a pre-release or an odd string: leave it for a human
           else:
               newer = bool(latest) and (not pinned or key(latest) > key(pinned))
           print(latest or "-", pinned or "-", "true" if newer else "false", cutoff.strftime("%Y-%m-%dT%H:%M:%SZ"))
           PY
-          )
+          ) || true
           [ -n "${newer:-}" ] || { echo "::error::could not read PyPI or graph.json"; exit 1; }
           [ "$latest" = "-" ] && latest=""
           [ "$pinned" = "-" ] && pinned=""
@@ -105,14 +105,14 @@ jobs:
             --jq "[.[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\" and (.head.ref | startswith(\"chore/graphify-upgrade-\")))] | length")
           if [ "$open" -ge 1 ]; then
             echo "A chore/graphify-upgrade-* PR is already open; skipping."; skip=true
-          elif git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY" "$branch" >/dev/null 2>&1; then
-            echo "::warning::Branch $branch exists without an open PR (an earlier run may have failed after pushing); skipping. Delete the branch to retry this version."; skip=true
           else
-            # Only closed-unmerged PRs mean "declined"; a merged one means the stamp was later
-            # overwritten by an older graphify, so bump it again.
+            # Only closed-unmerged PRs mean "declined" (GitHub keeps their branch); a merged one means
+            # the stamp was later overwritten by an older graphify, so bump it again.
             closed=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&per_page=100&head=${GITHUB_REPOSITORY%%/*}:$branch" --jq '[.[] | select(.merged_at == null)] | length')
             if [ "$closed" -ge 1 ]; then
-              echo "A PR for $branch was closed before; treating $LATEST as declined."; skip=true
+              echo "A PR for $branch was closed unmerged; treating $LATEST as declined. Reopen that PR to retry."; skip=true
+            elif git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY" "$branch" >/dev/null 2>&1; then
+              echo "::warning::Branch $branch exists without a PR (an earlier run may have failed after pushing); skipping. Delete the branch to retry this version."; skip=true
             fi
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
@@ -155,7 +155,7 @@ jobs:
           stop=$(openssl rand -hex 16)
           echo "::stop-commands::$stop"
           tail -n 50 "$RUNNER_TEMP/regen.log"
-          echo "::$stop::"
+          printf '\n::%s::\n' "$stop"
           [ "$rc" -eq 0 ] || { echo "::error::regeneration failed (exit $rc)"; exit 1; }
           # Copy back only regular, non-symlink files at already-tracked graphify-out/ paths, and only
           # if they resolve inside the copy. Nothing from the copy is executed on the runner.
@@ -216,7 +216,7 @@ jobs:
           fi
           stamped=$(python3 -I -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"].get("graphify_version",""))')
           if [ "$stamped" != "$LATEST" ]; then
-            echo "::error::patched graph.json is stamped '$stamped', expected '$LATEST'"; exit 1
+            echo "::error::patched graph.json is not stamped '$LATEST'"; exit 1
           fi
           # Its output echoes paths from the regenerated graph.json, so log it with workflow commands disabled.
           rc=0
@@ -224,7 +224,7 @@ jobs:
           stop=$(openssl rand -hex 16)
           echo "::stop-commands::$stop"
           cat "$RUNNER_TEMP/fresh.log"
-          echo "::$stop::"
+          printf '\n::%s::\n' "$stop"
           [ "$rc" -eq 0 ] || { echo "::error::freshness check failed"; exit 1; }
           branch="chore/graphify-upgrade-$LATEST"
           git config user.name "github-actions[bot]"
