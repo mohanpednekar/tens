@@ -241,9 +241,12 @@ describe('persistence across resets', () => {
 })
 
 describe('Level power achievements', () => {
-  it('start at 1.1; each tier at its required level adds 0.05, reaching 1.6 with all ten', () => {
+  it('start at 1.0, 1.1 after the first Kilobytes; each tier at its required level adds 0.05, reaching 1.6 with all ten', () => {
     const base = createInitialGameState()
-    expect(getLevelMultiplierBase(base)).toBe(1.1)
+    expect(getLevelMultiplierBase(base)).toBe(1)
+    const firstKilobytes = detectAchievements({ ...base, purchased: { ...base.purchased, tier01: 1 } })
+    expect(isAchievementEarned(firstKilobytes, 'tier01Bought')).toBe(true)
+    expect(getLevelMultiplierBase(firstKilobytes)).toBe(1.1)
     const levels = n => ({ ...base, purchaseLevels: { ...base.purchaseLevels, ...Object.fromEntries(TIER_DEFINITIONS.slice(0, n).map((t, i) => [t.id, getLevelPowerAchievementLevel(i + 1) + 1])) } })
     expect(getLevelMultiplierBase(detectAchievements(levels(1)))).toBe(1.15)
     expect(getLevelMultiplierBase(detectAchievements(levels(4)))).toBe(1.3)
@@ -273,7 +276,7 @@ describe('Level power achievements', () => {
         ...base,
         resources: { ...base.resources, [MONEY_ID]: 0 },
         owned: { ...base.owned, tier01: 100 },
-        purchaseLevels: { ...base.purchaseLevels, tier01: 4 }, // below tier01's Level power requirement (5), so 'none' stays at 1.1
+        purchaseLevels: { ...base.purchaseLevels, tier01: 4 }, // below tier01's Level power requirement (5), so 'none' stays at 1.1 (Kilo-what? only)
         achievements: { counters: { pings: 0 }, earned: earnedAll ? Object.fromEntries(TIER_DEFINITIONS.map((_, i) => [`levelPower${i + 1}`, true])) : {} },
       }
       let next = state
