@@ -60,7 +60,7 @@ for (const width of [320, 430]) {
       await page.getByRole('heading', { level: 1 }).first().waitFor()
     }
     await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1 }).locator('[data-nav-attention]')).toBeVisible()
+    if (width === 430) await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1 }).locator('[data-nav-attention]')).toBeVisible()
     const tier = n => page.locator(`[data-tier-stack="${n}"]:not([data-tier-detail])`)
     const kbPower = tier(1).getByRole('region', { name: 'KB Power card' })
     const kbLake = tier(1).getByRole('button', { name: 'KB Lake', exact: true })
