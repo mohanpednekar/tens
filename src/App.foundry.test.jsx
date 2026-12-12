@@ -147,6 +147,8 @@ const seedIntroState = (introOverrides = {}, otherOverrides = {}) => {
     capacity: INTRO_STARTING_CAPACITY,
     byteCreated: false,
     mainGameUnlocked: false,
+    // Seeds stay exactly as written on load: the login Auto Boost (tested in gameSession.test.js) is off unless a test turns it on.
+    computeAutoBoostEnabled: false,
     ...introOverrides,
   }
   if (
@@ -2319,7 +2321,7 @@ describe('Compute auto-charge automation', () => {
 
     const saved = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(saved.intro.computeClusters).toBe(0)
-    expect(saved.intro.computeNodes).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO - 1) // one more token spent on the automatic Boost
+    expect(saved.intro.computeNodes).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO)
     expect(saved.intro.computeNodesMergeRemainingSeconds).toBeGreaterThan(0)
 
     unmount()

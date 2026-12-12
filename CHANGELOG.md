@@ -13,12 +13,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On iPad, Settings opens as its own screen instead of a sheet. On a wide iPad held sideways, the list of settings sits on the left and the one you pick opens on the right.
 - On iPad, the Manual opens as its own screen too. On a wide iPad held sideways, topics sit on the left and the one you're reading opens on the right.
 - On iPad, Arena fills the screen. On a wide iPad held sideways, the Sprint you pick shows its details on the right instead of in a pop-up, starting with the one you have running.
+- On a wide iPad held sideways, Foundry lists its storage pools on the left and shows the open pool's disks and Data Lake on the right. One pool is always open there: the one you pick, else the pool whose disk is being provisioned.
+- On a wide iPad held sideways, while a disk is being provisioned, Foundry shows the Data Stream and Provision Disk side by side across the top.
+- On iPad, Compute fills the screen. On a wide iPad held sideways, the tier you tap shows its details on the right.
+- Auto Boost now runs when you log in instead of on every automatic charge. Each time you open the game or come back to it with no Boost running, it spends one unit of your highest automated Power tier on a 10-hour Eco Boost. You can still start any Boost yourself. The preset picker beside it now sets the Boost used when a Sprint reward is spent at once.
+- On iPad, Achievements fills the screen. On a wide iPad held sideways, the achievement you tap shows its full details on the right, and a series shows all its levels there.
+- On iPad, Firmware Upgrades fills the screen. On a wide iPad held sideways, the upgrade you tap shows its details on the right.
+- On iPad, Dev Mode opens as its own screen. On a wide iPad held sideways, the Variables editor sits on the right while the dev game plays.
+- Kilo-what? (buy your first Kilobytes) now raises every tier's per-level multiplier from ×1 to ×1.1. Each Level power achievement still adds 0.05, so all ten now take it to ×1.6.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+- Close to a googol, the Factory mission now points you to Purge instead of Scale Up or Overclock, which would restart the Factory. From 10^95 Bytes it shows how many powers of ten are left, and once you can Purge it says so, on every run, not only the first. With Overflow mode it stays as before.
+- On a wide iPad held sideways, the bottom of a side panel no longer sits out of reach below the screen in Sandbox mode, and rotating or the Foundry panel following provisioning no longer moves focus away from the field you were in.
 
 ### Security
 

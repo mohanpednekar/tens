@@ -39,7 +39,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    "Charge up"/"Auto-charge"; ⚡ Charge button = 1 unit/s top→bottom row then instant 8→1, `startComputeCharge`/`tickComputeCharges`) behind a later one-time `intro.computeMergePageUnlocked` reveal. "Compute" names the
    page/feature only — entities drop the word in player-visible labels. Terse (icon-only controls,
    full sentence in `title`/`aria-label`; mechanic prose in the Manual). Top card = Boost timer bars per running multiplier lane
-   (`intro.computeBoosts`: different multipliers run in parallel and add up; same multiplier queues behind the running boost, waiting ones strongest-tier-first; one row per same-tier group, Pop-or-Forfeit on the lane's last row, Stack on its first, per `boostType`, enforced in the engine too) (Auto Boost is automatic: one token per automated charge start, `autoBoostFromTier`; its Switch + preset, like Auto-charge's pause Switch `computeAutoChargeEnabled`, live on Firmware → Automation → Power Automation);
+   (`intro.computeBoosts`: different multipliers run in parallel and add up; same multiplier queues behind the running boost, waiting ones strongest-tier-first; one row per same-tier group, Pop-or-Forfeit on the lane's last row, Stack on its first, per `boostType`, enforced in the engine too) (Auto Boost runs at login: with no Boost running, one token of the highest automated tier starts a 10-hour Eco boost, `applyLoginAutoBoost`; its Switch + the spent-Sprint-reward preset, like Auto-charge's pause Switch `computeAutoChargeEnabled`, live on Firmware → Automation → Power Automation);
    then per-tier rows — the ONE selected tier shows the 3 Boost presets inline. Constants: `COMPUTE_ENTITY_CAP` 10,
    `COMPUTE_MERGE_RATIO` 8, `COMPUTE_MERGE_RESERVE_CAP` 8. A boundary's first 10 manual charges build its Charger
    (`intro.chargerUnlockProgress`, `getChargerUnlockProgress`) instead of the next tier; the 10th unlocks Auto-charge
@@ -49,7 +49,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    `isComputeFlopsPageRevealed` (spendable PP ≥ 100, latched in `computeFlops.pageUnlocked`). Ten tiers Cores→Superclouds,
    outputs KFlops→QFlops (`COMPUTE_FLOPS_TIER_DEFINITIONS`; page keeps "Compute" + 🖥), PP-funded on the same 10³ ladder as Factory tiers, priced
    per-unit via `getCostEpochExponent` (not 8-buy blocks). Owned counts permanent across Prestige; per-cycle boost resets.
-   Lists owned or affordable tiers plus one more. Pure renderer; spec: `docs/ECONOMY_REFERENCE.md` "PP Compute (Flops)".
+   Lists owned or affordable tiers plus one more; a tier's symbol opens its details in place (in the `SidePanel` on a wide landscape iPad). Pure renderer; spec: `docs/ECONOMY_REFERENCE.md` "PP Compute (Flops)".
 5. **`InfoPage/index.jsx`** — the Manual (`{ game }`), every mechanic's evergreen explanation in
    short bullets/sub-headings. **Progressive reveal:** a topic appears once its layer is reached
    (`MANUAL_SECTION_REVEALS`, the achievement condition grammar via `isAchievementConditionMet`; always-visible topics hold back bullets about later mechanics),
@@ -86,14 +86,15 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    stats: [{ id, label, value, progress?, wide? }] }`; `tone` = a `theme.color` key). Factory / Purge / Compute / Reboot /
    Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. Layout:
    `docs/MAINPAGE_REFERENCE.md` "Stats page".
-7b. **`PerksPage/index.jsx`** — Firmware (page id `'perks'`), `{ game }` (+ `ref` for `PageTabs` cycling); 🤖 Automation /
-   ✦ Prestige tabs, one row per automation (unlock → pause → speed). Gates: root `CLAUDE.md` "Project".
+7b. **`PerksPage/index.jsx`** — Firmware (page id `'perks'`), `{ game, tabletSinglePage }` (+ `ref` for `PageTabs` cycling); 🤖 Automation /
+   ✦ Prestige / ⏻ Kernels tabs, one row per automation (unlock → pause → speed). An upgrade's name opens its details in place (in the `SidePanel`
+   on a wide landscape iPad, on the Prestige and Kernels tabs only). Gates: root `CLAUDE.md` "Project".
 7c. **`ChallengesPage/`** (`'challenges'`, `FactoryTab.jsx`) and **`ArenaPage/`** (`'arena'`, `SprintsTab.jsx`) — `{ game }`;
    🏁 Factory challenges and 🏆 Sprints ("Challenge mode"/"Daily challenges" below). Further types join as `PageTabs`.
 7d. **`AchievementsPage/index.jsx`** — `'achievements'` and, with the `darkWeb` prop, `'darkweb'` (secrets only, dark-web
-   theme; shown once a secret is earned); `{ game, onOpenManual }`, keyed by the state epoch. Gate-exempt. "Achievements" below.
+   theme; shown once a secret is earned); `{ game, onOpenManual, tabletSinglePage }`, keyed by the state epoch. Gate-exempt. A row's details expand in place, or show in the `SidePanel` on a wide landscape iPad (not Dark web). "Achievements" below.
 8. **`DevModePage/index.jsx`** — dev-build-only sandbox, see "Dev Mode". Reached via the Dev Mode destination in AppNav
-   (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game }`. Its `DevDock.jsx` (floating 🧪 Dev
+   (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game, onGuidePreview, tabletSinglePage }`; on a wide landscape iPad Variables sits in the `SidePanel`. Its `DevDock.jsx` (floating 🧪 Dev
    button over every other screen) and `DevControls.jsx` (one-tap buttons that press the real actions) ship only in dev builds too.
 
 ## Economy model
@@ -375,8 +376,8 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
   PageHeader            ← every page's header: `PageHeader` (centered display-font h1, `hidden` = SR-only, children =
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
-  SidePanel             ← single-screen iPad main/side layout: `SidePanelLayout` + `useSidePanelItem` (expanding rows open in a
-                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage, InfoPage, ArenaPage
+  SidePanel             ← single-screen iPad main/side layout: `SidePanelLayout` + `useSidePanelItem` + `SidePanelTop` (expanding rows open in a
+                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage, InfoPage, ArenaPage, ByteFoundryPage, ComputeFlopsPage, AchievementsPage, PerksPage, DevModePage
   AppMenu               ← compact full screen heading with decorative icon; wide "Progress" heading with PageTabs for Achievements / Milestones / Dark web.
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size

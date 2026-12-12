@@ -241,13 +241,16 @@ describe('persistence across resets', () => {
 })
 
 describe('Level power achievements', () => {
-  it('start at 1.0; each tier at its required level adds 0.05, reaching 1.5 with all ten', () => {
+  it('start at 1.0, 1.1 after the first Kilobytes; each tier at its required level adds 0.05, reaching 1.6 with all ten', () => {
     const base = createInitialGameState()
     expect(getLevelMultiplierBase(base)).toBe(1)
+    const firstKilobytes = detectAchievements({ ...base, purchased: { ...base.purchased, tier01: 1 } })
+    expect(isAchievementEarned(firstKilobytes, 'tier01Bought')).toBe(true)
+    expect(getLevelMultiplierBase(firstKilobytes)).toBe(1.1)
     const levels = n => ({ ...base, purchaseLevels: { ...base.purchaseLevels, ...Object.fromEntries(TIER_DEFINITIONS.slice(0, n).map((t, i) => [t.id, getLevelPowerAchievementLevel(i + 1) + 1])) } })
-    expect(getLevelMultiplierBase(detectAchievements(levels(1)))).toBe(1.05)
-    expect(getLevelMultiplierBase(detectAchievements(levels(4)))).toBe(1.2)
-    expect(getLevelMultiplierBase(detectAchievements(levels(10)))).toBe(1.5)
+    expect(getLevelMultiplierBase(detectAchievements(levels(1)))).toBe(1.15)
+    expect(getLevelMultiplierBase(detectAchievements(levels(4)))).toBe(1.3)
+    expect(getLevelMultiplierBase(detectAchievements(levels(10)))).toBe(1.6)
   })
 
   it('the required level is 5 for tiers 1–5, then the tier number (6, 7, 8, 9, 10)', () => {
@@ -255,7 +258,7 @@ describe('Level power achievements', () => {
     const base = createInitialGameState()
     // One level short of every requirement earns nothing; exactly the requirement earns that tier only.
     const short = { ...base, purchaseLevels: { ...base.purchaseLevels, ...Object.fromEntries(TIER_DEFINITIONS.map((t, i) => [t.id, getLevelPowerAchievementLevel(i + 1)])) } }
-    expect(getLevelMultiplierBase(detectAchievements(short))).toBe(1)
+    expect(getLevelMultiplierBase(detectAchievements(short))).toBe(1.1)
     const tier7 = { ...base, purchaseLevels: { ...base.purchaseLevels, tier07: 8 } }
     expect(isAchievementEarned(detectAchievements(tier7), 'levelPower7')).toBe(true)
     expect(isAchievementEarned(detectAchievements({ ...base, purchaseLevels: { ...base.purchaseLevels, tier07: 7 } }), 'levelPower7')).toBe(false)
@@ -273,7 +276,7 @@ describe('Level power achievements', () => {
         ...base,
         resources: { ...base.resources, [MONEY_ID]: 0 },
         owned: { ...base.owned, tier01: 100 },
-        purchaseLevels: { ...base.purchaseLevels, tier01: 4 }, // below tier01's Level power requirement (5), so 'none' stays at 1.0
+        purchaseLevels: { ...base.purchaseLevels, tier01: 4 }, // below tier01's Level power requirement (5), so 'none' stays at 1.1 (Kilo-what? only)
         achievements: { counters: { pings: 0 }, earned: earnedAll ? Object.fromEntries(TIER_DEFINITIONS.map((_, i) => [`levelPower${i + 1}`, true])) : {} },
       }
       let next = state
@@ -283,7 +286,7 @@ describe('Level power achievements', () => {
     const plain = run(false)
     const boosted = run(true)
     expect(plain).toBeGreaterThan(0)
-    // tier01 at level 4 has 3 completed levels: (1.5 / 1.0) ** 3 = 3.375x
+    // tier01 at level 4 has 3 completed levels: (1.6 / 1.1) ** 3 ≈ 3.08x
     expect(boosted / plain).toBeGreaterThan(3)
   })
 

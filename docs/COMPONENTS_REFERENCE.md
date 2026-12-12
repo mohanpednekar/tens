@@ -32,13 +32,23 @@ Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, 
 ## `SidePanel/index.jsx`
 
 Main/side layout for single-screen iPad pages (iPad single-screen rollout, Phase 3). `SidePanelLayout({ enabled,
-label, placeholder, closable = true, defaultId, children })` wraps a page; it goes wide when `enabled`, the viewport is
+label, placeholder, closable = true, defaultId, preferDefault = false, mainWidth = '27rem', children })` wraps a page; it goes wide when `enabled`, the viewport is
 landscape and the page area (the wrapper's parent) is at least `SIDE_PANEL_MIN_WIDTH` (832px), via
 `isSidePanelWide`. Wide: a centered two-column grid, the page on the left and a sticky right-hand panel (`<aside>`
 named by the open item's title, × and Escape close it unless `closable` is false, placeholder when empty; Escape is left
-to any open modal dialog). The wrapper always renders (`display: contents` until wide), so turning the layout on or
-rotating never remounts the page. `useSidePanelWide()` says whether the enclosing layout is wide now;
+to any open modal dialog; with `closable` false, pressing the open row keeps it and tells a controlled item's
+`onOpenChange(true, { byPlayer: true })`). The wrapper always renders (`display: contents` until wide), so turning the layout on or
+rotating never remounts the page. The panel caps at the height of the box the page scrolls in (an iPad pane, shorter
+than the screen under the Sandbox bar), else at the screen; an item body that moves keeps the focus inside it.
+`preferDefault` makes entering wide show `defaultId` even when another item was open in place; `mainWidth` caps the
+page column. `useSidePanelWide()` says whether the enclosing layout is wide now;
 `useInSidePanelLayout()` whether it is enabled at all (unchanged by rotation).
+`SidePanelTop({ show = true, children })` lifts its children, while the layout is wide and `show` is true, into a
+full-width row above the page and the panel (`[data-side-panel-top]`); elsewhere they render where they stand. Like an
+item's body they render once into a host node that moves, so lifting keeps their state. Lifted elements span the row;
+ones marked `data-side-panel-top-pair` sit side by side over the page's and the panel's columns (subgrid, two even
+columns where unsupported). A move gives focus back to what had it, and the host is attached before its children's layout
+effects run. Used by ByteFoundryPage for the Data Stream and Provision Disk.
 
 `useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, show, render, controls }` for each expanding row.
 Narrow: local disclosure state, as before. Wide: one item at a time; the last item opened in place, else `defaultId`,
@@ -49,7 +59,7 @@ Put `controls` on the row's `aria-controls`. Pass `open` + `onOpenChange(next, {
 when the page owns the open state: wide, `open` follows the panel and the page setting it true selects the item (also
 when the item mounts already open, so a topic Ask AI hid comes back selected);
 `byPlayer` is false when the layout, not a row press, changed it. `show(event)` opens without toggling closed; `SidePanelItem({ id, title, ..., children: item => ... })` is the hook as a
-component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual) and ArenaPage (Sprint details).
+component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual), ArenaPage (Sprint details), ByteFoundryPage (pools), ComputeFlopsPage (tier details), AchievementsPage (achievement details), PerksPage (upgrade details) and DevModePage (Variables).
 
 ## `PageHeader/index.jsx`
 
@@ -299,7 +309,7 @@ Styled `<button type="button">` on/off switch (pill track + sliding knob; `$on` 
 `aria-pressed` and an `aria-label` for the accessible name. Used by `BuyMaxToggle` and every owned Firmware →
 Automation row.
 
-**`AutoBoostPresetPicker`** (`{ value, onChange }`): Auto Boost's Turbo / Balanced / Eco segmented choice (`aria-label="auto boost preference"`), used on Firmware → Automation.
+**`AutoBoostPresetPicker`** (`{ value, onChange }`): the Turbo / Balanced / Eco preset for Sprint rewards spent at once (`aria-label="auto boost preference"`), used on Firmware → Automation.
 
 **Segmented choices (UI convention).** A pick-one control (e.g. Firmware's Auto Boost preset: Turbo / Balanced /
 Eco) is full width, one equal-width button per option with a text label beside its icon (`🍃 Eco`) — never a row of

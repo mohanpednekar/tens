@@ -136,7 +136,7 @@ describe('progression missions', () => {
     expect(getProgressionMission(final).next.title).toBe('Overclock')
     expect(getProgressionMission(final).later).toBeUndefined()
     const close = { ...final, resources: { ...state.resources, [MONEY_ID]: PURGE_THRESHOLD / 1e3 } }
-    expect(getProgressionMission(close).now.title).toBe('Reach a googol')
+    expect(getProgressionMission(close)).toMatchObject({ id: 'googol', now: { title: 'Reach a googol to Purge' }, next: { title: 'Make your first Purge' } })
     const reached = { ...close, resources: { ...close.resources, [MONEY_ID]: PURGE_THRESHOLD } }
     expect(getProgressionMission(reached).now.title).toBe('Make your first Purge')
     const restarted = { ...state, purge: { ...state.purge, count: 10, points: 12 } }
@@ -173,12 +173,40 @@ describe('missions are shown once while new', () => {
     expect(isMissionDone(interrupted, 'unlock:tier04')).toBe(true)
   })
 
-  test('Purge is only a mission before the first Purge', () => {
+  test('the first Purge has its own mission; later runs offer Purge every time', () => {
     const state = factory()
     const final = { ...state, scaleUpTargetTierIndex: 9, owned: { ...state.owned, [lastTier.id]: 1 } }
     const frozen = { ...final, resources: { ...final.resources, [MONEY_ID]: PURGE_THRESHOLD } }
     expect(getProgressionMission(frozen).now.title).toBe('Make your first Purge')
-    expect(getProgressionMission({ ...frozen, purge: { ...frozen.purge, count: 1 } })).toBeNull()
+    const repeat = { ...frozen, purge: { ...frozen.purge, count: 1, points: 1 } }
+    expect(getProgressionMission(repeat)).toMatchObject({ id: 'purge', page: 'game', now: { title: 'Purge' } })
+    // Purge interrupts like Reboot: showing it never retires it or the mission it covers.
+    const climbing = recordMissionShown('scaleUp')(factory())
+    expect(recordMissionShown('purge')(climbing)).toBe(climbing)
+    expect(getProgressionMission(recordMissionShown('purge')(repeat))?.id).toBe('purge')
+  })
+
+  test('near a googol, Purge replaces a ready Scale Up or Overclock', () => {
+    // As reported: every tier open, Scale Up ready, balance at 10^99 Bytes after an earlier Purge.
+    const state = factory()
+    const ready = {
+      ...state,
+      scaleUpTargetTierIndex: 9,
+      purchaseLevels: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, 4])),
+      owned: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, 1])),
+      purge: { ...state.purge, count: 1, points: 1 },
+    }
+    const below = { ...ready, resources: { ...ready.resources, [MONEY_ID]: PURGE_THRESHOLD / 1e6 } }
+    expect(['scaleUp', 'overclock']).toContain(getProgressionMission(below).id)
+    const near = { ...ready, resources: { ...ready.resources, [MONEY_ID]: PURGE_THRESHOLD / 1e5 } }
+    expect(getProgressionMission(near)).toMatchObject({
+      id: 'purge', now: { title: 'Reach a googol to Purge', progress: { current: 95, target: 100, unit: 'powers of ten' } }, next: { title: 'Purge' },
+    })
+    const close = { ...ready, resources: { ...ready.resources, [MONEY_ID]: 1.272e99 * 8 } }
+    expect(getProgressionMission(close).now.progress.current).toBe(99)
+    // Overflow mode keeps production running past a googol, so Purge stays the player's own call.
+    const overflow = { ...close, purge: { ...close.purge, unboundedUnlocked: true } }
+    expect(getProgressionMission(overflow)?.id).not.toBe('purge')
   })
 
   test('the record survives loading and drops malformed entries', () => {

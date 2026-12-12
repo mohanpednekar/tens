@@ -630,10 +630,10 @@ function RunningGame({ iCloudStartupProof }) {
         />
         break
       case 'compute':
-        content = <ComputeFlopsPage game={game} />
+        content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'perks':
-        content = <PerksPage game={game} ref={primary && !swipePreview ? pageTabs : undefined} />
+        content = <PerksPage game={game} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
@@ -649,13 +649,13 @@ function RunningGame({ iCloudStartupProof }) {
         break
       case 'achievements':
         // Keyed by the state epoch: a slot switch, import or reset starts fresh group defaults.
-        content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} />
+        content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'darkweb':
         content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} />
         break
       case 'dev':
-        content = showDev && DevModePage ? <DevModePage game={game} onGuidePreview={requestGuidePreview} /> : null
+        content = showDev && DevModePage ? <DevModePage game={game} onGuidePreview={requestGuidePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} /> : null
         break
       case 'settings':
         content = (

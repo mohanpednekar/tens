@@ -38,13 +38,35 @@ const useAreaWidth = (ref, enabled) => {
   return width
 }
 
+// The height of the box the page scrolls in (an iPad pane scrolls itself; a Sandbox bar or anything
+// else above it makes it shorter than the screen), so the sticky panel never runs past its bottom.
+// 0 when the page scrolls with the window: the panel then caps at the screen height.
+const useScrollerHeight = (ref, wide) => {
+  const [height, setHeight] = useState(0)
+  useLayoutEffect(() => {
+    let scroller = ref.current?.parentElement
+    while (scroller && scroller !== document.body && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
+    if (!wide || !scroller || scroller === document.body) {
+      setHeight(0)
+      return undefined
+    }
+    const measure = () => setHeight(scroller.clientHeight)
+    measure()
+    if (typeof ResizeObserver !== 'function') return undefined
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [ref, wide])
+  return height
+}
+
 // Frame and Main are always rendered, as `display: contents` until the layout is wide, so turning
 // the layout on or off, or rotating, never remounts the page (its state and scroll survive).
 const Frame = styled.div`
   ${props => !props.$wide && css`display: contents;`}
   ${props => props.$wide && css`
     display: grid;
-    grid-template-columns: minmax(18rem, 27rem) minmax(0, 40rem);
+    grid-template-columns: minmax(18rem, ${props.$mainWidth}) minmax(0, 40rem);
     justify-content: center;
     align-items: start;
     column-gap: 1.5rem;
@@ -54,6 +76,39 @@ const Frame = styled.div`
       width: 100%;
     }
   `}
+`
+
+// A full-width row above the page and the panel, for what a page lifts out of its column with
+// `SidePanelTop`. Lifted elements span the row; those marked `data-side-panel-top-pair` sit side by side.
+const Top = styled.div`
+  grid-column: 1 / -1;
+  display: grid;
+  /* Same columns as the page and the panel below, so a pair lines up over them. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: subgrid;
+  align-items: start;
+  row-gap: 0.8rem;
+  /* The Frame's gap: subgrid inherits it, the fallback columns need it. */
+  column-gap: 1.5rem;
+  padding-top: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)));
+
+  &:empty {
+    display: none;
+  }
+
+  > * > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  > * > [data-side-panel-top-pair] {
+    grid-column: auto;
+  }
+
+  /* The row above already clears the top of the screen. (The sticky panel keeps its own inset.) */
+  &:not(:empty) ~ [data-side-panel-main] > * {
+    padding-top: 0.8rem;
+  }
 `
 
 const Main = styled.div`
@@ -107,15 +162,19 @@ const Placeholder = styled.p`
 // Wraps a page. `enabled` is the page's single-screen iPad flag; nothing changes when it is false.
 // `label` names the panel ("Settings details"); `placeholder` shows when nothing is selected;
 // `closable: false` keeps one item open at all times (the panel never empties); `defaultId` is the
-// item to show first when the player hasn't opened one (else the first item).
-export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, defaultId = null, children }) => {
+// item to show first when the player hasn't opened one (else the first item); with `preferDefault`
+// entering the wide layout shows `defaultId` even if another item was open in place. `mainWidth`
+// caps the page column.
+export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, defaultId = null, preferDefault = false, mainWidth = '27rem', children }) => {
   const frame = useRef(null)
   const viewport = useViewportLayout()
   const width = useAreaWidth(frame, enabled)
   const wide = isSidePanelWide({ enabled, width, viewport })
+  const scrollerHeight = useScrollerHeight(frame, wide)
   const panelId = useId()
   const headingId = useId()
   const [panelNode, setPanelNode] = useState(null)
+  const [topNode, setTopNode] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [cleared, setCleared] = useState(false)
   const items = useRef([])
@@ -159,7 +218,7 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     setWasWide(wide)
     if (wide) {
       const ids = items.current.map(item => item.id)
-      const keep = [...opened.current].reverse().find(id => ids.includes(id))
+      const keep = preferDefault && ids.includes(defaultId) ? defaultId : [...opened.current].reverse().find(id => ids.includes(id))
       trigger.current = null
       setSelectedId(keep ?? fallbackId())
       setCleared(false)
@@ -224,16 +283,17 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
 
   const inLayout = Boolean(enabled)
   const value = useMemo(() => ({
-    enabled: inLayout, wide, selectedId, select, register, noteOpen, panelNode, panelId, closable,
-  }), [inLayout, wide, selectedId, select, register, noteOpen, panelNode, panelId, closable])
+    enabled: inLayout, wide, selectedId, select, register, noteOpen, panelNode, topNode, panelId, closable,
+  }), [inLayout, wide, selectedId, select, register, noteOpen, panelNode, topNode, panelId, closable])
 
   const selected = items.current.find(item => item.id === selectedId)
   return (
     <SidePanelContext.Provider value={value}>
-      <Frame $wide={wide} data-side-panel={enabled ? (wide ? 'wide' : 'inline') : 'off'} ref={frame}>
+      <Frame $mainWidth={mainWidth} $wide={wide} data-side-panel={enabled ? (wide ? 'wide' : 'inline') : 'off'} ref={frame}>
+        {wide && <Top data-side-panel-top ref={setTopNode} />}
         <Main $wide={wide} data-side-panel-main>{children}</Main>
         {wide && (
-          <Panel aria-labelledby={headingId} data-no-view-swipe id={panelId} ref={aside}>
+          <Panel aria-labelledby={headingId} data-no-view-swipe id={panelId} ref={aside} style={scrollerHeight > 0 ? { maxHeight: scrollerHeight } : undefined}>
             <PanelCard>
               <PanelHeader>
                 <h2 id={headingId} ref={heading} tabIndex={-1}>{selected?.title ?? label}</h2>
@@ -248,6 +308,43 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
         )}
       </Frame>
     </SidePanelContext.Provider>
+  )
+}
+
+// Lifts `children` into a full-width row above the page and the panel while the layout is wide and
+// `show` is true; otherwise they render where they stand. Like an item's body, they render once into a
+// host node that moves, so lifting them keeps their state. Lifted elements span the row; mark
+// elements `data-side-panel-top-pair` to set them side by side.
+export const SidePanelTop = ({ show = true, children }) => {
+  const panel = useContext(SidePanelContext)
+  const slot = useRef(null)
+  const [host] = useState(() => {
+    if (typeof document === 'undefined') return null
+    const element = document.createElement('div')
+    element.style.display = 'contents'
+    return element
+  })
+  // Attached from the slot's ref, which runs before the children's own layout effects, so they never
+  // measure or focus detached nodes.
+  const setSlot = useCallback(node => {
+    slot.current = node
+    if (node && host && !host.parentNode) node.appendChild(host)
+  }, [host])
+  useEffect(() => () => host?.remove(), [host])
+  useLayoutEffect(() => {
+    const parent = panel?.wide && show && panel.topNode ? panel.topNode : slot.current
+    if (!host || !parent || host.parentNode === parent) return
+    // Moving a node blurs whatever inside it has focus; provisioning starts and stops as the player
+    // plays (a press of Provision Disk starts it), so give focus back.
+    const active = host.contains(document.activeElement) ? document.activeElement : null
+    parent.appendChild(host)
+    if (active && document.activeElement !== active) active.focus({ preventScroll: true })
+  })
+  return (
+    <>
+      <div data-side-panel-top-slot ref={setSlot} style={{ display: 'contents' }} />
+      {host && createPortal(children, host)}
+    </>
   )
 }
 
@@ -324,10 +421,18 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
   })
   const slot = useRef(null)
   const open = wide ? selected : narrowOpen
+  // Moving the body blurs whatever inside it has focus (a rotation, or Foundry's panel following the
+  // provisioning pool while the player is in a pool's body), and leaving the wide layout removes the
+  // panel around it before any effect runs, so note the focus while rendering and give it back after.
+  const focused = useRef(null)
+  focused.current = host?.contains(document.activeElement) ? document.activeElement : null
   useEffect(() => () => host?.remove(), [host])
   useLayoutEffect(() => {
     const parent = wide ? panel?.panelNode : slot.current
-    if (open && host && parent && host.parentNode !== parent) parent.appendChild(host)
+    if (!open || !host || !parent || host.parentNode === parent) return
+    const active = focused.current
+    parent.appendChild(host)
+    if (active?.isConnected && document.activeElement !== active) active.focus({ preventScroll: true })
   })
 
   const toggle = event => {
@@ -335,6 +440,11 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
     if (wide) {
       if (selected) {
         if (panel.closable) panel.select(null)
+        else {
+          // A panel that can't close keeps the item; a controlled page still hears the player chose it.
+          pressed.current = false
+          if (controlled) change.current?.(true, { byPlayer: true })
+        }
       } else panel.select(id, event?.currentTarget)
       return
     }

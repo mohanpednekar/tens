@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ThemeProvider } from 'theme'
 import ConfirmDialog from 'components/ConfirmDialog'
-import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelItem, SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
+import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelItem, SidePanelLayout, SidePanelTop, useSidePanelItem } from 'components/SidePanel'
 
 const Body = ({ id, wide }) => (
   <div>
@@ -47,9 +47,9 @@ const rotate = async (width, height) => {
   await act(() => new Promise(resolve => setTimeout(resolve, 30)))
 }
 
-const Page = ({ enabled = true, closable, defaultId, ids = ['Alpha', 'Beta', 'Gamma'] }) => (
+const Page = ({ enabled = true, closable, defaultId, preferDefault, ids = ['Alpha', 'Beta', 'Gamma'] }) => (
   <ThemeProvider>
-    <SidePanelLayout closable={closable} defaultId={defaultId} enabled={enabled} label="Test details" placeholder="Pick one.">
+    <SidePanelLayout closable={closable} defaultId={defaultId} enabled={enabled} preferDefault={preferDefault} label="Test details" placeholder="Pick one.">
       <main>{ids.map(id => <Item id={id} key={id} />)}</main>
     </SidePanelLayout>
   </ThemeProvider>
@@ -134,15 +134,30 @@ test('a panel that may not close keeps one item open', () => {
   expect(screen.getByText('Beta panel body')).toBeInTheDocument()
 })
 
+test('the panel caps at the height of the box the page scrolls in, else at the screen', () => {
+  frameWidth = 1100
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function clientHeight() {
+    return this.dataset.scroller ? 612 : 0
+  })
+  const { unmount } = render(<div data-scroller="true" style={{ overflowY: 'auto' }}><Page /></div>)
+  expect(screen.getByRole('complementary')).toHaveStyle({ maxHeight: '612px' })
+  unmount()
+  render(<Page />)
+  expect(screen.getByRole('complementary').style.maxHeight).toBe('')
+  height.mockRestore()
+})
+
 test('rotation keeps the open item and what is in it: in place in portrait, in the panel in landscape', async () => {
   frameWidth = 1100
   render(<Page />)
   fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
   const input = screen.getByRole('textbox', { name: 'Beta note' })
   fireEvent.change(input, { target: { value: 'typed' } })
+  input.focus()
 
   await rotate(744, 1133)
   expect(screen.queryByRole('complementary')).toBeNull()
+  expect(input).toHaveFocus()
   expect(screen.getByText('Beta inline body')).toBeInTheDocument()
   expect(screen.queryByText('Alpha inline body')).toBeNull()
   expect(screen.getByRole('textbox', { name: 'Beta note' })).toBe(input)
@@ -154,6 +169,17 @@ test('rotation keeps the open item and what is in it: in place in portrait, in t
   expect(within(panel).getByText('Beta panel body')).toBeInTheDocument()
   expect(within(panel).getByRole('textbox')).toBe(input)
   expect(input).toHaveValue('typed')
+  expect(input).toHaveFocus()
+})
+
+test('with preferDefault, turning to landscape shows defaultId over an item opened in place', async () => {
+  frameWidth = 1100
+  setViewport(744, 1133)
+  render(<Page defaultId="Gamma" preferDefault />)
+  fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  expect(screen.getByText('Beta inline body')).toBeInTheDocument()
+  await rotate(1133, 744)
+  expect(screen.getByRole('complementary', { name: 'Gamma' })).toBeInTheDocument()
 })
 
 test('a selected item that goes away hands over to the first remaining one', () => {
@@ -482,4 +508,57 @@ test('show opens an item in place when narrow, and a second press keeps it open'
   fireEvent.click(screen.getByRole('button', { name: 'Alpha show' }))
   expect(screen.getByRole('button', { name: 'Alpha show' })).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByText('Alpha inline body')).toBeInTheDocument()
+})
+
+const TopPage = ({ show }) => (
+  <ThemeProvider>
+    <SidePanelLayout enabled label="Test details">
+      <main>
+        <SidePanelTop show={show}>
+          <h1>Title</h1>
+          <label data-side-panel-top-pair>Left note <input /></label>
+          <p data-side-panel-top-pair>Right</p>
+        </SidePanelTop>
+        <Item id="Alpha" />
+      </main>
+    </SidePanelLayout>
+  </ThemeProvider>
+)
+
+test('SidePanelTop lifts its children into a row above the page while wide and shown, keeping their nodes', async () => {
+  frameWidth = 1100
+  const { container, rerender } = render(<TopPage show={false} />)
+  const main = container.querySelector('[data-side-panel-main]')
+  const input = screen.getByRole('textbox', { name: 'Left note' })
+  fireEvent.change(input, { target: { value: 'kept' } })
+  expect(main).toContainElement(input)
+  expect(container.querySelector('[data-side-panel-top]')).toBeEmptyDOMElement()
+
+  rerender(<TopPage show />)
+  const top = container.querySelector('[data-side-panel-top]')
+  expect(top).toContainElement(input)
+  expect(top).toContainElement(screen.getByRole('heading', { name: 'Title' }))
+  expect(top.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(main).toContainElement(screen.getByRole('button', { name: 'Alpha row' }))
+
+  await rotate(744, 1133)
+  expect(container.querySelector('[data-side-panel-top]')).toBeNull()
+  expect(screen.getByRole('textbox', { name: 'Left note' })).toBe(input)
+  expect(input).toHaveValue('kept')
+  expect(input.isConnected).toBe(true)
+
+  await rotate(1133, 744)
+  expect(container.querySelector('[data-side-panel-top]')).toContainElement(input)
+  expect(input).toHaveValue('kept')
+})
+
+test('SidePanelTop children are attached before their own layout effects run', () => {
+  const seen = []
+  const Probe = () => {
+    const ref = useRef(null)
+    useLayoutEffect(() => { seen.push(ref.current.isConnected) })
+    return <p ref={ref}>probe</p>
+  }
+  render(<ThemeProvider><SidePanelLayout enabled={false} label="Test details"><main><SidePanelTop><Probe /></SidePanelTop></main></SidePanelLayout></ThemeProvider>)
+  expect(seen[0]).toBe(true)
 })

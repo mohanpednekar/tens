@@ -2,6 +2,7 @@ import BuyMaxToggle from 'components/BuyMaxToggle'
 import BuyModeToggle from 'components/BuyModeToggle'
 import Button, { ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import AutoBoostPresetPicker from 'components/AutoBoostPresetPicker'
+import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import TrialRewardToggle from 'components/TrialRewardToggle'
 import { getRewardChoice } from 'game/dailyChallenges'
@@ -144,6 +145,8 @@ const Row = styled.div`
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 2.75rem;
   padding: 0.35rem 0;
+  /* The upgrade shown in the side panel on a wide iPad. */
+  ${props => props.$selected && `box-shadow: inset 3px 0 0 ${props.theme.color.accent}; margin-left: -0.6rem; padding-left: 0.6rem;`}
 
   & + & {
     border-top: 1px solid ${props => props.theme.color.border};
@@ -658,17 +661,19 @@ const compressionStep = level => {
   return `1 PP per ${formatAmount(now)} → ${formatAmount(next)} extra digit${next === 1 ? '' : 's'}`
 }
 
-// One Prestige upgrade: the name (the only toggle) opens its details; the line under it is one short,
-// plain summary — usually now → after buying, or the current effect once owned/maxed.
+// One upgrade: the name (the only toggle) opens its details; the line under it is one short, plain
+// summary — usually now → after buying, or the current effect once owned/maxed. On a wide single-screen
+// iPad the details open in the side panel instead (components/SidePanel); the panel body is a column so
+// more sections can join it later.
 const UpgradeRow = ({ ariaLabel, icon, name, value, details, onOpen, children }) => {
-  const [open, setOpen] = useState(false)
+  const item = useSidePanelItem(ariaLabel ?? name, { title: name })
   return (
-    <Row aria-label={ariaLabel}>
+    <Row $selected={item.wide && item.open} aria-label={ariaLabel}>
       <RowLabelStack>
         <RowLabel>
-          <NameButton aria-expanded={open} aria-label={`${name} details`} onClick={() => {
-            if (!open) onOpen?.()
-            setOpen(prev => !prev)
+          <NameButton aria-controls={item.controls} aria-expanded={item.open} aria-label={`${name} details`} onClick={event => {
+            if (!item.open) onOpen?.()
+            item.toggle(event)
           }} type="button">
             <RowIcon>{icon}</RowIcon>{name}
           </NameButton>
@@ -676,10 +681,32 @@ const UpgradeRow = ({ ariaLabel, icon, name, value, details, onOpen, children })
         {value && <SubText aria-label={`${name} value`}>{value}</SubText>}
       </RowLabelStack>
       {children}
-      {open && <Details aria-label={`${name} description`}>{details}</Details>}
+      {item.render(item.wide ? (
+        <PanelBody aria-label={`${name} description`}>
+          {value && <PanelSummary>{value}</PanelSummary>}
+          <PanelText>{details}</PanelText>
+        </PanelBody>
+      ) : <Details aria-label={`${name} description`}>{details}</Details>)}
     </Row>
   )
 }
+
+const PanelBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+`
+// The row's one-line summary (now → after buying, or what it does once owned), in full.
+const PanelSummary = styled.p`
+  font-weight: 600;
+  margin: 0;
+`
+const PanelText = styled.p`
+  color: ${props => props.theme.color.textMuted};
+  line-height: 1.45;
+  margin: 0;
+`
 
 const GLOBAL_AUTOMATIONS = [
   { key: 'speedUp', name: 'Auto Accelerate', icon: '🌐', owned: s => s.autoGlobalTickspeed ?? false, enabled: s => s.autoGlobalTickspeedEnabled ?? true, setEnabled: 'setAutoGlobalTickspeedEnabled' },
@@ -689,7 +716,7 @@ const GLOBAL_AUTOMATIONS = [
   { key: 'purge', name: 'Auto Purge', icon: '✦', owned: s => (s.autoPurge ?? null) !== null, enabled: s => s.autoPurgeEnabled ?? true, setEnabled: 'setAutoPurgeEnabled' },
 ]
 
-const PerksPage = ({ game, ref }) => {
+const PerksPage = ({ game, ref, tabletSinglePage = false }) => {
   const { state, actions } = game
   const theme = useTheme()
   const { purge } = state
@@ -1076,13 +1103,13 @@ const PerksPage = ({ game, ref }) => {
             name="Auto Boost"
             onToggle={() => actions.setComputeAutoBoostEnabled(!autoBoostEnabled)}
             owned
-            statusTitle={autoBoostEnabled ? 'Auto Boost spends one token on your preferred Boost preset with each automatic charge' : 'Auto Boost is paused'}
-            title="Automatic once any tier's Auto-charge is bought on Power; pause it and choose its preset here"
+            statusTitle={autoBoostEnabled ? 'Each time you log in with no Boost running, Auto Boost starts a 10-hour Eco Boost from your highest automated Power tier' : 'Auto Boost is paused'}
+            title="Automatic once any tier's Auto-charge is bought on Power; pause it here"
             toggleLabel="Auto Boost"
           />
           <Cell aria-label="compute auto boost" style={{ gridColumn: '1 / -1' }}>
               <CellHead>
-                <RowLabel>Boost preset</RowLabel>
+                <RowLabel>Preset for spent Sprint rewards</RowLabel>
               </CellHead>
               <AutoBoostPresetPicker
                 onChange={actions.setComputeAutoBoostType}
@@ -1400,6 +1427,10 @@ const PerksPage = ({ game, ref }) => {
     )
   }
 
+  // The side panel only shows on tabs made of upgrade rows. Automation stays full width for its cell grid
+  // and tier table (its few Auto Purge condition rows open in place). Turning it off keeps the page mounted.
+  const tabHasDetails = tab !== 'automation'
+
   const renderTab = view => ({
     automation: renderAutomation,
     prestige: renderPrestige,
@@ -1407,30 +1438,32 @@ const PerksPage = ({ game, ref }) => {
   }[view]?.())
 
   return (
-    <RootDiv ref={swipe.ref} data-swipe-views={swipe.enabled ? true : undefined}>
-      <PageHeader title="Firmware Upgrades">
-        {tab === 'kernels' && showKernels
-          ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
-          : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
-      </PageHeader>
-      <PageTabs
-        label="firmware view"
-        onChange={setTab}
-        tabs={tabs.map(item => ({ ...item, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
-        value={tab}
-      />
-      <SwipeStage swipe={swipe} renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
-      <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom, 12px)" />
-      <ChallengeStartDialog
-        def={pendingChallengeId ? CHALLENGE_DEFINITIONS.find(def => def.id === pendingChallengeId) : null}
-        onCancel={() => setPendingChallengeId(null)}
-        onConfirm={() => {
-          actions.enterChallenge(pendingChallengeId)
-          setPendingChallengeId(null)
-        }}
-        state={state}
-      />
-    </RootDiv>
+    <SidePanelLayout enabled={tabletSinglePage && tabHasDetails} label="Upgrade details" placeholder="Pick an upgrade to see its details.">
+      <RootDiv ref={swipe.ref} data-swipe-views={swipe.enabled ? true : undefined}>
+        <PageHeader title="Firmware Upgrades">
+          {tab === 'kernels' && showKernels
+            ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
+            : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+        </PageHeader>
+        <PageTabs
+          label="firmware view"
+          onChange={setTab}
+          tabs={tabs.map(item => ({ ...item, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
+          value={tab}
+        />
+        <SwipeStage swipe={swipe} renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
+        <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom, 12px)" />
+        <ChallengeStartDialog
+          def={pendingChallengeId ? CHALLENGE_DEFINITIONS.find(def => def.id === pendingChallengeId) : null}
+          onCancel={() => setPendingChallengeId(null)}
+          onConfirm={() => {
+            actions.enterChallenge(pendingChallengeId)
+            setPendingChallengeId(null)
+          }}
+          state={state}
+        />
+      </RootDiv>
+    </SidePanelLayout>
   )
 }
 

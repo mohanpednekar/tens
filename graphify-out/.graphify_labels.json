@@ -21,7 +21,6 @@
   "48": "bump-version.mjs",
   "49": "large-screen-mockups/manifest.mjs",
   "50": "backlog-issue-hygiene.sh",
-  "51": "App.jsx",
   "52": "steps",
   "53": "CLAUDE.md",
   "54": "link-website",
@@ -29,7 +28,6 @@
   "60": "stryker.config.json",
   "61": "ref_node_url",
   "62": "Automation workflows",
-  "63": "resolutions",
   "64": "scripts",
   "66": "palette.md",
   "70": "capacitor.settings.gradle",
@@ -99,11 +97,9 @@
   "180": "with",
   "188": "[Unreleased]",
   "197": "store-compliance.md",
-  "202": "env",
   "209": "ManualAssistantPlugin",
   "215": "Ask AI: player-facing information boundary",
   "232": "Repo meta reference (Funding, License)",
   "234": "Procedure",
-  "242": "sentryAdapter.js",
   "246": "sw.js"
 }
