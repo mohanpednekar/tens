@@ -428,17 +428,30 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const normalSave = !game?.sandboxActive && !game?.devModeActive
   const { iapAvailable, adsAvailable } = getMonetizationService()
   const seeLatePurge = shown({ kind: 'lifetimePurges', min: 1 })
-  const section = (label, title, icon, keywords) => ({
-    icon,
-    label,
-    title,
-    revealed: isManualSectionRevealed(state, label) && matches(title, keywords),
-    open: !!openSections[label],
-    onOpenChange: (next, { byPlayer } = {}) => {
-      if (next && byPlayer && !openSections[label]) recordTitleDescriptionOpened?.()
-      setOpenSections(prev => (!!prev[label] === next ? prev : { ...prev, [label]: next }))
-    },
-  })
+  // In the side panel, a change the player sees also forgets topics a search is hiding, so a hidden
+  // topic never comes back over what they picked or closed since.
+  const listedTopics = new Set()
+  const section = (label, title, icon, keywords) => {
+    const revealed = isManualSectionRevealed(state, label) && matches(title, keywords)
+    if (revealed) listedTopics.add(label)
+    return {
+      icon,
+      label,
+      title,
+      revealed,
+      open: !!openSections[label],
+      onOpenChange: (next, { byPlayer } = {}) => {
+        if (next && byPlayer && !openSections[label]) recordTitleDescriptionOpened?.()
+        setOpenSections(prev => {
+          const hidden = panelWide.current ? Object.keys(prev).filter(key => prev[key] && !listedTopics.has(key)) : []
+          if (!!prev[label] === next && !hidden.length) return prev
+          const updated = { ...prev, [label]: next }
+          for (const key of hidden) delete updated[key]
+          return updated
+        })
+      },
+    }
+  }
   const firstTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[0].id)
   const lastTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[TIER_DEFINITIONS.length - 1].id)
   const firstTierTickspeedAutobuyerMilestone = getTierTickspeedAutobuyerMilestone(TIER_DEFINITIONS[0].id)

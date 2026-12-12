@@ -291,6 +291,29 @@ describe('InfoPage (Manual) on a wide landscape iPad', () => {
     expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'true')
   })
 
+  test('a topic a search hid does not come back over the topic shown since', () => {
+    renderWide(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    const input = screen.getByRole('searchbox', { name: 'Search unlocked topics' })
+    fireEvent.change(input, { target: { value: 'bitrate' } })
+    expect(screen.getByRole('complementary', { name: 'Byte Foundry' })).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: '' } })
+    expect(screen.getByRole('complementary', { name: 'Byte Foundry' })).toBeInTheDocument()
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('a topic a search hid does not reopen a panel the player closed', () => {
+    renderWide(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    const input = screen.getByRole('searchbox', { name: 'Search unlocked topics' })
+    fireEvent.change(input, { target: { value: 'bitrate' } })
+    fireEvent.click(topic('Byte Foundry'))
+    expect(screen.getByText('Pick a topic to read it here.')).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: '' } })
+    expect(screen.getByText('Pick a topic to read it here.')).toBeInTheDocument()
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'false')
+  })
+
   test('topic text keeps the Manual styling in the panel', () => {
     renderWide(createInitialGameState())
     const panel = screen.getByRole('complementary', { name: 'Overview' })
