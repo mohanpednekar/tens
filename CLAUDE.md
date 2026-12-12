@@ -110,7 +110,8 @@ A `SessionStart` hook (`.claude/settings.json` → `.claude/hooks/session-start.
 behind a dependency's engines floor — #771) then `yarn test`, printing a `✅`/`‼️` summary per step, plus
 an informational AI-file cost-hygiene staleness note (below; it fetches `origin/main` first if the clone
 lacks it). Always exits 0; idempotent, non-interactive. Interactive-only — `autonomous-maintenance.yml`
-does its own setup. The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
+does its own setup. A second `SessionStart` hook (`.claude/hooks/install-graphify.sh`) installs the graphify CLI
+in Claude Code cloud sessions only (see "graphify"). The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
 runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so `.claude/settings.json`/
 `.claude/hooks/` change only from interactive sessions.
 
@@ -388,6 +389,7 @@ review & testing cadence".
   CLAUDE.md, settings.json   ← graphify pointer; SessionStart hook ("Interactive session startup") + graphify
                                PreToolUse hooks (the autonomous workflow reads neither; it has its own inline settings)
   hooks/session-start.sh     ← yarn install --frozen-lockfile + yarn test at session start; always exits 0
+  hooks/install-graphify.sh  ← cloud-only (CLAUDE_CODE_REMOTE) graphifyy install at session start; always exits 0
   agents/                    ← code-reviewer (read-only review, "Pull requests"); dev-team roles: designer (opus,
                                spec), programmer (sonnet, implement), qa (haiku, verify); store-compliance (sonnet,
                                read-only listing/privacy/policy check before store uploads)
@@ -632,5 +634,9 @@ code + markdown docs (`graphify-out/`), parsed locally via tree-sitter with no L
   relationships, `graphify explain "<concept>"` for a concept.
 - After modifying code run `graphify update .` (AST-only, no API cost) in the same session/commit so the committed graph
   doesn't drift from `GRAPH_REPORT.md`'s "Built from commit" pointer.
+- Cloud sessions get the CLI pre-installed: `.claude/hooks/install-graphify.sh` (SessionStart, only when
+  `CLAUDE_CODE_REMOTE=true`) installs the `graphifyy` version named in `graph.json`'s `graph.graphify_version`
+  (via `uv tool`, else `pip --user`), skips if already present, never fails the session. Local machines: install
+  it yourself.
 - `.claude/settings.json` `PreToolUse` hooks (`graphify hook-guard`) nudge toward the graph before raw reads; they no-op
   if the CLI or graph is absent. Full command reference: `.claude/skills/graphify/SKILL.md`.
