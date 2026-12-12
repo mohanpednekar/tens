@@ -3051,3 +3051,16 @@ Two Byte Foundry upgrades replace the single "Upgrade Data Stream"; only one run
 ### Bitrate gain and credit units
 
 `intro.bitrateGainLevel` (0–3, created at 0 only by `createInitialGameState`; a save lacking it loads at 3 in `storage.js` `mergeState`, so only brand-new saves start slow) sets the Bitrate scale `2^level` bits per root-Byte. Three `firstSession` achievements (`bitrateGain1`–`3`, condition `introCapacity`, `BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS` = 10/100/1000 B) each add one level; `detectAchievements` syncs the level monotonically, and `getBitrateGainBits` also counts thresholds the current Capacity already meets (covers the tick before the sync). The level is kept through Reformat, Purge and Reboot like `poolExponentBonuses`; only a full Reset clears it. Timed Capacity/Bitrate upgrade costs use the same gain, so upgrade durations don't change. Uncredited bit and Byte production are stored separately (see `tickIntroProduction`). A legacy save already at 1 KiB Capacity or above cannot spend an old bit remainder. Full pace (8 bits per root-Byte) is reached at the 1 KiB doubling, which is exactly the pre-change sqrt(Bytes) B/s pace.
+
+
+### Purge Dividend
+
+Ten Prestige Firmware levels. Level 1 grants **10% for 100 PP**; each additional level adds 10 percentage points and costs 100 times the previous one, up to **100% for 1e20 PP**. For normal Factory Purges, store the shortest timed
+cycle and, independently, the actual payout of the highest PP-per-second cycle. Equal rates prefer
+the larger payout. Each shortest-cycle interval credits the purchased percentage of that payout, including fractional PP,
+without triggering a Purge or changing its achievements, count, or records. Normal catch-up credits
+simulated offline time. Challenge and timed event runs neither earn dividends nor change records.
+Normal resets and reloads keep a partially accrued interval; changing records carries the fraction,
+not retroactive payments. Reboot keeps the upgrade level and clears the two records and interval.
+Existing saves without timed records need one normal Purge before the first dividend. This perk
+does not change Compression or the numerical ceiling for the Googol PP gate.
