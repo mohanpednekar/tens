@@ -14,6 +14,7 @@ import {
 import {
   canBuyAutoHyperscaler,
   canBuyComputeFlopsTier,
+  canBuyPurgeDividend,
   canBuyEonUpgrade,
   canBuyHyperscaler,
   getAutobuyerIntervalUpgradeCost,
@@ -213,6 +214,7 @@ const affordablePrestigePerks = state => {
     points >= getPrestigeDoublePpUpgradeCost(state.prestigeDoublePpLevel ?? 0),
     !state.prestigeSpeedBonusUnlocked && points >= PRESTIGE_SPEED_BONUS_UNLOCK_COST,
     !state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST,
+    canBuyPurgeDividend(state),
     sleepCost !== null && points >= sleepCost,
     !state.playtimeBonusUnlocked && points >= PLAYTIME_BONUS_UNLOCK_COST,
   ].filter(Boolean).length

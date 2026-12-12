@@ -2,6 +2,7 @@ import { afterEach, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from 'styled-components'
 import { createInitialGameState } from 'game/engine'
+import { MONEY_ID, PURGE_THRESHOLD } from 'game/layers'
 import { buildTheme } from 'theme/tokens'
 import InfoPage, { MANUAL_SECTION_REVEALS } from '.'
 
@@ -62,6 +63,22 @@ describe('InfoPage (Manual) progressive reveal', () => {
     expect(screen.getByLabelText('compute flops section')).toHaveTextContent(/kflops/i)
     fireEvent.click(topic('Compute'))
     expect(screen.getByLabelText('compute flops section')).not.toHaveTextContent(/kflops/i)
+  })
+
+  test('Purge Dividend is searchable after the first Purge and does not spoil Reboot', () => {
+    const start = createInitialGameState()
+    const state = { ...start, resources: { ...start.resources, [MONEY_ID]: PURGE_THRESHOLD } }
+    const { rerender } = renderManual(state)
+    fireEvent.click(topic('Purge'))
+    expect(screen.getByLabelText('prestige section')).not.toHaveTextContent(/Purge Dividend/)
+    const purged = { ...state, purge: { ...state.purge, count: 1 } }
+    rerender(<ThemeProvider theme={buildTheme('dark')}><InfoPage game={{ state: purged }} /></ThemeProvider>)
+    expect(screen.getByLabelText('prestige section')).toHaveTextContent(/100 PP.*10²⁰ PP/)
+    expect(screen.getByLabelText('prestige section')).toHaveTextContent(/Challenges and timed events don’t/)
+    expect(screen.getByLabelText('prestige section')).not.toHaveTextContent(/Reboot/)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dividend' } })
+    expect(topic('Purge')).toBeInTheDocument()
+    expect(screen.queryByText(/No unlocked topics/)).not.toBeInTheDocument()
   })
 
   test('long topics split into collapsed sub-topics', () => {

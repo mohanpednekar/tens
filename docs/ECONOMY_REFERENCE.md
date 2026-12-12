@@ -3051,3 +3051,18 @@ Two Byte Foundry upgrades replace the single "Upgrade Data Stream"; only one run
 ### Bitrate gain and credit units
 
 `intro.bitrateGainLevel` (0–3, created at 0 only by `createInitialGameState`; a save lacking it loads at 3 in `storage.js` `mergeState`, so only brand-new saves start slow) sets the Bitrate scale `2^level` bits per root-Byte. Three `firstSession` achievements (`bitrateGain1`–`3`, condition `introCapacity`, `BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS` = 10/100/1000 B) each add one level; `detectAchievements` syncs the level monotonically, and `getBitrateGainBits` also counts thresholds the current Capacity already meets (covers the tick before the sync). The level is kept through Reformat, Purge and Reboot like `poolExponentBonuses`; only a full Reset clears it. Timed Capacity/Bitrate upgrade costs use the same gain, so upgrade durations don't change. Uncredited bit and Byte production are stored separately (see `tickIntroProduction`). A legacy save already at 1 KiB Capacity or above cannot spend an old bit remainder. Full pace (8 bits per root-Byte) is reached at the 1 KiB doubling, which is exactly the pre-change sqrt(Bytes) B/s pace.
+
+
+### Purge Dividend
+
+Ten Prestige Firmware levels. Level 1 grants **10% for 100 PP**; each additional level adds 10 percentage
+points and costs 100 times the previous one, up to **100% for 1e20 PP**. Track the shortest timed normal
+Factory Purge and the best PP-per-second rate independently, including manual, automatic, and offline-assisted
+finishes. Each shortest-Purge interval pays that rate × the interval in seconds × the purchased percentage.
+For example, 2 PP/s and a 20s record gives 4 PP every 20s at level 1; a 10s record with the same rate gives 2 PP
+every 10s. This uses the simulated game clock; no new Purge, record or achievement is credited. Challenge and
+timed-event runs do not pay or set records.
+
+Normal resets and reloads retain accrued but unpaid PP and the fraction of the current payout interval. Reboot keeps the upgrade
+level and clears the records and timer. Existing saves start measuring at their next normal Purge, so a partly measured cycle does not create a record.
+This upgrade does not change Compression or the Reboot threshold.

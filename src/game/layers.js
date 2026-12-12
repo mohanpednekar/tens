@@ -1040,6 +1040,8 @@ export const PLAYTIME_BONUS_UNLOCK_COST = 100
 // the tier of the highest Storage pool being filled (highest pool live by Capacity) already complete, free. See engine.js's
 // getCacheWarmTier/applyCacheWarm/buyCacheWarm.
 export const CACHE_WARM_UNLOCK_COST = 20
+export const PURGE_DIVIDEND_COST_BASE = 100
+export const PURGE_DIVIDEND_MAX_LEVEL = 10
 export const PLAYTIME_BONUS_PER_HOUR = 0.01
 // Per-tier base cost for the tickspeed multiplier ladder (see engine.js's
 // getTickspeedMultiplierBaseCost/getTickspeedMultiplierCost) — 10^10 for the first tier (index 0),
