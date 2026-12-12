@@ -212,6 +212,17 @@ test('while a disk is provisioning, the Data Stream and Provision Disk sit side 
   expect(screen.getByRole('region', { name: 'Data Stream' })).toBe(stream)
 })
 
+test('the offline notice stays first in reading order when the top row is lifted', () => {
+  const game = { ...twoPools(building), offlineProgress: { elapsedRealSeconds: 600, effectiveSeconds: 600 } }
+  const { container } = render(ui(game))
+  const top = container.querySelector('[data-side-panel-top]')
+  const notice = screen.getByLabelText('offline progress notice')
+  const stream = screen.getByRole('region', { name: 'Data Stream' })
+  expect(top).toContainElement(notice)
+  expect(notice.compareDocumentPosition(stream) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(notice.compareDocumentPosition(screen.getByRole('heading', { name: 'Byte Foundry' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
 test('in portrait and off iPad the Data Stream and Provision Disk stay in the column while provisioning', async () => {
   const { container, unmount } = render(ui(twoPools(building), false))
   expect(container.querySelector('[data-side-panel-top]')).toBeNull()

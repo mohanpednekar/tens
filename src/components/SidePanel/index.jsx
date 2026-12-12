@@ -66,6 +66,8 @@ const Top = styled.div`
   grid-template-columns: subgrid;
   align-items: start;
   row-gap: 0.8rem;
+  /* The Frame's gap: subgrid inherits it, the fallback columns need it. */
+  column-gap: 1.5rem;
   padding-top: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)));
 
   &:empty {
