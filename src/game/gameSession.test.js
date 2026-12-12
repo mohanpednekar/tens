@@ -89,6 +89,15 @@ describe('computeInitialGame', () => {
     expect(result.state.guides.openingScene).toBeUndefined()
   })
 
+  test('opening the game is a login: Auto Boost starts a 10-hour Eco boost when none is running', () => {
+    const base = createInitialGameState()
+    saveGameState({ ...base, intro: { ...base.intro, autoMergeCoresIntoNode: true, computeCores: 3 } })
+    const result = computeInitialGame()
+    expect(result.state.intro.computeBoosts.sustain.queue).toEqual([1])
+    expect(result.state.intro.computeBoosts.sustain.remainingSeconds).toBe(10 * 3600)
+    expect(result.state.intro.computeCores).toBe(2)
+  })
+
   test('an incompatible save is discarded and the reason is surfaced', () => {
     localStorage.setItem('tens_game_state', JSON.stringify({ resources: { Ones: 1 } }))
     const result = computeInitialGame()

@@ -135,7 +135,8 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'boosts', introducedIn: '0.11.0', updatedIn: '0.39.0',
+    id: 'boosts', introducedIn: '0.11.0', updatedIn: 'next',
+    whatsNew: { next: 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.' },
     page: 'boosters', manualSection: 'power section', priority: 80,
     trigger: { kind: 'anyOf', conditions: [
       { kind: 'computeEntityBuilt', fromIndex: 0 }, { kind: 'achievementEarned', id: 'powerUser' },

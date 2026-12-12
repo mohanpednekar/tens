@@ -1103,13 +1103,13 @@ const PerksPage = ({ game, ref, tabletSinglePage = false }) => {
             name="Auto Boost"
             onToggle={() => actions.setComputeAutoBoostEnabled(!autoBoostEnabled)}
             owned
-            statusTitle={autoBoostEnabled ? 'Auto Boost spends one token on your preferred Boost preset with each automatic charge' : 'Auto Boost is paused'}
-            title="Automatic once any tier's Auto-charge is bought on Power; pause it and choose its preset here"
+            statusTitle={autoBoostEnabled ? 'Each time you log in with no Boost running, Auto Boost starts a 10-hour Eco Boost from your highest automated Power tier' : 'Auto Boost is paused'}
+            title="Automatic once any tier's Auto-charge is bought on Power; pause it here"
             toggleLabel="Auto Boost"
           />
           <Cell aria-label="compute auto boost" style={{ gridColumn: '1 / -1' }}>
               <CellHead>
-                <RowLabel>Boost preset</RowLabel>
+                <RowLabel>Preset for spent Sprint rewards</RowLabel>
               </CellHead>
               <AutoBoostPresetPicker
                 onChange={actions.setComputeAutoBoostType}

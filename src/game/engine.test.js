@@ -25,6 +25,7 @@ import {
   isAnyComputeMergeInFlight,
   setComputeAutoBoostType,
   setComputeAutoBoostEnabled,
+  applyLoginAutoBoost,
   canBuyComputeFlopsTier,
   canForfeitComputeBoost,
   forfeitComputeBoost,
@@ -4872,7 +4873,7 @@ describe.each([
   it('tick auto-starts a reserve merge once enabled and the input entity reaches the extended cap (COMPUTE_ENTITY_AUTO_MERGE_CAP, 18 — primary 10 plus the gradually-filled reserve) — moving COMPUTE_MERGE_RATIO out of the input and starting the timer, without granting the output yet', () => {
     const state = withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_ENTITY_AUTO_MERGE_CAP, [autoFlagField]: true })
     const after = tick(1)(state)
-    expect(after.intro[inputField]).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO - 1) // back to the primary 10, minus the one token the automatic Boost spends
+    expect(after.intro[inputField]).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO) // back to the primary 10
     expect(after.intro[outputField]).toBe(0)
     expect(after.intro[timerField]).toBe(durationOf() - 1) // the same tick's elapsedSeconds also counts down
   })
@@ -4969,7 +4970,7 @@ describe.each([
   it('is wired into tickGame — a real tick auto-starts a reserve merge once enabled and the input reaches the extended cap', () => {
     const state = withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_ENTITY_AUTO_MERGE_CAP, [autoFlagField]: true, byteCreated: true })
     const after = tickGame(1)(state)
-    expect(after.intro[inputField]).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO - 1) // + one token spent on the automatic Boost
+    expect(after.intro[inputField]).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO)
     expect(after.intro[timerField]).toBeGreaterThan(0)
   })
 
@@ -5147,42 +5148,57 @@ describe('compute merge duration = 8 normal-disk fills of the input tier\'s pool
 
 })
 
-describe('automatic per-merge Auto Boost', () => {
-  // Cores full at the extended cap with Cores→Node automated: the next tick starts a merge (8 tokens leave).
-  const readyToMerge = extra => withIntro(createInitialGameState(), {
-    capacity: 8 * 1024 ** 2,
-    computeCores: COMPUTE_ENTITY_AUTO_MERGE_CAP,
+describe('login Auto Boost', () => {
+  const ECO = COMPUTE_BOOST_PRESETS.sustain.durationSeconds
+  // Cores→Node and Nodes→Cluster automated; tokens held on tiers 1 and 2.
+  const automated = extra => withIntro(createInitialGameState(), {
     autoMergeCoresIntoNode: true,
+    autoMergeNodesIntoCluster: true,
+    computeCores: 5,
+    computeNodes: 3,
     ...extra,
   })
 
-  it('spends one token on the preferred preset when an automated merge starts (no purchase needed)', () => {
-    const after = tickGame(1)(readyToMerge({ computeAutoBoostType: 'burst' }))
-    expect(after.intro.computeCoresMergeRemainingSeconds).toBeGreaterThan(0)
-    expect(after.intro.computeBoosts.burst.queue).toEqual([1])
-    expect(after.intro.computeCores).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO - 1)
+  it('starts a 10-hour Eco boost from the highest automated tier when no Boost runs', () => {
+    expect(ECO).toBe(10 * 3600)
+    const after = applyLoginAutoBoost(automated())
+    expect(after.intro.computeBoosts).toEqual({ sustain: { queue: [2], remainingSeconds: ECO } })
+    expect(after.intro.computeNodes).toBe(2)
+    expect(after.intro.computeCores).toBe(5)
   })
 
-  it('triggers once per merge, not every tick', () => {
-    const first = tickGame(1)(readyToMerge())
-    const cores = first.intro.computeCores
-    const second = tickGame(1)(first)
-    expect(second.intro.computeCores).toBe(cores)
+  it('falls back to the next automated tier down when the highest has no token', () => {
+    const after = applyLoginAutoBoost(automated({ computeNodes: 0 }))
+    expect(after.intro.computeBoosts.sustain.queue).toEqual([1])
+    expect(after.intro.computeCores).toBe(4)
   })
 
-  it('the toggle pauses it: no token is spent while Auto Boost is off', () => {
-    const off = setComputeAutoBoostEnabled(false)(readyToMerge())
-    expect(off.intro.computeAutoBoostEnabled).toBe(false)
-    expect(setComputeAutoBoostEnabled(false)(off)).toBe(off)
-    const after = tickGame(1)(off)
+  it('does nothing while any Boost is running, manual or not', () => {
+    const running = automated({ computeBoosts: { burst: { queue: [1], remainingSeconds: 30 } } })
+    expect(applyLoginAutoBoost(running)).toBe(running)
+  })
+
+  it('does nothing when paused, with no automated tier, or with no token on an automated tier', () => {
+    const paused = setComputeAutoBoostEnabled(false)(automated())
+    expect(paused.intro.computeAutoBoostEnabled).toBe(false)
+    expect(setComputeAutoBoostEnabled(false)(paused)).toBe(paused)
+    expect(applyLoginAutoBoost(paused)).toBe(paused)
+    const manualOnly = withIntro(createInitialGameState(), { computeCores: 5 })
+    expect(applyLoginAutoBoost(manualOnly)).toBe(manualOnly)
+    const empty = automated({ computeCores: 0, computeNodes: 0 })
+    expect(applyLoginAutoBoost(empty)).toBe(empty)
+  })
+
+  it('no longer spends a token when an automated merge starts', () => {
+    const ready = withIntro(createInitialGameState(), {
+      capacity: 8 * 1024 ** 2,
+      computeCores: COMPUTE_ENTITY_AUTO_MERGE_CAP,
+      autoMergeCoresIntoNode: true,
+    })
+    const after = tickGame(1)(ready)
     expect(after.intro.computeCoresMergeRemainingSeconds).toBeGreaterThan(0)
     expect(after.intro.computeBoosts ?? {}).toEqual({})
     expect(after.intro.computeCores).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO)
-  })
-
-  it('does nothing for a tier whose merge is not automated', () => {
-    const state = withIntro(createInitialGameState(), { capacity: 8 * 1024 ** 2, computeCores: COMPUTE_ENTITY_CAP })
-    expect(tickGame(1)(state).intro.computeBoosts ?? {}).toEqual({})
   })
 
   it('survives Prestige; preference defaults to standard', () => {
@@ -13313,24 +13329,6 @@ describe('Compute Boost lanes', () => {
     expect(activateComputeBoost('burst', 0)(state)).toBe(state)
     expect(activateComputeBoost('burst', 11)(state)).toBe(state)
     expect(activateComputeBoost('burst', 1.5)(state)).toBe(state)
-  })
-
-  it('Auto Boost queues the preferred preset into an already-running lane and runs beside other lanes', () => {
-    const ready = withIntro({
-      capacity: 8 * 1024 ** 2,
-      computeCores: COMPUTE_ENTITY_AUTO_MERGE_CAP,
-      autoMergeCoresIntoNode: true,
-      computeAutoBoostType: 'burst',
-      computeBoosts: {
-        burst: { queue: [1], remainingSeconds: 100 },
-        sustain: { queue: [1], remainingSeconds: 100 },
-      },
-    })
-    const after = tickGame(1)(ready)
-    expect(after.intro.computeCoresMergeRemainingSeconds).toBeGreaterThan(0)
-    expect(after.intro.computeBoosts.burst.queue).toEqual([1, 1])
-    expect(after.intro.computeBoosts.sustain.queue).toEqual([1])
-    expect(after.intro.computeCores).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO - 1)
   })
 
   it('reads degenerate legacy saves safely: missing stacks/tier default to one Core boost, no timer or unknown type is no lane', () => {
