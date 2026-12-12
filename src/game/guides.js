@@ -135,8 +135,8 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'boosts', introducedIn: '0.11.0', updatedIn: 'next',
-    whatsNew: { next: 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.' },
+    id: 'boosts', introducedIn: '0.11.0', updatedIn: '0.58.1',
+    whatsNew: { '0.58.1': 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.' },
     page: 'boosters', manualSection: 'power section', priority: 80,
     trigger: { kind: 'anyOf', conditions: [
       { kind: 'computeEntityBuilt', fromIndex: 0 }, { kind: 'achievementEarned', id: 'powerUser' },
@@ -203,7 +203,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the Sleep mode cap in Firmware to catch up for longer.`, '💤')],
   },
   {
-    id: 'achievements', introducedIn: '0.36.0', updatedIn: 'next', whatsNew: { next: 'Kilo-what? now raises every tier’s per-level multiplier from ×1 to ×1.1, and all ten Level power achievements take it to ×1.6.', '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings. A few joke achievements moved to the secret Dark web.' },
+    id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.58.1', whatsNew: { '0.58.1': 'Kilo-what? now raises every tier’s per-level multiplier from ×1 to ×1.1, and all ten Level power achievements take it to ×1.6.', '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings. A few joke achievements moved to the secret Dark web.' },
     page: 'achievements', manualSection: 'achievements section', priority: 90,
     availability: 'achievements',
     steps: [step('Achievements', 'Earn stars for reaching goals and pick up bonuses from some achievements. New groups appear as you progress.', '⭐')],

@@ -10,6 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.58.1] - 2026-12-12
+
+### Changed
 - On iPhone and iPad, Foundry keeps each tier’s Pool, Lake and Power together. Expand any section on iPhone; on a landscape iPad, select a tier on the left to see all three sections and disk work on the right.
 - Compact iOS navigation is Systems, Firmware, Arena, Progress and Tools as they unlock. Swipe between Automation, Prestige and Kernels inside Firmware. Title and arrow dots point to available actions.
 - Boosts use slimmer buttons. A Charger takes over once Auto-charge unlocks, so there's no separate manual Charge action afterward.
@@ -25,16 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On iPad, Dev Mode opens as its own screen. On a wide iPad held sideways, the Variables editor sits on the right while the dev game plays.
 - Kilo-what? (buy your first Kilobytes) now raises every tier's per-level multiplier from ×1 to ×1.1. Each Level power achievement still adds 0.05, so all ten now take it to ×1.6.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 - Close to a googol, the Factory mission now points you to Purge instead of Scale Up or Overclock, which would restart the Factory. From 10^95 Bytes it shows how many powers of ten are left, and once you can Purge it says so, on every run, not only the first. With Overflow mode it stays as before.
 - On a wide iPad held sideways, the bottom of a side panel no longer sits out of reach below the screen in Sandbox mode, and rotating or the Foundry panel following provisioning no longer moves focus away from the field you were in.
-
-### Security
-
 
 ## [0.58.0] - 2026-12-12
 
