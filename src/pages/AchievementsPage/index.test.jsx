@@ -206,7 +206,7 @@ describe('Progress achievements subtab', () => {
   it('long series list one short line per level', () => {
     renderOpen(<AchievementsPage game={gameInMain({ tier01Bought: true })} />)
     fireEvent.click(screen.getByLabelText(/First purchase details$/))
-    expect(screen.getByLabelText('First purchase level 1 earned').textContent).toMatch(/^✓1\. Kilo-what\?◎Buy KB$/)
+    expect(screen.getByLabelText('First purchase level 1 earned').textContent).toMatch(/^✓1\. Kilo-what\?🎁\+0\.1 per-level multiplier$/)
     expect(screen.getByLabelText('First purchase level 2 not yet earned').textContent).toMatch(/^○2\. Mega bite◎Buy /)
     // Later steps stay spoilers until the step before them is earned.
     expect(screen.getByLabelText('First purchase level 3 not yet revealed').textContent).toBe('🔒3. Giga-what now')
@@ -402,7 +402,7 @@ describe('Progress achievements subtab', () => {
     expect(new Set(secrets.map(def => def.shortBonus)).size).toBe(secrets.length)
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
-      'kibiNotKilo', 'tier01Bought', 'tier02Bought',
+      'kibiNotKilo', 'tier02Bought',
       'tier03Bought', 'tier04Bought', 'tier05Bought', 'tier06Bought', 'tier07Bought', 'tier08Bought',
       'tier09Bought', 'tier10Bought', 'tickTock', 'warrantyVoid', 'powerUser',
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'hibernate',

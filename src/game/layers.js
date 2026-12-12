@@ -203,13 +203,17 @@ export const HACKATHON_PROBLEM_FORMAT_ID = '10m'
 // each start consumes the sync (maintainer, 2026-12-05).
 export const HACKATHON_TIME_SYNC_MAX_AGE_MS = 60000
 // A tier's production is multiplied by this at every completed level (see engine.js's
-// getPurchaseMilestoneMultiplier/getLevelMultiplierBase), compounding per completed level. It starts at 1.1
-// (maintainer, 2026-12-12: was 1.0) and Level power achievements add 0.05 each up to 1.6. Earlier: 1.1, then 1.25
-// to shorten a fresh-save run to first Prestige, then 1.0 with Level power achievements — see docs/DESIGN_HISTORY.md.
+// getPurchaseMilestoneMultiplier/getLevelMultiplierBase), compounding per completed level. It starts at 1.0; the
+// first-Kilobytes achievement (STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID) adds 0.1 and Level power achievements add 0.05
+// each, up to 1.6 (maintainer, 2026-12-12). Earlier: 1.1, then 1.25 to shorten a fresh-save run to first Prestige,
+// then 1.0 with Level power achievements, then briefly a flat 1.1 — see docs/DESIGN_HISTORY.md.
 // Overclock's claim shape stays gated on the last tier's completed levels (getOverclockRequirement), not this multiplier.
-export const PURCHASE_MILESTONE_MULTIPLIER_BASE = 1.1
-// Level power achievements (one per tier): each raises the per-level production multiplier
-// (PURCHASE_MILESTONE_MULTIPLIER_BASE) by this much; all ten reach 1.6 from the 1.1 base.
+export const PURCHASE_MILESTONE_MULTIPLIER_BASE = 1.0
+// The very-early achievement (Kilo-what?: buy your first Kilobytes) that raises the per-level multiplier by this much.
+export const STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID = 'tier01Bought'
+export const STARTER_LEVEL_MULTIPLIER_BONUS = 0.1
+// Level power achievements (one per tier): each raises the per-level production multiplier by this much; with the
+// starter achievement, all ten reach 1.6.
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 // Each Achievement star adds this much to the production multiplier, additively (1 + stars × 0.01, not compounding).
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
@@ -240,8 +244,8 @@ export const getLevelPowerAchievementLevel = tierNumber => Math.max(LEVEL_POWER_
 export const PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL = 6
 export const OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL = 12
 export const LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-// The per-level multiplier with every Level power achievement earned (rounded to avoid float drift).
-export const LEVEL_POWER_MAX_MULTIPLIER = Math.round((PURCHASE_MILESTONE_MULTIPLIER_BASE + LEVEL_POWER_ACHIEVEMENT_BONUS * LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS.length) * 1e6) / 1e6
+// The per-level multiplier with the starter and every Level power achievement earned (rounded to avoid float drift).
+export const LEVEL_POWER_MAX_MULTIPLIER = Math.round((PURCHASE_MILESTONE_MULTIPLIER_BASE + STARTER_LEVEL_MULTIPLIER_BONUS + LEVEL_POWER_ACHIEVEMENT_BONUS * LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS.length) * 1e6) / 1e6
 // Groups in display order; `boostArea` is unused until the bonus slice (#1052).
 // Reveals must LATCH (never flip back after a Purge/Reformat): per-cycle facts are OR-ed with the earned achievement
 // that records them (`anyOf` + `achievementEarned`).
@@ -388,6 +392,10 @@ export const ACHIEVEMENT_DEFINITIONS = [
     group: 'tierLadder',
     trigger: `Buy your first ${tier.name}`,
     short: `Buy ${tier.symbol}`,
+    ...(index === 0 && {
+      shortBonus: `+${STARTER_LEVEL_MULTIPLIER_BONUS} per-level multiplier`,
+      bonus: `Per-level multiplier ×${PURCHASE_MILESTONE_MULTIPLIER_BASE.toFixed(1)} → ×${(PURCHASE_MILESTONE_MULTIPLIER_BASE + STARTER_LEVEL_MULTIPLIER_BONUS).toFixed(1)}`,
+    }),
     condition: { kind: 'tierPurchased', tierId: tier.id },
   })),
   { id: 'quettaSpent', details: 'You must click Restage yourself; Auto Restage does not count. Afterwards Quettabytes arrive 1 every 10 s at 1 completed level, every 5 s at 10, every 3.33 s at 100.', name: 'Quetta broke', group: 'tierLadder', trigger: 'Restage while holding 0 Quettabytes', short: 'Restage at 0 QB', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, shortBonus: 'QB credited without balance', bonus: 'Quettabytes credited regardless of balance', condition: { kind: 'counter', key: 'emptyRestages', min: 1 } },
