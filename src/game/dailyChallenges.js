@@ -52,7 +52,7 @@ import { BITS_PER_BYTE, COMPUTE_BOOST_TIER_FIELDS, DAILY_STREAK_FORFEIT_DAYS, DA
 
 // Bump whenever generator data, the reference bot, or the engine behavior the generator simulates (e.g. the order
 // automations run in within a tick) changes; a run on another version is dropped.
-export const DAILY_GENERATOR_VERSION = 11
+export const DAILY_GENERATOR_VERSION = 12
 // Candidates per (date, format) before the fixed known-good fallback (no modifiers, no head start) is used.
 export const DAILY_MAX_GENERATION_ATTEMPTS = 8
 // Candidates whose bot's balance reaches past this are rejected: a run must stay well clear of the 1 Googol Bytes freeze.
