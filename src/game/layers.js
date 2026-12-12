@@ -845,6 +845,9 @@ export const COMPUTE_BOOST_PRESETS = {
   standard: { multiplier: 5, durationSeconds: 3600, poolBonusPercent: 50 },
   sustain: { multiplier: 2, durationSeconds: 36000, poolBonusPercent: 10 },
 }
+// Auto Boost's preset: at each login with no Boost running, one token of the highest automated Power tier
+// starts this preset (Eco, 10 hours) — see applyLoginAutoBoost in engine.js.
+export const LOGIN_AUTO_BOOST_PRESET = 'sustain'
 // A boost's multiplier and duration are the preset's own values whichever compute-ladder tier funds
 // it; the funding tier's index instead sets how many Factory tiers it applies to (engine.js's
 // getComputeBoostCoveredTierCount).
