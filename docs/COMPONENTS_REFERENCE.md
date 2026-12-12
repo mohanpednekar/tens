@@ -331,8 +331,8 @@ so an inline arrow doesn't re-steal focus each render). Used by `SettingsPage` f
 Cloud save's Delete account and data. Capacity ×2 on `ByteFoundryPage` does **not** use
 this component — it fires immediately on click, with no confirm prompt (see `docs/DESIGN_HISTORY.md`).
 It renders in place, so inside a modal `<dialog>` (the Settings utility sheet) it stays in that dialog's top layer;
-inside an enabled `SidePanelLayout` (`useInSidePanelLayout()`, wide or not, so rotating never remounts an open
-confirm) it portals to `<body>`, since the sticky panel is its own stacking context and the overlay would sit
+inside an enabled `SidePanelLayout` (`useInSidePanelLayout()`, wide or not; the choice is fixed when the confirm
+opens, so a layout change never remounts an open confirm) it portals to `<body>`, since the sticky panel is its own stacking context and the overlay would sit
 under the nav rail.
 
 ## `Money/index.js`

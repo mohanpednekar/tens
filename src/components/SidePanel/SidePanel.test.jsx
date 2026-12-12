@@ -201,7 +201,7 @@ test('Escape from the panel while a confirm is open cancels only the confirm', (
   expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
 })
 
-test('a confirm in the wide panel covers the page from <body>; elsewhere it stays in place', () => {
+test('a confirm in the side panel layout covers the page from <body>; with the layout off it stays in place', () => {
   frameWidth = 1100
   const Confirming = () => {
     const { render: renderBody } = useSidePanelItem('Alpha', { title: 'Alpha' })
@@ -211,8 +211,8 @@ test('a confirm in the wide panel covers the page from <body>; elsewhere it stay
   expect(screen.getByRole('dialog', { name: 'Reset Alpha?' }).parentElement).toBe(document.body)
   unmount()
 
-  // Like the Settings sheet: a modal <dialog> with no side panel keeps the confirm inside it.
-  render(<ThemeProvider><dialog aria-label="Sheet" open><ConfirmDialog onCancel={() => {}} onConfirm={() => {}} open title="Reboot?">Sure?</ConfirmDialog></dialog></ThemeProvider>)
+  // Like the Settings sheet: a modal <dialog> around a page whose layout is off keeps the confirm inside it.
+  render(<ThemeProvider><dialog aria-label="Sheet" open><SidePanelLayout enabled={false} label="Test details"><ConfirmDialog onCancel={() => {}} onConfirm={() => {}} open title="Reboot?">Sure?</ConfirmDialog></SidePanelLayout></dialog></ThemeProvider>)
   expect(screen.getByRole('dialog', { name: 'Sheet' })).toContainElement(screen.getByRole('dialog', { name: 'Reboot?' }))
 })
 
@@ -233,6 +233,23 @@ test('an open confirm keeps its node and focus when the device rotates', async (
   await rotate(1133, 744)
   expect(screen.getByRole('dialog', { name: 'Delete Alpha?' })).toBe(dialog)
   expect(password).toHaveFocus()
+})
+
+test('an open confirm keeps its node when the layout turns off under it', () => {
+  frameWidth = 1100
+  const Page2 = ({ enabled }) => (
+    <ThemeProvider>
+      <SidePanelLayout enabled={enabled} label="Test details">
+        <ConfirmDialog onCancel={() => {}} onConfirm={() => {}} open title="Delete it?"><input aria-label="Password" /></ConfirmDialog>
+      </SidePanelLayout>
+    </ThemeProvider>
+  )
+  const { rerender } = render(<Page2 enabled />)
+  const dialog = screen.getByRole('dialog', { name: 'Delete it?' })
+  screen.getByRole('textbox', { name: 'Password' }).focus()
+  rerender(<Page2 enabled={false} />)
+  expect(screen.getByRole('dialog', { name: 'Delete it?' })).toBe(dialog)
+  expect(screen.getByRole('textbox', { name: 'Password' })).toHaveFocus()
 })
 
 test('Escape inside a non-modal dialog in the panel leaves the panel open', () => {

@@ -106,6 +106,11 @@ const ConfirmDialog = ({
   const cancelRef = useRef(null)
   const titleId = useId()
   const inSidePanelLayout = useInSidePanelLayout()
+  // Where the overlay renders is fixed when the confirm opens, so a layout change while it is open
+  // (rotation, or a window shrinking to compact) never remounts it and drops focus or typed text.
+  const portalled = useRef(null)
+  if (!open) portalled.current = null
+  else if (portalled.current == null) portalled.current = inSidePanelLayout
 
   // Latest onCancel without re-running the open effect: callers often pass an inline arrow, and
   // re-running would steal focus back to Cancel on every parent render (e.g. while typing into an
@@ -165,10 +170,10 @@ const ConfirmDialog = ({
     </Overlay>
   )
   // In the iPad side panel (`position: sticky`, a stacking context of its own) the overlay would stay
-  // under the nav rail, so on a page that uses the side panel layout it goes to <body>, wide or not, so
-  // rotating never remounts an open confirm. Everywhere else it renders in place, so a confirm inside a
-  // modal <dialog> (the Settings sheet, where the layout is off) stays in that dialog's top layer.
-  return inSidePanelLayout ? createPortal(overlay, document.body) : overlay
+  // under the nav rail, so on a page that uses the side panel layout it goes to <body>, wide or not.
+  // Everywhere else it renders in place, so a confirm inside a modal <dialog> (the Settings sheet,
+  // where the layout is off) stays in that dialog's top layer.
+  return portalled.current ? createPortal(overlay, document.body) : overlay
 }
 
 export default ConfirmDialog
