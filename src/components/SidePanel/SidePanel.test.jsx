@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ThemeProvider } from 'theme'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelItem, SidePanelLayout, SidePanelTop, useSidePanelItem } from 'components/SidePanel'
@@ -534,4 +534,15 @@ test('SidePanelTop lifts its children into a row above the page while wide and s
   await rotate(1133, 744)
   expect(container.querySelector('[data-side-panel-top]')).toContainElement(input)
   expect(input).toHaveValue('kept')
+})
+
+test('SidePanelTop children are attached before their own layout effects run', () => {
+  const seen = []
+  const Probe = () => {
+    const ref = useRef(null)
+    useLayoutEffect(() => { seen.push(ref.current.isConnected) })
+    return <p ref={ref}>probe</p>
+  }
+  render(<ThemeProvider><SidePanelLayout enabled={false} label="Test details"><main><SidePanelTop><Probe /></SidePanelTop></main></SidePanelLayout></ThemeProvider>)
+  expect(seen[0]).toBe(true)
 })

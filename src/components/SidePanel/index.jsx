@@ -61,9 +61,10 @@ const Frame = styled.div`
 const Top = styled.div`
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Same columns as the page and the panel below, so a pair lines up over them. */
+  grid-template-columns: subgrid;
   align-items: start;
-  gap: 0.8rem;
+  row-gap: 0.8rem;
   padding-top: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)));
 
   &:empty {
@@ -72,11 +73,22 @@ const Top = styled.div`
 
   > * > * {
     grid-column: 1 / -1;
+    justify-self: center;
     min-width: 0;
   }
 
   > * > [data-side-panel-top-pair] {
     grid-column: auto;
+    justify-self: stretch;
+  }
+
+  /* The row above already clears the top of the screen. */
+  &:not(:empty) ~ [data-side-panel-main] > * {
+    padding-top: 0.8rem;
+  }
+
+  &:not(:empty) ~ aside {
+    padding-top: 0.8rem;
   }
 `
 
@@ -292,14 +304,25 @@ export const SidePanelTop = ({ show = true, children }) => {
     element.style.display = 'contents'
     return element
   })
+  // Attached from the slot's ref, which runs before the children's own layout effects, so they never
+  // measure or focus detached nodes.
+  const setSlot = useCallback(node => {
+    slot.current = node
+    if (node && host && !host.parentNode) node.appendChild(host)
+  }, [host])
   useEffect(() => () => host?.remove(), [host])
   useLayoutEffect(() => {
     const parent = panel?.wide && show && panel.topNode ? panel.topNode : slot.current
-    if (host && parent && host.parentNode !== parent) parent.appendChild(host)
+    if (!host || !parent || host.parentNode === parent) return
+    // Moving a node blurs whatever inside it has focus; provisioning starts and stops as the player
+    // plays (a press of Provision Disk starts it), so give focus back.
+    const active = host.contains(document.activeElement) ? document.activeElement : null
+    parent.appendChild(host)
+    if (active && document.activeElement !== active) active.focus({ preventScroll: true })
   })
   return (
     <>
-      <div data-side-panel-top-slot ref={slot} style={{ display: 'contents' }} />
+      <div data-side-panel-top-slot ref={setSlot} style={{ display: 'contents' }} />
       {host && createPortal(children, host)}
     </>
   )

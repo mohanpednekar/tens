@@ -228,3 +228,22 @@ test('in portrait and off iPad the Data Stream and Provision Disk stay in the co
   expect(screen.getByRole('region', { name: 'Data Stream' })).toBe(stream)
   expect(stream.isConnected).toBe(true)
 })
+
+test('a focused Provision Disk keeps focus when provisioning starts and stops', () => {
+  const idle = { diskBuildQueued: false, disksBuiltTotal: {}, unlockedDiskSteps: 1 }
+  const armed = { ...idle, diskBuildQueued: true }
+  expect(getProvisioningPoolIndex(twoPools(idle).state)).toBeNull()
+  const { container, rerender } = render(ui(twoPools(idle)))
+  const provision = screen.getByRole('region', { name: 'Provision Disk' })
+  const button = within(provision).getAllByRole('button')[0]
+  button.focus()
+  expect(document.activeElement).toBe(button)
+  // Armed: a disk waits to be provisioned and the button stays enabled.
+  expect(getProvisioningPoolIndex(twoPools(armed).state)).toBe(1)
+  rerender(ui(twoPools(armed)))
+  expect(container.querySelector('[data-side-panel-top]')).toContainElement(button)
+  expect(document.activeElement).toBe(button)
+  rerender(ui(twoPools(idle)))
+  expect(container.querySelector('[data-side-panel-main]')).toContainElement(button)
+  expect(document.activeElement).toBe(button)
+})
