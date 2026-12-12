@@ -601,8 +601,16 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
     const outcome = onRunAction(pending)
     setPending(null)
     if (outcome) setNotice(outcome)
-    // The sheet closes and gives focus back; the side panel stays, so focus goes to its heading.
-    else if (inPanel) heading.current?.focus()
+    // The sheet closes and gives focus back; the side panel stays, so focus goes to its heading. A
+    // forfeit of an earlier period's run swaps these details for the current period's, so focus
+    // moves to the panel's heading if this one has gone by then.
+    else if (inPanel) {
+      heading.current?.focus()
+      const panel = panelRoot.current?.closest('aside')
+      setTimeout(() => {
+        if (panel?.isConnected && !panel.contains(document.activeElement)) panel.querySelector('h2[tabindex="-1"]')?.focus()
+      }, 0)
+    }
   }
   // In the side panel, Escape while a Restart or Forfeit waits for confirmation cancels only that,
   // as in the sheet. A native listener, so it answers before the panel's own (which closes it).
@@ -926,13 +934,19 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
     }
     const run = state.daily.runs[format.id]
     setOpenedSprints(markSprintOpened(format.id, run?.def.dateId ?? getPeriodId(format.id, Date.now())))
-    onPick?.(format.id)
     item.show(event)
   }
-  // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape.
+  // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape, and the
+  // panel shows that sheet's Sprint.
+  const panelItems = useRef({})
   const sidePanelWide = useSidePanelWide()
+  const detailsRef = useRef(details)
+  detailsRef.current = details
   useEffect(() => {
-    if (sidePanelWide) setDetails(null)
+    if (!sidePanelWide) return
+    const handover = detailsRef.current?.format.id
+    if (handover) panelItems.current[handover]?.show()
+    setDetails(null)
   }, [sidePanelWide])
   const markOpened = (formatId, period) => setOpenedSprints(markSprintOpened(formatId, period))
   const renderDetails = () => details && trialDetailsFor(details, { close: () => setDetails(null) })
@@ -1045,7 +1059,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
                 : teasers[format.id]?.period === period ? teasers[format.id] : null
               return (
                 <SidePanelItem id={format.id} key={format.id} title={`${format.cadenceLabel} Sprint`}>
-                {item => (
+                {item => { panelItems.current[format.id] = item; return (
                 <Card $formatId={format.id} aria-label={`sprint ${format.id}`}>
                   <CardHead>
                     <Cadence $formatId={format.id}>{format.cadenceLabel}</Cadence>
@@ -1111,7 +1125,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
                     </>,
                   )}
                 </Card>
-                )}
+                ) }}
                 </SidePanelItem>
               )
             })}
