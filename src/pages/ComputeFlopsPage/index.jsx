@@ -69,7 +69,7 @@ const TierRow = styled(StatCard)`
   padding: 3px ${props => props.theme.space.xs} 3px ${props => props.theme.space.md};
   row-gap: 0;
   ${props => props.$selected && css`
-    box-shadow: inset 0 0 0 2px ${props.theme.color.accent};
+    box-shadow: ${props.theme.shadow.sm}, inset 0 0 0 2px ${props.theme.color.accent};
   `}
 
   @container game-pane (max-width: 40rem) {
@@ -265,6 +265,7 @@ const ComputeFlopsPage = ({ game, tabletSinglePage = false }) => {
               >
                 <ButtonContent>{formatAmount(cost)} PP</ButtonContent>
               </BuyButton>
+              {/* Two bodies, picked by layout: both are stateless, so swapping them on rotation loses nothing. */}
               {item.render(item.wide ? (
                 <PanelDetails aria-label={`${flopTier.name} details`}>
                   <dt>Output</dt>
