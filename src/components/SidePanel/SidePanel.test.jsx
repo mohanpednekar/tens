@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { ThemeProvider } from 'theme'
 import ConfirmDialog from 'components/ConfirmDialog'
-import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
+import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelItem, SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 
 const Body = ({ id, wide }) => (
   <div>
@@ -443,4 +443,43 @@ test('turning to portrait before the page catches up still keeps the selected it
   await act(() => new Promise(resolve => setTimeout(resolve, 250)))
   expect(screen.getByRole('button', { name: 'Beta row' })).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByRole('button', { name: 'Alpha row' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+// Rows rendered in a loop use the component form; `show` opens without closing an open item.
+const LoopPage = ({ ids = ['Alpha', 'Beta'] }) => (
+  <ThemeProvider>
+    <SidePanelLayout enabled label="Test details" placeholder="Pick one.">
+      <main>
+        {ids.map(id => (
+          <SidePanelItem id={id} key={id} title={id}>
+            {item => (
+              <div>
+                <button aria-expanded={item.open} onClick={item.show} type="button">{id} show</button>
+                {item.render(<Body id={id} wide={item.wide} />)}
+              </div>
+            )}
+          </SidePanelItem>
+        ))}
+      </main>
+    </SidePanelLayout>
+  </ThemeProvider>
+)
+
+test('show selects an item and never closes it; SidePanelItem works like the hook', () => {
+  frameWidth = 900
+  render(<LoopPage />)
+  fireEvent.click(screen.getByRole('button', { name: 'Beta show' }))
+  expect(screen.getByRole('complementary', { name: 'Beta' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Beta show' }))
+  expect(screen.getByRole('complementary', { name: 'Beta' })).toBeInTheDocument()
+  expect(screen.getByText('Beta panel body')).toBeInTheDocument()
+})
+
+test('show opens an item in place when narrow, and a second press keeps it open', () => {
+  frameWidth = 500
+  render(<LoopPage />)
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha show' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha show' }))
+  expect(screen.getByRole('button', { name: 'Alpha show' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText('Alpha inline body')).toBeInTheDocument()
 })
