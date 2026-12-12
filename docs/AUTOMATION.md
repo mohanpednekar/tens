@@ -585,8 +585,9 @@ TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on 
 Mondays 01:47 UTC (07:17 IST) plus `workflow_dispatch` (main only). Cloud sessions install the graphifyy version
 stamped in `graphify-out/graph.json` (`graph.graphify_version`, via `.claude/hooks/install-graphify.sh`), so this
 keeps every session on one version while still moving it forward. It adopts only final releases at least 7 days old
-on PyPI (read from PyPI's JSON API), and installs its dependencies only as they stood 7 days ago
-(`uv --exclude-newer`), so a bad release has time to be pulled. Two jobs, so the new release's code never runs where
+on PyPI (read from PyPI's JSON API), so a bad release has time to be pulled. The workflow's own run
+also installs dependencies as they stood at that cutoff (`uv --exclude-newer`); cloud sessions later install
+`graphifyy==<version>` with current dependencies. Two jobs, so the new release's code never runs where
 a token is and nothing it writes is ever executed on the runner:
 
 - `regenerate`: picks the version; only if it is newer than the stamp and no `chore/graphify-upgrade-<version>`
@@ -603,7 +604,10 @@ a token is and nothing it writes is ever executed on the runner:
 If another PR changes `graphify-out/` while an upgrade PR waits, resolve the conflict by taking main's
 `graphify-out/` and rerunning `graphify update .` with the upgrade PR's graphify version installed. A session still on
 the old version that regenerates the map after the merge re-stamps the old version; the next weekly run bumps it again
-(merged upgrade PRs don't count as declined).
+(merged upgrade PRs don't count as declined). Closing an upgrade PR unmerged declines that version; to retry it,
+reopen the PR. Upgrade PRs only touch `graphify-out/`, so the babysitter can merge them on review approval; the
+14 MB generated diff can't be reviewed line by line, so the 7-day release cooldown is the real gate before every
+cloud session installs the new version.
 
 ### macOS runner retry (`macos-runner-retry.yml`)
 

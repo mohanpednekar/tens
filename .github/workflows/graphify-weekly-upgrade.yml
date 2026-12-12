@@ -5,8 +5,9 @@ name: graphify weekly upgrade
 # (graph.graphify_version, read by .claude/hooks/install-graphify.sh), so merging the PR this
 # opens moves every session to the new version together.
 #
-# Only releases at least 7 days old on PyPI are adopted (graphifyy and, via uv --exclude-newer, its
-# dependencies), so a bad release has time to be pulled.
+# Only graphifyy releases at least 7 days old on PyPI are adopted, so a bad release has time to be
+# pulled (this run also installs dependencies as they stood then, via uv --exclude-newer; cloud
+# sessions later install graphifyy==<version> with current dependencies).
 # Two jobs, so the new (not yet reviewed) graphifyy release never runs where a token is, and
 # nothing it writes is ever executed on the runner:
 # - `regenerate`: picks the version from PyPI's JSON API (no package code runs on the runner),
@@ -36,6 +37,9 @@ jobs:
   regenerate:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     timeout-minutes: 20
     outputs:
       upgrade: ${{ steps.regen.outputs.upgrade }}
@@ -98,7 +102,7 @@ jobs:
           branch="chore/graphify-upgrade-$LATEST"
           skip=false
           open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
-            --jq --arg r "$GITHUB_REPOSITORY" '[.[] | select(.head.repo.full_name == $r and (.head.ref | startswith("chore/graphify-upgrade-")))] | length')
+            --jq "[.[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\" and (.head.ref | startswith(\"chore/graphify-upgrade-\")))] | length")
           if [ "$open" -ge 1 ]; then
             echo "A chore/graphify-upgrade-* PR is already open; skipping."; skip=true
           elif git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY" "$branch" >/dev/null 2>&1; then
@@ -139,11 +143,20 @@ jobs:
           PY
           # Untrusted release code runs only here: a copy of the checkout, no tokens or runner env,
           # the runner's uid so file ownership stays normal, script dir mounted read-only.
+          # Mounted at /<repo name> because graphify writes the root's basename into GRAPH_REPORT.md.
+          # Its output is untrusted, so it is logged with workflow commands disabled.
+          mnt="/${GITHUB_REPOSITORY#*/}"
+          rc=0
           docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e V="$LATEST" -e PINNED="$PINNED" \
-            -e CUTOFF="$CUTOFF" -v "$work:/w" -v "$RUNNER_TEMP/scripts:/s:ro" -w /w python:3.13 \
+            -e CUTOFF="$CUTOFF" -v "$work:$mnt" -v "$RUNNER_TEMP/scripts:/s:ro" -w "$mnt" python:3.13 \
             sh -euc 'python -m venv /tmp/v && /tmp/v/bin/pip install -q --disable-pip-version-check uv &&
               /tmp/v/bin/uv pip install -q --python /tmp/v/bin/python --exclude-newer "$CUTOFF" "graphifyy==$V" &&
-              /tmp/v/bin/graphify update . && python -I /s/restamp.py'
+              /tmp/v/bin/graphify update . && python -I /s/restamp.py' > "$RUNNER_TEMP/regen.log" 2>&1 || rc=$?
+          stop=$(openssl rand -hex 16)
+          echo "::stop-commands::$stop"
+          tail -n 50 "$RUNNER_TEMP/regen.log"
+          echo "::$stop::"
+          [ "$rc" -eq 0 ] || { echo "::error::regeneration failed (exit $rc)"; exit 1; }
           # Copy back only regular, non-symlink files at already-tracked graphify-out/ paths, and only
           # if they resolve inside the copy. Nothing from the copy is executed on the runner.
           git -C "$GITHUB_WORKSPACE" ls-files -z -- graphify-out | while IFS= read -r -d '' f; do
@@ -201,11 +214,18 @@ jobs:
           if [ -n "$bad" ]; then
             echo "::error::patch touches more than existing graphify-out/ files:"; echo "$bad"; exit 1
           fi
-          stamped=$(python3 -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"].get("graphify_version",""))')
+          stamped=$(python3 -I -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"].get("graphify_version",""))')
           if [ "$stamped" != "$LATEST" ]; then
             echo "::error::patched graph.json is stamped '$stamped', expected '$LATEST'"; exit 1
           fi
-          node scripts/check-graphify-freshness.mjs
+          # Its output echoes paths from the regenerated graph.json, so log it with workflow commands disabled.
+          rc=0
+          node scripts/check-graphify-freshness.mjs > "$RUNNER_TEMP/fresh.log" 2>&1 || rc=$?
+          stop=$(openssl rand -hex 16)
+          echo "::stop-commands::$stop"
+          cat "$RUNNER_TEMP/fresh.log"
+          echo "::$stop::"
+          [ "$rc" -eq 0 ] || { echo "::error::freshness check failed"; exit 1; }
           branch="chore/graphify-upgrade-$LATEST"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

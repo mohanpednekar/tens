@@ -204,7 +204,7 @@ reason to (a conflict notice, a push to base, a routine check-in); if conflicted
 (or rebase, matching repo convention) the base in, resolve for real, rerun `yarn test`, push. Prefer merge
 over rebase when review comments/approvals are tied to specific commits (rebasing orphans them). Trivial
 conflicts (unrelated doc/changelog bullets; `graphify-out/` generated files — take incoming, then
-regenerate) and substantive ones alike; overlapping logic needs a real read of both sides — never blindly
+regenerate; on a `chore/graphify-upgrade-*` PR, install that PR's graphifyy version before regenerating) and substantive ones alike; overlapping logic needs a real read of both sides — never blindly
 take one side wholesale (`git checkout --theirs`) on a file with actual logic.
 
 Before merging any PR touching `TIER_DEFINITIONS` or other economy constants/formulas in
