@@ -1,9 +1,0 @@
-import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{fc as t,fs as n,g as r,n as i}from"./PageHeader-yQY6gMhl.js";import{t as a}from"./react-DlmbjZJV.js";import{n as o,t as s}from"./FactoryTab-DfH17ajH.js";var c=e(a(),1),l=r(),u=t.main`
-  width: min(880px, calc(100% - 2rem));
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
-  font-variant-numeric: tabular-nums;
-`,d=({game:e})=>{let{state:t,actions:r}=e,[a,d]=(0,c.useState)(null);return(0,l.jsxs)(u,{children:[(0,l.jsx)(i,{title:`Factory Challenges`}),(0,l.jsx)(o,{onExit:r.exitChallenge,onStart:d,state:t}),(0,l.jsx)(s,{def:a?n.find(e=>e.id===a):null,onCancel:()=>d(null),onConfirm:()=>{r.enterChallenge(a),d(null)},state:t})]})};export{u as RootDiv,d as default};
