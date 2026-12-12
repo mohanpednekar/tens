@@ -37,12 +37,15 @@ const ranksNote = !IS_NATIVE_BUILD && (
 // (while a run plays, the Factory takes the whole screen).
 const ArenaPage = ({ game, tabletSinglePage = false }) => {
   const [runView, setRunView] = useState(false)
-  const defaultId = DAILY_FORMATS.find(format => game.state.daily.runs[format.id])?.id ?? null
+  // The panel opens on the Sprint the player last picked or played (a portrait sheet, a run they come
+  // back from), else on a running Sprint.
+  const [picked, setPicked] = useState(null)
+  const defaultId = picked ?? DAILY_FORMATS.find(format => game.state.daily.runs[format.id])?.id ?? null
   return (
     <SidePanelLayout defaultId={defaultId} enabled={tabletSinglePage && !runView} label="Sprint details" placeholder="Pick a Sprint to see its details.">
       <RootDiv>
         <PageHeader title="Arena" />
-        <SprintsTab actions={game.actions} state={game.state} afterSprints={ranksNote} onRunViewChange={setRunView} />
+        <SprintsTab actions={game.actions} state={game.state} afterSprints={ranksNote} onPick={setPicked} onRunViewChange={setRunView} />
       </RootDiv>
     </SidePanelLayout>
   )

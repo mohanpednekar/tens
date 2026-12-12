@@ -601,9 +601,34 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
     const outcome = onRunAction(pending)
     setPending(null)
     if (outcome) setNotice(outcome)
+    // The sheet closes and gives focus back; the side panel stays, so focus goes to its heading. A
+    // forfeit of an earlier period's run swaps these details for the current period's, so focus
+    // moves to the panel's heading if this one has gone by then.
+    else if (inPanel) {
+      heading.current?.focus()
+      const panel = panelRoot.current?.closest('aside')
+      setTimeout(() => {
+        if (panel?.isConnected && !panel.contains(document.activeElement)) panel.querySelector('h2[tabindex="-1"]')?.focus()
+      }, 0)
+    }
   }
+  // In the side panel, Escape while a Restart or Forfeit waits for confirmation cancels only that,
+  // as in the sheet. A native listener, so it answers before the panel's own (which closes it).
+  const panelRoot = useRef(null)
+  useEffect(() => {
+    const node = panelRoot.current
+    if (!inPanel || !confirming || !node) return undefined
+    const onKeyDown = event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      setPending(null)
+      heading.current?.focus()
+    }
+    node.addEventListener('keydown', onKeyDown)
+    return () => node.removeEventListener('keydown', onKeyDown)
+  }, [inPanel, confirming])
 
-  const sheetProps = inPanel ? {} : {
+  const sheetProps = inPanel ? { ref: panelRoot } : {
     'aria-label': `${format.cadenceLabel} Sprint`,
     'aria-modal': 'true',
     'data-guide-blocker': true,
@@ -854,7 +879,7 @@ const MarkOpened = ({ formatId, period, onOpened }) => {
   return null
 }
 
-const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
+const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
   const teasers = useSprintTeasers(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
@@ -884,13 +909,21 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
   const openTrial = DAILY_FORMATS.find(format => format.id === openFormat)
   // A run plays the Factory full width: the iPad side panel is only for the Sprint list.
   useLayoutEffect(() => { onRunViewChange?.(Boolean(openRun)) }, [onRunViewChange, openRun])
+  // The Sprint last picked in a portrait sheet or played; the panel shows it when the layout turns wide.
+  const sheetPick = useRef(null)
+  // Every way into a run goes through here, also a replay of the Sprint whose run just ended.
+  const enterRun = formatId => {
+    onPick?.(formatId)
+    sheetPick.current = formatId
+    setOpenFormat(formatId)
+  }
 
   const [openedSprints, setOpenedSprints] = useState(readOpenedSprints)
   // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
   const [pendingReplay, setPendingReplay] = useState(null)
   const replay = formatId => {
     actions.dailyStart(formatId)
-    setOpenFormat(formatId)
+    enterRun(formatId)
   }
 
   const showDetails = format => {
@@ -898,6 +931,8 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
     const period = run?.def.dateId ?? getPeriodId(format.id, Date.now())
     setOpenedSprints(markSprintOpened(format.id, period))
     setDetails({ format, period, def: run?.def })
+    onPick?.(format.id)
+    sheetPick.current = format.id
   }
   // On a wide iPad the Sprint list's Open and Details buttons show the details in the side panel.
   const openDetails = (format, item, event) => {
@@ -909,10 +944,19 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
     setOpenedSprints(markSprintOpened(format.id, run?.def.dateId ?? getPeriodId(format.id, Date.now())))
     item.show(event)
   }
-  // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape.
+  // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape, and the
+  // panel shows that sheet's Sprint (also when the sheet was closed before turning, unless a Sprint
+  // was played since).
+  const panelItems = useRef({})
   const sidePanelWide = useSidePanelWide()
+  const detailsRef = useRef(details)
+  detailsRef.current = details
   useEffect(() => {
-    if (sidePanelWide) setDetails(null)
+    if (!sidePanelWide) return
+    const handover = detailsRef.current?.format.id ?? sheetPick.current
+    sheetPick.current = null
+    if (handover) panelItems.current[handover]?.show()
+    setDetails(null)
   }, [sidePanelWide])
   const markOpened = (formatId, period) => setOpenedSprints(markSprintOpened(formatId, period))
   const renderDetails = () => details && trialDetailsFor(details, { close: () => setDetails(null) })
@@ -945,7 +989,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
             actions.dailyForfeit(format.id)
             if (openFormat === format.id) setOpenFormat(null)
           }
-          if (!inPanel) close()
+          close()
           return null
         }}
         onToggle={(key, enabled) => actions.dailyPlay(format.id, 'automation', { key, enabled })}
@@ -958,7 +1002,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
           }
           if (Object.keys(draft).length) actions.dailyStart(format.id, { period, automations: draft })
           else actions.dailyStart(format.id)
-          setOpenFormat(format.id)
+          enterRun(format.id)
           close()
         }}
         period={period}
@@ -1025,7 +1069,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
                 : teasers[format.id]?.period === period ? teasers[format.id] : null
               return (
                 <SidePanelItem id={format.id} key={format.id} title={`${format.cadenceLabel} Sprint`}>
-                {item => (
+                {item => { panelItems.current[format.id] = item; return (
                 <Card $formatId={format.id} aria-label={`sprint ${format.id}`}>
                   <CardHead>
                     <Cadence $formatId={format.id}>{format.cadenceLabel}</Cadence>
@@ -1067,7 +1111,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
                         </ActionButton>
                       )}
                       {run && (
-                        <ActionButton aria-label={`${verb.toLowerCase()} sprint ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
+                        <ActionButton aria-label={`${verb.toLowerCase()} sprint ${format.id}`} onClick={() => enterRun(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
                       )}
                     </TileActions>
                   </TileRow>
@@ -1091,7 +1135,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
                     </>,
                   )}
                 </Card>
-                )}
+                ) }}
                 </SidePanelItem>
               )
             })}

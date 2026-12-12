@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
 import { ThemeProvider } from 'theme'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateDailyChallenge, setDailyAutoPause, startDailyRun } from 'game/dailyChallenges'
@@ -402,7 +403,63 @@ describe('Sprint details on a wide landscape iPad', () => {
     wrap(<ArenaPage game={makeGame(state)} tabletSinglePage />)
     expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
-    expect(screen.queryByRole('complementary', { name: /Sprint$/ })).toBeNull()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(document.querySelector('[data-side-panel]')).toHaveAttribute('data-side-panel', 'off')
+  })
+
+  it('coming back from a run shows that Sprint, not the first running one', () => {
+    const state = startDailyRun('1h', Date.now())(startDailyRun('10m', Date.now())(base()))
+    wrap(<ArenaPage game={makeGame(state)} tabletSinglePage />)
+    expect(screen.getByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'back to sprints' }))
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('pressing Open again on the shown Sprint keeps the panel open', () => {
+    wrap(<ArenaPage game={makeGame(base())} tabletSinglePage />)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('the panel stays on the Sprint after Forfeit, with focus on its heading', () => {
+    const state = startDailyRun('1h', Date.now())(base())
+    const game = makeGame(state)
+    wrap(<ArenaPage game={game} tabletSinglePage />)
+    const panel = screen.getByRole('complementary', { name: 'Weekly Sprint' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'forfeit sprint 1h' }))
+    fireEvent.click(within(panel).getByRole('button', { name: /^Forfeit$/ }))
+    expect(game.actions.dailyForfeit).toHaveBeenCalledWith('1h')
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+    // Focus stays in the panel, on the Sprint's own title, rather than falling to the page.
+    expect(panel.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).toHaveAttribute('tabindex', '-1')
+    expect(document.activeElement).not.toHaveTextContent(/^Weekly Sprint$/)
+  })
+
+  it('Escape while a Restart waits for confirmation cancels only that', () => {
+    const state = startDailyRun('1h', Date.now())(base())
+    const game = makeGame(state)
+    wrap(<ArenaPage game={game} tabletSinglePage />)
+    const panel = screen.getByRole('complementary', { name: 'Weekly Sprint' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'restart sprint 1h' }))
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'restart sprint 1h' })).toBeInTheDocument()
+    expect(game.actions.dailyRestart).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+    expect(screen.queryByRole('complementary', { name: 'Weekly Sprint' })).toBeNull()
+  })
+
+  it('a Start after the period ended refreshes the panel instead of opening a sheet', () => {
+    const game = makeGame(base())
+    wrap(<ArenaPage game={game} tabletSinglePage />)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'))
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'Daily Sprint' })).getByRole('button', { name: 'start sprint 10m' }))
+    expect(game.actions.dailyStart).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('keeps the details sheet in portrait', () => {
@@ -424,7 +481,108 @@ describe('Sprint details on a wide landscape iPad', () => {
     })
     await act(() => new Promise(resolve => setTimeout(resolve, 30)))
     expect(screen.queryByRole('dialog', { name: 'Weekly Sprint' })).toBeNull()
-    expect(screen.getByRole('complementary', { name: /Sprint$/ })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  const turn = async (width, height) => {
+    act(() => {
+      setViewport(width, height)
+      window.dispatchEvent(new Event('resize'))
+    })
+    await act(() => new Promise(resolve => setTimeout(resolve, 30)))
+  }
+
+  it('a sheet opened after turning from landscape to portrait still hands its Sprint to the panel', async () => {
+    wrap(<ArenaPage game={makeGame(base())} tabletSinglePage />)
+    expect(screen.getByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
+    await turn(744, 1133)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    await turn(1133, 744)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+
+    await turn(744, 1133)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+    await turn(1133, 744)
+    expect(screen.getByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
+  })
+
+  it('a portrait sheet closed before turning still picks the panel\'s Sprint', async () => {
+    wrap(<ArenaPage game={makeGame(base())} tabletSinglePage />)
+    await turn(744, 1133)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close Sprint details' }))
+    await turn(1133, 744)
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('a Sprint played after a closed portrait sheet is the one the panel shows', async () => {
+    const state = startDailyRun('1h', Date.now())(base())
+    wrap(<ArenaPage game={makeGame(state)} tabletSinglePage />)
+    await turn(744, 1133)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close Sprint details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
+    await turn(1133, 744)
+    fireEvent.click(screen.getByRole('button', { name: 'back to sprints' }))
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('replaying a Sprint whose run just ended, after a closed portrait sheet, keeps that Sprint', async () => {
+    const running = startDailyRun('1h', Date.now())(base())
+    const game = makeGame(running)
+    const { rerender } = wrap(<ArenaPage game={game} tabletSinglePage />)
+    await turn(744, 1133)
+    fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
+    // The run ends while it plays; the list comes back.
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+    const period = running.daily.runs['1h'].def.dateId
+    const ended = { ...running, daily: { ...running.daily, runs: { ...running.daily.runs, '1h': null }, results: { [period]: { '1h': won } } } }
+    rerender(<ThemeProvider mode="dark"><ArenaPage game={{ ...game, state: ended }} tabletSinglePage /></ThemeProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close Sprint details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 1h' }))
+    rerender(<ThemeProvider mode="dark"><ArenaPage game={{ ...game, state: startDailyRun('1h', Date.now())(ended) }} tabletSinglePage /></ThemeProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'back to sprints' }))
+    await turn(1133, 744)
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('starting a Sprint from the panel after its run ended brings that Sprint back', async () => {
+    const running = startDailyRun('1h', Date.now())(base())
+    const game = makeGame(running)
+    const { rerender } = wrap(<ArenaPage game={game} tabletSinglePage />)
+    await turn(744, 1133)
+    fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
+    // The run ends while it plays; the list comes back.
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+    const period = running.daily.runs['1h'].def.dateId
+    const ended = { ...running, daily: { ...running.daily, runs: { ...running.daily.runs, '1h': null }, results: { [period]: { '1h': won } } } }
+    rerender(<ThemeProvider mode="dark"><ArenaPage game={{ ...game, state: ended }} tabletSinglePage /></ThemeProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close Sprint details' }))
+    await turn(1133, 744)
+    fireEvent.click(screen.getByRole('button', { name: 'sprint 1h details' }))
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'Weekly Sprint' })).getByRole('button', { name: /^replay sprint 1h$/ }))
+    rerender(<ThemeProvider mode="dark"><ArenaPage game={{ ...game, state: startDailyRun('1h', Date.now())(ended) }} tabletSinglePage /></ThemeProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'back to sprints' }))
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('after forfeiting an earlier period\'s run, focus stays in the panel', async () => {
+    const Harness = () => {
+      const [state, setState] = useState(() => startDailyRun('10m', new Date('2026-11-13T12:00:00Z').getTime())(base()))
+      const game = makeGame(state)
+      game.actions.dailyForfeit = id => setState(previous => ({ ...previous, daily: { ...previous.daily, runs: { ...previous.daily.runs, [id]: undefined } } }))
+      return <ArenaPage game={game} tabletSinglePage />
+    }
+    wrap(<Harness />)
+    const panel = screen.getByRole('complementary', { name: 'Daily Sprint' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'forfeit sprint 10m' }))
+    fireEvent.click(within(panel).getByRole('button', { name: /^Forfeit$/ }))
+    await act(() => new Promise(resolve => setTimeout(resolve, 10)))
+    expect(within(panel).queryByRole('button', { name: 'forfeit sprint 10m' })).toBeNull()
+    expect(panel.contains(document.activeElement)).toBe(true)
   })
 
   it('counts the Sprint the panel picked by itself as opened', () => {
