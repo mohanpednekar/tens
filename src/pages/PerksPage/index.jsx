@@ -683,7 +683,7 @@ const UpgradeRow = ({ ariaLabel, icon, name, value, details, onOpen, children })
       {children}
       {item.render(item.wide ? (
         <PanelBody aria-label={`${name} description`}>
-          {value && <PanelNow><PanelLabel>Now</PanelLabel>{value}</PanelNow>}
+          {value && <PanelSummary>{value}</PanelSummary>}
           <PanelText>{details}</PanelText>
         </PanelBody>
       ) : <Details aria-label={`${name} description`}>{details}</Details>)}
@@ -697,19 +697,10 @@ const PanelBody = styled.div`
   gap: 0.6rem;
   padding: 0.85rem;
 `
-const PanelNow = styled.p`
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  margin: 0;
+// The row's one-line summary (now → after buying, or what it does once owned), in full.
+const PanelSummary = styled.p`
   font-weight: 600;
-`
-const PanelLabel = styled.span`
-  color: ${props => props.theme.color.textMuted};
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  margin: 0;
 `
 const PanelText = styled.p`
   color: ${props => props.theme.color.textMuted};
@@ -1436,9 +1427,9 @@ const PerksPage = ({ game, ref, tabletSinglePage = false }) => {
     )
   }
 
-  // The side panel only shows on tabs with upgrade details to open: Automation's cells have none, apart
-  // from the Auto Purge conditions once Auto Purge is owned. Turning it off keeps the page mounted.
-  const tabHasDetails = tab !== 'automation' || (hasPurged && state.autoPurge != null)
+  // The side panel only shows on tabs made of upgrade rows. Automation stays full width for its cell grid
+  // and tier table (its few Auto Purge condition rows open in place). Turning it off keeps the page mounted.
+  const tabHasDetails = tab !== 'automation'
 
   const renderTab = view => ({
     automation: renderAutomation,

@@ -167,12 +167,12 @@ test('iPad Firmware upgrades show the picked upgrade\'s details in the side pane
   render(<App />)
   await user.click(await screen.findByRole('button', { name: /^open upgrades$/i }))
   expect(document.querySelector('[data-pane="side"]')).toBeNull()
-  // Automation has no details to open yet, so it keeps the plain page.
+  // Automation keeps the full width for its cells.
   expect(screen.queryByRole('complementary')).toBeNull()
 
   await user.click(await screen.findByRole('tab', { name: /open prestige/i }, { timeout: 10000 }))
   const panel = await screen.findByRole('complementary', { name: 'Speed bonus' })
-  expect(within(panel).getByText('Now')).toBeInTheDocument()
+  expect(within(panel).getByLabelText('Speed bonus description')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Sleep mode details' }))
   expect(screen.getByRole('complementary', { name: 'Sleep mode' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Speed bonus details' })).toHaveAttribute('aria-expanded', 'false')
