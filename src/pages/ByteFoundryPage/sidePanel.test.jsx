@@ -190,3 +190,41 @@ test('tapping the pool the panel chose keeps it there when provisioning moves on
   rerender(ui(twoPools()))
   expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
 })
+
+test('while a disk is provisioning, the Data Stream and Provision Disk sit side by side in a row above the pools', () => {
+  const { container, rerender } = render(ui(twoPools(building)))
+  const top = container.querySelector('[data-side-panel-top]')
+  const stream = screen.getByRole('region', { name: 'Data Stream' })
+  const provision = screen.getByRole('region', { name: 'Provision Disk' })
+  expect(top).toContainElement(stream)
+  expect(top).toContainElement(provision)
+  expect(top).toContainElement(screen.getByRole('heading', { name: 'Byte Foundry' }))
+  expect(stream).toHaveAttribute('data-side-panel-top-pair')
+  expect(provision).toHaveAttribute('data-side-panel-top-pair')
+  expect(top).not.toContainElement(screen.getByRole('button', { name: 'pool 1 details' }))
+
+  // With nothing provisioning they go back to the page's column, the same nodes.
+  rerender(ui(twoPools({ unlockedDiskSteps: 3 })))
+  expect(getProvisioningPoolIndex(twoPools({ unlockedDiskSteps: 3 }).state)).toBeNull()
+  expect(top).toBeEmptyDOMElement()
+  const main = container.querySelector('[data-side-panel-main]')
+  expect(main).toContainElement(stream)
+  expect(screen.getByRole('region', { name: 'Data Stream' })).toBe(stream)
+})
+
+test('in portrait and off iPad the Data Stream and Provision Disk stay in the column while provisioning', async () => {
+  const { container, unmount } = render(ui(twoPools(building), false))
+  expect(container.querySelector('[data-side-panel-top]')).toBeNull()
+  expect(container.querySelector('[data-side-panel-main]')).toContainElement(screen.getByRole('region', { name: 'Provision Disk' }))
+  unmount()
+  render(ui(twoPools(building)))
+  const stream = screen.getByRole('region', { name: 'Data Stream' })
+  act(() => {
+    setViewport(744, 1133)
+    window.dispatchEvent(new Event('resize'))
+  })
+  await act(() => new Promise(resolve => setTimeout(resolve, 30)))
+  expect(document.querySelector('[data-side-panel-top]')).toBeNull()
+  expect(screen.getByRole('region', { name: 'Data Stream' })).toBe(stream)
+  expect(stream.isConnected).toBe(true)
+})

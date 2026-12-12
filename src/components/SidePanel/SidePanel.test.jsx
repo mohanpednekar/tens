@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { ThemeProvider } from 'theme'
 import ConfirmDialog from 'components/ConfirmDialog'
-import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelItem, SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
+import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelItem, SidePanelLayout, SidePanelTop, useSidePanelItem } from 'components/SidePanel'
 
 const Body = ({ id, wide }) => (
   <div>
@@ -492,4 +492,46 @@ test('show opens an item in place when narrow, and a second press keeps it open'
   fireEvent.click(screen.getByRole('button', { name: 'Alpha show' }))
   expect(screen.getByRole('button', { name: 'Alpha show' })).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByText('Alpha inline body')).toBeInTheDocument()
+})
+
+const TopPage = ({ show }) => (
+  <ThemeProvider>
+    <SidePanelLayout enabled label="Test details">
+      <main>
+        <SidePanelTop show={show}>
+          <h1>Title</h1>
+          <label data-side-panel-top-pair>Left note <input /></label>
+          <p data-side-panel-top-pair>Right</p>
+        </SidePanelTop>
+        <Item id="Alpha" />
+      </main>
+    </SidePanelLayout>
+  </ThemeProvider>
+)
+
+test('SidePanelTop lifts its children into a row above the page while wide and shown, keeping their nodes', async () => {
+  frameWidth = 1100
+  const { container, rerender } = render(<TopPage show={false} />)
+  const main = container.querySelector('[data-side-panel-main]')
+  const input = screen.getByRole('textbox', { name: 'Left note' })
+  fireEvent.change(input, { target: { value: 'kept' } })
+  expect(main).toContainElement(input)
+  expect(container.querySelector('[data-side-panel-top]')).toBeEmptyDOMElement()
+
+  rerender(<TopPage show />)
+  const top = container.querySelector('[data-side-panel-top]')
+  expect(top).toContainElement(input)
+  expect(top).toContainElement(screen.getByRole('heading', { name: 'Title' }))
+  expect(top.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(main).toContainElement(screen.getByRole('button', { name: 'Alpha row' }))
+
+  await rotate(744, 1133)
+  expect(container.querySelector('[data-side-panel-top]')).toBeNull()
+  expect(screen.getByRole('textbox', { name: 'Left note' })).toBe(input)
+  expect(input).toHaveValue('kept')
+  expect(input.isConnected).toBe(true)
+
+  await rotate(1133, 744)
+  expect(container.querySelector('[data-side-panel-top]')).toContainElement(input)
+  expect(input).toHaveValue('kept')
 })

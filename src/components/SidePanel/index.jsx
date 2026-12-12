@@ -56,6 +56,30 @@ const Frame = styled.div`
   `}
 `
 
+// A full-width row above the page and the panel, for what a page lifts out of its column with
+// `SidePanelTop`. Lifted elements span the row; those marked `data-side-panel-top-pair` sit side by side.
+const Top = styled.div`
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.8rem;
+  padding-top: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)));
+
+  &:empty {
+    display: none;
+  }
+
+  > * > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  > * > [data-side-panel-top-pair] {
+    grid-column: auto;
+  }
+`
+
 const Main = styled.div`
   ${props => !props.$wide && css`display: contents;`}
 `
@@ -118,6 +142,7 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
   const panelId = useId()
   const headingId = useId()
   const [panelNode, setPanelNode] = useState(null)
+  const [topNode, setTopNode] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [cleared, setCleared] = useState(false)
   const items = useRef([])
@@ -226,13 +251,14 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
 
   const inLayout = Boolean(enabled)
   const value = useMemo(() => ({
-    enabled: inLayout, wide, selectedId, select, register, noteOpen, panelNode, panelId, closable,
-  }), [inLayout, wide, selectedId, select, register, noteOpen, panelNode, panelId, closable])
+    enabled: inLayout, wide, selectedId, select, register, noteOpen, panelNode, topNode, panelId, closable,
+  }), [inLayout, wide, selectedId, select, register, noteOpen, panelNode, topNode, panelId, closable])
 
   const selected = items.current.find(item => item.id === selectedId)
   return (
     <SidePanelContext.Provider value={value}>
       <Frame $mainWidth={mainWidth} $wide={wide} data-side-panel={enabled ? (wide ? 'wide' : 'inline') : 'off'} ref={frame}>
+        {wide && <Top data-side-panel-top ref={setTopNode} />}
         <Main $wide={wide} data-side-panel-main>{children}</Main>
         {wide && (
           <Panel aria-labelledby={headingId} data-no-view-swipe id={panelId} ref={aside}>
@@ -250,6 +276,32 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
         )}
       </Frame>
     </SidePanelContext.Provider>
+  )
+}
+
+// Lifts `children` into a full-width row above the page and the panel while the layout is wide and
+// `show` is true; otherwise they render where they stand. Like an item's body, they render once into a
+// host node that moves, so lifting them keeps their state. Lifted elements span the row; mark
+// elements `data-side-panel-top-pair` to set them side by side.
+export const SidePanelTop = ({ show = true, children }) => {
+  const panel = useContext(SidePanelContext)
+  const slot = useRef(null)
+  const [host] = useState(() => {
+    if (typeof document === 'undefined') return null
+    const element = document.createElement('div')
+    element.style.display = 'contents'
+    return element
+  })
+  useEffect(() => () => host?.remove(), [host])
+  useLayoutEffect(() => {
+    const parent = panel?.wide && show && panel.topNode ? panel.topNode : slot.current
+    if (host && parent && host.parentNode !== parent) parent.appendChild(host)
+  })
+  return (
+    <>
+      <div data-side-panel-top-slot ref={slot} style={{ display: 'contents' }} />
+      {host && createPortal(children, host)}
+    </>
   )
 }
 
