@@ -201,6 +201,51 @@ test('Escape from the panel while a confirm is open cancels only the confirm', (
   expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
 })
 
+test('a confirm in the wide panel covers the page from <body>; elsewhere it stays in place', () => {
+  frameWidth = 1100
+  const Confirming = () => {
+    const { render: renderBody } = useSidePanelItem('Alpha', { title: 'Alpha' })
+    return renderBody(<ConfirmDialog onCancel={() => {}} onConfirm={() => {}} open title="Reset Alpha?">Sure?</ConfirmDialog>)
+  }
+  const { unmount } = render(<ThemeProvider><SidePanelLayout enabled label="Test details"><Confirming /></SidePanelLayout></ThemeProvider>)
+  expect(screen.getByRole('dialog', { name: 'Reset Alpha?' }).parentElement).toBe(document.body)
+  unmount()
+
+  // Like the Settings sheet: a modal <dialog> with no side panel keeps the confirm inside it.
+  render(<ThemeProvider><dialog aria-label="Sheet" open><ConfirmDialog onCancel={() => {}} onConfirm={() => {}} open title="Reboot?">Sure?</ConfirmDialog></dialog></ThemeProvider>)
+  expect(screen.getByRole('dialog', { name: 'Sheet' })).toContainElement(screen.getByRole('dialog', { name: 'Reboot?' }))
+})
+
+test('Escape inside a native dialog in the panel leaves the panel open', () => {
+  frameWidth = 1100
+  const WithDialog = () => {
+    const { render: renderBody } = useSidePanelItem('Alpha', { title: 'Alpha' })
+    return renderBody(<dialog aria-label="Inner" open><button type="button">Inner action</button></dialog>)
+  }
+  render(<ThemeProvider><SidePanelLayout enabled label="Test details"><WithDialog /></SidePanelLayout></ThemeProvider>)
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Inner action' }), { key: 'Escape' })
+  expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
+})
+
+test('when the open item changes its id, closing focuses the open row, not its old opener', () => {
+  frameWidth = 1100
+  const Renaming = ({ second }) => (
+    <ThemeProvider>
+      <SidePanelLayout enabled label="Test details" placeholder="Pick one.">
+        <main><Item id="Alpha" key="a" /><Item id={second} key="b" /></main>
+      </SidePanelLayout>
+    </ThemeProvider>
+  )
+  const { rerender } = render(<Renaming second="Beta" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  expect(screen.getByRole('complementary', { name: 'Beta' })).toBeInTheDocument()
+  // Same row element, new id: the panel falls back to the first item.
+  rerender(<Renaming second="Beta 2" />)
+  const panel = screen.getByRole('complementary', { name: 'Alpha' })
+  fireEvent.keyDown(within(panel).getByRole('button', { name: 'Alpha action' }), { key: 'Escape' })
+  expect(screen.getByRole('button', { name: 'Alpha row' })).toHaveFocus()
+})
+
 test('after a rotation fills the panel, closing focuses the open row, not an older opener', async () => {
   frameWidth = 1100
   render(<Page />)

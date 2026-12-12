@@ -8,10 +8,10 @@ import { useViewportLayout } from 'theme'
 // landscape page the content that expands in place on phones opens in a side panel on the right;
 // in portrait and on every other device it still expands in place. Same threshold as the wide iPad
 // Factory workspace (landscape + a 52rem page area, `tabletFactoryWide` in pages/MainPage/styles.js).
+export const SIDE_PANEL_MIN_WIDTH = 832
+
 const DIALOG_SELECTOR = 'dialog, [role="dialog"], [role="alertdialog"]'
 const OPEN_MODAL_SELECTOR = 'dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]'
-
-export const SIDE_PANEL_MIN_WIDTH = 832
 
 export const isSidePanelWide = ({ enabled, width, viewport }) =>
   Boolean(enabled) && viewport.width > viewport.height && width >= SIDE_PANEL_MIN_WIDTH
@@ -249,6 +249,9 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     </SidePanelContext.Provider>
   )
 }
+
+// Whether the page is showing the side panel layout now, for pages that change their own layout to fit.
+export const useSidePanelWide = () => Boolean(useContext(SidePanelContext)?.wide)
 
 // One expandable item. Outside the wide layout it behaves like local disclosure state (as before);
 // inside it, the item's body renders in the side panel while it is the selected one.
