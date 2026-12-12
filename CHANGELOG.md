@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- On a wide iPad held sideways, the bottom of a side panel no longer sits out of reach below the screen in Sandbox mode, and rotating or the Foundry panel following provisioning no longer moves focus away from the field you were in.
 
 ### Security
 

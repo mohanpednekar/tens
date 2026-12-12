@@ -134,15 +134,30 @@ test('a panel that may not close keeps one item open', () => {
   expect(screen.getByText('Beta panel body')).toBeInTheDocument()
 })
 
+test('the panel caps at the height of the box the page scrolls in, else at the screen', () => {
+  frameWidth = 1100
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function clientHeight() {
+    return this.dataset.scroller ? 612 : 0
+  })
+  const { unmount } = render(<div data-scroller="true" style={{ overflowY: 'auto' }}><Page /></div>)
+  expect(screen.getByRole('complementary')).toHaveStyle({ maxHeight: '612px' })
+  unmount()
+  render(<Page />)
+  expect(screen.getByRole('complementary').style.maxHeight).toBe('')
+  height.mockRestore()
+})
+
 test('rotation keeps the open item and what is in it: in place in portrait, in the panel in landscape', async () => {
   frameWidth = 1100
   render(<Page />)
   fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
   const input = screen.getByRole('textbox', { name: 'Beta note' })
   fireEvent.change(input, { target: { value: 'typed' } })
+  input.focus()
 
   await rotate(744, 1133)
   expect(screen.queryByRole('complementary')).toBeNull()
+  expect(input).toHaveFocus()
   expect(screen.getByText('Beta inline body')).toBeInTheDocument()
   expect(screen.queryByText('Alpha inline body')).toBeNull()
   expect(screen.getByRole('textbox', { name: 'Beta note' })).toBe(input)
@@ -154,6 +169,7 @@ test('rotation keeps the open item and what is in it: in place in portrait, in t
   expect(within(panel).getByText('Beta panel body')).toBeInTheDocument()
   expect(within(panel).getByRole('textbox')).toBe(input)
   expect(input).toHaveValue('typed')
+  expect(input).toHaveFocus()
 })
 
 test('with preferDefault, turning to landscape shows defaultId over an item opened in place', async () => {

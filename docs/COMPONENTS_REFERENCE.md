@@ -38,7 +38,8 @@ landscape and the page area (the wrapper's parent) is at least `SIDE_PANEL_MIN_W
 named by the open item's title, × and Escape close it unless `closable` is false, placeholder when empty; Escape is left
 to any open modal dialog; with `closable` false, pressing the open row keeps it and tells a controlled item's
 `onOpenChange(true, { byPlayer: true })`). The wrapper always renders (`display: contents` until wide), so turning the layout on or
-rotating never remounts the page.
+rotating never remounts the page. The panel caps at the height of the box the page scrolls in (an iPad pane, shorter
+than the screen under the Sandbox bar), else at the screen; an item body that moves keeps the focus inside it.
 `preferDefault` makes entering wide show `defaultId` even when another item was open in place; `mainWidth` caps the
 page column. `useSidePanelWide()` says whether the enclosing layout is wide now;
 `useInSidePanelLayout()` whether it is enabled at all (unchanged by rotation).
