@@ -252,6 +252,38 @@ test('an open confirm keeps its node when the layout turns off under it', () => 
   expect(screen.getByRole('textbox', { name: 'Password' })).toHaveFocus()
 })
 
+test('an open confirm in an item moves out to <body> when the layout turns on and goes wide', () => {
+  frameWidth = 1100
+  const Confirming = () => {
+    const { render: renderBody } = useSidePanelItem('Alpha', { title: 'Alpha', defaultOpen: true })
+    return renderBody(<ConfirmDialog onCancel={() => {}} onConfirm={() => {}} open title="Reset Alpha?">Sure?</ConfirmDialog>)
+  }
+  const Page3 = ({ enabled }) => <ThemeProvider><SidePanelLayout enabled={enabled} label="Test details"><Confirming /></SidePanelLayout></ThemeProvider>
+  const { rerender } = render(<Page3 enabled={false} />)
+  expect(screen.getByRole('dialog', { name: 'Reset Alpha?' }).parentElement).not.toBe(document.body)
+  rerender(<Page3 enabled />)
+  expect(screen.getByRole('complementary', { name: 'Alpha' })).not.toContainElement(screen.getByRole('dialog', { name: 'Reset Alpha?' }))
+  expect(screen.getByRole('dialog', { name: 'Reset Alpha?' }).parentElement).toBe(document.body)
+})
+
+test('a confirm that closes picks its place again when it reopens', () => {
+  const Page4 = ({ enabled, open }) => (
+    <ThemeProvider>
+      <dialog aria-label="Sheet" open>
+        <SidePanelLayout enabled={enabled} label="Test details">
+          <ConfirmDialog onCancel={() => {}} onConfirm={() => {}} open={open} title="Reboot?">Sure?</ConfirmDialog>
+        </SidePanelLayout>
+      </dialog>
+    </ThemeProvider>
+  )
+  const { rerender } = render(<Page4 enabled open />)
+  expect(screen.getByRole('dialog', { name: 'Reboot?' }).parentElement).toBe(document.body)
+  rerender(<Page4 enabled open={false} />)
+  rerender(<Page4 enabled={false} open={false} />)
+  rerender(<Page4 enabled={false} open />)
+  expect(screen.getByRole('dialog', { name: 'Sheet' })).toContainElement(screen.getByRole('dialog', { name: 'Reboot?' }))
+})
+
 test('Escape inside a non-modal dialog in the panel leaves the panel open', () => {
   frameWidth = 1100
   const WithPopover = () => {
