@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Internal TestFlight only: test opt-in iCloud Sync on two Apple devices using a disposable normal save. <!-- internal -->
 - Purge Dividend in Prestige Firmware pays recurring PP based on your Purge records, starting at 10% for 100 PP and rising to 100%.
 - Play TENS at `/web/` using the same browser save as the existing game at `/`. The new `/ios/` and `/android/` pages explain how to play on each platform; Arena links to them.
 

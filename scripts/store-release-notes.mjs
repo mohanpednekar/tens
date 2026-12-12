@@ -93,7 +93,7 @@ const curatedBullets = section => {
     .map(line => line.match(/^- (.+)/)?.[1]).filter(Boolean).filter(isPlayerFacing).map(plain)
 }
 
-export function makeBetaNotes({ changelog, version, mode, releaseNotes, commit }) {
+export function makeBetaNotes({ changelog, version, mode, releaseNotes, commit, icloudEnabled = false }) {
   if (!VERSION.test(version) || !modes.includes(mode)) throw new Error('Expected an exact version and recognized TestFlight mode')
   const release = changelogSection(changelog, version)
   if (release === null) throw new Error(`Missing changelog section for TENS ${version}`)
@@ -102,7 +102,7 @@ export function makeBetaNotes({ changelog, version, mode, releaseNotes, commit }
     ? curatedBullets(unreleased).length || releaseBullets(unreleased ?? '').length
     : mode === 'external-snapshot' && curatedBullets(unreleased).length;
   const source = useUnreleased ? unreleased : release
-  if (source === release && releaseNotes !== undefined) {
+  if (source === release && releaseNotes !== undefined && !(mode === 'internal' && icloudEnabled)) {
     const notes = cleanBetaNotes(releaseNotes)
     if (!notes || Buffer.byteLength(notes) > BETA_NOTES_LIMIT) throw new Error(`Empty or oversized What to Test notes for TENS ${version}`)
     return notes
@@ -116,7 +116,10 @@ export function makeBetaNotes({ changelog, version, mode, releaseNotes, commit }
   const body = bullets.length
     ? `${custom.length ? 'Try these in TestFlight:' : 'Check these changes in TestFlight:'}\n${formatNotes(bullets, 900)}`
     : 'No player-facing changes are listed for this build. Open TENS on iPhone or iPad, confirm your progress loads, switch from Factory to Arena and back, then relaunch and check progress is still there.'
-  return heading + body
+  const internalSync = mode === 'internal' && icloudEnabled
+    ? 'iCloud Sync: On iPhone and iPad signed into the same Apple Account, export your current saves first. Use the same disposable normal slot, then go to Settings → iCloud backup → Set up automatic sync. Try a relaunch and confirm conflicting progress leaves both copies untouched.\n\n'
+    : ''
+  return heading + internalSync + body
 }
 
 export const PATHS = {
@@ -149,7 +152,7 @@ const main = () => {
 }
 
 const testflightMain = () => {
-  const [, , , version, mode, commit] = process.argv
+  const [, , , version, mode, commit, capability] = process.argv
   if (!VERSION.test(version)) throw new Error('Expected an exact version')
   const root = dirname(dirname(fileURLToPath(import.meta.url)))
   const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8')
@@ -159,7 +162,7 @@ const testflightMain = () => {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
-  console.log(makeBetaNotes({ changelog, version, mode, releaseNotes, commit }))
+  console.log(makeBetaNotes({ changelog, version, mode, releaseNotes, commit, icloudEnabled: capability === 'icloud-enabled' }))
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
