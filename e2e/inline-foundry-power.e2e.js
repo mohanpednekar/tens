@@ -202,8 +202,8 @@ test('the Foundry attention dot lands with its symbol on swipe and tap, and retu
       return animation
     }
   })
-  await boot(page, { width: 430, motion: true })
-  await page.addStyleTag({ content: '[data-nav-attention]{animation:none!important}' })
+  await boot(page, { width: 430, motion: true, manualBatteries: true })
+  await page.addStyleTag({ content: '[data-nav-attention]{animation:none!important;width:8px!important;height:8px!important}' })
   const factory = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
   const foundry = page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true })
   const source = page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).locator('[data-nav-attention]')
