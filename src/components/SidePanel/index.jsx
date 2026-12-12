@@ -297,9 +297,9 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
     else setOverride(null)
   }, [override, openProp])
 
-  // Controlled, in the wide layout: the page opening the item selects it, and `open` follows the
-  // panel, so the page's state matches what is shown.
-  const lastOpenProp = useRef(openProp)
+  // Controlled, in the wide layout: the page opening the item selects it (also when the item mounts
+  // already open), and `open` follows the panel, so the page's state matches what is shown.
+  const lastOpenProp = useRef(false)
   useLayoutEffect(() => {
     const opened = openProp && !lastOpenProp.current
     lastOpenProp.current = openProp
@@ -307,7 +307,11 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
     pressed.current = false
     if (!controlled || !wide) return
     if (opened && !selected) panel.select(id)
-    else if (Boolean(openProp) !== selected) change.current?.(selected, { byPlayer })
+    else if (Boolean(openProp) !== selected) {
+      // The page echoing this back is not the page opening the item.
+      lastOpenProp.current = selected
+      change.current?.(selected, { byPlayer })
+    }
   })
 
   // The body renders once, into a host element that moves between its slot under the row and the

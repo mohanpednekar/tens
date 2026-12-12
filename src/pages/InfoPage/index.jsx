@@ -3,7 +3,7 @@ import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
-import { Children, useEffect, useState } from 'react'
+import { Children, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   formatAmount,
   isAchievementConditionMet,
@@ -69,7 +69,7 @@ import {
 } from 'game/layers'
 import { version } from '../../../package.json'
 import styled, { css } from 'styled-components'
-import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
+import { SidePanelLayout, useSidePanelItem, useSidePanelWide } from 'components/SidePanel'
 import PageHeader, { PageSubtitle } from 'components/PageHeader'
 import { manualPlatform, useManualAssistant } from './useManualAssistant'
 
@@ -90,14 +90,8 @@ const RootDiv = styled.main`
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
 `
 
-const Section = styled.section`
-  & + & { border-top: 1px solid ${props => props.theme.color.border}; }
-  h2 {
-    font-size: ${props => props.theme.type.scale.lg.size};
-    margin: 0;
-    font-weight: 500;
-  }
-
+// Topic text styles live on the body, so they travel with it into the side panel.
+const manualText = css`
   h3, h4 {
     color: ${props => props.theme.color.text};
     font-size: ${props => props.theme.type.scale.md.size};
@@ -134,6 +128,15 @@ const Section = styled.section`
 
   ul ul {
     margin: 0.25rem 0 0.15rem;
+  }
+`
+
+const Section = styled.section`
+  & + & { border-top: 1px solid ${props => props.theme.color.border}; }
+  h2 {
+    font-size: ${props => props.theme.type.scale.lg.size};
+    margin: 0;
+    font-weight: 500;
   }
 `
 
@@ -346,6 +349,7 @@ const topicAnchor = label => 'manual-topic-' + label.replaceAll(' ', '-')
 
 // On a wide landscape iPad the open topic reads in the side panel; the panel's header names it.
 const ItemTopicBody = styled(TopicBody)`
+  ${manualText}
   ${p => p.$panel && css`border-top: 0;`}
 `
 
@@ -384,6 +388,13 @@ const InlineCheatCode = styled.button`
   }
 `
 
+// Lets the page know whether topics read in the side panel, where only one is open at a time.
+const SidePanelWideProbe = ({ into }) => {
+  const wide = useSidePanelWide()
+  useLayoutEffect(() => { into.current = wide })
+  return null
+}
+
 const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const state = game?.state ?? {}
   const recordTitleDescriptionOpened = game?.actions?.recordTitleDescriptionOpened
@@ -395,11 +406,15 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const [triedCheatCodes, setTriedCheatCodes] = useState(false)
   // Opened from an achievement's ⓘ: that topic starts open and scrolls to the entry.
   const [openSections, setOpenSections] = useState(() => (focus ? { [focus.section]: true } : {}))
+  // Opening a topic from a link: in the side panel it replaces whatever was open, including topics a
+  // search or Ask AI has hidden, so it is the one that shows when the list comes back.
+  const panelWide = useRef(false)
+  const openFromLink = label => setOpenSections(prev => (panelWide.current ? { [label]: true } : { ...prev, [label]: true }))
   useEffect(() => {
     if (!focus) return
     assistant.switchMode('search')
     setQuery('')
-    setOpenSections(prev => ({ ...prev, [focus.section]: true }))
+    openFromLink(focus.section)
     const id = window.requestAnimationFrame(() => document.getElementById(focus.anchor)?.scrollIntoView?.({ block: 'center' }))
     return () => window.cancelAnimationFrame(id)
   }, [focus])
@@ -436,12 +451,13 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
     if (!Object.hasOwn(MANUAL_SECTION_REVEALS, label) || !isManualSectionRevealed(state, label)) return
     assistant.switchMode('search')
     setQuery('')
-    setOpenSections(prev => ({ ...prev, [label]: true }))
+    openFromLink(label)
     window.requestAnimationFrame(() => document.getElementById(topicAnchor(label))?.scrollIntoView?.({ block: 'start' }))
   }
 
   return (
-    <SidePanelLayout enabled={tabletSinglePage} label="Manual" placeholder="Pick a topic to read it here.">
+    <SidePanelLayout enabled={tabletSinglePage} label="Manual" placeholder={aiMode ? 'Switch to Search to read a topic here.' : 'Pick a topic to read it here.'}>
+    <SidePanelWideProbe into={panelWide} />
     <RootDiv>
       <PageHeader title="Manual">
         <PageSubtitle as="span">v{version}</PageSubtitle>
