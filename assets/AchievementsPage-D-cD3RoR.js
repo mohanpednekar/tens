@@ -1,4 +1,4 @@
-import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{t}from"./react-DlmbjZJV.js";import{t as n}from"./StatCard-BxRH5sJ9.js";import{Di as r,Ei as i,Ft as a,It as o,Lt as s,Mt as c,Nt as l,Pt as u,Rt as d,Ti as f,as as p,g as m,hc as h,in as g,is as _,jt as v,mc as y,n as b,os as x,pc as S,s as C}from"./PageHeader-8PLhIvkB.js";import{t as ee}from"./manualReveals-Aes3RlA8.js";import{h as te,n as ne,o as w,p as T,t as re}from"./SidePanel-C8TSHhi1.js";var E=e(t(),1),D=m(),ie=`tens2dkwebq7ylr3x.onion`,ae=S.div`
+import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{t}from"./react-DlmbjZJV.js";import{t as n}from"./StatCard-BxRH5sJ9.js";import{Di as r,Ei as i,Ft as a,It as o,Lt as s,Mt as c,Nt as l,Pt as u,Rt as d,Ti as f,as as p,g as m,hc as h,in as g,is as _,jt as v,mc as y,n as b,os as x,pc as S,s as C}from"./PageHeader-8PLhIvkB.js";import{t as ee}from"./manualReveals-Aes3RlA8.js";import{h as te,n as ne,o as w,p as T,t as re}from"./SidePanel-CHrtT2kT.js";var E=e(t(),1),D=m(),ie=`tens2dkwebq7ylr3x.onion`,ae=S.div`
   background: linear-gradient(145deg, #1c122b, ${T.surface});
   border: 2px dotted ${T.accent};
   border-radius: ${e=>e.theme.radius.lg};
