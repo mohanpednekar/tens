@@ -58,7 +58,7 @@ Put `controls` on the row's `aria-controls`. Pass `open` + `onOpenChange(next, {
 when the page owns the open state: wide, `open` follows the panel and the page setting it true selects the item (also
 when the item mounts already open, so a topic Ask AI hid comes back selected);
 `byPlayer` is false when the layout, not a row press, changed it. `show(event)` opens without toggling closed; `SidePanelItem({ id, title, ..., children: item => ... })` is the hook as a
-component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual), ArenaPage (Sprint details), ByteFoundryPage (pools) and ComputeFlopsPage (tier details).
+component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual), ArenaPage (Sprint details), ByteFoundryPage (pools), ComputeFlopsPage (tier details) and AchievementsPage (achievement details).
 
 ## `PageHeader/index.jsx`
 

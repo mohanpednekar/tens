@@ -649,7 +649,7 @@ function RunningGame({ iCloudStartupProof }) {
         break
       case 'achievements':
         // Keyed by the state epoch: a slot switch, import or reset starts fresh group defaults.
-        content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} />
+        content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'darkweb':
         content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} />

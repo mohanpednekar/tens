@@ -75,6 +75,8 @@ const openSettingsFromProgress = async () => {
   const user = userEvent.setup()
   render(<App />)
   await user.click(screen.getByRole('button', { name: /^open progress$/i }))
+  // Achievements fills an iPad screen; Milestones still pairs with it.
+  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   await vi.waitFor(() => expect(document.querySelector('[data-pane="side"]')).not.toBeNull())
   await user.click(screen.getByRole('button', { name: /^open settings$/i }))
 }
@@ -132,4 +134,26 @@ test('iPad Compute shows the picked tier\'s details in the side panel', async ()
   })
   await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
   expect(second).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('iPad Achievements shows the picked achievement in the side panel', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /^open progress$/i }))
+  await screen.findByRole('complementary')
+  expect(document.querySelector('[data-pane="side"]')).toBeNull()
+
+  const rows = screen.getAllByRole('button', { name: / details$/ })
+  const pick = rows[rows.length - 1]
+  await user.click(pick)
+  expect(pick).toHaveAttribute('aria-expanded', 'true')
+  const panel = screen.getByRole('complementary')
+  expect(within(panel).getByLabelText(/ requirement$/)).toBeInTheDocument()
+
+  act(() => {
+    setViewport(744, 1133)
+    window.dispatchEvent(new Event('resize'))
+  })
+  await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
+  expect(pick).toHaveAttribute('aria-expanded', 'true')
 })
