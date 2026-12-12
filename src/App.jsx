@@ -633,7 +633,7 @@ function RunningGame({ iCloudStartupProof }) {
         content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'perks':
-        content = <PerksPage game={game} ref={primary && !swipePreview ? pageTabs : undefined} />
+        content = <PerksPage game={game} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />

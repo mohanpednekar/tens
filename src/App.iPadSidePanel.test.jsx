@@ -157,3 +157,31 @@ test('iPad Achievements shows the picked achievement in the side panel', async (
   await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
   expect(pick).toHaveAttribute('aria-expanded', 'true')
 })
+
+test('iPad Firmware upgrades show the picked upgrade\'s details in the side panel', async () => {
+  const state = createInitialGameState()
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    ...state, intro: { ...state.intro, mainGameUnlocked: true }, purge: { ...state.purge, points: 1, count: 1 },
+  }))
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /^open upgrades$/i }))
+  expect(document.querySelector('[data-pane="side"]')).toBeNull()
+  // Automation keeps the full width for its cells.
+  expect(screen.queryByRole('complementary')).toBeNull()
+
+  await user.click(await screen.findByRole('tab', { name: /open prestige/i }, { timeout: 10000 }))
+  const panel = await screen.findByRole('complementary', { name: 'Speed bonus' })
+  expect(within(panel).getByLabelText('Speed bonus description')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Sleep mode details' }))
+  expect(screen.getByRole('complementary', { name: 'Sleep mode' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Speed bonus details' })).toHaveAttribute('aria-expanded', 'false')
+
+  act(() => {
+    setViewport(744, 1133)
+    window.dispatchEvent(new Event('resize'))
+  })
+  await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
+  expect(screen.getByRole('button', { name: 'Sleep mode details' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByLabelText('Sleep mode description')).toBeInTheDocument()
+})

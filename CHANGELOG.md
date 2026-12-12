@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On iPad, Compute fills the screen. On a wide iPad held sideways, the tier you tap shows its details on the right.
 - Auto Boost now runs when you log in instead of on every automatic charge. Each time you open the game or come back to it with no Boost running, it spends one unit of your highest automated Power tier on a 10-hour Eco Boost. You can still start any Boost yourself. The preset picker beside it now sets the Boost used when a Sprint reward is spent at once.
 - On iPad, Achievements fills the screen. On a wide iPad held sideways, the achievement you tap shows its full details on the right, and a series shows all its levels there.
+- On iPad, Firmware Upgrades fills the screen. On a wide iPad held sideways, the upgrade you tap shows its details on the right.
 
 ### Deprecated
 
