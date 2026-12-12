@@ -1,4 +1,4 @@
-import { clampDivider, getCompanionPage, isIPadDevice, loadLayoutPreference, saveLayoutPreference } from 'components/AppLayout/panes'
+import { clampDivider, getCompanionPage, isIPadDevice, isIPadSinglePage, loadLayoutPreference, saveLayoutPreference } from 'components/AppLayout/panes'
 
 const getPair = (primary, available, options = {}) => getCompanionPage(primary, {
   available: new Set(available), gated: false, challengeActive: false, pins: {}, ...options,
@@ -77,5 +77,17 @@ describe('iPad pane controls detection', () => {
     ['touch Windows', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', platform: 'Win32', maxTouchPoints: 10 }, false],
   ])('%s is treated appropriately', (_name, agent, expected) => {
     expect(isIPadDevice(agent)).toBe(expected)
+  })
+})
+
+describe('iPad single screens', () => {
+  test.each([
+    ['game', true], ['foundry', true], ['settings', true], ['arena', false],
+  ])('%s on iPad is single: %s', (page, expected) => {
+    expect(isIPadSinglePage(page, true)).toBe(expected)
+  })
+
+  test('nothing is single off iPad', () => {
+    expect(isIPadSinglePage('settings', false)).toBe(false)
   })
 })
