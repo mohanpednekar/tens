@@ -11,7 +11,16 @@ export const loadICloudBackup = async () => {
   try {
     const bridge = nativeBackup ??= registerPlugin('ICloudBackup')
     const status = await bridge.status()
-    return status.configured ? bridge : null
+    if (!status.configured) return null
+    // Capacitor plugin proxies manufacture a method for every property, including
+    // `then`. Returning the proxy from an async loader invokes a fake native
+    // then() and leaves startup waiting forever. Return only the supported methods.
+    return {
+      inspect: request => bridge.inspect(request),
+      backup: request => bridge.backup(request),
+      restore: request => bridge.restore(request),
+      fingerprint: request => bridge.fingerprint(request),
+    }
   } catch {
     return null
   }
