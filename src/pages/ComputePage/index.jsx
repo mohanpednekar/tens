@@ -137,8 +137,8 @@ const TierSelectButton = styled.button`
   color: inherit;
   font: inherit;
   text-align: left;
-  ${p=>p.$inline ? 'min-width:0; gap:4px; min-height:44px; padding:0; align-items:flex-start;' : ''}
-  ${p=>p.$inline ? '[data-inline-tier-title] {flex-wrap:wrap;gap:2px 4px;} [data-inline-tier-body] {gap:4px;} [data-inline-tier-symbol] {line-height:1.15;} [data-inline-tier-symbol] {width:1.15rem;} [role=group] {gap:2px;} [role=group] > span {width:.54rem;height:.54rem;}' : ''}
+  ${p=>p.$inline ? '--tier-icon-width:1.15rem; --tier-label-gap:4px; min-width:0; gap:var(--tier-label-gap); min-height:44px; padding:0; align-items:flex-start;' : ''}
+  ${p=>p.$inline ? '[data-inline-tier-title] {flex-wrap:wrap;gap:2px 4px;} [data-inline-tier-body] {gap:4px;} [data-inline-tier-symbol] {line-height:1.15;} [data-inline-tier-symbol] {width:var(--tier-icon-width);} [role=group] {gap:2px;} [role=group] > span {width:.54rem;height:.54rem;}' : ''}
 
   &:hover {
     filter: brightness(1.15);
@@ -195,7 +195,11 @@ const SlotsRow = styled.div`
 // below the current count, matching the same "never partially filled per-square" convention
 // StoragePage's own DiskSquare uses, just non-interactive (a plain status square, not a button).
 const CellMeter = styled.span`
-  width: ${p=>p.$fullWidth ? "100%" : "min(100%, 10rem)"};
+  width: ${p => p.$alignHeader
+    ? 'calc(100% + var(--tier-icon-width) + var(--tier-label-gap))'
+    : p.$fullWidth ? '100%' : 'min(100%, 10rem)'};
+  margin-inline-start: ${p => p.$alignHeader ? 'calc(-1 * (var(--tier-icon-width) + var(--tier-label-gap)))' : '0'};
+  margin-block-start: ${p => p.$alignHeader ? '.55rem' : '0'};
   display:grid;
   grid-template-columns:repeat(10,minmax(0,1fr));
   gap:2px;
@@ -784,7 +788,7 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
                           <BoostsHint aria-hidden="true">→ {describeCoveredTiers(tierIndex)}</BoostsHint>
                         </NodeTitle>
                         {embedded
-                          ? !autoEnabled && <CellMeter aria-hidden="true" data-cell-meter>
+                          ? !autoEnabled && <CellMeter $alignHeader aria-hidden="true" data-cell-meter>
                               {Array.from({length:COMPUTE_ENTITY_CAP},(_,index)=><i key={index} data-full={index<primaryHeld ? '' : undefined}/>)}
                             </CellMeter>
                           : <SlotsRow role="group" aria-label={`${row.label} slots`}>

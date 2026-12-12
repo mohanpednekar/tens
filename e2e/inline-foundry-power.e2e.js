@@ -3,7 +3,7 @@ import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/ga
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
-const save = (automated = false, emptyThirdTier = false, queued = false, earlyBattery = false) => {
+const save = (automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false) => {
   const state = SEEDS.mid()
   return {
     ...state,
@@ -18,13 +18,14 @@ const save = (automated = false, emptyThirdTier = false, queued = false, earlyBa
       computeAutoBoostEnabled: false,
       ...(earlyBattery ? { capacity: 1_048_576, bits: 1_048_576, computeNodes: 1,
         autoMergeCoresIntoNode: true, disksBuiltTotal: { 8000: 1 } } : {}),
+      ...(manualBatteries ? { computeNodes: 1, chargerUnlockProgress: { autoMergeNodesIntoCluster: 1 } } : {}),
       ...(queued ? { computeBoosts: { burst: { queue: [1, 2], remainingSeconds: 400 } } } : {}),
       disksBuiltTotal: { 8000: 1, 8_000_000: 1, ...(emptyThirdTier ? { 8_000_000_000: 1 } : {}) },
     },
   }
 }
 
-const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false }) => {
+const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false }) => {
   await page.setViewportSize({ width, height: iPad ? 744 : 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(({ state, iPad }) => {
@@ -42,7 +43,7 @@ const boot = async (page, { width, iPad = false, automated = false, emptyThirdTi
     }
     localStorage.setItem('tens_game_state', JSON.stringify(state))
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
-  }, { state: save(automated, emptyThirdTier, queued, earlyBattery), iPad })
+  }, { state: save(automated, emptyThirdTier, queued, earlyBattery, manualBatteries), iPad })
   await page.goto('')
 }
 
@@ -163,4 +164,28 @@ test('an earned Battery can fund a boost before the MB pool is revealed', async 
   await power.getByRole('button', { name: 'MB Power', exact: true }).click()
   await power.getByRole('button', { name: /activate turbo compute boost/i }).click()
   await expect(power.getByRole('group', { name: 'active boost controls' })).toBeVisible()
+})
+
+test('the manually charged Batteries meter fits the left column', async ({ page }) => {
+  for (const width of [320, 430]) {
+    await boot(page, { width, manualBatteries: true })
+    await expect.poll(() => page.evaluate(() => Boolean(window.navSnapshot))).toBe(true)
+    const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry' })
+    for (let step = 0; step < 3 && !(await heading.count()); step++) {
+      await select(page, 'game')
+      await page.getByRole('heading', { level: 1 }).first().waitFor()
+    }
+    const power = page.getByRole('region', { name: 'MB Power card' })
+    await power.getByRole('button', { name: 'MB Power', exact: true }).click()
+    const left = power.getByRole('button', { name: /^MB Power, Batteries/ })
+    const meter = left.locator('[data-cell-meter]')
+    const charger = power.getByRole('button', { name: /^charge up 8 batteries/i })
+    const [leftBox, meterBox, chargeBox] = await Promise.all([left.boundingBox(), meter.boundingBox(), charger.boundingBox()])
+    expect(meterBox.x).toBeCloseTo(leftBox.x, 0)
+    expect(meterBox.width).toBeCloseTo(leftBox.width, 0)
+    expect(meterBox.x + meterBox.width).toBeLessThan(chargeBox.x)
+    expect(meterBox.y + meterBox.height / 2).toBeGreaterThan(chargeBox.y + chargeBox.height * 0.7)
+    expect(meterBox.y + meterBox.height).toBeLessThanOrEqual(chargeBox.y + chargeBox.height)
+    await expect(meter.locator('i[data-full]')).toHaveCount(1)
+  }
 })
