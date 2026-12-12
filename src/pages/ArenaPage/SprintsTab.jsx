@@ -909,7 +909,13 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
   const openTrial = DAILY_FORMATS.find(format => format.id === openFormat)
   // A run plays the Factory full width: the iPad side panel is only for the Sprint list.
   useLayoutEffect(() => { onRunViewChange?.(Boolean(openRun)) }, [onRunViewChange, openRun])
-  useEffect(() => { if (openFormat) onPick?.(openFormat) }, [onPick, openFormat])
+  // The Sprint last picked in a portrait sheet or played; the panel shows it when the layout turns wide.
+  const sheetPick = useRef(null)
+  useEffect(() => {
+    if (!openFormat) return
+    onPick?.(openFormat)
+    sheetPick.current = openFormat
+  }, [onPick, openFormat])
 
   const [openedSprints, setOpenedSprints] = useState(readOpenedSprints)
   // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
@@ -938,8 +944,8 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
     item.show(event)
   }
   // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape, and the
-  // panel shows that sheet's Sprint (also when the sheet was closed before turning).
-  const sheetPick = useRef(null)
+  // panel shows that sheet's Sprint (also when the sheet was closed before turning, unless a Sprint
+  // was played since).
   const panelItems = useRef({})
   const sidePanelWide = useSidePanelWide()
   const detailsRef = useRef(details)
