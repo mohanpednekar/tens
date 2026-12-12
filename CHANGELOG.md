@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.59.0] - 2026-12-12
+
+### Added
 - Internal TestFlight only: test opt-in iCloud Sync on two Apple devices using a disposable normal save. <!-- internal -->
 - Purge Dividend in Prestige Firmware pays recurring PP based on your Purge records, starting at 10% for 100 PP and rising to 100%.
 - Play TENS at `/web/` using the same browser save as the existing game at `/`. The new `/ios/` and `/android/` pages explain how to play on each platform; Arena links to them.
@@ -30,17 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On iPad, Dev Mode opens as its own screen. On a wide iPad held sideways, the Variables editor sits on the right while the dev game plays.
 - Kilo-what? (buy your first Kilobytes) now raises every tier's per-level multiplier from ×1 to ×1.1. Each Level power achievement still adds 0.05, so all ten now take it to ×1.6.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 - Internal TestFlight only: iCloud backup opens correctly in Settings on iPhone and iPad. <!-- internal -->
 - Close to a googol, the Factory mission now points you to Purge instead of Scale Up or Overclock, which would restart the Factory. From 10^95 Bytes it shows how many powers of ten are left, and once you can Purge it says so, on every run, not only the first. With Overflow mode it stays as before.
 - On a wide iPad held sideways, the bottom of a side panel no longer sits out of reach below the screen in Sandbox mode, and rotating or the Foundry panel following provisioning no longer moves focus away from the field you were in.
-
-### Security
-
 
 ## [0.58.0] - 2026-12-12
 
