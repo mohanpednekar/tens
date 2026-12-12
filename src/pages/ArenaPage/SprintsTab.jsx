@@ -911,18 +911,19 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
   useLayoutEffect(() => { onRunViewChange?.(Boolean(openRun)) }, [onRunViewChange, openRun])
   // The Sprint last picked in a portrait sheet or played; the panel shows it when the layout turns wide.
   const sheetPick = useRef(null)
-  useEffect(() => {
-    if (!openFormat) return
-    onPick?.(openFormat)
-    sheetPick.current = openFormat
-  }, [onPick, openFormat])
+  // Every way into a run goes through here, also a replay of the Sprint whose run just ended.
+  const enterRun = formatId => {
+    onPick?.(formatId)
+    sheetPick.current = formatId
+    setOpenFormat(formatId)
+  }
 
   const [openedSprints, setOpenedSprints] = useState(readOpenedSprints)
   // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
   const [pendingReplay, setPendingReplay] = useState(null)
   const replay = formatId => {
     actions.dailyStart(formatId)
-    setOpenFormat(formatId)
+    enterRun(formatId)
   }
 
   const showDetails = format => {
@@ -1001,7 +1002,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
           }
           if (Object.keys(draft).length) actions.dailyStart(format.id, { period, automations: draft })
           else actions.dailyStart(format.id)
-          setOpenFormat(format.id)
+          enterRun(format.id)
           close()
         }}
         period={period}
@@ -1110,7 +1111,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
                         </ActionButton>
                       )}
                       {run && (
-                        <ActionButton aria-label={`${verb.toLowerCase()} sprint ${format.id}`} onClick={() => setOpenFormat(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
+                        <ActionButton aria-label={`${verb.toLowerCase()} sprint ${format.id}`} onClick={() => enterRun(format.id)} type="button" variant="primary">▶ {verb}</ActionButton>
                       )}
                     </TileActions>
                   </TileRow>
