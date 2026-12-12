@@ -1,17 +1,17 @@
 # Graph Report - tens  (2026-12-12)
 
 ## Corpus Check
-- 419 files · ~828,902 words
+- 419 files · ~829,180 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
 ## Summary
-- 5744 nodes · 16991 edges · 299 communities (237 shown, 62 thin omitted)
+- 5744 nodes · 16992 edges · 299 communities (237 shown, 62 thin omitted)
 - Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 2578 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b2e2037b`
+- Built from commit: `fedc4dc2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1284,7 +1284,7 @@ Nodes (57): Dev Mode, Dev Mode page, Dev Mode Reference, Guide previews, createE
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Changelog` connect `Changelog` to `Economy model`, `Constants (`src/game/layers.js`)`, `createInitialGameState`, `[0.20.3] - 2026-09-07`, `[0.15.0] - 2026-08-25`, `[0.6.0] - 2026-07-28`, `[0.37.0] - 2026-11-19`, `[0.27.0] - 2026-10-22`, `[0.47.1] - 2026-12-02`, `[0.23.3] - 2026-09-15`, `normalizePoolMemoryCapacity`, `[0.11.0] - 2026-08-19`, `[0.20.1] - 2026-09-05`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.2.0] - 2026-07-12`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.54.1] - 2026-12-09`, `[0.33.0] - 2026-11-10`, `[0.36.0] - 2026-11-14`, `[0.31.0] - 2026-11-02`, `[0.34.0] - 2026-11-11`, `[0.30.2] - 2026-10-29`, `[0.40.0] - 2026-11-22`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.56.0] - 2026-12-11`, `[0.10.0] - 2026-08-18`, `[0.42.0] - 2026-11-26`, `[0.23.1] - 2026-09-13`, `[0.57.0] - 2026-12-11`, `[0.26.1] - 2026-10-17`, `[0.9.0] - 2026-08-10`, `[0.25.0] - 2026-10-12`, `[0.50.0] - 2026-12-06`, `[0.15.2] - 2026-08-27`, `[0.45.0] - 2026-12-01`, `[0.14.1] - 2026-08-23`, `[0.15.3] - 2026-08-30`, `[0.51.0] - 2026-12-07`, `[0.32.2] - 2026-11-09`, `[0.46.0] - 2026-12-01`, `[0.9.1] - 2026-08-11`, `[0.16.0] - 2026-08-31`, `[0.30.5] - 2026-11-01`, `[0.18.0] - 2026-09-02`, `[0.30.0] - 2026-10-27`, `[0.58.0] - 2026-12-12`, `[0.30.4] - 2026-10-31`, `[0.48.0] - 2026-12-02`, `[0.26.2] - 2026-10-18`, `[0.20.2] - 2026-09-06`, `[0.22.0] - 2026-09-11`, `[0.57.1] - 2026-12-12`, `[0.53.0] - 2026-12-08`, `[0.23.4] - 2026-09-16`, `[0.23.5] - 2026-09-17`, `[0.23.7] - 2026-09-19`, `[0.24.1] - 2026-09-24`, `[0.25.1] - 2026-10-13`, `[0.50.1] - 2026-12-06`, `[0.26.3] - 2026-10-19`, `[0.31.1] - 2026-11-03`, `[0.21.1] - 2026-09-09`, `[0.36.3] - 2026-11-17`, `[0.6.1] - 2026-07-29`, `[0.6.2] - 2026-08-04`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
 - **Are the 283 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 283 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `PATH`, `CoreHaptics`, `CloudKit` to the rest of the system?**
