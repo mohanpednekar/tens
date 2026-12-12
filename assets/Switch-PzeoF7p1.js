@@ -1,4 +1,4 @@
-import{m as e,pc as t}from"./PageHeader-B4FE_XgN.js";var n=t.button.attrs({type:`button`})`
+import{Gc as e,at as t}from"./PageHeader-CgVLdqbS.js";var n=e.button.attrs({type:`button`})`
   background: ${e=>e.$on?e.theme.color.good:e.theme.color.textMuted};
   border: none;
   border-radius: 999px;
@@ -24,7 +24,7 @@ import{m as e,pc as t}from"./PageHeader-B4FE_XgN.js";var n=t.button.attrs({type:
     width: 1.1rem;
   }
 
-  ${e`
+  ${t`
     box-shadow: inset 0 2px 3px ${e=>e.theme.game.bevelLow}, 0 0 0 1.5px color-mix(in srgb, ${e=>e.theme.game.frame} 50%, transparent);
 
     &::after {

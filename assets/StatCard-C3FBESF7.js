@@ -1,4 +1,4 @@
-import{h as e,pc as t}from"./PageHeader-B4FE_XgN.js";var n=t.section`
+import{Gc as e,ot as t}from"./PageHeader-CgVLdqbS.js";var n=e.section`
   background: ${e=>e.$raised?e.theme.color.surfaceRaised:e.theme.color.surface};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.md};
@@ -8,5 +8,5 @@ import{h as e,pc as t}from"./PageHeader-B4FE_XgN.js";var n=t.section`
   flex-direction: column;
   gap: 0.6rem;
   padding: 0.85rem 1rem;
-  ${e}
+  ${t}
 `;export{n as t};
