@@ -507,6 +507,15 @@ describe('Sprint details on a wide landscape iPad', () => {
     expect(screen.getByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
   })
 
+  it('a portrait sheet closed before turning still picks the panel\'s Sprint', async () => {
+    wrap(<ArenaPage game={makeGame(base())} tabletSinglePage />)
+    await turn(744, 1133)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close Sprint details' }))
+    await turn(1133, 744)
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
   it('after forfeiting an earlier period\'s run, focus stays in the panel', async () => {
     const Harness = () => {
       const [state, setState] = useState(() => startDailyRun('10m', new Date('2026-11-13T12:00:00Z').getTime())(base()))

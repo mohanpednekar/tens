@@ -925,6 +925,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
     setOpenedSprints(markSprintOpened(format.id, period))
     setDetails({ format, period, def: run?.def })
     onPick?.(format.id)
+    sheetPick.current = format.id
   }
   // On a wide iPad the Sprint list's Open and Details buttons show the details in the side panel.
   const openDetails = (format, item, event) => {
@@ -937,14 +938,16 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
     item.show(event)
   }
   // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape, and the
-  // panel shows that sheet's Sprint.
+  // panel shows that sheet's Sprint (also when the sheet was closed before turning).
+  const sheetPick = useRef(null)
   const panelItems = useRef({})
   const sidePanelWide = useSidePanelWide()
   const detailsRef = useRef(details)
   detailsRef.current = details
   useEffect(() => {
     if (!sidePanelWide) return
-    const handover = detailsRef.current?.format.id
+    const handover = detailsRef.current?.format.id ?? sheetPick.current
+    sheetPick.current = null
     if (handover) panelItems.current[handover]?.show()
     setDetails(null)
   }, [sidePanelWide])
