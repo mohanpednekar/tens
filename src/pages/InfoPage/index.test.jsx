@@ -163,6 +163,17 @@ describe('Manual Search and on-device selection', () => {
     }
   })
 
+  test('on a phone, topics a search hid stay open alongside one opened since', () => {
+    renderManual(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    const input = screen.getByRole('searchbox', { name: 'Search unlocked topics' })
+    fireEvent.change(input, { target: { value: 'bitrate' } })
+    fireEvent.click(topic('Byte Foundry'))
+    fireEvent.change(input, { target: { value: '' } })
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'true')
+    expect(topic('Byte Foundry')).toHaveAttribute('aria-expanded', 'true')
+  })
+
   test('does not show Ask AI when the native model is unavailable', async () => {
     manualNative.platform = 'ios'
     manualNative.availability.mockResolvedValue({ available: false })
