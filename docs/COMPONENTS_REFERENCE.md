@@ -40,7 +40,7 @@ to any open modal dialog). The wrapper always renders (`display: contents` until
 rotating never remounts the page. `useSidePanelWide()` says whether the enclosing layout is wide now;
 `useInSidePanelLayout()` whether it is enabled at all (unchanged by rotation).
 
-`useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, render, controls }` for each expanding row.
+`useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, show, render, controls }` for each expanding row.
 Narrow: local disclosure state, as before. Wide: one item at a time; the last item opened in place, else `defaultId`,
 else the first, fills the panel on entering wide, and a selected item that unmounts hands over the same way.
 `render(body)` renders the body once into a host node that moves between its slot under the row and the panel, so
@@ -48,7 +48,8 @@ typed text and in-progress state survive rotation; style the body by `wide` inst
 Put `controls` on the row's `aria-controls`. Pass `open` + `onOpenChange(next, { byPlayer })` instead of `defaultOpen`
 when the page owns the open state: wide, `open` follows the panel and the page setting it true selects the item (also
 when the item mounts already open, so a topic Ask AI hid comes back selected);
-`byPlayer` is false when the layout, not a row press, changed it. Used by SettingsPage and InfoPage (Manual).
+`byPlayer` is false when the layout, not a row press, changed it. `show(event)` opens without toggling closed; `SidePanelItem({ id, title, ..., children: item => ... })` is the hook as a
+component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual) and ArenaPage (Sprint details).
 
 ## `PageHeader/index.jsx`
 

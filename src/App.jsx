@@ -639,7 +639,7 @@ function RunningGame({ iCloudStartupProof }) {
         content = <ChallengesPage game={game} />
         break
       case 'arena':
-        content = <ArenaPage game={game} />
+        content = <ArenaPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'milestones':
         content = <MilestonesPage game={game} onNavigate={swipePreview ? undefined : navigate} />

@@ -91,3 +91,17 @@ test('a desktop browser beside a second pane opens the Settings sheet', async ()
   expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument()
   expect(screen.queryByRole('complementary')).toBeNull()
 })
+
+test('iPad Arena puts the picked Sprint\'s details in the side panel', async () => {
+  const state = createInitialGameState()
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    ...state, intro: { ...state.intro, mainGameUnlocked: true }, purge: { ...state.purge, points: 1, count: 1 },
+  }))
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /^open arena$/i }))
+  expect(await screen.findByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+  expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: 'Weekly Sprint' })).toBeNull()
+})

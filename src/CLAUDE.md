@@ -376,7 +376,7 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
   SidePanel             ← single-screen iPad main/side layout: `SidePanelLayout` + `useSidePanelItem` (expanding rows open in a
-                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage, InfoPage
+                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage, InfoPage, ArenaPage
   AppMenu               ← compact full screen heading with decorative icon; wide "Progress" heading with PageTabs for Achievements / Milestones / Dark web.
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
