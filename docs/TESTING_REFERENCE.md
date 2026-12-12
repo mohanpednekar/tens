@@ -53,6 +53,7 @@ version — read it before writing or restructuring tests, or touching `e2e/` / 
   every write (v1/v2 saves run `migrateToV3` then forward-fill via `mergeState`). `src/theme/contrast.js` (standalone WCAG utility) has `contrast.test.js`, and `tokens.contrast.test.js` audits the
   design tokens' plain text/UI color pairs for AA in both themes (`docs/THEMING_REFERENCE.md`). All other tests sit beside
   their source (`engine.computeFlops.test.js` = PP Compute screen; `capacitorConfig.test.js` = Capacitor Vite path; `indexHtmlCsp.test.js` = `index.html` CSP meta tag (no scheme-wide sources; no `ws:`/`wss:` outside the dev server);
+  `a11y.test.jsx` = axe-core (`axe.run`, no `serious`/`critical` violations; `color-contrast` off — jsdom has no colors) over each AppNav page with a fully revealed save (Power, Milestones/Achievements tabs and Challenges' sub-tabs not yet covered);
   `pages/DevModePage/stateFields.test.js` = Dev Mode helpers; components, services, `save-migration/`, `scripts/*.test.js`)
   and are all picked up by Vitest's default glob (`vite.config.js`'s `test` block sets no custom `include`).
 
