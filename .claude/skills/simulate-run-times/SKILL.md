@@ -183,3 +183,7 @@ wrong against the current game (real Buy batches to the cost-block boundary;
 `getScaleUpRequirement`'s old `scaleUpCount + 6` or last-tier-multiples-of-3 shapes (superseded by the 3-completed-levels target mechanic above). `actSoftResets` calls Scale Up first while moving through the
 tier ladder, then skips it at the final-tier target until Overclock fires; do not turn that branch
 back into an unconditional pair of reset calls, which would starve Overclock's level-5 gate.
+
+For a bounded estimate from a real save, use `node scripts/estimate-reboot.mjs` (see
+`--help` and `docs/DEVMODE_REFERENCE.md#reboot-estimator`). Only report an ETA if
+`etaGameSeconds` is not null; capped runs provide checkpoints, not a forecast.

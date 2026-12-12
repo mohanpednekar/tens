@@ -3021,6 +3021,27 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     assertState(JSON.parse(localStorage.getItem('tens_dev_state')))
   })
 
+  it('one-tap challenge and progression seeds update only the isolated dev save', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await openDevMode(user)
+    expect(screen.queryByRole('group', { name: 'Challenge seeds' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
+    const mainBefore = localStorage.getItem('tens_game_state')
+    await user.click(screen.getByRole('button', { name: 'dev full 1 kb disk' }))
+    expect(JSON.parse(localStorage.getItem('tens_dev_state')).intro.disks['8000']).toBe(1)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Dev challenge to seed' }), 'F25')
+    await user.click(screen.getByRole('button', { name: 'dev earn first win' }))
+    const earned = JSON.parse(localStorage.getItem('tens_dev_state'))
+    expect(earned.challenges.completed.F25).toBe(true)
+    expect(earned.challenges.bestSeconds.F25).toBe(60)
+    expect(screen.getByRole('button', { name: 'dev earn first win' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'dev stage repeat finish' }))
+    expect(JSON.parse(localStorage.getItem('tens_dev_state')).challenges.active).toBe('F25')
+    expect(localStorage.getItem('tens_game_state')).toBe(mainBefore)
+  })
+
   it('Purge now and Reboot now run the real actions on the dev save only', async () => {
     const user = userEvent.setup()
     seedMainGameState()

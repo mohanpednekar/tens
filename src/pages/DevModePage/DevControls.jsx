@@ -2,6 +2,7 @@ import { useState } from 'react'
 import styled from 'styled-components'
 import Button, { ButtonContent } from 'components/Button'
 import Switch from 'components/Switch'
+import DevSeedControls from './DevSeedControls'
 import { applyAutobuyerMilestones, formatAmount, formatCurrency, formatOfflineDuration, getPurgeGoalBits } from 'game/engine'
 import {
   COMPUTE_FLOPS_REVEAL_PP,
@@ -213,7 +214,10 @@ const DevControls = ({ game, onChanged, onReset }) => {
         </Row>
       </Group>
       {onReset && (
-        <Row>{button('reset', 'Reset dev game', onReset, 'danger')}</Row>
+        <>
+          <DevSeedControls game={game} write={write} />
+          <Row>{button('reset', 'Reset dev game', onReset, 'danger')}</Row>
+        </>
       )}
       <Status aria-live="polite" role="status">{status}</Status>
     </>
