@@ -216,6 +216,36 @@ test('a confirm in the wide panel covers the page from <body>; elsewhere it stay
   expect(screen.getByRole('dialog', { name: 'Sheet' })).toContainElement(screen.getByRole('dialog', { name: 'Reboot?' }))
 })
 
+test('an open confirm keeps its node and focus when the device rotates', async () => {
+  frameWidth = 1100
+  const Confirming = () => {
+    const { render: renderBody } = useSidePanelItem('Alpha', { title: 'Alpha', defaultOpen: true })
+    return renderBody(<ConfirmDialog onCancel={() => {}} onConfirm={() => {}} open title="Delete Alpha?"><input aria-label="Password" /></ConfirmDialog>)
+  }
+  render(<ThemeProvider><SidePanelLayout enabled label="Test details"><Confirming /></SidePanelLayout></ThemeProvider>)
+  const dialog = screen.getByRole('dialog', { name: 'Delete Alpha?' })
+  const password = screen.getByRole('textbox', { name: 'Password' })
+  password.focus()
+  await rotate(744, 1133)
+  expect(screen.queryByRole('complementary')).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Delete Alpha?' })).toBe(dialog)
+  expect(password).toHaveFocus()
+  await rotate(1133, 744)
+  expect(screen.getByRole('dialog', { name: 'Delete Alpha?' })).toBe(dialog)
+  expect(password).toHaveFocus()
+})
+
+test('Escape inside a non-modal dialog in the panel leaves the panel open', () => {
+  frameWidth = 1100
+  const WithPopover = () => {
+    const { render: renderBody } = useSidePanelItem('Alpha', { title: 'Alpha' })
+    return renderBody(<div aria-label="Popover" role="dialog"><button type="button">Popover action</button></div>)
+  }
+  render(<ThemeProvider><SidePanelLayout enabled label="Test details"><WithPopover /></SidePanelLayout></ThemeProvider>)
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Popover action' }), { key: 'Escape' })
+  expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
+})
+
 test('Escape inside a native dialog in the panel leaves the panel open', () => {
   frameWidth = 1100
   const WithDialog = () => {

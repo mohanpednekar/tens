@@ -1,5 +1,5 @@
 import Button from 'components/Button'
-import { useSidePanelWide } from 'components/SidePanel'
+import { useInSidePanelLayout } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -105,7 +105,7 @@ const ConfirmDialog = ({
 }) => {
   const cancelRef = useRef(null)
   const titleId = useId()
-  const inSidePanel = useSidePanelWide()
+  const inSidePanelLayout = useInSidePanelLayout()
 
   // Latest onCancel without re-running the open effect: callers often pass an inline arrow, and
   // re-running would steal focus back to Cancel on every parent render (e.g. while typing into an
@@ -165,9 +165,10 @@ const ConfirmDialog = ({
     </Overlay>
   )
   // In the iPad side panel (`position: sticky`, a stacking context of its own) the overlay would stay
-  // under the nav rail, so it goes to <body>. Everywhere else it renders in place, so a confirm inside
-  // a modal <dialog> (the Settings sheet) stays inside that dialog's top layer.
-  return inSidePanel ? createPortal(overlay, document.body) : overlay
+  // under the nav rail, so on a page that uses the side panel layout it goes to <body>, wide or not, so
+  // rotating never remounts an open confirm. Everywhere else it renders in place, so a confirm inside a
+  // modal <dialog> (the Settings sheet, where the layout is off) stays in that dialog's top layer.
+  return inSidePanelLayout ? createPortal(overlay, document.body) : overlay
 }
 
 export default ConfirmDialog

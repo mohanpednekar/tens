@@ -222,9 +222,10 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     return () => node.removeEventListener('keydown', onKeyDown)
   }, [canClose, close])
 
+  const inLayout = Boolean(enabled)
   const value = useMemo(() => ({
-    wide, selectedId, select, register, noteOpen, panelNode, panelId, closable,
-  }), [wide, selectedId, select, register, noteOpen, panelNode, panelId, closable])
+    enabled: inLayout, wide, selectedId, select, register, noteOpen, panelNode, panelId, closable,
+  }), [inLayout, wide, selectedId, select, register, noteOpen, panelNode, panelId, closable])
 
   const selected = items.current.find(item => item.id === selectedId)
   return (
@@ -252,6 +253,10 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
 
 // Whether the page is showing the side panel layout now, for pages that change their own layout to fit.
 export const useSidePanelWide = () => Boolean(useContext(SidePanelContext)?.wide)
+
+// Whether this sits in a page that uses the side panel layout at all, wide or not. Stays the same when
+// the device rotates, so things that must not remount on rotation (ConfirmDialog's placement) use it.
+export const useInSidePanelLayout = () => Boolean(useContext(SidePanelContext)?.enabled)
 
 // One expandable item. Outside the wide layout it behaves like local disclosure state (as before);
 // inside it, the item's body renders in the side panel while it is the selected one.
