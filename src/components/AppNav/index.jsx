@@ -211,63 +211,6 @@ const AttentionDot = styled.span`
   `}
 `
 
-const attentionFor = (item, attention) => {
-  const ids = item.pages?.map(tab => tab.id) ?? [item.id]
-  let level = ''
-  let weight = 0
-  for (const id of ids) {
-    const signal = attention[id]
-    if (!signal?.level) continue
-    level = maxAttention(level, signal.level)
-    weight += signal.weight
-  }
-  return { level, weight: Math.min(MAX_NAV_ATTENTION_WEIGHT, weight) }
-}
-
-const UtilityRow = styled.nav`
-  align-self: stretch;
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.2rem;
-  padding: env(safe-area-inset-top) max(0.65rem, env(safe-area-inset-right)) 0 max(0.65rem, env(safe-area-inset-left));
-  background: ${props => props.theme.color.page};
-`
-
-const UtilityButton = styled.button`
-  appearance: none;
-  background: ${props => props.$active ? props.theme.color.surfaceSunken : 'transparent'};
-  border: 1px solid ${props => props.$active ? props.theme.color.border : 'transparent'};
-  border-radius: ${props => props.theme.radius.sm};
-  cursor: pointer;
-  font-size: 1.1rem;
-  height: 44px;
-  padding: 0;
-  position: relative;
-  width: 44px;
-
-  &:focus-visible { outline: 2px solid ${props => props.theme.color.accent}; outline-offset: -2px; }
-`
-
-export const CompactUtilityNav = ({ groups, currentPage, onNavigate, attention, dark }) => (
-  <UtilityRow aria-label="game shortcuts">
-    {groups.map(item => {
-      const { level, weight } = attentionFor(item, attention)
-      const active = currentPage === item.id
-      const cue = level === ATTENTION_HIGH ? 'Important action available' : 'Action available'
-      const description = [active && item.pages.length > 1 && 'Activate again to switch views', weight && cue].filter(Boolean).join('. ')
-      return (
-        <UtilityButton key={item.id} aria-label={item.ariaLabel} aria-current={active ? 'page' : undefined}
-          aria-description={description || undefined} title={item.label} type="button" $active={active}
-          onClick={() => onNavigate(item.id)}>
-          <span aria-hidden="true">{item.icon}</span>
-          {weight > 0 && <AttentionDot data-attention-level={level} data-attention-weight={weight}
-            $dark={dark} $emphasis={level} $weight={weight} aria-hidden="true" />}
-        </UtilityButton>
-      )
-    })}
-  </UtilityRow>
-)
-
 const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
 const NATIVE_LAYOUT_EVENT = 'tensNativeNavLayout'
 const validNativeClearance = value => Number.isFinite(value) && value > 0 && value < window.innerHeight
@@ -382,6 +325,18 @@ const AppNav = ({
     showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
   ].filter(Boolean)
   const canCycle = item => item.id === currentPage && (item.pages?.length ?? 0) > 1
+  const attentionFor = item => {
+    const ids = item.pages?.map(tab => tab.id) ?? [item.id]
+    let level = ''
+    let weight = 0
+    for (const id of ids) {
+      const signal = attention[id]
+      if (!signal?.level) continue
+      level = maxAttention(level, signal.level)
+      weight += signal.weight
+    }
+    return { level, weight: Math.min(MAX_NAV_ATTENTION_WEIGHT, weight) }
+  }
 
   const press = useRef(null)
   const suppressClick = useRef(null)
@@ -400,7 +355,7 @@ const AppNav = ({
     dark: darkWeb || themeMode === 'dark',
     darkWeb,
     items: items.map(item => {
-      const { level, weight } = attentionFor(item, attention)
+      const { level, weight } = attentionFor(item)
       return {
         id: item.id,
         label: item.label,
@@ -474,7 +429,7 @@ const AppNav = ({
         {items.map(item => {
           const active = currentPage === item.id
           const longLabel = item.label.length > 10
-          const { level, weight } = attentionFor(item, attention)
+          const { level, weight } = attentionFor(item)
           const cue = !weight ? '' : weight === 1
             ? (level === ATTENTION_HIGH ? 'Important action available' : 'Action available')
             : (level === ATTENTION_HIGH ? 'Multiple actions, including an important action' : 'Multiple actions available')

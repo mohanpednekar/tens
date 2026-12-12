@@ -20,12 +20,9 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 - `yarn build:capacitor` sets `CAPACITOR=1` so Vite uses `base: './'` and omits `VitePWA` — a
   Workbox SW under Capacitor's origin is redundant/harmful; `yarn build` for Pages is unchanged.
   Then `cap sync` (or `yarn cap:android`/`yarn cap:ios`) copies `dist/` into both projects.
-- The compact iOS app hosts Apple's `UITabBarController` over the Capacitor WebView. On iPhone,
-  it shows up to four unlocked groups: Data, Systems, Arena and Firmware. Progress (trophy, with
-  its attention dot) and Tools (gear) open their existing screens from game shortcuts above the
-  page; the shortcuts scroll with the page. Systems no longer includes Firmware on iPhone.
-  iPad retains its existing layout. UIKit uses system Liquid Glass on iOS 26+ and the regular
-  system bar on older supported iOS; it reports selections and reselects. React owns pages and subtabs.
+- The compact iOS app hosts Apple's `UITabBarController` over the Capacitor WebView. Its five or
+  fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
+  supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
   Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
   The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
