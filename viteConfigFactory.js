@@ -2,6 +2,7 @@ import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 import { VitePWA } from 'vite-plugin-pwa'
+import { assembleWebSitePlugin } from './scripts/lib/assemble-web-site.mjs'
 import { parsePlayerChangelog } from './scripts/lib/player-changelog.mjs'
 
 export const FEATURES_MODULE_ID = 'virtual:tens-features'
@@ -116,6 +117,7 @@ const tensChangelogPlugin = changelogPath => ({
 export const STANDALONE_PAGE_PATH_PATTERN = /\/(?:beta|privacy|terms|support)(?:\.html)?(?:\/)?(?:$|\?)/
 
 const LEGACY_SITE_PATH_PATTERN = /^\/tens(?:[/?]|$)/
+export const PLATFORM_LANDING_PATH_PATTERN = /^\/(?:ios|android)(?:[/?]|$)/
 
 /** Dev build paths must never be served by the production service worker's app-shell fallback. */
 export const DEV_BUILD_PATH_PATTERN = /^\/(?:tens\/)?dev(\/|$|\?)/
@@ -135,9 +137,11 @@ export function createViteConfig({
   localDev = false,
   srcPath = path.resolve('src'),
   env = process.env,
+  legacyRootFixture = false,
 } = {}) {
   const features = resolveFeatureFlags({ capacitor, localDev, env })
   const cloudflare = env.CF_PAGES === '1'
+  const stagedSite = !capacitor && cloudflare && !legacyRootFixture && !localDev
   return {
     base: capacitor ? './' : cloudflare ? '/' : '/tens/',
     plugins: [
@@ -171,7 +175,7 @@ export function createViteConfig({
               includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'robots.txt'],
               // Beta and policy pages are standalone documents, never the SPA shell.
               workbox: {
-                navigateFallbackDenylist: [STANDALONE_PAGE_PATH_PATTERN, DEV_BUILD_PATH_PATTERN, ...(cloudflare ? [LEGACY_SITE_PATH_PATTERN] : [])],
+                navigateFallbackDenylist: [STANDALONE_PAGE_PATH_PATTERN, DEV_BUILD_PATH_PATTERN, ...(cloudflare ? [LEGACY_SITE_PATH_PATTERN] : []), ...(stagedSite ? [PLATFORM_LANDING_PATH_PATTERN] : [])],
                 // This script is only fetched to retire the old registration.
                 globIgnores: ['**/node_modules/**/*', 'tens/sw.js'],
               },
@@ -199,6 +203,7 @@ export function createViteConfig({
                 ],
               },
             }),
+            ...(stagedSite ? [assembleWebSitePlugin()] : []),
           ]),
     ],
     resolve: {

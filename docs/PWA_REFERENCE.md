@@ -65,6 +65,22 @@ icon, standalone display with no browser chrome, offline-capable after a first v
   `ci.yml` itself is one of the protected workflow files `autonomous-maintenance.yml` can't edit anyway
   (see `docs/AUTOMATION.md`).
 
+## Parallel public routes on the custom domain
+
+Cloudflare Pages builds with `CF_PAGES=1 yarn build` and publishes `dist/`. During the staged launch,
+the root stays the existing playable site and PWA start URL. A `/web/` alias launches the same game
+and uses the same same-origin save, bundles, and root-scoped service worker. The existing manifest
+identity, root shortcut, policy pages, and `/tens` redirects are unchanged. GitHub Pages stays at
+`/tens/`, and Capacitor builds do not package any new website routes.
+
+Static `/ios/` and `/android/` platform pages come from `site/`; the root service worker leaves their
+navigation to the network, just like the policy pages. Existing cached installs may need to open
+the game once online so their older worker can update before those links behave as expected.
+The staged marketing homepage is not deployed by this build.
+
+`node scripts/test-web-route.mjs` checks the migration between two web builds on Chromium (set
+`PW_CHROMIUM_PATH` if using an externally installed browser).
+
 ## Dev build exclusion
 
 Cloudflare Pages builds with `CF_PAGES=1` and serves from `/`; the GitHub Pages build stays at `/tens/`. Cloudflare redirects the old game and document paths to the new paths without changing the origin or browser saves. On that host, the root worker leaves the old prefix to the network.
