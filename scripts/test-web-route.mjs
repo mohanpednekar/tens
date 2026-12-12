@@ -124,6 +124,7 @@ try {
   for (const route of ['/beta', '/privacy', '/terms', '/support']) {
     await page.goto(`${origin}${route}`)
     await expect(page.getByRole('navigation', { name: 'main navigation' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Play (Tens|on the web)/i })).toHaveAttribute('href', 'https://tens.mohanpednekar.com/web/')
   }
   for (const [route, title] of [['/ios/', 'TENS for iPhone and iPad'], ['/android/', 'TENS for Android']]) {
     await page.goto(`${origin}${route}`)
