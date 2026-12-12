@@ -386,7 +386,7 @@ review & testing cadence".
 
 ```
 .claude/
-  CLAUDE.md, settings.json   ← graphify pointer; SessionStart hook ("Interactive session startup") + graphify
+  CLAUDE.md, settings.json   ← graphify pointer; SessionStart hooks ("Interactive session startup") + graphify
                                PreToolUse hooks (the autonomous workflow reads neither; it has its own inline settings)
   hooks/session-start.sh     ← yarn install --frozen-lockfile + yarn test at session start; always exits 0
   hooks/install-graphify.sh  ← cloud-only (CLAUDE_CODE_REMOTE) graphifyy install at session start; always exits 0
@@ -636,7 +636,7 @@ code + markdown docs (`graphify-out/`), parsed locally via tree-sitter with no L
   doesn't drift from `GRAPH_REPORT.md`'s "Built from commit" pointer.
 - Cloud sessions get the CLI pre-installed: `.claude/hooks/install-graphify.sh` (SessionStart, only when
   `CLAUDE_CODE_REMOTE=true`) installs the `graphifyy` version named in `graph.json`'s `graph.graphify_version`
-  (via `uv tool`, else `pip --user`), skips if already present, never fails the session. Local machines: install
-  it yourself.
+  (via `uv tool`, else `pip --user`, within one 160 s budget), skips if that version is already installed, never fails the
+  session. With the CLI present, the `hook-guard` hooks below run in cloud sessions too. Local machines: install it yourself.
 - `.claude/settings.json` `PreToolUse` hooks (`graphify hook-guard`) nudge toward the graph before raw reads; they no-op
   if the CLI or graph is absent. Full command reference: `.claude/skills/graphify/SKILL.md`.
