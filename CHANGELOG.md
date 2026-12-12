@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On iPad, Achievements fills the screen. On a wide iPad held sideways, the achievement you tap shows its full details on the right, and a series shows all its levels there.
 - On iPad, Firmware Upgrades fills the screen. On a wide iPad held sideways, the upgrade you tap shows its details on the right.
 - On iPad, Dev Mode opens as its own screen. On a wide iPad held sideways, the Variables editor sits on the right while the dev game plays.
+- Every tier's per-level multiplier now starts at ×1.1 instead of ×1. Each Level power achievement still adds 0.05, so all ten now take it to ×1.6.
 
 ### Deprecated
 

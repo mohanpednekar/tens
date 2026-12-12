@@ -9987,3 +9987,9 @@ login, since the "nothing running" check already stops repeat logins from stacki
 Boosts are unchanged. The preset picker now only sets the boost used for Sprint rewards spent at once.
 Side effect: a login spend can take a full input back below the auto-charge cap, so that tier's next
 automated charge waits for one more unit.
+
+## Per-level multiplier starts at 1.1 (2026-12-12)
+
+- Maintainer request: the per-level tier multiplier starts at 1.1 instead of 1.0, and the Level power achievements move up with it. `PURCHASE_MILESTONE_MULTIPLIER_BASE` 1.0 → 1.1; each of the ten Level power achievements still adds 0.05, so all ten now reach 1.6 (was 1.5). Their requirements are unchanged. The "with all ten" text reads `LEVEL_POWER_MAX_MULTIPLIER`, so it follows the constants.
+- Nothing is stored: the base is computed from earned achievements on every tick, so existing saves keep every achievement and simply produce faster.
+- Side effects: Sprint and Hackathon problems simulate the engine, so `DAILY_GENERATOR_VERSION` 11 → 12 (some days draw a different problem; in-progress runs from the old version are dropped). The Hackathon clock-set-back test now plays until shortly before the reference bot's win, since the re-rolled 2026-11-17 problem is a balance objective that can dip below its start early on. One day id (2026-11-15) now draws the 10-hour fallback, so the automation-set test checks the 10-hour run on month ids, which it uses in game; across 36 month ids, 30 week ids and 30 day ids no real period falls back, before or after. Not re-simulated for first-Purge pacing.

@@ -178,8 +178,9 @@ describe('automations', () => {
       expect(mix).toContain('buy:tier01')
       expect(mix.length).toBeLessThan(keys.length)
       expect(generateDailyChallenge(date, '1h').automations).toEqual(keys.filter(key => key.startsWith('buy:') || key === 'speedUp'))
-      expect(generateDailyChallenge(date, '10h').automations).toEqual(keys)
     }
+    // The 10-hour run is monthly, so it is checked on month ids (a day id can draw the no-automation fallback).
+    for (const month of ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04']) expect(generateDailyChallenge(month, '10h').automations).toEqual(keys)
   })
 
   test('the 10-hour run starts with its reset automations paused; the switch releases and holds one', () => {

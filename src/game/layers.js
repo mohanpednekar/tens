@@ -202,8 +202,14 @@ export const HACKATHON_PROBLEM_FORMAT_ID = '10m'
 // Every run (attempt or Practice) starts only within this long of a successful time sync with the game's host, and
 // each start consumes the sync (maintainer, 2026-12-05).
 export const HACKATHON_TIME_SYNC_MAX_AGE_MS = 60000
+// A tier's production is multiplied by this at every completed level (see engine.js's
+// getPurchaseMilestoneMultiplier/getLevelMultiplierBase), compounding per completed level. It starts at 1.1
+// (maintainer, 2026-12-12: was 1.0) and Level power achievements add 0.05 each up to 1.6. Earlier: 1.1, then 1.25
+// to shorten a fresh-save run to first Prestige, then 1.0 with Level power achievements — see docs/DESIGN_HISTORY.md.
+// Overclock's claim shape stays gated on the last tier's completed levels (getOverclockRequirement), not this multiplier.
+export const PURCHASE_MILESTONE_MULTIPLIER_BASE = 1.1
 // Level power achievements (one per tier): each raises the per-level production multiplier
-// (PURCHASE_MILESTONE_MULTIPLIER_BASE) by this much; all ten reach 1.5 from the 1.0 base.
+// (PURCHASE_MILESTONE_MULTIPLIER_BASE) by this much; all ten reach 1.6 from the 1.1 base.
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 // Each Achievement star adds this much to the production multiplier, additively (1 + stars × 0.01, not compounding).
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
@@ -234,6 +240,8 @@ export const getLevelPowerAchievementLevel = tierNumber => Math.max(LEVEL_POWER_
 export const PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL = 6
 export const OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL = 12
 export const LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+// The per-level multiplier with every Level power achievement earned (rounded to avoid float drift).
+export const LEVEL_POWER_MAX_MULTIPLIER = Math.round((PURCHASE_MILESTONE_MULTIPLIER_BASE + LEVEL_POWER_ACHIEVEMENT_BONUS * LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS.length) * 1e6) / 1e6
 // Groups in display order; `boostArea` is unused until the bonus slice (#1052).
 // Reveals must LATCH (never flip back after a Purge/Reformat): per-cycle facts are OR-ed with the earned achievement
 // that records them (`anyOf` + `achievementEarned`).
@@ -394,7 +402,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     trigger: `Complete ${getLevelPowerAchievementLevel(tierNumber)} levels on ${TIER_DEFINITIONS[tierNumber - 1].name}`,
     short: `${TIER_DEFINITIONS[tierNumber - 1].symbol} level ${getLevelPowerAchievementLevel(tierNumber)}`,
     shortBonus: `+${LEVEL_POWER_ACHIEVEMENT_BONUS} per-level multiplier`,
-    bonus: `Per-level multiplier +${LEVEL_POWER_ACHIEVEMENT_BONUS} (×1.5 with all ten)`,
+    bonus: `Per-level multiplier +${LEVEL_POWER_ACHIEVEMENT_BONUS} (×${LEVEL_POWER_MAX_MULTIPLIER} with all ten)`,
     condition: { kind: 'tierLevel', tierId: TIER_DEFINITIONS[tierNumber - 1].id, min: getLevelPowerAchievementLevel(tierNumber) + 1 },
   })),
   { id: 'overclockStep1', name: 'Patient Overclock', group: 'overclockStep', short: `First Overclock at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `First Overclock of a Purge at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+ levels`, bonus: 'Overclock step +4 → +3', details: 'Levels are completed last-tier levels. The Overclock step is how many more completed levels each later Overclock needs than the one before.', condition: { kind: 'counter', key: 'maxFirstOverclock', min: PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL } },
@@ -1000,13 +1008,8 @@ export const PURCHASE_BLOCK_SIZE_GROWTH_STEP = 1
 // A power of two so the autobuyer bulk doubling (below) lands exactly on it.
 export const BUY_MAX_ITERATION_CAP = 1024
 
-// A tier's production is multiplied by this at every completed level (see engine.js's
-// getPurchaseMilestoneMultiplier/getLevelMultiplierBase), compounding per completed level. It now starts at 1.0
-// and Level power achievements add 0.05 each up to 1.5. Earlier: raised from 1.1 to 1.25 to shorten a fresh-save run to first Prestige (roughly
-// 2.2x faster per the simulate-run-times skill — 2d7h → ~1d1h38m at PP 0) without materially
-// changing Overclock's own claim shape, which stays gated on the last tier's completed levels
-// (getOverclockRequirement), not this multiplier — see docs/DESIGN_HISTORY.md.
-export const PURCHASE_MILESTONE_MULTIPLIER_BASE = 1.0
+// PURCHASE_MILESTONE_MULTIPLIER_BASE (the regular per-completed-level production multiplier) is declared next to
+// LEVEL_POWER_ACHIEVEMENT_BONUS above, so the Level power achievement text can show the full range.
 // Every 10th level uses this larger multiplier instead of PURCHASE_MILESTONE_MULTIPLIER_BASE for
 // that one level — a bigger milestone every 10 levels on top of the regular one every level (see
 // engine.js's getPurchaseMilestoneMultiplier). This "every 10th level" cadence is independent of

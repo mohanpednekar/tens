@@ -1242,7 +1242,7 @@ test('the tier tickspeed multiplier button is buyable even when that tier\'s aut
   expect(screen.getByTitle(/tickspeed multiplier level 2 \(\+10% faster ticks\)/i)).toBeInTheDocument()
 })
 
-test('reaching 8 lifetime purchases of a tier multiplies its displayed production by the level multiplier (×1.25 with five Level power achievements)', async () => {
+test('reaching 8 lifetime purchases of a tier multiplies its displayed production by the level multiplier (×1.35 with five Level power achievements)', async () => {
   const user = userEvent.setup()
   seedMainGameState({
     achievements: { earned: Object.fromEntries([1, 2, 3, 4, 5].map(n => [`levelPower${n}`, true])), counters: { pings: 0 } },
@@ -1253,9 +1253,9 @@ test('reaching 8 lifetime purchases of a tier multiplies its displayed productio
   })
   render(<App />)
 
-  // Crossing the 8-purchase milestone completes level 1: owned(10) × 1 B/tick × 1.25 = 12.5 B/tick
-  // × 1.05 for the five earned achievements' stars (+1% each) = 13.1 B/tick (the displayed amount floors to match tickGame's own floored credit).
-  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('Production: +13 B')
+  // Crossing the 8-purchase milestone completes level 1: owned(10) × 1 B/tick × 1.35 = 13.5 B/tick
+  // × 1.05 for the five earned achievements' stars (+1% each) = 14.2 B/tick (the displayed amount floors to match tickGame's own floored credit).
+  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('Production: +14 B')
 })
 
 test('a tier shows its full per-tick production amount, not a reduced rate', async () => {
