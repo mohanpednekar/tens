@@ -208,7 +208,7 @@ const BoostLaneRow = ({ lane, state, actions }) => {
 }
 
 const BoostTimerBar = ({ state, actions, tierIndex }) => {
-  const lanes = getComputeBoostLanes(state.intro ?? {}).filter(lane => tierIndex == null || lane.queue.includes(tierIndex))
+  const lanes = getComputeBoostLanes(state.intro ?? {}).filter(lane => tierIndex == null || lane.queue[0] === tierIndex)
   if (lanes.length === 0) return null
   return (
     <BoostTimerStack role="group" aria-label="active boost controls">

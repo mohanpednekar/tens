@@ -3,25 +3,26 @@ import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/ga
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
-const save = (automated = false) => {
+const save = (automated = false, emptyThirdTier = false, queued = false) => {
   const state = SEEDS.mid()
   return {
     ...state,
     guides,
     intro: {
       ...state.intro,
-      capacity: 8_388_608,
+      capacity: emptyThirdTier ? 8_589_934_592 : 8_388_608,
       bits: 8_388_608,
       computeMergePageUnlocked: true,
-      computeCores: 9,
+      computeCores: emptyThirdTier ? 0 : 9,
       autoMergeCoresIntoNode: automated,
       computeAutoBoostEnabled: false,
-      disksBuiltTotal: { 8000: 1, 8_000_000: 1 },
+      ...(queued ? { computeBoosts: { burst: { queue: [1, 2], remainingSeconds: 400 } } } : {}),
+      disksBuiltTotal: { 8000: 1, 8_000_000: 1, ...(emptyThirdTier ? { 8_000_000_000: 1 } : {}) },
     },
   }
 }
 
-const boot = async (page, { width, iPad = false, automated = false }) => {
+const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false }) => {
   await page.setViewportSize({ width, height: iPad ? 744 : 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(({ state, iPad }) => {
@@ -39,7 +40,7 @@ const boot = async (page, { width, iPad = false, automated = false }) => {
     }
     localStorage.setItem('tens_game_state', JSON.stringify(state))
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
-  }, { state: save(automated), iPad })
+  }, { state: save(automated, emptyThirdTier, queued), iPad })
   await page.goto('')
 }
 
@@ -114,4 +115,35 @@ test('iPad selects a tier on the left and keeps disk work above all three expand
   await expect(details.locator('[data-tier-stack="2"][data-tier-detail]')).toBeVisible()
   await expect(detail).toHaveCount(0)
   await expect(diskWork).toBeVisible()
+})
+
+test('an empty higher Power tier does not vanish when opened', async ({ page }) => {
+  await boot(page, { width: 430, emptyThirdTier: true })
+  await expect.poll(() => page.evaluate(() => Boolean(window.navSnapshot))).toBe(true)
+  const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry' })
+  for (let step = 0; step < 3 && !(await heading.count()); step++) {
+    await select(page, 'game')
+    await page.getByRole('heading', { level: 1 }).first().waitFor()
+  }
+  const gbPower = page.getByRole('region', { name: 'GB Power card' })
+  await gbPower.getByRole('button', {name: 'GB Power', exact: true}).click()
+  await expect(gbPower.getByText('Packs', { exact: false })).toBeVisible()
+  await expect(gbPower.getByRole('button', { name: /activate turbo compute boost/i })).toBeDisabled()
+})
+
+test('only the active funding tier shows whole-lane boost controls', async ({ page }) => {
+  await boot(page, { width: 430, queued: true })
+  await expect.poll(() => page.evaluate(() => Boolean(window.navSnapshot))).toBe(true)
+  const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry' })
+  for (let step = 0; step < 3 && !(await heading.count()); step++) {
+    await select(page, 'game')
+    await page.getByRole('heading', { level: 1 }).first().waitFor()
+  }
+  const kbPower = page.getByRole('region', { name: 'KB Power card' })
+  const mbPower = page.getByRole('region', { name: 'MB Power card' })
+  await mbPower.getByRole('button', { name: 'MB Power', exact: true }).click()
+  await expect(mbPower.getByText('Boost queued', { exact: true })).toBeVisible()
+  await expect(mbPower.getByRole('group', { name: 'active boost controls' })).toHaveCount(0)
+  await kbPower.getByRole('button', { name: 'KB Power', exact: true }).click()
+  await expect(kbPower.getByRole('group', { name: 'active boost controls' })).toBeVisible()
 })

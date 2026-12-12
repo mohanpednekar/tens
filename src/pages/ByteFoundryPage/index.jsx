@@ -1650,8 +1650,10 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           const lakeOpen = isOpen('lake')
           const powerOpen = isOpen('power')
           const running = lanes.filter(lane=>lane.queue[0]>=poolIndex)
-          const status = running.length > 1 ? `${running.length} boosts active` : running[0]
+          const waiting = lanes.filter(lane => lane.queue[0] !== poolIndex && lane.queue.includes(poolIndex))
+          const activeStatus = running.length > 1 ? `${running.length} boosts active` : running[0]
             ? `${COMPUTE_BOOST_DISPLAY[running[0].type].label} · ${formatPresetDuration(running[0].remainingSeconds)}` : null
+          const status = [activeStatus, waiting.length ? "Boost queued" : null].filter(Boolean).join(" · ")
           const body = (
           <PoolExpanded $panel={!inlinePower && pool.wide}>
             {canAdjustFoundrySpeed && <FoundrySpeed

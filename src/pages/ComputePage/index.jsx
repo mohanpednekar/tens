@@ -524,7 +524,7 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
   const { intro } = state
   const boostLanes = getComputeBoostLanes(intro)
   const boostActive = boostLanes.length > 0
-  const fundedBoostRunning = embedded && boostLanes.some(lane => lane.queue.includes(requestedBoostTierIndex))
+  const fundedBoostRunning = embedded && boostLanes.some(lane => lane.queue[0] === requestedBoostTierIndex)
   const activeBoostTierIndexes = boostLanes.map(lane => lane.queue[0])
   // Progressive reveal: rows up to the highest tier ever held or automated, plus the next one to charge
   // into; the rest of the chain stays hidden.
@@ -571,14 +571,14 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
   // A tier row the player clicks always arms the presets — even mid-boost (the new boost queues or runs in parallel).
   const armedTierIndex = intro.computeMergePageUnlocked || embedded ? selectedBoostTierIndex : 1
   const armedRow = armedTierIndex ? ENTITY_ROWS[armedTierIndex - 1] : null
-  const currentMockRow = embedded ? ENTITY_ROWS[requestedBoostTierIndex - 1] : null
-  if (embedded && collapsed && currentMockRow) {
-    const held = state.intro[currentMockRow.countField] ?? 0
+  const embeddedRow = embedded ? ENTITY_ROWS[requestedBoostTierIndex - 1] : null
+  if (embedded && collapsed && embeddedRow) {
+    const held = state.intro[embeddedRow.countField] ?? 0
     return <TierSelectButton type="button" aria-label={`${tierLabel} Power`} aria-description={`${held} ready${boostStatus ? `, ${boostStatus}` : ''}`} aria-expanded={false} onClick={onOpen}
         style={{minHeight:44, display:'grid', alignContent:'center', gap:5, width:'100%', paddingInline:0}}>
       <span style={{display:'flex', justifyContent:'space-between', alignItems:'baseline',gap:6,width:'100%'}}>
         <span style={{display:'flex', alignItems:'baseline',gap:6}}>
-          <span aria-hidden="true">{currentMockRow.symbol}</span><TierLabel>{currentMockRow.label}</TierLabel>
+          <span aria-hidden="true">{embeddedRow.symbol}</span><TierLabel>{embeddedRow.label}</TierLabel>
           <BoostsHint>→ {describeCoveredTiers(requestedBoostTierIndex)}</BoostsHint>
         </span>
         <BoostsHint>{boostStatus ?? `${formatAmount(held)} ready`}</BoostsHint>
@@ -663,7 +663,7 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
       {(intro.computeMergePageUnlocked || embedded)
         ? (
           <TierBlocksGroup aria-label="compute entities">
-            {ENTITY_ROWS.slice(0, visibleEntityRowCount).map((row, rowIndex) => {
+            {ENTITY_ROWS.slice(0, embedded ? requestedBoostTierIndex : visibleEntityRowCount).map((row, rowIndex) => {
               const tierIndex = rowIndex + 1
               if (embedded && requestedBoostTierIndex !== tierIndex) return null
               const count = intro[row.countField] ?? 0

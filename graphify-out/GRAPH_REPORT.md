@@ -1,7 +1,7 @@
 # Graph Report - tens-foundry-power-ship  (2026-12-12)
 
 ## Corpus Check
-- 433 files · ~852,072 words
+- 433 files · ~852,382 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 37 file(s) not represented in the graph (top: (none) 14, .xml 9, .properties 2)
 
