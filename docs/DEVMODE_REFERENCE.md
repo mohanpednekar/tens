@@ -124,3 +124,44 @@ save rather than no-op-ing against a refused call.
 With Dev Mode active, open **Guides**, select a card, and choose **Preview guide**.
 Every registry entry is available regardless of progression or device capability. Dismissing
 a preview does not change the save’s acknowledgments.
+
+### Reboot estimator
+
+Open **Tools → Dev Mode → Reboot estimator** on an internal build. It can copy the currently
+loaded player or dev save without enabling the dev game, or start from a fresh save. Pick a strategy
+and a runtime budget, or compare all three. Stop cancels the worker without writing to any save.
+Finish or exit an active Challenge/Sprint first if using that save.
+
+The simulation drives the real game engine with one action pass per simulated second, including the active-play clock. It
+preserves held achievements and earns those triggered by its strategy (it does not synthesize
+Challenge or Sprint wins). The policies either Purge immediately, wait up to 30 seconds with
+no higher PP award after Overflow, or prioritize Auto Purge interval upgrades to unlock
+Overflow before applying that same wait rule. Purge timing is controlled by the strategy;
+the actual save's Auto Purge setting is unchanged.
+
+Results give game time, new Purges, unspent and pending PP, Compression, first Purge and
+Overflow milestones. The phone run stops at 90 game days or its runtime budget per strategy.
+A stopped run is a measured checkpoint, not an extrapolation; 10¹⁰⁰ **unspent** PP must
+actually be reached for an ETA. This is an active-player model, not calendar time, and its
+play policies are not guaranteed optimal. For very distant starts, the tool also reports
+an optimistic lower bound on Purges. It assumes the highest finite pre-goal payout on
+every Purge and no further spending; it is neither a rate nor a prediction. On the current
+rules, a fresh save has a floor of about 3.29 × 10⁶⁹ Purges. Floating-point precision
+makes normal progression stall even before that target, so this does not imply Reboot
+is attainable without changes to the economy.
+
+For longer runs or a detached save, use:
+```sh
+node scripts/estimate-reboot.mjs --save exported.json --strategy all --days 365 --seconds 180
+```
+Omit `--save` to start fresh. The CLI prints machine-readable JSON to stdout and never modifies input or writes another save.
+
+### One-tap seeds
+
+- **Progression:** Compile ready, a full 1 KB disk, First Boost ready, or Reboot ready.
+  These prepare the isolated save without performing the action.
+- **Challenges:** choose a live Factory challenge. **Stage at goal** prepares a real run at
+  its Purge target; Auto-Purge pauses only on a first run. **Earn first win** uses the normal completion path,
+  with a one-minute sample time for a newly seeded run, and cannot award the same win twice.
+  **Stage repeat finish** keeps the current Purge count and automation, even after Reboot.
+  Winning the repeat gives no additional PP or Purge count. These presets do not replace a different challenge in progress.
