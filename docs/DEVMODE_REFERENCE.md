@@ -60,7 +60,10 @@ Sentry chunk loads), so crash reports from seeded dev saves can be filtered out 
 
 `DevModePage` keeps the header switch and HUD-style readouts (Bits, PP, Prestiges, Reboot · Kernels,
 Capacity in binary units), then Controls, Guides, Variables, and the raw JSON editor last, as a last
-resort for corner cases. Variables and JSON go through `useIncrementalGame`'s
+resort for corner cases. On iPad Dev Mode is its own screen (never a sheet over the split panes); on a
+wide landscape iPad, while the dev game plays, Variables moves into the `SidePanel` on the right
+(`closable={false}`, the only item for now) beside the game, Controls, Guides and JSON, keeping its
+search and drafts across a rotation. Variables and JSON go through `useIncrementalGame`'s
 `setDevState`/`applyDevStateJson` (both no-op outside Dev Mode as a defense-in-depth guard):
 - **Variables** — not a hand-maintained field list: `FieldNode` recursively walks `game.state`, one
   row per leaf, nested under a collapsible `<details>` per object ancestor. Top-level keys are split
