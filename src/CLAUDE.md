@@ -67,7 +67,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    reachable, including during the Foundry gate. `{ game }`. Pure renderer.
 7. **`SettingsPage/index.jsx`** — always-reachable utilities via the Settings destination in AppNav (`page = 'settings'`), laid out as a
     grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Game / Data / Purchases / Display / Danger zone captions; each `SettingsItem` row shows its
-    key value and expands its section in place, aria-label `"<name> settings"`; Theme is an inline control; Style expands to the theme-style picker):
+    key value and expands its section in place (in the `SidePanel` on a wide landscape iPad), aria-label `"<name> settings"`; Theme is an inline control; Style expands to the theme-style picker):
     Supporter pack (unlock code in normal web play, isolated dummy checkout only in active Dev Mode),
     Cloud save (`CloudSaveSection.jsx`, only when `CLOUD_SAVE_ENABLED`: sign-in, upload/download, Delete account and data),
     Back up progress (`ManualSaveSection.jsx`: copy/download only in the main game; credits `manualBackupComplete` via `prepareManualBackup`), and Tens Labs → Restore backup
@@ -375,6 +375,8 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
   PageHeader            ← every page's header: `PageHeader` (centered display-font h1, `hidden` = SR-only, children =
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
+  SidePanel             ← single-screen iPad main/side layout: `SidePanelLayout` + `useSidePanelItem` (expanding rows open in a
+                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage
   AppMenu               ← compact full screen heading with decorative icon; wide "Progress" heading with PageTabs for Achievements / Milestones / Dark web.
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size

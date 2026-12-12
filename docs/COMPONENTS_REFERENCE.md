@@ -27,7 +27,25 @@ showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, a
 
 ## iPad pane controls
 
-Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes and the utility sheet's Close button are unchanged. iPad detection controls presentation only; responsive breakpoints remain size-based.
+Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes are unchanged; on iPad, Settings opens as its own single screen instead of the utility sheet (see `SidePanel` below). iPad detection controls presentation only; responsive breakpoints remain size-based.
+
+## `SidePanel/index.jsx`
+
+Main/side layout for single-screen iPad pages (iPad single-screen rollout, Phase 3). `SidePanelLayout({ enabled,
+label, placeholder, closable = true, defaultId, children })` wraps a page; it goes wide when `enabled`, the viewport is
+landscape and the page area (the wrapper's parent) is at least `SIDE_PANEL_MIN_WIDTH` (832px), via
+`isSidePanelWide`. Wide: a centered two-column grid, the page on the left and a sticky right-hand panel (`<aside>`
+named by the open item's title, × and Escape close it unless `closable` is false, placeholder when empty; Escape is left
+to any open modal dialog). The wrapper always renders (`display: contents` until wide), so turning the layout on or
+rotating never remounts the page. `useSidePanelWide()` says whether the enclosing layout is wide now;
+`useInSidePanelLayout()` whether it is enabled at all (unchanged by rotation).
+
+`useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, render, controls }` for each expanding row.
+Narrow: local disclosure state, as before. Wide: one item at a time; the last item opened in place, else `defaultId`,
+else the first, fills the panel on entering wide, and a selected item that unmounts hands over the same way.
+`render(body)` renders the body once into a host node that moves between its slot under the row and the panel, so
+typed text and in-progress state survive rotation; style the body by `wide` instead of swapping components.
+Put `controls` on the row's `aria-controls`. Used by SettingsPage.
 
 ## `PageHeader/index.jsx`
 
@@ -312,6 +330,10 @@ confirmLabel, cancelLabel, confirmVariant, onConfirm, onCancel, ariaLabel, confi
 so an inline arrow doesn't re-steal focus each render). Used by `SettingsPage` for Reboot and
 Cloud save's Delete account and data. Capacity ×2 on `ByteFoundryPage` does **not** use
 this component — it fires immediately on click, with no confirm prompt (see `docs/DESIGN_HISTORY.md`).
+It renders in place, so inside a modal `<dialog>` (the Settings utility sheet) it stays in that dialog's top layer;
+inside an enabled `SidePanelLayout` (`useInSidePanelLayout()`, wide or not; once portalled, an open confirm stays
+portalled until it closes, so the layout turning off never remounts it) it portals to `<body>`, since the sticky panel is its own stacking context and the overlay would sit
+under the nav rail.
 
 ## `Money/index.js`
 

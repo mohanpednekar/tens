@@ -397,7 +397,7 @@ function RunningGame({ iCloudStartupProof }) {
       swapPanes()
       return
     }
-    if (panesFit && secondary && !isPairable(target) && target !== 'stats') {
+    if (panesFit && secondary && !isPairable(target) && target !== 'stats' && !isIPadSinglePage(target, iPad)) {
       setUtilityPage(target)
       return
     }
@@ -681,6 +681,7 @@ function RunningGame({ iCloudStartupProof }) {
             themeEntitlements={entitlements}
             themePreview={themePreview}
             onThemePreviewChange={setThemePreview}
+            tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview}
           />
         )
         break
