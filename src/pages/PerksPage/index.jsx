@@ -1250,7 +1250,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="purge dividend upgrade"
-          details="Collect a share of your best PP-per-second Purge’s payout on a timer set by your shortest Purge. Each upgrade adds 10 percentage points, up to 100%. Only ordinary Factory Purges set records. Uses simulated offline time."
+          details="Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
           icon="📈"
           name="Purge Dividend"
           value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}

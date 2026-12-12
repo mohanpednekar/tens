@@ -2505,7 +2505,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // here, by definition of this branch — so it always fires as soon as the budget crosses 1.
     // purgeGame's own reset zeroes the budget back out; no need to pass the incremented value
     // in, it would just be discarded.
-    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops, elapsedSeconds))
+    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops, { cycleTickSeconds: elapsedSeconds }))
     return tickStorage({ ...stateAfterFlops, autoPurgeAttemptBudget: nextBudget })
   }
 
@@ -2712,7 +2712,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   ) {
     const budget = tickState.autoPurgeAttemptBudget ?? 0
     if (budget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(tickState)) {
-      tickState = purgeGame(tickState, elapsedSeconds)
+      tickState = purgeGame(tickState, { cycleTickSeconds: elapsedSeconds })
     }
   }
 
@@ -9077,7 +9077,7 @@ const consumeXpForLastTierTickspeedCore = (amount, allowEmptyLastTier) => state 
 
 // A Purge that awarded a Purge (not a repeat challenge completion) bumps the lifetime Purge count, which survives
 // Reboot; a Purge in a cycle with no manual tier purchase earns 'Look ma, no hands'.
-export const purgeGame = (state, cycleTickSeconds = 0) => {
+export const purgeGame = (state, { cycleTickSeconds = 0 } = {}) => {
   let next = purgeGameCore(state)
   if (next !== state && next.purge.count > state.purge.count && !excludesPurgeDividend(state)) {
     const seconds = (state.purge.cycleSeconds ?? 0) + cycleTickSeconds

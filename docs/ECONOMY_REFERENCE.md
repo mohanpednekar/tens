@@ -3055,12 +3055,14 @@ Two Byte Foundry upgrades replace the single "Upgrade Data Stream"; only one run
 
 ### Purge Dividend
 
-Ten Prestige Firmware levels. Level 1 grants **10% for 100 PP**; each additional level adds 10 percentage points and costs 100 times the previous one, up to **100% for 1e20 PP**. For normal Factory Purges, store the shortest timed
-cycle and, independently, the actual payout of the highest PP-per-second cycle. Equal rates prefer
-the larger payout. Each shortest-cycle interval credits the purchased percentage of that payout, including fractional PP,
-without triggering a Purge or changing its achievements, count, or records. Normal catch-up credits
-simulated offline time. Challenge and timed event runs neither earn dividends nor change records.
-Normal resets and reloads keep a partially accrued interval; changing records carries the fraction,
-not retroactive payments. Reboot keeps the upgrade level and clears the two records and interval.
-Existing saves without timed records need one normal Purge before the first dividend. This perk
-does not change Compression or the numerical ceiling for the Googol PP gate.
+Ten Prestige Firmware levels. Level 1 grants **10% for 100 PP**; each additional level adds 10 percentage
+points and costs 100 times the previous one, up to **100% for 1e20 PP**. Track the shortest timed normal
+Factory Purge and the best PP-per-second rate independently, including manual, automatic, and offline-assisted
+finishes. Each shortest-Purge interval pays that rate × the interval in seconds × the purchased percentage.
+For example, 2 PP/s and a 20s record gives 4 PP every 20s at level 1; a 10s record with the same rate gives 2 PP
+every 10s. This uses the simulated game clock; no new Purge, record or achievement is credited. Challenge and
+timed-event runs do not pay or set records.
+
+Normal resets and reloads retain the fraction of the current payout interval. Reboot keeps the upgrade
+level and clears the records and timer. Existing saves without timed records need one normal Purge.
+This upgrade does not change Compression or the Reboot threshold.

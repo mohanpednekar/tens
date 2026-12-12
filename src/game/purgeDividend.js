@@ -13,7 +13,7 @@ export const sanitizePurgeDividend = value => {
   const bestSeconds = positive(value.bestSeconds)
   return {
     level: boundedLevel(value.level),
-    shortest: shortest && bestAward && bestSeconds ? Math.max(0.001, shortest) : 0,
+    shortest: shortest && bestAward && bestSeconds ? Math.max(0.001, Math.min(shortest, bestSeconds)) : 0,
     bestAward: shortest && bestSeconds ? bestAward : 0,
     bestSeconds: shortest && bestAward ? Math.max(0.001, bestSeconds) : 0,
     progress: boundedLevel(value.level) > 0 && Number.isFinite(value.progress) && value.progress >= 0 && value.progress < 1 ? Number(value.progress) : 0,
@@ -40,10 +40,17 @@ export const getPurgeDividendNextCost = dividend => {
   return level >= PURGE_DIVIDEND_MAX_LEVEL ? null : PURGE_DIVIDEND_COST_BASE ** (level + 1)
 }
 
-export const getPurgeDividendTerms = (dividend, level = dividend?.level) => ({
-  amount: (dividend?.bestAward ?? 0) * (boundedLevel(level) / PURGE_DIVIDEND_MAX_LEVEL),
-  interval: dividend?.shortest ?? 0,
-})
+export const getPurgeDividendTerms = (dividend, level = dividend?.level) => {
+  const interval = dividend?.shortest ?? 0
+  const recordedSeconds = dividend?.bestSeconds ?? 0
+  const share = boundedLevel(level) / PURGE_DIVIDEND_MAX_LEVEL
+  return {
+    // (best award / its duration) × shortest duration × share. Form the duration ratio first
+    // so multiplying by the credit period cannot overflow a very large saved award.
+    amount: recordedSeconds > 0 ? (dividend.bestAward ?? 0) * (interval / recordedSeconds) * share : 0,
+    interval,
+  }
+}
 
 export const tickPurgeDividend = (state, elapsedSeconds) => {
   const dividend = state.purge?.dividend

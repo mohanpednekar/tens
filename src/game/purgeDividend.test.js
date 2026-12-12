@@ -41,19 +41,29 @@ describe('Purge Dividend', () => {
       state = buyPurgeDividend(state)
       expect(state.purge.points).toBe(0)
       expect(state.purge.dividend.level).toBe(nextLevel)
-      expect(getPurgeDividendTerms(state.purge.dividend).amount).toBeCloseTo(nextLevel * 50)
+      expect(getPurgeDividendTerms(state.purge.dividend).amount).toBeCloseTo(nextLevel * 25)
     }
     state.purge.points = 1e25
     expect(getPurgeDividendNextCost(state.purge.dividend)).toBeNull()
     expect(buyPurgeDividend(state)).toBe(state)
   })
 
-  it('gets amount from best rate and interval from shortest real Purge, not highest award', () => {
+  it('uses best PP/s across the shortest real Purge, not the highest award', () => {
     let saved = createPurgeDividend(1)
     saved = recordPurgeDividendRun(saved, 100, 50) // best PP/s
     saved = recordPurgeDividendRun(saved, 2, 8) // shortest
     saved = recordPurgeDividendRun(saved, 200, 200) // biggest
-    expect(getPurgeDividendTerms(saved)).toEqual({ amount: 10, interval: 8 })
+    expect(getPurgeDividendTerms(saved)).toEqual({ amount: 1.6, interval: 8 })
+  })
+
+  it('a faster rate increases PP/s and a shorter interval changes cadence without reducing PP/s', () => {
+    let dividend = recordPurgeDividendRun(createPurgeDividend(1), 100, 100)
+    dividend = recordPurgeDividendRun(dividend, 10, 20)
+    expect(getPurgeDividendTerms(dividend)).toEqual({ amount: 2, interval: 20 })
+    dividend = recordPurgeDividendRun(dividend, 60, 40)
+    expect(getPurgeDividendTerms(dividend)).toEqual({ amount: 3, interval: 20 })
+    dividend = recordPurgeDividendRun(dividend, 1, 10)
+    expect(getPurgeDividendTerms(dividend)).toEqual({ amount: 1.5, interval: 10 })
   })
 
   it('pays ordinary and offline time with the same cadence and never counts itself as a Purge', () => {
@@ -96,15 +106,26 @@ describe('Purge Dividend', () => {
     expect(tickGame(10)({ ...state, runLevers: {} }).purge.points).toBe(state.purge.points)
   })
 
-  it('includes the triggering tick in an automatic Purge record', () => {
-    const state = game()
+  it('counts the triggering tick of Auto-Purge during live play and offline catch-up', () => {
+    const state = timedPurge(buyPurgeDividend(game()), 10, 0)
     state.resources[MONEY_ID] = PURGE_THRESHOLD
     state.autoPurge = 0
     state.autoPurgeAttemptBudget = 1
-    state.purge.cycleSeconds = 4
+    state.purge.cycleSeconds = 1
     const next = tickGame(1)(state)
     expect(next.purge.count).toBe(state.purge.count + 1)
-    expect(getPurgeDividendTerms(next.purge.dividend, 1)).toEqual({ amount: 0.1, interval: 5 })
+    expect(getPurgeDividendTerms(next.purge.dividend)).toEqual({ amount: 0.1, interval: 2 })
+    const offline = tickGame(1, 1, { isActivePlay: false })(state)
+    expect(offline.purge.count).toBe(state.purge.count + 1)
+    expect(getPurgeDividendTerms(offline.purge.dividend)).toEqual({ amount: 0.1, interval: 2 })
+  })
+
+  it('allows a manual Purge after offline-assisted progress to improve both records', () => {
+    const state = timedPurge(buyPurgeDividend(game()), 50, 0)
+    const resumed = applyOfflineProgress(2)(state)
+    const next = timedPurge(resumed, 5, 1)
+    expect(getPurgeDividendTerms(next.purge.dividend).interval).toBe(5)
+    expect(getPurgeDividendTerms(next.purge.dividend).amount).toBeCloseTo(0.3)
   })
 
   it('rejects invalid saved records and invalid progress', () => {
