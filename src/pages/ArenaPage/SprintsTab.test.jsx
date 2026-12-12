@@ -548,13 +548,23 @@ describe('Sprint details on a wide landscape iPad', () => {
     expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
   })
 
-  it('starting a Sprint from the panel brings that Sprint back after the run', () => {
-    const daily = startDailyRun('10m', Date.now())(base())
-    const game = makeGame(daily)
+  it('starting a Sprint from the panel after its run ended brings that Sprint back', async () => {
+    const running = startDailyRun('1h', Date.now())(base())
+    const game = makeGame(running)
     const { rerender } = wrap(<ArenaPage game={game} tabletSinglePage />)
-    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
-    fireEvent.click(within(screen.getByRole('complementary', { name: 'Weekly Sprint' })).getByRole('button', { name: 'start sprint 1h' }))
-    rerender(<ThemeProvider mode="dark"><ArenaPage game={{ ...game, state: startDailyRun('1h', Date.now())(daily) }} tabletSinglePage /></ThemeProvider>)
+    await turn(744, 1133)
+    fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
+    // The run ends while it plays; the list comes back.
+    const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
+    const period = running.daily.runs['1h'].def.dateId
+    const ended = { ...running, daily: { ...running.daily, runs: { ...running.daily.runs, '1h': null }, results: { [period]: { '1h': won } } } }
+    rerender(<ThemeProvider mode="dark"><ArenaPage game={{ ...game, state: ended }} tabletSinglePage /></ThemeProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close Sprint details' }))
+    await turn(1133, 744)
+    fireEvent.click(screen.getByRole('button', { name: 'sprint 1h details' }))
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'Weekly Sprint' })).getByRole('button', { name: /^replay sprint 1h$/ }))
+    rerender(<ThemeProvider mode="dark"><ArenaPage game={{ ...game, state: startDailyRun('1h', Date.now())(ended) }} tabletSinglePage /></ThemeProvider>)
     fireEvent.click(screen.getByRole('button', { name: 'back to sprints' }))
     expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
   })
