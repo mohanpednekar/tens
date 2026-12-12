@@ -24,6 +24,9 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
   supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
+  The compact iOS order is Systems, Firmware, Arena, Progress, Tools, limited to revealed groups.
+  Systems contains Foundry, Factory and later Compute. Firmware contains Automation, Prestige and
+  Kernels as swipeable screens; Power belongs to each Foundry tier, not a separate tab.
   Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
   The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
   and a four-point touch clearance. The Factory Purge meter sits just above that edge, not above

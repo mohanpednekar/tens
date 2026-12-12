@@ -1,6 +1,7 @@
+import { AttentionDot } from 'components/AppNav/AttentionDot'
 import Button, { VisuallyHidden } from 'components/Button'
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
-import styled, { css } from 'styled-components'
+import styled, { css, useTheme } from 'styled-components'
 import { gameOnly } from 'theme/game'
 
 // One page-header structure for every screen: a centered display-font title, an optional muted
@@ -55,6 +56,7 @@ const TitleRow = styled.div`
 
 const NeighborButton = styled.button`
   appearance: none;
+  position: relative;
   background: transparent;
   border: 0;
   border-radius: 0.7rem;
@@ -93,6 +95,18 @@ const TitleIcon = styled.span`
   &[data-swipe-icon-hidden] { visibility: hidden; }
 `
 
+const TitleGlyph = styled.span`
+  display: inline-block;
+  position: relative;
+  & > [data-nav-attention] { right: .1em; top: -.15em; }
+`
+
+const ScreenDot = ({ signal }) => {
+  const theme = useTheme()
+  if (!signal?.level) return null
+  return <AttentionDot $header $dark={theme.mode === 'dark'} $emphasis={signal.level} $weight={signal.weight} data-nav-attention aria-hidden="true" />
+}
+
 // The existing title icon doubles as a small, keyboard-accessible Easter-egg control.
 const TitleIconButton = styled.button`
   appearance: none;
@@ -118,7 +132,7 @@ export const NestedPageContext = createContext(false)
 export const PageIconContext = createContext(undefined)
 export const PageNeighborContext = createContext(null)
 
-const Neighbor = ({ page, previous = false, onNavigate }) => {
+const Neighbor = ({ page, previous = false, onNavigate, attention }) => {
   if (!page?.icon) return null
   const name = page.title ?? page.label
   return (
@@ -126,12 +140,14 @@ const Neighbor = ({ page, previous = false, onNavigate }) => {
       $previous={previous}
       aria-label={`${previous ? 'Previous' : 'Next'} screen: ${name}`}
       data-page-neighbor={previous ? 'previous' : 'next'}
+      aria-description={attention?.level ? `Action available on a screen to the ${previous ? 'left' : 'right'}` : undefined}
       onClick={onNavigate ? event => onNavigate(previous ? -1 : 1, event.detail === 0 ? event.currentTarget : null) : undefined}
       title={name}
       type="button"
     >
       {previous && <NeighborChevron $previous aria-hidden="true" data-page-neighbor-chevron="" />}
       <span aria-hidden="true" data-page-neighbor-icon="">{page.icon}</span>
+      <ScreenDot signal={attention} />
       {!previous && <NeighborChevron aria-hidden="true" data-page-neighbor-chevron="" />}
     </NeighborButton>
   )
@@ -172,9 +188,12 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction }) => {
   // A standalone compact view still needs to identify itself when a status bar appears:
   // its fixed group tab cannot identify this screen in place of the header.
   if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
-  const glyph = titleIcon && <TitleIcon aria-hidden="true" data-page-title-icon="">{titleIcon}</TitleIcon>
+  const glyph = titleIcon && <TitleGlyph aria-hidden="true">
+    <TitleIcon data-page-title-icon="">{titleIcon}</TitleIcon>
+    <ScreenDot signal={neighbors?.currentAttention} />
+  </TitleGlyph>
   const heading = (
-    <PageTitle ref={titleRef} aria-label={iconAction ? title : undefined} tabIndex={neighbors ? -1 : undefined}>
+    <PageTitle ref={titleRef} aria-description={neighbors?.currentAttention?.level ? "Action available on this screen" : undefined} aria-label={iconAction ? title : undefined} tabIndex={neighbors ? -1 : undefined}>
       {glyph && (iconAction
         ? <TitleIconButton type="button" aria-label={iconAction.label} onClick={iconAction.activate}>{glyph}</TitleIconButton>
         : glyph)}
@@ -185,9 +204,9 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction }) => {
     <Header>
       {neighbors?.previous?.icon || neighbors?.next?.icon ? (
         <TitleRow>
-          <Neighbor page={neighbors.previous} previous onNavigate={neighbors.onNavigate} />
+          <Neighbor page={neighbors.previous} previous onNavigate={neighbors.onNavigate} attention={neighbors.previousAttention} />
           {heading}
-          <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} />
+          <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />
         </TitleRow>
       ) : heading}
       {children}

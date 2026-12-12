@@ -78,13 +78,13 @@ import {
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
-import { hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
+import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
-import PageHeader, { PageSubtitle, PageTabs } from 'components/PageHeader'
+import PageHeader, { PageNeighborContext, PageSubtitle, PageTabs } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
 import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
-import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
+import { adjacentSwipeView, useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 
 // Firmware (formerly Perks) — its own AppNav destination (page id 'perks', revealed by isPerksPageRevealed), grouped by
 // feature rather than by purchase kind, in two icon tabs:
@@ -103,6 +103,7 @@ const RootDiv = styled.main`
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
+  & [data-firmware-screen] > header { margin-bottom: .85rem; }
 `
 
 // Affordability cue on the Automation/Prestige tabs — same green as AppNav attention dots.
@@ -716,7 +717,7 @@ const GLOBAL_AUTOMATIONS = [
   { key: 'purge', name: 'Auto Purge', icon: '✦', owned: s => (s.autoPurge ?? null) !== null, enabled: s => s.autoPurgeEnabled ?? true, setEnabled: 'setAutoPurgeEnabled' },
 ]
 
-const PerksPage = ({ game, ref, tabletSinglePage = false }) => {
+const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false }) => {
   const { state, actions } = game
   const theme = useTheme()
   const { purge } = state
@@ -1437,9 +1438,44 @@ const PerksPage = ({ game, ref, tabletSinglePage = false }) => {
     kernels: renderKernels,
   }[view]?.())
 
+  const firmwareAttention = fullScreens ? getFirmwareAttentionDetails(state) : null
+  const renderScreen = (view, preview = false) => {
+    const screen = tabs.find(item => item.id === view)
+    if (!screen) return null
+    const neighbor = direction => {
+      const adjacent = adjacentSwipeView(tabs, view, direction)
+      return adjacent && { ...adjacent, title: adjacent.label }
+    }
+    const index = tabs.findIndex(item => item.id === view)
+    const neighbors = {
+      currentAttention: firmwareAttention[view],
+      previousAttention: mergeNavAttention(firmwareAttention, tabs.slice(0, index).map(item => item.id)),
+      nextAttention: mergeNavAttention(firmwareAttention, tabs.slice(index + 1).map(item => item.id)),
+      previous: neighbor(-1),
+      next: neighbor(1),
+      onNavigate: preview ? undefined : swipe.navigateAdjacent,
+      focusSource: !preview && swipe.keyboardLanding?.id === view ? swipe.keyboardLanding.source : null,
+      clearFocus: swipe.clearKeyboardLanding,
+    }
+    return (
+      <PageNeighborContext.Provider value={neighbors}><div data-firmware-screen>
+        <PageHeader title={screen.label} icon={screen.icon}>
+          {view === 'kernels'
+            ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
+            : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+        </PageHeader>
+        {renderTab(view)}
+        {preview && <span hidden data-swipe-preview-ready />}
+      </div></PageNeighborContext.Provider>
+    )
+  }
+
   return (
     <SidePanelLayout enabled={tabletSinglePage && tabHasDetails} label="Upgrade details" placeholder="Pick an upgrade to see its details.">
       <RootDiv ref={swipe.ref} data-swipe-views={swipe.enabled ? true : undefined}>
+        {fullScreens ? (
+          <SwipeStage swipe={swipe} renderPreview={view => renderScreen(view, true)}>{renderScreen(tab)}</SwipeStage>
+        ) : <>
         <PageHeader title="Firmware Upgrades">
           {tab === 'kernels' && showKernels
             ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
@@ -1452,6 +1488,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false }) => {
           value={tab}
         />
         <SwipeStage swipe={swipe} renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
+        </>}
         <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom, 12px)" />
         <ChallengeStartDialog
           def={pendingChallengeId ? CHALLENGE_DEFINITIONS.find(def => def.id === pendingChallengeId) : null}

@@ -165,7 +165,7 @@ const Placeholder = styled.p`
 // item to show first when the player hasn't opened one (else the first item); with `preferDefault`
 // entering the wide layout shows `defaultId` even if another item was open in place. `mainWidth`
 // caps the page column.
-export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, defaultId = null, preferDefault = false, mainWidth = '27rem', children }) => {
+export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, defaultId = null, preferDefault = false, requestedId = null, mainWidth = '27rem', bare=false, children }) => {
   const frame = useRef(null)
   const viewport = useViewportLayout()
   const width = useAreaWidth(frame, enabled)
@@ -254,6 +254,10 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     setCleared(false)
   }, [closable])
 
+  useLayoutEffect(() => {
+    if (wide && requestedId && items.current.some(item => item.id === requestedId)) select(requestedId)
+  }, [wide, requestedId, select])
+
   const close = useCallback(() => {
     // Focus goes back to the row that opened the item, or to the open row if the panel filled itself.
     const row = [...(frame.current?.querySelectorAll('[aria-expanded="true"]') ?? [])]
@@ -294,8 +298,8 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
         <Main $wide={wide} data-side-panel-main>{children}</Main>
         {wide && (
           <Panel aria-labelledby={headingId} data-no-view-swipe id={panelId} ref={aside} style={scrollerHeight > 0 ? { maxHeight: scrollerHeight } : undefined}>
-            <PanelCard>
-              <PanelHeader>
+            <PanelCard style={bare ? {display:"contents"} : undefined}>
+              <PanelHeader style={bare ? {position:"absolute",clipPath:"inset(50%)",width:1,height:1,minHeight:0,padding:0,overflow:"hidden"} : undefined}>
                 <h2 id={headingId} ref={heading} tabIndex={-1}>{selected?.title ?? label}</h2>
                 {closable && selected && (
                   <Button aria-label={`Close ${selected.title}`} onClick={close} type="button" variant="ghost">×</Button>

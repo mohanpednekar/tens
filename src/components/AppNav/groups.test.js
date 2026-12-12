@@ -1,4 +1,4 @@
-import { groupForPage, NAV_GROUPS, nextGroupPage, visibleNavGroups } from './groups'
+import { groupForPage, IOS_NAV_GROUPS, NAV_GROUPS, nextGroupPage, visibleNavGroups } from './groups'
 
 describe('compact navigation', () => {
   it('shows no locked groups or subtabs on a new save', () => {
@@ -14,6 +14,15 @@ describe('compact navigation', () => {
     expect(visibleNavGroups(new Set(ids)).map(g => g.id)).toEqual(['foundry', 'game', 'arena', 'progress', 'settings'])
     expect(groupForPage('dev').id).toBe('settings')
     expect(groupForPage('darkweb').id).toBe('progress')
+  })
+
+  it('keeps the same five native slots with Foundry first inside Systems', () => {
+    const available = new Set([...NAV_GROUPS.flatMap(group => group.pages.map(page => page.id))])
+    const groups = visibleNavGroups(available, IOS_NAV_GROUPS)
+    expect(groups.map(g => g.label)).toEqual(['Systems', 'Firmware', 'Arena', 'Progress', 'Tools'])
+    expect(groups[0].pages.map(page => page.id)).toEqual(['foundry', 'game', 'compute'])
+    expect(groupForPage('boosters', groups)).toBeUndefined()
+    expect(nextGroupPage(groups[0], 'settings')).toBe('foundry')
   })
 
   it('restores the last unlocked subtab, and reselect cycles with wraparound', () => {

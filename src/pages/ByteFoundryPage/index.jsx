@@ -9,6 +9,10 @@ import { COST_ICON } from 'components/icons'
 import DiskArrayRow from 'components/DiskArrayRow'
 import LeadIcon from 'components/LeadIcon'
 import { skipTapHaptic } from 'components/ManualGameFeedback/haptics.js'
+import ComputePage from 'pages/ComputePage'
+import { COMPUTE_BOOST_DISPLAY, formatPresetDuration } from 'components/BoostTimerBar'
+import { getChargerUnlockProgress, getComputeBoostLanes, isDataLakePoolReady } from 'game/engine'
+import { COMPUTE_BOOST_TIER_FIELDS, COMPUTE_MERGE_BOUNDARIES } from 'game/layers'
 import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
@@ -372,6 +376,27 @@ const PoolCard = styled(StatCard)`
 
 // The lake's title/action row, shown on a collapsed pool card (an expanded one renders the full lake).
 // Flush under the pool tile with the same divider and padding as the Data Stream's UpgradeStatusTile.
+const JoinedTierCard = styled(StatCard)`
+  width: 100%;
+  display: grid;
+  align-items: stretch;
+  padding:0;
+  gap:0;
+  overflow:hidden;
+  ${cardEdge}
+  ${p=>p.$boosted && boostGlow}
+  & > * {min-width:0}
+  & > :first-child {border:0;border-radius:0;box-shadow:none;background:none}
+  & > :not(:first-child) {border-top:1px solid ${p=>p.theme.color.border}}
+  ${p=>p.$selected && css`border-color:${p=>p.theme.color.accent};`}
+`
+const TierSection = styled.section`
+  display:flex;
+  flex-direction:column;
+  padding:${p=>p.$power ? '.35rem .75rem .5rem' : '.55rem .75rem'};
+  gap:.4rem;
+  min-width:0;
+`
 const PoolLakeHeader = styled.div`
   padding: calc(0.6rem - 1px) 0.75rem 0.6rem;
   border-top: 1px solid ${props => props.theme.color.border};
@@ -867,36 +892,66 @@ export const getProvisioningPoolIndex = state => {
   return null
 }
 
+// An outbound Charger can unlock its output before Foundry Capacity reveals the corresponding Pool.
+const getHighestEarnedPowerTier = state => {
+  const intro = state.intro
+  return Math.max(
+    0,
+    ...COMPUTE_BOOST_TIER_FIELDS.map((field, i) => (intro[field] ?? 0) > 0 ? i + 1 : 0),
+    ...COMPUTE_MERGE_BOUNDARIES.map(({ autoFlagField }, i) =>
+      intro[autoFlagField] || getChargerUnlockProgress(state, autoFlagField) > 0 ? i + 2 : 0),
+    ...getComputeBoostLanes(intro).flatMap(lane => lane.queue),
+  )
+}
+
+const getInlinePowerStatus = (lanes, tier) => {
+  const running = lanes.filter(lane => lane.queue[0] >= tier)
+  const waiting = lanes.some(lane => lane.queue[0] !== tier && lane.queue.includes(tier))
+  const active = running.length > 1 ? `${running.length} boosts active` : running[0]
+    ? `${COMPUTE_BOOST_DISPLAY[running[0].type].label} · ${formatPresetDuration(running[0].remainingSeconds)}` : null
+  return [active, waiting ? 'Boost queued' : null].filter(Boolean).join(' · ')
+}
+
 // On a wide landscape iPad (single screen) the open pool's disks and Data Lake read in a side panel.
 // One pool is always open there: the one the player picked, else the pool whose disk is being
 // provisioned, else the largest pool (the same default the in-place layout uses).
 const ByteFoundryPage = props => {
   const { state } = props.game
   const visiblePoolCount = getVisibleStoragePoolCount(state)
+  const highestPowerTier = props.inlinePower && props.showPower ? getHighestEarnedPowerTier(state) : 0
+  const lastTier = Math.max(visiblePoolCount, highestPowerTier)
   // Null follows the largest unlocked pool by default; 0 is an explicit "all collapsed" choice.
   const [expandedPoolIndex, setExpandedPoolIndex] = useState(null)
   // The pool the player opened themselves; a pool the layout opened (on rotation, or by default)
   // doesn't count, so the panel keeps following the provisioning pool until the player picks one.
   const [pickedPoolIndex, setPickedPoolIndex] = useState(null)
+  const [openCards, setOpenCards] = useState({ tier: 0 })
+  const requestedTier = props.powerEntry && props.inlinePower && visiblePoolCount > 0
+    ? Math.max(1, Math.min(lastTier, props.powerEntry.tierIndex ?? 1)) : null
+  useEffect(() => {
+    if (requestedTier == null) return
+    setOpenCards({ tier: requestedTier, power: true })
+    setPickedPoolIndex(requestedTier)
+  }, [props.powerEntry, requestedTier])
   useEffect(() => {
     setExpandedPoolIndex(null)
     // A pick holds while its pool is shown, also when another pool appears or goes.
-    setPickedPoolIndex(current => (current > visiblePoolCount ? null : current))
-  }, [visiblePoolCount])
+    setPickedPoolIndex(current => (current > lastTier ? null : current))
+  }, [visiblePoolCount, lastTier])
   const provisioning = getProvisioningPoolIndex(state)
   // Read every render, so the wide panel moves with provisioning as soon as it moves.
-  const panelPool = pickedPoolIndex >= 1 && pickedPoolIndex <= visiblePoolCount
+  const panelPool = pickedPoolIndex >= 1 && pickedPoolIndex <= lastTier
     ? pickedPoolIndex
     : provisioning >= 1 && provisioning <= visiblePoolCount ? provisioning : visiblePoolCount
-  const enabled = Boolean(props.tabletSinglePage && state.intro.mainGameUnlocked && isStorageUnlocked(state) && visiblePoolCount > 0)
+  const enabled = Boolean(props.tabletSinglePage && state.intro.mainGameUnlocked && (isStorageUnlocked(state) || highestPowerTier > 0) && lastTier > 0)
   return (
-    <SidePanelLayout closable={false} defaultId={`pool-${panelPool}`} enabled={enabled} label="Pool details" mainWidth="30rem" preferDefault>
-      <ByteFoundryContent {...props} expandedPoolIndex={expandedPoolIndex} panelPool={panelPool} setExpandedPoolIndex={setExpandedPoolIndex} setPickedPoolIndex={setPickedPoolIndex} />
+    <SidePanelLayout bare={props.inlinePower} closable={false} defaultId={`pool-${panelPool}`} requestedId={requestedTier == null ? null : `pool-${requestedTier}`} enabled={enabled} label={props.inlinePower ? "Tier details" : "Pool details"} mainWidth={props.inlinePower ? "25rem" : "30rem"} preferDefault>
+      <ByteFoundryContent {...props} highestPowerTier={highestPowerTier} openCards={openCards} setOpenCards={setOpenCards} expandedPoolIndex={expandedPoolIndex} panelPool={panelPool} setExpandedPoolIndex={setExpandedPoolIndex} setPickedPoolIndex={setPickedPoolIndex} />
     </SidePanelLayout>
   )
 }
 
-const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex }) => {
+const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex, openCards, setOpenCards, showPower, iPadLayout, inlinePower = false, highestPowerTier = 0 }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
   const sidePanelWide = useSidePanelWide()
@@ -1217,7 +1272,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const speedDetailsKeyAvailable = speedDetailsKey === null ||
     (speedDetailsKey === 'stream' && Boolean(dataStreamRateText)) ||
     (speedDetailsKey === 'upgrade' && intro.byteCreated && upgradeRunning && Boolean(runningDraw)) ||
-    (storageRevealed && Array.from({ length: visiblePoolCount }, (_, offset) => `pool-${offset + 1}`).includes(speedDetailsKey))
+    (storageRevealed && Array.from({ length: visiblePoolCount }, (_, offset) => `pool-${offset + 1}`).some(key => speedDetailsKey === key || speedDetailsKey?.startsWith(`${key}-`)))
   useEffect(() => {
     if (!speedDetailsKeyAvailable) setSpeedDetailsKey(null)
   }, [speedDetailsKeyAvailable])
@@ -1260,12 +1315,73 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
       ]
     : null
 
+  const diskWork = intro.byteCreated && storageRevealed ? (
+        <ProvisionCard aria-label="Provision Disk" $showDiskPasses={showDiskPasses || showDiskReprovision} data-side-panel-top-pair>
+          {provisionDiskButton}
+          {showDiskPasses && (
+            <>
+              <VisuallyHidden
+                role="progressbar"
+                aria-label="Current disk provisioning pass"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={currentDiskPassLabel}
+              />
+              <ProvisionPasses
+                role="progressbar"
+                aria-label="Disk provisioning passes completed"
+                aria-valuemin={0}
+                aria-valuemax={diskPassesRequired}
+                aria-valuenow={diskPassesCollected}
+                aria-valuetext={`${diskPassesCollected} of ${diskPassesRequired} passes`}
+                $progress={diskPassesCollected / diskPassesRequired * 100}
+              >
+                <ProvisionPassDividers aria-hidden="true" data-provision-pass-segments>
+                  {Array.from({ length: diskPassesRequired }, (_, index) => <span key={index} />)}
+                </ProvisionPassDividers>
+                <strong aria-hidden="true">{diskPassesFraction}</strong>
+              </ProvisionPasses>
+            </>
+          )}
+          {showDiskReprovision && (
+            <>
+              <VisuallyHidden
+                role="progressbar"
+                aria-label="Current disk refill during reprovisioning"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={currentReprovisionLabel}
+              />
+              <ProvisionPasses
+                role="progressbar"
+                aria-label={`${formatDiskSize(autoDiskSize)} disks restored`}
+                aria-valuemin={0}
+                aria-valuemax={DISK_ARRAY_LADDER_CAP}
+                aria-valuenow={restoredDiskCount}
+                aria-valuetext={`${restoredDiskCount} of ${DISK_ARRAY_LADDER_CAP} disks restored`}
+                $progress={restoredDiskCount / DISK_ARRAY_LADDER_CAP * 100}
+              >
+                <ProvisionPassDividers aria-hidden="true" data-reprovision-disk-segments>
+                  {Array.from({ length: DISK_ARRAY_LADDER_CAP }, (_, index) => <span key={index} />)}
+                </ProvisionPassDividers>
+                <strong aria-hidden="true">{restoredDiskCount}/{DISK_ARRAY_LADDER_CAP}</strong>
+              </ProvisionPasses>
+            </>
+          )}
+          {showFirstDiskHint && (
+            <FirstDiskHint>
+              Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.
+            </FirstDiskHint>
+          )}
+        </ProvisionCard>
+  ) : null
+
   return (
     <RootDiv $tabletSinglePage={tabletSinglePage && intro.mainGameUnlocked && !sidePanelWide} $multiplePools={visiblePoolCount > 1}>
       {/* While a disk is provisioning, the wide iPad layout lifts the page's top into a full-width row
           with the Data Stream and Provision Disk side by side above the pools and the pool panel. The
           offline notice (a fixed overlay, so it takes no room in the row) stays first in reading order. */}
-      <SidePanelTop show={provisioningNow}>
+      <SidePanelTop show={!inlinePower && provisioningNow}>
       {showOfflineProgress && (
         <OfflineProgressNotice
           capRaisable={isSleepModeCapRaisable(state)}
@@ -1478,70 +1594,33 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
         )}
       </DataStreamCard>
 
-      {intro.byteCreated && storageRevealed && (
-        <ProvisionCard aria-label="Provision Disk" $showDiskPasses={showDiskPasses || showDiskReprovision} data-side-panel-top-pair>
-          {provisionDiskButton}
-          {showDiskPasses && (
-            <>
-              <VisuallyHidden
-                role="progressbar"
-                aria-label="Current disk provisioning pass"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={currentDiskPassLabel}
-              />
-              <ProvisionPasses
-                role="progressbar"
-                aria-label="Disk provisioning passes completed"
-                aria-valuemin={0}
-                aria-valuemax={diskPassesRequired}
-                aria-valuenow={diskPassesCollected}
-                aria-valuetext={`${diskPassesCollected} of ${diskPassesRequired} passes`}
-                $progress={diskPassesCollected / diskPassesRequired * 100}
-              >
-                <ProvisionPassDividers aria-hidden="true" data-provision-pass-segments>
-                  {Array.from({ length: diskPassesRequired }, (_, index) => <span key={index} />)}
-                </ProvisionPassDividers>
-                <strong aria-hidden="true">{diskPassesFraction}</strong>
-              </ProvisionPasses>
-            </>
-          )}
-          {showDiskReprovision && (
-            <>
-              <VisuallyHidden
-                role="progressbar"
-                aria-label="Current disk refill during reprovisioning"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={currentReprovisionLabel}
-              />
-              <ProvisionPasses
-                role="progressbar"
-                aria-label={`${formatDiskSize(autoDiskSize)} disks restored`}
-                aria-valuemin={0}
-                aria-valuemax={DISK_ARRAY_LADDER_CAP}
-                aria-valuenow={restoredDiskCount}
-                aria-valuetext={`${restoredDiskCount} of ${DISK_ARRAY_LADDER_CAP} disks restored`}
-                $progress={restoredDiskCount / DISK_ARRAY_LADDER_CAP * 100}
-              >
-                <ProvisionPassDividers aria-hidden="true" data-reprovision-disk-segments>
-                  {Array.from({ length: DISK_ARRAY_LADDER_CAP }, (_, index) => <span key={index} />)}
-                </ProvisionPassDividers>
-                <strong aria-hidden="true">{restoredDiskCount}/{DISK_ARRAY_LADDER_CAP}</strong>
-              </ProvisionPasses>
-            </>
-          )}
-          {showFirstDiskHint && (
-            <FirstDiskHint>
-              Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.
-            </FirstDiskHint>
-          )}
-        </ProvisionCard>
-      )}
+      {(!inlinePower || !sidePanelWide) && diskWork}
       </SidePanelTop>
 
-      {storageRevealed && Array.from({ length: visiblePoolCount }, (_, offset) => {
+      {Array.from({ length: Math.max(storageRevealed ? visiblePoolCount : 0, highestPowerTier) }, (_, offset) => {
         const poolIndex = offset + 1
+        if (!storageRevealed || poolIndex > visiblePoolCount) {
+          const tierLabel = TIER_DEFINITIONS[offset].symbol
+          return (
+            <SidePanelItem id={`pool-${poolIndex}`} key={poolIndex} title={`${tierLabel} Power`}
+              onOpenChange={(next, { byPlayer } = {}) => { if (next && byPlayer) setPickedPoolIndex(poolIndex) }}>
+              {pool => {
+                const open = event => pool.wide ? pool.show(event) : setOpenCards({ tier: poolIndex, power: true })
+                const renderPower = (detail = false) => (
+                  <JoinedTierCard $selected={pool.wide && !detail && pool.open} data-tier-stack={poolIndex} data-tier-detail={detail || undefined}>
+                    <TierSection $power aria-label={`${tierLabel} Power card`}>
+                      <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
+                        collapsed={!detail && (pool.wide || !(iPadLayout || (openCards.tier === poolIndex && openCards.power)))}
+                        onOpen={detail ? undefined : open}
+                        boostStatus={getInlinePowerStatus(getComputeBoostLanes(intro), poolIndex)} tierLabel={tierLabel} />
+                    </TierSection>
+                  </JoinedTierCard>
+                )
+                return <>{renderPower()}{pool.wide && pool.render(<div style={{ display: 'grid', gap: '.65rem' }}>{diskWork}{renderPower(true)}</div>)}</>
+              }}
+            </SidePanelItem>
+          )
+        }
         // What can actually reach this buffer: Bandwidth limited by the Data Stream's leftover
         // production after earlier pools (getPoolAvailableFillRate) — never the theoretical cap.
         const poolFillRate = getPoolAvailableFillRate(state, poolIndex)
@@ -1572,10 +1651,10 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
         const poolSymbol = TIER_DEFINITIONS[poolIndex - 1]?.symbol ?? `#${poolIndex}`
         const formatPoolRate = bits => `${formatSpeedText(formatDiskSize(bits))}/s`
         const poolSpeedText = formatPoolRate(poolFillRate * getPoolEffectMultiplier(state, poolIndex))
-        const speedDetailsOpen = speedDetailsKey === `pool-${poolIndex}`
+        const hasPoolSpeedDetails = speedDetailsKey === `pool-${poolIndex}` || speedDetailsKey?.startsWith(`pool-${poolIndex}-`)
         let poolSpeedDetailRows = null
         const poolBandwidth = getStoragePoolBandwidth(state, poolIndex)
-        if (speedDetailsOpen) {
+        if (hasPoolSpeedDetails) {
           let earlierBandwidth = 0
           for (let index = 1; index < poolIndex; index += 1) earlierBandwidth += getStoragePoolBandwidth(state, index)
           const poolBaseMultiplierPercent = getPoolBaseMultiplierPercent(state, poolIndex)
@@ -1597,9 +1676,44 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
         return (
           <SidePanelItem id={`pool-${poolIndex}`} key={poolIndex} onOpenChange={onPoolOpenChange} open={poolOpen} title={`${poolSymbol} Pool`}>
           {pool => {
-          const isExpanded = pool.open
-          return (
-          <PoolCard data-foundry-pool={poolIndex} aria-label={`pool ${poolIndex}`} $boosted={isPoolBoosted(intro, poolIndex)}>
+          const renderTier = (detail = false) => {
+          const speedKey = inlinePower && pool.wide
+            ? `pool-${poolIndex}-${detail ? 'detail' : 'list'}` : `pool-${poolIndex}`
+          const speedDetailsOpen = speedDetailsKey === speedKey
+          const isOpen = kind => detail || (!pool.wide && (iPadLayout || (openCards.tier === poolIndex && Boolean(openCards[kind]))))
+          const lanes = getComputeBoostLanes(intro)
+          const inlineTierPower = inlinePower && showPower &&
+            (isDataLakePoolReady(state, poolIndex) || highestPowerTier >= poolIndex)
+          const open = (kind, event) => {
+            if (pool.wide) { if (!detail) pool.show(event); return }
+            setOpenCards(previous => previous.tier === poolIndex
+              ? {...previous,[kind]:true} : {tier:poolIndex,[kind]:true})
+          }
+          const isExpanded = inlinePower ? isOpen('pool') : pool.open
+          const lakeOpen = isOpen('lake')
+          const powerOpen = isOpen('power')
+          const status = getInlinePowerStatus(lanes, poolIndex)
+          const body = (
+          <PoolExpanded $panel={!inlinePower && pool.wide}>
+            {canAdjustFoundrySpeed && <FoundrySpeed
+              key={`${visiblePoolCount}:${poolFoundrySpeed}:${poolSpeedOverride}`}
+              id={poolSpeedId}
+              label="Pool speed"
+              state={state}
+              speed={poolFoundrySpeed}
+              maximum={visiblePoolCount}
+              followsDataStream={poolSpeedOverride === null}
+              onSave={speed => actions.savePoolFoundrySpeed(poolIndex, speed)}
+              onFollowDataStream={poolSpeedOverride === null ? undefined : () => actions.savePoolFoundrySpeed(poolIndex, null)}
+            />}
+            <PoolBody>
+              {poolSizes.map(size => <DiskArrayRow key={size} actions={actions} size={size} state={state} />)}
+              {!inlinePower && <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare tierIndex={poolIndex} />}
+            </PoolBody>
+          </PoolExpanded>
+          )
+          const contents = (<>
+          <PoolCard data-foundry-pool={poolIndex} aria-label={`pool ${poolIndex}`} $boosted={!inlinePower && isPoolBoosted(intro, poolIndex)}>
             {/* One tile: a stretched PoolTapButton (tapPoolBuffer/FILL_MULTIPLIER_* in game/engine and
                 game/layers) sits behind the readouts, and the "<symbol> Pool" title is its own
                 sibling TitleToggle button (expand/collapse) — never nested in the tap button. */}
@@ -1620,8 +1734,8 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
                       type="button"
                       aria-expanded={isExpanded}
                       aria-controls={pool.wide ? pool.controls : isExpanded && canAdjustFoundrySpeed ? poolSpeedId : undefined}
-                      aria-label={pool.wide ? `pool ${poolIndex} details` : `${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
-                      onClick={pool.toggle}
+                      aria-label={inlinePower ? `${poolSymbol} Pool` : pool.wide ? `pool ${poolIndex} details` : `${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
+                      onClick={inlinePower ? event=>open('pool',event) : pool.toggle}
                     >
                       <PoolTitleSymbol aria-hidden="true"><LeadIcon>💧</LeadIcon>{poolSymbol}</PoolTitleSymbol>
                       <span>Pool</span>
@@ -1642,7 +1756,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
                     aria-haspopup="dialog"
                     aria-expanded={speedDetailsOpen}
                     aria-controls={speedDetailsOpen ? `pool-${poolIndex}-speed-details` : undefined}
-                    onClick={() => toggleSpeedDetails(`pool-${poolIndex}`)}
+                    onClick={() => toggleSpeedDetails(speedKey)}
                   >
                     ⚡ {poolSpeedText}
                   </SpeedButton>
@@ -1678,36 +1792,23 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
               </PoolTileContent>
             </PoolTile>
             <PoolFlushRecovery poolIndex={poolIndex} state={state} />
-            {!isExpanded && (
-              <PoolLakeHeader>
-                <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare section="header" tierIndex={poolIndex} />
-              </PoolLakeHeader>
-            )}
-            {pool.render(
-              <PoolExpanded $panel={pool.wide}>
-            {canAdjustFoundrySpeed && (
-              <FoundrySpeed
-                key={`${visiblePoolCount}:${poolFoundrySpeed}:${poolSpeedOverride}`}
-                id={poolSpeedId}
-                label="Pool speed"
-                state={state}
-                speed={poolFoundrySpeed}
-                maximum={visiblePoolCount}
-                followsDataStream={poolSpeedOverride === null}
-                onSave={speed => actions.savePoolFoundrySpeed(poolIndex, speed)}
-                onFollowDataStream={poolSpeedOverride === null ? undefined : () => actions.savePoolFoundrySpeed(poolIndex, null)}
-              />
-            )}
-              <PoolBody>
-                {poolSizes.map(size => (
-                  <DiskArrayRow key={size} actions={actions} size={size} state={state} />
-                ))}
-                <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare tierIndex={poolIndex} />
-              </PoolBody>
-              </PoolExpanded>,
-            )}
+            {!inlinePower && !isExpanded && <PoolLakeHeader>
+              <DataLakePanel actions={actions} onOpenPower={onOpenPower} state={state} bare section="header" tierIndex={poolIndex} />
+            </PoolLakeHeader>}
+            {inlinePower ? isExpanded && body : pool.render(body)}
           </PoolCard>
-          )
+          {inlinePower && <TierSection aria-label={`${poolSymbol} Lake card`}>
+            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onToggle={event=>open('lake',event)} />
+          </TierSection>}
+          {inlineTierPower && <TierSection $power aria-label={`${poolSymbol} Power card`}>
+            <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
+              collapsed={!powerOpen} onOpen={detail ? undefined : event=>open('power',event)}
+              boostStatus={status} tierLabel={poolSymbol} />
+          </TierSection>}
+          </>)
+          return inlinePower ? <JoinedTierCard $selected={pool.wide && !detail && pool.open} $boosted={isPoolBoosted(intro, poolIndex)} data-tier-stack={poolIndex} data-tier-detail={detail || undefined}>{contents}</JoinedTierCard> : contents
+          }
+          return <>{renderTier()}{inlinePower && pool.wide && pool.render(<div style={{display:'grid',gap:'.65rem'}}>{diskWork}{renderTier(true)}</div>)}</>
           }}
           </SidePanelItem>
         )

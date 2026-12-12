@@ -62,7 +62,11 @@ guide and Manual spell out the untouched-level rule.
 ## Architecture 4b — `ComputePage/index.jsx`
 
 4b. **`ComputePage/index.jsx`** — Foundry **Power** screen (label only) (page id `'boosters'`), taking `{ game }`.
-   Reached via AppNav once `isComputeCoreConversionUnlocked`. Also hosts the nine-boundary merge chain
+   On iPhone and iPad, the same boost and Charger controls live inline as the Cells/Batteries/etc. section
+   of each joined Pool/Lake/Power tier. The Lake retains its own identity and actions. On iPhone, opening
+   a different tier closes the previous tier; sections within one tier can stay open independently.
+   Landscape iPad lists compact tiers on the left, and shows all three sections plus disk work on the right.
+   The standalone Power screen on other layouts is reached via AppNav once `isComputeCoreConversionUnlocked`. Also hosts the nine-boundary merge chain
    (Cell → Battery → Pack → Bank → Generator → Turbine → Plant → Grid → Reactor → Fusion —
    see "Economy model", issues #280/#316/#321), behind its own later, one-time
    `intro.computeMergePageUnlocked` reveal. "Compute" names the page/feature only — entities drop the word
@@ -86,11 +90,8 @@ guide and Manual spell out the untouched-level rule.
    tier (`intro.chargerUnlockProgress`, `getChargerUnlockProgress`, shown `🔓 n/10`; no output room needed) and the
    10th sets the auto flag with no sacrifice; saves already holding 10 of the output may still use the legacy
    sacrifice (`enableAutoMerge*`). Once unlocked the Charger shows its `COMPUTE_MERGE_RESERVE_CAP` (8) reserve
-   (`getComputeReserveHeld`) as `🔌 n/8`, gold `⏳` while a timed auto-charge runs, and the link to the next tier
-   carries an explicit **⚡ Charge** pill: Charge moves one unit per second (`COMPUTE_CHARGE_TRANSFER_SECONDS`) into the
-   Charger — units already held past 10 count — then merges 8→1 instantly (`startComputeCharge`/`tickComputeCharges`,
-   state `intro.computeChargeSeconds`; cancels if input < 8 or the output is full; the automatic timed charge at 18
-   held still happens and waits while a Charge runs). Fusion has no link below it. Cells (`computeCores`) come from buying them from the matching Data Lake on Foundry's `DataLakePanel`, not
+   (`getComputeReserveHeld`) as `🔌 n/8`, gold `⏳` while a timed auto-charge runs, and does not offer a manual action, even if Auto-charge is paused. Previously running
+   charges from older saves can still finish. Fusion has no link below it. Cells (`computeCores`) come from buying them from the matching Data Lake on Foundry's `DataLakePanel`, not
    minted from Data Stream Capacity. Full button/gate/aria-label detail: `docs/MAINPAGE_REFERENCE.md`; render-order and
    Stack/Pop/Forfeit rationale: `docs/DESIGN_HISTORY.md`.
 

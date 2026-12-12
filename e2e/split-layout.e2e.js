@@ -330,7 +330,7 @@ test('Progress stays the same while title icons follow keyboard and touch cyclin
   const checkTitle = async (name, icon) => {
     const heading = page.getByRole('heading', { level: 1, name, exact: true })
     await expect(heading).toBeVisible()
-    await expect(heading.locator('[aria-hidden=true]')).toHaveText(icon)
+    await expect(heading.locator('[data-page-title-icon]')).toHaveText(icon)
     await expect(progress).toHaveText('🏅Progress')
     await expect(progress).toHaveAttribute('aria-current', 'page')
   }
@@ -359,7 +359,7 @@ test('a phone group with only one unlocked view has no cycle hint', async ({ pag
   await expect(foundry).toHaveText('🔥Data')
   const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry', exact: true })
   await expect(heading).toBeVisible()
-  await expect(heading.locator('[aria-hidden=true]')).toHaveText('🔥')
+  await expect(heading.locator('[data-page-title-icon]')).toHaveText('🔥')
   await foundry.click()
   await expect(foundry).toHaveAttribute('aria-current', 'page')
 })
@@ -372,7 +372,7 @@ test('Data and Systems use fixed icons and full titles across reselects', async 
   const checkTitle = async (name, icon) => {
     const heading = page.getByRole('heading', { level: 1, name, exact: true })
     await expect(heading).toBeVisible()
-    await expect(heading.locator('[aria-hidden=true]')).toHaveText(icon)
+    await expect(heading.locator('[data-page-title-icon]')).toHaveText(icon)
     await expect(data).toHaveText('🔥Data')
     await expect(systems).toHaveText('🏭Systems')
   }
@@ -402,15 +402,14 @@ test('a boost does not hide the only Systems screen’s title on phones', async 
   await page.goto('')
   const systems = page.getByRole('button', { name: 'open systems', exact: true })
   await expect(systems).toHaveAttribute('aria-current', 'page')
-  await expect(systems).not.toHaveAttribute('aria-description')
   await expect(page.getByRole('group', { name: 'active boost controls' })).toBeVisible()
   const heading = page.getByRole('heading', { level: 1, name: 'Byte Factory', exact: true })
-  await expect(heading.locator('[aria-hidden=true]')).toHaveText('🏭')
+  await expect(heading.locator('[data-page-title-icon]')).toHaveText('🏭')
   await expect(heading).toBeInViewport()
 })
 
 for (const desktopMode of [true, false]) {
-  test(`iPad Factory is single-screen while Power still honors split (${desktopMode ? 'desktop' : 'iPad'} UA)`, async ({ page }) => {
+  test(`iPad Factory stays single-screen and Power is no longer a rail destination (${desktopMode ? 'desktop' : 'iPad'} UA)`, async ({ page }) => {
     await page.addInitScript(desktopMode => {
       Object.defineProperties(navigator, {
         platform: { value: desktopMode ? 'MacIntel' : 'iPad', configurable: true },
@@ -444,13 +443,8 @@ for (const desktopMode of [true, false]) {
     await page.getByRole('button', { name: 'open byte foundry' }).click()
     await expect(page.getByRole('region', { name: 'Primary: Foundry' })).toBeVisible()
     await expect(page.locator('[data-pane="side"]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'open power', exact: true }).click()
-    const power = page.getByRole('region', { name: 'Primary: Power' })
-    const side = page.getByRole('region', { name: 'Side: Foundry' })
-    await expect(power).toBeVisible()
-    await expect(side).toBeVisible()
+    await expect(page.getByRole('button', { name: 'open power', exact: true })).toHaveCount(0)
     await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveCount(0)
-    await expect(power.getByRole('button', { name: /^(pin to side|unpin|swap|close)$/i })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'open byte factory' }).click()
     await expect(primary).toBeVisible()

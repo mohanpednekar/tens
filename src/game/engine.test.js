@@ -251,6 +251,7 @@ import {
   isComputeClustersMergeStartAvailable,
   isComputeCoreConversionUnlocked,
   isComputeCoresMergeStartAvailable,
+  isComputeMergeStartAvailableAtBoundary,
   isComputeDatacentersMergeStartAvailable,
   isComputeFabricsMergeStartAvailable,
   isComputeGridsMergeStartAvailable,
@@ -4767,20 +4768,16 @@ describe('isComputeCoreConversionUnlocked', () => {
   })
 })
 
-describe('manual Charge (#1033)', () => {
-  const base = () => withIntro(createInitialGameState(), { autoMergeCoresIntoNode: true, computeCores: 10, computeNodes: 0 })
-
-  it('is available only with Auto-charge unlocked, 8+ held, no timed merge or charge running, and room in the output', () => {
-    expect(isComputeChargeAvailable(base(), 0)).toBe(true)
-    expect(isComputeChargeAvailable(withIntro(base(), { autoMergeCoresIntoNode: false }), 0)).toBe(false)
-    expect(isComputeChargeAvailable(withIntro(base(), { computeCores: 7 }), 0)).toBe(false)
-    expect(isComputeChargeAvailable(withIntro(base(), { computeCoresMergeRemainingSeconds: 5 }), 0)).toBe(false)
-    expect(isComputeChargeAvailable(withIntro(base(), { computeNodes: COMPUTE_ENTITY_CAP }), 0)).toBe(false)
-    expect(isComputeChargeAvailable(startComputeCharge(0)(base()), 0)).toBe(false)
+describe('manual Charge already in flight in an older save', () => {
+  const base = () => withIntro(createInitialGameState(), {
+    autoMergeCoresIntoNode: true,
+    computeCores: 10,
+    computeNodes: 0,
+    computeChargeSeconds: { 0: 0 },
   })
 
   it('moves one unit per second into the bottom row, then merges 8 → 1 instantly when it is full', () => {
-    let state = startComputeCharge(0)(base())
+    let state = base()
     expect(isComputeCharging(state, 0)).toBe(true)
     state = tickComputeCharges(3)(state)
     expect(getComputeChargeTransfers(state, 0)).toBe(3)
@@ -4795,7 +4792,7 @@ describe('manual Charge (#1033)', () => {
   })
 
   it('only transfers what the bottom row still lacks (units already held past 10 count)', () => {
-    let state = startComputeCharge(0)(withIntro(base(), { computeCores: 15 })) // 5 already in the bottom row
+    let state = withIntro(base(), { computeCores: 15 }) // 5 already in the bottom row
     state = tickComputeCharges(2)(state)
     expect(getComputeReserveHeld(state, 1)).toBe(7)
     state = tickComputeCharges(1)(state)
@@ -4804,7 +4801,7 @@ describe('manual Charge (#1033)', () => {
   })
 
   it('shows one unit moving down per second even when only 8 or 9 are held (display matches the engine)', () => {
-    let state = startComputeCharge(0)(withIntro(base(), { computeCores: 8 }))
+    let state = withIntro(base(), { computeCores: 8 })
     state = tickComputeCharges(2)(state)
     expect(getComputeReserveHeld(state, 1)).toBe(2)
     state = tickComputeCharges(5)(state)
@@ -4813,7 +4810,7 @@ describe('manual Charge (#1033)', () => {
   })
 
   it('takes 8 seconds of 0.1 s live ticks, not 8.1 (no float drift)', () => {
-    let state = startComputeCharge(0)(base())
+    let state = base()
     let ticks = 0
     while (isComputeCharging(state, 0) && ticks < 200) { state = tickComputeCharges(0.1)(state); ticks += 1 }
     expect(ticks).toBe(80)
@@ -4821,14 +4818,14 @@ describe('manual Charge (#1033)', () => {
   })
 
   it('cancels as soon as the output fills mid-charge (units untouched)', () => {
-    const started = tickComputeCharges(2)(startComputeCharge(0)(base()))
+    const started = tickComputeCharges(2)(base())
     const full = tickComputeCharges(1)(withIntro(started, { computeNodes: COMPUTE_ENTITY_CAP }))
     expect(isComputeCharging(full, 0)).toBe(false)
     expect(full.intro.computeCores).toBe(10)
   })
 
   it('cancels (units untouched) if the input falls below 8 mid-charge, and the automatic start waits while charging', () => {
-    const started = startComputeCharge(0)(base())
+    const started = base()
     const spent = tickComputeCharges(1)(withIntro(started, { computeCores: 5 }))
     expect(isComputeCharging(spent, 0)).toBe(false)
     expect(spent.intro.computeCores).toBe(5)
@@ -4908,25 +4905,16 @@ describe.each([
     expect(after.intro[timerField]).toBe(0)
   })
 
-  it('isStartAvailable requires the auto flag unlocked, at least COMPUTE_MERGE_RATIO of the input, and room under COMPUTE_ENTITY_CAP on the output — not blocked by an in-flight auto-merge', () => {
-    expect(isStartAvailable(withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_MERGE_RATIO, [autoFlagField]: true }))).toBe(true)
-    expect(isStartAvailable(withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_MERGE_RATIO }))).toBe(false) // not unlocked
-    expect(isStartAvailable(withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_MERGE_RATIO - 1, [autoFlagField]: true }))).toBe(false) // below threshold
-    expect(isStartAvailable(withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_MERGE_RATIO, [autoFlagField]: true, [timerField]: durationOf() }))).toBe(true) // auto-merge in flight
-    expect(isStartAvailable(withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_MERGE_RATIO, [autoFlagField]: true, [outputField]: COMPUTE_ENTITY_CAP }))).toBe(false) // output capped
-  })
-
-  it('start (manual click) is a same-reference no-op below isStartAvailable\'s own gate', () => {
-    const state = withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_MERGE_RATIO - 1, [autoFlagField]: true })
+  it.each([true, false])('rejects both manual paths after Auto-charge unlock (global enabled: %s)', computeAutoChargeEnabled => {
+    const state = {
+      ...withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_ENTITY_AUTO_MERGE_CAP, [autoFlagField]: true }),
+      computeAutoChargeEnabled,
+    }
+    expect(isStartAvailable(state)).toBe(false)
+    expect(isComputeMergeStartAvailableAtBoundary(state, boundaryIndex)).toBe(false)
+    expect(isComputeChargeAvailable(state, boundaryIndex)).toBe(false)
     expect(start(state)).toBe(state)
-  })
-
-  it('start (manual click) instantly merges 8 → 1 at the COMPUTE_MERGE_RATIO threshold, with no timer', () => {
-    const state = withIntro(allPoolsVisibleState(), { [inputField]: COMPUTE_MERGE_RATIO, [autoFlagField]: true })
-    const after = start(state)
-    expect(after.intro[inputField]).toBe(0)
-    expect(after.intro[timerField] ?? 0).toBe(0)
-    expect(after.intro[outputField]).toBe(1)
+    expect(startComputeCharge(boundaryIndex)(state)).toBe(state)
   })
 
   it('isUnlockAvailable requires COMPUTE_ENTITY_CAP of the OUTPUT entity held and not already enabled', () => {
@@ -5067,13 +5055,6 @@ describe('compute merge duration = 8 normal-disk fills of the input tier\'s pool
     expect(getComputeMergeDurationSeconds(state, lastBoundary)).toBe(0)
   })
 
-  it('a manual (instant) merge does not depend on the input tier\'s pool Bandwidth', () => {
-    const state = poolVisible({ autoMergeNodesIntoCluster: true, computeNodes: COMPUTE_MERGE_RATIO })
-    expect(getComputeMergeDurationSeconds(state, 1)).toBe(0)
-    expect(isComputeNodesMergeStartAvailable(state)).toBe(true)
-    expect(startComputeNodesMerge(state).intro.computeClusters).toBe(1)
-  })
-
   it('an in-flight timer is clamped down to the live duration on tick (legacy/Bandwidth growth), never lengthened', () => {
     const duration = getComputeMergeDurationSeconds(poolVisible(), 0)
     const legacy = poolVisible({ autoMergeCoresIntoNode: true, computeCoresMergeRemainingSeconds: duration * 1000 })
@@ -5083,21 +5064,6 @@ describe('compute merge duration = 8 normal-disk fills of the input tier\'s pool
     // Pool 2 not visible → duration 0 → the timer just counts down as snapshotted.
     const hidden = poolVisible({ autoMergeNodesIntoCluster: true, computeNodesMergeRemainingSeconds: 5e6 })
     expect(tickAutoMergeNodesIntoCluster(1)(hidden).intro.computeNodesMergeRemainingSeconds).toBe(5e6 - 1)
-  })
-
-  it('a manual merge is refused when it would fill the cap an in-flight auto-merge still owes a unit to', () => {
-    const state = poolVisible({ autoMergeCoresIntoNode: true, computeCores: COMPUTE_ENTITY_CAP, computeNodes: COMPUTE_ENTITY_CAP - 1, computeCoresMergeRemainingSeconds: 5 })
-    expect(isComputeCoresMergeStartAvailable(state)).toBe(false)
-    expect(startComputeCoresMerge(state)).toBe(state)
-    // Same output count with no merge in flight: the instant merge is allowed.
-    expect(isComputeCoresMergeStartAvailable(withIntro(state, { computeCoresMergeRemainingSeconds: 0 }))).toBe(true)
-  })
-
-  it('a manual Core→Node merge leaves an in-flight auto-merge timer untouched', () => {
-    const state = poolVisible({ autoMergeCoresIntoNode: true, computeCores: COMPUTE_MERGE_RATIO, computeCoresMergeRemainingSeconds: 42 })
-    const after = startComputeCoresMerge(state)
-    expect(after.intro.computeCoresMergeRemainingSeconds).toBe(42)
-    expect(after.intro.computeNodes).toBe(1)
   })
 
   it('manual merge fills the output tier\'s reserve once its own auto-merge is unlocked (#740)', () => {
@@ -5113,19 +5079,14 @@ describe('compute merge duration = 8 normal-disk fills of the input tier\'s pool
     expect(mergeComputeCoresIntoNode(full)).toBe(full)
   })
 
-  it('an instant manual merge on an automated boundary fills the output tier\'s reserve (#740)', () => {
+  it("an automatic merge can still fill the output tier's reserve", () => {
     const state = withIntro(createInitialGameState(), {
-      capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
-      byteCreated: true,
       autoMergeCoresIntoNode: true,
       autoMergeNodesIntoCluster: true,
-      computeCores: COMPUTE_MERGE_RATIO,
+      computeCoresMergeRemainingSeconds: 1,
       computeNodes: COMPUTE_ENTITY_CAP,
     })
-    expect(isComputeCoresMergeStartAvailable(state)).toBe(true)
-    const merged = startComputeCoresMerge(state)
-    expect(merged.intro.computeNodes).toBe(COMPUTE_ENTITY_CAP + 1)
-    expect(merged.intro.computeCores).toBe(0)
+    expect(tickAutoMergeCoresIntoNode(1)(state).intro.computeNodes).toBe(COMPUTE_ENTITY_CAP + 1)
   })
 
   it('completing a reserve merge never lowers an output that grew past its cap mid-merge (#740)', () => {
@@ -5134,16 +5095,6 @@ describe('compute merge duration = 8 normal-disk fills of the input tier\'s pool
       computeNodes: COMPUTE_ENTITY_CAP + 5,
     })
     expect(tickAutoMergeCoresIntoNode(1)(state).intro.computeNodes).toBe(COMPUTE_ENTITY_CAP + 5)
-  })
-
-  it('manual instant merge stays available while the live auto-merge duration is 0', () => {
-    const state = withIntro(createInitialGameState(), {
-      capacity: 0,
-      autoMergeCoresIntoNode: true,
-      computeCores: COMPUTE_MERGE_RATIO,
-    })
-    expect(isComputeCoresMergeStartAvailable(state)).toBe(true)
-    expect(startComputeCoresMerge(state).intro.computeNodes).toBe(1)
   })
 
 })
