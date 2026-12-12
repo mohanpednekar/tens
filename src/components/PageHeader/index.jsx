@@ -101,10 +101,14 @@ const TitleGlyph = styled.span`
   & > [data-nav-attention] { right: .1em; top: -.15em; }
 `
 
+const HeaderAttentionDot = styled(AttentionDot)`
+  &[data-swipe-attention-hidden] { visibility: hidden; }
+`
+
 const ScreenDot = ({ signal }) => {
   const theme = useTheme()
   if (!signal?.level) return null
-  return <AttentionDot $header $dark={theme.mode === 'dark'} $emphasis={signal.level} $weight={signal.weight} data-nav-attention aria-hidden="true" />
+  return <HeaderAttentionDot $header $dark={theme.mode === 'dark'} $emphasis={signal.level} $weight={signal.weight} data-nav-attention aria-hidden="true" />
 }
 
 // The existing title icon doubles as a small, keyboard-accessible Easter-egg control.
@@ -188,7 +192,7 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction }) => {
   // A standalone compact view still needs to identify itself when a status bar appears:
   // its fixed group tab cannot identify this screen in place of the header.
   if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
-  const glyph = titleIcon && <TitleGlyph aria-hidden="true">
+  const glyph = titleIcon && <TitleGlyph aria-hidden="true" data-page-title-glyph="">
     <TitleIcon data-page-title-icon="">{titleIcon}</TitleIcon>
     <ScreenDot signal={neighbors?.currentAttention} />
   </TitleGlyph>

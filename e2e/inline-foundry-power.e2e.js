@@ -25,9 +25,9 @@ const save = (automated = false, emptyThirdTier = false, queued = false, earlyBa
   }
 }
 
-const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false }) => {
+const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false, motion = false }) => {
   await page.setViewportSize({ width, height: iPad ? 744 : 844 })
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' })
   await page.addInitScript(({ state, iPad }) => {
     window.CapacitorCustomPlatform = { name: 'ios' }
     if (iPad) Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X)', configurable: true })
@@ -188,4 +188,80 @@ test('the manually charged Batteries meter fits the left column', async ({ page 
     expect(meterBox.y + meterBox.height).toBeLessThanOrEqual(chargeBox.y + chargeBox.height)
     await expect(meter.locator('i[data-full]')).toHaveCount(1)
   }
+})
+
+
+test('the Foundry attention dot lands with its symbol on swipe and tap, and returns on cancellation', async ({ page }) => {
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
+      if (this.matches('[data-swipe-stage] > div, [data-swipe-icon-flight], [data-swipe-attention-flight]')) {
+        animation.playbackRate = 0.32
+      }
+      return animation
+    }
+  })
+  await boot(page, { width: 430, motion: true, manualBatteries: true })
+  await page.addStyleTag({ content: '[data-nav-attention]{animation:none!important;width:8px!important;height:8px!important}' })
+  const factory = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
+  const foundry = page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true })
+  const source = page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).locator('[data-nav-attention]')
+  const flight = page.locator('[data-swipe-attention-flight]').first()
+  const glyph = page.locator('[data-swipe-icon-flight]').first()
+  const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2
+  const at = (type, x) => factory.evaluate((target, { type, x }) => {
+    const touch = new Touch({ identifier: 14, target, clientX: x, clientY: 48 })
+    target.dispatchEvent(new TouchEvent(type, {
+      bubbles: true, cancelable: true, changedTouches: [touch],
+      touches: type === 'touchstart' || type === 'touchmove' ? [touch] : [],
+    }))
+  }, { type, x })
+  await expect(factory).toBeVisible()
+  await expect(source).toBeVisible()
+  await at('touchstart', 100)
+  await at('touchmove', 161)
+  await expect(glyph).toHaveText('🔥')
+  await expect(flight).toBeVisible()
+  const capture = await flight.evaluate(element => {
+    const edge = element.closest('[data-swipe-stage]').querySelector('[data-page-neighbor="previous"] [data-swipe-attention-hidden]')
+    const centerOf = dot => { const box = dot.getBoundingClientRect(); return box.left + box.width / 2 }
+    return [centerOf(element), centerOf(edge)]
+  })
+  expect(capture[0]).toBeCloseTo(capture[1], 0)
+  await expect(page.locator('[data-swipe-attention-hidden]')).toHaveCount(2)
+  const start = await flight.evaluate(center)
+  await at('touchmove', 234)
+  expect(await flight.evaluate(center)).toBeGreaterThan(start)
+  await at('touchcancel', 234)
+  await expect(flight).toBeHidden()
+  await expect(source).toBeVisible()
+  await expect(page.locator('[data-swipe-attention-hidden]')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).click()
+  await expect(flight).toBeVisible()
+  await expect.poll(() => flight.evaluate(el => {
+    const animation = el.getAnimations()[0]
+    const stage = el.closest('[data-swipe-stage]')
+    const incoming = stage.querySelector('[data-swipe-preview]')
+    const destination = incoming.querySelector('[data-page-title-glyph] [data-nav-attention]')
+    if (!animation || !destination) return false
+    const frames = animation.effect.getKeyframes()
+    const end = new DOMMatrix(frames[1].transform).m41 + el.offsetWidth / 2
+    const rect = destination.getBoundingClientRect()
+    const target = rect.left + rect.width / 2 - stage.getBoundingClientRect().left -
+      new DOMMatrix(getComputedStyle(incoming).transform).m41
+    return Math.abs(end - target) < 1
+  })).toBe(true)
+  await expect(foundry.locator('[data-nav-attention]')).toBeVisible()
+  await expect(flight).toBeHidden()
+  await expect(page.locator('[data-swipe-attention-hidden]')).toHaveCount(0)
+})
+
+test('the Foundry dot lands immediately when Reduce Motion is on', async ({ page }) => {
+  await boot(page, { width: 430 })
+  await page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).click()
+  await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true }).locator('[data-nav-attention]')).toBeVisible()
+  await expect(page.locator('[data-swipe-attention-flight]:not([hidden])')).toHaveCount(0)
+  await expect(page.locator('[data-swipe-attention-hidden]')).toHaveCount(0)
 })

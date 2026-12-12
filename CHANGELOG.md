@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Play TENS at `/web/` using the same browser save as the existing game at `/`. The new `/ios/` and `/android/` pages explain how to play on each platform; Arena links to them.
 
 ### Changed
+- The attention dot travels with the screen symbol when sliding to a screen with an available action.
 - On iPhone and iPad, Foundry keeps each tier’s Pool, Lake and Power together. Expand any section on iPhone; on a landscape iPad, select a tier on the left to see all three sections and disk work on the right.
 - The expanded Batteries meter sits lower, aligned with the Charger button.
 - Compact iOS navigation is Systems, Firmware, Arena, Progress and Tools as they unlock. Swipe between Automation, Prestige and Kernels inside Firmware. Title and arrow dots point to available actions.

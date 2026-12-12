@@ -45,6 +45,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
   const incoming = useRef(null)
   const indicator = useRef(null)
   const flyingIcon = useRef(null)
+  const flyingAttention = useRef(null)
   const previousView = useRef(null)
   const landed = useRef(null)
   const [preview, setPreview] = useState(null)
@@ -128,7 +129,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
     if (!slide || slide.animations || slide.iconFlight) return
     slide.iconFlight = makeSwipeIconFlight({
       stage: stage.current, outgoing: outgoing.current, incoming: incoming.current, element: flyingIcon.current,
-      x: slide.x, width: slide.width, direction: slide.direction,
+      attentionElement: flyingAttention.current, x: slide.x, width: slide.width, direction: slide.direction,
     })
   }
 
@@ -166,7 +167,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
       outgoing.current.animate([{ transform: translate(x) }, { transform: translate(endpoint) }], options),
       incoming.current.animate([{ transform: translate(x + width * direction) }, { transform: translate(endpoint + width * direction) }], options),
     ]
-    if (slide.iconFlight) slide.animations.push(slide.iconFlight.settle(x, endpoint, options))
+    if (slide.iconFlight) slide.animations.push(...slide.iconFlight.settle(x, endpoint, options))
     slide.animations[0].finished.then(() => {
       if (motion.current !== slide) return
       if (document.querySelector(SWIPE_BLOCKER)) {
@@ -330,7 +331,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
     }
   }, [enabled, active, viewOrder])
 
-  return { ref: root, enabled, stage, outgoing, incoming, preview, indicator, views, active, eligible, navigateAdjacent, flyingIcon, previewReady,
+  return { ref: root, enabled, stage, outgoing, incoming, preview, indicator, views, active, eligible, navigateAdjacent, flyingIcon, flyingAttention, previewReady,
     keyboardLanding, clearKeyboardLanding: () => setKeyboardLanding(null),
   }
 }
