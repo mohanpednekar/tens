@@ -5,12 +5,16 @@ name: graphify weekly upgrade
 # (graph.graphify_version, read by .claude/hooks/install-graphify.sh), so merging the PR this
 # opens moves every session to the new version together.
 #
-# Two jobs, so the newest (not yet reviewed) graphifyy release never runs where the PAT is:
-# - `regenerate` (no secrets, credentials not persisted): installs the latest graphifyy, and if it
-#   is newer than the stamp, runs `graphify update .`, re-stamps graph.json if the topology didn't
-#   change, checks freshness, and uploads the graphify-out/ diff as an artifact.
-# - `open-pr` (PAT): applies that diff only if it touches nothing but existing graphify-out/ files,
-#   re-checks freshness, pushes chore/graphify-upgrade-<version> and opens a PR.
+# Only releases at least 7 days old on PyPI are adopted, so a bad release has time to be pulled.
+# Two jobs, so the new (not yet reviewed) graphifyy release never runs where a token is:
+# - `regenerate`: picks the version from PyPI's JSON API (no package code runs on the runner),
+#   then installs it and runs `graphify update .` inside a throwaway `docker run --rm` container
+#   that has only the checkout mounted and no tokens; the container's processes die with it. Back
+#   on the runner, re-stamps graph.json if graphify left it untouched (unchanged topology), checks
+#   freshness, and uploads the graphify-out/ diff as an artifact.
+# - `open-pr` (PAT): applies that diff only if it modifies nothing but existing graphify-out/ files
+#   (no mode changes) and stamps exactly that version, re-checks freshness, pushes
+#   chore/graphify-upgrade-<version> and opens a PR.
 # Never pushes to main, never merges or enables auto-merge (the PR babysitter routine does).
 # See docs/AUTOMATION.md "graphify weekly upgrade".
 
@@ -28,6 +32,7 @@ concurrency:
 
 jobs:
   regenerate:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -39,20 +44,40 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Find the latest graphifyy and compare with the committed stamp
+      - name: Pick the newest graphifyy release at least 7 days old and compare with the stamp
         id: version
         run: |
           set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/graphify"
-          "$RUNNER_TEMP/graphify/bin/pip" install -q --upgrade graphifyy packaging
-          # Read the version from package metadata only; no graphify code runs in this step.
-          latest=$("$RUNNER_TEMP/graphify/bin/python" -c 'from importlib.metadata import version; print(version("graphifyy"))')
-          pinned=$(python3 -c 'import json; print(json.load(open("graphify-out/graph.json")).get("graph",{}).get("graphify_version",""))')
-          re='^[0-9][0-9A-Za-z.+-]*$'
-          if ! [[ "$latest" =~ $re ]]; then echo "::error::unexpected latest version '$latest'"; exit 1; fi
-          if [ -n "$pinned" ] && ! [[ "$pinned" =~ $re ]]; then echo "::error::unexpected stamped version '$pinned'"; exit 1; fi
-          newer=$("$RUNNER_TEMP/graphify/bin/python" -c 'import sys; from packaging.version import Version as V; print("true" if not sys.argv[2] or V(sys.argv[1]) > V(sys.argv[2]) else "false")' "$latest" "$pinned")
-          echo "Stamped: ${pinned:-none} · latest: $latest · newer: $newer"
+          curl -fsSL --retry 3 https://pypi.org/pypi/graphifyy/json -o "$RUNNER_TEMP/pypi.json"
+          read -r latest pinned newer < <(python3 - "$RUNNER_TEMP/pypi.json" <<'PY'
+          import json, re, sys
+          from datetime import datetime, timedelta, timezone
+          final = re.compile(r"^\d+(\.\d+)*$")
+          cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+          releases = json.load(open(sys.argv[1]))["releases"]
+          ok = []
+          for v, files in releases.items():
+              if not final.match(v) or not files or any(f.get("yanked") for f in files):
+                  continue
+              first = min(datetime.fromisoformat(f["upload_time_iso_8601"].replace("Z", "+00:00")) for f in files)
+              if first <= cutoff:
+                  ok.append(v)
+          key = lambda v: tuple(int(p) for p in v.split("."))
+          latest = max(ok, key=key) if ok else ""
+          pinned = json.load(open("graphify-out/graph.json")).get("graph", {}).get("graphify_version", "")
+          if pinned and not re.match(r"^[0-9A-Za-z.+-]+$", pinned):
+              sys.exit("unexpected stamped version in graph.json")
+          if pinned and not final.match(pinned):
+              newer = False  # stamp is a pre-release or an odd string: leave it for a human
+          else:
+              newer = bool(latest) and (not pinned or key(latest) > key(pinned))
+          print(latest or "-", pinned or "-", "true" if newer else "false")
+          PY
+          )
+          [ -n "${newer:-}" ] || { echo "::error::could not read PyPI or graph.json"; exit 1; }
+          [ "$latest" = "-" ] && latest=""
+          [ "$pinned" = "-" ] && pinned=""
+          echo "Stamped: ${pinned:-none} · newest release older than 7 days: ${latest:-none} · newer: $newer"
           {
             echo "latest=$latest"
             echo "pinned=$pinned"
@@ -74,9 +99,11 @@ jobs:
           if [ "$open" -ge 1 ]; then
             echo "A chore/graphify-upgrade-* PR is already open; skipping."; skip=true
           elif git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY" "$branch" >/dev/null 2>&1; then
-            echo "Branch $branch already exists; skipping (delete it to retry this version)."; skip=true
+            echo "::warning::Branch $branch exists without an open PR (an earlier run may have failed after pushing); skipping. Delete the branch to retry this version."; skip=true
           else
-            closed=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&per_page=100&head=${GITHUB_REPOSITORY%%/*}:$branch" --jq 'length')
+            # Only closed-unmerged PRs mean "declined"; a merged one means the stamp was later
+            # overwritten by an older graphify, so bump it again.
+            closed=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&per_page=100&head=${GITHUB_REPOSITORY%%/*}:$branch" --jq '[.[] | select(.merged_at == null)] | length')
             if [ "$closed" -ge 1 ]; then
               echo "A PR for $branch was closed before; treating $LATEST as declined."; skip=true
             fi
@@ -91,7 +118,11 @@ jobs:
           PINNED: ${{ steps.version.outputs.pinned }}
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/graphify/bin/graphify" update .
+          # Untrusted release code runs only in this container: checkout mounted, no tokens or
+          # runner env passed, same uid as the runner so file ownership stays normal.
+          docker run --rm --network bridge -u "$(id -u):$(id -g)" -e HOME=/tmp -e V="$LATEST" \
+            -v "$GITHUB_WORKSPACE:/w" -w /w python:3.13 \
+            sh -euc 'python -m venv /tmp/v && /tmp/v/bin/pip install -q --disable-pip-version-check "graphifyy==$V" && /tmp/v/bin/graphify update .'
           # graphify leaves graph.json untouched when the topology is unchanged, so re-stamp it
           # directly in that case (the rest of the output is identical by graphify's own check).
           python3 - "$PINNED" "$LATEST" <<'PY'
@@ -144,11 +175,18 @@ jobs:
           re='^[0-9][0-9A-Za-z.+-]*$'
           [[ "$LATEST" =~ $re ]] || { echo "::error::bad version '$LATEST'"; exit 1; }
           git apply --index "$RUNNER_TEMP/graphify.patch"
+          if git diff --cached --summary | grep -q 'mode change'; then
+            echo "::error::patch changes file modes"; exit 1
+          fi
           # The patch came from a job that ran unreviewed code: accept only modifications of
           # files already tracked under graphify-out/, nothing else.
           bad=$(git diff --cached --name-status | grep -v -E '^M[[:space:]]+graphify-out/' || true)
           if [ -n "$bad" ]; then
             echo "::error::patch touches more than existing graphify-out/ files:"; echo "$bad"; exit 1
+          fi
+          stamped=$(python3 -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"].get("graphify_version",""))')
+          if [ "$stamped" != "$LATEST" ]; then
+            echo "::error::patched graph.json is stamped '$stamped', expected '$LATEST'"; exit 1
           fi
           node scripts/check-graphify-freshness.mjs
           branch="chore/graphify-upgrade-$LATEST"
