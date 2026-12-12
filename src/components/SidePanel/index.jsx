@@ -258,24 +258,61 @@ export const useSidePanelWide = () => Boolean(useContext(SidePanelContext)?.wide
 // the device rotates, so things that must not remount on rotation (ConfirmDialog's placement) use it.
 export const useInSidePanelLayout = () => Boolean(useContext(SidePanelContext)?.enabled)
 
-// One expandable item. Outside the wide layout it behaves like local disclosure state (as before);
-// inside it, the item's body renders in the side panel while it is the selected one.
-export const useSidePanelItem = (id, { title, defaultOpen = false } = {}) => {
+// One expandable item. Outside the wide layout it behaves like disclosure state (as before); inside
+// it, the item's body renders in the side panel while it is the selected one.
+// Uncontrolled by default (`defaultOpen`). Pass `open` + `onOpenChange` when the page owns the open
+// state (the Manual opens topics from links): in the wide layout `open` follows the panel, and a
+// page that sets `open` to true selects the item. `onOpenChange(next, { byPlayer })` says whether the
+// player opened or closed it (a row press) or the layout did.
+export const useSidePanelItem = (id, { title, defaultOpen = false, open: openProp, onOpenChange } = {}) => {
   const panel = useContext(SidePanelContext)
+  const controlled = openProp !== undefined
   const [localOpen, setLocalOpen] = useState(defaultOpen)
+  const [override, setOverride] = useState(null)
+  const narrowOpen = override ?? (controlled ? Boolean(openProp) : localOpen)
   const wide = Boolean(panel?.wide)
   const selected = wide && panel.selectedId === id
+  const change = useRef(onOpenChange)
+  change.current = onOpenChange
+  const pressed = useRef(false)
 
   useLayoutEffect(() => panel?.register(id, { title }), [panel?.register, id, title]) // eslint-disable-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => { panel?.noteOpen(id, localOpen) }, [panel?.noteOpen, id, localOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { panel?.noteOpen(id, narrowOpen) }, [panel?.noteOpen, id, narrowOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Leaving the wide layout keeps the selected item open in place and closes the rest, settled during
-  // render so the open item's body is never dropped for a frame.
+  // render so the open item's body is never dropped for a frame. A controlled item holds that until
+  // the page has caught up.
   const [wasWide, setWasWide] = useState(wide)
   if (wide !== wasWide) {
     setWasWide(wide)
-    if (!wide) setLocalOpen(Boolean(panel) && panel.selectedId === id)
+    if (!wide) {
+      const keep = Boolean(panel) && panel.selectedId === id
+      if (controlled) setOverride(keep)
+      else setLocalOpen(keep)
+    }
   }
+  useEffect(() => {
+    if (override == null) return
+    if (override !== Boolean(openProp)) change.current?.(override, { byPlayer: false })
+    else setOverride(null)
+  }, [override, openProp])
+
+  // Controlled, in the wide layout: the page opening the item selects it (also when the item mounts
+  // already open), and `open` follows the panel, so the page's state matches what is shown.
+  const lastOpenProp = useRef(false)
+  useLayoutEffect(() => {
+    const opened = openProp && !lastOpenProp.current
+    lastOpenProp.current = openProp
+    const byPlayer = pressed.current
+    pressed.current = false
+    if (!controlled || !wide) return
+    if (opened && !selected) panel.select(id)
+    else if (Boolean(openProp) !== selected) {
+      // The page echoing this back is not the page opening the item.
+      lastOpenProp.current = selected
+      change.current?.(selected, { byPlayer })
+    }
+  })
 
   // The body renders once, into a host element that moves between its slot under the row and the
   // panel, so switching layouts keeps what is inside it (typed text, progress, open confirms).
@@ -286,7 +323,7 @@ export const useSidePanelItem = (id, { title, defaultOpen = false } = {}) => {
     return element
   })
   const slot = useRef(null)
-  const open = wide ? selected : localOpen
+  const open = wide ? selected : narrowOpen
   useEffect(() => () => host?.remove(), [host])
   useLayoutEffect(() => {
     const parent = wide ? panel?.panelNode : slot.current
@@ -294,13 +331,15 @@ export const useSidePanelItem = (id, { title, defaultOpen = false } = {}) => {
   })
 
   const toggle = event => {
+    pressed.current = true
     if (wide) {
       if (selected) {
         if (panel.closable) panel.select(null)
       } else panel.select(id, event?.currentTarget)
       return
     }
-    setLocalOpen(previous => !previous)
+    if (controlled) change.current?.(!narrowOpen, { byPlayer: true })
+    else setLocalOpen(previous => !previous)
   }
   // Renders the item's body under its row, or in the panel while the layout is wide. Style it by
   // `wide` rather than swapping components, so the body keeps its state across a rotation.

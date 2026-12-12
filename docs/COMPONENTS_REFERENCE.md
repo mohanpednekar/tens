@@ -45,7 +45,10 @@ Narrow: local disclosure state, as before. Wide: one item at a time; the last it
 else the first, fills the panel on entering wide, and a selected item that unmounts hands over the same way.
 `render(body)` renders the body once into a host node that moves between its slot under the row and the panel, so
 typed text and in-progress state survive rotation; style the body by `wide` instead of swapping components.
-Put `controls` on the row's `aria-controls`. Used by SettingsPage.
+Put `controls` on the row's `aria-controls`. Pass `open` + `onOpenChange(next, { byPlayer })` instead of `defaultOpen`
+when the page owns the open state: wide, `open` follows the panel and the page setting it true selects the item (also
+when the item mounts already open, so a topic Ask AI hid comes back selected);
+`byPlayer` is false when the layout, not a row press, changed it. Used by SettingsPage and InfoPage (Manual).
 
 ## `PageHeader/index.jsx`
 
