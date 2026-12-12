@@ -1,6 +1,6 @@
 // Shared by the internal Dev Mode worker and the local CLI. No storage or network I/O.
 import {
-  buyAutomationIntervalUpgrade, buyCacheWarm, buyComputeFlopsTier, buyPlaytimeBonus,
+  addActivePlaySeconds, buyAutomationIntervalUpgrade, buyCacheWarm, buyComputeFlopsTier, buyPlaytimeBonus,
   buyPrestigeDoublePp, createInitialGameState, getActiveChallenge, getAutomationIntervalSeconds,
   getPrestigeDoublePpUpgradeCost, getPrestigePointsAwarded, isEraEligible,
   isOverflowModeUnlocked, isProductionFrozen, purgeGame, setAutoPurgeEnabled, tickGame,
@@ -58,6 +58,7 @@ const snapshot = s => ({
   purges: s.purge?.count ?? 0,
   compression: s.prestigeDoublePpLevel ?? 0,
   overflow: isOverflowModeUnlocked(s),
+  activePlaySeconds: s.activePlaySeconds ?? 0,
   achievements: Object.values(s.achievements?.earned ?? {}).filter(Boolean).length,
   autoPurgeSeconds: s.autoPurge == null ? null : getAutomationIntervalSeconds(s, 'purge'),
 })
@@ -117,11 +118,14 @@ export function createRebootEstimate({
           s = spend(s, strategy)
           lastSpendBalance = s.purge.points
         }
-        s = tickGame(1, BUY_QUANTITY)(setAutoPurgeEnabled(false)(actPlayer(s)))
+        s = addActivePlaySeconds(1)(tickGame(1, BUY_QUANTITY, { isActivePlay: true, observeFoundryBuffers: true })(
+          setAutoPurgeEnabled(false)(actPlayer(s)),
+        ))
         elapsed += 1
         cycleElapsed += 1
         const overflow = isOverflowModeUnlocked(s)
         if (overflow && overflowAt == null) overflowAt = elapsed
+        if (isEraEligible(s)) { reason = 'reached'; break }
         const pending = getPrestigePointsAwarded(s.resources?.[MONEY_ID], s.prestigeDoublePpLevel ?? 0, overflow)
         if (pending <= 0) continue
         if (pending > previousAward) plateauStarted = elapsed

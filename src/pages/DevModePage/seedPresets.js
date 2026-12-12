@@ -1,6 +1,6 @@
 import {
   applyAutobuyerMilestones, enterChallenge, getChallengeUnlockPurges, getDiskLadderSizeBits,
-  getPurgeGoalBits, isChallengeCompleted, purgeGame,
+  getPurgeGoalBits, isChallengeCompleted, isChallengeUnlocked, purgeGame,
 } from 'game/engine'
 import {
   CHALLENGE_DEFINITIONS, ERA_ELIGIBILITY_PP, INTRO_BYTE_COMBINE_COST,
@@ -76,21 +76,23 @@ export const applyDevCheckpoint = (state, id) => {
   return preset && !preset.done(state) ? preset.apply(state) : state
 }
 
-// Stage through the real entry reducer. A different active run is never replaced, and Auto-Purge
-// is paused so the staged finish remains on screen for the tester to act on.
+// Stage through the real entry reducer. Only a locked challenge needs synthetic prerequisites.
+// Completed challenges remain unlocked after Reboot, even with zero Purges in the new era.
 export const stageDevChallengeFinish = (state, id) => {
   const challenge = DEV_CHALLENGES.find(item => item.id === id)
   if (!challenge || (state.challenges?.active && state.challenges.active !== id)) return state
   let staged = state
   if (state.challenges?.active !== id) {
     const opened = withFactory(state)
-    const unlocked = applyAutobuyerMilestones({
+    const unlocked = isChallengeUnlocked(opened, id) ? opened : applyAutobuyerMilestones({
       ...opened, purge: { ...opened.purge, count: Math.max(opened.purge.count, getChallengeUnlockPurges(challenge)) },
     })
     staged = enterChallenge(id)(unlocked)
     if (staged === unlocked) return state
   }
-  return { ...withBits(staged, getPurgeGoalBits(staged)), autoPurgeEnabled: false }
+  const ready = withBits(staged, getPurgeGoalBits(staged))
+  // Preserve automation on repeat seeds; only a first-win seed pauses Auto-Purge.
+  return isChallengeCompleted(state, id) ? ready : { ...ready, autoPurgeEnabled: false }
 }
 
 // Run the ordinary first-win purge in the isolated slot. Seed a known test time only for a new

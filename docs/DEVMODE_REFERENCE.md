@@ -132,7 +132,7 @@ loaded player or dev save without enabling the dev game, or start from a fresh s
 and a runtime budget, or compare all three. Stop cancels the worker without writing to any save.
 Finish or exit an active Challenge/Sprint first if using that save.
 
-The simulation drives the real game engine with one action pass per simulated second. It
+The simulation drives the real game engine with one action pass per simulated second, including the active-play clock. It
 preserves held achievements and earns those triggered by its strategy (it does not synthesize
 Challenge or Sprint wins). The policies either Purge immediately, wait up to 30 seconds with
 no higher PP award after Overflow, or prioritize Auto Purge interval upgrades to unlock
@@ -161,7 +161,7 @@ Omit `--save` to start fresh. The CLI prints machine-readable JSON to stdout and
 - **Progression:** Compile ready, a full 1 KB disk, First Boost ready, or Reboot ready.
   These prepare the isolated save without performing the action.
 - **Challenges:** choose a live Factory challenge. **Stage at goal** prepares a real run at
-  its Purge target and pauses Auto-Purge. **Earn first win** uses the normal completion path,
+  its Purge target; Auto-Purge pauses only on a first run. **Earn first win** uses the normal completion path,
   with a one-minute sample time for a newly seeded run, and cannot award the same win twice.
-  **Stage repeat finish** prepares the repeat so you can verify that another win gives no
-  additional PP or Purge count. These presets do not replace a different challenge in progress.
+  **Stage repeat finish** keeps the current Purge count and automation, even after Reboot.
+  Winning the repeat gives no additional PP or Purge count. These presets do not replace a different challenge in progress.

@@ -61,7 +61,7 @@ export default function DevSeedControls({ game, write }) {
         </ChallengePicker>
         <Row>
           <SeedButton label={completed ? 'Stage repeat finish' : 'Stage at goal'} disabled={blocked || ready}
-            onClick={() => write(state => stageDevChallengeFinish(state, id), `${challengeLabel} staged at its goal. Auto-Purge paused.`)} />
+            onClick={() => write(state => stageDevChallengeFinish(state, id), `${challengeLabel} staged at its goal.${completed ? "" : " Auto-Purge paused."}`)} />
           <SeedButton label="Earn first win" primary disabled={blocked || completed}
             onClick={() => write(state => earnDevChallengeCompletion(state, id), `${challengeLabel} first win earned.`)} />
         </Row>

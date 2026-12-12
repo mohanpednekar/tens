@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { createInitialGameState } from '../../../src/game/engine.js'
+import { describe, expect, it, vi } from 'vitest'
+import * as engine from '../../../src/game/engine.js'
 import { MONEY_ID, PURGE_THRESHOLD } from '../../../src/game/layers.js'
 import { createRebootEstimate, REBOOT_STRATEGIES } from './reboot-estimator.mjs'
+
+const { createInitialGameState } = engine
 
 describe('Reboot estimator', () => {
   it('is immediately done from a save with enough unspent PP', () => {
@@ -38,6 +40,36 @@ describe('Reboot estimator', () => {
     const model = createRebootEstimate({ state, maxWallSeconds: 1, now: () => clock })
     clock = 2000
     expect(model.advance()).toMatchObject({ status: 'runtime-limit', elapsedGameSeconds: 0, etaGameSeconds: null, overflowAt: 0 })
+  })
+
+  it('adds each simulated second to cumulative active play used by Playtime Bonus', () => {
+    const state = createInitialGameState()
+    state.playtimeBonusUnlocked = true
+    state.activePlaySeconds = 3599
+    const result = createRebootEstimate({ state, maxGameSeconds: 2 }).advance(3)
+    expect(result.start.activePlaySeconds).toBe(3599)
+    expect(result.current.activePlaySeconds).toBe(3601)
+    expect(engine.getPlaytimeProductionMultiplier({ ...state, activePlaySeconds: result.current.activePlaySeconds }))
+      .toBeGreaterThan(engine.getPlaytimeProductionMultiplier(state))
+    expect(state.activePlaySeconds).toBe(3599)
+  })
+
+  it('stops on the first tick reaching Reboot even without a pending Purge', () => {
+    // A future passive payout can cross the gate even if the Factory hasn't reached Googol.
+    // Inject into the real tick in the test only; no production injection or state override.
+    const tick = engine.tickGame
+    const passivePayout = vi.spyOn(engine, 'tickGame').mockImplementation((...args) => state => {
+      const next = tick(...args)(state)
+      return { ...next, purge: { ...next.purge, points: 1e100 } }
+    })
+    try {
+      const result = createRebootEstimate({ maxGameSeconds: 3 }).advance(4)
+      expect(result).toMatchObject({ status: 'reached', etaGameSeconds: 1, current: { pendingPp: 0, purges: 0 } })
+      expect(passivePayout).toHaveBeenCalledTimes(1)
+      expect(passivePayout).toHaveBeenCalledWith(1, expect.any(Number), { isActivePlay: true, observeFoundryBuffers: true })
+    } finally {
+      passivePayout.mockRestore()
+    }
   })
 
   it('models naturally triggered achievements rather than applying them all up front', () => {
