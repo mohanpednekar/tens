@@ -337,3 +337,110 @@ test('after a rotation fills the panel, closing focuses the open row, not an old
   fireEvent.keyDown(within(panel).getByRole('button', { name: 'Gamma action' }), { key: 'Escape' })
   expect(screen.getByRole('button', { name: 'Gamma row' })).toHaveFocus()
 })
+
+// A page that owns the open state, like the Manual, which also opens items from links.
+const ControlledItem = ({ id, open, onOpenChange }) => {
+  const { open: shown, toggle, controls, render: renderBody } = useSidePanelItem(id, { title: id, open, onOpenChange })
+  return (
+    <div>
+      <button aria-controls={controls} aria-expanded={shown} onClick={toggle} type="button">{id} row</button>
+      {renderBody(<Body id={id} />)}
+    </div>
+  )
+}
+
+const ControlledPage = ({ initial = {}, onChange = () => {}, ids = ['Alpha', 'Beta', 'Gamma'], lagMs = null }) => {
+  const [openIds, setOpenIds] = useState(initial)
+  const [shownIds, setShownIds] = useState(ids)
+  return (
+    <ThemeProvider>
+      <SidePanelLayout enabled label="Test details" placeholder="Pick one.">
+        <main>
+          <button onClick={() => setOpenIds({ Gamma: true })} type="button">link to Gamma</button>
+          <button onClick={() => { setOpenIds({ Gamma: true }); setShownIds(['Alpha', 'Beta', 'Gamma']) }} type="button">show Gamma open</button>
+          {shownIds.map(id => (
+            <ControlledItem
+              id={id}
+              key={id}
+              onOpenChange={(next, how) => {
+                onChange(id, next, how)
+                const apply = () => setOpenIds(previous => ({ ...previous, [id]: next }))
+                if (lagMs == null) apply()
+                else setTimeout(apply, lagMs)
+              }}
+              open={Boolean(openIds[id])}
+            />
+          ))}
+        </main>
+      </SidePanelLayout>
+    </ThemeProvider>
+  )
+}
+
+test('a page that opens a controlled item from a link selects it in the panel', () => {
+  frameWidth = 900
+  render(<ControlledPage />)
+  expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'link to Gamma' }))
+  expect(screen.getByRole('complementary', { name: 'Gamma' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Gamma row' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Alpha row' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('a controlled item that mounts already open while wide selects itself', () => {
+  frameWidth = 900
+  render(<ControlledPage ids={['Alpha', 'Beta']} />)
+  expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'show Gamma open' }))
+  expect(screen.getByRole('complementary', { name: 'Gamma' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Gamma row' })).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('a controlled page hears whether the player or the layout opened an item', () => {
+  frameWidth = 900
+  const onChange = vi.fn()
+  render(<ControlledPage onChange={onChange} />)
+  expect(onChange).toHaveBeenCalledWith('Alpha', true, { byPlayer: false })
+  onChange.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  expect(onChange).toHaveBeenCalledWith('Beta', true, { byPlayer: true })
+  expect(onChange).toHaveBeenCalledWith('Alpha', false, { byPlayer: false })
+})
+
+test('a press in portrait is not reported again as the player’s when the device rotates', async () => {
+  frameWidth = 900
+  setViewport(744, 1133)
+  const onChange = vi.fn()
+  render(<ControlledPage onChange={onChange} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha row' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Alpha row' }))
+  expect(onChange.mock.calls.filter(([, , how]) => how.byPlayer)).toHaveLength(2)
+  await rotate(1133, 744)
+  expect(screen.getByRole('complementary', { name: 'Alpha' })).toBeInTheDocument()
+  expect(onChange.mock.calls.filter(([, , how]) => how.byPlayer)).toHaveLength(2)
+})
+
+test('turning to portrait keeps the selected controlled item open in place and tells the page', async () => {
+  frameWidth = 900
+  const onChange = vi.fn()
+  render(<ControlledPage onChange={onChange} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  await rotate(744, 1133)
+  expect(screen.queryByRole('complementary')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Beta row' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Alpha row' })).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByText('Beta inline body')).toBeInTheDocument()
+})
+
+test('turning to portrait before the page catches up still keeps the selected item open in place', async () => {
+  frameWidth = 900
+  render(<ControlledPage lagMs={200} />)
+  await act(() => new Promise(resolve => setTimeout(resolve, 250)))
+  fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  await rotate(744, 1133)
+  expect(screen.getByRole('button', { name: 'Beta row' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Alpha row' })).toHaveAttribute('aria-expanded', 'false')
+  await act(() => new Promise(resolve => setTimeout(resolve, 250)))
+  expect(screen.getByRole('button', { name: 'Beta row' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Alpha row' })).toHaveAttribute('aria-expanded', 'false')
+})
