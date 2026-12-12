@@ -1,6 +1,7 @@
 import { GUIDE_DEFINITIONS } from 'game/guides'
 import { useEffect, useMemo, useState } from 'react'
 import Button, { ButtonContent } from 'components/Button'
+import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import Switch from 'components/Switch'
 import { formatAmount, formatBitsInNearestUnit, formatCurrency } from 'game/engine'
@@ -16,7 +17,7 @@ import {
   prettifySegment,
   setValueAtPath,
 } from './stateFields'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 import PageHeader from 'components/PageHeader'
 
 // Dev-only sandbox (see CLAUDE.md → "Dev Mode", docs/DEVMODE_REFERENCE.md). Reached only through
@@ -39,6 +40,15 @@ const RootDiv = styled.main`
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
 `
 
+// Section's paragraph style, shared with the Variables body that the side panel portals out of it.
+const mutedParagraphs = css`
+  p {
+    color: ${props => props.theme.color.textMuted};
+    font-size: 0.85rem;
+    margin: 0;
+  }
+`
+
 const Section = styled(StatCard)`
   gap: 0.55rem;
 
@@ -55,11 +65,7 @@ const Section = styled(StatCard)`
     text-transform: uppercase;
   }
 
-  p {
-    color: ${props => props.theme.color.textMuted};
-    font-size: 0.85rem;
-    margin: 0;
-  }
+  ${mutedParagraphs}
 `
 
 const ToggleRow = styled.div`
@@ -395,7 +401,36 @@ const getJsonError = text => {
   }
 }
 
-const DevModePage = ({ game, onGuidePreview }) => {
+// On a wide single-screen iPad the Variables editor sits in the side panel beside the game, Controls
+// and Guides (components/SidePanel); elsewhere it stays a card in the column. The panel can't close.
+// Its body is one item today; more Dev tools can join it as items later.
+const VariablesSection = styled(Section)`
+  ${props => props.$inPanel && css`display: none;`}
+`
+
+const VariablesBody = styled.div`
+  display: contents;
+  ${props => props.$panel && css`
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.85rem;
+    ${mutedParagraphs}
+  `}
+`
+
+const VariablesItem = ({ children }) => {
+  const item = useSidePanelItem('variables', { title: 'Variables', defaultOpen: true })
+  // While wide the card (and its label) is hidden; the panel's own heading names the editor.
+  return (
+    <VariablesSection $inPanel={item.wide} aria-label="variables section">
+      <h2>Variables</h2>
+      {item.render(<VariablesBody $panel={item.wide}>{children}</VariablesBody>)}
+    </VariablesSection>
+  )
+}
+
+const DevModePage = ({ game, onGuidePreview, tabletSinglePage = false }) => {
   const active = game.devModeActive
   const [previewGuideId, setPreviewGuideId] = useState(GUIDE_DEFINITIONS[0].id)
   const [area, setArea] = useState(VARIABLE_AREA_TABS[0].id)
@@ -466,163 +501,164 @@ const DevModePage = ({ game, onGuidePreview }) => {
   ]
 
   return (
-    <RootDiv>
-      <PageHeader title="Dev Mode" />
+    <SidePanelLayout closable={false} defaultId="variables" enabled={tabletSinglePage && active} label="Variables">
+      <RootDiv>
+        <PageHeader title="Dev Mode" />
 
-      <Section aria-label="dev game section">
-        <ToggleRow>
-          <ToggleText>
-            <strong>{active ? 'Playing the dev game' : 'Playing your main game'}</strong>
-            <p>
-              An isolated game — enabling never touches real progress; disabling resumes it
-              exactly where you left it.
-            </p>
-          </ToggleText>
-          <Switch $on={active} aria-label="dev mode" aria-pressed={active} onClick={game.toggleDevMode} />
-        </ToggleRow>
+        <Section aria-label="dev game section">
+          <ToggleRow>
+            <ToggleText>
+              <strong>{active ? 'Playing the dev game' : 'Playing your main game'}</strong>
+              <p>
+                An isolated game — enabling never touches real progress; disabling resumes it
+                exactly where you left it.
+              </p>
+            </ToggleText>
+            <Switch $on={active} aria-label="dev mode" aria-pressed={active} onClick={game.toggleDevMode} />
+          </ToggleRow>
+          {active && (
+            <>
+              <Readouts aria-label="dev game readouts" role="group">
+                {readouts.map(([term, value]) => (
+                  <Readout key={term}>
+                    <dt>{term}</dt>
+                    <dd>{value}</dd>
+                  </Readout>
+                ))}
+              </Readouts>
+            </>
+          )}
+        </Section>
+
         {active && (
           <>
-            <Readouts aria-label="dev game readouts" role="group">
-              {readouts.map(([term, value]) => (
-                <Readout key={term}>
-                  <dt>{term}</dt>
-                  <dd>{value}</dd>
-                </Readout>
-              ))}
-            </Readouts>
-          </>
-        )}
-      </Section>
-
-      {active && (
-        <>
-          <Section aria-label="dev controls section">
-            <h2>Controls</h2>
-            <p>The same buttons as the 🧪 Dev button on every screen. Purge, Reboot and Skip time run the real game actions.</p>
-            <DevControls game={game} onChanged={() => setFieldsEpoch(epoch => epoch + 1)} onReset={handleReset} />
-          </Section>
-
-          {onGuidePreview && (
-            <Section aria-label="guides preview">
-              <h2>Guides</h2>
-              <select aria-label="Guide to preview" value={previewGuideId} onChange={event => setPreviewGuideId(event.target.value)}>
-                {GUIDE_DEFINITIONS.map(guide => (
-                  <option key={guide.id} value={guide.id}>{guide.steps[0].title}</option>
-                ))}
-              </select>
-              <ButtonGrid>
-                <Button onClick={() => onGuidePreview(previewGuideId)} type="button" variant="primary">Preview guide</Button>
-              </ButtonGrid>
+            <Section aria-label="dev controls section">
+              <h2>Controls</h2>
+              <p>The same buttons as the 🧪 Dev button on every screen. Purge, Reboot and Skip time run the real game actions.</p>
+              <DevControls game={game} onChanged={() => setFieldsEpoch(epoch => epoch + 1)} onReset={handleReset} />
             </Section>
-          )}
-          <Section aria-label="variables section">
-            <h2>Variables</h2>
-            <p>
-              Every field of the live game state, grouped like the game's own screens. Switches apply
-              instantly; numbers take <code>1e100</code>, <code>1,000</code> or <code>10^6</code> —
-              press Enter or ✓ to set, or step by powers of ten.
-            </p>
-            <TextInput
-              aria-label="search variables"
-              autoComplete="off"
-              onChange={event => setQuery(event.target.value)}
-              placeholder="🔍 Search every field (e.g. Kilobytes, capacity)"
-              spellCheck={false}
-              type="search"
-              value={query}
-            />
-            {searchResults ? (
-              <div aria-label="variable search results" key={fieldsEpoch} role="region">
-                {searchResults.length === 0 && <Hint>No field matches “{query.trim()}”.</Hint>}
-                {searchResults.slice(0, 60).map(leaf => (
-                  <LeafField
-                    key={leaf.path.join('.')}
-                    label={describePath(leaf.path)}
-                    onCommit={handleCommit}
-                    path={leaf.path}
-                    value={leaf.value}
-                  />
-                ))}
-                {searchResults.length > 60 && <Hint>+{searchResults.length - 60} more — refine the search.</Hint>}
-              </div>
-            ) : (
-              <>
-                <TabBar role="tablist" aria-label="variable areas">
-                  {VARIABLE_AREA_TABS.map(item => (
-                    <TabButton
-                      aria-controls="dev-variables-panel"
-                      aria-label={`show ${item.label} variables`}
-                      aria-selected={area === item.id}
-                      key={item.id}
-                      onClick={() => setArea(item.id)}
-                      role="tab"
-                      type="button"
-                      variant={area === item.id ? 'primary' : 'neutral'}
-                    >
-                      <ButtonContent>
-                        <span aria-hidden="true">{item.icon}</span> {item.label}
-                      </ButtonContent>
-                    </TabButton>
-                  ))}
-                </TabBar>
-                <div aria-label={`${area} variables`} id="dev-variables-panel" key={fieldsEpoch} role="tabpanel">
-                  {areaKeys.map(key => (
-                    <FieldNode key={key} onCommit={handleCommit} path={[key]} value={state[key]} />
-                  ))}
-                </div>
-              </>
-            )}
-          </Section>
 
-          <Section aria-label="raw state json section">
-            <Details>
-              <Summary>Last resort: raw state (JSON)</Summary>
+            {onGuidePreview && (
+              <Section aria-label="guides preview">
+                <h2>Guides</h2>
+                <select aria-label="Guide to preview" value={previewGuideId} onChange={event => setPreviewGuideId(event.target.value)}>
+                  {GUIDE_DEFINITIONS.map(guide => (
+                    <option key={guide.id} value={guide.id}>{guide.steps[0].title}</option>
+                  ))}
+                </select>
+                <ButtonGrid>
+                  <Button onClick={() => onGuidePreview(previewGuideId)} type="button" variant="primary">Preview guide</Button>
+                </ButtonGrid>
+              </Section>
+            )}
+            <VariablesItem>
               <p>
-                Paste a partial object (e.g. <code>{'{ "resources": { "base": 1e50 } }'}</code>) —
-                missing fields keep their current values. The only way to edit null fields and arrays.
+                Every field of the live game state, grouped like the game's own screens. Switches apply
+                instantly; numbers take <code>1e100</code>, <code>1,000</code> or <code>10^6</code> —
+                press Enter or ✓ to set, or step by powers of ten.
               </p>
-              <JsonTextarea
-                aria-invalid={Boolean(jsonError) || undefined}
-                aria-label="dev game state json"
-                onChange={event => {
-                  setJsonDraft(event.target.value)
-                  setJsonStatus(null)
-                }}
+              <TextInput
+                aria-label="search variables"
+                autoComplete="off"
+                onChange={event => setQuery(event.target.value)}
+                placeholder="🔍 Search every field (e.g. Kilobytes, capacity)"
                 spellCheck={false}
-                value={jsonDraft}
+                type="search"
+                value={query}
               />
-              {jsonError && <StatusText $error>✕ {jsonError}</StatusText>}
-              <ButtonGrid>
-                <Button
-                  aria-label="apply json to dev game"
-                  disabled={Boolean(jsonError)}
-                  onClick={handleApplyJson}
-                  type="button"
-                  variant="primary"
-                >
-                  <ButtonContent>Apply</ButtonContent>
-                </Button>
-                <Button
-                  aria-label="refresh json from live state"
-                  onClick={() => {
-                    setJsonDraft(safeStringify(game.state))
+              {searchResults ? (
+                <div aria-label="variable search results" key={fieldsEpoch} role="region">
+                  {searchResults.length === 0 && <Hint>No field matches “{query.trim()}”.</Hint>}
+                  {searchResults.slice(0, 60).map(leaf => (
+                    <LeafField
+                      key={leaf.path.join('.')}
+                      label={describePath(leaf.path)}
+                      onCommit={handleCommit}
+                      path={leaf.path}
+                      value={leaf.value}
+                    />
+                  ))}
+                  {searchResults.length > 60 && <Hint>+{searchResults.length - 60} more — refine the search.</Hint>}
+                </div>
+              ) : (
+                <>
+                  <TabBar role="tablist" aria-label="variable areas">
+                    {VARIABLE_AREA_TABS.map(item => (
+                      <TabButton
+                        aria-controls="dev-variables-panel"
+                        aria-label={`show ${item.label} variables`}
+                        aria-selected={area === item.id}
+                        key={item.id}
+                        onClick={() => setArea(item.id)}
+                        role="tab"
+                        type="button"
+                        variant={area === item.id ? 'primary' : 'neutral'}
+                      >
+                        <ButtonContent>
+                          <span aria-hidden="true">{item.icon}</span> {item.label}
+                        </ButtonContent>
+                      </TabButton>
+                    ))}
+                  </TabBar>
+                  <div aria-label={`${area} variables`} id="dev-variables-panel" key={fieldsEpoch} role="tabpanel">
+                    {areaKeys.map(key => (
+                      <FieldNode key={key} onCommit={handleCommit} path={[key]} value={state[key]} />
+                    ))}
+                  </div>
+                </>
+              )}
+            </VariablesItem>
+
+            <Section aria-label="raw state json section">
+              <Details>
+                <Summary>Last resort: raw state (JSON)</Summary>
+                <p>
+                  Paste a partial object (e.g. <code>{'{ "resources": { "base": 1e50 } }'}</code>) —
+                  missing fields keep their current values. The only way to edit null fields and arrays.
+                </p>
+                <JsonTextarea
+                  aria-invalid={Boolean(jsonError) || undefined}
+                  aria-label="dev game state json"
+                  onChange={event => {
+                    setJsonDraft(event.target.value)
                     setJsonStatus(null)
                   }}
-                  type="button"
-                  variant="neutral"
-                >
-                  <ButtonContent>↻ Load live state</ButtonContent>
-                </Button>
-                <Button aria-label="copy live state json" onClick={handleCopyJson} type="button" variant="neutral">
-                  <ButtonContent>⧉ Copy</ButtonContent>
-                </Button>
-              </ButtonGrid>
-              {jsonStatus && <StatusText $error={jsonStatus.error}>{jsonStatus.text}</StatusText>}
-            </Details>
-          </Section>
-        </>
-      )}
-    </RootDiv>
+                  spellCheck={false}
+                  value={jsonDraft}
+                />
+                {jsonError && <StatusText $error>✕ {jsonError}</StatusText>}
+                <ButtonGrid>
+                  <Button
+                    aria-label="apply json to dev game"
+                    disabled={Boolean(jsonError)}
+                    onClick={handleApplyJson}
+                    type="button"
+                    variant="primary"
+                  >
+                    <ButtonContent>Apply</ButtonContent>
+                  </Button>
+                  <Button
+                    aria-label="refresh json from live state"
+                    onClick={() => {
+                      setJsonDraft(safeStringify(game.state))
+                      setJsonStatus(null)
+                    }}
+                    type="button"
+                    variant="neutral"
+                  >
+                    <ButtonContent>↻ Load live state</ButtonContent>
+                  </Button>
+                  <Button aria-label="copy live state json" onClick={handleCopyJson} type="button" variant="neutral">
+                    <ButtonContent>⧉ Copy</ButtonContent>
+                  </Button>
+                </ButtonGrid>
+                {jsonStatus && <StatusText $error={jsonStatus.error}>{jsonStatus.text}</StatusText>}
+              </Details>
+            </Section>
+          </>
+        )}
+      </RootDiv>
+    </SidePanelLayout>
   )
 }
 

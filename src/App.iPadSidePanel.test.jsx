@@ -185,3 +185,27 @@ test('iPad Firmware upgrades show the picked upgrade\'s details in the side pane
   expect(screen.getByRole('button', { name: 'Sleep mode details' })).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByLabelText('Sleep mode description')).toBeInTheDocument()
 })
+
+test('iPad Dev Mode keeps the Variables editor in the side panel while the dev game plays', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open dev mode/i }))
+  expect(await screen.findByRole('heading', { level: 1, name: /^dev mode$/i })).toBeInTheDocument()
+  // The main game shows no editor, so the page keeps its single column.
+  expect(screen.queryByRole('complementary')).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'dev mode' }))
+  const panel = await screen.findByRole('complementary', { name: 'Variables' })
+  expect(within(panel).getByRole('searchbox', { name: 'search variables' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Close Variables' })).toBeNull()
+  expect(within(screen.getByRole('main')).getByLabelText('dev controls section')).toBeInTheDocument()
+
+  await user.type(within(panel).getByRole('searchbox', { name: 'search variables' }), 'capacity')
+  act(() => {
+    setViewport(744, 1133)
+    window.dispatchEvent(new Event('resize'))
+  })
+  await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
+  expect(within(screen.getByLabelText('variables section')).getByRole('searchbox', { name: 'search variables' })).toHaveValue('capacity')
+  await user.click(screen.getByRole('button', { name: 'dev mode' }))
+})
