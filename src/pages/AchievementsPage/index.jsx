@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import StatCard from 'components/StatCard'
 import { isAchievementConditionMet, getAchievementGroupStars, getAchievementProductionMultiplier, getAchievementProgress, getAchievementReward, getAchievementLongRequirement, getAchievementShortRequirement, getAchievementShortReward, getAchievementStars, getCompletedAchievementGroups, isAchievementEarned, isAchievementRevealed } from 'game/engine'
 import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER } from 'game/layers'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import PageHeader from 'components/PageHeader'
+import Button from 'components/Button'
+import { SidePanelItem, SidePanelLayout } from 'components/SidePanel'
 import { DARK_WEB_COLORS, withDarkWebMonospace } from 'theme/darkWeb'
 import styled, { ThemeProvider, useTheme } from 'styled-components'
 
@@ -185,6 +187,8 @@ const Row = styled.div`
   gap: 0.65rem;
   justify-content: space-between;
   padding: 0.5rem 0;
+  /* The row whose details show in the side panel (wide iPad). */
+  ${props => props.$selected && `box-shadow: inset 3px 0 0 ${props.theme.color.accent}; margin-left: -0.6rem; padding-left: 0.6rem;`}
 
   & + & {
     border-top: 1px solid ${props => props.theme.color.border};
@@ -428,8 +432,85 @@ const SeriesSegments = ({ entry, state, compact }) => {
   )
 }
 
+// An achievement's details in the side panel on a wide iPad: always the full text, one block per fact,
+// so more facts can be added under the same anatomy.
+const PanelBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+`
+
+const PanelStatus = styled.span`
+  color: ${props => (props.$earned ? props.theme.color.good : props.theme.color.textMuted)};
+  font-size: 0.85rem;
+  font-weight: ${props => (props.$earned ? 700 : 500)};
+`
+
+const PanelLevel = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+
+  & + & {
+    border-top: 1px solid ${props => props.theme.color.border};
+    padding-top: 0.6rem;
+  }
+`
+
+const PanelLevelName = styled.span`
+  color: ${props => props.theme.color.text};
+  overflow-wrap: anywhere;
+`
+
+const ManualLink = ({ def, onOpenManual }) => (
+  <Button aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button" variant="plain">ⓘ Read more in the Manual</Button>
+)
+
+const AchievementPanel = ({ def, state, groupName, manualOpen, onOpenManual }) => {
+  const earned = isAchievementEarned(state, def.id)
+  const progress = earned ? null : formatProgress(state, def, false)
+  const reward = getAchievementReward(def)
+  return (
+    <PanelBody aria-label={`${def.name} details`}>
+      <PanelStatus $earned={earned}>{earned ? '✓ Earned' : '○ Not yet earned'} · {groupName}</PanelStatus>
+      <Line full kind="requirement" label={`${def.name} requirement`}>{withProgress(getAchievementLongRequirement(def), progress, def.progressLabel)}</Line>
+      {reward && <Line earned={earned} full kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
+      {def.details && manualOpen && <ManualLink def={def} onOpenManual={onOpenManual} />}
+    </PanelBody>
+  )
+}
+
+const SeriesPanel = ({ entry, state, sharedBonus, sharedText, manualOpen, onOpenManual }) => {
+  const reached = entry.levels.filter(def => isAchievementEarned(state, def.id)).length
+  return (
+    <PanelBody aria-label={`${entry.name} details`}>
+      <PanelStatus $earned={reached === entry.levels.length}>{reached}/{entry.levels.length} levels</PanelStatus>
+      <SeriesSegments entry={entry} state={state} />
+      {entry.levels.map((def, i) => {
+        const earned = isAchievementEarned(state, def.id)
+        const revealed = isAchievementRevealed(state, def)
+        const progress = earned ? null : formatProgress(state, def, false)
+        const reward = !sharedBonus && getAchievementReward(def)
+        return (
+          <PanelLevel aria-label={`${entry.name} level ${i + 1} ${!revealed ? 'not yet revealed' : earned ? 'earned' : 'not yet earned'}`} key={def.id}>
+            <PanelLevelName>
+              <Status state={!revealed ? 'hidden' : earned ? 'earned' : 'open'} />
+              <strong>{i + 1}. {def.name}</strong>
+            </PanelLevelName>
+            {revealed && <Line full kind="requirement" label={`${def.name} requirement`}>{withProgress(getAchievementLongRequirement(def), progress, def.progressLabel)}</Line>}
+            {revealed && reward && <Line earned={earned} full kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
+            {revealed && def.details && manualOpen && <ManualLink def={def} onOpenManual={onOpenManual} />}
+          </PanelLevel>
+        )
+      })}
+      {sharedBonus && <Line earned={reached > 0} full kind="reward" label={`${entry.name} reward each level`}>Each level: {sharedText}</Line>}
+    </PanelBody>
+  )
+}
+
 // `darkWeb`: Progress → Dark web lists only the secret group; the Achievements tab lists every other group.
-const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) => {
+const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false, tabletSinglePage = false }) => {
   const { state, actions } = game
   // Groups in progress start open; untouched and finished groups start collapsed (tap the heading). Each row's details are its own disclosure.
   const [openGroups, setOpenGroups] = useState({})
@@ -440,7 +521,10 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
   const pageRef = useRef(null)
   useLayoutEffect(() => {
     if (!jump) return
+    // On a wide iPad a series stays collapsed in the list (its levels show in the side panel), so focus its row.
+    const series = ACHIEVEMENT_SERIES_BY_MEMBER[jump.id]
     const target = pageRef.current?.querySelector(`[data-achievement-target="${jump.id}"]`)
+      ?? (series && pageRef.current?.querySelector(`[data-achievement-series="${series.id}"]`))
     target?.focus({ preventScroll: true })
     target?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
   }, [jump])
@@ -453,6 +537,15 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
   }
   const [attemptedOnionAddress, setAttemptedOnionAddress] = useState(false)
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
+  // A row's details: in place, or in the side panel on a wide single-screen iPad (components/SidePanel).
+  // Only a player's own open counts toward Title Deed and Dark web leaks, never the panel filling itself.
+  const rowOpenChange = (id, earned = false) => (next, { byPlayer }) => {
+    if (next && byPlayer && !openRows[id]) {
+      actions?.recordTitleDescriptionOpened?.()
+      if (darkWeb && earned) onOpenLeak?.(id)
+    }
+    setOpenRows(prev => ({ ...prev, [id]: next }))
+  }
   const toggleDescription = (id, earned = false) => {
     if (!openRows[id]) {
       actions?.recordTitleDescriptionOpened?.()
@@ -580,7 +673,6 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                   const nextRevealed = isAchievementRevealed(state, next)
                   // The row's title is a witty achievement name: the latest earned level's, else the first level's.
                   const titleDef = [...entry.levels].reverse().find(def => isAchievementEarned(state, def.id)) ?? entry.levels[0]
-                  const open = !!openRows[entry.key]
                   // A merged series has no title of its own (the heading names the group), so its name button reads the Next step.
                   const toggleText = merged ? (next ? `Next: ${next.name}` : `All ${total} levels`) : titleDef.name
                   // Collapsed, before the series is done: the next step's short requirement (its name unless the title already says it).
@@ -597,15 +689,22 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                     ? (sharedBonus ? [`Each level: ${getAchievementShortReward(sharedBonus)}`] : countRewards(entry.levels.filter((_, i) => !isRewardSuperseded(state, entry.levels, i)).map(getAchievementShortReward).filter(Boolean)))
                     : []
                   return (
-                    <Row aria-label={`${entry.name} achievement level ${reached} of ${total}`} key={entry.key}>
+                    <SidePanelItem id={entry.key} key={entry.key} onOpenChange={rowOpenChange(entry.key)} open={!!openRows[entry.key]} title={merged ? group.name : entry.name}>
+                    {item => {
+                    // On a wide iPad the row stays collapsed and its levels show in the side panel.
+                    const open = !item.wide && item.open
+                    return (
+                    <Row $selected={item.wide && item.open} aria-label={`${entry.name} achievement level ${reached} of ${total}`}>
                       <StatusTile $earned={done} aria-hidden="true">{done ? '✓' : merged ? reached : '○'}</StatusTile>
                       <Text $earned={reached > 0} style={{ flex: 1, minWidth: 0 }}>
                         <SeriesHeader>
                           <span style={{ minWidth: 0 }}>
                             <NameButton
-                              aria-expanded={open}
+                              aria-controls={item.controls}
+                              aria-expanded={item.open}
                               aria-label={`${toggleText}, ${entry.name} details`}
-                              onClick={() => toggleDescription(entry.key)}
+                              data-achievement-series={entry.key}
+                              onClick={item.toggle}
                               type="button"
                             >
                               <strong>{toggleText}</strong>
@@ -653,7 +752,13 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                         })}
                         {open && sharedBonus && <Line earned={reached > 0} full kind="reward" label={`${entry.name} reward each level`} style={{ marginTop: '0.3rem' }}>Each level: {sharedText}</Line>}
                       </Text>
+                      {item.wide && item.render(
+                        <SeriesPanel entry={entry} manualOpen={manualOpen} onOpenManual={onOpenManual} sharedBonus={sharedBonus} sharedText={sharedText} state={state} />,
+                      )}
                     </Row>
+                    )
+                    }}
+                    </SidePanelItem>
                   )
                 }
                 const { def } = entry
@@ -661,7 +766,8 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                 const masked = def.secret && !earned
                 // Spoiler: name shown, requirement/reward/progress hidden until revealed (unlike a secret, which hides the name too).
                 const spoiler = !masked && !isAchievementRevealed(state, def)
-                const full = !!openRows[def.id]
+                const renderRow = (item = null) => {
+                const full = !item?.wide && Boolean(item?.open)
                 const progressText = masked || spoiler || earned ? null : formatProgress(state, def, false)
                 const label = masked ? '???' : def.name
                 const reward = masked || spoiler ? null : full ? getAchievementReward(def) : getAchievementShortReward(def)
@@ -671,7 +777,7 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                   : withProgress(full ? getAchievementLongRequirement(def) : getAchievementShortRequirement(def), progressText, def.progressLabel)
                 const showReward = reward && (earned || full)
                 return (
-                  <Row aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`} key={def.id}>
+                  <Row $selected={Boolean(item?.wide && item.open)} aria-label={`${label} achievement ${earned ? 'earned' : 'not yet earned'}`}>
                     {earned ? <StatusTile $earned aria-label="done" role="img">✓</StatusTile>
                       : spoiler ? <StatusTile aria-label="not yet revealed" role="img">🔒</StatusTile>
                       : <StatusTile aria-hidden="true">{masked ? '?' : '○'}</StatusTile>}
@@ -682,9 +788,10 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                         <span>
                           <NameButton
                             data-achievement-target={def.id}
-                            aria-expanded={full}
+                            aria-controls={item.controls}
+                            aria-expanded={item.open}
                             aria-label={`${def.name} details`}
-                            onClick={() => toggleDescription(def.id, earned)}
+                            onClick={item.toggle}
                             type="button"
                           >
                             <strong>{label}</strong>
@@ -695,7 +802,18 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
                       {requirement && <Line full={full} kind="requirement" label={`${def.name} requirement`}>{requirement}</Line>}
                       {showReward && <Line earned={earned} full={full || darkWeb} kind="reward" label={`${def.name} reward ${earned ? 'earned' : 'pending'}`}>{reward}</Line>}
                     </Text>
+                    {item?.wide && item.render(
+                      <AchievementPanel def={def} groupName={group.name} manualOpen={manualOpen} onOpenManual={onOpenManual} state={state} />,
+                    )}
                   </Row>
+                )
+                }
+                // A secret or spoiler row has nothing to open, so it is not a panel item.
+                if (masked || spoiler) return <Fragment key={def.id}>{renderRow()}</Fragment>
+                return (
+                  <SidePanelItem id={def.id} key={def.id} onOpenChange={rowOpenChange(def.id, earned)} open={!!openRows[def.id]} title={def.name}>
+                    {renderRow}
+                  </SidePanelItem>
                 )
               })}
             </Group>
@@ -704,7 +822,14 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false }) =
       </List>
     </RootDiv>
   )
-  return darkWeb ? <ThemeProvider theme={withDarkWebMonospace}><OnionWindow data-dark-web-frame>{page}</OnionWindow></ThemeProvider> : page
+  if (darkWeb) return <ThemeProvider theme={withDarkWebMonospace}><OnionWindow data-dark-web-frame>{page}</OnionWindow></ThemeProvider>
+  // On a wide iPad the panel opens on the closest Up next achievement (its series row if it has one).
+  const upNextId = upNext[0] && (ACHIEVEMENT_SERIES_BY_MEMBER[upNext[0].def.id]?.id ?? upNext[0].def.id)
+  return (
+    <SidePanelLayout defaultId={upNextId ?? null} enabled={tabletSinglePage} label="Achievement details" mainWidth="32rem" placeholder="Pick an achievement to see its details.">
+      {page}
+    </SidePanelLayout>
+  )
 }
 
 export default AchievementsPage

@@ -91,7 +91,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 7c. **`ChallengesPage/`** (`'challenges'`, `FactoryTab.jsx`) and **`ArenaPage/`** (`'arena'`, `SprintsTab.jsx`) — `{ game }`;
    🏁 Factory challenges and 🏆 Sprints ("Challenge mode"/"Daily challenges" below). Further types join as `PageTabs`.
 7d. **`AchievementsPage/index.jsx`** — `'achievements'` and, with the `darkWeb` prop, `'darkweb'` (secrets only, dark-web
-   theme; shown once a secret is earned); `{ game, onOpenManual }`, keyed by the state epoch. Gate-exempt. "Achievements" below.
+   theme; shown once a secret is earned); `{ game, onOpenManual, tabletSinglePage }`, keyed by the state epoch. Gate-exempt. A row's details expand in place, or show in the `SidePanel` on a wide landscape iPad (not Dark web). "Achievements" below.
 8. **`DevModePage/index.jsx`** — dev-build-only sandbox, see "Dev Mode". Reached via the Dev Mode destination in AppNav
    (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game }`. Its `DevDock.jsx` (floating 🧪 Dev
    button over every other screen) and `DevControls.jsx` (one-tap buttons that press the real actions) ship only in dev builds too.
@@ -376,7 +376,7 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
   SidePanel             ← single-screen iPad main/side layout: `SidePanelLayout` + `useSidePanelItem` + `SidePanelTop` (expanding rows open in a
-                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage, InfoPage, ArenaPage, ByteFoundryPage
+                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage, InfoPage, ArenaPage, ByteFoundryPage, AchievementsPage
   AppMenu               ← compact full screen heading with decorative icon; wide "Progress" heading with PageTabs for Achievements / Milestones / Dark web.
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size
