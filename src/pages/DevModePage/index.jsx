@@ -40,6 +40,15 @@ const RootDiv = styled.main`
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
 `
 
+// Section's paragraph style, shared with the Variables body that the side panel portals out of it.
+const mutedParagraphs = css`
+  p {
+    color: ${props => props.theme.color.textMuted};
+    font-size: 0.85rem;
+    margin: 0;
+  }
+`
+
 const Section = styled(StatCard)`
   gap: 0.55rem;
 
@@ -56,11 +65,7 @@ const Section = styled(StatCard)`
     text-transform: uppercase;
   }
 
-  p {
-    color: ${props => props.theme.color.textMuted};
-    font-size: 0.85rem;
-    margin: 0;
-  }
+  ${mutedParagraphs}
 `
 
 const ToggleRow = styled.div`
@@ -410,17 +415,13 @@ const VariablesBody = styled.div`
     flex-direction: column;
     gap: 0.55rem;
     padding: 0.85rem;
-
-    p {
-      color: ${props.theme.color.textMuted};
-      font-size: 0.85rem;
-      margin: 0;
-    }
+    ${mutedParagraphs}
   `}
 `
 
 const VariablesItem = ({ children }) => {
   const item = useSidePanelItem('variables', { title: 'Variables', defaultOpen: true })
+  // While wide the card (and its label) is hidden; the panel's own heading names the editor.
   return (
     <VariablesSection $inPanel={item.wide} aria-label="variables section">
       <h2>Variables</h2>

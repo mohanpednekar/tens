@@ -206,6 +206,6 @@ test('iPad Dev Mode keeps the Variables editor in the side panel while the dev g
     window.dispatchEvent(new Event('resize'))
   })
   await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
-  expect(screen.getByRole('searchbox', { name: 'search variables' })).toHaveValue('capacity')
+  expect(within(screen.getByLabelText('variables section')).getByRole('searchbox', { name: 'search variables' })).toHaveValue('capacity')
   await user.click(screen.getByRole('button', { name: 'dev mode' }))
 })
