@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On a wide iPad held sideways, Foundry lists its storage pools on the left and shows the open pool's disks and Data Lake on the right. One pool is always open there: the one you pick, else the pool whose disk is being provisioned.
 - On a wide iPad held sideways, while a disk is being provisioned, Foundry shows the Data Stream and Provision Disk side by side across the top.
 - On iPad, Compute fills the screen. On a wide iPad held sideways, the tier you tap shows its details on the right.
+- On iPad, Firmware Upgrades fills the screen. On a wide iPad held sideways, the upgrade you tap shows its details on the right.
 
 ### Deprecated
 
