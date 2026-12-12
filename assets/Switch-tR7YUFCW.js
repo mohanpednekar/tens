@@ -1,4 +1,4 @@
-import{Gc as e,at as t}from"./PageHeader-CgVLdqbS.js";var n=e.button.attrs({type:`button`})`
+import{Xc as e,at as t}from"./PageHeader-CNKgabRt.js";var n=e.button.attrs({type:`button`})`
   background: ${e=>e.$on?e.theme.color.good:e.theme.color.textMuted};
   border: none;
   border-radius: 999px;
