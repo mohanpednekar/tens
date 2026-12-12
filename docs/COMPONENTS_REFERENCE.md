@@ -36,7 +36,8 @@ label, placeholder, closable = true, defaultId, preferDefault = false, mainWidth
 landscape and the page area (the wrapper's parent) is at least `SIDE_PANEL_MIN_WIDTH` (832px), via
 `isSidePanelWide`. Wide: a centered two-column grid, the page on the left and a sticky right-hand panel (`<aside>`
 named by the open item's title, × and Escape close it unless `closable` is false, placeholder when empty; Escape is left
-to any open modal dialog). The wrapper always renders (`display: contents` until wide), so turning the layout on or
+to any open modal dialog; with `closable` false, pressing the open row keeps it and tells a controlled item's
+`onOpenChange(true, { byPlayer: true })`). The wrapper always renders (`display: contents` until wide), so turning the layout on or
 rotating never remounts the page.
 `preferDefault` makes entering wide show `defaultId` even when another item was open in place; `mainWidth` caps the
 page column. `useSidePanelWide()` says whether the enclosing layout is wide now;

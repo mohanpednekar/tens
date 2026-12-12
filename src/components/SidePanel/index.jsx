@@ -337,6 +337,11 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
     if (wide) {
       if (selected) {
         if (panel.closable) panel.select(null)
+        else {
+          // A panel that can't close keeps the item; a controlled page still hears the player chose it.
+          pressed.current = false
+          if (controlled) change.current?.(true, { byPlayer: true })
+        }
       } else panel.select(id, event?.currentTarget)
       return
     }

@@ -182,3 +182,11 @@ test('before the Factory unlock or before storage, pools have no panel', () => {
   rerender(ui(twoPools({ capacity: INTRO_DISK_UNLOCK_CAPACITY - 1 })))
   expect(screen.queryByRole('complementary')).toBeNull()
 })
+
+test('tapping the pool the panel chose keeps it there when provisioning moves on', () => {
+  const { rerender } = render(ui(twoPools(building)))
+  fireEvent.click(screen.getByRole('button', { name: 'pool 1 details' }))
+  rerender(ui(twoPools(building)))
+  rerender(ui(twoPools()))
+  expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
+})
