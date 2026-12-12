@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On iPad, Compute fills the screen. On a wide iPad held sideways, the tier you tap shows its details on the right.
 - On iPad, Achievements fills the screen. On a wide iPad held sideways, the achievement you tap shows its full details on the right, and a series shows all its levels there.
 - On iPad, Firmware Upgrades fills the screen. On a wide iPad held sideways, the upgrade you tap shows its details on the right.
+- On iPad, Dev Mode opens as its own screen. On a wide iPad held sideways, the Variables editor sits on the right while the dev game plays.
 
 ### Deprecated
 

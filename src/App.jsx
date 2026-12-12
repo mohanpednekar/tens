@@ -655,7 +655,7 @@ function RunningGame({ iCloudStartupProof }) {
         content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} />
         break
       case 'dev':
-        content = showDev && DevModePage ? <DevModePage game={game} onGuidePreview={requestGuidePreview} /> : null
+        content = showDev && DevModePage ? <DevModePage game={game} onGuidePreview={requestGuidePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} /> : null
         break
       case 'settings':
         content = (
