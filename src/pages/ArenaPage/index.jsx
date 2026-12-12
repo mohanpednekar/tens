@@ -1,6 +1,6 @@
 import PageHeader from 'components/PageHeader'
 import { RootDiv } from 'pages/ChallengesPage'
-import { CLOUD_SAVE_ENABLED, IS_NATIVE_BUILD, SITE_URL } from 'services/config'
+import { ANDROID_PLATFORM_URL, CLOUD_SAVE_ENABLED, IOS_PLATFORM_URL, IS_NATIVE_BUILD } from 'services/config'
 import styled from 'styled-components'
 import { SidePanelLayout } from 'components/SidePanel'
 import { DAILY_FORMATS } from 'game/dailyChallenges'
@@ -27,7 +27,7 @@ const ranksNote = !IS_NATIVE_BUILD && (
     {' '}{CLOUD_SAVE_ENABLED
       ? 'Your web progress does not transfer automatically.'
       : 'Your web progress stays in this browser and won’t carry over to the app.'}
-    {' '}<a href={`${SITE_URL}beta`} target="_blank" rel="noreferrer">iOS beta</a> (no multiplayer in the current beta) · Android planned.
+    {' '}<a href={IOS_PLATFORM_URL} target="_blank" rel="noreferrer">iOS beta</a> (no multiplayer in the current beta) · <a href={ANDROID_PLATFORM_URL} target="_blank" rel="noreferrer">Android planned</a>.
   </NativeRankingsNote>
 )
 

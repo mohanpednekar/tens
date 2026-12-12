@@ -1,0 +1,74 @@
+import { afterEach, expect, test } from 'vitest'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { syncLanding } from './sync-domain-landing.mjs'
+
+const revision = '9'.repeat(40)
+const workdirs = []
+afterEach(async () => {
+  await Promise.all(workdirs.splice(0).map(path => rm(path, { recursive: true, force: true })))
+})
+
+const source = async extra => {
+  const dir = await mkdtemp(resolve(tmpdir(), 'tens-landing-'))
+  workdirs.push(dir)
+  const sourcePublic = resolve(dir, 'source')
+  const project = resolve(sourcePublic, 'projects/tens')
+  const output = resolve(dir, 'output')
+  await mkdir(project, { recursive: true })
+  await Promise.all([
+    writeFile(resolve(sourcePublic, 'style.css'), ':root {}'),
+    ...['trailer-gallery.css', 'video-reels.js', 'screenshot-gallery.css', 'screenshot-gallery.js']
+      .map(file => writeFile(resolve(project, file), '/* project asset */')),
+    writeFile(resolve(project, 'index.html'), `<!doctype html>
+<head>
+<title>TENS | Mohan Pednekar</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css?v=source">
+<link href="./trailer-gallery.css?v=old"><link href="./screenshot-gallery.css?v=old">
+<script src="./video-reels.js?v=old"></script><script src="./screenshot-gallery.js"></script>
+</head><body>
+  <header>original nav</header>
+  <main>
+    <a class="primary" href="#install">Install the web app</a>
+    <a class="primary" href="https://tens.mohanpednekar.com/beta">iPhone and iPad beta</a>
+    <p><a href="https://tens.mohanpednekar.com/">Play on the web</a> · <a href="#teasers">Teasers</a></p>
+    <p><a href="https://tens.mohanpednekar.com/web/">The playable game</a></p>
+    <section id="about-tens"></section>
+    <section id="screenshots"><img src="./screenshots/factory.webp"></section>
+    <section id="teasers"><video poster="./bigger-than-before-poster.jpg?v=3"><source src="./bigger-than-before.mp4?v=3"></video></section>
+    <section id="trailers"></section><section id="install"></section><dialog id="reel-player"></dialog>
+    ${extra ?? ''}
+  </main>
+  <footer>original footer</footer>
+</body>`),
+  ])
+  return { sourcePublic, output, revision }
+}
+
+test('copies versioned site code and keeps live portfolio media, while routing Play and platform links locally', async () => {
+  const options = await source()
+  await syncLanding(options)
+  const page = await readFile(resolve(options.output, 'index.html'), 'utf8')
+  expect(page).toContain(revision)
+  expect(page).toMatch(/href="\/landing\/style\.css\?v=[a-f0-9]{12}"/)
+  expect(page).toContain('class="primary" href="/web/"')
+  expect(page).toContain('class="primary" href="/ios/"')
+  expect(page).toContain('href="/android/"')
+  expect(page).toContain('https://www.mohanpednekar.com/projects/tens/bigger-than-before.mp4?v=3')
+  expect(page).toContain('https://www.mohanpednekar.com/projects/tens/screenshots/factory.webp')
+  expect(page).not.toContain('manifest.webmanifest')
+  const ios = await readFile(resolve(options.output, 'ios/index.html'), 'utf8')
+  expect(ios).toContain('https://testflight.apple.com/join/RM1fENyg')
+  expect(ios).toContain('href="/beta"')
+  const android = await readFile(resolve(options.output, 'android/index.html'), 'utf8')
+  expect(android).toContain('class="primary" href="/web/"')
+  expect(android).not.toContain('play.google.com')
+  expect(android).toContain('not yet available on Google Play')
+})
+
+test('fails closed if the source adds an unsupported relative dependency', async () => {
+  const options = await source('<iframe src="./new-widget.html"></iframe>')
+  await expect(syncLanding(options)).rejects.toThrow('Unhandled relative project dependency: ./new-widget.html')
+  await expect(readFile(resolve(options.output, 'index.html'))).rejects.toThrow()
+})
