@@ -1222,8 +1222,10 @@ after the permanent 1 KiB unlock.
    waits) refunds the weakest queued boost, uncapped; `forfeitComputeBoost(boostType)` (`canForfeitComputeBoost` =
    nothing queued) cancels the running one with no refund (UI confirms); `tickComputeBoost(elapsedSeconds)` counts
    every lane's head down each tick (frozen or not), handing over to the next queued boost with any overshoot
-   carried, clearing an emptied lane. Auto Boost (`autoBoostFromTier`) starts or queues the preferred preset
-   when a tier's automated merge starts, alongside other lanes. UI (`BoostTimerBar` per lane, `ComputePage`
+   carried, clearing an emptied lane. Auto Boost (`applyLoginAutoBoost`) runs at login (game opened in
+   `computeInitialGame`, a save switched to, or a visible return after a background gap in the tick loop): with
+   no lane running, one token of the highest automated tier holding one (`getLoginAutoBoostTier`) starts a
+   `LOGIN_AUTO_BOOST_PRESET` ('sustain', Eco, 10 h) boost; paused via `intro.computeAutoBoostEnabled`. UI (`BoostTimerBar` per lane, `ComputePage`
    presets): `docs/MAINPAGE_REFERENCE.md`; rationale: `docs/DESIGN_HISTORY.md` "Compute Boost lanes".
 11. `ByteFoundryPage` doesn't disappear once `intro.mainGameUnlocked` is true — it becomes a
    permanent, voluntarily-revisitable screen instead, reachable at any time via AppNav's Foundry

@@ -9975,3 +9975,15 @@ outbound Charger has unlocked automation reset their balances and replay lake pu
 tiers retain their balances and next purchase price so earned manual progress does not have to
 be repeated. Power unlocks, in-progress Charger unlock progress, and paid Boosts survive.
 Rebuilding the Data Stream to its old Capacity is not an expansion and does not erase Power.
+
+### Auto Boost moves from every automated charge to login (2026-12)
+
+Auto Boost used to spend one token of a tier, on the player's chosen preset, each time that tier's
+automated charge started (`autoBoostFromTier`). The maintainer replaced it: at every login (opening the
+game, switching saves, or returning to a visible game after a background gap), if no Boost lane is
+running, one token of the highest automated tier that holds one starts a 10-hour Eco boost
+(`applyLoginAutoBoost`). A first-login-of-the-day variant was considered and dropped in favour of any
+login, since the "nothing running" check already stops repeat logins from stacking boosts. Manual
+Boosts are unchanged. The preset picker now only sets the boost used for Sprint rewards spent at once.
+Side effect: a login spend can take a full input back below the auto-charge cap, so that tier's next
+automated charge waits for one more unit.

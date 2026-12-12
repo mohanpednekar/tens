@@ -925,9 +925,9 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               after a confirmation.
             </li>
             <li>
-              <strong>Auto Boost</strong> is automatic for every tier whose charge is automated: each
-              time that automatic charge starts, one of the tier's remaining tokens starts (or queues)
-              your preferred preset. Choose the preset on Power (default Balanced).
+              <strong>Auto Boost</strong> runs each time you log in, once any tier's charge is automated:
+              if no Boost is running, it spends one token of your highest automated tier on a 10-hour Eco
+              Boost. You can still start any Boost yourself. Pause it on Firmware → Automation.
             </li>
             <li>Fusions are used only to fund Boosts.</li>
           </ul>
