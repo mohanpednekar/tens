@@ -30,7 +30,7 @@ handoff request. Do not overwrite another agent's work or bypass review and appr
 ## Project
 
 **Tens** — a React incremental game. Every mechanic uses powers of ten. Page destinations via
-shared `AppNav`: five stable groups in the compact bottom bar and direct destinations in the wide side rail. Upgrades opens the "Firmware Upgrades" page. Storage
+shared `AppNav`: six groups across compact iPhone navigation (four bottom tabs and two shortcuts), five bottom groups in other compact layouts, and direct destinations in the wide side rail. Upgrades opens the "Firmware Upgrades" page. Storage
 is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
 item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ✦ Prestige (one row per automation:
 unlock/milestone → pause Switch → speed upgrade / Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.

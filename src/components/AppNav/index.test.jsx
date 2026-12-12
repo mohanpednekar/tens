@@ -1,8 +1,8 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { vi } from 'vitest'
-import AppNav from 'components/AppNav'
-import { NAV_GROUPS } from 'components/AppNav/groups'
+import AppNav, { CompactUtilityNav } from 'components/AppNav'
+import { IPHONE_NAV_GROUPS, NAV_GROUPS } from 'components/AppNav/groups'
 
 const { nativeRender, nativeHide } = vi.hoisted(() => ({
   nativeRender: vi.fn().mockResolvedValue(undefined),
@@ -118,4 +118,26 @@ test('iOS retains safe host clearance when an older bridge does not report the t
     </ThemeProvider>,
   )
   await waitFor(() => expect(clearance).toHaveBeenLastCalledWith('calc(74px + env(safe-area-inset-bottom))'))
+})
+
+test('the iPhone Progress shortcut carries the group attention dot and remains a single tap', () => {
+  const navigate = vi.fn()
+  render(
+    <ThemeProvider mode="dark">
+      <CompactUtilityNav
+        groups={IPHONE_NAV_GROUPS.filter(group => group.placement === 'shortcut')}
+        currentPage="progress"
+        onNavigate={navigate}
+        attention={{ achievements: { level: 'normal', weight: 3 }, stats: { level: 'high', weight: 2 } }}
+        dark
+      />
+    </ThemeProvider>,
+  )
+  const trophy = screen.getByRole('button', { name: 'open progress' })
+  expect(trophy).toHaveTextContent('🏆')
+  expect(trophy).toHaveAttribute('aria-current', 'page')
+  expect(trophy).toHaveAttribute('aria-description', expect.stringContaining('Important action available'))
+  expect(trophy.querySelector('[data-attention-weight="4"]')).toHaveAttribute('data-attention-level', 'high')
+  fireEvent.click(trophy)
+  expect(navigate).toHaveBeenCalledWith('progress')
 })

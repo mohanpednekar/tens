@@ -27,7 +27,7 @@ private struct NavigationSnapshot: Decodable {
             case "info": return "book"
             case "dev": return "testtube.2"
             case "game": return "building.2"
-            case "arena": return "trophy"
+            case "arena": return "sportscourt"
             case "progress": return "medal"
             case "settings": return "gearshape"
             default: return "square"
@@ -181,8 +181,12 @@ private final class GameTabBarController: UITabBarController, UITabBarController
             let label = hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
             if tab?.accessibilityLabel != label { tab?.accessibilityLabel = label }
         }
-        if let index = snapshot.items.firstIndex(where: \.active), index != selectedIndex {
-            selectedIndex = index
+        // Utility shortcuts are real pages but aren't tabs. Clear the controller
+        // selection so the prior game tab isn't highlighted or read as selected.
+        let selected = zip(snapshot.items, viewControllers ?? [])
+            .first(where: { $0.0.active })?.1
+        if selectedViewController !== selected {
+            selectedViewController = selected
         }
     }
 

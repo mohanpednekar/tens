@@ -47,7 +47,7 @@ and a local checkout are not assumed to be visible to another agent.
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-The compact bar has five stable groups (Data, Systems, Arena, Progress, Tools); reselecting cycles unlocked views, and swiping moves to an adjacent view within eligible sections. In a single pane, the title bar also previews those unlocked neighbors with tappable icons and directional chevrons. The same slide carries one icon from the outgoing edge to the destination title when motion is enabled. Every screen opens with the shared
+The compact bar has five stable groups on web, Android, and compact iPad (Data, Systems, Arena, Progress, Tools). The compact native iPhone bar instead has Data, Systems, Arena, and Firmware; Progress and Tools use the trophy and gear shortcuts above the page. Reselecting cycles unlocked views, and swiping moves to an adjacent view within eligible sections. In a single pane, the title bar also previews those unlocked neighbors with tappable icons and directional chevrons. The same slide carries one icon from the outgoing edge to the destination title when motion is enabled. Every screen opens with the shared
 `components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label; scrolls sideways with the selected tab centred when tabs don't fit) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
