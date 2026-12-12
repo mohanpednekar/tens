@@ -585,16 +585,19 @@ TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on 
 Mondays 01:47 UTC (07:17 IST) plus `workflow_dispatch` (main only). Cloud sessions install the graphifyy version
 stamped in `graphify-out/graph.json` (`graph.graphify_version`, via `.claude/hooks/install-graphify.sh`), so this
 keeps every session on one version while still moving it forward. It adopts only final releases at least 7 days old
-on PyPI (read from PyPI's JSON API), so a bad release has time to be pulled. Two jobs, so the new release's code never
-runs where a token is:
+on PyPI (read from PyPI's JSON API), and installs its dependencies only as they stood 7 days ago
+(`uv --exclude-newer`), so a bad release has time to be pulled. Two jobs, so the new release's code never runs where
+a token is and nothing it writes is ever executed on the runner:
 
 - `regenerate`: picks the version; only if it is newer than the stamp and no `chore/graphify-upgrade-<version>`
-  branch, open upgrade PR or closed-unmerged PR for that version exists (closed unmerged = declined; a leftover branch
-  without a PR is skipped with a warning), installs it and runs `graphify update .` inside a `docker run --rm`
-  container with only the checkout mounted and no tokens. graphify leaves `graph.json` untouched when the topology is
-  unchanged, so the runner then rewrites just the stamp. Runs the freshness check and uploads the `graphify-out/` diff.
+  branch, open upgrade PR from this repository or closed-unmerged PR for that version exists (closed unmerged =
+  declined; a leftover branch without a PR is skipped with a warning), it copies the checkout and, inside a
+  `docker run --rm` container that sees only that copy and has no tokens, installs the release, runs
+  `graphify update .` and rewrites the stamp (graphify leaves `graph.json` untouched when the topology is unchanged).
+  Back on the runner it copies only regular files at already-tracked `graphify-out/` paths from the copy into the
+  clean checkout and uploads the resulting diff.
 - `open-pr` (PAT): applies the diff, refuses it unless it only modifies already-tracked `graphify-out/` files with
-  no mode changes and stamps exactly the chosen version, re-runs the freshness check, pushes the branch and opens the
+  no mode changes and stamps exactly the chosen version, runs the freshness check, pushes the branch and opens the
   PR. Never merges; the PR babysitter does.
 
 If another PR changes `graphify-out/` while an upgrade PR waits, resolve the conflict by taking main's
