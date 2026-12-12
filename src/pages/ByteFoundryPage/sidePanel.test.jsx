@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { ThemeProvider } from 'theme'
-import { createInitialGameState, getTierCost } from 'game/engine'
-import { BITS_PER_BYTE, DISK_ARRAY_LADDER_CAP, TIER_DEFINITIONS } from 'game/layers'
+import { createInitialGameState, getPoolCapacityUnlockThresholdBits, getTierCost } from 'game/engine'
+import { BITS_PER_BYTE, DISK_ARRAY_LADDER_CAP, INTRO_DISK_UNLOCK_CAPACITY, TIER_DEFINITIONS } from 'game/layers'
 import ByteFoundryPage, { getProvisioningPoolIndex } from '.'
 
 // iPad single screen, Phase 3: on a wide landscape iPad the open pool reads in a side panel.
@@ -57,7 +57,7 @@ test('the largest pool is open in the panel when no disk is being provisioned, a
   const panel = screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[1].symbol} Pool` })
   expect(screen.getByRole('button', { name: 'pool 2 details' })).toHaveAttribute('aria-expanded', 'true')
   expect(within(panel).queryByRole('button', { name: /close/i })).toBeNull()
-  fireEvent.keyDown(document, { key: 'Escape' })
+  fireEvent.keyDown(panel, { key: 'Escape' })
   expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[1].symbol} Pool` })).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('button', { name: 'pool 1 details' }))
@@ -122,4 +122,63 @@ test('a pool the panel opened by itself is not kept as a pick, so the panel foll
   await rotate(744, 1133)
   await rotate(1133, 744)
   expect(screen.getByRole('complementary', { name: `${TIER_DEFINITIONS[0].symbol} Pool` })).toBeInTheDocument()
+})
+
+const poolName = index => `${TIER_DEFINITIONS[index - 1].symbol} Pool`
+const threePools = intro => twoPools({ capacity: getPoolCapacityUnlockThresholdBits(3), ...intro })
+const building = { diskBuild: { size: bank * 10, remainingSeconds: 5, totalSeconds: 10 } }
+
+test('the wide panel moves with provisioning while it is open, without a rotation', () => {
+  const first = twoPools(building)
+  const { rerender } = render(ui(first))
+  expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
+  const next = twoPools()
+  expect(getProvisioningPoolIndex(next.state)).toBe(2)
+  rerender(ui(next))
+  expect(screen.getByRole('complementary', { name: poolName(2) })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'pool 1 details' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('a pool appearing keeps the player\'s pick in the panel', () => {
+  const { rerender } = render(ui(twoPools({ unlockedDiskSteps: 3 })))
+  fireEvent.click(screen.getByRole('button', { name: 'pool 1 details' }))
+  const more = threePools({ unlockedDiskSteps: 3 })
+  expect(getProvisioningPoolIndex(more.state)).toBeNull()
+  rerender(ui(more))
+  expect(screen.getByRole('button', { name: 'pool 3 details' })).toBeInTheDocument()
+  expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
+})
+
+test('a pool appearing keeps the provisioning pool in the panel', () => {
+  const { rerender } = render(ui(twoPools(building)))
+  const more = threePools(building)
+  expect(getProvisioningPoolIndex(more.state)).toBe(1)
+  rerender(ui(more))
+  expect(screen.getByRole('button', { name: 'pool 3 details' })).toBeInTheDocument()
+  expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
+})
+
+test('a pool going away keeps the provisioning pool in the panel', () => {
+  const { rerender } = render(ui(threePools(building)))
+  expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
+  rerender(ui(twoPools(building)))
+  expect(screen.queryByRole('button', { name: 'pool 3 details' })).toBeNull()
+  expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
+})
+
+test('when the picked pool goes away, the panel falls back to provisioning, then the largest pool', () => {
+  const { rerender } = render(ui(threePools({ unlockedDiskSteps: 3 })))
+  fireEvent.click(screen.getByRole('button', { name: 'pool 3 details' }))
+  rerender(ui(twoPools({ unlockedDiskSteps: 3 })))
+  expect(screen.getByRole('complementary', { name: poolName(2) })).toBeInTheDocument()
+  // The old pick doesn't come back with the pool.
+  rerender(ui(threePools(building)))
+  expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
+})
+
+test('before the Factory unlock or before storage, pools have no panel', () => {
+  const { rerender } = render(ui(twoPools({ mainGameUnlocked: false })))
+  expect(screen.queryByRole('complementary')).toBeNull()
+  rerender(ui(twoPools({ capacity: INTRO_DISK_UNLOCK_CAPACITY - 1 })))
+  expect(screen.queryByRole('complementary')).toBeNull()
 })

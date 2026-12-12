@@ -874,21 +874,23 @@ const ByteFoundryPage = props => {
   const [pickedPoolIndex, setPickedPoolIndex] = useState(null)
   useEffect(() => {
     setExpandedPoolIndex(null)
-    setPickedPoolIndex(null)
+    // A pick holds while its pool is shown, also when another pool appears or goes.
+    setPickedPoolIndex(current => (current > visiblePoolCount ? null : current))
   }, [visiblePoolCount])
   const provisioning = getProvisioningPoolIndex(state)
-  const panelDefault = pickedPoolIndex > 0
+  // Read every render, so the wide panel moves with provisioning as soon as it moves.
+  const panelPool = pickedPoolIndex >= 1 && pickedPoolIndex <= visiblePoolCount
     ? pickedPoolIndex
     : provisioning >= 1 && provisioning <= visiblePoolCount ? provisioning : visiblePoolCount
   const enabled = Boolean(props.tabletSinglePage && state.intro.mainGameUnlocked && isStorageUnlocked(state) && visiblePoolCount > 0)
   return (
-    <SidePanelLayout closable={false} defaultId={`pool-${panelDefault}`} enabled={enabled} label="Pool" mainWidth="30rem" preferDefault>
-      <ByteFoundryContent {...props} expandedPoolIndex={expandedPoolIndex} setExpandedPoolIndex={setExpandedPoolIndex} setPickedPoolIndex={setPickedPoolIndex} />
+    <SidePanelLayout closable={false} defaultId={`pool-${panelPool}`} enabled={enabled} label="Pool details" mainWidth="30rem" preferDefault>
+      <ByteFoundryContent {...props} expandedPoolIndex={expandedPoolIndex} panelPool={panelPool} setExpandedPoolIndex={setExpandedPoolIndex} setPickedPoolIndex={setPickedPoolIndex} />
     </SidePanelLayout>
   )
 }
 
-const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, setExpandedPoolIndex, setPickedPoolIndex }) => {
+const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
   const sidePanelWide = useSidePanelWide()
@@ -909,7 +911,9 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const canAdjustFoundrySpeed = visiblePoolCount >= 2 && intro.byteCreated
   const [dataStreamExpanded, setDataStreamExpanded] = useState(false)
   const foundrySpeedId = useId()
-  const visibleExpandedPool = expandedPoolIndex === 0 ? null : expandedPoolIndex ?? visiblePoolCount
+  // In the wide panel the open pool is the page's panelPool (the pick, else provisioning, else the
+  // largest), so a change to any of them moves the panel; in place, the player's expand/collapse.
+  const visibleExpandedPool = sidePanelWide ? panelPool : expandedPoolIndex === 0 ? null : expandedPoolIndex ?? visiblePoolCount
   // Which speed-details popover is open: 'stream', 'upgrade', `pool-<n>`, or null; the anchor ref
   // follows that speed's button.
   const [speedDetailsKey, setSpeedDetailsKey] = useState(null)
