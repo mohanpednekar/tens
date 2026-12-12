@@ -43,6 +43,10 @@ const FlyingIcon = styled.span`
   &[hidden] { display: none; }
 `
 
+const FlyingAttention = styled(FlyingIcon)`
+  border-radius: 50%;
+`
+
 // The outgoing tree stays live and mounted until navigation commits. The visual
 // preview is cloned from a hidden Activity: render the real neighboring page
 // without running its effects, activating refs, or mounting a second game view.
@@ -80,6 +84,7 @@ export const SwipeStage = ({ swipe, renderPreview, children }) => {
       <Panel ref={swipe.outgoing}>{children}</Panel>
       <Incoming $darkWeb={swipe.preview === 'darkweb'} ref={swipe.incoming} aria-hidden="true" inert data-swipe-preview="" />
       <FlyingIcon ref={swipe.flyingIcon} aria-hidden="true" data-swipe-icon-flight="" hidden />
+      <FlyingAttention ref={swipe.flyingAttention} aria-hidden="true" data-swipe-attention-flight="" hidden />
       {swipe.preview && source && createPortal(
         <Activity mode="hidden"><Panel key={swipe.preview}>{renderPreview(swipe.preview)}</Panel></Activity>,
         source,
