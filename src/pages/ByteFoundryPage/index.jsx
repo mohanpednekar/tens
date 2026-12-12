@@ -13,7 +13,7 @@ import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
-import { SidePanelItem, SidePanelLayout, useSidePanelWide } from 'components/SidePanel'
+import { SidePanelItem, SidePanelLayout, SidePanelTop, useSidePanelWide } from 'components/SidePanel'
 import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getDataStreamTapMultiplier, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolEffectMultiplier, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, isStoragePoolRebuilding, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked, isSleepModeCapRaisable } from 'game/engine'
 import { DISK_ARRAY_LADDER_CAP, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
@@ -53,6 +53,12 @@ const RootDiv = styled.div`
         padding-inline: 0;
 
         > * {
+          grid-column: 1 / -1;
+          min-width: 0;
+        }
+
+        /* The cards SidePanelTop keeps in the page's column span it, as before. */
+        > [data-side-panel-top-slot] > * > * {
           grid-column: 1 / -1;
           min-width: 0;
         }
@@ -894,6 +900,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
   const sidePanelWide = useSidePanelWide()
+  const provisioningNow = getProvisioningPoolIndex(state) != null
   const candidate = showMission ? getProgressionMission(state) : null
   const mission = candidate?.page === 'foundry' || candidate?.now.action === 'Open the Factory' ? candidate : null
 
@@ -1255,6 +1262,10 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
 
   return (
     <RootDiv $tabletSinglePage={tabletSinglePage && intro.mainGameUnlocked && !sidePanelWide} $multiplePools={visiblePoolCount > 1}>
+      {/* While a disk is provisioning, the wide iPad layout lifts the page's top into a full-width row
+          with the Data Stream and Provision Disk side by side above the pools and the pool panel. The
+          offline notice (a fixed overlay, so it takes no room in the row) stays first in reading order. */}
+      <SidePanelTop show={provisioningNow}>
       {showOfflineProgress && (
         <OfflineProgressNotice
           capRaisable={isSleepModeCapRaisable(state)}
@@ -1266,7 +1277,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
       <PageHeader title="Byte Foundry" />
       <MissionCard mission={mission} onShown={game.actions?.recordMissionShown} onContinue={intro.mainGameUnlocked && mission?.now.action ? onOpenFactory : undefined} />
 
-      <DataStreamCard aria-label="Data Stream" $boosted={isDataStreamBoosted(intro)}>
+      <DataStreamCard aria-label="Data Stream" $boosted={isDataStreamBoosted(intro)} data-side-panel-top-pair>
         <DataStreamTile
           as={intro.mainGameUnlocked ? 'div' : 'section'}
           aria-label={intro.mainGameUnlocked ? undefined : 'data stream balance'}
@@ -1468,7 +1479,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
       </DataStreamCard>
 
       {intro.byteCreated && storageRevealed && (
-        <ProvisionCard aria-label="Provision Disk" $showDiskPasses={showDiskPasses || showDiskReprovision}>
+        <ProvisionCard aria-label="Provision Disk" $showDiskPasses={showDiskPasses || showDiskReprovision} data-side-panel-top-pair>
           {provisionDiskButton}
           {showDiskPasses && (
             <>
@@ -1527,6 +1538,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           )}
         </ProvisionCard>
       )}
+      </SidePanelTop>
 
       {storageRevealed && Array.from({ length: visiblePoolCount }, (_, offset) => {
         const poolIndex = offset + 1

@@ -190,3 +190,71 @@ test('tapping the pool the panel chose keeps it there when provisioning moves on
   rerender(ui(twoPools()))
   expect(screen.getByRole('complementary', { name: poolName(1) })).toBeInTheDocument()
 })
+
+test('while a disk is provisioning, the Data Stream and Provision Disk sit side by side in a row above the pools', () => {
+  const { container, rerender } = render(ui(twoPools(building)))
+  const top = container.querySelector('[data-side-panel-top]')
+  const stream = screen.getByRole('region', { name: 'Data Stream' })
+  const provision = screen.getByRole('region', { name: 'Provision Disk' })
+  expect(top).toContainElement(stream)
+  expect(top).toContainElement(provision)
+  expect(top).toContainElement(screen.getByRole('heading', { name: 'Byte Foundry' }))
+  expect(stream).toHaveAttribute('data-side-panel-top-pair')
+  expect(provision).toHaveAttribute('data-side-panel-top-pair')
+  expect(top).not.toContainElement(screen.getByRole('button', { name: 'pool 1 details' }))
+
+  // With nothing provisioning they go back to the page's column, the same nodes.
+  rerender(ui(twoPools({ unlockedDiskSteps: 3 })))
+  expect(getProvisioningPoolIndex(twoPools({ unlockedDiskSteps: 3 }).state)).toBeNull()
+  expect(top).toBeEmptyDOMElement()
+  const main = container.querySelector('[data-side-panel-main]')
+  expect(main).toContainElement(stream)
+  expect(screen.getByRole('region', { name: 'Data Stream' })).toBe(stream)
+})
+
+test('the offline notice stays first in reading order when the top row is lifted', () => {
+  const game = { ...twoPools(building), offlineProgress: { elapsedRealSeconds: 600, effectiveSeconds: 600 } }
+  const { container } = render(ui(game))
+  const top = container.querySelector('[data-side-panel-top]')
+  const notice = screen.getByLabelText('offline progress notice')
+  const stream = screen.getByRole('region', { name: 'Data Stream' })
+  expect(top).toContainElement(notice)
+  expect(notice.compareDocumentPosition(stream) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(notice.compareDocumentPosition(screen.getByRole('heading', { name: 'Byte Foundry' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('in portrait and off iPad the Data Stream and Provision Disk stay in the column while provisioning', async () => {
+  const { container, unmount } = render(ui(twoPools(building), false))
+  expect(container.querySelector('[data-side-panel-top]')).toBeNull()
+  expect(container.querySelector('[data-side-panel-main]')).toContainElement(screen.getByRole('region', { name: 'Provision Disk' }))
+  unmount()
+  render(ui(twoPools(building)))
+  const stream = screen.getByRole('region', { name: 'Data Stream' })
+  act(() => {
+    setViewport(744, 1133)
+    window.dispatchEvent(new Event('resize'))
+  })
+  await act(() => new Promise(resolve => setTimeout(resolve, 30)))
+  expect(document.querySelector('[data-side-panel-top]')).toBeNull()
+  expect(screen.getByRole('region', { name: 'Data Stream' })).toBe(stream)
+  expect(stream.isConnected).toBe(true)
+})
+
+test('a focused Provision Disk keeps focus when provisioning starts and stops', () => {
+  const idle = { diskBuildQueued: false, disksBuiltTotal: {}, unlockedDiskSteps: 1 }
+  const armed = { ...idle, diskBuildQueued: true }
+  expect(getProvisioningPoolIndex(twoPools(idle).state)).toBeNull()
+  const { container, rerender } = render(ui(twoPools(idle)))
+  const provision = screen.getByRole('region', { name: 'Provision Disk' })
+  const button = within(provision).getAllByRole('button')[0]
+  button.focus()
+  expect(document.activeElement).toBe(button)
+  // Armed: a disk waits to be provisioned and the button stays enabled.
+  expect(getProvisioningPoolIndex(twoPools(armed).state)).toBe(1)
+  rerender(ui(twoPools(armed)))
+  expect(container.querySelector('[data-side-panel-top]')).toContainElement(button)
+  expect(document.activeElement).toBe(button)
+  rerender(ui(twoPools(idle)))
+  expect(container.querySelector('[data-side-panel-main]')).toContainElement(button)
+  expect(document.activeElement).toBe(button)
+})
