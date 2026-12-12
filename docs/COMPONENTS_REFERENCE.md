@@ -32,12 +32,15 @@ Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, 
 ## `SidePanel/index.jsx`
 
 Main/side layout for single-screen iPad pages (iPad single-screen rollout, Phase 3). `SidePanelLayout({ enabled,
-label, placeholder, closable = true, defaultId, children })` wraps a page; it goes wide when `enabled`, the viewport is
+label, placeholder, closable = true, defaultId, preferDefault = false, mainWidth = '27rem', children })` wraps a page; it goes wide when `enabled`, the viewport is
 landscape and the page area (the wrapper's parent) is at least `SIDE_PANEL_MIN_WIDTH` (832px), via
 `isSidePanelWide`. Wide: a centered two-column grid, the page on the left and a sticky right-hand panel (`<aside>`
 named by the open item's title, × and Escape close it unless `closable` is false, placeholder when empty; Escape is left
-to any open modal dialog). The wrapper always renders (`display: contents` until wide), so turning the layout on or
-rotating never remounts the page. `useSidePanelWide()` says whether the enclosing layout is wide now;
+to any open modal dialog; with `closable` false, pressing the open row keeps it and tells a controlled item's
+`onOpenChange(true, { byPlayer: true })`). The wrapper always renders (`display: contents` until wide), so turning the layout on or
+rotating never remounts the page.
+`preferDefault` makes entering wide show `defaultId` even when another item was open in place; `mainWidth` caps the
+page column. `useSidePanelWide()` says whether the enclosing layout is wide now;
 `useInSidePanelLayout()` whether it is enabled at all (unchanged by rotation).
 
 `useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, show, render, controls }` for each expanding row.
@@ -49,7 +52,7 @@ Put `controls` on the row's `aria-controls`. Pass `open` + `onOpenChange(next, {
 when the page owns the open state: wide, `open` follows the panel and the page setting it true selects the item (also
 when the item mounts already open, so a topic Ask AI hid comes back selected);
 `byPlayer` is false when the layout, not a row press, changed it. `show(event)` opens without toggling closed; `SidePanelItem({ id, title, ..., children: item => ... })` is the hook as a
-component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual) and ArenaPage (Sprint details).
+component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual) and ArenaPage (Sprint details) and ByteFoundryPage (pools).
 
 ## `PageHeader/index.jsx`
 

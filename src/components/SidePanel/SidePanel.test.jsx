@@ -47,9 +47,9 @@ const rotate = async (width, height) => {
   await act(() => new Promise(resolve => setTimeout(resolve, 30)))
 }
 
-const Page = ({ enabled = true, closable, defaultId, ids = ['Alpha', 'Beta', 'Gamma'] }) => (
+const Page = ({ enabled = true, closable, defaultId, preferDefault, ids = ['Alpha', 'Beta', 'Gamma'] }) => (
   <ThemeProvider>
-    <SidePanelLayout closable={closable} defaultId={defaultId} enabled={enabled} label="Test details" placeholder="Pick one.">
+    <SidePanelLayout closable={closable} defaultId={defaultId} enabled={enabled} preferDefault={preferDefault} label="Test details" placeholder="Pick one.">
       <main>{ids.map(id => <Item id={id} key={id} />)}</main>
     </SidePanelLayout>
   </ThemeProvider>
@@ -154,6 +154,16 @@ test('rotation keeps the open item and what is in it: in place in portrait, in t
   expect(within(panel).getByText('Beta panel body')).toBeInTheDocument()
   expect(within(panel).getByRole('textbox')).toBe(input)
   expect(input).toHaveValue('typed')
+})
+
+test('with preferDefault, turning to landscape shows defaultId over an item opened in place', async () => {
+  frameWidth = 1100
+  setViewport(744, 1133)
+  render(<Page defaultId="Gamma" preferDefault />)
+  fireEvent.click(screen.getByRole('button', { name: 'Beta row' }))
+  expect(screen.getByText('Beta inline body')).toBeInTheDocument()
+  await rotate(1133, 744)
+  expect(screen.getByRole('complementary', { name: 'Gamma' })).toBeInTheDocument()
 })
 
 test('a selected item that goes away hands over to the first remaining one', () => {
