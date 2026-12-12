@@ -287,7 +287,7 @@ Phase B (maintenance menu). A genuine out-of-scope bug noticed mid-run gets a `c
 pipeline — covers shared helpers (`.github/actions/setup-node-yarn` — trusted refs only;
 `scripts/claude-deny-settings.sh`), the PR babysitter routine, every other workflow (`devin-*`, `release`,
 `main-ci-heal`, `revert-deploy`, `automation-self-heal`, `codeql`, `mutation-testing`, `mobile-build`,
-`macos-runner-retry`), the
+`macos-runner-retry`, `graphify-weekly-upgrade`), the
 slot schedule, #62 checklist verification (#63; a new manual-only prerequisite adds a line to #62 and, if
 API-checkable, to `scripts/verify-maintainer-checklist.mjs`'s `CHECKS`), the `## RUN SUMMARY` step (#74),
 the Ideas-discussion feed (#66), and guard-feed bounds (any new feed passes an explicit `--limit` + display
@@ -637,6 +637,6 @@ code + markdown docs (`graphify-out/`), parsed locally via tree-sitter with no L
 - Cloud sessions get the CLI pre-installed: `.claude/hooks/install-graphify.sh` (SessionStart, only when
   `CLAUDE_CODE_REMOTE=true`) installs the `graphifyy` version named in `graph.json`'s `graph.graphify_version`
   (via `uv tool`, else `pip --user`, within one 160 s budget), skips if that version is already installed, never fails the
-  session. With the CLI present, the `hook-guard` hooks below run in cloud sessions too. Local machines: install it yourself.
+  session. `graphify-weekly-upgrade.yml` bumps that stamp weekly via a PR (`docs/AUTOMATION.md`). With the CLI present, the `hook-guard` hooks below run in cloud sessions too. Local machines: install it yourself.
 - `.claude/settings.json` `PreToolUse` hooks (`graphify hook-guard`) nudge toward the graph before raw reads; they no-op
   if the CLI or graph is absent. Full command reference: `.claude/skills/graphify/SKILL.md`.

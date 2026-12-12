@@ -1,0 +1,99 @@
+name: graphify weekly upgrade
+
+# Once a week, moves the committed code map (graphify-out/) to the newest graphifyy release:
+# installs the latest graphifyy, and if it is newer than the version stamped in
+# graphify-out/graph.json (graph.graphify_version), regenerates the map with `graphify update .`
+# and opens a PR. Cloud sessions install whatever version that stamp names
+# (.claude/hooks/install-graphify.sh), so merging the PR moves every session to the new version.
+# Never pushes to main, never merges or enables auto-merge (the PR babysitter routine does).
+# See docs/AUTOMATION.md "graphify weekly upgrade".
+
+on:
+  schedule:
+    - cron: '47 1 * * 1' # Mondays 01:47 UTC (07:17 IST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: graphify-weekly-upgrade
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # PAT so the pushed branch and PR trigger CI (GITHUB_TOKEN pushes don't).
+          token: ${{ secrets.GH_AUTOMATION_PAT }}
+
+      - name: Skip if an upgrade PR is already open
+        id: guard
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '[.[] | select(.head.ref | startswith("chore/graphify-upgrade-"))] | length')
+          if [ "$open" -ge 1 ]; then
+            echo "A chore/graphify-upgrade-* PR is already open; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install latest graphifyy and compare with the committed pin
+        id: version
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/graphify"
+          "$RUNNER_TEMP/graphify/bin/pip" install -q --upgrade graphifyy
+          echo "$RUNNER_TEMP/graphify/bin" >> "$GITHUB_PATH"
+          latest=$("$RUNNER_TEMP/graphify/bin/graphify" --version | awk '{print $NF; exit}')
+          pinned=$(python3 -c 'import json; print(json.load(open("graphify-out/graph.json")).get("graph",{}).get("graphify_version",""))')
+          echo "Pinned: ${pinned:-none} · latest: $latest"
+          if ! [[ "$latest" =~ ^[0-9][0-9A-Za-z.+-]*$ ]]; then
+            echo "::error::unexpected graphify version string '$latest'"
+            exit 1
+          fi
+          if [ -z "$latest" ] || [ "$latest" = "$pinned" ]; then
+            echo "Already on the latest graphify; nothing to do."
+            echo "upgrade=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "upgrade=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
+
+      - name: Regenerate the code map and open a PR
+        if: steps.version.outputs.upgrade == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          LATEST: ${{ steps.version.outputs.latest }}
+          PINNED: ${{ steps.version.outputs.pinned }}
+        run: |
+          set -euo pipefail
+          graphify update .
+          stamped=$(python3 -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"].get("graphify_version",""))')
+          if [ "$stamped" != "$LATEST" ]; then
+            echo "::error::graph.json stamped '$stamped', expected '$LATEST'"
+            exit 1
+          fi
+          node scripts/check-graphify-freshness.mjs
+          branch="chore/graphify-upgrade-$LATEST"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add graphify-out
+          git commit -q -m "chore: upgrade graphify to $LATEST and regenerate code map"
+          git push -q origin "$branch"
+          body=$(printf '%s\n\n%s\n\n%s\n' \
+            "Before: the committed code map was built with graphify ${PINNED:-unknown}, so cloud sessions install that version." \
+            "After: the map is regenerated with graphify $LATEST, so cloud sessions install $LATEST once this merges." \
+            "Opened by the weekly \`graphify-weekly-upgrade.yml\` workflow. Only \`graphify-out/\` changes; the freshness check passed before pushing.")
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Upgrade graphify to $LATEST" \
+            -f head="$branch" -f base=main -f body="$body" --jq .html_url

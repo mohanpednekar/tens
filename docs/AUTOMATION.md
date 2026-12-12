@@ -580,6 +580,15 @@ Deny list (via `scripts/claude-deny-settings.sh`): base files plus `main-ci-heal
 `autonomous-maintenance.yml`. The same
 TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on CI (out of scope).
 
+### graphify weekly upgrade (`graphify-weekly-upgrade.yml`)
+
+Mondays 01:47 UTC (07:17 IST) plus `workflow_dispatch`. Installs the latest `graphifyy` in a venv and compares
+it with `graphify-out/graph.json`'s `graph.graphify_version` stamp. If newer, runs `graphify update .`, checks
+the new stamp and `scripts/check-graphify-freshness.mjs`, pushes `chore/graphify-upgrade-<version>` with the
+PAT and opens a PR (only `graphify-out/` changes). Skips while such a PR is open. Never merges; the PR
+babysitter does. Cloud sessions install the stamped version (`.claude/hooks/install-graphify.sh`), so the
+merge moves every session to the new graphify at once while keeping all sessions on one version.
+
 ### macOS runner retry (`macos-runner-retry.yml`)
 
 GitHub-hosted macOS (arm64) runners are capacity-constrained: a `macos-latest` job can wait in the queue
