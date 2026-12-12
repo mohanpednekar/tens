@@ -5,7 +5,7 @@ import { ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMB
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import PageHeader from 'components/PageHeader'
 import Button from 'components/Button'
-import { SidePanelItem, SidePanelLayout } from 'components/SidePanel'
+import { SidePanelItem, SidePanelLayout, useSidePanelWide } from 'components/SidePanel'
 import { DARK_WEB_COLORS, withDarkWebMonospace } from 'theme/darkWeb'
 import styled, { ThemeProvider, useTheme } from 'styled-components'
 
@@ -509,6 +509,15 @@ const SeriesPanel = ({ entry, state, sharedBonus, sharedText, manualOpen, onOpen
   )
 }
 
+// Tells the page when its side panel layout turns wide or back (the page sits outside the layout's context).
+const WideProbe = ({ onChange }) => {
+  const wide = useSidePanelWide()
+  const report = useRef(onChange)
+  report.current = onChange
+  useLayoutEffect(() => { report.current(wide) }, [wide])
+  return null
+}
+
 // `darkWeb`: Progress → Dark web lists only the secret group; the Achievements tab lists every other group.
 const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false, tabletSinglePage = false }) => {
   const { state, actions } = game
@@ -539,12 +548,19 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false, tab
   const toggle = (setter, id) => setter(prev => ({ ...prev, [id]: !prev[id] }))
   // A row's details: in place, or in the side panel on a wide single-screen iPad (components/SidePanel).
   // Only a player's own open counts toward Title Deed and Dark web leaks, never the panel filling itself.
+  // In the wide layout only the panel's row is open: a row hidden in a collapsed group must not take
+  // the panel back when its group opens again. Series levels keep their own open state.
+  const wide = useRef(false)
   const rowOpenChange = (id, earned = false) => (next, { byPlayer }) => {
     if (next && byPlayer && !openRows[id]) {
       actions?.recordTitleDescriptionOpened?.()
       if (darkWeb && earned) onOpenLeak?.(id)
     }
-    setOpenRows(prev => ({ ...prev, [id]: next }))
+    setOpenRows(prev => {
+      if (!next || !wide.current) return { ...prev, [id]: next }
+      const rows = Object.fromEntries(Object.entries(prev).filter(([key]) => ACHIEVEMENT_SERIES_BY_MEMBER[key]))
+      return { ...rows, [id]: true }
+    })
   }
   const toggleDescription = (id, earned = false) => {
     if (!openRows[id]) {
@@ -823,10 +839,21 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false, tab
     </RootDiv>
   )
   if (darkWeb) return <ThemeProvider theme={withDarkWebMonospace}><OnionWindow data-dark-web-frame>{page}</OnionWindow></ThemeProvider>
-  // On a wide iPad the panel opens on the closest Up next achievement (its series row if it has one).
+  // Turning wide with no row open starts the panel on the closest Up next achievement (its series row if
+  // it has one), opening its group unless the player set that group. Not a player's open: no Title Deed.
   const upNextId = upNext[0] && (ACHIEVEMENT_SERIES_BY_MEMBER[upNext[0].def.id]?.id ?? upNext[0].def.id)
+  const upNextGroup = upNext[0]?.def.group
+  const onWideChange = isWide => {
+    wide.current = isWide
+    if (!isWide || !upNextId) return
+    if (openGroups[upNextGroup] === false) return
+    if (Object.entries(openRows).some(([key, isOpen]) => isOpen && !ACHIEVEMENT_SERIES_BY_MEMBER[key])) return
+    setOpenGroups(prev => (upNextGroup in prev ? prev : { ...prev, [upNextGroup]: true }))
+    setOpenRows(prev => ({ ...prev, [upNextId]: true }))
+  }
   return (
     <SidePanelLayout defaultId={upNextId ?? null} enabled={tabletSinglePage} label="Achievement details" mainWidth="32rem" placeholder="Pick an achievement to see its details.">
+      <WideProbe onChange={onWideChange} />
       {page}
     </SidePanelLayout>
   )
