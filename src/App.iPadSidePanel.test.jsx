@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from 'game/guides'
 import { createInitialGameState } from 'game/engine'
 import App from './App'
 
@@ -15,6 +16,7 @@ const originalRect = HTMLElement.prototype.getBoundingClientRect
 let agent
 beforeEach(() => {
   localStorage.clear()
+  localStorage.setItem('tens_whats_new_seen', '999.0.0')
   window.matchMedia = vi.fn().mockImplementation(query => ({
     matches: false, media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
   }))
@@ -98,6 +100,7 @@ test('iPad Arena puts the picked Sprint\'s details in the side panel', async () 
   const state = createInitialGameState()
   localStorage.setItem('tens_game_state', JSON.stringify({
     ...state, intro: { ...state.intro, mainGameUnlocked: true }, purge: { ...state.purge, points: 1, count: 1 },
+    guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
   }))
   const user = userEvent.setup()
   render(<App />)
@@ -162,6 +165,7 @@ test('iPad Firmware upgrades show the picked upgrade\'s details in the side pane
   const state = createInitialGameState()
   localStorage.setItem('tens_game_state', JSON.stringify({
     ...state, intro: { ...state.intro, mainGameUnlocked: true }, purge: { ...state.purge, points: 1, count: 1 },
+    guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
   }))
   const user = userEvent.setup()
   render(<App />)
@@ -170,7 +174,7 @@ test('iPad Firmware upgrades show the picked upgrade\'s details in the side pane
   // Automation keeps the full width for its cells.
   expect(screen.queryByRole('complementary')).toBeNull()
 
-  await user.click(await screen.findByRole('tab', { name: /open prestige/i }, { timeout: 10000 }))
+  await user.click(await screen.findByRole('button', { name: /next screen: prestige/i }))
   const panel = await screen.findByRole('complementary', { name: 'Speed bonus' })
   expect(within(panel).getByLabelText('Speed bonus description')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Sleep mode details' }))

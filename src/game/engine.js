@@ -6540,23 +6540,14 @@ export const getComputeChargeTransfers = (state, boundaryIndex) => {
   const seconds = getComputeChargeSeconds(state, boundaryIndex)
   return seconds === null ? 0 : Math.floor(seconds / COMPUTE_CHARGE_TRANSFER_SECONDS + TICK_ACCUMULATION_EPSILON)
 }
-// UI mirror of startComputeCharge's own gate.
-export const isComputeChargeAvailable = (state, boundaryIndex) => {
-  const boundary = COMPUTE_MERGE_BOUNDARIES[boundaryIndex]
-  if (!boundary) return false
-  const intro = state.intro ?? {}
-  return Boolean(intro[boundary.autoFlagField]) &&
-    !((intro[boundary.timerField] ?? 0) > 0) &&
-    !isComputeCharging(state, boundaryIndex) &&
-    (intro[boundary.inputField] ?? 0) >= COMPUTE_MERGE_RATIO &&
-    (intro[boundary.outputField] ?? 0) < getComputeFieldEffectiveCap(state, boundary.outputField)
-}
-// Starts a Charge: from here, tickComputeCharges moves one unit per second into the bottom row, then merges 8→1 instantly.
-export const startComputeCharge = boundaryIndex => state => {
-  if (!isComputeChargeAvailable(state, boundaryIndex)) return state
-  return { ...state, intro: { ...state.intro, computeChargeSeconds: { ...(state.intro?.computeChargeSeconds ?? {}), [boundaryIndex]: 0 } } }
-}
-// Advances every in-flight Charge. A Charge cancels (state cleared, units untouched) if the input drops below 8 or the output is full.
+// Legacy post-unlock manual action entry points: Auto-charge owns the boundary entirely now,
+// regardless of the global pause switch. Pre-unlock Charger construction still uses mergeComputeEntities.
+export const isComputeChargeAvailable = () => false
+export const startComputeCharge = () => state => state
+
+// Finish a manual Charge already in flight in an older save rather than discarding it. No new
+// manual Charges can start. Since inputs aren't committed until completion, cancel if input is
+// insufficient or output has filled meanwhile.
 export const tickComputeCharges = elapsedSeconds => state => {
   const charges = state.intro?.computeChargeSeconds
   const keys = charges ? Object.keys(charges) : []
@@ -7246,8 +7237,7 @@ export const isComputeCoreConversionUnlocked = state =>
 // this file uses. A same-reference no-op below one full group of 8 of the input, once the output
 // is already at cap, OR — the key change from issue #321 — once autoFlagField has ever flipped
 // true: merging that boundary then moves to the auto-merge slots below (timed automatic merge via
-// startComputeMergeReserve/tickComputeMergeReserveTimer, instant manual merge via
-// instantComputeMergeAtBoundary), and this pre-unlock path retires
+// startComputeMergeReserve/tickComputeMergeReserveTimer), and this pre-unlock path retires
 // permanently for it (an engine-level guard, not just a UI one — see "Security notes" in
 // CLAUDE.md).
 // Charges made at a boundary toward its Charger (Auto-charge), 0..COMPUTE_ENTITY_CAP (#1141 follow-up):
@@ -7324,16 +7314,14 @@ export const mergeComputeSupercomputersIntoMegacomputer = mergeComputeEntities('
 // Once enabled, the INPUT entity's own effective cap rises from COMPUTE_ENTITY_CAP to
 // COMPUTE_ENTITY_AUTO_MERGE_CAP (18 — see getComputeEntityEffectiveCap/isComputeEntityAutoMergeUnlocked
 // above and layers.js), and the AUTOMATIC merge at that boundary uses a timed RESERVE pool (see
-// COMPUTE_MERGE_RESERVE_CAP / getComputeMergeDurationSeconds in layers.js / below), while a manual
-// click on the auto-merge slots stays an INSTANT 8→1 merge (instantComputeMergeAtBoundary): an
-// automatic start moves COMPUTE_MERGE_RATIO (8) tokens out of the input
+// COMPUTE_MERGE_RESERVE_CAP / getComputeMergeDurationSeconds in layers.js / below).
+// An automatic start moves COMPUTE_MERGE_RATIO (8) tokens out of the input
 // entity, then counts down that boundary's duration (8 normal-disk fills of the input tier's own
 // pool — snapshotted at start, then clamped down (never up) to the live duration each tick) before
 // granting 1 of the output entity (cap-checked) and clearing the timer — at most one merge in
 // flight per boundary at a time. Auto-triggers only once the input reaches the FULL extended cap
-// (18, not just the primary 10) — a stricter bar than a manual merge's own COMPUTE_MERGE_RATIO (8),
-// so automation only ever mops up an entity the player has let fill all the way past its primary
-// slots, never preempting a manual merge at 8 (or at any point up to 17).
+// (18, not just the primary 10), so automation only ever mops up an entity the player has let
+// fill all the way past its primary slots.
 
 // The auto-trigger (threshold COMPUTE_ENTITY_AUTO_MERGE_CAP, 18) — a same-reference no-op while
 // auto-merge isn't unlocked for this boundary, a merge is already in flight (timerField > 0), input
@@ -7455,40 +7443,10 @@ const enableAutoMerge = (outputField, autoFlagField) => state => {
   }
 }
 
-// UI mirror of instantComputeMergeAtBoundary's own gate — whether clicking this boundary's
-// auto-merge slot row right now instantly merges COMPUTE_MERGE_RATIO (8) of the input into 1 of the
-// output: auto-merge unlocked, at least 8 of the input held, and the output has room under its
-// effective cap — counting the 1 output an in-flight automatic merge still owes, so an instant merge
-// can never fill the cap and void that merge's already-committed 8 inputs on completion.
-const isComputeMergeReserveStartAvailable = (state, inputField, outputField, autoFlagField, timerField) =>
-  (state.intro?.[autoFlagField] ?? false) &&
-  (state.intro?.[inputField] ?? 0) >= COMPUTE_MERGE_RATIO &&
-  (state.intro?.[outputField] ?? 0) + ((state.intro?.[timerField] ?? 0) > 0 ? 1 : 0)
-    < getComputeFieldEffectiveCap(state, outputField)
-
-// Boundary-index form of the per-boundary isCompute*MergeStartAvailable exports below, so
-// ComputePage can iterate COMPUTE_MERGE_BOUNDARIES without naming all nine.
-export const isComputeMergeStartAvailableAtBoundary = (state, boundaryIndex) => {
-  const boundary = COMPUTE_MERGE_BOUNDARIES[boundaryIndex]
-  if (!boundary) return false
-  return isComputeMergeReserveStartAvailable(state, boundary.inputField, boundary.outputField, boundary.autoFlagField, boundary.timerField)
-}
-
-// Manual merge on an automated boundary: INSTANT — moves COMPUTE_MERGE_RATIO (8) of the input
-// straight into 1 of the output, no timer (only the automatic trigger at the full extended cap
-// runs the timed reserve merge). Same-reference no-op unless isComputeMergeReserveStartAvailable.
-const instantComputeMergeAtBoundary = boundaryIndex => state => {
-  const { inputField, outputField, autoFlagField, timerField } = COMPUTE_MERGE_BOUNDARIES[boundaryIndex]
-  if (!isComputeMergeReserveStartAvailable(state, inputField, outputField, autoFlagField, timerField)) return state
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      [inputField]: state.intro[inputField] - COMPUTE_MERGE_RATIO,
-      [outputField]: (state.intro?.[outputField] ?? 0) + 1,
-    },
-  }
-}
+// Legacy post-unlock instant-merge entry points also retire. Keep them inert so stale controls
+// cannot spend Cells, including while Auto-charge is paused.
+const startRetiredManualMerge = state => state
+export const isComputeMergeStartAvailableAtBoundary = () => false
 
 // One block per tier boundary, lowest first — every export below (tickAutoMerge*/enableAutoMerge*/
 // isAutoMerge*UnlockAvailable/startCompute*Merge/isCompute*MergeStartAvailable) follows the exact
@@ -7498,56 +7456,56 @@ const instantComputeMergeAtBoundary = boundaryIndex => state => {
 export const tickAutoMergeCoresIntoNode = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeCores', 'computeNodes', 'autoMergeCoresIntoNode', 'computeCoresMergeRemainingSeconds', 0)
 export const enableAutoMergeCoresIntoNode = enableAutoMerge('computeNodes', 'autoMergeCoresIntoNode')
 export const isAutoMergeCoresIntoNodeUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeNodes', 'autoMergeCoresIntoNode')
-export const startComputeCoresMerge = instantComputeMergeAtBoundary(0)
-export const isComputeCoresMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeCores', 'computeNodes', 'autoMergeCoresIntoNode', 'computeCoresMergeRemainingSeconds')
+export const startComputeCoresMerge = startRetiredManualMerge
+export const isComputeCoresMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 export const tickAutoMergeNodesIntoCluster = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeNodes', 'computeClusters', 'autoMergeNodesIntoCluster', 'computeNodesMergeRemainingSeconds', 1)
 export const enableAutoMergeNodesIntoCluster = enableAutoMerge('computeClusters', 'autoMergeNodesIntoCluster')
 export const isAutoMergeNodesIntoClusterUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeClusters', 'autoMergeNodesIntoCluster')
-export const startComputeNodesMerge = instantComputeMergeAtBoundary(1)
-export const isComputeNodesMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeNodes', 'computeClusters', 'autoMergeNodesIntoCluster', 'computeNodesMergeRemainingSeconds')
+export const startComputeNodesMerge = startRetiredManualMerge
+export const isComputeNodesMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 export const tickAutoMergeClustersIntoNetwork = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeClusters', 'computeNetworks', 'autoMergeClustersIntoNetwork', 'computeClustersMergeRemainingSeconds', 2)
 export const enableAutoMergeClustersIntoNetwork = enableAutoMerge('computeNetworks', 'autoMergeClustersIntoNetwork')
 export const isAutoMergeClustersIntoNetworkUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeNetworks', 'autoMergeClustersIntoNetwork')
-export const startComputeClustersMerge = instantComputeMergeAtBoundary(2)
-export const isComputeClustersMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeClusters', 'computeNetworks', 'autoMergeClustersIntoNetwork', 'computeClustersMergeRemainingSeconds')
+export const startComputeClustersMerge = startRetiredManualMerge
+export const isComputeClustersMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 export const tickAutoMergeNetworksIntoGrid = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeNetworks', 'computeGrids', 'autoMergeNetworksIntoGrid', 'computeNetworksMergeRemainingSeconds', 3)
 export const enableAutoMergeNetworksIntoGrid = enableAutoMerge('computeGrids', 'autoMergeNetworksIntoGrid')
 export const isAutoMergeNetworksIntoGridUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeGrids', 'autoMergeNetworksIntoGrid')
-export const startComputeNetworksMerge = instantComputeMergeAtBoundary(3)
-export const isComputeNetworksMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeNetworks', 'computeGrids', 'autoMergeNetworksIntoGrid', 'computeNetworksMergeRemainingSeconds')
+export const startComputeNetworksMerge = startRetiredManualMerge
+export const isComputeNetworksMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 export const tickAutoMergeGridsIntoFabric = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeGrids', 'computeFabrics', 'autoMergeGridsIntoFabric', 'computeGridsMergeRemainingSeconds', 4)
 export const enableAutoMergeGridsIntoFabric = enableAutoMerge('computeFabrics', 'autoMergeGridsIntoFabric')
 export const isAutoMergeGridsIntoFabricUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeFabrics', 'autoMergeGridsIntoFabric')
-export const startComputeGridsMerge = instantComputeMergeAtBoundary(4)
-export const isComputeGridsMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeGrids', 'computeFabrics', 'autoMergeGridsIntoFabric', 'computeGridsMergeRemainingSeconds')
+export const startComputeGridsMerge = startRetiredManualMerge
+export const isComputeGridsMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 export const tickAutoMergeFabricsIntoCloud = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeFabrics', 'computeClouds', 'autoMergeFabricsIntoCloud', 'computeFabricsMergeRemainingSeconds', 5)
 export const enableAutoMergeFabricsIntoCloud = enableAutoMerge('computeClouds', 'autoMergeFabricsIntoCloud')
 export const isAutoMergeFabricsIntoCloudUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeClouds', 'autoMergeFabricsIntoCloud')
-export const startComputeFabricsMerge = instantComputeMergeAtBoundary(5)
-export const isComputeFabricsMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeFabrics', 'computeClouds', 'autoMergeFabricsIntoCloud', 'computeFabricsMergeRemainingSeconds')
+export const startComputeFabricsMerge = startRetiredManualMerge
+export const isComputeFabricsMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 export const tickAutoMergeCloudsIntoDatacenter = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeClouds', 'computeDatacenters', 'autoMergeCloudsIntoDatacenter', 'computeCloudsMergeRemainingSeconds', 6)
 export const enableAutoMergeCloudsIntoDatacenter = enableAutoMerge('computeDatacenters', 'autoMergeCloudsIntoDatacenter')
 export const isAutoMergeCloudsIntoDatacenterUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeDatacenters', 'autoMergeCloudsIntoDatacenter')
-export const startComputeCloudsMerge = instantComputeMergeAtBoundary(6)
-export const isComputeCloudsMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeClouds', 'computeDatacenters', 'autoMergeCloudsIntoDatacenter', 'computeCloudsMergeRemainingSeconds')
+export const startComputeCloudsMerge = startRetiredManualMerge
+export const isComputeCloudsMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 export const tickAutoMergeDatacentersIntoSupercomputer = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeDatacenters', 'computeSupercomputers', 'autoMergeDatacentersIntoSupercomputer', 'computeDatacentersMergeRemainingSeconds', 7)
 export const enableAutoMergeDatacentersIntoSupercomputer = enableAutoMerge('computeSupercomputers', 'autoMergeDatacentersIntoSupercomputer')
 export const isAutoMergeDatacentersIntoSupercomputerUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeSupercomputers', 'autoMergeDatacentersIntoSupercomputer')
-export const startComputeDatacentersMerge = instantComputeMergeAtBoundary(7)
-export const isComputeDatacentersMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeDatacenters', 'computeSupercomputers', 'autoMergeDatacentersIntoSupercomputer', 'computeDatacentersMergeRemainingSeconds')
+export const startComputeDatacentersMerge = startRetiredManualMerge
+export const isComputeDatacentersMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 export const tickAutoMergeSupercomputersIntoMegacomputer = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeSupercomputers', 'computeMegacomputers', 'autoMergeSupercomputersIntoMegacomputer', 'computeSupercomputersMergeRemainingSeconds', 8)
 export const enableAutoMergeSupercomputersIntoMegacomputer = enableAutoMerge('computeMegacomputers', 'autoMergeSupercomputersIntoMegacomputer')
 export const isAutoMergeSupercomputersIntoMegacomputerUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeMegacomputers', 'autoMergeSupercomputersIntoMegacomputer')
-export const startComputeSupercomputersMerge = instantComputeMergeAtBoundary(8)
-export const isComputeSupercomputersMergeStartAvailable = state => isComputeMergeReserveStartAvailable(state, 'computeSupercomputers', 'computeMegacomputers', 'autoMergeSupercomputersIntoMegacomputer', 'computeSupercomputersMergeRemainingSeconds')
+export const startComputeSupercomputersMerge = startRetiredManualMerge
+export const isComputeSupercomputersMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 // Every tickAutoMerge* above, lowest tier first — tickGame reduces state through this array,
 // each called with the tick's own elapsedSeconds, in order so a single tick can cascade both

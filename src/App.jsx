@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import ManualGameFeedback from 'components/ManualGameFeedback'
 import { useGameHaptics } from 'components/ManualGameFeedback/haptics'
 import { MANUAL_FEEDBACK } from 'game/manualFeedback'
@@ -19,7 +20,7 @@ import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
-import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
+import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
 import { getCompanionPage, isIPadDevice, isIPadSinglePage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
@@ -35,7 +36,7 @@ import ComputePage from 'pages/ComputePage'
 import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
 import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
-import { getNavAttentionDetails } from 'game/navAttention'
+import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
@@ -232,6 +233,7 @@ function RunningGame({ iCloudStartupProof }) {
   useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
   const [layout, setLayout] = useState(loadLayoutPreference)
   const [iPad] = useState(() => isIPadDevice())
+  const inlinePower = iPad || Capacitor.getPlatform() === 'ios'
   const showPaneControls = !iPad
   const [panesFit, setPanesFit] = useState(false)
   const [navClearance, setNavClearance] = useState(null)
@@ -273,7 +275,7 @@ function RunningGame({ iCloudStartupProof }) {
   const showArena = mainGameUnlocked && isDailyChallengesAvailable(game.state)
 
   const unavailable = new Set([
-    !showBoosters && 'boosters',
+    (!showBoosters || inlinePower) && 'boosters',
     !showComputeFlops && 'compute',
     !showTiers && 'game',
     !showPerks && 'perks',
@@ -288,8 +290,8 @@ function RunningGame({ iCloudStartupProof }) {
   const iPadSinglePage = isIPadSinglePage(currentPage, iPad)
   const splitAllowed = rail && !iPadSinglePage && isSplitEligible(viewport) &&
     (layout.mode === 'split' || (layout.mode === 'auto' && viewport.width >= breakpoints.expanded))
-  const compactGroups = rail ? null : visibleNavGroups(available)
-  const compactGroupID = compactGroups ? groupForPage(currentPage)?.id : undefined
+  const compactGroups = rail ? null : visibleNavGroups(available, inlinePower ? IOS_NAV_GROUPS : undefined)
+  const compactGroupID = compactGroups ? groupForPage(currentPage, compactGroups)?.id : undefined
   const compactGroup = compactGroups?.find(group => group.id === compactGroupID)
   const lastGroupPages = useRef({})
   useLayoutEffect(() => {
@@ -314,7 +316,7 @@ function RunningGame({ iCloudStartupProof }) {
     visitedNav.current = new Set()
   }, [sessionEpoch])
   // Web crawler (secret): every menu destination (Dev Mode aside) visited this session, as a page or a utility sheet.
-  const navIds = ['foundry', showBoosters && 'boosters', showComputeFlops && 'compute', showTiers && 'game', showPerks && 'perks',
+  const navIds = ['foundry', showBoosters && !inlinePower && 'boosters', showComputeFlops && 'compute', showTiers && 'game', showPerks && 'perks',
     showChallenges && 'challenges', showArena && 'arena', 'progress', 'stats', 'info', 'settings'].filter(Boolean)
   const markVisited = destination => {
     visitedNav.current.add(isProgressPage(destination) ? 'progress' : destination)
@@ -387,10 +389,11 @@ function RunningGame({ iCloudStartupProof }) {
   const powerEntryNonce = useRef(0)
   const navigate = (destination, { boostTierIndex } = {}) => {
     setManualFocus(null)
-    const target = destination === 'storage' ? 'foundry' : destination
+    const toInlinePower = inlinePower && destination === 'boosters' && showBoosters
+    const target = destination === 'storage' || toInlinePower ? 'foundry' : destination
     if (!available.has(target)) return
-    setPowerEntry(target === 'boosters' && boostTierIndex != null
-      ? { tierIndex: boostTierIndex, nonce: ++powerEntryNonce.current }
+    setPowerEntry(toInlinePower || (target === 'boosters' && boostTierIndex != null)
+      ? { tierIndex: boostTierIndex ?? 1, nonce: ++powerEntryNonce.current }
       : null)
     markVisited(target)
     if (panesFit && target === secondary && mainGameUnlocked && !isIPadSinglePage(target, iPad)) {
@@ -408,6 +411,10 @@ function RunningGame({ iCloudStartupProof }) {
 
   const selectNavPage = nextPage => {
     if (compactGroups) {
+      if (inlinePower && nextPage === 'perks' && currentPage === 'perks' && pageTabs.current) {
+        pageTabs.current.cycleTab()
+        return
+      }
       const group = compactGroups.find(item => item.id === nextPage)
       if (group) navigate(nextGroupPage(group, currentPage, lastGroupPages.current[group.id]))
       return
@@ -549,6 +556,7 @@ function RunningGame({ iCloudStartupProof }) {
   const canAutoGuide = !showingFirstPing && !game.devModeActive && guidePage !== 'dev' &&
     !(factoryChallenge && guidePage === 'game')
   const guidePages = new Set([guidePage])
+  if (inlinePower && guidePage === 'foundry' && showBoosters) guidePages.add('boosters')
   if (!utilityPage && panesFit && secondary) guidePages.add(secondary)
   if (factoryChallenge) guidePages.delete('game')
   const hasPurged = getLifetimePurges(game.state) > 0 || game.state.era?.count > 0
@@ -617,7 +625,7 @@ function RunningGame({ iCloudStartupProof }) {
       )
     } else switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} onOpenPower={showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} inlinePower={inlinePower} iPadLayout={iPad} showPower={showBoosters} powerEntry={inlinePower && primary && !swipePreview ? powerEntry : undefined} onOpenPower={!inlinePower && showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'info':
         content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
@@ -633,7 +641,7 @@ function RunningGame({ iCloudStartupProof }) {
         content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'perks':
-        content = <PerksPage game={game} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <PerksPage game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
@@ -706,6 +714,7 @@ function RunningGame({ iCloudStartupProof }) {
   }
 
   const navAttention = getNavAttentionDetails(game.state)
+  if (inlinePower) navAttention.foundry = mergeNavAttention({ ...navAttention, lakes: getLakeAttentionDetails(game.state) }, ['foundry', 'lakes', 'boosters'])
 
   return (
     <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
@@ -727,6 +736,7 @@ function RunningGame({ iCloudStartupProof }) {
           key={game.sandboxActive ? 'sandbox' : 'player'}
           rail={rail}
           navClearance={navClearance}
+          attention={navAttention}
           labels={railLabels}
           viewportWidth={viewport.width}
           showPaneControls={showPaneControls}
@@ -777,7 +787,7 @@ function RunningGame({ iCloudStartupProof }) {
                 canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
                 rail={rail}
                 railLabels={railLabels}
-                showBoosters={showBoosters}
+                showBoosters={showBoosters && !inlinePower}
                 showComputeFlops={showComputeFlops}
                 showDev={showDev}
                 showPerks={showPerks}

@@ -2175,23 +2175,6 @@ describe('ComputePage merge chain', () => {
     expect(screen.queryByRole('button', { name: /^charge up 8 cells into 1 battery$/i })).not.toBeInTheDocument()
   })
 
-  test('once auto-charge is unlocked, pressing Charge starts a charge (units move down over time; nothing merges yet)', () => {
-    seedIntroState({
-      bits: 0, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, byteCreated: true, computeMergePageUnlocked: true,
-      computeCores: 8, autoMergeCoresIntoNode: true,
-    })
-    render(<App />)
-    openBoosters()
-
-    fireEvent.click(screen.getByRole('button', { name: /^charge cells: move units down/i }))
-
-    const saved = JSON.parse(localStorage.getItem('tens_game_state'))
-    expect(saved.intro.computeChargeSeconds?.[0]).toBeGreaterThanOrEqual(0)
-    expect(saved.intro.computeCores).toBe(8)
-    expect(saved.intro.computeNodes ?? 0).toBe(0)
-    expect(screen.getByRole('button', { name: /^charge cells: move units down/i })).toBeDisabled()
-  })
-
   test('a merge button stays disabled once the output entity is already at COMPUTE_ENTITY_CAP', () => {
     seedIntroState({
       bits: 0, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, byteCreated: true, computeMergePageUnlocked: true,
@@ -2342,29 +2325,17 @@ describe('Compute auto-charge automation', () => {
     expect(autoRow.compareDocumentPosition(presets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  test('once auto-charge is enabled for a tier, the instant Merge button is replaced by an explicit Charge button', () => {
+  test('an automated tier has no manual Charge action, even while Auto-charge is paused', () => {
     seedIntroState({
       bits: 0, capacity: POOL_2_VISIBLE_CAPACITY, byteCreated: true, computeMergePageUnlocked: true,
       computeNodes: 8, autoMergeNodesIntoCluster: true,
-    })
+    }, { computeAutoChargeEnabled: false })
     render(<App />)
     openBoosters()
 
     expect(screen.queryByRole('button', { name: /^charge up 8 batteries into 1 pack/i })).not.toBeInTheDocument()
-    const charge = screen.getByRole('button', { name: /^charge batteries: move units down/i })
-    expect(charge).toBeEnabled()
-    expect(charge).toHaveTextContent('⚡ Charge')
-  })
-
-  test('while a Charge runs, the Charge button shows ⏳ n/8 progress instead of ⚡ Charge', () => {
-    seedIntroState({
-      bits: 0, capacity: POOL_2_VISIBLE_CAPACITY, byteCreated: true, computeMergePageUnlocked: true,
-      computeNodes: 13, autoMergeNodesIntoCluster: true, computeChargeSeconds: { 1: 0.5 },
-    })
-    render(<App />)
-    openBoosters()
-
-    expect(screen.getByRole('button', { name: /^charge batteries: move units down/i })).toHaveTextContent(/⏳ \d\/8/)
+    expect(screen.queryByRole('button', { name: /^charge batteries: move units down/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /^batteries charger/i })).toBeVisible()
   })
 
   test('the Charger row carries no label or merge cue (the Charge button sits to its left)', () => {

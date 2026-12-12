@@ -28,9 +28,16 @@ export const NAV_GROUPS = [
   ] },
 ]
 
-export const groupForPage = page => NAV_GROUPS.find(group => group.pages.some(tab => tab.id === page))
+const [data, systems, arena, progress, tools] = NAV_GROUPS
+export const IOS_NAV_GROUPS = [
+  { ...systems, initialPage: 'foundry', pages: [data.pages[0], ...systems.pages.filter(page => page.id !== 'perks')] },
+  { id: 'perks', label: 'Firmware', ariaLabel: 'open firmware', icon: '🔧', pages: [systems.pages.find(page => page.id === 'perks')] },
+  arena, progress, tools,
+]
 
-export const visibleNavGroups = available => NAV_GROUPS
+export const groupForPage = (page, groups = NAV_GROUPS) => groups.find(group => group.pages.some(tab => tab.id === page))
+
+export const visibleNavGroups = (available, groups = NAV_GROUPS) => groups
   .map(group => ({ ...group, pages: group.pages.filter(tab => available.has(tab.id)) }))
   .filter(group => group.pages.length > 0)
 

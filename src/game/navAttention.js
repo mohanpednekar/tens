@@ -1,7 +1,6 @@
 import {
   CACHE_WARM_UNLOCK_COST,
   COMPUTE_ENTITY_CAP,
-  COMPUTE_ENTITY_AUTO_MERGE_CAP,
   COMPUTE_FLOPS_TIER_DEFINITIONS,
   COMPUTE_MERGE_RATIO,
   COMPUTE_MERGE_BOUNDARIES,
@@ -21,11 +20,8 @@ import {
   getAutobuyerSpeedUpgradeMaxLevel,
   getAutomationIntervalMaxLevel,
   getAutomationIntervalUpgradeCost,
-  getBoosterPurchaseCost,
   getChargerUnlockProgress,
   getComputeFieldEffectiveCap,
-  getComputeMergeDurationSeconds,
-  getDataLakeCapacity,
   getFoundryReplayActions,
   getOverclockRequirement,
   getPrestigeDoublePpUpgradeCost,
@@ -39,15 +35,15 @@ import {
   getTierSpendableAmount,
   getTierTickspeedIntervalMaxLevel,
   getTierTickspeedIntervalUpgradeCost,
+  getVisibleStoragePoolCount,
+  isBoosterEntityAtCap,
+  isDataLakeCapacityDoublingAvailable,
+  isStoragePoolFlushAvailable,
   isAutomationIntervalChainUnlocked,
-  isComputeChargeAvailable,
-  isComputeCharging,
   isComputeCoreConversionUnlocked,
   isComputeFlopsPageRevealed,
   isBoosterPurchaseAvailable,
   isDataLakeAutoConvertActive,
-  isDataLakeBoosterAuto,
-  isDataLakePoolReady,
   isDiskSizeUnlockAvailable,
   isEraEligible,
   isFoundryBufferChurningAtCapacity,
@@ -167,33 +163,10 @@ const powerActions = state => {
   if (!isComputeCoreConversionUnlocked(state) || !state.intro?.computeMergePageUnlocked) return []
   const intro = state.intro ?? {}
   const actions = []
-  const autoChargeEnabled = enabled(state.computeAutoChargeEnabled)
-  let upstreamUnits = 0
-  COMPUTE_MERGE_BOUNDARIES.forEach(({ inputField: input, outputField: output, autoFlagField: auto, timerField }, index) => {
+  COMPUTE_MERGE_BOUNDARIES.forEach(({ inputField: input, outputField: output, autoFlagField: auto }) => {
+    if (intro[auto]) return
     const held = intro[input] ?? 0
     const out = intro[output] ?? 0
-    const tier = index + 1
-    const price = getBoosterPurchaseCost(tier)(state)
-    const affordableLevels = Math.max(0, Math.floor(getDataLakeCapacity(state, tier) - price + 1))
-    const lakeUnits = isDataLakeBoosterAuto(state, tier)
-      ? (isDataLakePoolReady(state, tier) ? affordableLevels : Number(isBoosterPurchaseAvailable(state, tier)))
-      : Number(affordableLevels > 0 && isDataLakePoolReady(state, tier) && isDataLakeAutoConvertActive(state, tier))
-    const manualInFlight = isComputeCharging(state, index)
-    const automaticInFlight = (intro[timerField] ?? 0) > 0
-    const room = out < getComputeFieldEffectiveCap(state, output)
-    // Manual Charge needs 8; Auto-charge needs 18. Count only the supply
-    // that can arrive without another click, including the lake price wall
-    // and the single unit a preceding in-flight Charge will deliver.
-    const projected = held + upstreamUnits + lakeUnits - (manualInFlight ? COMPUTE_MERGE_RATIO : 0)
-    const autoStarts = Boolean(intro[auto]) && autoChargeEnabled && room &&
-      projected >= COMPUTE_ENTITY_AUTO_MERGE_CAP && getComputeMergeDurationSeconds(state, index) > 0
-      ? 1 + Math.floor((projected - COMPUTE_ENTITY_AUTO_MERGE_CAP) / COMPUTE_MERGE_RATIO)
-      : 0
-    upstreamUnits = room ? autoStarts + Number(manualInFlight || automaticInFlight) : 0
-    if (intro[auto]) {
-      if (!autoStarts && isComputeChargeAvailable(state, index)) actions.push(ATTENTION_NORMAL)
-      return
-    }
     if (held >= COMPUTE_MERGE_RATIO && (getChargerUnlockProgress(state, auto) < COMPUTE_ENTITY_CAP ||
       out < getComputeFieldEffectiveCap(state, output))) actions.push(ATTENTION_NORMAL)
     if (out >= COMPUTE_ENTITY_CAP) actions.push(ATTENTION_NORMAL)
@@ -262,6 +235,38 @@ export const hasAffordablePpUpgrade = state => hasAffordableAutomationPerk(state
 
 /** Prefer the stronger of two attention levels. */
 export const maxAttention = (a, b) => tally([a, b].filter(Boolean)).level
+
+// Use a bounded, non-duplicated tally for groups and each direction of the screen pager.
+export const mergeNavAttention = (attention, ids) => {
+  let level = false
+  let weight = 0
+  for (const id of new Set(ids)) {
+    const signal = attention[id]
+    if (!signal?.level) continue
+    level = maxAttention(level, signal.level)
+    weight += signal.weight
+  }
+  return { level, weight: Math.min(MAX_NAV_ATTENTION_WEIGHT, weight) }
+}
+
+export const getLakeAction = (state, tier) => {
+  if (isStoragePoolFlushAvailable(state, tier)) return { kind: 'flush', level: ATTENTION_HIGH }
+  if (isBoosterPurchaseAvailable(state, tier)) return { kind: 'buy', level: ATTENTION_NORMAL }
+  if (isDataLakeCapacityDoublingAvailable(state, tier) && !isDataLakeAutoConvertActive(state, tier) && !isBoosterEntityAtCap(state, tier)) {
+    return { kind: 'scale', level: ATTENTION_NORMAL }
+  }
+  return null
+}
+
+export const getLakeAttentionDetails = state => tally(
+  Array.from({ length: getVisibleStoragePoolCount(state) }, (_, i) => getLakeAction(state, i + 1)?.level).filter(Boolean),
+)
+
+export const getFirmwareAttentionDetails = state => ({
+  automation: tally(normalActions(affordableAutomationPerks(state))),
+  prestige: tally(normalActions(affordablePrestigePerks(state))),
+  kernels: tally(normalActions(affordableKernelPerks(state))),
+})
 
 /** Page id → severity and bounded count; distinct pages are combined by AppNav. */
 export const getNavAttentionDetails = (state, nowMs = Date.now()) => ({

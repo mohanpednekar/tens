@@ -1,6 +1,6 @@
 import BoostTimerBar, { COMPUTE_BOOST_DISPLAY, describeCoveredTiers, formatPresetDuration } from 'components/BoostTimerBar'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
-import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getChargerUnlockProgress, getComputeReserveHeld, isComputeBoostTurnAvailable, isComputeChargeAvailable, isComputeCharging, isComputeMergeStartAvailableAtBoundary } from 'game/engine'
+import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getChargerUnlockProgress, getComputeReserveHeld, isComputeBoostTurnAvailable } from 'game/engine'
 import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_TIER_SINGULAR_LABELS } from 'game/layers'
 import { Fragment, useState } from 'react'
 import styled from 'styled-components'
@@ -68,6 +68,7 @@ const NodeSide = styled.div`
   flex: 0 0 auto;
   margin-left: auto;
   gap: 4px;
+  ${p=>p.$inline ? "flex-direction: column; align-items:stretch; width:calc((100% - 2 * var(--power-gap, 6px)) / 3);" : ""}
 `
 
 const BoostsHint = styled.span`
@@ -87,6 +88,7 @@ const TierBlock = styled.div`
   border-radius: ${props => props.theme.radius.lg};
   background: ${props => props.theme.color.surface};
   border: 1px solid ${props => (props.$selected ? props.theme.color.warn : props.theme.color.border)};
+  ${p=>p.$inline ? "border:0; padding:0; background:transparent; border-radius:0; gap:2px;" : ""}
 `
 
 // One card for everything that acts on a Boost (status, funding tier, presets, stack/forfeit,
@@ -110,7 +112,7 @@ const BoostCard = styled.section`
 const TierHeaderRow = styled.div`
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: ${p=>p.$inline ? 'nowrap' : 'wrap'};
   gap: 4px ${props => props.theme.space.xs};
   width: 100%;
 `
@@ -135,6 +137,8 @@ const TierSelectButton = styled.button`
   color: inherit;
   font: inherit;
   text-align: left;
+  ${p=>p.$inline ? 'min-width:0; gap:4px; min-height:44px; padding:0; align-items:flex-start;' : ''}
+  ${p=>p.$inline ? '[data-inline-tier-title] {flex-wrap:wrap;gap:2px 4px;} [data-inline-tier-body] {gap:4px;} [data-inline-tier-symbol] {line-height:1.15;} [data-inline-tier-symbol] {width:1.15rem;} [role=group] {gap:2px;} [role=group] > span {width:.54rem;height:.54rem;}' : ''}
 
   &:hover {
     filter: brightness(1.15);
@@ -190,6 +194,18 @@ const SlotsRow = styled.div`
 // A single discrete normal-capacity slot (one of COMPUTE_ENTITY_CAP) — filled once its index is
 // below the current count, matching the same "never partially filled per-square" convention
 // StoragePage's own DiskSquare uses, just non-interactive (a plain status square, not a button).
+const CellMeter = styled.span`
+  width: ${p=>p.$fullWidth ? "100%" : "min(100%, 10rem)"};
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:2px;
+  height:.38rem;
+  & > i {
+    border-radius:2px;
+    background:${p=>p.theme.color.borderStrong};
+  }
+  & > i[data-full] {background:${p=>p.theme.color.good};}
+`
 const NormalSlot = styled.span`
   flex: 0 0 auto;
   width: 0.62rem;
@@ -203,6 +219,7 @@ const CompactButton = styled(Button)`
   font-size: 0.78em;
   padding: 0.35em 0.6em;
   flex: 0 0 auto;
+  ${p=>p.$largeTarget ? 'min-height:44px; min-width:44px;' : ''}
 `
 
 // The connector's merge / ⚡ Charge button: a small, quiet pill centred on the dashed line (it lights
@@ -213,6 +230,7 @@ const TierActionButton = styled(CompactButton)`
   min-height: 1.45rem;
   min-width: 4.5rem;
   padding: 0.1em 0.75em;
+  ${p=>p.$largeTarget ? "border-radius:.55rem; min-height:44px; min-width:44px; width:100%; padding-inline:.15rem;" : ""}
 `
 
 // The node's Charger as one compact badge ("🔌 n/8", a progress fill for the partial reserve, or
@@ -256,6 +274,42 @@ const ArmedStatusText = styled.p`
 
 // The 3 preset buttons row — issue #326: only enabled once a tier row below has been clicked to
 // arm them (see ArmedStatusText/TierSelectButton), scaled to that tier's own power (flat duration).
+// Thin painted face, generous native touch target. Blank space around the face is still tappable.
+const InlineBoostButton = styled(CompactButton)`
+  &&, &&:disabled {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  &&:active:not(:disabled) { transform: none; }
+  &&:active:not(:disabled) > span { transform: translateY(1px); }
+`
+
+const InlineBoostLabel = styled.span`
+  width: 100%;
+  height: 27px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  line-height: 1;
+  font-size: .76rem;
+  font-weight: 700;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  background: ${p => p.theme.color.surfaceSunken};
+  ${p => p.theme.game && `
+    border-width: 2px;
+    border-radius: ${p.theme.game.corner ?? '9px'};
+    background-image: linear-gradient(to bottom, ${p.theme.game.bevelHigh}, transparent 60%);
+    box-shadow: inset 0 1px 0 ${p.theme.game.bevelHigh},
+      0 2px 0 color-mix(in srgb, currentColor 45%, ${p.theme.game.depth});
+  `}
+`
 const BoostRow = styled.div`
   display: flex;
   align-items: center;
@@ -264,9 +318,11 @@ const BoostRow = styled.div`
   gap: ${props => props.theme.space.sm};
   width: 100%;
 
+  ${p=>p.$inCard ? 'display:grid; grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--power-gap, 6px);margin-top:2px;' : ''}
   > button {
     flex: 1 1 0;
     min-width: 0;
+    ${p=>p.$inCard ? 'padding-inline: .15em;' : ''}
     @media (max-width: 374px) {
       padding-inline: 0.15em;
     }
@@ -463,11 +519,12 @@ const canMerge = (input, output, outputCap) => input >= COMPUTE_MERGE_RATIO && o
 // (isComputeCoreConversionUnlocked, well before 8 Cores are possible), but the merge chain stays
 // hidden behind its own later, one-time latch until the player has actually earned enough Cores to
 // use it (see engine.js's latchComputeMergePageIfNeeded for where that latch flips).
-const ComputePage = ({ game, requestedBoostTierIndex }) => {
+const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapsed = false, onOpen, boostStatus, tierLabel }) => {
   const { actions, state } = game
   const { intro } = state
   const boostLanes = getComputeBoostLanes(intro)
   const boostActive = boostLanes.length > 0
+  const fundedBoostRunning = embedded && boostLanes.some(lane => lane.queue.includes(requestedBoostTierIndex))
   const activeBoostTierIndexes = boostLanes.map(lane => lane.queue[0])
   // Progressive reveal: rows up to the highest tier ever held or automated, plus the next one to charge
   // into; the rest of the chain stays hidden.
@@ -500,6 +557,7 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
   // Before the merge chain unlocks, Cores (tier 1) is the only tier that can ever hold a balance at all, so
   // it's armed implicitly without needing a clickable row.
   const [selectedBoostTierIndex, setSelectedBoostTierIndex] = useState(() => {
+    if (embedded) return requestedBoostTierIndex
     if (intro.computeMergePageUnlocked && requestedBoostTierIndex >= 1
       && requestedBoostTierIndex <= visibleEntityRowCount && isSelectableRow(requestedBoostTierIndex - 1)) {
       return requestedBoostTierIndex
@@ -511,8 +569,26 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
 
 
   // A tier row the player clicks always arms the presets — even mid-boost (the new boost queues or runs in parallel).
-  const armedTierIndex = intro.computeMergePageUnlocked ? selectedBoostTierIndex : 1
+  const armedTierIndex = intro.computeMergePageUnlocked || embedded ? selectedBoostTierIndex : 1
   const armedRow = armedTierIndex ? ENTITY_ROWS[armedTierIndex - 1] : null
+  const currentMockRow = embedded ? ENTITY_ROWS[requestedBoostTierIndex - 1] : null
+  if (embedded && collapsed && currentMockRow) {
+    const held = state.intro[currentMockRow.countField] ?? 0
+    return <TierSelectButton type="button" aria-label={`${tierLabel} Power`} aria-description={`${held} ready${boostStatus ? `, ${boostStatus}` : ''}`} aria-expanded={false} onClick={onOpen}
+        style={{minHeight:44, display:'grid', alignContent:'center', gap:5, width:'100%', paddingInline:0}}>
+      <span style={{display:'flex', justifyContent:'space-between', alignItems:'baseline',gap:6,width:'100%'}}>
+        <span style={{display:'flex', alignItems:'baseline',gap:6}}>
+          <span aria-hidden="true">{currentMockRow.symbol}</span><TierLabel>{currentMockRow.label}</TierLabel>
+          <BoostsHint>→ {describeCoveredTiers(requestedBoostTierIndex)}</BoostsHint>
+        </span>
+        <BoostsHint>{boostStatus ?? `${formatAmount(held)} ready`}</BoostsHint>
+      </span>
+      <CellMeter $fullWidth aria-hidden="true" data-cell-meter>
+        {Array.from({length:COMPUTE_ENTITY_CAP},(_,i)=><i key={i} data-full={i<held ? '' : undefined}/>)}
+      </CellMeter>
+    </TierSelectButton>
+  }
+
   const boostCost = `Costs 1 ${COMPUTE_TIER_SINGULAR_LABELS[armedTierIndex - 1]} per Boost`
 
   // The armed tier's 3 presets — rendered inside the selected tier block (only one at a time), or
@@ -520,15 +596,13 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
   const boostPresets = armedRow && (
     <>
       {/* In the chain each node's header already reads "→ <tiers>", so only the pre-chain card repeats it. */}
-      {!intro.computeMergePageUnlocked && (
+      {!intro.computeMergePageUnlocked && !embedded && (
         <ArmedStatusText title={`Boosts ${describeCoveredTiers(armedTierIndex, 'name')}`}>
           {`Boosts ${describeCoveredTiers(armedTierIndex)}`}
         </ArmedStatusText>
       )}
-      <ArmedStatusText title={boostCost}>
-        {`${COST_ICON} 1 ${armedRow.symbol}`}
-      </ArmedStatusText>
-      <BoostRow role="group" aria-label="compute boost">
+      {!embedded && <ArmedStatusText title={boostCost}>{`${COST_ICON} 1 ${armedRow.symbol}`}</ArmedStatusText>}
+      <BoostRow $inCard={embedded} role="group" aria-label="compute boost">
         {Object.keys(COMPUTE_BOOST_PRESETS).map(boostType => {
           const multiplier = getComputeBoostTierMultiplier(boostType, armedTierIndex)
           const durationSeconds = getComputeBoostTierDurationSeconds(boostType, armedTierIndex)
@@ -539,12 +613,14 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
           const queues = Boolean(lane)
           const spendText = `×${multiplier} production, ${formatPresetDuration(durationSeconds)}`
 
+          const PresetButton = embedded ? InlineBoostButton : CompactButton
           return (
-            <CompactButton
+            <PresetButton
               key={boostType}
               aria-label={queues
                 ? `queue ${nextLabel.toLowerCase()} compute boost`
                 : `activate ${nextLabel.toLowerCase()} compute boost`}
+              aria-description={embedded ? `${boostCost}; ${spendText}` : undefined}
               disabled={!isComputeBoostTurnAvailable(state, boostType, armedTierIndex)}
               onClick={() => actions.activateComputeBoost(boostType, armedTierIndex)}
               title={
@@ -555,8 +631,10 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
               type="button"
               variant="prestige"
             >
-              <ButtonContent>{`${COMPUTE_BOOST_DISPLAY[boostType].icon} ×${multiplier} · ${formatPresetDuration(durationSeconds)}`}</ButtonContent>
-            </CompactButton>
+              {embedded
+                ? <InlineBoostLabel aria-hidden="true" data-boost-face><span>{COMPUTE_BOOST_DISPLAY[boostType].icon}{queues ? '+' : ''}</span><span>×{multiplier} · {formatPresetDuration(durationSeconds)}</span></InlineBoostLabel>
+                : <ButtonContent>{`${COMPUTE_BOOST_DISPLAY[boostType].icon} ×${multiplier} · ${formatPresetDuration(durationSeconds)}`}</ButtonContent>}
+            </PresetButton>
           )
         })}
       </BoostRow>
@@ -564,31 +642,32 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
   )
 
   return (
-    <RootDiv>
+    <RootDiv style={embedded ? {padding:'0',gap:0,maxWidth:'100%',width:'100%'} : undefined}>
       {/* Title yields to the boost timer bar at the top (kept as a hidden heading for screen readers). */}
-      <PageHeader hidden={boostActive} title="Power" />
+      {!embedded && <PageHeader hidden={boostActive} title="Power" />}
 
-      {boostActive && <BoostTimerBar actions={actions} state={state} />}
-      {!boostActive && (
+      {boostActive && !embedded && <BoostTimerBar actions={actions} state={state} />}
+      {!boostActive && !embedded && (
         <ArmedStatusText>
           No boost running
         </ArmedStatusText>
       )}
 
-      {!intro.computeMergePageUnlocked && (
+      {!intro.computeMergePageUnlocked && !embedded && (
       <BoostCard aria-label="boost">
       {boostPresets}
 
       </BoostCard>
       )}
 
-      {intro.computeMergePageUnlocked
+      {(intro.computeMergePageUnlocked || embedded)
         ? (
           <TierBlocksGroup aria-label="compute entities">
             {ENTITY_ROWS.slice(0, visibleEntityRowCount).map((row, rowIndex) => {
               const tierIndex = rowIndex + 1
+              if (embedded && requestedBoostTierIndex !== tierIndex) return null
               const count = intro[row.countField] ?? 0
-              const hasMergeRow = Boolean(row.autoFlagField)
+              const hasMergeRow = Boolean(row.autoFlagField) && (!embedded || intro.computeMergePageUnlocked)
               const autoEnabled = hasMergeRow ? Boolean(intro[row.autoFlagField]) : false
               const autoCostHeld = row.autoCostField ? (intro[row.autoCostField] ?? 0) : 0
               // Legacy route only: a save already holding 10 of the output may still sacrifice them.
@@ -600,56 +679,30 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
               const remainingSeconds = row.timerField ? (intro[row.timerField] ?? 0) : 0
               const merging = remainingSeconds > 0
               const outputCap = hasMergeRow ? getComputeFieldEffectiveCap(state, row.mergeOutputField) : COMPUTE_ENTITY_CAP
-              const startAvailable = hasMergeRow && isComputeMergeStartAvailableAtBoundary(state, rowIndex)
               // Once auto-charge is unlocked, `count` can climb past COMPUTE_ENTITY_CAP into the
               // boundary's own gradually-filling reserve (see getComputeReserveHeld) — the primary
               // slot row always reads at most COMPUTE_ENTITY_CAP/COMPUTE_ENTITY_CAP; the "extra"
               // shows up as the Charger's reserve fill instead, never as an overflowing "14/10".
               const reserveHeld = hasMergeRow ? getComputeReserveHeld(state, tierIndex) : 0
-              // A manual Charge moves units from the top row down into the bottom row one per second.
-              const charging = hasMergeRow && isComputeCharging(state, rowIndex)
-              const chargeAvailable = hasMergeRow && isComputeChargeAvailable(state, rowIndex)
-              const primaryHeld = charging ? Math.min(COMPUTE_ENTITY_CAP, Math.max(0, count - reserveHeld)) : Math.min(count, COMPUTE_ENTITY_CAP)
-
-              // Progressive disclosure: the merge/auto row only shows for the selected tier or when
-              // there is something to act on or watch, so idle tiers stay a single line.
-              const canMergeNow = autoEnabled ? startAvailable : canMerge(count, intro[row.mergeOutputField] ?? 0, outputCap)
-              // Tiers not yet automated always show their connector (merge + unlock path); automated
-              // tiers show it only while there is something to act on or watch.
+              const primaryHeld = Math.min(count, COMPUTE_ENTITY_CAP)
               const showDetail = hasMergeRow && (
-                !autoEnabled || armedTierIndex === tierIndex || merging || charging || canMergeNow || reserveHeld > 0
+                !autoEnabled || armedTierIndex === tierIndex || merging || reserveHeld > 0
               )
 
               // Keep a manually selected tier visible even if activating a Boost spends its last unit.
               if (armedTierIndex !== tierIndex && !isSelectableRow(rowIndex)) return null
 
               const nextSymbol = ENTITY_ROWS[rowIndex + 1]?.symbol ?? '⬆'
-              // Pre-unlock merge (instant 8→1) or post-unlock ⚡ Charge — on the connector to the next tier.
-              const connectorButton = hasMergeRow && (autoEnabled ? (
+              // Before automation, the connector builds the Charger or performs a legacy merge.
+              const connectorButton = hasMergeRow && !autoEnabled && (
                 <TierActionButton
-                  aria-label={`charge ${row.label.toLowerCase()}: move units down one per second, then merge ${COMPUTE_MERGE_RATIO} into 1 ${row.mergeOutputLabel.toLowerCase()}`}
-                  disabled={!chargeAvailable}
-                  onClick={() => actions.startComputeCharge(rowIndex)}
-                  title={
-                    charging
-                      ? 'Charging — one unit moves into the Charger each second, then it merges'
-                      : (intro[row.mergeOutputField] ?? 0) >= outputCap
-                        ? `${row.mergeOutputLabel} is already at the max of ${outputCap}`
-                        : `Charge: move units from the top row into the Charger one per second, then merge ${COMPUTE_MERGE_RATIO} into 1 ${row.mergeOutputLabel} (needs ${COMPUTE_MERGE_RATIO} ${row.label} held)`
-                  }
-                  type="button"
-                  variant="success"
-                >
-                  <ButtonContent>{charging ? `⏳ ${reserveHeld}/${COMPUTE_MERGE_RESERVE_CAP}` : '⚡ Charge'}</ButtonContent>
-                </TierActionButton>
-              ) : (
-                <TierActionButton
+                  $largeTarget={embedded}
                   aria-label={`charge up ${COMPUTE_MERGE_RATIO} ${row.label.toLowerCase()} into 1 ${row.mergeOutputLabel.toLowerCase()}`}
                   disabled={chargingCharger ? count < COMPUTE_MERGE_RATIO : !canMerge(count, intro[row.mergeOutputField] ?? 0, outputCap)}
                   onClick={() => actions[row.mergeAction]()}
                   title={
                     chargingCharger
-                      ? `Charge up: spend ${COMPUTE_MERGE_RATIO} ${row.label} into this tier's Charger (${chargerProgress}/${COMPUTE_ENTITY_CAP}) — the first ${COMPUTE_ENTITY_CAP} charges unlock Auto-charge, then charges make ${row.mergeOutputLabel}`
+                      ? `Charge up: spend ${COMPUTE_MERGE_RATIO} ${row.label} into this tier's Charger (${chargerProgress}/${COMPUTE_ENTITY_CAP}) — the first ${COMPUTE_ENTITY_CAP} charges unlock Auto-charge, then it charges automatically`
                       : (intro[row.mergeOutputField] ?? 0) >= outputCap
                         ? `${row.mergeOutputLabel} is already at the max of ${outputCap}`
                         : `Charge up: spend ${COMPUTE_MERGE_RATIO} ${row.label} for 1 ${row.mergeOutputLabel}`
@@ -657,9 +710,10 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
                   type="button"
                   variant="success"
                 >
-                  <ButtonContent>{`${row.symbol} ${COMPUTE_MERGE_RATIO}→1 ${chargingCharger ? '🔌' : nextSymbol}`}</ButtonContent>
+                  {embedded ? <ButtonContent>{`${COMPUTE_MERGE_RATIO} ${row.symbol} · ${chargingCharger ? `${chargerProgress}/${COMPUTE_ENTITY_CAP} 🔌` : `→1 ${nextSymbol}`}`}</ButtonContent>
+                    : <ButtonContent>{`${row.symbol} ${COMPUTE_MERGE_RATIO}→1 ${chargingCharger ? '🔌' : nextSymbol}`}</ButtonContent>}
                 </TierActionButton>
-              ))
+              )
               // The node's own Charger (8 reserve slots) once unlocked, else its 🔓 unlock.
               const nodeSide = hasMergeRow && (autoEnabled ? (
                 <ChargerStatus
@@ -674,7 +728,7 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
                   title={
                     merging
                       ? `Auto-charging: ${formatOfflineDuration(remainingSeconds)} left`
-                      : `Charger: ${reserveHeld}/${COMPUTE_MERGE_RESERVE_CAP} — fills past ${COMPUTE_ENTITY_CAP} held and charges on its own when full, or press Charge to move units into it one per second`
+                      : `Charger: ${reserveHeld}/${COMPUTE_MERGE_RESERVE_CAP} — fills past ${COMPUTE_ENTITY_CAP} held and charges on its own when full`
                   }
                 >
                   {merging ? `⏳ ${formatOfflineDuration(remainingSeconds)}` : `🔌 ${reserveHeld}/${COMPUTE_MERGE_RESERVE_CAP}`}
@@ -703,42 +757,56 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
               ))
               // The connector shows whenever its merge matters (same progressive rule as before);
               // otherwise a small gap keeps the chain readable.
-              const showConnector = hasMergeRow && showDetail
+              const showConnector = hasMergeRow && !autoEnabled && showDetail
 
               return (
                 <Fragment key={row.key}>
-                <TierBlock data-boost-tier aria-label={`${row.label} tier`} $selected={armedTierIndex === tierIndex}>
-                  <TierHeaderRow>
-                    <TierSelectButton
-                      type="button"
-                      onClick={() => setSelectedBoostTierIndex(tierIndex)}
-                      aria-pressed={armedTierIndex === tierIndex}
-                      aria-label={`select ${row.label} to fund a compute boost`}
+                <TierBlock $inline={embedded} data-boost-tier aria-label={`${row.label} tier`} $selected={armedTierIndex === tierIndex}>
+                  <TierHeaderRow $inline={embedded}>
+                    <TierSelectButton $inline={embedded}
+                      style={embedded && autoEnabled ? {position:'relative',paddingBottom:'.55rem'} : undefined}
+                      as={embedded && !onOpen ? 'div' : 'button'}
+                      type={embedded && !onOpen ? undefined : 'button'}
+                      onClick={embedded ? onOpen : () => setSelectedBoostTierIndex(tierIndex)}
+                      aria-pressed={embedded ? undefined : armedTierIndex === tierIndex}
+                      aria-expanded={embedded && onOpen ? true : undefined}
+                      aria-label={embedded ? `${tierLabel} Power, ${row.label}, ${formatAmount(primaryHeld)} ready` : `select ${row.label} to fund a compute boost`}
                       title={`Select ${row.label} to show its Boost presets — they'll boost ${describeCoveredTiers(tierIndex, 'name')}`}
                       $selected={armedTierIndex === tierIndex}
                     >
-                      <TierSymbol aria-hidden="true">{row.symbol}</TierSymbol>
-                      <NodeText>
-                        <NodeTitle>
+                      <TierSymbol data-inline-tier-symbol aria-hidden="true">{row.symbol}</TierSymbol>
+                      <NodeText data-inline-tier-body>
+                        <NodeTitle data-inline-tier-title>
                           <TierLabel>
                             {row.label}
                             <VisuallyHidden>{` ${formatAmount(primaryHeld)}/${COMPUTE_ENTITY_CAP}`}</VisuallyHidden>
                           </TierLabel>
                           <BoostsHint aria-hidden="true">→ {describeCoveredTiers(tierIndex)}</BoostsHint>
                         </NodeTitle>
-                        <SlotsRow role="group" aria-label={`${row.label} slots`}>
-                          {Array.from({ length: COMPUTE_ENTITY_CAP }, (_, index) => (
-                            <NormalSlot key={index} $filled={index < primaryHeld} aria-hidden="true" />
-                          ))}
-                        </SlotsRow>
+                        {embedded
+                          ? !autoEnabled && <CellMeter aria-hidden="true" data-cell-meter>
+                              {Array.from({length:COMPUTE_ENTITY_CAP},(_,index)=><i key={index} data-full={index<primaryHeld ? '' : undefined}/>)}
+                            </CellMeter>
+                          : <SlotsRow role="group" aria-label={`${row.label} slots`}>
+                              {Array.from({ length: COMPUTE_ENTITY_CAP }, (_, index) => (
+                                <NormalSlot key={index} $filled={index < primaryHeld} aria-hidden="true" />
+                              ))}
+                            </SlotsRow>}
+                        {embedded && boostStatus && !fundedBoostRunning && <BoostsHint>{boostStatus}</BoostsHint>}
                       </NodeText>
+                      {embedded && autoEnabled && <>
+                        {merging && <BoostsHint aria-label="Auto-charge remaining" style={{position:'absolute',right:0,top:0}}>⏳ {formatPresetDuration(Math.ceil(remainingSeconds))}</BoostsHint>}
+                        <CellMeter $fullWidth aria-hidden="true" data-cell-meter style={{position:'absolute',bottom:0,left:0}}>
+                          {Array.from({length:COMPUTE_ENTITY_CAP},(_,index)=><i key={index} data-full={index<primaryHeld ? '' : undefined}/>)}
+                        </CellMeter>
+                      </>}
                     </TierSelectButton>
-                    {nodeSide && <NodeSide>{nodeSide}</NodeSide>}
+                    {!(embedded && autoEnabled) && nodeSide && <NodeSide $inline={embedded}>{embedded && showConnector ? <>{connectorButton}{canEnableAuto && nodeSide}</> : nodeSide}</NodeSide>}
                   </TierHeaderRow>
 
                   {armedTierIndex === tierIndex && boostPresets}
                 </TierBlock>
-                {showConnector ? <Connector>{connectorButton}</Connector> : <ConnectorGap />}
+                {!embedded && (showConnector ? <Connector>{connectorButton}</Connector> : <ConnectorGap />)}
                 </Fragment>
               )
             })}
@@ -749,6 +817,7 @@ const ComputePage = ({ game, requestedBoostTierIndex }) => {
             {`${POWER_ENTITY_ICONS[0]} ${formatAmount(intro.computeCores ?? 0)}/${COMPUTE_ENTITY_CAP} · ${POWER_ENTITY_ICONS[1]} ${formatAmount(intro.computeNodes ?? 0)}/${COMPUTE_ENTITY_CAP}`}
           </StatusText>
           )}
+      {fundedBoostRunning && <BoostTimerBar actions={actions} state={state} tierIndex={requestedBoostTierIndex} />}
     </RootDiv>
   )
 }
