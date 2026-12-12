@@ -166,7 +166,7 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 
 const AppLayout = ({
   rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
-  onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, factoryFlipped, navigation, banner, navClearance,
+  onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, factoryFlipped, navigation, banner, shortcuts, navClearance,
   showPaneControls = true, swipeViews, onSwipeView, swipeBlocked,
 }) => {
   const panes = useRef(null)
@@ -249,6 +249,7 @@ const AppLayout = ({
     <Frame $rail={rail} $labels={labels} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
+      {shortcuts}
       <Panes ref={panes} $rail={rail} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $split={split} $primaryWidth={split ? divider - bounds.left - DIVIDER_WIDTH / 2 : 0}>
         <Pane data-factory-inverted={factoryFlipped && primary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && primary === 'game'} ref={primaryPane} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
           {showPaneControls && fits && !split && pinTarget && (

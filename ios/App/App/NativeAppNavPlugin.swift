@@ -27,7 +27,7 @@ private struct NavigationSnapshot: Decodable {
             case "info": return "book"
             case "dev": return "testtube.2"
             case "game": return "building.2"
-            case "arena": return "trophy"
+            case "arena": return "sportscourt"
             case "progress": return "medal"
             case "settings": return "gearshape"
             default: return "square"

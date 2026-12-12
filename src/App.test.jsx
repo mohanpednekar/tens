@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
@@ -76,6 +77,7 @@ afterEach(() => {
   cleanup() // unmount before restoring real timers (see CLAUDE.md Testing)
   vi.useRealTimers()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 // Every test exercising MainPage (the vast majority of this file) needs the Byte Foundry's
@@ -429,6 +431,42 @@ test('AppNav exposes accessibly-labeled Foundry and the direct utility destinati
     expect(within(nav).getByRole('button', { name: `open ${destination}` })).toBeInTheDocument()
   }
   expect(within(nav).queryByRole('button', { name: /open more menu/i })).not.toBeInTheDocument()
+})
+
+test('iPhone keeps Firmware in the game tabs and Progress and Tools reachable above the game', async () => {
+  vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios')
+  vi.stubGlobal('innerWidth', 390)
+  vi.stubGlobal('innerHeight', 844)
+  seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 } })
+  const user = userEvent.setup()
+  render(<App />)
+
+  const bar = screen.getByRole('navigation', { name: 'main navigation' })
+  const shortcuts = screen.getByRole('navigation', { name: 'game shortcuts' })
+  expect(within(bar).getAllByRole('button').map(button => button.dataset.navId))
+    .toEqual(['foundry', 'game', 'arena', 'perks'])
+  expect(within(bar).queryByRole('button', { name: /progress|tools|more/i })).not.toBeInTheDocument()
+
+  const firmware = within(bar).getByRole('button', { name: 'open firmware upgrades' })
+  await user.click(firmware)
+  expect(await screen.findByRole('heading', { level: 1, name: /firmware/i })).toBeInTheDocument()
+  await user.click(firmware)
+  expect(screen.getByRole('tab', { name: /open prestige/i })).toHaveAttribute('aria-selected', 'true')
+
+  const progress = within(shortcuts).getByRole('button', { name: 'open progress' })
+  await user.click(progress)
+  await screen.findByRole('heading', { level: 1, name: /achievements/i })
+  expect(progress).toHaveAttribute('aria-current', 'page')
+  await user.click(progress)
+  await screen.findByRole('heading', { level: 1, name: /milestones/i })
+
+  const tools = within(shortcuts).getByRole('button', { name: 'open tools' })
+  await user.click(tools)
+  await screen.findByRole('heading', { level: 1, name: /settings/i })
+  await user.click(tools)
+  await screen.findByRole('heading', { level: 1, name: /manual/i })
+  await user.click(within(bar).getByRole('button', { name: 'open systems' }))
+  expect(screen.getByRole('heading', { level: 1, name: /factory/i })).toBeInTheDocument()
 })
 
 test('Progress opens on Achievements and reselecting it cycles to Milestones while keeping Progress selected', async () => {
