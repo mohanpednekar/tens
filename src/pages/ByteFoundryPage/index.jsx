@@ -11,8 +11,8 @@ import LeadIcon from 'components/LeadIcon'
 import { skipTapHaptic } from 'components/ManualGameFeedback/haptics.js'
 import ComputePage from 'pages/ComputePage'
 import { COMPUTE_BOOST_DISPLAY, formatPresetDuration } from 'components/BoostTimerBar'
-import { getComputeBoostLanes, isDataLakePoolReady } from 'game/engine'
-import { COMPUTE_BOOST_TIER_FIELDS } from 'game/layers'
+import { getChargerUnlockProgress, getComputeBoostLanes, isDataLakePoolReady } from 'game/engine'
+import { COMPUTE_BOOST_TIER_FIELDS, COMPUTE_MERGE_BOUNDARIES } from 'game/layers'
 import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
@@ -892,12 +892,34 @@ export const getProvisioningPoolIndex = state => {
   return null
 }
 
+// An outbound Charger can unlock its output before Foundry Capacity reveals the corresponding Pool.
+const getHighestEarnedPowerTier = state => {
+  const intro = state.intro
+  return Math.max(
+    0,
+    ...COMPUTE_BOOST_TIER_FIELDS.map((field, i) => (intro[field] ?? 0) > 0 ? i + 1 : 0),
+    ...COMPUTE_MERGE_BOUNDARIES.map(({ autoFlagField }, i) =>
+      intro[autoFlagField] || getChargerUnlockProgress(state, autoFlagField) > 0 ? i + 2 : 0),
+    ...getComputeBoostLanes(intro).flatMap(lane => lane.queue),
+  )
+}
+
+const getInlinePowerStatus = (lanes, tier) => {
+  const running = lanes.filter(lane => lane.queue[0] >= tier)
+  const waiting = lanes.some(lane => lane.queue[0] !== tier && lane.queue.includes(tier))
+  const active = running.length > 1 ? `${running.length} boosts active` : running[0]
+    ? `${COMPUTE_BOOST_DISPLAY[running[0].type].label} · ${formatPresetDuration(running[0].remainingSeconds)}` : null
+  return [active, waiting ? 'Boost queued' : null].filter(Boolean).join(' · ')
+}
+
 // On a wide landscape iPad (single screen) the open pool's disks and Data Lake read in a side panel.
 // One pool is always open there: the one the player picked, else the pool whose disk is being
 // provisioned, else the largest pool (the same default the in-place layout uses).
 const ByteFoundryPage = props => {
   const { state } = props.game
   const visiblePoolCount = getVisibleStoragePoolCount(state)
+  const highestPowerTier = props.inlinePower && props.showPower ? getHighestEarnedPowerTier(state) : 0
+  const lastTier = Math.max(visiblePoolCount, highestPowerTier)
   // Null follows the largest unlocked pool by default; 0 is an explicit "all collapsed" choice.
   const [expandedPoolIndex, setExpandedPoolIndex] = useState(null)
   // The pool the player opened themselves; a pool the layout opened (on rotation, or by default)
@@ -905,7 +927,7 @@ const ByteFoundryPage = props => {
   const [pickedPoolIndex, setPickedPoolIndex] = useState(null)
   const [openCards, setOpenCards] = useState({ tier: 0 })
   const requestedTier = props.powerEntry && props.inlinePower && visiblePoolCount > 0
-    ? Math.max(1, Math.min(visiblePoolCount, props.powerEntry.tierIndex ?? 1)) : null
+    ? Math.max(1, Math.min(lastTier, props.powerEntry.tierIndex ?? 1)) : null
   useEffect(() => {
     if (requestedTier == null) return
     setOpenCards({ tier: requestedTier, power: true })
@@ -914,22 +936,22 @@ const ByteFoundryPage = props => {
   useEffect(() => {
     setExpandedPoolIndex(null)
     // A pick holds while its pool is shown, also when another pool appears or goes.
-    setPickedPoolIndex(current => (current > visiblePoolCount ? null : current))
-  }, [visiblePoolCount])
+    setPickedPoolIndex(current => (current > lastTier ? null : current))
+  }, [visiblePoolCount, lastTier])
   const provisioning = getProvisioningPoolIndex(state)
   // Read every render, so the wide panel moves with provisioning as soon as it moves.
-  const panelPool = pickedPoolIndex >= 1 && pickedPoolIndex <= visiblePoolCount
+  const panelPool = pickedPoolIndex >= 1 && pickedPoolIndex <= lastTier
     ? pickedPoolIndex
     : provisioning >= 1 && provisioning <= visiblePoolCount ? provisioning : visiblePoolCount
-  const enabled = Boolean(props.tabletSinglePage && state.intro.mainGameUnlocked && isStorageUnlocked(state) && visiblePoolCount > 0)
+  const enabled = Boolean(props.tabletSinglePage && state.intro.mainGameUnlocked && (isStorageUnlocked(state) || highestPowerTier > 0) && lastTier > 0)
   return (
     <SidePanelLayout bare={props.inlinePower} closable={false} defaultId={`pool-${panelPool}`} requestedId={requestedTier == null ? null : `pool-${requestedTier}`} enabled={enabled} label={props.inlinePower ? "Tier details" : "Pool details"} mainWidth={props.inlinePower ? "25rem" : "30rem"} preferDefault>
-      <ByteFoundryContent {...props} openCards={openCards} setOpenCards={setOpenCards} expandedPoolIndex={expandedPoolIndex} panelPool={panelPool} setExpandedPoolIndex={setExpandedPoolIndex} setPickedPoolIndex={setPickedPoolIndex} />
+      <ByteFoundryContent {...props} highestPowerTier={highestPowerTier} openCards={openCards} setOpenCards={setOpenCards} expandedPoolIndex={expandedPoolIndex} panelPool={panelPool} setExpandedPoolIndex={setExpandedPoolIndex} setPickedPoolIndex={setPickedPoolIndex} />
     </SidePanelLayout>
   )
 }
 
-const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex, openCards, setOpenCards, showPower, iPadLayout, inlinePower = false }) => {
+const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex, openCards, setOpenCards, showPower, iPadLayout, inlinePower = false, highestPowerTier = 0 }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
   const sidePanelWide = useSidePanelWide()
@@ -1575,8 +1597,30 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
       {(!inlinePower || !sidePanelWide) && diskWork}
       </SidePanelTop>
 
-      {storageRevealed && Array.from({ length: visiblePoolCount }, (_, offset) => {
+      {Array.from({ length: Math.max(storageRevealed ? visiblePoolCount : 0, highestPowerTier) }, (_, offset) => {
         const poolIndex = offset + 1
+        if (!storageRevealed || poolIndex > visiblePoolCount) {
+          const tierLabel = TIER_DEFINITIONS[offset].symbol
+          return (
+            <SidePanelItem id={`pool-${poolIndex}`} key={poolIndex} title={`${tierLabel} Power`}
+              onOpenChange={(next, { byPlayer } = {}) => { if (next && byPlayer) setPickedPoolIndex(poolIndex) }}>
+              {pool => {
+                const open = event => pool.wide ? pool.show(event) : setOpenCards({ tier: poolIndex, power: true })
+                const renderPower = (detail = false) => (
+                  <JoinedTierCard $selected={pool.wide && !detail && pool.open} data-tier-stack={poolIndex} data-tier-detail={detail || undefined}>
+                    <TierSection $power aria-label={`${tierLabel} Power card`}>
+                      <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
+                        collapsed={!detail && (pool.wide || !(iPadLayout || (openCards.tier === poolIndex && openCards.power)))}
+                        onOpen={detail ? undefined : open}
+                        boostStatus={getInlinePowerStatus(getComputeBoostLanes(intro), poolIndex)} tierLabel={tierLabel} />
+                    </TierSection>
+                  </JoinedTierCard>
+                )
+                return <>{renderPower()}{pool.wide && pool.render(<div style={{ display: 'grid', gap: '.65rem' }}>{diskWork}{renderPower(true)}</div>)}</>
+              }}
+            </SidePanelItem>
+          )
+        }
         // What can actually reach this buffer: Bandwidth limited by the Data Stream's leftover
         // production after earlier pools (getPoolAvailableFillRate) — never the theoretical cap.
         const poolFillRate = getPoolAvailableFillRate(state, poolIndex)
@@ -1638,9 +1682,8 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           const speedDetailsOpen = speedDetailsKey === speedKey
           const isOpen = kind => detail || (!pool.wide && (iPadLayout || (openCards.tier === poolIndex && Boolean(openCards[kind]))))
           const lanes = getComputeBoostLanes(intro)
-          const inlineTierPower = inlinePower && showPower && (isDataLakePoolReady(state, poolIndex)
-            || (intro[COMPUTE_BOOST_TIER_FIELDS[poolIndex - 1]] ?? 0) > 0
-            || lanes.some(lane => lane.queue.includes(poolIndex)))
+          const inlineTierPower = inlinePower && showPower &&
+            (isDataLakePoolReady(state, poolIndex) || highestPowerTier >= poolIndex)
           const open = (kind, event) => {
             if (pool.wide) { if (!detail) pool.show(event); return }
             setOpenCards(previous => previous.tier === poolIndex
@@ -1649,11 +1692,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           const isExpanded = inlinePower ? isOpen('pool') : pool.open
           const lakeOpen = isOpen('lake')
           const powerOpen = isOpen('power')
-          const running = lanes.filter(lane=>lane.queue[0]>=poolIndex)
-          const waiting = lanes.filter(lane => lane.queue[0] !== poolIndex && lane.queue.includes(poolIndex))
-          const activeStatus = running.length > 1 ? `${running.length} boosts active` : running[0]
-            ? `${COMPUTE_BOOST_DISPLAY[running[0].type].label} · ${formatPresetDuration(running[0].remainingSeconds)}` : null
-          const status = [activeStatus, waiting.length ? "Boost queued" : null].filter(Boolean).join(" · ")
+          const status = getInlinePowerStatus(lanes, poolIndex)
           const body = (
           <PoolExpanded $panel={!inlinePower && pool.wide}>
             {canAdjustFoundrySpeed && <FoundrySpeed
