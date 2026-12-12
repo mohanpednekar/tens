@@ -83,6 +83,12 @@ export const MECHANIC_VISUALS = {
   firmware: [
     guide(path(node('✦', `${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP`), node('🔧', 'Firmware → Prestige'), node('⚡', 'Speed bonus', 'Grows with Purges', 0.85))),
   ],
+  purgeDividend: [
+    guide(
+      path(node('💿', 'Best Purge rate', 'PP per second'), node('🔧', 'Purge Dividend', '100 PP → 10%'), node('✦', 'Earn PP', 'Every shortest-Purge interval')),
+      path(node('◷', 'Shorter interval'), node('✦', 'Smaller payouts', 'Same PP per second')),
+    ),
+  ],
   tierAutobuyers: [
     guide(
       path(node('💿', 'Purge milestones'), node('🤖', 'Autobuyers', 'Firmware → Automation')),

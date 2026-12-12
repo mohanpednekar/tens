@@ -3063,6 +3063,6 @@ For example, 2 PP/s and a 20s record gives 4 PP every 20s at level 1; a 10s reco
 every 10s. This uses the simulated game clock; no new Purge, record or achievement is credited. Challenge and
 timed-event runs do not pay or set records.
 
-Normal resets and reloads retain the fraction of the current payout interval. Reboot keeps the upgrade
-level and clears the records and timer. Existing saves without timed records need one normal Purge.
+Normal resets and reloads retain accrued but unpaid PP and the fraction of the current payout interval. Reboot keeps the upgrade
+level and clears the records and timer. Existing saves start measuring at their next normal Purge, so a partly measured cycle does not create a record.
 This upgrade does not change Compression or the Reboot threshold.

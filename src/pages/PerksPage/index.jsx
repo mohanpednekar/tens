@@ -755,7 +755,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   const { amount: dividendAmount, interval: dividendInterval } = getPurgeDividendTerms(purge.dividend, Math.max(1, dividendLevel))
   const percentFor = level => Math.round(level * 100 / PURGE_DIVIDEND_MAX_LEVEL)
   const dividendStatus = activeChallenge ? 'Paused in Challenge' : dividendInterval > 0
-    ? `+${formatAmount(dividendAmount)} PP every ${dividendInterval < 1 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
+    ? `+${formatAmount(dividendAmount)} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
     : 'Complete a timed Purge'
 
   const playtimeMultiplierIfOwned = getPlaytimeProductionMultiplier({ ...state, playtimeBonusUnlocked: true })

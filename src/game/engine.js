@@ -1,4 +1,4 @@
-import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, tickPurgeDividend } from './purgeDividend.js'
+import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
 import {
   INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
@@ -1044,7 +1044,7 @@ export const canBuyPurgeDividend = state => {
 export const buyPurgeDividend = state => {
   if (!canBuyPurgeDividend(state)) return state
   const latched = latchComputeFlopsPageUnlocked(state)
-  const dividend = latched.purge.dividend ?? createPurgeDividend()
+  const dividend = latched.purge.dividend ?? sanitizePurgeDividend(null)
   return {
     ...latched,
     purge: {
@@ -2505,7 +2505,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // here, by definition of this branch — so it always fires as soon as the budget crosses 1.
     // purgeGame's own reset zeroes the budget back out; no need to pass the incremented value
     // in, it would just be discarded.
-    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops, { cycleTickSeconds: elapsedSeconds }))
+    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops))
     return tickStorage({ ...stateAfterFlops, autoPurgeAttemptBudget: nextBudget })
   }
 
@@ -2712,7 +2712,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   ) {
     const budget = tickState.autoPurgeAttemptBudget ?? 0
     if (budget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(tickState)) {
-      tickState = purgeGame(tickState, { cycleTickSeconds: elapsedSeconds })
+      tickState = purgeGame(tickState)
     }
   }
 
@@ -8664,7 +8664,7 @@ const resetFactoryCycle = (state, awardPurge) => {
       count: nextPurgeNumber,
       unboundedUnlocked,
       highestAward: Math.max(clampNonNegative(state.purge.highestAward ?? 0), pointsAwarded),
-      dividend: state.purge.dividend ?? initial.purge.dividend,
+      dividend: { ...(state.purge.dividend ?? initial.purge.dividend), cycleSeconds: 0 },
     },
   })
 }
@@ -9077,14 +9077,14 @@ const consumeXpForLastTierTickspeedCore = (amount, allowEmptyLastTier) => state 
 
 // A Purge that awarded a Purge (not a repeat challenge completion) bumps the lifetime Purge count, which survives
 // Reboot; a Purge in a cycle with no manual tier purchase earns 'Look ma, no hands'.
-export const purgeGame = (state, { cycleTickSeconds = 0 } = {}) => {
+export const purgeGame = state => {
   let next = purgeGameCore(state)
   if (next !== state && next.purge.count > state.purge.count && !excludesPurgeDividend(state)) {
-    const seconds = (state.purge.cycleSeconds ?? 0) + cycleTickSeconds
+    const seconds = state.purge.dividend?.cycleSeconds
     const award = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel, isOverflowModeUnlocked(state))
     next = {
       ...next,
-      purge: { ...next.purge, dividend: recordPurgeDividendRun(state.purge.dividend, award, seconds) },
+      purge: { ...next.purge, dividend: recordPurgeDividendRun(next.purge.dividend, award, seconds) },
     }
   }
   if (next === state || !ACHIEVEMENTS_FEATURE.enabled) return next

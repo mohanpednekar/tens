@@ -170,6 +170,13 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Firmware & Purge Points', `Spend Purge Points on lasting upgrades in Firmware → Prestige. The Speed bonus costs ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP and grows with your Purge count.`, '🔧')],
   },
   {
+    id: 'purgeDividend', introducedIn: 'next', updatedIn: 'next',
+    page: 'perks', manualSection: 'prestige section', priority: 95,
+    trigger: firstPurge,
+    eligible: state => (state.purge?.points ?? 0) >= 100 || (state.purge?.dividend?.level ?? 0) > 0,
+    steps: [step('Purge Dividend', 'In Firmware → Prestige, spend 100 PP to earn 10% of your best Purge PP per second. It pays a portion every time your shortest Purge duration elapses. A shorter interval means smaller, more frequent payouts, not a higher rate.', '✦')],
+  },
+  {
     id: 'tierAutobuyers', introducedIn: '0.3.0', updatedIn: '0.45.0',
     page: 'perks', manualSection: 'tier autobuyers section', priority: 85,
     steps: [step('Tier Autobuyers', 'Purge milestones unlock tier autobuyers. Pause or resume them in Firmware → Automation and clear Factory challenges to unlock speed upgrades.', '🤖')],
@@ -277,7 +284,7 @@ const isAvailable = (def, capabilities) => {
 
 export const getReachedGuides = (state, capabilities = {}) =>
   GUIDE_DEFINITIONS.filter(def => (!def.firstRunOnly || (hasOpeningScene(state.guides?.openingScene, state.guides?.openingVersion) && !state.intro?.byteCreated && !state.intro?.mainGameUnlocked))
-    && isAvailable(def, capabilities) && isAchievementConditionMet(state, def.trigger))
+    && isAvailable(def, capabilities) && isAchievementConditionMet(state, def.trigger) && (!def.eligible || def.eligible(state)))
 
 // Acknowledged guide IDs stay seen even when the copy changes.
 export const getPendingGuides = (state, { capabilities } = {}) =>

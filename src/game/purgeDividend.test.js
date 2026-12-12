@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyOfflineProgress, buyPurgeDividend, createInitialGameState, enterChallenge, eraGame, purgeGame, restartPurge, tickGame } from './engine.js'
 import { ERA_ELIGIBILITY_PP, MONEY_ID, PURGE_THRESHOLD } from './layers.js'
-import { createPurgeDividend, getPurgeDividendNextCost, getPurgeDividendTerms, recordPurgeDividendRun, sanitizePurgeDividend } from './purgeDividend.js'
+import { createPurgeDividend, getPurgeDividendNextCost, getPurgeDividendTerms, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 
 const game = () => {
   const state = createInitialGameState()
@@ -13,7 +13,7 @@ const game = () => {
 }
 const timedPurge = (state, seconds, compression) => purgeGame({
   ...state,
-  purge: { ...state.purge, cycleSeconds: seconds },
+  purge: { ...state.purge, dividend: { ...(state.purge.dividend ?? createPurgeDividend()), cycleSeconds: seconds } },
   prestigeDoublePpLevel: compression,
   resources: { ...state.resources, [MONEY_ID]: PURGE_THRESHOLD },
 })
@@ -111,7 +111,7 @@ describe('Purge Dividend', () => {
     state.resources[MONEY_ID] = PURGE_THRESHOLD
     state.autoPurge = 0
     state.autoPurgeAttemptBudget = 1
-    state.purge.cycleSeconds = 1
+    state.purge.dividend.cycleSeconds = 1
     const next = tickGame(1)(state)
     expect(next.purge.count).toBe(state.purge.count + 1)
     expect(getPurgeDividendTerms(next.purge.dividend)).toEqual({ amount: 0.1, interval: 2 })
@@ -123,15 +123,56 @@ describe('Purge Dividend', () => {
   it('allows a manual Purge after offline-assisted progress to improve both records', () => {
     const state = timedPurge(buyPurgeDividend(game()), 50, 0)
     const resumed = applyOfflineProgress(2)(state)
-    const next = timedPurge(resumed, 5, 1)
-    expect(getPurgeDividendTerms(next.purge.dividend).interval).toBe(5)
+    const next = timedPurge(resumed, resumed.purge.dividend.cycleSeconds, 1)
+    expect(getPurgeDividendTerms(next.purge.dividend).interval).toBe(2)
     expect(getPurgeDividendTerms(next.purge.dividend).amount).toBeCloseTo(0.3)
+  })
+
+  it('includes the time spent frozen waiting to manually Purge', () => {
+    const state = game()
+    state.resources[MONEY_ID] = PURGE_THRESHOLD
+    state.purge.dividend.cycleSeconds = 4
+    const waited = tickGame(100)(state)
+    expect(waited.purge.dividend.cycleSeconds).toBe(104)
+    expect(purgeGame(waited).purge.dividend.shortest).toBe(104)
+  })
+
+  it('does not count only the tail of a cycle from a legacy save', () => {
+    const state = game()
+    state.resources[MONEY_ID] = PURGE_THRESHOLD
+    state.purge.dividend = sanitizePurgeDividend(undefined)
+    const first = purgeGame(tickGame(5)(state))
+    expect(first.purge.dividend).toEqual(createPurgeDividend())
+    const freshCycle = tickGame(10)(first)
+    const measured = timedPurge(freshCycle, freshCycle.purge.dividend.cycleSeconds, 0)
+    expect(measured.purge.dividend.shortest).toBe(10)
+  })
+
+  it('0.1 PP credits reach the exact 100 PP price without decimal drift', () => {
+    let state = game()
+    state.purge.points = 0
+    state.purge.dividend = recordPurgeDividendRun(createPurgeDividend(1), 1, 0.1)
+    for (let i = 0; i < 1000; i += 1) state = tickPurgeDividend(state, 0.1)
+    expect(state.purge.points).toBe(100)
+  })
+
+  it('preserves pending PP even if a new record changes the credit cadence', () => {
+    const state = game()
+    state.purge.points = 0
+    state.purge.dividend = recordPurgeDividendRun(createPurgeDividend(1), 40, 20)
+    const before = tickPurgeDividend(state, 10)
+    expect(before.purge.dividend.pending).toBe(2)
+    before.purge.dividend = recordPurgeDividendRun(before.purge.dividend, 1, 10)
+    const next = tickPurgeDividend(before, 5)
+    expect(next.purge.points).toBe(3)
+    expect(next.purge.dividend.pending).toBe(0)
+    expect(next.purge.dividend.progress).toBe(0)
   })
 
   it('rejects invalid saved records and invalid progress', () => {
     expect(sanitizePurgeDividend({ level: 1, shortest: 0, bestAward: Infinity, bestSeconds: 0, progress: -3 }))
-      .toEqual(createPurgeDividend(1))
+      .toEqual({ ...createPurgeDividend(1), cycleSeconds: null })
     expect(sanitizePurgeDividend({ level: 1, shortest: 5, bestAward: 10, bestSeconds: 6, progress: 0.3 }))
-      .toEqual({ level: 1, shortest: 5, bestAward: 10, bestSeconds: 6, progress: 0.3 })
+      .toEqual({ ...createPurgeDividend(1), shortest: 5, bestAward: 10, bestSeconds: 6, progress: 0.3, cycleSeconds: null })
   })
 })
