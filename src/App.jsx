@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core'
 import ManualGameFeedback from 'components/ManualGameFeedback'
 import { useGameHaptics } from 'components/ManualGameFeedback/haptics'
 import { MANUAL_FEEDBACK } from 'game/manualFeedback'
@@ -19,7 +18,7 @@ import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
-import AppNav, { CompactUtilityNav } from 'components/AppNav'
+import AppNav from 'components/AppNav'
 import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
@@ -289,12 +288,9 @@ function RunningGame({ iCloudStartupProof }) {
   const iPadSinglePage = isIPadSinglePage(currentPage, iPad)
   const splitAllowed = rail && !iPadSinglePage && isSplitEligible(viewport) &&
     (layout.mode === 'split' || (layout.mode === 'auto' && viewport.width >= breakpoints.expanded))
-  const iPhone = !rail && !iPad && Capacitor.getPlatform() === 'ios'
-  const compactGroups = rail ? null : visibleNavGroups(available, { iPhone })
-  const compactGroup = compactGroups ? groupForPage(currentPage, compactGroups) : undefined
-  const compactGroupID = compactGroup?.id
-  const bottomGroups = iPhone ? compactGroups.filter(group => group.placement !== 'shortcut') : compactGroups
-  const shortcutGroups = iPhone ? compactGroups.filter(group => group.placement === 'shortcut') : null
+  const compactGroups = rail ? null : visibleNavGroups(available)
+  const compactGroupID = compactGroups ? groupForPage(currentPage)?.id : undefined
+  const compactGroup = compactGroups?.find(group => group.id === compactGroupID)
   const lastGroupPages = useRef({})
   useLayoutEffect(() => {
     if (compactGroupID) lastGroupPages.current[compactGroupID] = currentPage
@@ -413,8 +409,7 @@ function RunningGame({ iCloudStartupProof }) {
   const selectNavPage = nextPage => {
     if (compactGroups) {
       const group = compactGroups.find(item => item.id === nextPage)
-      if (group?.id === 'perks' && currentPage === 'perks') pageTabs.current?.cycleTab()
-      else if (group) navigate(nextGroupPage(group, currentPage, lastGroupPages.current[group.id]))
+      if (group) navigate(nextGroupPage(group, currentPage, lastGroupPages.current[group.id]))
       return
     }
     if (nextPage === 'progress') {
@@ -737,12 +732,6 @@ function RunningGame({ iCloudStartupProof }) {
           showPaneControls={showPaneControls}
           onFitChange={setPanesFit}
           primary={currentPage}
-          shortcuts={shortcutGroups && (
-            <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
-              <CompactUtilityNav groups={shortcutGroups} currentPage={compactGroupID} onNavigate={selectNavPage}
-                attention={navAttention} dark={currentPage === 'darkweb' || themeMode === 'dark'} />
-            </ScopedThemeProvider>
-          )}
           swipeViews={compactGroup?.pages ?? (rail && isProgressPage(currentPage) && ACHIEVEMENTS_FEATURE.enabled
             ? progressViews(showDarkWeb) : undefined)}
           onSwipeView={navigate}
@@ -782,7 +771,7 @@ function RunningGame({ iCloudStartupProof }) {
                 attention={navAttention}
                 currentPage={compactGroupID ?? currentNavPage}
                 darkWeb={currentPage === 'darkweb'}
-                groups={bottomGroups}
+                groups={compactGroups}
                 onNavigate={selectNavPage}
                 onPin={showPaneControls && splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
                 canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}

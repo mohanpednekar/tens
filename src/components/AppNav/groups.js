@@ -28,27 +28,9 @@ export const NAV_GROUPS = [
   ] },
 ]
 
-const PHONE_FIRMWARE = {
-  id: 'perks', label: 'Firmware', ariaLabel: 'open firmware upgrades', icon: '🔧',
-  pages: NAV_GROUPS.find(group => group.id === 'game').pages.filter(page => page.id === 'perks'),
-}
+export const groupForPage = page => NAV_GROUPS.find(group => group.pages.some(tab => tab.id === page))
 
-// Keep the original compact registry for web, Android and iPad. On iPhone only,
-// the two utility groups keep their own screen order but no longer occupy tab slots.
-export const IPHONE_NAV_GROUPS = [
-  ...NAV_GROUPS.slice(0, 3).map(group => group.id === 'game'
-    ? { ...group, pages: group.pages.filter(page => page.id !== 'perks') }
-    : group),
-  PHONE_FIRMWARE,
-  ...NAV_GROUPS.slice(3).map(group => ({
-    ...group, placement: 'shortcut',
-    ...(group.id === 'progress' ? { icon: '🏆' } : {}),
-  })),
-]
-
-export const groupForPage = (page, groups = NAV_GROUPS) => groups.find(group => group.pages.some(tab => tab.id === page))
-
-export const visibleNavGroups = (available, { iPhone = false } = {}) => (iPhone ? IPHONE_NAV_GROUPS : NAV_GROUPS)
+export const visibleNavGroups = available => NAV_GROUPS
   .map(group => ({ ...group, pages: group.pages.filter(tab => available.has(tab.id)) }))
   .filter(group => group.pages.length > 0)
 
