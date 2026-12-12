@@ -1,5 +1,5 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/sentryAdapter-UvTA7MTJ.js","assets/rolldown-runtime-XKyaHtl9.js","assets/react-DlmbjZJV.js","assets/AchievementsPage-DN_xtCIJ.js","assets/StatCard-BsUHJF_l.js","assets/PageHeader-CNKgabRt.js","assets/manualReveals-Aes3RlA8.js","assets/SidePanel-DOnF76nz.js","assets/SidePanel-B-fF9zEf.css","assets/ChallengesPage-tXKGMB1Z.js","assets/FactoryTab-Cy1GWcDP.js","assets/PerksPage-Bz3tSP-N.js","assets/Switch-tR7YUFCW.js","assets/ArenaPage-slNgw8S8.js","assets/InfoPage-DgiGJcUW.js","assets/dist-BT4nE-O8.js","assets/MilestonesPage-DSkVi5pS.js","assets/SettingsPage-B84CI3KD.js","assets/StatsPage-2Ml1ZeTg.js"])))=>i.map(i=>d[i]);
-import{r as e,t}from"./rolldown-runtime-XKyaHtl9.js";import{t as n}from"./react-DlmbjZJV.js";import{C as r,b as i,c as a,d as o,f as s,i as c,l,m as u,n as d,o as f,r as p,s as m,t as h,u as g,v as _}from"./SidePanel-DOnF76nz.js";import{r as v,t as y}from"./dist-BT4nE-O8.js";import{$ as b,$a as x,$i as S,$n as C,$o as w,$r as T,$s as E,$t as D,Aa as O,An as k,Ao as ee,Ar as te,As as A,At as ne,Ba as j,Bi as M,Bo as re,Br as ie,Bs as N,Bt as P,C as ae,Ca as oe,Ci as se,Co as ce,Cr as le,Cs as ue,Ct as de,Da as fe,Di as pe,Do as me,Dr as F,Ds as I,Dt as he,E as ge,Ea as _e,Ec as ve,Ei as ye,En as L,Eo as R,Er as be,Es as xe,Et as Se,F as Ce,Fa as z,Fi as we,Fo as Te,Fr as Ee,Fs as De,Ft as Oe,G as ke,Ga as Ae,Gi as je,Go as Me,Gr as Ne,Gt as Pe,H as Fe,Ha as Ie,Hn as Le,Ho as Re,Hr as ze,Ht as B,Ia as Be,Ic as Ve,Ii as He,Io as Ue,Ir as We,J as Ge,Ja as Ke,Ji as qe,Jn as Je,Jo as Ye,Js as Xe,Jt as Ze,K as Qe,Ka as $e,Kc as et,Ki as tt,Kn as nt,Ko as rt,Kt as it,La as at,Lc as ot,Li as st,Lo as ct,Lr as lt,Ma as ut,Mc as dt,Mo as ft,Mr as pt,Ms as mt,Mt as ht,Na as gt,Nc as _t,No as vt,Nr as yt,Ns as bt,Nt as xt,Oa as St,Oi as Ct,Oo as wt,Or as Tt,Ot as Et,P as Dt,Pa as Ot,Pi as kt,Po as At,Pr as jt,Ps as Mt,Q as V,Qa as Nt,Qc as Pt,Qi as Ft,Qn as It,Qo as Lt,Qs as Rt,Qt as zt,R as Bt,Ra as Vt,Rc as H,Ri as Ht,Ro as Ut,Rr as Wt,Rs as Gt,S as Kt,Sa as qt,Si as Jt,Sn as Yt,So as Xt,Sr as Zt,Ss as Qt,St as $t,Ta as en,Tc as tn,Ti as nn,To as rn,Tr as an,Ts as on,Tt as sn,Ua as cn,Uc as ln,Un as un,Uo as dn,Ur as fn,Ut as pn,V as mn,Va as hn,Vi as gn,Vo as _n,Vr as vn,Vt as yn,W as bn,Wi as xn,Wn as Sn,Wo as Cn,Wr as wn,Wt as Tn,X as En,Xa as Dn,Xc as U,Xi as On,Xo as kn,Xt as An,Y as jn,Ya as Mn,Yc as W,Yi as Nn,Yn as Pn,Yo as Fn,Yr as In,Yt as Ln,Z as Rn,Za as zn,Zc as Bn,Zi as Vn,Zo as Hn,Zr as Un,Zs as Wn,Zt as Gn,_a as Kn,_i as qn,_n as Jn,_o as Yn,_r as Xn,_s as Zn,_t as Qn,aa as $n,ac as er,ai as tr,an as nr,ao as rr,ar as ir,as as ar,at as or,b as sr,bc as cr,bi as lr,bn as ur,bo as dr,br as fr,bs as pr,bt as mr,ca as hr,cc as gr,ci as _r,cn as vr,co as yr,cr as br,cs as xr,ct as Sr,d as Cr,da as wr,di as Tr,dn as Er,do as Dr,ds as Or,dt as kr,en as Ar,eo as jr,er as Mr,es as Nr,et as Pr,f as Fr,fa as Ir,fi as Lr,fn as Rr,fo as zr,fr as Br,fs as Vr,ft as Hr,g as Ur,ga as Wr,gi as Gr,gn as Kr,go as qr,gr as Jr,gs as Yr,gt as Xr,hc as Zr,hi as Qr,hn as $r,ho as ei,hr as ti,hs as ni,ht as ri,i as ii,ia as ai,ic as oi,ii as si,in as ci,io as li,ir as ui,is as di,it as fi,ja as pi,jc as mi,ji as hi,jo as gi,jr as _i,js as G,jt as vi,ka as yi,kc as bi,ki as xi,ko as Si,kr as Ci,ks as wi,kt as Ti,la as Ei,lc as Di,li as Oi,ln as ki,lo as Ai,lr as ji,ls as Mi,lt as Ni,mi as Pi,mn as K,mo as Fi,mr as Ii,ms as Li,mt as Ri,n as zi,nc as Bi,ni as Vi,nn as Hi,no as Ui,nr as Wi,ns as Gi,nt as Ki,o as qi,oa as Ji,oi as Yi,on as Xi,oo as q,or as Zi,os as Qi,pa as $i,pi as ea,pn as ta,po as na,pr as ra,ps as ia,pt as aa,q as oa,qa as sa,qc as ca,qi as la,qn as ua,qo as da,qt as fa,r as pa,rc as ma,rn as ha,ro as ga,rr as _a,rs as va,rt as ya,s as ba,sa as xa,si as Sa,sn as Ca,so as wa,sr as Ta,ss as Ea,st as Da,t as Oa,ti as ka,tn as Aa,to as ja,tr as Ma,ts as Na,tt as Pa,u as Fa,ua as Ia,uc as La,ui as Ra,un as za,uo as Ba,ur as Va,us as Ha,ut as Ua,v as Wa,va as Ga,vc as Ka,vi as qa,vn as Ja,vo as Ya,vr as Xa,vs as Za,vt as Qa,w as $a,wa as eo,wc as to,wi as no,wo as ro,wr as io,ws as ao,wt as oo,xa as so,xc as co,xi as lo,xn as uo,xo as fo,xr as po,xs as mo,xt as ho,ya as go,yc as _o,yi as vo,yn as yo,yo as bo,yr as xo,ys as So,yt as Co,za as wo,zi as To,zo as Eo,zr as Do,zs as Oo,zt as ko}from"./PageHeader-CNKgabRt.js";import{t as Ao}from"./manualReveals-Aes3RlA8.js";import{t as jo}from"./StatCard-BsUHJF_l.js";(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var Mo=t((e=>{function t(e,t){var n=e.length;e.push(t);a:for(;0<n;){var r=n-1>>>1,a=e[r];if(0<i(a,t))e[r]=t,e[n]=a,n=r;else break a}}function n(e){return e.length===0?null:e[0]}function r(e){if(e.length===0)return null;var t=e[0],n=e.pop();if(n!==t){e[0]=n;a:for(var r=0,a=e.length,o=a>>>1;r<o;){var s=2*(r+1)-1,c=e[s],l=s+1,u=e[l];if(0>i(c,n))l<a&&0>i(u,c)?(e[r]=u,e[l]=n,r=l):(e[r]=c,e[s]=n,r=s);else if(l<a&&0>i(u,n))e[r]=u,e[l]=n,r=l;else break a}}return t}function i(e,t){var n=e.sortIndex-t.sortIndex;return n===0?e.id-t.id:n}if(e.unstable_now=void 0,typeof performance==`object`&&typeof performance.now==`function`){var a=performance;e.unstable_now=function(){return a.now()}}else{var o=Date,s=o.now();e.unstable_now=function(){return o.now()-s}}var c=[],l=[],u=1,d=null,f=3,p=!1,m=!1,h=!1,g=!1,_=typeof setTimeout==`function`?setTimeout:null,v=typeof clearTimeout==`function`?clearTimeout:null,y=typeof setImmediate<`u`?setImmediate:null;function b(e){for(var i=n(l);i!==null;){if(i.callback===null)r(l);else if(i.startTime<=e)r(l),i.sortIndex=i.expirationTime,t(c,i);else break;i=n(l)}}function x(e){if(h=!1,b(e),!m){if(n(c)!==null)m=!0,S||(S=!0,O());else{var t=n(l);t!==null&&te(x,t.startTime-e)}}}var S=!1,C=-1,w=5,T=-1;function E(){return g?!0:!(e.unstable_now()-T<w)}function D(){if(g=!1,S){var t=e.unstable_now();T=t;var i=!0;try{a:{m=!1,h&&(h=!1,v(C),C=-1),p=!0;var a=f;try{b:{for(b(t),d=n(c);d!==null&&!(d.expirationTime>t&&E());){var o=d.callback;if(typeof o==`function`){d.callback=null,f=d.priorityLevel;var s=o(d.expirationTime<=t);if(t=e.unstable_now(),typeof s==`function`){d.callback=s,b(t),i=!0;break b}d===n(c)&&r(c),b(t)}else r(c);d=n(c)}if(d!==null)i=!0;else{var u=n(l);u!==null&&te(x,u.startTime-t),i=!1}}break a}finally{d=null,f=a,p=!1}i=void 0}}finally{i?O():S=!1}}}var O;if(typeof y==`function`)O=function(){y(D)};else if(typeof MessageChannel<`u`){var k=new MessageChannel,ee=k.port2;k.port1.onmessage=D,O=function(){ee.postMessage(null)}}else O=function(){_(D,0)};function te(t,n){C=_(function(){t(e.unstable_now())},n)}e.unstable_IdlePriority=5,e.unstable_ImmediatePriority=1,e.unstable_LowPriority=4,e.unstable_NormalPriority=3,e.unstable_Profiling=null,e.unstable_UserBlockingPriority=2,e.unstable_cancelCallback=function(e){e.callback=null},e.unstable_forceFrameRate=function(e){0>e||125<e?console.error(`forceFrameRate takes a positive int between 0 and 125, forcing frame rates higher than 125 fps is not supported`):w=0<e?Math.floor(1e3/e):5},e.unstable_getCurrentPriorityLevel=function(){return f},e.unstable_next=function(e){switch(f){case 1:case 2:case 3:var t=3;break;default:t=f}var n=f;f=t;try{return e()}finally{f=n}},e.unstable_requestPaint=function(){g=!0},e.unstable_runWithPriority=function(e,t){switch(e){case 1:case 2:case 3:case 4:case 5:break;default:e=3}var n=f;f=e;try{return t()}finally{f=n}},e.unstable_scheduleCallback=function(r,i,a){var o=e.unstable_now();switch(typeof a==`object`&&a?(a=a.delay,a=typeof a==`number`&&0<a?o+a:o):a=o,r){case 1:var s=-1;break;case 2:s=250;break;case 5:s=1073741823;break;case 4:s=1e4;break;default:s=5e3}return s=a+s,r={id:u++,callback:i,priorityLevel:r,startTime:a,expirationTime:s,sortIndex:-1},a>o?(r.sortIndex=a,t(l,r),n(c)===null&&r===n(l)&&(h?(v(C),C=-1):h=!0,te(x,a-o))):(r.sortIndex=s,t(c,r),m||p||(m=!0,S||(S=!0,O()))),r},e.unstable_shouldYield=E,e.unstable_wrapCallback=function(e){var t=f;return function(){var n=f;f=t;try{return e.apply(this,arguments)}finally{f=n}}}})),No=t(((e,t)=>{t.exports=Mo()})),Po=t((e=>{var t=No(),i=n(),a=r();function o(e){var t=`https://react.dev/errors/`+e;if(1<arguments.length){t+=`?args[]=`+encodeURIComponent(arguments[1]);for(var n=2;n<arguments.length;n++)t+=`&args[]=`+encodeURIComponent(arguments[n])}return`Minified React error #`+e+`; visit `+t+` for the full message or use the non-minified dev environment for full errors and additional helpful warnings.`}function s(e){return!(!e||e.nodeType!==1&&e.nodeType!==9&&e.nodeType!==11)}function c(e){for(var t=e,n=t;n&&!n.alternate;)t=n,t.flags&4098&&(e=t.return),n=t.return;for(;t.return;)t=t.return;return t.tag===3?e:null}function l(e){if(e.tag===13){var t=e.memoizedState;if(t===null&&(e=e.alternate,e!==null&&(t=e.memoizedState)),t!==null)return t.dehydrated}return null}function u(e){if(e.tag===31){var t=e.memoizedState;if(t===null&&(e=e.alternate,e!==null&&(t=e.memoizedState)),t!==null)return t.dehydrated}return null}function d(e){if(c(e)!==e)throw Error(o(188))}function f(e){var t=e.alternate;if(!t){if(t=c(e),t===null)throw Error(o(188));return t===e?e:null}for(var n=e,r=t;;){var i=n.return;if(i===null)break;var a=i.alternate;if(a===null){if(r=i.return,r!==null){n=r;continue}break}if(i.child===a.child){for(a=i.child;a;){if(a===n)return d(i),e;if(a===r)return d(i),t;a=a.sibling}throw Error(o(188))}if(n.return!==r.return)n=i,r=a;else{for(var s=!1,l=i.child;l;){if(l===n){s=!0,n=i,r=a;break}if(l===r){s=!0,r=i,n=a;break}l=l.sibling}if(!s){for(l=a.child;l;){if(l===n){s=!0,n=a,r=i;break}if(l===r){s=!0,r=a,n=i;break}l=l.sibling}if(!s)throw Error(o(189))}}if(n.alternate!==r)throw Error(o(190))}if(n.tag!==3)throw Error(o(188));return n.stateNode.current===n?e:t}function p(e){var t=e.tag;if(t===5||t===26||t===27||t===6)return e;for(e=e.child;e!==null;){if(t=p(e),t!==null)return t;e=e.sibling}return null}function m(e,t,n,r,i,a){for(;e!==null;){if((e.tag===5||e.tag===27||e.tag===6)&&n(e,r,i,a)||(e.tag!==22||e.memoizedState===null)&&(t||e.tag!==5&&e.tag!==27)&&m(e.child,t,n,r,i,a))return!0;e=e.sibling}return!1}function h(e){for(e=e.return;e!==null;){if(e.tag===3||e.tag===5||e.tag===27)return e;e=e.return}return null}function g(e){var t=!1;for(e=e.return;e!==null&&(e.tag===4&&(t=!0),e.tag!==3&&e.tag!==5&&e.tag!==27);)e=e.return;return t}function _(e){var t=[null,null],n=h(e);return n===null||v(t,e,n.child,{foundSelf:!1}),t}function v(e,t,n,r){for(;n!==null;){if(n===t)r.foundSelf=!0;else if(n.tag===5||n.tag===27||n.tag===6){if(r.foundSelf)return e[1]=n,!0;e[0]=n}else if((n.tag!==22||n.memoizedState===null)&&v(e,t,n.child,r))return!0;n=n.sibling}return!1}function y(e){switch(e.tag){case 5:case 27:case 6:return e.stateNode;case 3:return e.stateNode.containerInfo;default:throw Error(o(559))}}var b=null,x=null;function S(e,t,n){return e===n||e===t&&(b=e,!0)}function C(e,t,n){return e===n?(x=e,!1):e===t&&(x!==null&&(b=e),!0)}function w(e){if(e===null)return null;do e=e===null?null:e.return;while(e&&e.tag!==5&&e.tag!==27&&e.tag!==3);return e||null}function T(e,t,n){for(var r=0,i=e;i;i=n(i))r++;i=0;for(var a=t;a;a=n(a))i++;for(;0<r-i;)e=n(e),r--;for(;0<i-r;)t=n(t),i--;for(;r--;){if(e===t||t!==null&&e===t.alternate)return e;e=n(e),t=n(t)}return null}var E=Object.assign,D=Symbol.for(`react.element`),O=Symbol.for(`react.transitional.element`),k=Symbol.for(`react.portal`),ee=Symbol.for(`react.fragment`),te=Symbol.for(`react.strict_mode`),A=Symbol.for(`react.profiler`),ne=Symbol.for(`react.consumer`),j=Symbol.for(`react.context`),M=Symbol.for(`react.forward_ref`),re=Symbol.for(`react.suspense`),ie=Symbol.for(`react.suspense_list`),N=Symbol.for(`react.memo`),P=Symbol.for(`react.lazy`),ae=Symbol.for(`react.activity`),oe=Symbol.for(`react.legacy_hidden`),se=Symbol.for(`react.memo_cache_sentinel`),ce=Symbol.for(`react.view_transition`),le=Symbol.for(`react.recoverable`),ue=Symbol.iterator;function de(e){return typeof e!=`object`||!e?null:(e=ue&&e[ue]||e[`@@iterator`],typeof e==`function`?e:null)}var fe=Symbol.for(`react.client.reference`);function pe(e){if(e==null)return null;if(typeof e==`function`)return e.$$typeof===fe?null:e.displayName||e.name||null;if(typeof e==`string`)return e;switch(e){case ee:return`Fragment`;case A:return`Profiler`;case te:return`StrictMode`;case re:return`Suspense`;case ie:return`SuspenseList`;case ae:return`Activity`;case ce:return`ViewTransition`}if(typeof e==`object`)switch(e.$$typeof){case k:return`Portal`;case j:return e.displayName||`Context`;case ne:return(e._context.displayName||`Context`)+`.Consumer`;case M:var t=e.render;return e=e.displayName,e||=(e=t.displayName||t.name||``,e===``?`ForwardRef`:`ForwardRef(`+e+`)`),e;case N:return t=e.displayName||null,t===null?pe(e.type)||`Memo`:t;case P:t=e._payload,e=e._init;try{return pe(e(t))}catch{}}return null}var me=Array.isArray,F=i.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE,I=a.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE,he={pending:!1,data:null,method:null,action:null},ge=[],_e=-1;function ve(e){return{current:e}}function ye(e){0>_e||(e.current=ge[_e],ge[_e]=null,_e--)}function L(e,t){_e++,ge[_e]=e.current,e.current=t}var R=ve(null),be=ve(null),xe=ve(null),Se=ve(null);function Ce(e,t){switch(L(xe,t),L(be,e),L(R,null),t.nodeType){case 9:case 11:e=(e=t.documentElement)&&(e=e.namespaceURI)?up(e):0;break;default:if(e=t.tagName,t=t.namespaceURI)t=up(t),e=dp(t,e);else switch(e){case`svg`:e=1;break;case`math`:e=2;break;default:e=0}}ye(R),L(R,e)}function z(){ye(R),ye(be),ye(xe)}function we(e){var t=e.memoizedState;t!==null&&(sh._currentValue=t.memoizedState,L(Se,e)),t=R.current;var n=dp(t,e.type);t!==n&&(L(be,e),L(R,n))}function Te(e){be.current===e&&(ye(R),ye(be)),Se.current===e&&(ye(Se),sh._currentValue=he)}var Ee,De;function Oe(e){if(Ee===void 0)try{throw Error()}catch(e){var t=e.stack.trim().match(/\n( *(at )?)/);Ee=t&&t[1]||``,De=-1<e.stack.indexOf(`
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/sentryAdapter-UvTA7MTJ.js","assets/rolldown-runtime-XKyaHtl9.js","assets/react-DlmbjZJV.js","assets/AchievementsPage-DUfcP3V0.js","assets/StatCard-CJOA6qG5.js","assets/PageHeader-ZezXIx08.js","assets/manualReveals-Aes3RlA8.js","assets/SidePanel-BOazOo0o.js","assets/SidePanel-B-fF9zEf.css","assets/ChallengesPage-BJDQzio_.js","assets/FactoryTab-BY-MoRGc.js","assets/PerksPage-B6pUvQk7.js","assets/Switch-Csp5LtXL.js","assets/ArenaPage-BtYw7BIy.js","assets/InfoPage-D3v5I7xf.js","assets/dist-BT4nE-O8.js","assets/MilestonesPage-CHDZ99oS.js","assets/SettingsPage-CE4a4NKt.js","assets/StatsPage-2e2rAxIr.js"])))=>i.map(i=>d[i]);
+import{r as e,t}from"./rolldown-runtime-XKyaHtl9.js";import{t as n}from"./react-DlmbjZJV.js";import{C as r,b as i,c as a,d as o,f as s,i as c,l,m as u,n as d,o as f,r as p,s as m,t as h,u as g,v as _}from"./SidePanel-BOazOo0o.js";import{r as v,t as y}from"./dist-BT4nE-O8.js";import{$ as b,$a as x,$i as S,$n as C,$o as w,$r as T,$s as E,$t as D,Aa as O,An as k,Ao as ee,Ar as te,As as A,At as ne,Ba as j,Bi as M,Bo as re,Br as ie,Bs as N,Bt as P,C as ae,Ca as oe,Ci as se,Co as ce,Cr as le,Cs as ue,Ct as de,Da as fe,Di as pe,Do as me,Dr as F,Ds as I,Dt as he,E as ge,Ea as _e,Ec as ve,Ei as ye,En as L,Eo as R,Er as be,Es as xe,Et as Se,F as Ce,Fa as z,Fi as we,Fo as Te,Fr as Ee,Fs as De,Ft as Oe,G as ke,Ga as Ae,Gi as je,Go as Me,Gr as Ne,Gt as Pe,H as Fe,Ha as Ie,Hn as Le,Ho as Re,Hr as ze,Ht as B,Ia as Be,Ic as Ve,Ii as He,Io as Ue,Ir as We,J as Ge,Ja as Ke,Ji as qe,Jn as Je,Jo as Ye,Js as Xe,Jt as Ze,K as Qe,Ka as $e,Kc as et,Ki as tt,Kn as nt,Ko as rt,Kt as it,La as at,Lc as ot,Li as st,Lo as ct,Lr as lt,Ma as ut,Mc as dt,Mo as ft,Mr as pt,Ms as mt,Mt as ht,Na as gt,Nc as _t,No as vt,Nr as yt,Ns as bt,Nt as xt,Oa as St,Oi as Ct,Oo as wt,Or as Tt,Ot as Et,P as Dt,Pa as Ot,Pi as kt,Po as At,Pr as jt,Ps as Mt,Q as V,Qa as Nt,Qc as Pt,Qi as Ft,Qn as It,Qo as Lt,Qs as Rt,Qt as zt,R as Bt,Ra as Vt,Rc as H,Ri as Ht,Ro as Ut,Rr as Wt,Rs as Gt,S as Kt,Sa as qt,Si as Jt,Sn as Yt,So as Xt,Sr as Zt,Ss as Qt,St as $t,Ta as en,Tc as tn,Ti as nn,To as rn,Tr as an,Ts as on,Tt as sn,Ua as cn,Uc as ln,Un as un,Uo as dn,Ur as fn,Ut as pn,V as mn,Va as hn,Vi as gn,Vo as _n,Vr as vn,Vt as yn,W as bn,Wi as xn,Wn as Sn,Wo as Cn,Wr as wn,Wt as Tn,X as En,Xa as Dn,Xc as U,Xi as On,Xo as kn,Xt as An,Y as jn,Ya as Mn,Yc as W,Yi as Nn,Yn as Pn,Yo as Fn,Yr as In,Yt as Ln,Z as Rn,Za as zn,Zc as Bn,Zi as Vn,Zo as Hn,Zr as Un,Zs as Wn,Zt as Gn,_a as Kn,_i as qn,_n as Jn,_o as Yn,_r as Xn,_s as Zn,_t as Qn,aa as $n,ac as er,ai as tr,an as nr,ao as rr,ar as ir,as as ar,at as or,b as sr,bc as cr,bi as lr,bn as ur,bo as dr,br as fr,bs as pr,bt as mr,ca as hr,cc as gr,ci as _r,cn as vr,co as yr,cr as br,cs as xr,ct as Sr,d as Cr,da as wr,di as Tr,dn as Er,do as Dr,ds as Or,dt as kr,en as Ar,eo as jr,er as Mr,es as Nr,et as Pr,f as Fr,fa as Ir,fi as Lr,fn as Rr,fo as zr,fr as Br,fs as Vr,ft as Hr,g as Ur,ga as Wr,gi as Gr,gn as Kr,go as qr,gr as Jr,gs as Yr,gt as Xr,hc as Zr,hi as Qr,hn as $r,ho as ei,hr as ti,hs as ni,ht as ri,i as ii,ia as ai,ic as oi,ii as si,in as ci,io as li,ir as ui,is as di,it as fi,ja as pi,jc as mi,ji as hi,jo as gi,jr as _i,js as G,jt as vi,ka as yi,kc as bi,ki as xi,ko as Si,kr as Ci,ks as wi,kt as Ti,la as Ei,lc as Di,li as Oi,ln as ki,lo as Ai,lr as ji,ls as Mi,lt as Ni,mi as Pi,mn as K,mo as Fi,mr as Ii,ms as Li,mt as Ri,n as zi,nc as Bi,ni as Vi,nn as Hi,no as Ui,nr as Wi,ns as Gi,nt as Ki,o as qi,oa as Ji,oi as Yi,on as Xi,oo as q,or as Zi,os as Qi,pa as $i,pi as ea,pn as ta,po as na,pr as ra,ps as ia,pt as aa,q as oa,qa as sa,qc as ca,qi as la,qn as ua,qo as da,qt as fa,r as pa,rc as ma,rn as ha,ro as ga,rr as _a,rs as va,rt as ya,s as ba,sa as xa,si as Sa,sn as Ca,so as wa,sr as Ta,ss as Ea,st as Da,t as Oa,ti as ka,tn as Aa,to as ja,tr as Ma,ts as Na,tt as Pa,u as Fa,ua as Ia,uc as La,ui as Ra,un as za,uo as Ba,ur as Va,us as Ha,ut as Ua,v as Wa,va as Ga,vc as Ka,vi as qa,vn as Ja,vo as Ya,vr as Xa,vs as Za,vt as Qa,w as $a,wa as eo,wc as to,wi as no,wo as ro,wr as io,ws as ao,wt as oo,xa as so,xc as co,xi as lo,xn as uo,xo as fo,xr as po,xs as mo,xt as ho,ya as go,yc as _o,yi as vo,yn as yo,yo as bo,yr as xo,ys as So,yt as Co,za as wo,zi as To,zo as Eo,zr as Do,zs as Oo,zt as ko}from"./PageHeader-ZezXIx08.js";import{t as Ao}from"./manualReveals-Aes3RlA8.js";import{t as jo}from"./StatCard-CJOA6qG5.js";(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var Mo=t((e=>{function t(e,t){var n=e.length;e.push(t);a:for(;0<n;){var r=n-1>>>1,a=e[r];if(0<i(a,t))e[r]=t,e[n]=a,n=r;else break a}}function n(e){return e.length===0?null:e[0]}function r(e){if(e.length===0)return null;var t=e[0],n=e.pop();if(n!==t){e[0]=n;a:for(var r=0,a=e.length,o=a>>>1;r<o;){var s=2*(r+1)-1,c=e[s],l=s+1,u=e[l];if(0>i(c,n))l<a&&0>i(u,c)?(e[r]=u,e[l]=n,r=l):(e[r]=c,e[s]=n,r=s);else if(l<a&&0>i(u,n))e[r]=u,e[l]=n,r=l;else break a}}return t}function i(e,t){var n=e.sortIndex-t.sortIndex;return n===0?e.id-t.id:n}if(e.unstable_now=void 0,typeof performance==`object`&&typeof performance.now==`function`){var a=performance;e.unstable_now=function(){return a.now()}}else{var o=Date,s=o.now();e.unstable_now=function(){return o.now()-s}}var c=[],l=[],u=1,d=null,f=3,p=!1,m=!1,h=!1,g=!1,_=typeof setTimeout==`function`?setTimeout:null,v=typeof clearTimeout==`function`?clearTimeout:null,y=typeof setImmediate<`u`?setImmediate:null;function b(e){for(var i=n(l);i!==null;){if(i.callback===null)r(l);else if(i.startTime<=e)r(l),i.sortIndex=i.expirationTime,t(c,i);else break;i=n(l)}}function x(e){if(h=!1,b(e),!m){if(n(c)!==null)m=!0,S||(S=!0,O());else{var t=n(l);t!==null&&te(x,t.startTime-e)}}}var S=!1,C=-1,w=5,T=-1;function E(){return g?!0:!(e.unstable_now()-T<w)}function D(){if(g=!1,S){var t=e.unstable_now();T=t;var i=!0;try{a:{m=!1,h&&(h=!1,v(C),C=-1),p=!0;var a=f;try{b:{for(b(t),d=n(c);d!==null&&!(d.expirationTime>t&&E());){var o=d.callback;if(typeof o==`function`){d.callback=null,f=d.priorityLevel;var s=o(d.expirationTime<=t);if(t=e.unstable_now(),typeof s==`function`){d.callback=s,b(t),i=!0;break b}d===n(c)&&r(c),b(t)}else r(c);d=n(c)}if(d!==null)i=!0;else{var u=n(l);u!==null&&te(x,u.startTime-t),i=!1}}break a}finally{d=null,f=a,p=!1}i=void 0}}finally{i?O():S=!1}}}var O;if(typeof y==`function`)O=function(){y(D)};else if(typeof MessageChannel<`u`){var k=new MessageChannel,ee=k.port2;k.port1.onmessage=D,O=function(){ee.postMessage(null)}}else O=function(){_(D,0)};function te(t,n){C=_(function(){t(e.unstable_now())},n)}e.unstable_IdlePriority=5,e.unstable_ImmediatePriority=1,e.unstable_LowPriority=4,e.unstable_NormalPriority=3,e.unstable_Profiling=null,e.unstable_UserBlockingPriority=2,e.unstable_cancelCallback=function(e){e.callback=null},e.unstable_forceFrameRate=function(e){0>e||125<e?console.error(`forceFrameRate takes a positive int between 0 and 125, forcing frame rates higher than 125 fps is not supported`):w=0<e?Math.floor(1e3/e):5},e.unstable_getCurrentPriorityLevel=function(){return f},e.unstable_next=function(e){switch(f){case 1:case 2:case 3:var t=3;break;default:t=f}var n=f;f=t;try{return e()}finally{f=n}},e.unstable_requestPaint=function(){g=!0},e.unstable_runWithPriority=function(e,t){switch(e){case 1:case 2:case 3:case 4:case 5:break;default:e=3}var n=f;f=e;try{return t()}finally{f=n}},e.unstable_scheduleCallback=function(r,i,a){var o=e.unstable_now();switch(typeof a==`object`&&a?(a=a.delay,a=typeof a==`number`&&0<a?o+a:o):a=o,r){case 1:var s=-1;break;case 2:s=250;break;case 5:s=1073741823;break;case 4:s=1e4;break;default:s=5e3}return s=a+s,r={id:u++,callback:i,priorityLevel:r,startTime:a,expirationTime:s,sortIndex:-1},a>o?(r.sortIndex=a,t(l,r),n(c)===null&&r===n(l)&&(h?(v(C),C=-1):h=!0,te(x,a-o))):(r.sortIndex=s,t(c,r),m||p||(m=!0,S||(S=!0,O()))),r},e.unstable_shouldYield=E,e.unstable_wrapCallback=function(e){var t=f;return function(){var n=f;f=t;try{return e.apply(this,arguments)}finally{f=n}}}})),No=t(((e,t)=>{t.exports=Mo()})),Po=t((e=>{var t=No(),i=n(),a=r();function o(e){var t=`https://react.dev/errors/`+e;if(1<arguments.length){t+=`?args[]=`+encodeURIComponent(arguments[1]);for(var n=2;n<arguments.length;n++)t+=`&args[]=`+encodeURIComponent(arguments[n])}return`Minified React error #`+e+`; visit `+t+` for the full message or use the non-minified dev environment for full errors and additional helpful warnings.`}function s(e){return!(!e||e.nodeType!==1&&e.nodeType!==9&&e.nodeType!==11)}function c(e){for(var t=e,n=t;n&&!n.alternate;)t=n,t.flags&4098&&(e=t.return),n=t.return;for(;t.return;)t=t.return;return t.tag===3?e:null}function l(e){if(e.tag===13){var t=e.memoizedState;if(t===null&&(e=e.alternate,e!==null&&(t=e.memoizedState)),t!==null)return t.dehydrated}return null}function u(e){if(e.tag===31){var t=e.memoizedState;if(t===null&&(e=e.alternate,e!==null&&(t=e.memoizedState)),t!==null)return t.dehydrated}return null}function d(e){if(c(e)!==e)throw Error(o(188))}function f(e){var t=e.alternate;if(!t){if(t=c(e),t===null)throw Error(o(188));return t===e?e:null}for(var n=e,r=t;;){var i=n.return;if(i===null)break;var a=i.alternate;if(a===null){if(r=i.return,r!==null){n=r;continue}break}if(i.child===a.child){for(a=i.child;a;){if(a===n)return d(i),e;if(a===r)return d(i),t;a=a.sibling}throw Error(o(188))}if(n.return!==r.return)n=i,r=a;else{for(var s=!1,l=i.child;l;){if(l===n){s=!0,n=i,r=a;break}if(l===r){s=!0,r=i,n=a;break}l=l.sibling}if(!s){for(l=a.child;l;){if(l===n){s=!0,n=a,r=i;break}if(l===r){s=!0,r=a,n=i;break}l=l.sibling}if(!s)throw Error(o(189))}}if(n.alternate!==r)throw Error(o(190))}if(n.tag!==3)throw Error(o(188));return n.stateNode.current===n?e:t}function p(e){var t=e.tag;if(t===5||t===26||t===27||t===6)return e;for(e=e.child;e!==null;){if(t=p(e),t!==null)return t;e=e.sibling}return null}function m(e,t,n,r,i,a){for(;e!==null;){if((e.tag===5||e.tag===27||e.tag===6)&&n(e,r,i,a)||(e.tag!==22||e.memoizedState===null)&&(t||e.tag!==5&&e.tag!==27)&&m(e.child,t,n,r,i,a))return!0;e=e.sibling}return!1}function h(e){for(e=e.return;e!==null;){if(e.tag===3||e.tag===5||e.tag===27)return e;e=e.return}return null}function g(e){var t=!1;for(e=e.return;e!==null&&(e.tag===4&&(t=!0),e.tag!==3&&e.tag!==5&&e.tag!==27);)e=e.return;return t}function _(e){var t=[null,null],n=h(e);return n===null||v(t,e,n.child,{foundSelf:!1}),t}function v(e,t,n,r){for(;n!==null;){if(n===t)r.foundSelf=!0;else if(n.tag===5||n.tag===27||n.tag===6){if(r.foundSelf)return e[1]=n,!0;e[0]=n}else if((n.tag!==22||n.memoizedState===null)&&v(e,t,n.child,r))return!0;n=n.sibling}return!1}function y(e){switch(e.tag){case 5:case 27:case 6:return e.stateNode;case 3:return e.stateNode.containerInfo;default:throw Error(o(559))}}var b=null,x=null;function S(e,t,n){return e===n||e===t&&(b=e,!0)}function C(e,t,n){return e===n?(x=e,!1):e===t&&(x!==null&&(b=e),!0)}function w(e){if(e===null)return null;do e=e===null?null:e.return;while(e&&e.tag!==5&&e.tag!==27&&e.tag!==3);return e||null}function T(e,t,n){for(var r=0,i=e;i;i=n(i))r++;i=0;for(var a=t;a;a=n(a))i++;for(;0<r-i;)e=n(e),r--;for(;0<i-r;)t=n(t),i--;for(;r--;){if(e===t||t!==null&&e===t.alternate)return e;e=n(e),t=n(t)}return null}var E=Object.assign,D=Symbol.for(`react.element`),O=Symbol.for(`react.transitional.element`),k=Symbol.for(`react.portal`),ee=Symbol.for(`react.fragment`),te=Symbol.for(`react.strict_mode`),A=Symbol.for(`react.profiler`),ne=Symbol.for(`react.consumer`),j=Symbol.for(`react.context`),M=Symbol.for(`react.forward_ref`),re=Symbol.for(`react.suspense`),ie=Symbol.for(`react.suspense_list`),N=Symbol.for(`react.memo`),P=Symbol.for(`react.lazy`),ae=Symbol.for(`react.activity`),oe=Symbol.for(`react.legacy_hidden`),se=Symbol.for(`react.memo_cache_sentinel`),ce=Symbol.for(`react.view_transition`),le=Symbol.for(`react.recoverable`),ue=Symbol.iterator;function de(e){return typeof e!=`object`||!e?null:(e=ue&&e[ue]||e[`@@iterator`],typeof e==`function`?e:null)}var fe=Symbol.for(`react.client.reference`);function pe(e){if(e==null)return null;if(typeof e==`function`)return e.$$typeof===fe?null:e.displayName||e.name||null;if(typeof e==`string`)return e;switch(e){case ee:return`Fragment`;case A:return`Profiler`;case te:return`StrictMode`;case re:return`Suspense`;case ie:return`SuspenseList`;case ae:return`Activity`;case ce:return`ViewTransition`}if(typeof e==`object`)switch(e.$$typeof){case k:return`Portal`;case j:return e.displayName||`Context`;case ne:return(e._context.displayName||`Context`)+`.Consumer`;case M:var t=e.render;return e=e.displayName,e||=(e=t.displayName||t.name||``,e===``?`ForwardRef`:`ForwardRef(`+e+`)`),e;case N:return t=e.displayName||null,t===null?pe(e.type)||`Memo`:t;case P:t=e._payload,e=e._init;try{return pe(e(t))}catch{}}return null}var me=Array.isArray,F=i.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE,I=a.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE,he={pending:!1,data:null,method:null,action:null},ge=[],_e=-1;function ve(e){return{current:e}}function ye(e){0>_e||(e.current=ge[_e],ge[_e]=null,_e--)}function L(e,t){_e++,ge[_e]=e.current,e.current=t}var R=ve(null),be=ve(null),xe=ve(null),Se=ve(null);function Ce(e,t){switch(L(xe,t),L(be,e),L(R,null),t.nodeType){case 9:case 11:e=(e=t.documentElement)&&(e=e.namespaceURI)?up(e):0;break;default:if(e=t.tagName,t=t.namespaceURI)t=up(t),e=dp(t,e);else switch(e){case`svg`:e=1;break;case`math`:e=2;break;default:e=0}}ye(R),L(R,e)}function z(){ye(R),ye(be),ye(xe)}function we(e){var t=e.memoizedState;t!==null&&(sh._currentValue=t.memoizedState,L(Se,e)),t=R.current;var n=dp(t,e.type);t!==n&&(L(be,e),L(R,n))}function Te(e){be.current===e&&(ye(R),ye(be)),Se.current===e&&(ye(Se),sh._currentValue=he)}var Ee,De;function Oe(e){if(Ee===void 0)try{throw Error()}catch(e){var t=e.stack.trim().match(/\n( *(at )?)/);Ee=t&&t[1]||``,De=-1<e.stack.indexOf(`
     at`)?` (<anonymous>)`:-1<e.stack.indexOf(`@`)?`@unknown:0:0`:``}return`
 `+Ee+e+De}var ke=!1;function Ae(e,t){if(!e||ke)return``;ke=!0;var n=Error.prepareStackTrace;Error.prepareStackTrace=void 0;try{var r={DetermineComponentFrameRoot:function(){try{if(t){var n=function(){throw Error()};if(Object.defineProperty(n.prototype,"props",{set:function(){throw Error()}}),typeof Reflect==`object`&&Reflect.construct){try{Reflect.construct(n,[])}catch(e){var r=e}Reflect.construct(e,[],n)}else{try{n.call()}catch(e){r=e}n=!1;try{var i=Object.getOwnPropertyDescriptor(e.prototype,`props`);Object.defineProperty(e.prototype,"props",{configurable:!0,set:function(){throw Error()}}),n=!0,new e}finally{n&&(i===void 0?delete e.prototype.props:Object.defineProperty(e.prototype,"props",i))}}}else{try{throw Error()}catch(e){r=e}(n=e())&&typeof n.catch==`function`&&n.catch(function(){})}}catch(e){if(e&&r&&typeof e.stack==`string`)return[e.stack,r.stack]}return[null,null]}};r.DetermineComponentFrameRoot.displayName=`DetermineComponentFrameRoot`;var i=Object.getOwnPropertyDescriptor(r.DetermineComponentFrameRoot,`name`);i&&i.configurable&&Object.defineProperty(r.DetermineComponentFrameRoot,"name",{value:`DetermineComponentFrameRoot`});var a=r.DetermineComponentFrameRoot(),o=a[0],s=a[1];if(o&&s){var c=o.split(`
 `),l=s.split(`
@@ -985,7 +985,9 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   z-index: 1;
 
   &[hidden] { display: none; }
-`,gh=({swipe:e,renderPreview:t,children:n})=>{let[r]=(0,Y.useState)(()=>typeof document>`u`?null:document.createElement(`div`)),i=(0,Y.useEffectEvent)(()=>e.previewReady?.());return(0,Y.useLayoutEffect)(()=>{let t=e.incoming.current;if(!r||!t||!e.preview)return;let n=()=>{let e=r.firstElementChild;if(!e?.querySelector(`[data-swipe-preview-ready]`))return!1;let n=e.cloneNode(!0);return n.style.removeProperty(`display`),n.querySelectorAll(`[id]`).forEach(e=>e.removeAttribute(`id`)),n.querySelectorAll(`dialog, [role="dialog"], [role="alertdialog"]`).forEach(e=>e.remove()),n.querySelectorAll(`[autofocus]`).forEach(e=>e.removeAttribute(`autofocus`)),t.replaceChildren(n),i(),!0},a=new MutationObserver(()=>{n()&&a.disconnect()});return n()||a.observe(r,{subtree:!0,childList:!0}),()=>{a.disconnect(),t.replaceChildren()}},[r,e.preview,e.incoming]),(0,X.jsxs)(fh,{ref:e.stage,"data-swipe-stage":``,children:[(0,X.jsx)(ph,{ref:e.outgoing,children:n}),(0,X.jsx)(mh,{$darkWeb:e.preview===`darkweb`,ref:e.incoming,"aria-hidden":`true`,inert:!0,"data-swipe-preview":``}),(0,X.jsx)(hh,{ref:e.flyingIcon,"aria-hidden":`true`,"data-swipe-icon-flight":``,hidden:!0}),e.preview&&r&&(0,J.createPortal)((0,X.jsx)(Y.Activity,{mode:`hidden`,children:(0,X.jsx)(ph,{children:t(e.preview)},e.preview)}),r)]})},_h=U.div`
+`,gh=U(hh)`
+  border-radius: 50%;
+`,_h=({swipe:e,renderPreview:t,children:n})=>{let[r]=(0,Y.useState)(()=>typeof document>`u`?null:document.createElement(`div`)),i=(0,Y.useEffectEvent)(()=>e.previewReady?.());return(0,Y.useLayoutEffect)(()=>{let t=e.incoming.current;if(!r||!t||!e.preview)return;let n=()=>{let e=r.firstElementChild;if(!e?.querySelector(`[data-swipe-preview-ready]`))return!1;let n=e.cloneNode(!0);return n.style.removeProperty(`display`),n.querySelectorAll(`[id]`).forEach(e=>e.removeAttribute(`id`)),n.querySelectorAll(`dialog, [role="dialog"], [role="alertdialog"]`).forEach(e=>e.remove()),n.querySelectorAll(`[autofocus]`).forEach(e=>e.removeAttribute(`autofocus`)),t.replaceChildren(n),i(),!0},a=new MutationObserver(()=>{n()&&a.disconnect()});return n()||a.observe(r,{subtree:!0,childList:!0}),()=>{a.disconnect(),t.replaceChildren()}},[r,e.preview,e.incoming]),(0,X.jsxs)(fh,{ref:e.stage,"data-swipe-stage":``,children:[(0,X.jsx)(ph,{ref:e.outgoing,children:n}),(0,X.jsx)(mh,{$darkWeb:e.preview===`darkweb`,ref:e.incoming,"aria-hidden":`true`,inert:!0,"data-swipe-preview":``}),(0,X.jsx)(hh,{ref:e.flyingIcon,"aria-hidden":`true`,"data-swipe-icon-flight":``,hidden:!0}),(0,X.jsx)(gh,{ref:e.flyingAttention,"aria-hidden":`true`,"data-swipe-attention-flight":``,hidden:!0}),e.preview&&r&&(0,J.createPortal)((0,X.jsx)(Y.Activity,{mode:`hidden`,children:(0,X.jsx)(ph,{children:t(e.preview)},e.preview)}),r)]})},vh=U.div`
   align-items: center;
   background: ${e=>e.theme.color.surfaceRaised};
   border: 1px solid ${e=>e.theme.color.border};
@@ -1009,13 +1011,13 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
-`,vh=U.span`
+`,yh=U.span`
   background: ${e=>e.$current?e.theme.color.text:e.theme.color.textMuted};
   border-radius: 50%;
   height: 5px;
   opacity: ${e=>e.$current?1:.5};
   width: 5px;
-`,yh=({swipe:e,inset:t})=>e.enabled&&(0,X.jsx)(_h,{ref:e.indicator,"aria-hidden":`true`,"data-page-indicator":``,$inset:t,children:e.views.map(t=>(0,X.jsx)(vh,{$current:t.id===e.active,"data-current":t.id===e.active?``:void 0},t.id))}),bh=(e,t,n)=>e+(t-e)*n,xh=({stage:e,outgoing:t,incoming:n,element:r,x:i,width:a,direction:o})=>{let s=o>0?`next`:`previous`,c=t.querySelector(`[data-page-neighbor="${s}"] [data-page-neighbor-icon]`),l=n.querySelector(`[data-page-title-icon]`);if(!c||!l||c.textContent!==l.textContent||!r)return null;let u=e.getBoundingClientRect(),d=c.getBoundingClientRect(),f=l.getBoundingClientRect(),p=window.visualViewport,m=p?.offsetTop??0,h=m+(p?.height??window.innerHeight);if(!d.width||!f.width||d.bottom<=m||d.top>=h||f.bottom<=m||f.top>=h)return null;let g=getComputedStyle(c),_=getComputedStyle(l),v={x:d.left-u.left+d.width/2-i,y:d.top-u.top+d.height/2},y={x:f.left-u.left+f.width/2-i-a*o,y:f.top-u.top+f.height/2},b=-i*o/a,x=parseFloat(_.fontSize)/parseFloat(g.fontSize);if(!Number.isFinite(x)||x<=0)return null;let S=Number(g.opacity),C=Number(_.opacity),w=e=>{let t=-e*o/a,n=t>=b,r=n?b===1?1:(t-b)/(1-b):0,s=n?bh(v.x+i,y.x,r):v.x+e,c=bh(v.y,y.y,r);return{transform:`translate3d(${s-d.width/2}px, ${c-d.height/2}px, 0) scale(${bh(1,x,r)})`,opacity:bh(S,C,r)}};return r.textContent=c.textContent,Object.assign(r.style,{fontFamily:g.fontFamily,fontSize:g.fontSize,fontWeight:g.fontWeight,lineHeight:g.lineHeight,color:g.color,width:`${d.width}px`,height:`${d.height}px`,...w(i)}),r.hidden=!1,c.setAttribute(`data-swipe-icon-hidden`,``),l.setAttribute(`data-swipe-icon-hidden`,``),{track:e=>Object.assign(r.style,w(e)),settle:(e,t,n)=>r.animate([w(e),w(t)],n),clear:()=>{r.hidden=!0,r.textContent=``,r.removeAttribute(`style`),c.removeAttribute(`data-swipe-icon-hidden`),l.removeAttribute(`data-swipe-icon-hidden`)}}},Sh=1e3,Ch=1450,wh,Th,Eh=e=>{clearTimeout(e?.webTimer),clearTimeout(e?.nativeTimer)},Dh=e=>{if(!wh||e&&e!==wh.owner)return;let t=wh;wh=null,Th?.disconnect(),Eh(t),t.element.removeAttribute(`data-visible`),t.native&&Hm.hidePageIndicator().catch(()=>{})},Oh=(e,t,n,{pageCount:r,pageIndex:i,tracking:a,rail:o,dark:s})=>{if(!t||r<2||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`))return;wh?.owner!==e&&Dh(),Eh(wh);let{left:c,width:l}=n.getBoundingClientRect(),u=c+l/2;t.style.left=`${u}px`;let d=y.getPlatform()===`ios`&&y.isPluginAvailable(`NativeAppNav`),f={owner:e,element:t,native:d};wh=f;let p=performance.now(),m=()=>{if(wh!==f)return;f.native=!1,clearTimeout(f.nativeTimer);let n=Sh-(performance.now()-p);(a||n>0)&&t.setAttribute(`data-visible`,``),a||(f.webTimer=setTimeout(()=>Dh(e),Math.max(0,n)))};d?(Hm.showPageIndicator({pageCount:r,pageIndex:i,tracking:a,centerX:u,dark:s,...o||n.closest(`[data-pane]`)?{bottomInset:12}:{}}).then(()=>{wh===f&&t.removeAttribute(`data-visible`)},m),a||(f.nativeTimer=setTimeout(()=>{f.native=!1,Dh(e)},Ch))):m(),Th?.disconnect(),Th=new MutationObserver(t=>{t.some(e=>e.type===`attributes`||[...e.addedNodes].some(e=>e instanceof Element&&(e.matches(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)||e.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`))))&&document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)&&Dh(e)}),Th.observe(document.body,{childList:!0,subtree:!0,attributeFilter:[`open`,`aria-modal`,`data-nav-overlay`]})},kh=`[data-swipe-views]`,Ah=`a,button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable="false"]),[draggable="true"],[role="button"],[role="link"],[role="slider"],[role="switch"],[role="separator"],[role="tablist"],[role="dialog"],[role="alertdialog"],dialog,[data-no-view-swipe]`,jh=12,Mh=52,Nh=1.4,Ph=700,Fh=24,Ih=180,Lh=()=>window.matchMedia?.(`(prefers-reduced-motion: reduce)`).matches,Rh=e=>`translate3d(${e}px, 0, 0)`,zh=(e,t,n)=>{let r=e?.findIndex(e=>e.id===t)??-1;return r===-1?void 0:e[r+n]},Bh=(e,t)=>{for(let n=e;n&&n!==t;n=n.parentElement){if(n.scrollWidth-n.clientWidth<2)continue;let e=window.getComputedStyle(n).overflowX;if(e===`auto`||e===`scroll`||e===`overlay`)return!0}return!1},Vh=(e,t,n,{blocked:r,inner:i,rail:a,dark:o}={})=>{let s=(0,Y.useRef)(null),c=(0,Y.useRef)(null),l=(0,Y.useRef)(null),u=(0,Y.useRef)(null),d=(0,Y.useRef)(null),f=(0,Y.useRef)(null),p=(0,Y.useRef)(null),m=(0,Y.useRef)(null),[h,g]=(0,Y.useState)(null),[_,v]=(0,Y.useState)(null),y=(0,Y.useRef)(null),b=!!(n&&e?.length>1&&e.some(e=>e.id===t)),x=b&&!r,S=(0,Y.useEffectEvent)(()=>({views:e,active:t})),C=n=>{let r=s.current;r&&x&&Oh(s,d.current,r,{pageCount:e.length,pageIndex:e.findIndex(e=>e.id===t),tracking:n,rail:a,dark:o})},w=(0,Y.useEffectEvent)(C),T=()=>{let e=y.current;y.current=null,e?.stopWaiting?.(),e?.animations?.forEach(e=>e.cancel()),e?.iconFlight?.clear(),c.current?.removeAttribute(`data-sliding`),l.current?.style.removeProperty(`transform`),u.current?.style.removeProperty(`transform`),u.current?.style.removeProperty(`top`),g(null)},E=(0,Y.useEffectEvent)(T),D=(0,Y.useEffectEvent)(()=>{_&&_.id!==t&&v(null)}),O=x?e.map(e=>e.id).join(`|`):``;(0,Y.useLayoutEffect)(()=>{if(E(),D(),!x){Dh(s);return}if(m.current===t){let e=s.current?.closest(`[data-pane]`),t=i?Math.max(0,(c.current?.getBoundingClientRect().top??0)-(e?.getBoundingClientRect().top??0)+(e?.scrollTop??window.scrollY)):0;(e?.scrollTop??window.scrollY)>t&&(e??window).scrollTo({top:t,behavior:`instant`})}m.current=null;let e=p.current,n=e===null;p.current={active:t,viewOrder:O},e?.active===t&&e.viewOrder===O||n&&i&&s.current?.parentElement?.closest(kh)||w(!1)},[t,x,O,i]),(0,Y.useLayoutEffect)(()=>()=>{y.current?.stopWaiting?.(),y.current?.animations?.forEach(e=>e.cancel()),y.current?.iconFlight?.clear(),y.current=null,Dh(s)},[]);let k=(e,t)=>{let n=c.current,r=n?.getBoundingClientRect().width;if(!r||!u.current||Lh()||typeof l.current?.animate!=`function`)return null;let i=s.current?.closest(`[data-pane]`)?.getBoundingClientRect().top??0,a={next:e,width:r,x:0,direction:t};return y.current=a,u.current.style.top=`${Math.max(0,i-n.getBoundingClientRect().top)}px`,u.current.style.transform=Rh(r*t),n.setAttribute(`data-sliding`,``),g(e),a},ee=()=>{let e=y.current;!e||e.animations||e.iconFlight||(e.iconFlight=xh({stage:c.current,outgoing:l.current,incoming:u.current,element:f.current,x:e.x,width:e.width,direction:e.direction}))};function te(e,t,r=null){let i=y.current,a=()=>{e?(0,J.flushSync)(()=>{m.current=t,v(r&&document.activeElement===r?{id:t,source:r}:null),T(),n(t)}):(T(),C(!1))};if(!i||Lh()||!u.current?.firstElementChild){a();return}let{width:o,x:c,direction:d}=i,f=e?-o*d:0;if(c===f){a();return}let p={duration:Math.min(190,105+85*Math.abs(f-c)/o),easing:`cubic-bezier(.22,.75,.28,1)`,fill:`forwards`};i.animations=[l.current.animate([{transform:Rh(c)},{transform:Rh(f)}],p),u.current.animate([{transform:Rh(c+o*d)},{transform:Rh(f+o*d)}],p)],i.iconFlight&&i.animations.push(i.iconFlight.settle(c,f,p)),i.animations[0].finished.then(()=>{y.current===i&&(document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)?(T(),Dh(s)):a())}).catch(()=>{})}let A=(0,Y.useEffectEvent)(k),ne=(0,Y.useEffectEvent)((e,t)=>te(e,t));return(0,Y.useEffect)(()=>{let e=s.current;if(!x||!e)return;let t=null;function n(n){if(t&&a(),t=null,y.current||n.touches.length!==1||n.defaultPrevented||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`))return;let r=n.target;if(!(r instanceof Element)||r.closest(kh)!==e||r.closest(Ah)||Bh(r,e))return;let i=n.touches[0],o=window.visualViewport;if((o?.scale??1)>1.01)return;let s=o?.offsetLeft??0,c=s+(o?.width??window.innerWidth);i.clientX-s<Fh||c-i.clientX<Fh||window.getSelection()?.isCollapsed!==!1&&(t={x:i.clientX,y:i.clientY,id:i.identifier,at:n.timeStamp,active:S().active,direction:0})}function r(e){if(!t)return;let n=e.touches[0],r=S();if(e.touches.length!==1||n.identifier!==t.id||!t.direction&&e.timeStamp-t.at>Ph||r.active!==t.active||e.defaultPrevented||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)){a();return}let i=n.clientX-t.x,o=n.clientY-t.y;if(!t.direction){if(Math.max(Math.abs(i),Math.abs(o))<jh)return;if(Math.abs(i)<Math.abs(o)*Nh){t=null;return}let e=i<0?1:-1,n=zh(r.views,r.active,e)?.id;if(!n){t=null;return}t.direction=e,A(n,e),w(!0)}if(y.current){let{width:e,direction:t}=y.current,n=Math.min(e,Math.max(0,-i*t))*-t;y.current.x=n,y.current.iconFlight?.track(n),l.current.style.transform=Rh(n),u.current.style.transform=Rh(n+e*t)}e.cancelable&&e.preventDefault()}function i(e){let n=t;if(t=null,!n?.direction)return;let r=Array.from(e.changedTouches).find(e=>e.identifier===n.id),i=S();if(!r||i.active!==n.active||e.touches.length!==0||e.defaultPrevented||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)||window.getSelection()?.isCollapsed===!1){ne(!1);return}let a=(n.x-r.clientX)*n.direction,o=Math.abs(r.clientY-n.y),s=zh(i.views,i.active,n.direction)?.id;a<Mh||a<o*Nh||!s?ne(!1):(e.cancelable&&e.preventDefault(),ne(!0,s))}function a(){t?.direction&&ne(!1),t=null}function o(){t=null,E(),Dh(s)}return e.addEventListener(`touchstart`,n,{passive:!0}),e.addEventListener(`touchmove`,r,{passive:!1}),e.addEventListener(`touchend`,i,{passive:!1}),e.addEventListener(`touchcancel`,a,{passive:!0}),window.addEventListener(`resize`,o),window.addEventListener(`blur`,o),document.addEventListener(`visibilitychange`,o),()=>{window.removeEventListener(`resize`,o),window.removeEventListener(`blur`,o),document.removeEventListener(`visibilitychange`,o),e.removeEventListener(`touchstart`,n),e.removeEventListener(`touchmove`,r),e.removeEventListener(`touchend`,i),e.removeEventListener(`touchcancel`,a)}},[x,t,O]),{ref:s,enabled:x,stage:c,outgoing:l,incoming:u,preview:h,indicator:d,views:e,active:t,eligible:b,navigateAdjacent:(n,r)=>{let i=zh(e,t,n)?.id;if(!x||!i||y.current||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`))return;let a=k(i,n);if(!a){te(!0,i,r);return}C(!0);let o=()=>{y.current===a&&(a.stopWaiting(),document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)?(T(),Dh(s)):te(!0,i,r))},c=new MutationObserver(()=>{u.current?.firstElementChild&&o()});c.observe(u.current,{childList:!0});let l=setTimeout(o,Ih);a.stopWaiting=()=>{c.disconnect(),clearTimeout(l)}},flyingIcon:f,previewReady:ee,keyboardLanding:_,clearKeyboardLanding:()=>v(null)}},Hh={foundry:`Foundry`,boosters:`Power`,compute:`Compute`,game:`Factory`,perks:`Upgrades`,challenges:`Challenges`,arena:`Arena`,milestones:`Milestones`,achievements:`Achievements`,darkweb:`Dark web`,stats:`Stats`,info:`Manual`,settings:`Settings`,dev:`Dev Mode`},Uh={foundry:[`boosters`,`game`],boosters:[`foundry`],game:[`compute`,`boosters`,`foundry`],compute:[`perks`],perks:[`compute`,`game`],challenges:[`game`],arena:[`game`],milestones:[`achievements`],achievements:[`milestones`],darkweb:[`achievements`]},Wh=e=>Object.hasOwn(Uh,e),Gh=(e,{available:t,gated:n,challengeActive:r,pins:i,honorClosedSide:a=!0})=>{if(!Wh(e))return null;let o=r=>r!==e&&t.has(r)&&Wh(r)&&(!n||e===`foundry`&&r===`boosters`),s=i[e];return s===null&&a?null:o(s)?s:e===`game`&&r&&o(`challenges`)?`challenges`:Uh[e].find(o)??null},Kh=(e=globalThis.navigator)=>/\biPad\b/i.test(e?.userAgent??``)||(e?.maxTouchPoints??0)>1&&(/^Mac/i.test(e?.platform??``)||/\bMacintosh\b/i.test(e?.userAgent??``)),qh=new Set([`game`,`foundry`,`settings`,`info`,`arena`,`compute`,`achievements`,`perks`,`dev`]),Jh=(e,t)=>t&&qh.has(e),Yh=`tens_layout_preference`,Xh=[`auto`,`single`,`split`],Zh=(e,t,n)=>Math.min(n-360-4,Math.max(t+360+4,e)),Qh=()=>{try{let e=JSON.parse(window.localStorage.getItem(Yh)),t=Object.fromEntries(Object.entries(e?.pins??{}).filter(([e,t])=>Wh(e)&&(t===null||Wh(t)&&t!==e)));return{mode:Xh.includes(e?.mode)?e.mode:`auto`,ratio:Number.isFinite(e?.ratio)&&e.ratio>=0&&e.ratio<=1?e.ratio:.5,pins:t}}catch{return{mode:`auto`,ratio:.5,pins:{}}}},$h=e=>{try{window.localStorage.setItem(Yh,JSON.stringify(e))}catch{}},eg=U.div`
+`,bh=({swipe:e,inset:t})=>e.enabled&&(0,X.jsx)(vh,{ref:e.indicator,"aria-hidden":`true`,"data-page-indicator":``,$inset:t,children:e.views.map(t=>(0,X.jsx)(yh,{$current:t.id===e.active,"data-current":t.id===e.active?``:void 0},t.id))}),xh=(e,t,n)=>e+(t-e)*n,Sh=({stage:e,outgoing:t,incoming:n,element:r,attentionElement:i,x:a,width:o,direction:s})=>{let c=s>0?`next`:`previous`,l=t.querySelector(`[data-page-neighbor="${c}"]`),u=l?.querySelector(`[data-page-neighbor-icon]`),d=n.querySelector(`[data-page-title-icon]`);if(!u||!d||u.textContent!==d.textContent||!r)return null;let f=e.getBoundingClientRect(),p=u.getBoundingClientRect(),m=d.getBoundingClientRect(),h=window.visualViewport,g=h?.offsetTop??0,_=g+(h?.height??window.innerHeight);if(!p.width||!m.width||p.bottom<=g||p.top>=_||m.bottom<=g||m.top>=_)return null;let v=getComputedStyle(u),y=getComputedStyle(d),b={x:p.left-f.left+p.width/2-a,y:p.top-f.top+p.height/2},x={x:m.left-f.left+m.width/2-a-o*s,y:m.top-f.top+m.height/2},S=-a*s/o,C=parseFloat(y.fontSize)/parseFloat(v.fontSize);if(!Number.isFinite(C)||C<=0)return null;let w=Number(v.opacity),T=Number(y.opacity),E=e=>{let t=-e*s/o;return t>=S?S===1?1:(t-S)/(1-S):0},D=e=>{let t=E(e),n=-e*s/o>=S?xh(b.x+a,x.x,t):b.x+e,r=xh(b.y,x.y,t);return{transform:`translate3d(${n-p.width/2}px, ${r-p.height/2}px, 0) scale(${xh(1,C,t)})`,opacity:xh(w,T,t)}},O=Ch({source:l.querySelector(`[data-nav-attention]`),target:d.closest(`[data-page-title-glyph]`)?.querySelector(`[data-nav-attention]`),element:i,room:f,x:a,width:o,direction:s,progressAt:E});return r.textContent=u.textContent,Object.assign(r.style,{fontFamily:v.fontFamily,fontSize:v.fontSize,fontWeight:v.fontWeight,lineHeight:v.lineHeight,color:v.color,width:`${p.width}px`,height:`${p.height}px`,...D(a)}),r.hidden=!1,u.setAttribute(`data-swipe-icon-hidden`,``),d.setAttribute(`data-swipe-icon-hidden`,``),{track:e=>{Object.assign(r.style,D(e)),O?.track(e)},settle:(e,t,n)=>[r.animate([D(e),D(t)],n),...O?[O.settle(e,t,n)]:[]],clear:()=>{O?.clear(),r.hidden=!0,r.textContent=``,r.removeAttribute(`style`),u.removeAttribute(`data-swipe-icon-hidden`),d.removeAttribute(`data-swipe-icon-hidden`)}}};function Ch({source:e,target:t,element:n,room:r,x:i,width:a,direction:o,progressAt:s}){if(!e||!t||!n)return null;let c=e.getBoundingClientRect(),l=t.getBoundingClientRect();if(!c.width||!l.width)return null;let u=getComputedStyle(e),d=getComputedStyle(t),f=c.left-r.left+c.width/2,p=c.top-r.top+c.height/2,m=l.left-r.left+l.width/2-i-a*o,h=l.top-r.top+l.height/2,g=u.backgroundColor,_=d.backgroundColor,v=u.boxShadow,y=d.boxShadow,b=Number(u.opacity),x=Number(d.opacity),S=e=>{let t=s(e),n=-e*o/a<-i*o/a?f+e-i:xh(f,m,t),r=xh(p,h,t);return{transform:`translate3d(${n-c.width/2}px, ${r-c.height/2}px, 0) scale(${xh(1,l.width/c.width,t)})`,backgroundColor:t<=0?g:t>=1?_:`color-mix(in srgb, ${g} ${100*(1-t)}%, ${_})`,boxShadow:t<.5?v:y,opacity:xh(b,x,t)}};return Object.assign(n.style,{width:`${c.width}px`,height:`${c.height}px`,...S(i)}),n.hidden=!1,e.setAttribute(`data-swipe-attention-hidden`,``),t.setAttribute(`data-swipe-attention-hidden`,``),{track:e=>Object.assign(n.style,S(e)),settle:(e,t,r)=>n.animate([S(e),S(t)],r),clear:()=>{n.hidden=!0,n.removeAttribute(`style`),e.removeAttribute(`data-swipe-attention-hidden`),t.removeAttribute(`data-swipe-attention-hidden`)}}}var wh=1e3,Th=1450,Eh,Dh,Oh=e=>{clearTimeout(e?.webTimer),clearTimeout(e?.nativeTimer)},kh=e=>{if(!Eh||e&&e!==Eh.owner)return;let t=Eh;Eh=null,Dh?.disconnect(),Oh(t),t.element.removeAttribute(`data-visible`),t.native&&Hm.hidePageIndicator().catch(()=>{})},Ah=(e,t,n,{pageCount:r,pageIndex:i,tracking:a,rail:o,dark:s})=>{if(!t||r<2||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`))return;Eh?.owner!==e&&kh(),Oh(Eh);let{left:c,width:l}=n.getBoundingClientRect(),u=c+l/2;t.style.left=`${u}px`;let d=y.getPlatform()===`ios`&&y.isPluginAvailable(`NativeAppNav`),f={owner:e,element:t,native:d};Eh=f;let p=performance.now(),m=()=>{if(Eh!==f)return;f.native=!1,clearTimeout(f.nativeTimer);let n=wh-(performance.now()-p);(a||n>0)&&t.setAttribute(`data-visible`,``),a||(f.webTimer=setTimeout(()=>kh(e),Math.max(0,n)))};d?(Hm.showPageIndicator({pageCount:r,pageIndex:i,tracking:a,centerX:u,dark:s,...o||n.closest(`[data-pane]`)?{bottomInset:12}:{}}).then(()=>{Eh===f&&t.removeAttribute(`data-visible`)},m),a||(f.nativeTimer=setTimeout(()=>{f.native=!1,kh(e)},Th))):m(),Dh?.disconnect(),Dh=new MutationObserver(t=>{t.some(e=>e.type===`attributes`||[...e.addedNodes].some(e=>e instanceof Element&&(e.matches(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)||e.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`))))&&document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)&&kh(e)}),Dh.observe(document.body,{childList:!0,subtree:!0,attributeFilter:[`open`,`aria-modal`,`data-nav-overlay`]})},jh=`[data-swipe-views]`,Mh=`a,button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable="false"]),[draggable="true"],[role="button"],[role="link"],[role="slider"],[role="switch"],[role="separator"],[role="tablist"],[role="dialog"],[role="alertdialog"],dialog,[data-no-view-swipe]`,Nh=12,Ph=52,Fh=1.4,Ih=700,Lh=24,Rh=180,zh=()=>window.matchMedia?.(`(prefers-reduced-motion: reduce)`).matches,Bh=e=>`translate3d(${e}px, 0, 0)`,Vh=(e,t,n)=>{let r=e?.findIndex(e=>e.id===t)??-1;return r===-1?void 0:e[r+n]},Hh=(e,t)=>{for(let n=e;n&&n!==t;n=n.parentElement){if(n.scrollWidth-n.clientWidth<2)continue;let e=window.getComputedStyle(n).overflowX;if(e===`auto`||e===`scroll`||e===`overlay`)return!0}return!1},Uh=(e,t,n,{blocked:r,inner:i,rail:a,dark:o}={})=>{let s=(0,Y.useRef)(null),c=(0,Y.useRef)(null),l=(0,Y.useRef)(null),u=(0,Y.useRef)(null),d=(0,Y.useRef)(null),f=(0,Y.useRef)(null),p=(0,Y.useRef)(null),m=(0,Y.useRef)(null),h=(0,Y.useRef)(null),[g,_]=(0,Y.useState)(null),[v,y]=(0,Y.useState)(null),b=(0,Y.useRef)(null),x=!!(n&&e?.length>1&&e.some(e=>e.id===t)),S=x&&!r,C=(0,Y.useEffectEvent)(()=>({views:e,active:t})),w=n=>{let r=s.current;r&&S&&Ah(s,d.current,r,{pageCount:e.length,pageIndex:e.findIndex(e=>e.id===t),tracking:n,rail:a,dark:o})},T=(0,Y.useEffectEvent)(w),E=()=>{let e=b.current;b.current=null,e?.stopWaiting?.(),e?.animations?.forEach(e=>e.cancel()),e?.iconFlight?.clear(),c.current?.removeAttribute(`data-sliding`),l.current?.style.removeProperty(`transform`),u.current?.style.removeProperty(`transform`),u.current?.style.removeProperty(`top`),_(null)},D=(0,Y.useEffectEvent)(E),O=(0,Y.useEffectEvent)(()=>{v&&v.id!==t&&y(null)}),k=S?e.map(e=>e.id).join(`|`):``;(0,Y.useLayoutEffect)(()=>{if(D(),O(),!S){kh(s);return}if(h.current===t){let e=s.current?.closest(`[data-pane]`),t=i?Math.max(0,(c.current?.getBoundingClientRect().top??0)-(e?.getBoundingClientRect().top??0)+(e?.scrollTop??window.scrollY)):0;(e?.scrollTop??window.scrollY)>t&&(e??window).scrollTo({top:t,behavior:`instant`})}h.current=null;let e=m.current,n=e===null;m.current={active:t,viewOrder:k},e?.active===t&&e.viewOrder===k||n&&i&&s.current?.parentElement?.closest(jh)||T(!1)},[t,S,k,i]),(0,Y.useLayoutEffect)(()=>()=>{b.current?.stopWaiting?.(),b.current?.animations?.forEach(e=>e.cancel()),b.current?.iconFlight?.clear(),b.current=null,kh(s)},[]);let ee=(e,t)=>{let n=c.current,r=n?.getBoundingClientRect().width;if(!r||!u.current||zh()||typeof l.current?.animate!=`function`)return null;let i=s.current?.closest(`[data-pane]`)?.getBoundingClientRect().top??0,a={next:e,width:r,x:0,direction:t};return b.current=a,u.current.style.top=`${Math.max(0,i-n.getBoundingClientRect().top)}px`,u.current.style.transform=Bh(r*t),n.setAttribute(`data-sliding`,``),_(e),a},te=()=>{let e=b.current;!e||e.animations||e.iconFlight||(e.iconFlight=Sh({stage:c.current,outgoing:l.current,incoming:u.current,element:f.current,attentionElement:p.current,x:e.x,width:e.width,direction:e.direction}))};function A(e,t,r=null){let i=b.current,a=()=>{e?(0,J.flushSync)(()=>{h.current=t,y(r&&document.activeElement===r?{id:t,source:r}:null),E(),n(t)}):(E(),w(!1))};if(!i||zh()||!u.current?.firstElementChild){a();return}let{width:o,x:c,direction:d}=i,f=e?-o*d:0;if(c===f){a();return}let p={duration:Math.min(190,105+85*Math.abs(f-c)/o),easing:`cubic-bezier(.22,.75,.28,1)`,fill:`forwards`};i.animations=[l.current.animate([{transform:Bh(c)},{transform:Bh(f)}],p),u.current.animate([{transform:Bh(c+o*d)},{transform:Bh(f+o*d)}],p)],i.iconFlight&&i.animations.push(...i.iconFlight.settle(c,f,p)),i.animations[0].finished.then(()=>{b.current===i&&(document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)?(E(),kh(s)):a())}).catch(()=>{})}let ne=(0,Y.useEffectEvent)(ee),j=(0,Y.useEffectEvent)((e,t)=>A(e,t));return(0,Y.useEffect)(()=>{let e=s.current;if(!S||!e)return;let t=null;function n(n){if(t&&a(),t=null,b.current||n.touches.length!==1||n.defaultPrevented||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`))return;let r=n.target;if(!(r instanceof Element)||r.closest(jh)!==e||r.closest(Mh)||Hh(r,e))return;let i=n.touches[0],o=window.visualViewport;if((o?.scale??1)>1.01)return;let s=o?.offsetLeft??0,c=s+(o?.width??window.innerWidth);i.clientX-s<Lh||c-i.clientX<Lh||window.getSelection()?.isCollapsed!==!1&&(t={x:i.clientX,y:i.clientY,id:i.identifier,at:n.timeStamp,active:C().active,direction:0})}function r(e){if(!t)return;let n=e.touches[0],r=C();if(e.touches.length!==1||n.identifier!==t.id||!t.direction&&e.timeStamp-t.at>Ih||r.active!==t.active||e.defaultPrevented||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)){a();return}let i=n.clientX-t.x,o=n.clientY-t.y;if(!t.direction){if(Math.max(Math.abs(i),Math.abs(o))<Nh)return;if(Math.abs(i)<Math.abs(o)*Fh){t=null;return}let e=i<0?1:-1,n=Vh(r.views,r.active,e)?.id;if(!n){t=null;return}t.direction=e,ne(n,e),T(!0)}if(b.current){let{width:e,direction:t}=b.current,n=Math.min(e,Math.max(0,-i*t))*-t;b.current.x=n,b.current.iconFlight?.track(n),l.current.style.transform=Bh(n),u.current.style.transform=Bh(n+e*t)}e.cancelable&&e.preventDefault()}function i(e){let n=t;if(t=null,!n?.direction)return;let r=Array.from(e.changedTouches).find(e=>e.identifier===n.id),i=C();if(!r||i.active!==n.active||e.touches.length!==0||e.defaultPrevented||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)||window.getSelection()?.isCollapsed===!1){j(!1);return}let a=(n.x-r.clientX)*n.direction,o=Math.abs(r.clientY-n.y),s=Vh(i.views,i.active,n.direction)?.id;a<Ph||a<o*Fh||!s?j(!1):(e.cancelable&&e.preventDefault(),j(!0,s))}function a(){t?.direction&&j(!1),t=null}function o(){t=null,D(),kh(s)}return e.addEventListener(`touchstart`,n,{passive:!0}),e.addEventListener(`touchmove`,r,{passive:!1}),e.addEventListener(`touchend`,i,{passive:!1}),e.addEventListener(`touchcancel`,a,{passive:!0}),window.addEventListener(`resize`,o),window.addEventListener(`blur`,o),document.addEventListener(`visibilitychange`,o),()=>{window.removeEventListener(`resize`,o),window.removeEventListener(`blur`,o),document.removeEventListener(`visibilitychange`,o),e.removeEventListener(`touchstart`,n),e.removeEventListener(`touchmove`,r),e.removeEventListener(`touchend`,i),e.removeEventListener(`touchcancel`,a)}},[S,t,k]),{ref:s,enabled:S,stage:c,outgoing:l,incoming:u,preview:g,indicator:d,views:e,active:t,eligible:x,navigateAdjacent:(n,r)=>{let i=Vh(e,t,n)?.id;if(!S||!i||b.current||document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`))return;let a=ee(i,n);if(!a){A(!0,i,r);return}w(!0);let o=()=>{b.current===a&&(a.stopWaiting(),document.querySelector(`dialog[open], [aria-modal="true"], [data-nav-overlay]`)?(E(),kh(s)):A(!0,i,r))},c=new MutationObserver(()=>{u.current?.firstElementChild&&o()});c.observe(u.current,{childList:!0});let l=setTimeout(o,Rh);a.stopWaiting=()=>{c.disconnect(),clearTimeout(l)}},flyingIcon:f,flyingAttention:p,previewReady:te,keyboardLanding:v,clearKeyboardLanding:()=>y(null)}},Wh={foundry:`Foundry`,boosters:`Power`,compute:`Compute`,game:`Factory`,perks:`Upgrades`,challenges:`Challenges`,arena:`Arena`,milestones:`Milestones`,achievements:`Achievements`,darkweb:`Dark web`,stats:`Stats`,info:`Manual`,settings:`Settings`,dev:`Dev Mode`},Gh={foundry:[`boosters`,`game`],boosters:[`foundry`],game:[`compute`,`boosters`,`foundry`],compute:[`perks`],perks:[`compute`,`game`],challenges:[`game`],arena:[`game`],milestones:[`achievements`],achievements:[`milestones`],darkweb:[`achievements`]},Kh=e=>Object.hasOwn(Gh,e),qh=(e,{available:t,gated:n,challengeActive:r,pins:i,honorClosedSide:a=!0})=>{if(!Kh(e))return null;let o=r=>r!==e&&t.has(r)&&Kh(r)&&(!n||e===`foundry`&&r===`boosters`),s=i[e];return s===null&&a?null:o(s)?s:e===`game`&&r&&o(`challenges`)?`challenges`:Gh[e].find(o)??null},Jh=(e=globalThis.navigator)=>/\biPad\b/i.test(e?.userAgent??``)||(e?.maxTouchPoints??0)>1&&(/^Mac/i.test(e?.platform??``)||/\bMacintosh\b/i.test(e?.userAgent??``)),Yh=new Set([`game`,`foundry`,`settings`,`info`,`arena`,`compute`,`achievements`,`perks`,`dev`]),Xh=(e,t)=>t&&Yh.has(e),Zh=`tens_layout_preference`,Qh=[`auto`,`single`,`split`],$h=(e,t,n)=>Math.min(n-360-4,Math.max(t+360+4,e)),eg=()=>{try{let e=JSON.parse(window.localStorage.getItem(Zh)),t=Object.fromEntries(Object.entries(e?.pins??{}).filter(([e,t])=>Kh(e)&&(t===null||Kh(t)&&t!==e)));return{mode:Qh.includes(e?.mode)?e.mode:`auto`,ratio:Number.isFinite(e?.ratio)&&e.ratio>=0&&e.ratio<=1?e.ratio:.5,pins:t}}catch{return{mode:`auto`,ratio:.5,pins:{}}}},tg=e=>{try{window.localStorage.setItem(Zh,JSON.stringify(e))}catch{}},ng=U.div`
   ${e=>(e.$rail||e.$centerPrimary||e.$swipe)&&W`
     display: flex;
     flex-direction: column;
@@ -1026,14 +1028,14 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     height: 100dvh;
     padding-inline: calc(var(--rail-width) + env(safe-area-inset-left)) env(safe-area-inset-right);
   `}
-`,tg=U.div`
+`,rg=U.div`
   display: grid;
   grid-template-columns: ${e=>e.$split?`minmax(0, ${e.$primaryWidth}px) 8px minmax(0, 1fr)`:`minmax(0, 1fr)`};
   ${e=>(e.$rail||e.$centerPrimary||e.$swipe)&&W`
     flex: 1;
     min-height: 0;
   `}
-`,ng=U.section`
+`,ig=U.section`
   ${e=>e.$darkWeb&&W`
     background: ${s};
     min-height: ${e.$rail?`0`:`100dvh`};
@@ -1072,22 +1074,22 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   /* Keep viewport-fixed game dialogs global. Use container queries for page density only. */
   container: game-pane / inline-size;
 
-`,rg=ca`
+`,ag=ca`
   from { background: color-mix(in srgb, currentColor 12%, transparent); }
   to { background: transparent; }
-`,ig=U.div`
+`,og=U.div`
   display: flex;
   justify-content: flex-end;
   gap: 0.4rem;
   padding: calc(0.4rem + env(safe-area-inset-top)) 0.6rem 0;
-  animation: ${rg} 0.45s ease-out;
+  animation: ${ag} 0.45s ease-out;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
-`,ag=U.div`
+`,sg=U.div`
   background: linear-gradient(${e=>e.theme.color.border}, ${e=>e.theme.color.border}) center / 1px 100% no-repeat;
-`,og=U.div`
+`,cg=U.div`
   align-self: stretch;
   background: ${e=>e.theme.color.border};
   cursor: col-resize;
@@ -1110,7 +1112,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: -2px;
   }
-`,sg=U.dialog`
+`,lg=U.dialog`
   background: ${e=>e.theme.color.page};
   border: 0;
   border-inline-start: 1px solid ${e=>e.theme.color.border};
@@ -1128,7 +1130,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     background: rgba(0, 0, 0, 0.45);
   }
 
-`,cg=({page:e,onClose:t,children:n})=>{let r=(0,Y.useRef)(null);return(0,Y.useLayoutEffect)(()=>{let e=r.current;return e.showModal?e.showModal():e.setAttribute(`open`,``),()=>{e.open&&e.close?.()}},[]),(0,X.jsxs)(sg,{"aria-label":Hh[e],onCancel:e=>{e.preventDefault(),t()},onClick:e=>{e.target===e.currentTarget&&e.clientX<e.currentTarget.getBoundingClientRect().left&&t()},ref:r,children:[(0,X.jsx)(ig,{children:(0,X.jsx)(V,{onClick:t,type:`button`,variant:`ghost`,children:`Close`})}),n]})},lg=({rail:e,labels:t,viewportWidth:n,primary:r,centerPrimary:i,secondary:a,ratio:o,onRatio:s,onFitChange:c,onPin:l,onUnpin:u,onSwap:d,onCloseSide:f,pinTarget:p,pinned:m,renderPage:h,factoryFlipped:g,navigation:_,banner:v,navClearance:y,showPaneControls:b=!0,swipeViews:x,onSwipeView:S,swipeBlocked:C,attention:w={}})=>{let T=(0,Y.useRef)(null),E=Pt(),D=Vh(x,r,S,{blocked:C,rail:e,dark:r===`darkweb`||E.mode===`dark`}),{ref:O,enabled:k}=D,ee=(0,Y.useRef)(0),te=(0,Y.useRef)(e);(0,Y.useLayoutEffect)(()=>{let t=O.current;te.current!==e&&(e?t.scrollTop=ee.current:window.scrollTo(0,ee.current),te.current=e);let n=e?t:window,r=()=>{ee.current=e?t.scrollTop:window.scrollY};return n.addEventListener(`scroll`,r,{passive:!0}),()=>n.removeEventListener(`scroll`,r)},[e]);let[A,ne]=(0,Y.useState)(null),[j,M]=(0,Y.useState)(null);(0,Y.useLayoutEffect)(()=>{if(!e)return;let t=T.current,n=()=>{let{left:e,right:n}=t.getBoundingClientRect();ne(t=>t?.left===e&&t?.right===n?t:{left:e,right:n})};if(n(),typeof ResizeObserver>`u`)return;let r=new ResizeObserver(n);return r.observe(t),()=>r.disconnect()},[e,n,t]);let re=!!(e&&A&&A.right-A.left>=728);(0,Y.useLayoutEffect)(()=>c(re),[re,c]);let ie=!!(a&&re),N=ie?Zh(j??o*n,A.left,A.right):0,P=e=>{s(Zh(e,A.left,A.right)/n)},ae=e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;let t=[1/3,1/2,2/3].map(e=>e*n).filter(e=>Zh(e,A.left,A.right)===e).find(t=>Math.abs(t-e.clientX)<=20);P(t??e.clientX),M(null)},oe=e?{"--pane-left":`calc(var(--rail-width) + env(safe-area-inset-left))`,"--pane-right":ie?`${n-N+4}px`:`env(safe-area-inset-right)`}:void 0,se=ie?{"--pane-left":`${N+4}px`,"--pane-right":`env(safe-area-inset-right)`}:void 0,ce=(e,t=!1)=>{let n=x?.findIndex(t=>t.id===e)??-1,r=w[e],i=k&&!ie&&n>=0?{currentAttention:r,previousAttention:Ur(w,x.slice(0,n).map(e=>e.id)),nextAttention:Ur(w,x.slice(n+1).map(e=>e.id)),previous:zh(x,e,-1),next:zh(x,e,1),onNavigate:t?void 0:D.navigateAdjacent,focusSource:!t&&D.keyboardLanding?.id===e?D.keyboardLanding.source:null,clearFocus:D.clearKeyboardLanding}:r?.level?{currentAttention:r}:null;return(0,X.jsx)(ii.Provider,{value:i,children:h(e,!0,t)})};return(0,X.jsxs)(eg,{$rail:e,$labels:t,$centerPrimary:i,$swipe:D.eligible,style:!e&&y?{"--app-main-nav-height":y}:void 0,children:[v,(0,X.jsxs)(tg,{ref:T,$rail:e,$centerPrimary:i,$swipe:D.eligible,$split:ie,$primaryWidth:ie?N-A.left-4:0,children:[(0,X.jsxs)(ng,{"data-factory-inverted":g&&r===`game`?``:void 0,$factoryFlipped:g&&r===`game`,ref:O,"data-swipe-views":k?!0:void 0,$darkWeb:r===`darkweb`,$rail:e,$swipe:D.eligible,$center:i,"aria-label":e?`Primary: ${Hh[r]}`:void 0,"data-pane":e?`primary`:void 0,style:oe,children:[b&&re&&!ie&&p&&(0,X.jsx)(ig,{children:(0,X.jsx)(V,{type:`button`,variant:`ghost`,onClick:()=>l(p),children:`Pin to side`})}),(0,X.jsx)(gh,{swipe:D,renderPreview:e=>ce(e,!0),children:ce(r)}),(0,X.jsx)(yh,{swipe:D,inset:`var(--tens-page-indicator-bottom)`})]}),ie&&(0,X.jsxs)(X.Fragment,{children:[b?(0,X.jsx)(og,{"aria-label":`Resize panes`,"aria-orientation":`vertical`,"aria-valuemin":Math.round((A.left+360+4)/n*100),"aria-valuemax":Math.round((A.right-360-4)/n*100),"aria-valuenow":Math.round(N/n*100),onDoubleClick:()=>s(.5),onKeyDown:e=>{let t={ArrowLeft:N-24,ArrowRight:N+24,Home:A.left,End:A.right}[e.key];t!==void 0&&(e.preventDefault(),P(t))},onPointerDown:e=>{e.button===0&&e.currentTarget.setPointerCapture(e.pointerId)},onPointerMove:e=>{e.currentTarget.hasPointerCapture(e.pointerId)&&M(e.clientX)},onPointerUp:ae,onLostPointerCapture:()=>M(null),role:`separator`,tabIndex:0}):(0,X.jsx)(ag,{"aria-hidden":`true`}),(0,X.jsxs)(ng,{"data-factory-inverted":g&&a===`game`?``:void 0,$factoryFlipped:g&&a===`game`,$rail:!0,$darkWeb:a===`darkweb`,$ordinaryCompanion:r===`darkweb`&&a!==`darkweb`,"aria-label":`Side: ${Hh[a]}`,"data-pane":`side`,style:se,children:[b&&(0,X.jsxs)(ig,{children:[(0,X.jsx)(V,{type:`button`,variant:`ghost`,onClick:m?u:()=>l(a),children:m?`Unpin`:`Pin to side`}),d&&(0,X.jsx)(V,{type:`button`,variant:`ghost`,onClick:d,children:`Swap`}),(0,X.jsx)(V,{type:`button`,variant:`ghost`,onClick:f,children:`Close`})]},a),h(a,!1)]})]})]}),_]})};function ug({strictDisplay:e,displayUpsideDown:t,deviceUpsideDown:n}){return t||!e&&n}function dg({screen:e,orientation:t}=window){let n=e?.orientation?.type;return n?n===`portrait-secondary`:Math.abs(t)===180}function fg({beta:e,gamma:t}){return!Number.isFinite(e)||!Number.isFinite(t)?null:Math.sin(e*Math.PI/180)<=-Math.sqrt(3)/2}function pg({userAgent:e=``,platform:t=``,maxTouchPoints:n=0}){return/iPad/i.test(e)||t===`MacIntel`&&n>1}var mg=y.getPlatform()===`ios`?v(`FactoryOrientation`):null;function hg({visible:e,epoch:t,earned:n,onEarn:r}){let[i,a]=(0,Y.useState)(!1),[o,s]=(0,Y.useState)(null),c=(0,Y.useRef)(null),l=(0,Y.useRef)(!1),u=(0,Y.useRef)({earned:n,onEarn:r});return(0,Y.useLayoutEffect)(()=>{u.current={earned:n,onEarn:r}},[n,r]),(0,Y.useLayoutEffect)(()=>{if(a(!1),s(null),!e)return;let t=!1,n=!1,r=null,i=null,o=!1,d=!1,f=!1,p=!1,m=l.current||pg(navigator),h,g,_=!1,v,y=navigator.maxTouchPoints>0&&/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent),b=()=>document.visibilityState!==`hidden`,x=()=>{r=null,i=null},S=e=>{x(),o=e,a(e),C()},C=()=>{if(n||u.current.earned||!b())return x();let e=performance.now(),t=!mg&&dg();t&&(l.current=m=!0);let a=h&&e-g<=750,s=ug(mg?{strictDisplay:h?.strictDisplay??!0,displayUpsideDown:a&&h.displayUpsideDown,deviceUpsideDown:a&&h.deviceUpsideDown}:{strictDisplay:m,displayUpsideDown:t,deviceUpsideDown:_})?`real`:o?`simulated`:null;if(!s)return x();i!==s&&(i=s,r=e),e-r>=1e4&&(n=!0,u.current.onEarn())},w=()=>{s(mg?h&&!h.strictDisplay&&!h.motionAvailable?`flip`:null:m?null:!y||f?`flip`:d?null:`check`)},T=()=>{let e=m;C(),!e&&m&&(o&&S(!1),w())},E=e=>{if(!b())return;let t=fg(e);t!==null&&(d||(d=!0,f=!1,p=!1,clearTimeout(v),y&&o&&S(!1),w()),_=t,C())};c.current=async()=>{if(!(t||!b()||(mg?!h||h.strictDisplay||h.motionAvailable:m))){if(mg||!y||f)return S(!o);if(!(d||p)){p=!0;try{let e=window.DeviceOrientationEvent,n=typeof e==`function`&&(typeof e.requestPermission!=`function`||await e.requestPermission()===`granted`);if(t||!b()){p=!1;return}if(n&&!d){v=setTimeout(()=>{p=!1,!d&&b()&&(f=!0,S(!0)),w()},1200);return}n||(f=!0,S(!0))}catch{!t&&b()&&(f=!0,S(!0))}p=!1,t||w()}}};let D=e=>{e.key===`Escape`&&o&&!e.defaultPrevented&&(e.preventDefault(),S(!1))},O=()=>{x(),g=void 0,_=!1,!b()&&o&&S(!1)},k=()=>{x(),g=void 0,_=!1,o&&S(!1)};document.addEventListener(`visibilitychange`,O),window.addEventListener(`pagehide`,k),window.addEventListener(`keydown`,D),window.addEventListener(`deviceorientation`,E),window.addEventListener(`orientationchange`,T);let ee=window.screen?.orientation;ee?.addEventListener?.(`change`,T);let te=!1,A=async()=>{if(!b())return x();if(!mg)return T();if(!(h&&(n||u.current.earned))){if(te)return C();te=!0;try{let e=await mg.read();if(t||!b())return;let n=performance.now();(g===void 0||n-g>750)&&x();let r=!h||e.strictDisplay!==h.strictDisplay||e.motionAvailable!==h.motionAvailable;h=e,g=n,r&&(o&&(e.strictDisplay||e.motionAvailable)&&S(!1),w()),C()}catch{x()}finally{te=!1}}};w(),A();let ne=setInterval(A,200);return()=>{t=!0,c.current=null,clearInterval(ne),clearTimeout(v),document.removeEventListener(`visibilitychange`,O),window.removeEventListener(`pagehide`,k),window.removeEventListener(`keydown`,D),window.removeEventListener(`deviceorientation`,E),window.removeEventListener(`orientationchange`,T),ee?.removeEventListener?.(`change`,T),mg&&mg.stop().catch(()=>{})}},[e,t]),{flipped:e&&i,control:e?o:null,toggle:()=>c.current?.()}}var gg=`tens_daily_thought`,_g=[`I tried to tell a joke about compression. Long story short.`,`The cloud leaked. Now it’s called rain.`,`Binary jokes have two outcomes: you get them, or you don’t.`,`I asked the server for a joke. It said it was all out of requests.`,`I told the disk a secret. It promised to keep it under wraps and over writes.`,`A bit walked into a bar. It ordered a byte to eat.`,`I told my computer it needed a break. It opened another tab.`,`I bought a used keyboard. The previous owner left no space.`,`The calculator broke up with its partner. Things just didn’t add up.`,`I would make a DNS joke, but it might take a while to resolve.`,`The programmer went camping to get away from all the bugs.`,`My clock has been putting in extra hours. It’s about time.`,`The router tried stand-up. It lost the room when the connection dropped.`,`My backup has my back. It’s the only file I trust behind me.`,`My monitor and I see things differently. It has a better resolution.`,`The easiest way to talk to a computer is bit by bit.`],vg=e=>Date.UTC(e.getFullYear(),e.getMonth(),e.getDate())/864e5,yg=e=>{try{return JSON.parse(e.getItem(gg))}catch{return null}},bg=(e,t=null)=>{try{let n=yg(t??window.localStorage);return n?.day===e&&typeof n.thought==`string`?n.thought:null}catch{return null}},xg=(e,t=null)=>{try{t??=window.localStorage;let n=yg(t);if(Number.isInteger(n?.day)&&n.day>=e)return null;let r=((Number.isInteger(n?.index)&&n.index>=0?n.index:-1)+1)%_g.length,i=_g[r];return t.setItem(gg,JSON.stringify({day:e,index:r,thought:i})),i}catch{return null}},Sg=({claim:e,skip:t,signal:n,native:r=!1,getLocks:i=()=>navigator.locks})=>{let a=()=>{n.aborted||(r?e():t())};if(!n.aborted){try{let t=i();if(typeof t?.request==`function`)return t.request(gg,{signal:n},()=>{n.aborted||e()}).catch(a)}catch{}a()}},Cg=750,wg=1e4,Tg=U.aside`
+`,ug=({page:e,onClose:t,children:n})=>{let r=(0,Y.useRef)(null);return(0,Y.useLayoutEffect)(()=>{let e=r.current;return e.showModal?e.showModal():e.setAttribute(`open`,``),()=>{e.open&&e.close?.()}},[]),(0,X.jsxs)(lg,{"aria-label":Wh[e],onCancel:e=>{e.preventDefault(),t()},onClick:e=>{e.target===e.currentTarget&&e.clientX<e.currentTarget.getBoundingClientRect().left&&t()},ref:r,children:[(0,X.jsx)(og,{children:(0,X.jsx)(V,{onClick:t,type:`button`,variant:`ghost`,children:`Close`})}),n]})},dg=({rail:e,labels:t,viewportWidth:n,primary:r,centerPrimary:i,secondary:a,ratio:o,onRatio:s,onFitChange:c,onPin:l,onUnpin:u,onSwap:d,onCloseSide:f,pinTarget:p,pinned:m,renderPage:h,factoryFlipped:g,navigation:_,banner:v,navClearance:y,showPaneControls:b=!0,swipeViews:x,onSwipeView:S,swipeBlocked:C,attention:w={}})=>{let T=(0,Y.useRef)(null),E=Pt(),D=Uh(x,r,S,{blocked:C,rail:e,dark:r===`darkweb`||E.mode===`dark`}),{ref:O,enabled:k}=D,ee=(0,Y.useRef)(0),te=(0,Y.useRef)(e);(0,Y.useLayoutEffect)(()=>{let t=O.current;te.current!==e&&(e?t.scrollTop=ee.current:window.scrollTo(0,ee.current),te.current=e);let n=e?t:window,r=()=>{ee.current=e?t.scrollTop:window.scrollY};return n.addEventListener(`scroll`,r,{passive:!0}),()=>n.removeEventListener(`scroll`,r)},[e]);let[A,ne]=(0,Y.useState)(null),[j,M]=(0,Y.useState)(null);(0,Y.useLayoutEffect)(()=>{if(!e)return;let t=T.current,n=()=>{let{left:e,right:n}=t.getBoundingClientRect();ne(t=>t?.left===e&&t?.right===n?t:{left:e,right:n})};if(n(),typeof ResizeObserver>`u`)return;let r=new ResizeObserver(n);return r.observe(t),()=>r.disconnect()},[e,n,t]);let re=!!(e&&A&&A.right-A.left>=728);(0,Y.useLayoutEffect)(()=>c(re),[re,c]);let ie=!!(a&&re),N=ie?$h(j??o*n,A.left,A.right):0,P=e=>{s($h(e,A.left,A.right)/n)},ae=e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;let t=[1/3,1/2,2/3].map(e=>e*n).filter(e=>$h(e,A.left,A.right)===e).find(t=>Math.abs(t-e.clientX)<=20);P(t??e.clientX),M(null)},oe=e?{"--pane-left":`calc(var(--rail-width) + env(safe-area-inset-left))`,"--pane-right":ie?`${n-N+4}px`:`env(safe-area-inset-right)`}:void 0,se=ie?{"--pane-left":`${N+4}px`,"--pane-right":`env(safe-area-inset-right)`}:void 0,ce=(e,t=!1)=>{let n=x?.findIndex(t=>t.id===e)??-1,r=w[e],i=k&&!ie&&n>=0?{currentAttention:r,previousAttention:Ur(w,x.slice(0,n).map(e=>e.id)),nextAttention:Ur(w,x.slice(n+1).map(e=>e.id)),previous:Vh(x,e,-1),next:Vh(x,e,1),onNavigate:t?void 0:D.navigateAdjacent,focusSource:!t&&D.keyboardLanding?.id===e?D.keyboardLanding.source:null,clearFocus:D.clearKeyboardLanding}:r?.level?{currentAttention:r}:null;return(0,X.jsx)(ii.Provider,{value:i,children:h(e,!0,t)})};return(0,X.jsxs)(ng,{$rail:e,$labels:t,$centerPrimary:i,$swipe:D.eligible,style:!e&&y?{"--app-main-nav-height":y}:void 0,children:[v,(0,X.jsxs)(rg,{ref:T,$rail:e,$centerPrimary:i,$swipe:D.eligible,$split:ie,$primaryWidth:ie?N-A.left-4:0,children:[(0,X.jsxs)(ig,{"data-factory-inverted":g&&r===`game`?``:void 0,$factoryFlipped:g&&r===`game`,ref:O,"data-swipe-views":k?!0:void 0,$darkWeb:r===`darkweb`,$rail:e,$swipe:D.eligible,$center:i,"aria-label":e?`Primary: ${Wh[r]}`:void 0,"data-pane":e?`primary`:void 0,style:oe,children:[b&&re&&!ie&&p&&(0,X.jsx)(og,{children:(0,X.jsx)(V,{type:`button`,variant:`ghost`,onClick:()=>l(p),children:`Pin to side`})}),(0,X.jsx)(_h,{swipe:D,renderPreview:e=>ce(e,!0),children:ce(r)}),(0,X.jsx)(bh,{swipe:D,inset:`var(--tens-page-indicator-bottom)`})]}),ie&&(0,X.jsxs)(X.Fragment,{children:[b?(0,X.jsx)(cg,{"aria-label":`Resize panes`,"aria-orientation":`vertical`,"aria-valuemin":Math.round((A.left+360+4)/n*100),"aria-valuemax":Math.round((A.right-360-4)/n*100),"aria-valuenow":Math.round(N/n*100),onDoubleClick:()=>s(.5),onKeyDown:e=>{let t={ArrowLeft:N-24,ArrowRight:N+24,Home:A.left,End:A.right}[e.key];t!==void 0&&(e.preventDefault(),P(t))},onPointerDown:e=>{e.button===0&&e.currentTarget.setPointerCapture(e.pointerId)},onPointerMove:e=>{e.currentTarget.hasPointerCapture(e.pointerId)&&M(e.clientX)},onPointerUp:ae,onLostPointerCapture:()=>M(null),role:`separator`,tabIndex:0}):(0,X.jsx)(sg,{"aria-hidden":`true`}),(0,X.jsxs)(ig,{"data-factory-inverted":g&&a===`game`?``:void 0,$factoryFlipped:g&&a===`game`,$rail:!0,$darkWeb:a===`darkweb`,$ordinaryCompanion:r===`darkweb`&&a!==`darkweb`,"aria-label":`Side: ${Wh[a]}`,"data-pane":`side`,style:se,children:[b&&(0,X.jsxs)(og,{children:[(0,X.jsx)(V,{type:`button`,variant:`ghost`,onClick:m?u:()=>l(a),children:m?`Unpin`:`Pin to side`}),d&&(0,X.jsx)(V,{type:`button`,variant:`ghost`,onClick:d,children:`Swap`}),(0,X.jsx)(V,{type:`button`,variant:`ghost`,onClick:f,children:`Close`})]},a),h(a,!1)]})]})]}),_]})};function fg({strictDisplay:e,displayUpsideDown:t,deviceUpsideDown:n}){return t||!e&&n}function pg({screen:e,orientation:t}=window){let n=e?.orientation?.type;return n?n===`portrait-secondary`:Math.abs(t)===180}function mg({beta:e,gamma:t}){return!Number.isFinite(e)||!Number.isFinite(t)?null:Math.sin(e*Math.PI/180)<=-Math.sqrt(3)/2}function hg({userAgent:e=``,platform:t=``,maxTouchPoints:n=0}){return/iPad/i.test(e)||t===`MacIntel`&&n>1}var gg=y.getPlatform()===`ios`?v(`FactoryOrientation`):null;function _g({visible:e,epoch:t,earned:n,onEarn:r}){let[i,a]=(0,Y.useState)(!1),[o,s]=(0,Y.useState)(null),c=(0,Y.useRef)(null),l=(0,Y.useRef)(!1),u=(0,Y.useRef)({earned:n,onEarn:r});return(0,Y.useLayoutEffect)(()=>{u.current={earned:n,onEarn:r}},[n,r]),(0,Y.useLayoutEffect)(()=>{if(a(!1),s(null),!e)return;let t=!1,n=!1,r=null,i=null,o=!1,d=!1,f=!1,p=!1,m=l.current||hg(navigator),h,g,_=!1,v,y=navigator.maxTouchPoints>0&&/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent),b=()=>document.visibilityState!==`hidden`,x=()=>{r=null,i=null},S=e=>{x(),o=e,a(e),C()},C=()=>{if(n||u.current.earned||!b())return x();let e=performance.now(),t=!gg&&pg();t&&(l.current=m=!0);let a=h&&e-g<=750,s=fg(gg?{strictDisplay:h?.strictDisplay??!0,displayUpsideDown:a&&h.displayUpsideDown,deviceUpsideDown:a&&h.deviceUpsideDown}:{strictDisplay:m,displayUpsideDown:t,deviceUpsideDown:_})?`real`:o?`simulated`:null;if(!s)return x();i!==s&&(i=s,r=e),e-r>=1e4&&(n=!0,u.current.onEarn())},w=()=>{s(gg?h&&!h.strictDisplay&&!h.motionAvailable?`flip`:null:m?null:!y||f?`flip`:d?null:`check`)},T=()=>{let e=m;C(),!e&&m&&(o&&S(!1),w())},E=e=>{if(!b())return;let t=mg(e);t!==null&&(d||(d=!0,f=!1,p=!1,clearTimeout(v),y&&o&&S(!1),w()),_=t,C())};c.current=async()=>{if(!(t||!b()||(gg?!h||h.strictDisplay||h.motionAvailable:m))){if(gg||!y||f)return S(!o);if(!(d||p)){p=!0;try{let e=window.DeviceOrientationEvent,n=typeof e==`function`&&(typeof e.requestPermission!=`function`||await e.requestPermission()===`granted`);if(t||!b()){p=!1;return}if(n&&!d){v=setTimeout(()=>{p=!1,!d&&b()&&(f=!0,S(!0)),w()},1200);return}n||(f=!0,S(!0))}catch{!t&&b()&&(f=!0,S(!0))}p=!1,t||w()}}};let D=e=>{e.key===`Escape`&&o&&!e.defaultPrevented&&(e.preventDefault(),S(!1))},O=()=>{x(),g=void 0,_=!1,!b()&&o&&S(!1)},k=()=>{x(),g=void 0,_=!1,o&&S(!1)};document.addEventListener(`visibilitychange`,O),window.addEventListener(`pagehide`,k),window.addEventListener(`keydown`,D),window.addEventListener(`deviceorientation`,E),window.addEventListener(`orientationchange`,T);let ee=window.screen?.orientation;ee?.addEventListener?.(`change`,T);let te=!1,A=async()=>{if(!b())return x();if(!gg)return T();if(!(h&&(n||u.current.earned))){if(te)return C();te=!0;try{let e=await gg.read();if(t||!b())return;let n=performance.now();(g===void 0||n-g>750)&&x();let r=!h||e.strictDisplay!==h.strictDisplay||e.motionAvailable!==h.motionAvailable;h=e,g=n,r&&(o&&(e.strictDisplay||e.motionAvailable)&&S(!1),w()),C()}catch{x()}finally{te=!1}}};w(),A();let ne=setInterval(A,200);return()=>{t=!0,c.current=null,clearInterval(ne),clearTimeout(v),document.removeEventListener(`visibilitychange`,O),window.removeEventListener(`pagehide`,k),window.removeEventListener(`keydown`,D),window.removeEventListener(`deviceorientation`,E),window.removeEventListener(`orientationchange`,T),ee?.removeEventListener?.(`change`,T),gg&&gg.stop().catch(()=>{})}},[e,t]),{flipped:e&&i,control:e?o:null,toggle:()=>c.current?.()}}var vg=`tens_daily_thought`,yg=[`I tried to tell a joke about compression. Long story short.`,`The cloud leaked. Now it’s called rain.`,`Binary jokes have two outcomes: you get them, or you don’t.`,`I asked the server for a joke. It said it was all out of requests.`,`I told the disk a secret. It promised to keep it under wraps and over writes.`,`A bit walked into a bar. It ordered a byte to eat.`,`I told my computer it needed a break. It opened another tab.`,`I bought a used keyboard. The previous owner left no space.`,`The calculator broke up with its partner. Things just didn’t add up.`,`I would make a DNS joke, but it might take a while to resolve.`,`The programmer went camping to get away from all the bugs.`,`My clock has been putting in extra hours. It’s about time.`,`The router tried stand-up. It lost the room when the connection dropped.`,`My backup has my back. It’s the only file I trust behind me.`,`My monitor and I see things differently. It has a better resolution.`,`The easiest way to talk to a computer is bit by bit.`],bg=e=>Date.UTC(e.getFullYear(),e.getMonth(),e.getDate())/864e5,xg=e=>{try{return JSON.parse(e.getItem(vg))}catch{return null}},Sg=(e,t=null)=>{try{let n=xg(t??window.localStorage);return n?.day===e&&typeof n.thought==`string`?n.thought:null}catch{return null}},Cg=(e,t=null)=>{try{t??=window.localStorage;let n=xg(t);if(Number.isInteger(n?.day)&&n.day>=e)return null;let r=((Number.isInteger(n?.index)&&n.index>=0?n.index:-1)+1)%yg.length,i=yg[r];return t.setItem(vg,JSON.stringify({day:e,index:r,thought:i})),i}catch{return null}},wg=({claim:e,skip:t,signal:n,native:r=!1,getLocks:i=()=>navigator.locks})=>{let a=()=>{n.aborted||(r?e():t())};if(!n.aborted){try{let t=i();if(typeof t?.request==`function`)return t.request(vg,{signal:n},()=>{n.aborted||e()}).catch(a)}catch{}a()}},Tg=750,Eg=1e4,Dg=U.aside`
   background: ${e=>e.theme.color.surfaceRaised};
   border: 1px solid ${e=>e.theme.color.borderStrong};
   border-radius: ${e=>e.theme.radius.lg};
@@ -1146,22 +1148,22 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   position: fixed;
   transform: ${e=>e.$rail?`none`:`translateX(-50%)`};
   z-index: 850;
-`,Eg=U.div`
+`,Og=U.div`
   flex: 1;
   min-inline-size: 0;
   padding-block: 0.15rem;
-`,Dg=U.p`
+`,kg=U.p`
   color: ${e=>e.theme.color.accent};
   font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0.04em;
   margin: 0 0 ${e=>e.theme.space.xs};
   text-transform: uppercase;
-`,Og=U.p`
+`,Ag=U.p`
   font-size: 0.925rem;
   line-height: 1.35;
   margin: 0;
-`,kg=U.button`
+`,jg=U.button`
   align-self: flex-start;
   background: transparent;
   border: 0;
@@ -1176,7 +1178,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
 
   &:hover { background: ${e=>e.theme.color.surfaceSunken}; }
   &:focus-visible { outline: 2px solid ${e=>e.theme.color.accent}; }
-`,Ag=()=>document.visibilityState===`visible`?vg(new Date):null,jg=({eligible:e,bottomClearance:t,rail:n,reserveMeter:r})=>{let[i,a]=(0,Y.useState)(Ag),[o,s]=(0,Y.useState)(null),[c,l]=(0,Y.useState)(null),u=e&&i!==null&&c!==i&&o===null,d=yl(u||!!o);(0,Y.useEffect)(()=>{let e=()=>{a(Ag()),document.visibilityState!==`visible`&&s(null)};return document.addEventListener(`visibilitychange`,e),window.addEventListener(`pageshow`,e),()=>{document.removeEventListener(`visibilitychange`,e),window.removeEventListener(`pageshow`,e)}},[]);let f=(0,Y.useEffectEvent)(t=>{e&&Ag()===t&&!vl()&&(l(t),s(xg(t)))});(0,Y.useEffect)(()=>{if(!u||d)return;let e=new AbortController,t=window.setTimeout(()=>{Ag()!==i||vl()||Sg({claim:()=>f(i),skip:()=>l(i),signal:e.signal,native:!1})},Cg);return()=>{window.clearTimeout(t),e.abort()}},[u,d,i]),(0,Y.useEffect)(()=>{if(!o)return;if(!e||d){s(null);return}let t=window.setTimeout(()=>s(null),wg);return()=>window.clearTimeout(t)},[o,e,d]);let p=!!(o&&e&&!d);return(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(Ki,{"aria-live":`polite`,"aria-atomic":`true`,children:p?`Thought for the day: ${o}`:``}),p&&(0,X.jsxs)(Tg,{$bottomClearance:t,$rail:n,$reserveMeter:r,"aria-label":`Thought for the day`,"data-daily-thought":!0,children:[(0,X.jsxs)(Eg,{children:[(0,X.jsx)(Dg,{children:`Thought for the day`}),(0,X.jsx)(Og,{children:o})]}),(0,X.jsx)(kg,{"aria-label":`Dismiss thought for the day`,onClick:()=>s(null),type:`button`,children:`×`})]})]})},Mg=`tens_thought_first_session_started`;function Ng(e){let[t]=(0,Y.useState)(e),[n,r]=(0,Y.useState)(!1),i=(0,Y.useRef)(!1);return(0,Y.useEffect)(()=>{let e=()=>{let e=document.visibilityState===`visible`;if(e!==i.current&&(i.current=e,e))try{let e=window.localStorage,n=e.getItem(Mg)===`1`;n||e.setItem(Mg,`1`),(t||n)&&r(!0)}catch{}},n=()=>{i.current=!1};return e(),document.addEventListener(`visibilitychange`,e),window.addEventListener(`pagehide`,n),window.addEventListener(`pageshow`,e),()=>{document.removeEventListener(`visibilitychange`,e),window.removeEventListener(`pagehide`,n),window.removeEventListener(`pageshow`,e)}},[t]),n}var Pg=1e4,Fg=400,Ig=100,Lg=U.div`
+`,Mg=()=>document.visibilityState===`visible`?bg(new Date):null,Ng=({eligible:e,bottomClearance:t,rail:n,reserveMeter:r})=>{let[i,a]=(0,Y.useState)(Mg),[o,s]=(0,Y.useState)(null),[c,l]=(0,Y.useState)(null),u=e&&i!==null&&c!==i&&o===null,d=yl(u||!!o);(0,Y.useEffect)(()=>{let e=()=>{a(Mg()),document.visibilityState!==`visible`&&s(null)};return document.addEventListener(`visibilitychange`,e),window.addEventListener(`pageshow`,e),()=>{document.removeEventListener(`visibilitychange`,e),window.removeEventListener(`pageshow`,e)}},[]);let f=(0,Y.useEffectEvent)(t=>{e&&Mg()===t&&!vl()&&(l(t),s(Cg(t)))});(0,Y.useEffect)(()=>{if(!u||d)return;let e=new AbortController,t=window.setTimeout(()=>{Mg()!==i||vl()||wg({claim:()=>f(i),skip:()=>l(i),signal:e.signal,native:!1})},Tg);return()=>{window.clearTimeout(t),e.abort()}},[u,d,i]),(0,Y.useEffect)(()=>{if(!o)return;if(!e||d){s(null);return}let t=window.setTimeout(()=>s(null),Eg);return()=>window.clearTimeout(t)},[o,e,d]);let p=!!(o&&e&&!d);return(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(Ki,{"aria-live":`polite`,"aria-atomic":`true`,children:p?`Thought for the day: ${o}`:``}),p&&(0,X.jsxs)(Dg,{$bottomClearance:t,$rail:n,$reserveMeter:r,"aria-label":`Thought for the day`,"data-daily-thought":!0,children:[(0,X.jsxs)(Og,{children:[(0,X.jsx)(kg,{children:`Thought for the day`}),(0,X.jsx)(Ag,{children:o})]}),(0,X.jsx)(jg,{"aria-label":`Dismiss thought for the day`,onClick:()=>s(null),type:`button`,children:`×`})]})]})},Pg=`tens_thought_first_session_started`;function Fg(e){let[t]=(0,Y.useState)(e),[n,r]=(0,Y.useState)(!1),i=(0,Y.useRef)(!1);return(0,Y.useEffect)(()=>{let e=()=>{let e=document.visibilityState===`visible`;if(e!==i.current&&(i.current=e,e))try{let e=window.localStorage,n=e.getItem(Pg)===`1`;n||e.setItem(Pg,`1`),(t||n)&&r(!0)}catch{}},n=()=>{i.current=!1};return e(),document.addEventListener(`visibilitychange`,e),window.addEventListener(`pagehide`,n),window.addEventListener(`pageshow`,e),()=>{document.removeEventListener(`visibilitychange`,e),window.removeEventListener(`pagehide`,n),window.removeEventListener(`pageshow`,e)}},[t]),n}var Ig=1e4,Lg=400,Rg=100,zg=U.div`
   align-items: center;
   background: rgba(0, 0, 0, 0.6);
   bottom: 0;
@@ -1189,30 +1191,30 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   position: fixed;
   right: 0;
   top: 0;
-  transition: opacity ${Fg}ms ease;
+  transition: opacity ${Lg}ms ease;
   z-index: 900;
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
-`,Rg=U(jo).attrs({role:`status`,"aria-live":`polite`,$raised:!0})`
+`,Bg=U(jo).attrs({role:`status`,"aria-live":`polite`,$raised:!0})`
   align-items: stretch;
   gap: ${e=>e.theme.space.md};
   max-width: 24rem;
   text-align: center;
   width: 100%;
-`,zg=U.h2`
+`,Vg=U.h2`
   color: ${e=>e.theme.color.text};
   font-family: ${e=>e.theme.font.display};
   font-size: ${e=>e.theme.type.scale.lg.size};
   line-height: ${e=>e.theme.type.scale.lg.lineHeight};
   margin: 0;
-`,Bg=U.dl`
+`,Hg=U.dl`
   display: grid;
   gap: ${e=>e.theme.space.sm};
   grid-template-columns: 1fr 1fr;
   margin: 0;
-`,Vg=U.div`
+`,Ug=U.div`
   background: ${e=>e.theme.color.surfaceSunken};
   border-radius: ${e=>e.theme.radius.md};
   display: flex;
@@ -1235,46 +1237,46 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     line-height: ${e=>e.theme.type.scale.xl.lineHeight};
     margin: 0;
   }
-`,Hg=U.div`
+`,Wg=U.div`
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-`,Ug=U.div`
+`,Gg=U.div`
   background: ${e=>e.theme.color.surfaceSunken};
   border-radius: 999px;
   height: 0.5rem;
   overflow: hidden;
-`,Wg=U.div`
+`,Kg=U.div`
   background: ${e=>e.$full?e.theme.color.good:e.theme.color.accent};
   border-radius: inherit;
   height: 100%;
   width: ${e=>e.$percent}%;
-`,Gg=U.p`
+`,qg=U.p`
   color: ${e=>e.theme.color.text};
   font-size: ${e=>e.theme.type.scale.md.size};
   line-height: ${e=>e.theme.type.scale.md.lineHeight};
   margin: 0;
-`,Kg=U.p`
+`,Jg=U.p`
   color: ${e=>e.theme.color.textMuted};
   font-size: ${e=>e.theme.type.scale.sm.size};
   line-height: ${e=>e.theme.type.scale.sm.lineHeight};
   margin: 0;
-`,qg=U.div`
+`,Yg=U.div`
   display: flex;
   flex-direction: column;
   gap: ${e=>e.theme.space.sm};
-`,Jg=U(V)`
+`,Xg=U(V)`
   flex-direction: column;
   font-size: 1.05em;
   gap: 0.1rem;
   padding: 0.7em 0.9em;
   width: 100%;
-`,Yg=U.span`
+`,Zg=U.span`
   font-size: 0.8em;
   font-weight: 500;
-`,Xg=U(V)`
+`,Qg=U(V)`
   width: 100%;
-`,Zg={busy:`A video is already loading. Try again in a moment.`,load_failed:`No video is available right now. Try again later.`,failed_to_show:`The video couldn’t play. Try again later.`,ads_unavailable:`No video is available right now. Try again later.`},Qg=new Set(Object.keys(Zg)),$g=Math.round(mi*100),e_=e=>!!(e?.adFree||e?.removeAds),t_=({offlineProgress:e,dismissOfflineProgress:t,claimOfflineAdReward:n,capRaisable:r=!1,monetization:i=Tu()})=>{let a=Pt(),[o,s]=(0,Y.useState)(null),[c,l]=(0,Y.useState)(!1),[u,d]=(0,Y.useState)(`unavailable`),[f,p]=(0,Y.useState)(!1),[m,h]=(0,Y.useState)(null),[g,_]=(0,Y.useState)(!1),[v,y]=(0,Y.useState)(100),[b,x]=(0,Y.useState)(!1),[S,C]=(0,Y.useState)(null),w=o!==null,T=e?Lr(e.elapsedRealSeconds,e.capSeconds):0,E=!!n&&!!e&&!e.rewardClaimed&&T>0,D=E&&(i.adsAvailable&&!b||c);if((0,Y.useEffect)(()=>{if(!e||!i.adsAvailable||!i.adsBlockedByConsent)return;let t=!0;return i.adsBlockedByConsent().then(e=>{t&&x(e)}).catch(()=>{}),()=>{t=!1}},[e,i]),(0,Y.useEffect)(()=>{if(!E)return;let e=!0,t=0,n=n=>{let r=++t;n&&l(e_(n)),e_(n)?d(`owned`):(i.getEntitlements?.().then(n=>{e&&r===t&&l(e_(n))}).catch(()=>{}),i.adsAvailable&&i.getRemoveAdsOffer&&i.getRemoveAdsOffer().then(n=>{e&&r===t&&d(n)}).catch(()=>{}))},r=i.subscribeEntitlements?.(t=>{e&&n(t)});return n(),()=>{e=!1,r?.()}},[E,i]),(0,Y.useEffect)(()=>{if(!e)return;let t=Date.now();h({start:t,end:t+Pg}),_(!1),y(100),p(!1),C(null)},[e]),(0,Y.useEffect)(()=>{if(w||!e)return;let t=Date.now();h(e=>e&&{start:t,end:t+Pg})},[w,e]),(0,Y.useEffect)(()=>{if(!e||!m||g||w)return;let{start:t,end:n}=m,r=n-t,i=()=>{let e=n-Date.now();e<=0?(y(0),_(!0)):y(Math.round(e/r*100))};i();let a=setInterval(i,Ig);return()=>clearInterval(a)},[e,m,g,w]),(0,Y.useEffect)(()=>{if(!g||w)return;let e=setTimeout(t,Fg);return()=>clearTimeout(e)},[g,w,t]),(0,Y.useEffect)(()=>{if(!e||w)return;let n=e=>{e.key===`Escape`&&t()};return window.addEventListener(`keydown`,n),()=>window.removeEventListener(`keydown`,n)},[e,w,t]),!e)return null;let{elapsedRealSeconds:O,effectiveSeconds:k,capSeconds:ee,rewardClaimed:te}=e,A=Number.isFinite(ee)&&O>ee,ne=A?ee:O,j=te||ne<=0?100:Math.min(100,Math.round(k/ne*100)),M=async()=>{let t=e;_(!1),C(null),s(`video`);try{let e=await i.showRewarded(`offline_full_speed`);e.rewarded?n(t):e.reason===`consent_unavailable`?!i.adsBlockedByConsent||await i.adsBlockedByConsent().catch(()=>!1)?x(!0):C(Zg.load_failed):Qg.has(e.reason)&&C(Zg[e.reason]??Zg.load_failed)}catch{C(Zg.load_failed)}finally{s(null)}},re=async()=>{_(!1),p(!1),s(`purchase`);try{let e=await i.purchase(`removeAds`);e.ok&&e.entitlements?.removeAds?(l(!0),d(`owned`)):e.cancelled||p(!0)}catch{p(!0)}finally{s(null)}},ie=e=>{e.target===e.currentTarget&&!w&&t()},N=(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Time until this notice auto-dismisses`,"aria-valuenow":v,"aria-valuemin":0,"aria-valuemax":100});return(0,X.jsx)(Lg,{"data-nav-overlay":!0,$fading:g,onClick:ie,children:(0,X.jsxs)(Rg,{"aria-label":`offline progress notice`,children:[(0,X.jsx)(zg,{children:`💤 Resumed from sleep`}),(0,X.jsxs)(Bg,{children:[(0,X.jsxs)(Vg,{children:[(0,X.jsx)(`dt`,{children:`Away`}),(0,X.jsx)(`dd`,{children:Ja(O)})]}),(0,X.jsxs)(Vg,{children:[(0,X.jsx)(`dt`,{children:`Progress made`}),(0,X.jsx)(`dd`,{children:Ja(k)})]})]}),(0,X.jsxs)(Hg,{children:[(0,X.jsx)(Ug,{"aria-label":`Offline progress speed`,"aria-valuemax":100,"aria-valuemin":0,"aria-valuenow":j,role:`meter`,children:(0,X.jsx)(Wg,{$full:j>=100,$percent:j})}),(0,X.jsx)(Gg,{children:te?`Caught up at 100% speed with the bonus.`:`Caught up at ${j}% speed.`})]}),A&&(0,X.jsxs)(Kg,{children:[`Sleep mode covers up to `,Ja(ee),` away.`,r?` Raise the cap in Upgrades → Prestige.`:``]}),(0,X.jsxs)(qg,{children:[D?(0,X.jsxs)(Jg,{"aria-label":c?`Claim 100% speed for your time away, without a video`:`Watch a video for 100% speed on your time away`,disabled:w,onClick:M,title:c?`Claim the bonus without a video. If you leave it, you keep ${$g}%.`:`Watch a short video for 100% speed. If you leave it, you keep ${$g}%.`,type:`button`,variant:`primary`,$progress:v,$progressColor:a.color.borderStrong,children:[o===`video`?c?`Claiming…`:`Loading video…`:c?`⚡ Claim 100% speed`:`▶ Watch a video for 100% speed`,!w&&(0,X.jsxs)(Yg,{children:[`+`,Ja(T),` more progress · or keep `,$g,`%`]}),N]}):(0,X.jsxs)(Xg,{"aria-label":`Continue: dismiss offline progress notice`,disabled:w,variant:`neutral`,onClick:t,title:`Close this notice`,type:`button`,$progress:v,$progressColor:a.color.textFaint,children:[`Continue`,N]}),D&&u===`available`&&(0,X.jsx)(V,{disabled:w,onClick:re,type:`button`,variant:`ghost`,children:o===`purchase`?`Opening Store…`:`Remove ads`})]}),S&&(0,X.jsx)(Kg,{role:`status`,children:S}),f&&(0,X.jsx)(Kg,{role:`alert`,children:`Couldn’t complete the purchase. Please try again.`})]})})},n_=U.div`
+`,$g={busy:`A video is already loading. Try again in a moment.`,load_failed:`No video is available right now. Try again later.`,failed_to_show:`The video couldn’t play. Try again later.`,ads_unavailable:`No video is available right now. Try again later.`},e_=new Set(Object.keys($g)),t_=Math.round(mi*100),n_=e=>!!(e?.adFree||e?.removeAds),r_=({offlineProgress:e,dismissOfflineProgress:t,claimOfflineAdReward:n,capRaisable:r=!1,monetization:i=Tu()})=>{let a=Pt(),[o,s]=(0,Y.useState)(null),[c,l]=(0,Y.useState)(!1),[u,d]=(0,Y.useState)(`unavailable`),[f,p]=(0,Y.useState)(!1),[m,h]=(0,Y.useState)(null),[g,_]=(0,Y.useState)(!1),[v,y]=(0,Y.useState)(100),[b,x]=(0,Y.useState)(!1),[S,C]=(0,Y.useState)(null),w=o!==null,T=e?Lr(e.elapsedRealSeconds,e.capSeconds):0,E=!!n&&!!e&&!e.rewardClaimed&&T>0,D=E&&(i.adsAvailable&&!b||c);if((0,Y.useEffect)(()=>{if(!e||!i.adsAvailable||!i.adsBlockedByConsent)return;let t=!0;return i.adsBlockedByConsent().then(e=>{t&&x(e)}).catch(()=>{}),()=>{t=!1}},[e,i]),(0,Y.useEffect)(()=>{if(!E)return;let e=!0,t=0,n=n=>{let r=++t;n&&l(n_(n)),n_(n)?d(`owned`):(i.getEntitlements?.().then(n=>{e&&r===t&&l(n_(n))}).catch(()=>{}),i.adsAvailable&&i.getRemoveAdsOffer&&i.getRemoveAdsOffer().then(n=>{e&&r===t&&d(n)}).catch(()=>{}))},r=i.subscribeEntitlements?.(t=>{e&&n(t)});return n(),()=>{e=!1,r?.()}},[E,i]),(0,Y.useEffect)(()=>{if(!e)return;let t=Date.now();h({start:t,end:t+Ig}),_(!1),y(100),p(!1),C(null)},[e]),(0,Y.useEffect)(()=>{if(w||!e)return;let t=Date.now();h(e=>e&&{start:t,end:t+Ig})},[w,e]),(0,Y.useEffect)(()=>{if(!e||!m||g||w)return;let{start:t,end:n}=m,r=n-t,i=()=>{let e=n-Date.now();e<=0?(y(0),_(!0)):y(Math.round(e/r*100))};i();let a=setInterval(i,Rg);return()=>clearInterval(a)},[e,m,g,w]),(0,Y.useEffect)(()=>{if(!g||w)return;let e=setTimeout(t,Lg);return()=>clearTimeout(e)},[g,w,t]),(0,Y.useEffect)(()=>{if(!e||w)return;let n=e=>{e.key===`Escape`&&t()};return window.addEventListener(`keydown`,n),()=>window.removeEventListener(`keydown`,n)},[e,w,t]),!e)return null;let{elapsedRealSeconds:O,effectiveSeconds:k,capSeconds:ee,rewardClaimed:te}=e,A=Number.isFinite(ee)&&O>ee,ne=A?ee:O,j=te||ne<=0?100:Math.min(100,Math.round(k/ne*100)),M=async()=>{let t=e;_(!1),C(null),s(`video`);try{let e=await i.showRewarded(`offline_full_speed`);e.rewarded?n(t):e.reason===`consent_unavailable`?!i.adsBlockedByConsent||await i.adsBlockedByConsent().catch(()=>!1)?x(!0):C($g.load_failed):e_.has(e.reason)&&C($g[e.reason]??$g.load_failed)}catch{C($g.load_failed)}finally{s(null)}},re=async()=>{_(!1),p(!1),s(`purchase`);try{let e=await i.purchase(`removeAds`);e.ok&&e.entitlements?.removeAds?(l(!0),d(`owned`)):e.cancelled||p(!0)}catch{p(!0)}finally{s(null)}},ie=e=>{e.target===e.currentTarget&&!w&&t()},N=(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Time until this notice auto-dismisses`,"aria-valuenow":v,"aria-valuemin":0,"aria-valuemax":100});return(0,X.jsx)(zg,{"data-nav-overlay":!0,$fading:g,onClick:ie,children:(0,X.jsxs)(Bg,{"aria-label":`offline progress notice`,children:[(0,X.jsx)(Vg,{children:`💤 Resumed from sleep`}),(0,X.jsxs)(Hg,{children:[(0,X.jsxs)(Ug,{children:[(0,X.jsx)(`dt`,{children:`Away`}),(0,X.jsx)(`dd`,{children:Ja(O)})]}),(0,X.jsxs)(Ug,{children:[(0,X.jsx)(`dt`,{children:`Progress made`}),(0,X.jsx)(`dd`,{children:Ja(k)})]})]}),(0,X.jsxs)(Wg,{children:[(0,X.jsx)(Gg,{"aria-label":`Offline progress speed`,"aria-valuemax":100,"aria-valuemin":0,"aria-valuenow":j,role:`meter`,children:(0,X.jsx)(Kg,{$full:j>=100,$percent:j})}),(0,X.jsx)(qg,{children:te?`Caught up at 100% speed with the bonus.`:`Caught up at ${j}% speed.`})]}),A&&(0,X.jsxs)(Jg,{children:[`Sleep mode covers up to `,Ja(ee),` away.`,r?` Raise the cap in Upgrades → Prestige.`:``]}),(0,X.jsxs)(Yg,{children:[D?(0,X.jsxs)(Xg,{"aria-label":c?`Claim 100% speed for your time away, without a video`:`Watch a video for 100% speed on your time away`,disabled:w,onClick:M,title:c?`Claim the bonus without a video. If you leave it, you keep ${t_}%.`:`Watch a short video for 100% speed. If you leave it, you keep ${t_}%.`,type:`button`,variant:`primary`,$progress:v,$progressColor:a.color.borderStrong,children:[o===`video`?c?`Claiming…`:`Loading video…`:c?`⚡ Claim 100% speed`:`▶ Watch a video for 100% speed`,!w&&(0,X.jsxs)(Zg,{children:[`+`,Ja(T),` more progress · or keep `,t_,`%`]}),N]}):(0,X.jsxs)(Qg,{"aria-label":`Continue: dismiss offline progress notice`,disabled:w,variant:`neutral`,onClick:t,title:`Close this notice`,type:`button`,$progress:v,$progressColor:a.color.textFaint,children:[`Continue`,N]}),D&&u===`available`&&(0,X.jsx)(V,{disabled:w,onClick:re,type:`button`,variant:`ghost`,children:o===`purchase`?`Opening Store…`:`Remove ads`})]}),S&&(0,X.jsx)(Jg,{role:`status`,children:S}),f&&(0,X.jsx)(Jg,{role:`alert`,children:`Couldn’t complete the purchase. Please try again.`})]})})},i_=U.div`
   align-items: center;
   background: rgba(0, 0, 0, 0.82);
   bottom: 0;
@@ -1287,7 +1289,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   right: 0;
   top: 0;
   z-index: 960;
-`,r_=U(jo)`
+`,a_=U(jo)`
   align-items: stretch;
   display: flex;
   flex-direction: column;
@@ -1295,16 +1297,16 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   max-width: 26rem;
   text-align: center;
   width: 100%;
-`,i_=U.h2`
+`,o_=U.h2`
   color: ${e=>e.theme.color.text};
   font-family: ${e=>e.theme.font.display};
   font-size: ${e=>e.theme.type.scale.lg.size};
   margin: 0;
-`,a_=U.p`
+`,s_=U.p`
   color: ${e=>e.theme.color.textMuted};
   margin: 0;
   text-align: left;
-`,o_=({onDismiss:e})=>{let t=(0,Y.useRef)(null),n=(0,Y.useId)();return(0,Y.useEffect)(()=>{t.current?.focus()},[]),(0,X.jsx)(n_,{role:`dialog`,"aria-modal":`true`,"aria-labelledby":n,children:(0,X.jsxs)(r_,{$raised:!0,children:[(0,X.jsx)(i_,{id:n,children:`Progress not compatible`}),(0,X.jsx)(a_,{children:`This progress is from an older version of TENS and can no longer be loaded. It has been cleared so you can start fresh from the Byte Foundry.`}),(0,X.jsx)(V,{ref:t,type:`button`,variant:`prestige`,"aria-label":`Start fresh`,onClick:e,children:`Start fresh`})]})})},s_=`tens_whats_new_seen`,c_=/^\d+\.\d+\.\d+$/,l_=(e=null)=>{try{let t=(e??window.localStorage).getItem(s_);return c_.test(t??``)?t:null}catch{return null}},u_=(e,t=null)=>{try{(t??window.localStorage).setItem(s_,e)}catch{}},d_=(e,t)=>e!=null&&Ll(e,t)>=0,f_=(e,{seen:t,current:n,hasPlayed:r})=>d_(t,n)||t==null&&!r?[]:e.filter(e=>Ll(e.version,n)<=0&&(t==null?e.version===n:Ll(e.version,t)>0)),p_=(e,{itemLimit:t=6,versionLimit:n=3}={})=>{let r=t,i=0,a=[];e.forEach((e,t)=>{let o=[];for(let a of e.sections){if(i+=a.items.length,t>=n||r<=0)continue;let e=a.items.slice(0,r);r-=e.length,e.length&&o.push({...a,items:e})}o.length&&a.push({...e,sections:o})});let o=a.reduce((e,t)=>e+t.sections.reduce((e,t)=>e+t.items.length,0),0);return{entries:a,more:i-o}},m_=()=>$l(()=>import(`./_virtual_tens-changelog-D1Wi7Oom.js`).then(e=>e.default),[]),h_=12,g_=U.div`
+`,c_=({onDismiss:e})=>{let t=(0,Y.useRef)(null),n=(0,Y.useId)();return(0,Y.useEffect)(()=>{t.current?.focus()},[]),(0,X.jsx)(i_,{role:`dialog`,"aria-modal":`true`,"aria-labelledby":n,children:(0,X.jsxs)(a_,{$raised:!0,children:[(0,X.jsx)(o_,{id:n,children:`Progress not compatible`}),(0,X.jsx)(s_,{children:`This progress is from an older version of TENS and can no longer be loaded. It has been cleared so you can start fresh from the Byte Foundry.`}),(0,X.jsx)(V,{ref:t,type:`button`,variant:`prestige`,"aria-label":`Start fresh`,onClick:e,children:`Start fresh`})]})})},l_=`tens_whats_new_seen`,u_=/^\d+\.\d+\.\d+$/,d_=(e=null)=>{try{let t=(e??window.localStorage).getItem(l_);return u_.test(t??``)?t:null}catch{return null}},f_=(e,t=null)=>{try{(t??window.localStorage).setItem(l_,e)}catch{}},p_=(e,t)=>e!=null&&Ll(e,t)>=0,m_=(e,{seen:t,current:n,hasPlayed:r})=>p_(t,n)||t==null&&!r?[]:e.filter(e=>Ll(e.version,n)<=0&&(t==null?e.version===n:Ll(e.version,t)>0)),h_=(e,{itemLimit:t=6,versionLimit:n=3}={})=>{let r=t,i=0,a=[];e.forEach((e,t)=>{let o=[];for(let a of e.sections){if(i+=a.items.length,t>=n||r<=0)continue;let e=a.items.slice(0,r);r-=e.length,e.length&&o.push({...a,items:e})}o.length&&a.push({...e,sections:o})});let o=a.reduce((e,t)=>e+t.sections.reduce((e,t)=>e+t.items.length,0),0);return{entries:a,more:i-o}},g_=()=>$l(()=>import(`./_virtual_tens-changelog-D1Wi7Oom.js`).then(e=>e.default),[]),__=12,v_=U.div`
   align-items: center;
   background: rgba(0, 0, 0, 0.72);
   inset: 0;
@@ -1314,35 +1316,35 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     calc(1.5rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
   position: fixed;
   z-index: 950;
-`,__=U(jo)`
+`,y_=U(jo)`
   gap: ${e=>e.theme.space.lg};
   max-block-size: 100%;
   max-inline-size: 28rem;
   min-block-size: 0;
   width: 100%;
-`,v_=U.header`
+`,b_=U.header`
   display: grid;
   gap: ${e=>e.theme.space.xs};
   text-align: center;
-`,y_=U.p`
+`,x_=U.p`
   color: ${e=>e.theme.color.accent};
   font-size: ${e=>e.theme.type.scale.xs.size};
   font-weight: 650;
   letter-spacing: 0.06em;
   margin: 0;
   text-transform: uppercase;
-`,b_=U.h2`
+`,S_=U.h2`
   color: ${e=>e.theme.color.text};
   font-family: ${e=>e.theme.font.display};
   font-size: ${e=>e.theme.type.scale.lg.size};
   margin: 0;
-`,x_=U.div`
+`,C_=U.div`
   display: grid;
   gap: ${e=>e.theme.space.lg};
   min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-`,S_=U.section`
+`,w_=U.section`
   display: grid;
   gap: ${e=>e.theme.space.sm};
 
@@ -1350,7 +1352,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     border-top: 1px solid ${e=>e.theme.color.border};
     padding-top: ${e=>e.theme.space.lg};
   }
-`,C_=U.h3`
+`,T_=U.h3`
   align-items: baseline;
   display: flex;
   font-size: ${e=>e.theme.type.scale.md.size};
@@ -1363,17 +1365,17 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     font-size: ${e=>e.theme.type.scale.sm.size};
     font-weight: 400;
   }
-`,w_=U.div`
+`,E_=U.div`
   display: grid;
   gap: ${e=>e.theme.space.xs};
-`,T_=U.h4`
+`,D_=U.h4`
   color: ${e=>e.theme.color[e.$tone]??e.theme.color.textMuted};
   font-size: ${e=>e.theme.type.scale.xs.size};
   font-weight: 650;
   letter-spacing: 0.05em;
   margin: 0;
   text-transform: uppercase;
-`,E_=U.ul`
+`,O_=U.ul`
   color: ${e=>e.theme.color.text};
   display: grid;
   font-size: ${e=>e.theme.type.scale.md.size};
@@ -1389,12 +1391,12 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     line-height: ${e=>e.theme.type.scale.sm.lineHeight};
     margin-top: ${e=>e.theme.space.xs};
   }
-`,D_=U.p`
+`,k_=U.p`
   color: ${e=>e.theme.color.textMuted};
   font-size: ${e=>e.theme.type.scale.sm.size};
   margin: 0;
   text-align: center;
-`,O_=U.div`
+`,A_=U.div`
   display: flex;
   flex-wrap: wrap;
   gap: ${e=>e.theme.space.sm};
@@ -1403,7 +1405,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     flex: 1 1 8rem;
     min-width: 0;
   }
-`,k_={Added:`accent`,Changed:`info`,Fixed:`good`,Removed:`warn`},A_=e=>{if(!e)return null;let t=new Date(`${e}T00:00:00Z`);return Number.isNaN(t.getTime())?null:t.toLocaleDateString(void 0,{day:`numeric`,month:`short`,year:`numeric`,timeZone:`UTC`})},j_=({entry:e,showHeading:t=!0})=>(0,X.jsxs)(S_,{"aria-label":`Version ${e.version}`,children:[t&&(0,X.jsxs)(C_,{children:[(0,X.jsxs)(`span`,{children:[`Version `,e.version]}),e.date&&(0,X.jsx)(`small`,{children:A_(e.date)})]}),e.sections.map(e=>(0,X.jsxs)(w_,{children:[(0,X.jsx)(T_,{$tone:k_[e.kind],children:e.label}),(0,X.jsx)(E_,{children:e.items.map(e=>(0,X.jsxs)(`li`,{children:[e.text,e.details?.length>0&&(0,X.jsx)(E_,{as:`ul`,children:e.details.map(e=>(0,X.jsx)(`li`,{children:e},e))})]},e.text))})]},e.kind))]}),M_=({loader:e})=>{let[t,n]=(0,Y.useState)(null),[r,i]=(0,Y.useState)(!1),[a,o]=(0,Y.useState)(h_);return(0,Y.useEffect)(()=>{let t=!0;return e().then(e=>{t&&n(e)},()=>{t&&i(!0)}),()=>{t=!1}},[e]),r?(0,X.jsx)(D_,{role:`status`,children:`Couldn’t load the changelog. Try again later.`}):t?(0,X.jsxs)(X.Fragment,{children:[t.slice(0,a).map(e=>(0,X.jsx)(j_,{entry:e},e.version)),a<t.length&&(0,X.jsx)(V,{type:`button`,variant:`neutral`,onClick:()=>o(e=>e+h_),children:`Show older updates`})]}):(0,X.jsx)(D_,{role:`status`,children:`Loading…`})},N_=({version:e,entries:t=[],more:n=0,initialView:r=`recent`,onClose:i,loader:a=m_})=>{let[o,s]=(0,Y.useState)(r),c=(0,Y.useId)(),l=(0,Y.useRef)(null),u=(0,Y.useRef)(null),d=(0,Y.useRef)(i);d.current=i,(0,Y.useEffect)(()=>{l.current?.focus(),u.current?.scrollTo?.(0,0)},[o]),(0,Y.useEffect)(()=>{let e=e=>{e.key===`Escape`&&(e.preventDefault(),d.current?.())};return window.addEventListener(`keydown`,e),()=>window.removeEventListener(`keydown`,e)},[]);let f=o===`full`,p=t.length===1;return(0,J.createPortal)((0,X.jsx)(g_,{role:`dialog`,"aria-modal":`true`,"aria-labelledby":c,"data-whats-new":!0,onClick:e=>{e.target===e.currentTarget&&i?.()},children:(0,X.jsxs)(__,{$raised:!0,children:[(0,X.jsxs)(v_,{children:[(0,X.jsx)(y_,{children:f?`Changelog`:`What’s new`}),(0,X.jsx)(b_,{id:c,children:f?`Every update to Tens`:`Version ${e}`})]}),(0,X.jsxs)(x_,{ref:u,tabIndex:-1,children:[f?(0,X.jsx)(M_,{loader:a}):t.map(t=>(0,X.jsx)(j_,{entry:t,showHeading:!p||t.version!==e},t.version)),!f&&n>0&&(0,X.jsxs)(D_,{children:[`And `,n,` more `,n===1?`change`:`changes`,` in the full changelog.`]})]}),(0,X.jsx)(O_,{children:f?(0,X.jsxs)(X.Fragment,{children:[r!==`full`&&(0,X.jsx)(V,{type:`button`,variant:`neutral`,onClick:()=>s(`recent`),children:`Back`}),(0,X.jsx)(V,{ref:l,type:`button`,variant:`primary`,onClick:()=>i?.(),children:`Close`})]}):(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(V,{type:`button`,variant:`neutral`,onClick:()=>s(`full`),children:`See full changelog`}),(0,X.jsx)(V,{ref:l,type:`button`,variant:`primary`,onClick:()=>i?.(),children:`Got it`})]})})]})}),document.body)},P_=1200,F_=({eligible:e,hasPlayed:t,isolated:n=!1,version:r=pu,loader:i=m_})=>{let[a,o]=(0,Y.useState)(()=>d_(l_(),r)),[s,c]=(0,Y.useState)(null);(0,Y.useEffect)(()=>{!n&&!t&&l_()==null&&(u_(r),o(!0))},[n,t,r]);let l=e&&!n&&!a&&!s,u=yl(l);return(0,Y.useEffect)(()=>{if(!l||u)return;let e=!0,n=window.setTimeout(()=>{i().then(n=>{if(!e||vl())return;let i=f_(n,{seen:l_(),current:r,hasPlayed:t});i.length===0?(u_(r),o(!0)):c(p_(i))},()=>{e&&o(!0)})},P_);return()=>{e=!1,window.clearTimeout(n)}},[l,u,i,r,t]),s?(0,X.jsx)(N_,{version:r,entries:s.entries,more:s.more,loader:i,onClose:()=>{u_(r),o(!0),c(null)}}):null},I_=U.section`
+`,j_={Added:`accent`,Changed:`info`,Fixed:`good`,Removed:`warn`},M_=e=>{if(!e)return null;let t=new Date(`${e}T00:00:00Z`);return Number.isNaN(t.getTime())?null:t.toLocaleDateString(void 0,{day:`numeric`,month:`short`,year:`numeric`,timeZone:`UTC`})},N_=({entry:e,showHeading:t=!0})=>(0,X.jsxs)(w_,{"aria-label":`Version ${e.version}`,children:[t&&(0,X.jsxs)(T_,{children:[(0,X.jsxs)(`span`,{children:[`Version `,e.version]}),e.date&&(0,X.jsx)(`small`,{children:M_(e.date)})]}),e.sections.map(e=>(0,X.jsxs)(E_,{children:[(0,X.jsx)(D_,{$tone:j_[e.kind],children:e.label}),(0,X.jsx)(O_,{children:e.items.map(e=>(0,X.jsxs)(`li`,{children:[e.text,e.details?.length>0&&(0,X.jsx)(O_,{as:`ul`,children:e.details.map(e=>(0,X.jsx)(`li`,{children:e},e))})]},e.text))})]},e.kind))]}),P_=({loader:e})=>{let[t,n]=(0,Y.useState)(null),[r,i]=(0,Y.useState)(!1),[a,o]=(0,Y.useState)(__);return(0,Y.useEffect)(()=>{let t=!0;return e().then(e=>{t&&n(e)},()=>{t&&i(!0)}),()=>{t=!1}},[e]),r?(0,X.jsx)(k_,{role:`status`,children:`Couldn’t load the changelog. Try again later.`}):t?(0,X.jsxs)(X.Fragment,{children:[t.slice(0,a).map(e=>(0,X.jsx)(N_,{entry:e},e.version)),a<t.length&&(0,X.jsx)(V,{type:`button`,variant:`neutral`,onClick:()=>o(e=>e+__),children:`Show older updates`})]}):(0,X.jsx)(k_,{role:`status`,children:`Loading…`})},F_=({version:e,entries:t=[],more:n=0,initialView:r=`recent`,onClose:i,loader:a=g_})=>{let[o,s]=(0,Y.useState)(r),c=(0,Y.useId)(),l=(0,Y.useRef)(null),u=(0,Y.useRef)(null),d=(0,Y.useRef)(i);d.current=i,(0,Y.useEffect)(()=>{l.current?.focus(),u.current?.scrollTo?.(0,0)},[o]),(0,Y.useEffect)(()=>{let e=e=>{e.key===`Escape`&&(e.preventDefault(),d.current?.())};return window.addEventListener(`keydown`,e),()=>window.removeEventListener(`keydown`,e)},[]);let f=o===`full`,p=t.length===1;return(0,J.createPortal)((0,X.jsx)(v_,{role:`dialog`,"aria-modal":`true`,"aria-labelledby":c,"data-whats-new":!0,onClick:e=>{e.target===e.currentTarget&&i?.()},children:(0,X.jsxs)(y_,{$raised:!0,children:[(0,X.jsxs)(b_,{children:[(0,X.jsx)(x_,{children:f?`Changelog`:`What’s new`}),(0,X.jsx)(S_,{id:c,children:f?`Every update to Tens`:`Version ${e}`})]}),(0,X.jsxs)(C_,{ref:u,tabIndex:-1,children:[f?(0,X.jsx)(P_,{loader:a}):t.map(t=>(0,X.jsx)(N_,{entry:t,showHeading:!p||t.version!==e},t.version)),!f&&n>0&&(0,X.jsxs)(k_,{children:[`And `,n,` more `,n===1?`change`:`changes`,` in the full changelog.`]})]}),(0,X.jsx)(A_,{children:f?(0,X.jsxs)(X.Fragment,{children:[r!==`full`&&(0,X.jsx)(V,{type:`button`,variant:`neutral`,onClick:()=>s(`recent`),children:`Back`}),(0,X.jsx)(V,{ref:l,type:`button`,variant:`primary`,onClick:()=>i?.(),children:`Close`})]}):(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(V,{type:`button`,variant:`neutral`,onClick:()=>s(`full`),children:`See full changelog`}),(0,X.jsx)(V,{ref:l,type:`button`,variant:`primary`,onClick:()=>i?.(),children:`Got it`})]})})]})}),document.body)},I_=1200,L_=({eligible:e,hasPlayed:t,isolated:n=!1,version:r=pu,loader:i=g_})=>{let[a,o]=(0,Y.useState)(()=>p_(d_(),r)),[s,c]=(0,Y.useState)(null);(0,Y.useEffect)(()=>{!n&&!t&&d_()==null&&(f_(r),o(!0))},[n,t,r]);let l=e&&!n&&!a&&!s,u=yl(l);return(0,Y.useEffect)(()=>{if(!l||u)return;let e=!0,n=window.setTimeout(()=>{i().then(n=>{if(!e||vl())return;let i=m_(n,{seen:d_(),current:r,hasPlayed:t});i.length===0?(f_(r),o(!0)):c(h_(i))},()=>{e&&o(!0)})},I_);return()=>{e=!1,window.clearTimeout(n)}},[l,u,i,r,t]),s?(0,X.jsx)(F_,{version:r,entries:s.entries,more:s.more,loader:i,onClose:()=>{f_(r),o(!0),c(null)}}):null},R_=U.section`
   display: grid;
   gap: ${e=>e.theme.space.xs};
   border-top: 1px solid ${e=>e.theme.color.border};
@@ -1420,36 +1422,36 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     border-width: 1px;
     border-color: color-mix(in srgb, currentColor 45%, transparent);
   }
-`,L_=U.div`
+`,z_=U.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: ${e=>e.theme.space.sm};
   font-variant-numeric: tabular-nums;
-`,R_=[`ArrowLeft`,`ArrowRight`,`ArrowDown`,`ArrowUp`,`Home`,`End`,`PageDown`,`PageUp`],z_=e=>`${e}× / ${Number((1/e).toFixed(3))}×`;function B_({state:e,speed:t,maximum:n,id:r,hidden:i,label:a=`Foundry speed`,followsDataStream:o,onSave:s,onFollowDataStream:c}){let[l,u]=(0,Y.useState)(null),[d,f]=(0,Y.useState)(Date.now),p=T(e,d),m=`${r}-slider`,h=`${r}-cooldown`,g=l??Math.round(t),_=l!=null&&l!==t,v=p>0,y=e=>{l==null&&g!==t&&u(e.currentTarget.valueAsNumber)};return(0,Y.useEffect)(()=>{if(!v)return;let e=window.setInterval(()=>f(Date.now()),1e3);return()=>window.clearInterval(e)},[v]),(0,X.jsxs)(I_,{id:r,hidden:i,"aria-label":a,children:[(0,X.jsxs)(L_,{children:[(0,X.jsx)(`label`,{htmlFor:m,children:a}),(0,X.jsxs)(`span`,{children:[o?`Data Stream ·`:`Active`,` `,z_(t)]})]}),(0,X.jsx)(`input`,{id:m,type:`range`,min:1,max:n,step:1,value:g,"aria-valuetext":z_(g),"aria-describedby":v?h:void 0,disabled:v,onClick:y,onKeyUp:e=>{R_.includes(e.key)&&y(e)},onChange:e=>u(Number(e.target.value))}),_&&(0,X.jsxs)(L_,{children:[(0,X.jsxs)(`span`,{children:[`Pending `,z_(l)]}),(0,X.jsx)(V,{variant:`primary`,disabled:v,onClick:()=>s(l),children:`Apply`})]}),!_&&!v&&c&&(0,X.jsx)(L_,{children:(0,X.jsx)(V,{onClick:c,children:`Use Data Stream speed`})}),v&&(0,X.jsxs)(`span`,{id:h,children:[`Cooldown `,Ja(Math.ceil(p))]})]})}var V_={burst:`Turbo`,standard:`Balanced`,sustain:`Eco`},H_=e=>It(e)>0,U_=e=>H_(e),W_=(e,t)=>t<It(e),G_=(e,t)=>t<=It(e),K_=(e,t=0)=>{let n=Mr(e).filter(e=>e.queue[0]>t);if(n.length===0)return null;let r=n.map(e=>{let t=e.queue.length-1,n=e.remainingSeconds+t*Wn[e.type].durationSeconds;return`${V_[e.type]??e.type} ×${Wn[e.type].multiplier} (${Ja(n)} left${t>0?`, ${t} queued`:``})`});return`Boosted ×${In(e,t+1)} production by Compute Boosts — ${r.join(` + `)}`},q_=ca`
+`,B_=[`ArrowLeft`,`ArrowRight`,`ArrowDown`,`ArrowUp`,`Home`,`End`,`PageDown`,`PageUp`],V_=e=>`${e}× / ${Number((1/e).toFixed(3))}×`;function H_({state:e,speed:t,maximum:n,id:r,hidden:i,label:a=`Foundry speed`,followsDataStream:o,onSave:s,onFollowDataStream:c}){let[l,u]=(0,Y.useState)(null),[d,f]=(0,Y.useState)(Date.now),p=T(e,d),m=`${r}-slider`,h=`${r}-cooldown`,g=l??Math.round(t),_=l!=null&&l!==t,v=p>0,y=e=>{l==null&&g!==t&&u(e.currentTarget.valueAsNumber)};return(0,Y.useEffect)(()=>{if(!v)return;let e=window.setInterval(()=>f(Date.now()),1e3);return()=>window.clearInterval(e)},[v]),(0,X.jsxs)(R_,{id:r,hidden:i,"aria-label":a,children:[(0,X.jsxs)(z_,{children:[(0,X.jsx)(`label`,{htmlFor:m,children:a}),(0,X.jsxs)(`span`,{children:[o?`Data Stream ·`:`Active`,` `,V_(t)]})]}),(0,X.jsx)(`input`,{id:m,type:`range`,min:1,max:n,step:1,value:g,"aria-valuetext":V_(g),"aria-describedby":v?h:void 0,disabled:v,onClick:y,onKeyUp:e=>{B_.includes(e.key)&&y(e)},onChange:e=>u(Number(e.target.value))}),_&&(0,X.jsxs)(z_,{children:[(0,X.jsxs)(`span`,{children:[`Pending `,V_(l)]}),(0,X.jsx)(V,{variant:`primary`,disabled:v,onClick:()=>s(l),children:`Apply`})]}),!_&&!v&&c&&(0,X.jsx)(z_,{children:(0,X.jsx)(V,{onClick:c,children:`Use Data Stream speed`})}),v&&(0,X.jsxs)(`span`,{id:h,children:[`Cooldown `,Ja(Math.ceil(p))]})]})}var U_={burst:`Turbo`,standard:`Balanced`,sustain:`Eco`},W_=e=>It(e)>0,G_=e=>W_(e),K_=(e,t)=>t<It(e),q_=(e,t)=>t<=It(e),J_=(e,t=0)=>{let n=Mr(e).filter(e=>e.queue[0]>t);if(n.length===0)return null;let r=n.map(e=>{let t=e.queue.length-1,n=e.remainingSeconds+t*Wn[e.type].durationSeconds;return`${U_[e.type]??e.type} ×${Wn[e.type].multiplier} (${Ja(n)} left${t>0?`, ${t} queued`:``})`});return`Boosted ×${In(e,t+1)} production by Compute Boosts — ${r.join(` + `)}`},Y_=ca`
   0%, 100% { box-shadow: 0 0 0 1px var(--boost-glow), 0 0 6px 0 var(--boost-glow); }
   50% { box-shadow: 0 0 0 1px var(--boost-glow), 0 0 14px 2px var(--boost-glow); }
-`,J_=W`
+`,X_=W`
   --boost-glow: ${e=>e.theme.color.warn};
   box-shadow: 0 0 0 1px var(--boost-glow), 0 0 10px 1px var(--boost-glow);
-  animation: ${q_} 2s ease-in-out infinite;
+  animation: ${Y_} 2s ease-in-out infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
-`,Y_=U.div`
+`,Z_=U.div`
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
   width: 100%;
-`,X_=U.div`
+`,Q_=U.div`
   align-items: center;
   column-gap: ${e=>e.theme.space.sm};
   display: grid;
   grid-template-columns: 3.4rem minmax(0, 1fr);
   width: 100%;
-`,Z_=U.span`
+`,$_=U.span`
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
@@ -1458,25 +1460,25 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
-`,Q_=U.p`
+`,ev=U.p`
   margin: 0;
   width: 100%;
   text-align: center;
   font-size: ${e=>e.theme.type.scale.xs.size};
   color: ${e=>e.theme.color.accent};
-`,$_=U.div`
+`,tv=U.div`
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
   justify-content: space-between;
   width: 100%;
-`,ev=ca`
+`,nv=ca`
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.25); }
-`,tv=e=>e.$activeKind===`rebuild`?e.theme.color.warn:e.theme.color.violet,nv=ca`
+`,rv=e=>e.$activeKind===`rebuild`?e.theme.color.warn:e.theme.color.violet,iv=ca`
   0%, 100% { box-shadow: 0 0 0 1px var(--disk-glow), 0 0 6px 1px var(--disk-glow); }
   50% { box-shadow: 0 0 0 1px var(--disk-glow), 0 0 14px 4px var(--disk-glow); }
-`,rv=U.div.attrs(e=>({style:e.$activeKind?{background:`conic-gradient(from 0deg, color-mix(in srgb, ${tv(e)} 70%, transparent) ${Math.round((e.$progress??0)*360)}deg, ${e.theme.color.surfaceSunken} 0deg)`}:void 0}))`
+`,av=U.div.attrs(e=>({style:e.$activeKind?{background:`conic-gradient(from 0deg, color-mix(in srgb, ${rv(e)} 70%, transparent) ${Math.round((e.$progress??0)*360)}deg, ${e.theme.color.surfaceSunken} 0deg)`}:void 0}))`
   flex: 1 1 1.2rem;
   min-width: 0;
   max-width: 2rem;
@@ -1487,11 +1489,11 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   padding: 0;
   border-radius: 50%;
   position: relative;
-  border: 1.5px solid ${e=>e.$activeKind?tv(e):e.$full?e.theme.color.accent:e.$empty?e.theme.color.textMuted:e.theme.color.surfaceSunken};
+  border: 1.5px solid ${e=>e.$activeKind?rv(e):e.$full?e.theme.color.accent:e.$empty?e.theme.color.textMuted:e.theme.color.surfaceSunken};
   background: ${e=>e.$full?e.$pullEligible?e.theme.color.good:`color-mix(in srgb, ${e.theme.color.accent} 40%, transparent)`:e.$empty?e.theme.color.surfaceSunken:`transparent`};
-  ${e=>e.$activeKind?`--disk-glow: ${tv(e)}; box-shadow: 0 0 0 1px var(--disk-glow), 0 0 10px 2px var(--disk-glow);`:``}
+  ${e=>e.$activeKind?`--disk-glow: ${rv(e)}; box-shadow: 0 0 0 1px var(--disk-glow), 0 0 10px 2px var(--disk-glow);`:``}
   ${e=>e.$queued?`border-style: dashed; border-color: ${e.theme.color.info};`:``}
-  animation: ${e=>e.$activeKind&&!e.$paused?nv:e.$pullEligible?ev:`none`} 1.4s ease-in-out infinite;
+  animation: ${e=>e.$activeKind&&!e.$paused?iv:e.$pullEligible?nv:`none`} 1.4s ease-in-out infinite;
   font: inherit;
   color: inherit;
   cursor: ${e=>e.$clickable?`pointer`:`default`};
@@ -1504,12 +1506,12 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
-`,iv=U.div`
+`,ov=U.div`
   display: flex;
   flex-wrap: nowrap;
   gap: 3px;
   width: 100%;
-`,av=U.div`
+`,sv=U.div`
   flex: 1 1 1.2rem;
   min-width: 0;
   height: 1rem;
@@ -1522,7 +1524,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   background: ${e=>e.$full?e.$flushing?e.theme.color.info:`color-mix(in srgb, ${e.theme.color.accent} 30%, transparent)`:`transparent`};
   overflow: hidden;
   position: relative;
-`,ov=U.div`
+`,cv=U.div`
   position: absolute;
   inset: 0;
   background: ${e=>e.$flushing?e.theme.color.info:e.theme.color.accent};
@@ -1530,12 +1532,12 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   transform: scaleX(${e=>e.$fill});
   opacity: 0.85;
   pointer-events: none;
-`,sv=U.div`
+`,lv=U.div`
   display: flex;
   flex-wrap: nowrap;
   gap: 3px;
   width: 100%;
-`,cv=U.div`
+`,uv=U.div`
   flex: 1 1 1.2rem;
   min-width: 0;
   /* The single full-width flush bar ($flushBar) spans roughly DISK_LADDER_SIZE_MULTIPLIER
@@ -1546,13 +1548,13 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   background: ${e=>e.$filled?`color-mix(in srgb, ${e.theme.color.accent} 30%, transparent)`:`transparent`};
   overflow: hidden;
   position: relative;
-`,lv=U.div`
+`,dv=U.div`
   position: absolute;
   inset: 0;
   background: ${e=>e.theme.color.info};
   transform-origin: left center;
   transform: scaleX(${e=>e.$fill});
-`,uv=({actions:e,size:t,state:n})=>{let{intro:r}=n,i=r.disks?.[t]??0,a=r.disksBuiltTotal??{},o=Math.max(a[t]??0,i),s=Math.max(0,o-i),c=Wt(n,t),l=c!==null,u=at(n,t),d=Ie(n,t),f=r.diskBuild?.size===t,p=r.diskCache?.[t]??0,m=t/8,h=K(t),g=Rr(m),_=f?(r.disksBuiltTotal?.[t]??0)+1:null,v=f?Math.ceil(r.diskBuild.remainingSeconds):null,y=Do(n),b=zn(n),x=t===y?jt(n,t):0,S=t===y&&!b&&o<9&&(!!r.diskBuildQueued||x>0),C=t===y&&b&&i<9&&o<9,w=S?`provision`:C?`rebuild`:null,T=S?o:C?i:-1,E=S?Math.min(1,x/Ee(n,t)):C&&r.lowerRebuild?.size===t?Math.min(1,r.lowerRebuild.progress??0):0,D=S&&(!r.diskBuildQueued||!li(n)||Math.max(0,(qa(n,nn(t))??0)-lr(n,nn(t)))<=0),O=Math.round(E*100),k=ze(n,t),ee=k?cn(n,t):!1,te=k?fn(k):0,A=k?vn(k):0,ne=k&&k.segmentsCollected<10,j=k&&k.segmentsCollected>=10,M=Ot(n,t)&&typeof e?.expediteDiskFill==`function`,re=z(n,t),ie=wn(k).length>0,N=We(n,t),P=!!N,ae=P&&wo(n,t),oe=P?Math.max(0,1-lt(N)):1,se=P?t*oe:p,ce=Vt(t);return(0,X.jsxs)(Y_,{children:[f?(0,X.jsx)(Q_,{children:`Rebuilding ${h} x ${_} array - Ready in ${v}s`}):ce?(0,X.jsxs)(X_,{children:[(0,X.jsx)(Z_,{"aria-hidden":`true`,title:`${g} read-cache blocks`,children:g}),(0,X.jsx)(iv,{role:`group`,"aria-label":P?`${h} read cache flushing to disk${ae?` paused for tier match`:``}`:`${h} read cache`,children:Array.from({length:8},(e,r)=>{let i=Math.min(m,Math.max(0,se-r*m)),a=i>=m,o=!a&&i>0?i/m:0;return(0,X.jsx)(av,{"aria-label":P?`${h} cache block ${r+1} flushing to disk`:`${h} cache block ${r+1}`,title:P?ae?`Flush paused — matching tier claims this size first`:`Flushing read cache to disk (${Math.ceil(N.remainingSeconds/Ct(n,nn(t)))}s)`:a?`${g} banked toward ${c??`the matching tier`}`:o>0?`Filling from Staging (${Math.round(o*100)}%)`:`Filling from Staging`,$full:a,$flushing:P&&(a||o>0),children:o>0?(0,X.jsx)(ov,{$fill:o,$flushing:P}):null},r)})})]}):null,k&&!f?(0,X.jsxs)(X_,{children:[(0,X.jsxs)(Z_,{"aria-hidden":`true`,title:`${h} write cache`,children:[`→ `,h]}),(0,X.jsx)(sv,{role:`progressbar`,"aria-label":j?`${h} write cache flushing to disk`:`${h} write cache collecting${ee?` paused for tier match`:``}`,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":Math.round((j?A:te)*100),children:ne?Array.from({length:10},(e,t)=>{let n=k.segmentsCollected,r=fn(k),i=t<n,a=t===n&&r>0;return(0,X.jsx)(cv,{$filled:i||a,$active:a||t===n&&!ee,title:ee?`Collect paused — matching tier claims those smaller disks first`:i?`Collected`:a?ie?`Collecting from smaller disks and Staging`:`Filling from Staging`:re?`Filling from smaller disks and Staging`:`Waiting for Staging`},t)}):(0,X.jsx)(cv,{$filled:!0,$active:!0,$flushBar:!0,style:{flex:`1 1 100%`},children:(0,X.jsx)(lv,{$fill:A})})})]}):null,(0,X.jsxs)(X_,{children:[(0,X.jsx)(Z_,{"aria-hidden":`true`,title:`${h} disks`,children:h}),(0,X.jsx)($_,{role:`group`,"aria-label":`${h} disks`,children:Array.from({length:9},(n,r)=>{let a=r<i,o=!a&&r<i+s,p=w!==null&&r===T,m=o&&!p&&M,g=o&&!p&&re&&r===i;return(0,X.jsx)(rv,{...p?{role:`progressbar`,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":O}:null,...m?{as:`button`,type:`button`,onClick:()=>e.expediteDiskFill(t)}:null,"aria-label":p?`${w===`provision`?`provisioning`:`rebuilding`} ${h} disk`:a?u?`${h} disk pulling into ${c}`:`full ${h} disk`:o?g?`empty ${h} disk queued for filling`:m?`empty ${h} disk — fill sooner from smaller disks`:`empty ${h} disk`:`not yet built ${h} disk`,title:p?`${w===`provision`?`Provisioning`:`Rebuilding`} this disk — ${O}%${D?` (paused)`:``}`:f?`This array is offline while it rebuilds`:a?u?`Pulling into 1 free ${c} — empties it, ready to fill again from Staging`:d?`${c??`Its matching tier`} has already moved past this size — can't fund that tier again until the next Purge${ko(t)?`, but can still fill a queued larger disk`:``}`:l?`Waiting its turn — the matching tier already has progress toward this level`:`Pulls automatically once ${h}'s own fixed corresponding tier reaches its matching level`:o?ce?`Built, waiting to fill from read cache`:g?`Queued — filling from smaller disks and Staging at once`:m?`Filling from Staging — click to also fill it from smaller disks`:`Built, filling from Staging`:`Not yet built`,$full:a,$empty:o,$pullEligible:a&&u,$activeKind:p?w:null,$progress:p?E:0,$paused:p&&D,$clickable:m,$queued:g},r)})})]})]})},dv=U.span.attrs({"aria-hidden":!0})`
+`,fv=({actions:e,size:t,state:n})=>{let{intro:r}=n,i=r.disks?.[t]??0,a=r.disksBuiltTotal??{},o=Math.max(a[t]??0,i),s=Math.max(0,o-i),c=Wt(n,t),l=c!==null,u=at(n,t),d=Ie(n,t),f=r.diskBuild?.size===t,p=r.diskCache?.[t]??0,m=t/8,h=K(t),g=Rr(m),_=f?(r.disksBuiltTotal?.[t]??0)+1:null,v=f?Math.ceil(r.diskBuild.remainingSeconds):null,y=Do(n),b=zn(n),x=t===y?jt(n,t):0,S=t===y&&!b&&o<9&&(!!r.diskBuildQueued||x>0),C=t===y&&b&&i<9&&o<9,w=S?`provision`:C?`rebuild`:null,T=S?o:C?i:-1,E=S?Math.min(1,x/Ee(n,t)):C&&r.lowerRebuild?.size===t?Math.min(1,r.lowerRebuild.progress??0):0,D=S&&(!r.diskBuildQueued||!li(n)||Math.max(0,(qa(n,nn(t))??0)-lr(n,nn(t)))<=0),O=Math.round(E*100),k=ze(n,t),ee=k?cn(n,t):!1,te=k?fn(k):0,A=k?vn(k):0,ne=k&&k.segmentsCollected<10,j=k&&k.segmentsCollected>=10,M=Ot(n,t)&&typeof e?.expediteDiskFill==`function`,re=z(n,t),ie=wn(k).length>0,N=We(n,t),P=!!N,ae=P&&wo(n,t),oe=P?Math.max(0,1-lt(N)):1,se=P?t*oe:p,ce=Vt(t);return(0,X.jsxs)(Z_,{children:[f?(0,X.jsx)(ev,{children:`Rebuilding ${h} x ${_} array - Ready in ${v}s`}):ce?(0,X.jsxs)(Q_,{children:[(0,X.jsx)($_,{"aria-hidden":`true`,title:`${g} read-cache blocks`,children:g}),(0,X.jsx)(ov,{role:`group`,"aria-label":P?`${h} read cache flushing to disk${ae?` paused for tier match`:``}`:`${h} read cache`,children:Array.from({length:8},(e,r)=>{let i=Math.min(m,Math.max(0,se-r*m)),a=i>=m,o=!a&&i>0?i/m:0;return(0,X.jsx)(sv,{"aria-label":P?`${h} cache block ${r+1} flushing to disk`:`${h} cache block ${r+1}`,title:P?ae?`Flush paused — matching tier claims this size first`:`Flushing read cache to disk (${Math.ceil(N.remainingSeconds/Ct(n,nn(t)))}s)`:a?`${g} banked toward ${c??`the matching tier`}`:o>0?`Filling from Staging (${Math.round(o*100)}%)`:`Filling from Staging`,$full:a,$flushing:P&&(a||o>0),children:o>0?(0,X.jsx)(cv,{$fill:o,$flushing:P}):null},r)})})]}):null,k&&!f?(0,X.jsxs)(Q_,{children:[(0,X.jsxs)($_,{"aria-hidden":`true`,title:`${h} write cache`,children:[`→ `,h]}),(0,X.jsx)(lv,{role:`progressbar`,"aria-label":j?`${h} write cache flushing to disk`:`${h} write cache collecting${ee?` paused for tier match`:``}`,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":Math.round((j?A:te)*100),children:ne?Array.from({length:10},(e,t)=>{let n=k.segmentsCollected,r=fn(k),i=t<n,a=t===n&&r>0;return(0,X.jsx)(uv,{$filled:i||a,$active:a||t===n&&!ee,title:ee?`Collect paused — matching tier claims those smaller disks first`:i?`Collected`:a?ie?`Collecting from smaller disks and Staging`:`Filling from Staging`:re?`Filling from smaller disks and Staging`:`Waiting for Staging`},t)}):(0,X.jsx)(uv,{$filled:!0,$active:!0,$flushBar:!0,style:{flex:`1 1 100%`},children:(0,X.jsx)(dv,{$fill:A})})})]}):null,(0,X.jsxs)(Q_,{children:[(0,X.jsx)($_,{"aria-hidden":`true`,title:`${h} disks`,children:h}),(0,X.jsx)(tv,{role:`group`,"aria-label":`${h} disks`,children:Array.from({length:9},(n,r)=>{let a=r<i,o=!a&&r<i+s,p=w!==null&&r===T,m=o&&!p&&M,g=o&&!p&&re&&r===i;return(0,X.jsx)(av,{...p?{role:`progressbar`,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":O}:null,...m?{as:`button`,type:`button`,onClick:()=>e.expediteDiskFill(t)}:null,"aria-label":p?`${w===`provision`?`provisioning`:`rebuilding`} ${h} disk`:a?u?`${h} disk pulling into ${c}`:`full ${h} disk`:o?g?`empty ${h} disk queued for filling`:m?`empty ${h} disk — fill sooner from smaller disks`:`empty ${h} disk`:`not yet built ${h} disk`,title:p?`${w===`provision`?`Provisioning`:`Rebuilding`} this disk — ${O}%${D?` (paused)`:``}`:f?`This array is offline while it rebuilds`:a?u?`Pulling into 1 free ${c} — empties it, ready to fill again from Staging`:d?`${c??`Its matching tier`} has already moved past this size — can't fund that tier again until the next Purge${ko(t)?`, but can still fill a queued larger disk`:``}`:l?`Waiting its turn — the matching tier already has progress toward this level`:`Pulls automatically once ${h}'s own fixed corresponding tier reaches its matching level`:o?ce?`Built, waiting to fill from read cache`:g?`Queued — filling from smaller disks and Staging at once`:m?`Filling from Staging — click to also fill it from smaller disks`:`Built, filling from Staging`:`Not yet built`,$full:a,$empty:o,$pullEligible:a&&u,$activeKind:p?w:null,$progress:p?E:0,$paused:p&&D,$clickable:m,$queued:g},r)})})]})]})},pv=U.span.attrs({"aria-hidden":!0})`
   display: inline-block;
   width: 1rem;
   margin-right: 0.25rem;
@@ -1560,7 +1562,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   line-height: 1;
   text-align: center;
   font-weight: 400;
-`,fv=U.div`
+`,mv=U.div`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1570,16 +1572,16 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   padding: var(--tens-grouped-page-gap, calc(${e=>e.theme.space.xl} + env(safe-area-inset-top)))
     ${e=>e.theme.space.lg} ${e=>e.theme.space.xl};
   color: ${e=>e.theme.color.text};
-`,pv=U.p`
+`,hv=U.p`
   margin: 0;
   color: ${e=>e.theme.color.textMuted};
   text-align: center;
-`,mv=U.div`
+`,gv=U.div`
   display: flex;
   flex-direction: column;
   gap: 0;
   width: 100%;
-`,hv=U.div`
+`,_v=U.div`
   align-items: center;
   display: flex;
   justify-content: center;
@@ -1599,22 +1601,22 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   > * {
     position: relative;
   }
-`,gv=U.div`
+`,vv=U.div`
   height: 0.6rem;
-`,_v=U.div`
+`,yv=U.div`
   align-items: center;
   display: flex;
   flex: 0 0 auto;
   margin-left: auto;
   gap: 4px;
   ${e=>e.$inline?`flex-direction: column; align-items:stretch; width:calc((100% - 2 * var(--power-gap, 6px)) / 3);`:``}
-`,vv=U.span`
+`,bv=U.span`
   color: ${e=>e.theme.color.textMuted};
   flex: 0 0 auto;
   font-size: 0.78em;
   font-weight: 400;
   white-space: nowrap;
-`,yv=U.div`
+`,xv=U.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1624,7 +1626,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   background: ${e=>e.theme.color.surface};
   border: 1px solid ${e=>e.$selected?e.theme.color.warn:e.theme.color.border};
   ${e=>e.$inline?`border:0; padding:0; background:transparent; border-radius:0; gap:2px;`:``}
-`,bv=U.section`
+`,Sv=U.section`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1634,13 +1636,13 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   border-radius: ${e=>e.theme.radius.md};
   background: ${e=>e.theme.color.surface};
   border: 1px solid ${e=>e.theme.color.border};
-`,xv=U.div`
+`,Cv=U.div`
   display: flex;
   align-items: center;
   flex-wrap: ${e=>e.$inline?`nowrap`:`wrap`};
   gap: 4px ${e=>e.theme.space.xs};
   width: 100%;
-`,Sv=U.button`
+`,wv=U.button`
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -1665,33 +1667,33 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: 2px;
   }
-`,Cv=U.span`
+`,Tv=U.span`
   flex: 0 0 auto;
   font-weight: 700;
   font-size: 0.95rem;
   white-space: nowrap;
-`,wv=U.span`
+`,Ev=U.span`
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: 5px;
-`,Tv=U.span`
+`,Dv=U.span`
   align-items: baseline;
   display: flex;
   gap: 0.35rem;
   min-width: 0;
-`,Ev=U.span`
+`,Ov=U.span`
   flex: 0 0 auto;
   width: 1.6rem;
   font-size: 1.15rem;
   text-align: center;
-`,Dv=U.div`
+`,kv=U.div`
   display: flex;
   flex: 0 0 auto;
   flex-wrap: nowrap;
   justify-content: flex-start;
   gap: 3px;
-`,Ov=U.span`
+`,Av=U.span`
   width: ${e=>e.$alignHeader?`calc(100% + var(--tier-icon-width) + var(--tier-label-gap))`:e.$fullWidth?`100%`:`min(100%, 10rem)`};
   margin-inline-start: ${e=>e.$alignHeader?`calc(-1 * (var(--tier-icon-width) + var(--tier-label-gap)))`:`0`};
   margin-block-start: ${e=>e.$alignHeader?`.55rem`:`0`};
@@ -1704,29 +1706,29 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     background:${e=>e.theme.color.borderStrong};
   }
   & > i[data-full] {background:${e=>e.theme.color.good};}
-`,kv=U.span`
+`,jv=U.span`
   flex: 0 0 auto;
   width: 0.62rem;
   height: 0.62rem;
   border-radius: 50%;
   border: 1.2px solid ${e=>e.$filled?e.theme.color.good:e.theme.color.borderStrong};
   background: ${e=>e.$filled?e.theme.color.good:`transparent`};
-`,Av=U(V)`
+`,Mv=U(V)`
   font-size: 0.78em;
   padding: 0.35em 0.6em;
   flex: 0 0 auto;
   ${e=>e.$largeTarget?`min-height:44px; min-width:44px;`:``}
-`,jv=U(Av)`
+`,Nv=U(Mv)`
   border-radius: 999px;
   font-size: 0.72rem;
   min-height: 1.45rem;
   min-width: 4.5rem;
   padding: 0.1em 0.75em;
   ${e=>e.$largeTarget?`border-radius:.55rem; min-height:44px; min-width:44px; width:100%; padding-inline:.15rem;`:``}
-`,Mv=U(Av)`
+`,Pv=U(Mv)`
   min-height: 1.9rem;
   min-width: 3.9rem;
-`,Nv=U.span`
+`,Fv=U.span`
   align-items: center;
   background: ${e=>{let t=e.$running?e.theme.color.warn:e.theme.color.accent,n=e.$running?100:Math.round(e.$fill*100);return`linear-gradient(90deg, color-mix(in srgb, ${t} 28%, ${e.theme.color.surfaceSunken}) ${n}%, ${e.theme.color.surfaceSunken} ${n}%)`}};
   border: 1px solid ${e=>e.$running?e.theme.color.warn:e.theme.color.borderStrong};
@@ -1741,12 +1743,12 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   min-width: 3.9rem;
   padding: 0 0.6em;
   white-space: nowrap;
-`,Pv=U.p`
+`,Iv=U.p`
   margin: 0;
   font-size: ${e=>e.theme.type.scale.xs.size};
   color: ${e=>e.theme.color.textMuted};
   text-align: center;
-`,Fv=U(Av)`
+`,Lv=U(Mv)`
   &&, &&:disabled {
     min-height: 44px;
     padding: 0;
@@ -1756,7 +1758,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   }
   &&:active:not(:disabled) { transform: none; }
   &&:active:not(:disabled) > span { transform: translateY(1px); }
-`,Iv=U.span`
+`,Rv=U.span`
   width: 100%;
   height: 27px;
   box-sizing: border-box;
@@ -1778,7 +1780,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     box-shadow: inset 0 1px 0 ${e.theme.game.bevelHigh},
       0 2px 0 color-mix(in srgb, currentColor 45%, ${e.theme.game.depth});
   `}
-`,Lv=U.div`
+`,zv=U.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1795,23 +1797,23 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       padding-inline: 0.15em;
     }
   }
-`,Rv=[{key:`core`,label:`Cells`,symbol:Nc[0],countField:`computeCores`,mergeOutputLabel:`Battery`,mergeOutputField:`computeNodes`,mergeAction:`mergeComputeCoresIntoNode`,autoFlagField:`autoMergeCoresIntoNode`,autoCostLabel:`Batteries`,autoCostField:`computeNodes`,enableAutoAction:`enableAutoMergeCoresIntoNode`,autoAriaLabel:`unlock the Charger for Cells into Batteries`,startAction:`startComputeCoresMerge`,timerField:`computeCoresMergeRemainingSeconds`},{key:`nodesIntoCluster`,label:`Batteries`,symbol:Nc[1],countField:`computeNodes`,mergeOutputLabel:`Pack`,mergeOutputField:`computeClusters`,mergeAction:`mergeComputeNodesIntoCluster`,autoFlagField:`autoMergeNodesIntoCluster`,autoCostLabel:`Packs`,autoCostField:`computeClusters`,enableAutoAction:`enableAutoMergeNodesIntoCluster`,autoAriaLabel:`unlock the Charger for Batteries into Packs`,startAction:`startComputeNodesMerge`,timerField:`computeNodesMergeRemainingSeconds`},{key:`clustersIntoNetwork`,label:`Packs`,symbol:Nc[2],countField:`computeClusters`,mergeOutputLabel:`Bank`,mergeOutputField:`computeNetworks`,mergeAction:`mergeComputeClustersIntoNetwork`,autoFlagField:`autoMergeClustersIntoNetwork`,autoCostLabel:`Banks`,autoCostField:`computeNetworks`,enableAutoAction:`enableAutoMergeClustersIntoNetwork`,autoAriaLabel:`unlock the Charger for Packs into Banks`,startAction:`startComputeClustersMerge`,timerField:`computeClustersMergeRemainingSeconds`},{key:`networksIntoGrid`,label:`Banks`,symbol:Nc[3],countField:`computeNetworks`,mergeOutputLabel:`Generator`,mergeOutputField:`computeGrids`,mergeAction:`mergeComputeNetworksIntoGrid`,autoFlagField:`autoMergeNetworksIntoGrid`,autoCostLabel:`Generators`,autoCostField:`computeGrids`,enableAutoAction:`enableAutoMergeNetworksIntoGrid`,autoAriaLabel:`unlock the Charger for Banks into Generators`,startAction:`startComputeNetworksMerge`,timerField:`computeNetworksMergeRemainingSeconds`},{key:`gridsIntoFabric`,label:`Generators`,symbol:Nc[4],countField:`computeGrids`,mergeOutputLabel:`Turbine`,mergeOutputField:`computeFabrics`,mergeAction:`mergeComputeGridsIntoFabric`,autoFlagField:`autoMergeGridsIntoFabric`,autoCostLabel:`Turbines`,autoCostField:`computeFabrics`,enableAutoAction:`enableAutoMergeGridsIntoFabric`,autoAriaLabel:`unlock the Charger for Generators into Turbines`,startAction:`startComputeGridsMerge`,timerField:`computeGridsMergeRemainingSeconds`},{key:`fabricsIntoCloud`,label:`Turbines`,symbol:Nc[5],countField:`computeFabrics`,mergeOutputLabel:`Plant`,mergeOutputField:`computeClouds`,mergeAction:`mergeComputeFabricsIntoCloud`,autoFlagField:`autoMergeFabricsIntoCloud`,autoCostLabel:`Plants`,autoCostField:`computeClouds`,enableAutoAction:`enableAutoMergeFabricsIntoCloud`,autoAriaLabel:`unlock the Charger for Turbines into Plants`,startAction:`startComputeFabricsMerge`,timerField:`computeFabricsMergeRemainingSeconds`},{key:`cloudsIntoDatacenter`,label:`Plants`,symbol:Nc[6],countField:`computeClouds`,mergeOutputLabel:`Grid`,mergeOutputField:`computeDatacenters`,mergeAction:`mergeComputeCloudsIntoDatacenter`,autoFlagField:`autoMergeCloudsIntoDatacenter`,autoCostLabel:`Grids`,autoCostField:`computeDatacenters`,enableAutoAction:`enableAutoMergeCloudsIntoDatacenter`,autoAriaLabel:`unlock the Charger for Plants into Grids`,startAction:`startComputeCloudsMerge`,timerField:`computeCloudsMergeRemainingSeconds`},{key:`datacentersIntoSupercomputer`,label:`Grids`,symbol:Nc[7],countField:`computeDatacenters`,mergeOutputLabel:`Reactor`,mergeOutputField:`computeSupercomputers`,mergeAction:`mergeComputeDatacentersIntoSupercomputer`,autoFlagField:`autoMergeDatacentersIntoSupercomputer`,autoCostLabel:`Reactors`,autoCostField:`computeSupercomputers`,enableAutoAction:`enableAutoMergeDatacentersIntoSupercomputer`,autoAriaLabel:`unlock the Charger for Grids into Reactors`,startAction:`startComputeDatacentersMerge`,timerField:`computeDatacentersMergeRemainingSeconds`},{key:`supercomputersIntoMegacomputer`,label:`Reactors`,symbol:Nc[8],countField:`computeSupercomputers`,mergeOutputLabel:`Fusion`,mergeOutputField:`computeMegacomputers`,mergeAction:`mergeComputeSupercomputersIntoMegacomputer`,autoFlagField:`autoMergeSupercomputersIntoMegacomputer`,autoCostLabel:`Fusions`,autoCostField:`computeMegacomputers`,enableAutoAction:`enableAutoMergeSupercomputersIntoMegacomputer`,autoAriaLabel:`unlock the Charger for Reactors into Fusions`,startAction:`startComputeSupercomputersMerge`,timerField:`computeSupercomputersMergeRemainingSeconds`},{key:`megacomputer`,label:`Fusions`,symbol:Nc[9],countField:`computeMegacomputers`}],zv=(e,t,n)=>e>=8&&t<n,Bv=({game:e,requestedBoostTierIndex:t,embedded:n=!1,collapsed:r=!1,onOpen:i,boostStatus:a,tierLabel:o})=>{let{actions:s,state:c}=e,{intro:l}=c,u=Mr(l),d=u.length>0,f=n&&u.some(e=>e.queue[0]===t),p=u.map(e=>e.queue[0]),m=Rv.reduce((e,t,n)=>(l[t.countField]??0)>0?n:t.autoFlagField&&(l[t.autoFlagField]||Pn(c,t.autoFlagField)>0)?Math.max(e,n+1):e,0),h=Math.min(Rv.length,m+2),g=e=>{let t=Rv[e],n=Rv[e-1];return e===0||Rv.some((t,n)=>n>=e&&(l[t.countField]??0)>0)||t.autoFlagField&&l[t.autoFlagField]||(l[t.timerField]??0)>0||p.includes(e+1)||n&&((l[n.countField]??0)>=8||l[n.autoFlagField])},[_,v]=(0,Y.useState)(()=>{if(n||l.computeMergePageUnlocked&&t>=1&&t<=h&&g(t-1))return t;let e=Rv.reduce((e,t,n)=>t.autoFlagField&&l[t.autoFlagField]?n+1:e,0);return e>0?e:Mr(l)[0]?.queue[0]??1}),y=l.computeMergePageUnlocked||n?_:1,x=y?Rv[y-1]:null,S=n?Rv[t-1]:null;if(n&&r&&S){let e=c.intro[S.countField]??0;return(0,X.jsxs)(Sv,{type:`button`,"aria-label":`${o} Power`,"aria-description":`${e} ready${a?`, ${a}`:``}`,"aria-expanded":!1,onClick:i,style:{minHeight:44,display:`grid`,alignContent:`center`,gap:5,width:`100%`,paddingInline:0},children:[(0,X.jsxs)(`span`,{style:{display:`flex`,justifyContent:`space-between`,alignItems:`baseline`,gap:6,width:`100%`},children:[(0,X.jsxs)(`span`,{style:{display:`flex`,alignItems:`baseline`,gap:6},children:[(0,X.jsx)(`span`,{"aria-hidden":`true`,children:S.symbol}),(0,X.jsx)(Cv,{children:S.label}),(0,X.jsxs)(vv,{children:[`→ `,Ic(t)]})]}),(0,X.jsx)(vv,{children:a??`${G(e)} ready`})]}),(0,X.jsx)(Ov,{$fullWidth:!0,"aria-hidden":`true`,"data-cell-meter":!0,children:Array.from({length:10},(t,n)=>(0,X.jsx)(`i`,{"data-full":n<e?``:void 0},n))})]})}let w=`Costs 1 ${er[y-1]} per Boost`,T=x&&(0,X.jsxs)(X.Fragment,{children:[!l.computeMergePageUnlocked&&!n&&(0,X.jsx)(Pv,{title:`Boosts ${Ic(y,`name`)}`,children:`Boosts ${Ic(y)}`}),!n&&(0,X.jsx)(Pv,{title:w,children:`🏷️ 1 ${x.symbol}`}),(0,X.jsx)(Lv,{$inCard:n,role:`group`,"aria-label":`compute boost`,children:Object.keys(Wn).map(e=>{let t=ui(e,y),r=_a(e,y),i=Pc[e].label,a=!!C(l,e),o=`×${t} production, ${Fc(r)}`;return(0,X.jsx)(n?Fv:Av,{"aria-label":a?`queue ${i.toLowerCase()} compute boost`:`activate ${i.toLowerCase()} compute boost`,"aria-description":n?`${w}; ${o}`:void 0,disabled:!qt(c,e,y),onClick:()=>s.activateComputeBoost(e,y),title:a?`Queue ${i}: runs after the current one, ${o}. ${w} — up to 10x`:`${i}: ${o}. ${w} — runs alongside other boosts and adds up`,type:`button`,variant:`prestige`,children:n?(0,X.jsxs)(Iv,{"aria-hidden":`true`,"data-boost-face":!0,children:[(0,X.jsxs)(`span`,{children:[Pc[e].icon,a?`+`:``]}),(0,X.jsxs)(`span`,{children:[`×`,t,` · `,Fc(r)]})]}):(0,X.jsx)(b,{children:`${Pc[e].icon} ×${t} · ${Fc(r)}`})},e)})})]});return(0,X.jsxs)(fv,{style:n?{padding:`0`,gap:0,maxWidth:`100%`,width:`100%`}:void 0,children:[!n&&(0,X.jsx)(zi,{hidden:d,title:`Power`}),d&&!n&&(0,X.jsx)(Xc,{actions:s,state:c}),!d&&!n&&(0,X.jsx)(Pv,{children:`No boost running`}),!l.computeMergePageUnlocked&&!n&&(0,X.jsx)(bv,{"aria-label":`boost`,children:T}),l.computeMergePageUnlocked||n?(0,X.jsx)(mv,{"aria-label":`compute entities`,children:Rv.slice(0,n?t:h).map((e,r)=>{let u=r+1;if(n&&t!==u)return null;let d=l[e.countField]??0,p=!!e.autoFlagField&&(!n||l.computeMergePageUnlocked),m=p?!!l[e.autoFlagField]:!1,h=e.autoCostField?l[e.autoCostField]??0:0,_=p&&!m&&h>=10,x=p?Pn(c,e.autoFlagField):0,S=p&&!m&&x<10,C=Math.min(100,h/10*100),w=e.timerField?l[e.timerField]??0:0,E=w>0,D=p?ir(c,e.mergeOutputField):10,O=p?ji(c,u):0,k=Math.min(d,10),ee=p&&(!m||y===u||E||O>0);if(y!==u&&!g(r))return null;let te=Rv[r+1]?.symbol??`⬆`,A=p&&!m&&(0,X.jsx)(jv,{$largeTarget:n,"aria-label":`charge up 8 ${e.label.toLowerCase()} into 1 ${e.mergeOutputLabel.toLowerCase()}`,disabled:S?d<8:!zv(d,l[e.mergeOutputField]??0,D),onClick:()=>s[e.mergeAction](),title:S?`Charge up: spend 8 ${e.label} into this tier's Charger (${x}/10) — the first 10 charges unlock Auto-charge, then it charges automatically`:(l[e.mergeOutputField]??0)>=D?`${e.mergeOutputLabel} is already at the max of ${D}`:`Charge up: spend 8 ${e.label} for 1 ${e.mergeOutputLabel}`,type:`button`,variant:`success`,children:n?(0,X.jsx)(b,{children:`8 ${e.symbol} · ${S?`${x}/10 🔌`:`→1 ${te}`}`}):(0,X.jsx)(b,{children:`${e.symbol} 8→1 ${S?`🔌`:te}`})}),ne=p&&(m?(0,X.jsx)(Nv,{$fill:O/8,$running:E,"aria-label":E?`${e.label} charger, auto-charge in progress, ${Ja(w)} left`:`${e.label} charger, ${O}/8 filled`,role:`img`,title:E?`Auto-charging: ${Ja(w)} left`:`Charger: ${O}/8 — fills past 10 held and charges on its own when full`,children:E?`⏳ ${Ja(w)}`:`🔌 ${O}/8`}):_?(0,X.jsx)(Mv,{"aria-label":e.autoAriaLabel,onClick:()=>s[e.enableAutoAction](),title:`Unlock this tier's Charger now: sacrifice 10 of your ${G(h)} ${e.autoCostLabel}`,type:`button`,variant:`info`,$progress:C,children:(0,X.jsx)(b,{children:`🔓 10/10`})}):(0,X.jsx)(Nv,{$fill:x/10,"aria-label":`${e.label} charger unlock, ${x}/10 charges`,role:`img`,title:`Charger: ${x}/10 — this tier's first 10 charges build it, then it charges on its own whenever ${e.label} is completely full`,children:`🔓 ${x}/10`})),j=p&&!m&&ee;return(0,X.jsxs)(Y.Fragment,{children:[(0,X.jsxs)(yv,{$inline:n,"data-boost-tier":!0,"aria-label":`${e.label} tier`,$selected:y===u,children:[(0,X.jsxs)(xv,{$inline:n,children:[(0,X.jsxs)(Sv,{$inline:n,style:n&&m?{position:`relative`,paddingBottom:`.55rem`}:void 0,as:n&&!i?`div`:`button`,type:n&&!i?void 0:`button`,onClick:n?i:()=>v(u),"aria-pressed":n?void 0:y===u,"aria-expanded":n&&i?!0:void 0,"aria-label":n?`${o} Power, ${e.label}, ${G(k)} ready`:`select ${e.label} to fund a compute boost`,title:`Select ${e.label} to show its Boost presets — they'll boost ${Ic(u,`name`)}`,$selected:y===u,children:[(0,X.jsx)(Ev,{"data-inline-tier-symbol":!0,"aria-hidden":`true`,children:e.symbol}),(0,X.jsxs)(wv,{"data-inline-tier-body":!0,children:[(0,X.jsxs)(Tv,{"data-inline-tier-title":!0,children:[(0,X.jsxs)(Cv,{children:[e.label,(0,X.jsx)(Ki,{children:` ${G(k)}/10`})]}),(0,X.jsxs)(vv,{"aria-hidden":`true`,children:[`→ `,Ic(u)]})]}),n?!m&&(0,X.jsx)(Ov,{$alignHeader:!0,"aria-hidden":`true`,"data-cell-meter":!0,children:Array.from({length:10},(e,t)=>(0,X.jsx)(`i`,{"data-full":t<k?``:void 0},t))}):(0,X.jsx)(Dv,{role:`group`,"aria-label":`${e.label} slots`,children:Array.from({length:10},(e,t)=>(0,X.jsx)(kv,{$filled:t<k,"aria-hidden":`true`},t))}),n&&a&&!f&&(0,X.jsx)(vv,{children:a})]}),n&&m&&(0,X.jsxs)(X.Fragment,{children:[E&&(0,X.jsxs)(vv,{"aria-label":`Auto-charge remaining`,style:{position:`absolute`,right:0,top:0},children:[`⏳ `,Fc(Math.ceil(w))]}),(0,X.jsx)(Ov,{$fullWidth:!0,"aria-hidden":`true`,"data-cell-meter":!0,style:{position:`absolute`,bottom:0,left:0},children:Array.from({length:10},(e,t)=>(0,X.jsx)(`i`,{"data-full":t<k?``:void 0},t))})]})]}),!(n&&m)&&ne&&(0,X.jsx)(_v,{$inline:n,children:n&&j?(0,X.jsxs)(X.Fragment,{children:[A,_&&ne]}):ne})]}),y===u&&T]}),!n&&(j?(0,X.jsx)(hv,{children:A}):(0,X.jsx)(gv,{}))]},e.key)})}):(0,X.jsx)(pv,{children:`${Nc[0]} ${G(l.computeCores??0)}/10 · ${Nc[1]} ${G(l.computeNodes??0)}/10`}),f&&(0,X.jsx)(Xc,{actions:s,state:c,tierIndex:t})]})},Vv=U.div`
+`,Bv=[{key:`core`,label:`Cells`,symbol:Nc[0],countField:`computeCores`,mergeOutputLabel:`Battery`,mergeOutputField:`computeNodes`,mergeAction:`mergeComputeCoresIntoNode`,autoFlagField:`autoMergeCoresIntoNode`,autoCostLabel:`Batteries`,autoCostField:`computeNodes`,enableAutoAction:`enableAutoMergeCoresIntoNode`,autoAriaLabel:`unlock the Charger for Cells into Batteries`,startAction:`startComputeCoresMerge`,timerField:`computeCoresMergeRemainingSeconds`},{key:`nodesIntoCluster`,label:`Batteries`,symbol:Nc[1],countField:`computeNodes`,mergeOutputLabel:`Pack`,mergeOutputField:`computeClusters`,mergeAction:`mergeComputeNodesIntoCluster`,autoFlagField:`autoMergeNodesIntoCluster`,autoCostLabel:`Packs`,autoCostField:`computeClusters`,enableAutoAction:`enableAutoMergeNodesIntoCluster`,autoAriaLabel:`unlock the Charger for Batteries into Packs`,startAction:`startComputeNodesMerge`,timerField:`computeNodesMergeRemainingSeconds`},{key:`clustersIntoNetwork`,label:`Packs`,symbol:Nc[2],countField:`computeClusters`,mergeOutputLabel:`Bank`,mergeOutputField:`computeNetworks`,mergeAction:`mergeComputeClustersIntoNetwork`,autoFlagField:`autoMergeClustersIntoNetwork`,autoCostLabel:`Banks`,autoCostField:`computeNetworks`,enableAutoAction:`enableAutoMergeClustersIntoNetwork`,autoAriaLabel:`unlock the Charger for Packs into Banks`,startAction:`startComputeClustersMerge`,timerField:`computeClustersMergeRemainingSeconds`},{key:`networksIntoGrid`,label:`Banks`,symbol:Nc[3],countField:`computeNetworks`,mergeOutputLabel:`Generator`,mergeOutputField:`computeGrids`,mergeAction:`mergeComputeNetworksIntoGrid`,autoFlagField:`autoMergeNetworksIntoGrid`,autoCostLabel:`Generators`,autoCostField:`computeGrids`,enableAutoAction:`enableAutoMergeNetworksIntoGrid`,autoAriaLabel:`unlock the Charger for Banks into Generators`,startAction:`startComputeNetworksMerge`,timerField:`computeNetworksMergeRemainingSeconds`},{key:`gridsIntoFabric`,label:`Generators`,symbol:Nc[4],countField:`computeGrids`,mergeOutputLabel:`Turbine`,mergeOutputField:`computeFabrics`,mergeAction:`mergeComputeGridsIntoFabric`,autoFlagField:`autoMergeGridsIntoFabric`,autoCostLabel:`Turbines`,autoCostField:`computeFabrics`,enableAutoAction:`enableAutoMergeGridsIntoFabric`,autoAriaLabel:`unlock the Charger for Generators into Turbines`,startAction:`startComputeGridsMerge`,timerField:`computeGridsMergeRemainingSeconds`},{key:`fabricsIntoCloud`,label:`Turbines`,symbol:Nc[5],countField:`computeFabrics`,mergeOutputLabel:`Plant`,mergeOutputField:`computeClouds`,mergeAction:`mergeComputeFabricsIntoCloud`,autoFlagField:`autoMergeFabricsIntoCloud`,autoCostLabel:`Plants`,autoCostField:`computeClouds`,enableAutoAction:`enableAutoMergeFabricsIntoCloud`,autoAriaLabel:`unlock the Charger for Turbines into Plants`,startAction:`startComputeFabricsMerge`,timerField:`computeFabricsMergeRemainingSeconds`},{key:`cloudsIntoDatacenter`,label:`Plants`,symbol:Nc[6],countField:`computeClouds`,mergeOutputLabel:`Grid`,mergeOutputField:`computeDatacenters`,mergeAction:`mergeComputeCloudsIntoDatacenter`,autoFlagField:`autoMergeCloudsIntoDatacenter`,autoCostLabel:`Grids`,autoCostField:`computeDatacenters`,enableAutoAction:`enableAutoMergeCloudsIntoDatacenter`,autoAriaLabel:`unlock the Charger for Plants into Grids`,startAction:`startComputeCloudsMerge`,timerField:`computeCloudsMergeRemainingSeconds`},{key:`datacentersIntoSupercomputer`,label:`Grids`,symbol:Nc[7],countField:`computeDatacenters`,mergeOutputLabel:`Reactor`,mergeOutputField:`computeSupercomputers`,mergeAction:`mergeComputeDatacentersIntoSupercomputer`,autoFlagField:`autoMergeDatacentersIntoSupercomputer`,autoCostLabel:`Reactors`,autoCostField:`computeSupercomputers`,enableAutoAction:`enableAutoMergeDatacentersIntoSupercomputer`,autoAriaLabel:`unlock the Charger for Grids into Reactors`,startAction:`startComputeDatacentersMerge`,timerField:`computeDatacentersMergeRemainingSeconds`},{key:`supercomputersIntoMegacomputer`,label:`Reactors`,symbol:Nc[8],countField:`computeSupercomputers`,mergeOutputLabel:`Fusion`,mergeOutputField:`computeMegacomputers`,mergeAction:`mergeComputeSupercomputersIntoMegacomputer`,autoFlagField:`autoMergeSupercomputersIntoMegacomputer`,autoCostLabel:`Fusions`,autoCostField:`computeMegacomputers`,enableAutoAction:`enableAutoMergeSupercomputersIntoMegacomputer`,autoAriaLabel:`unlock the Charger for Reactors into Fusions`,startAction:`startComputeSupercomputersMerge`,timerField:`computeSupercomputersMergeRemainingSeconds`},{key:`megacomputer`,label:`Fusions`,symbol:Nc[9],countField:`computeMegacomputers`}],Vv=(e,t,n)=>e>=8&&t<n,Hv=({game:e,requestedBoostTierIndex:t,embedded:n=!1,collapsed:r=!1,onOpen:i,boostStatus:a,tierLabel:o})=>{let{actions:s,state:c}=e,{intro:l}=c,u=Mr(l),d=u.length>0,f=n&&u.some(e=>e.queue[0]===t),p=u.map(e=>e.queue[0]),m=Bv.reduce((e,t,n)=>(l[t.countField]??0)>0?n:t.autoFlagField&&(l[t.autoFlagField]||Pn(c,t.autoFlagField)>0)?Math.max(e,n+1):e,0),h=Math.min(Bv.length,m+2),g=e=>{let t=Bv[e],n=Bv[e-1];return e===0||Bv.some((t,n)=>n>=e&&(l[t.countField]??0)>0)||t.autoFlagField&&l[t.autoFlagField]||(l[t.timerField]??0)>0||p.includes(e+1)||n&&((l[n.countField]??0)>=8||l[n.autoFlagField])},[_,v]=(0,Y.useState)(()=>{if(n||l.computeMergePageUnlocked&&t>=1&&t<=h&&g(t-1))return t;let e=Bv.reduce((e,t,n)=>t.autoFlagField&&l[t.autoFlagField]?n+1:e,0);return e>0?e:Mr(l)[0]?.queue[0]??1}),y=l.computeMergePageUnlocked||n?_:1,x=y?Bv[y-1]:null,S=n?Bv[t-1]:null;if(n&&r&&S){let e=c.intro[S.countField]??0;return(0,X.jsxs)(wv,{type:`button`,"aria-label":`${o} Power`,"aria-description":`${e} ready${a?`, ${a}`:``}`,"aria-expanded":!1,onClick:i,style:{minHeight:44,display:`grid`,alignContent:`center`,gap:5,width:`100%`,paddingInline:0},children:[(0,X.jsxs)(`span`,{style:{display:`flex`,justifyContent:`space-between`,alignItems:`baseline`,gap:6,width:`100%`},children:[(0,X.jsxs)(`span`,{style:{display:`flex`,alignItems:`baseline`,gap:6},children:[(0,X.jsx)(`span`,{"aria-hidden":`true`,children:S.symbol}),(0,X.jsx)(Tv,{children:S.label}),(0,X.jsxs)(bv,{children:[`→ `,Ic(t)]})]}),(0,X.jsx)(bv,{children:a??`${G(e)} ready`})]}),(0,X.jsx)(Av,{$fullWidth:!0,"aria-hidden":`true`,"data-cell-meter":!0,children:Array.from({length:10},(t,n)=>(0,X.jsx)(`i`,{"data-full":n<e?``:void 0},n))})]})}let w=`Costs 1 ${er[y-1]} per Boost`,T=x&&(0,X.jsxs)(X.Fragment,{children:[!l.computeMergePageUnlocked&&!n&&(0,X.jsx)(Iv,{title:`Boosts ${Ic(y,`name`)}`,children:`Boosts ${Ic(y)}`}),!n&&(0,X.jsx)(Iv,{title:w,children:`🏷️ 1 ${x.symbol}`}),(0,X.jsx)(zv,{$inCard:n,role:`group`,"aria-label":`compute boost`,children:Object.keys(Wn).map(e=>{let t=ui(e,y),r=_a(e,y),i=Pc[e].label,a=!!C(l,e),o=`×${t} production, ${Fc(r)}`;return(0,X.jsx)(n?Lv:Mv,{"aria-label":a?`queue ${i.toLowerCase()} compute boost`:`activate ${i.toLowerCase()} compute boost`,"aria-description":n?`${w}; ${o}`:void 0,disabled:!qt(c,e,y),onClick:()=>s.activateComputeBoost(e,y),title:a?`Queue ${i}: runs after the current one, ${o}. ${w} — up to 10x`:`${i}: ${o}. ${w} — runs alongside other boosts and adds up`,type:`button`,variant:`prestige`,children:n?(0,X.jsxs)(Rv,{"aria-hidden":`true`,"data-boost-face":!0,children:[(0,X.jsxs)(`span`,{children:[Pc[e].icon,a?`+`:``]}),(0,X.jsxs)(`span`,{children:[`×`,t,` · `,Fc(r)]})]}):(0,X.jsx)(b,{children:`${Pc[e].icon} ×${t} · ${Fc(r)}`})},e)})})]});return(0,X.jsxs)(mv,{style:n?{padding:`0`,gap:0,maxWidth:`100%`,width:`100%`}:void 0,children:[!n&&(0,X.jsx)(zi,{hidden:d,title:`Power`}),d&&!n&&(0,X.jsx)(Xc,{actions:s,state:c}),!d&&!n&&(0,X.jsx)(Iv,{children:`No boost running`}),!l.computeMergePageUnlocked&&!n&&(0,X.jsx)(Sv,{"aria-label":`boost`,children:T}),l.computeMergePageUnlocked||n?(0,X.jsx)(gv,{"aria-label":`compute entities`,children:Bv.slice(0,n?t:h).map((e,r)=>{let u=r+1;if(n&&t!==u)return null;let d=l[e.countField]??0,p=!!e.autoFlagField&&(!n||l.computeMergePageUnlocked),m=p?!!l[e.autoFlagField]:!1,h=e.autoCostField?l[e.autoCostField]??0:0,_=p&&!m&&h>=10,x=p?Pn(c,e.autoFlagField):0,S=p&&!m&&x<10,C=Math.min(100,h/10*100),w=e.timerField?l[e.timerField]??0:0,E=w>0,D=p?ir(c,e.mergeOutputField):10,O=p?ji(c,u):0,k=Math.min(d,10),ee=p&&(!m||y===u||E||O>0);if(y!==u&&!g(r))return null;let te=Bv[r+1]?.symbol??`⬆`,A=p&&!m&&(0,X.jsx)(Nv,{$largeTarget:n,"aria-label":`charge up 8 ${e.label.toLowerCase()} into 1 ${e.mergeOutputLabel.toLowerCase()}`,disabled:S?d<8:!Vv(d,l[e.mergeOutputField]??0,D),onClick:()=>s[e.mergeAction](),title:S?`Charge up: spend 8 ${e.label} into this tier's Charger (${x}/10) — the first 10 charges unlock Auto-charge, then it charges automatically`:(l[e.mergeOutputField]??0)>=D?`${e.mergeOutputLabel} is already at the max of ${D}`:`Charge up: spend 8 ${e.label} for 1 ${e.mergeOutputLabel}`,type:`button`,variant:`success`,children:n?(0,X.jsx)(b,{children:`8 ${e.symbol} · ${S?`${x}/10 🔌`:`→1 ${te}`}`}):(0,X.jsx)(b,{children:`${e.symbol} 8→1 ${S?`🔌`:te}`})}),ne=p&&(m?(0,X.jsx)(Fv,{$fill:O/8,$running:E,"aria-label":E?`${e.label} charger, auto-charge in progress, ${Ja(w)} left`:`${e.label} charger, ${O}/8 filled`,role:`img`,title:E?`Auto-charging: ${Ja(w)} left`:`Charger: ${O}/8 — fills past 10 held and charges on its own when full`,children:E?`⏳ ${Ja(w)}`:`🔌 ${O}/8`}):_?(0,X.jsx)(Pv,{"aria-label":e.autoAriaLabel,onClick:()=>s[e.enableAutoAction](),title:`Unlock this tier's Charger now: sacrifice 10 of your ${G(h)} ${e.autoCostLabel}`,type:`button`,variant:`info`,$progress:C,children:(0,X.jsx)(b,{children:`🔓 10/10`})}):(0,X.jsx)(Fv,{$fill:x/10,"aria-label":`${e.label} charger unlock, ${x}/10 charges`,role:`img`,title:`Charger: ${x}/10 — this tier's first 10 charges build it, then it charges on its own whenever ${e.label} is completely full`,children:`🔓 ${x}/10`})),j=p&&!m&&ee;return(0,X.jsxs)(Y.Fragment,{children:[(0,X.jsxs)(xv,{$inline:n,"data-boost-tier":!0,"aria-label":`${e.label} tier`,$selected:y===u,children:[(0,X.jsxs)(Cv,{$inline:n,children:[(0,X.jsxs)(wv,{$inline:n,style:n&&m?{position:`relative`,paddingBottom:`.55rem`}:void 0,as:n&&!i?`div`:`button`,type:n&&!i?void 0:`button`,onClick:n?i:()=>v(u),"aria-pressed":n?void 0:y===u,"aria-expanded":n&&i?!0:void 0,"aria-label":n?`${o} Power, ${e.label}, ${G(k)} ready`:`select ${e.label} to fund a compute boost`,title:`Select ${e.label} to show its Boost presets — they'll boost ${Ic(u,`name`)}`,$selected:y===u,children:[(0,X.jsx)(Ov,{"data-inline-tier-symbol":!0,"aria-hidden":`true`,children:e.symbol}),(0,X.jsxs)(Ev,{"data-inline-tier-body":!0,children:[(0,X.jsxs)(Dv,{"data-inline-tier-title":!0,children:[(0,X.jsxs)(Tv,{children:[e.label,(0,X.jsx)(Ki,{children:` ${G(k)}/10`})]}),(0,X.jsxs)(bv,{"aria-hidden":`true`,children:[`→ `,Ic(u)]})]}),n?!m&&(0,X.jsx)(Av,{$alignHeader:!0,"aria-hidden":`true`,"data-cell-meter":!0,children:Array.from({length:10},(e,t)=>(0,X.jsx)(`i`,{"data-full":t<k?``:void 0},t))}):(0,X.jsx)(kv,{role:`group`,"aria-label":`${e.label} slots`,children:Array.from({length:10},(e,t)=>(0,X.jsx)(jv,{$filled:t<k,"aria-hidden":`true`},t))}),n&&a&&!f&&(0,X.jsx)(bv,{children:a})]}),n&&m&&(0,X.jsxs)(X.Fragment,{children:[E&&(0,X.jsxs)(bv,{"aria-label":`Auto-charge remaining`,style:{position:`absolute`,right:0,top:0},children:[`⏳ `,Fc(Math.ceil(w))]}),(0,X.jsx)(Av,{$fullWidth:!0,"aria-hidden":`true`,"data-cell-meter":!0,style:{position:`absolute`,bottom:0,left:0},children:Array.from({length:10},(e,t)=>(0,X.jsx)(`i`,{"data-full":t<k?``:void 0},t))})]})]}),!(n&&m)&&ne&&(0,X.jsx)(yv,{$inline:n,children:n&&j?(0,X.jsxs)(X.Fragment,{children:[A,_&&ne]}):ne})]}),y===u&&T]}),!n&&(j?(0,X.jsx)(_v,{children:A}):(0,X.jsx)(vv,{}))]},e.key)})}):(0,X.jsx)(hv,{children:`${Nc[0]} ${G(l.computeCores??0)}/10 · ${Nc[1]} ${G(l.computeNodes??0)}/10`}),f&&(0,X.jsx)(Xc,{actions:s,state:c,tierIndex:t})]})},Uv=U.div`
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: ${e=>e.theme.space.md};
   width: 100%;
-`,Hv=U.div`
+`,Wv=U.div`
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-`,Uv=U.div`
+`,Gv=U.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: ${e=>e.theme.space.sm};
-`,Wv=U.h4`
+`,Kv=U.h4`
   display: flex;
   align-items: baseline;
   gap: ${e=>e.theme.space.xs};
@@ -1822,7 +1824,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   line-height: ${e=>e.theme.type.scale.sm.lineHeight};
   font-weight: 700;
   color: ${e=>e.theme.color.text};
-`,Gv=U.button`
+`,qv=U.button`
   display: inline-flex;
   align-items: baseline;
   gap: inherit;
@@ -1840,9 +1842,9 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline: 2px solid currentColor;
     outline-offset: 2px;
   }
-`,Kv=U.span`
+`,Jv=U.span`
   flex-shrink: 0;
-`,qv=U.div`
+`,Yv=U.div`
   position: relative;
   width: 100%;
   /* Insets the text to the same left/right edges as the pool tile above; a header-only render's
@@ -1851,7 +1853,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-`,Jv=U.span`
+`,Xv=U.span`
   display:inline-block;
   flex:none;
   width:.42rem;
@@ -1859,7 +1861,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   margin-inline-start:.35rem;
   border-radius:50%;
   background:${e=>e.$important?e.theme.color.warn:e.theme.color.good};
-`,Yv=U.div`
+`,Zv=U.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1872,7 +1874,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   & > p {
     text-align: left;
   }
-`,Xv=U.span`
+`,Qv=U.span`
   position: absolute;
   left: 50%;
   /* With the collapsed header's bar below, center on the title + sub rows only (bar = 4px + 0.3rem margin). */
@@ -1887,7 +1889,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-shadow: 0 0 2px ${e=>e.theme.color.surface};
-`,Zv=U.div`
+`,$v=U.div`
   position: relative;
   width: 100%;
   height: 4px;
@@ -1904,7 +1906,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     transform-origin: left center;
     transform: scaleX(${e=>e.$fill??0});
   }
-`,Qv=U.span`
+`,ey=U.span`
   flex-shrink: 0;
   margin-left: auto;
   font-size: ${e=>e.theme.type.scale.xs.size};
@@ -1912,31 +1914,31 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   color: ${e=>e.theme.color.textMuted};
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-`,$v=U.span`
+`,ty=U.span`
   flex-shrink: 0;
   margin-left: auto;
   font-size: ${e=>e.theme.type.scale.xs.size};
   color: ${e=>e.theme.color.textMuted};
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-`,ey=e=>{let t=Math.max(1,Math.ceil(e)),n=Math.floor(t/86400);return n>0?`${n}d ${Math.floor(t%86400/3600)}h`:Ja(t)},ty=U.p`
+`,ny=e=>{let t=Math.max(1,Math.ceil(e)),n=Math.floor(t/86400);return n>0?`${n}d ${Math.floor(t%86400/3600)}h`:Ja(t)},ry=U.p`
   margin: 0;
   color: ${e=>e.theme.color.textMuted};
   text-align: center;
   font-variant-numeric: tabular-nums;
-`,ny=U.div`
+`,iy=U.div`
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
   justify-content: space-between;
   width: 100%;
-`,ry=U.div`
+`,ay=U.div`
   align-items: center;
   column-gap: ${e=>e.theme.space.sm};
   display: grid;
   grid-template-columns: 3.4rem minmax(0, 1fr);
   width: 100%;
-`,iy=U.span`
+`,oy=U.span`
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
@@ -1945,7 +1947,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
-`,ay=U.div`
+`,sy=U.div`
   position: relative;
   width: 100%;
   min-height: 1.8rem;
@@ -1955,28 +1957,28 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   display: flex;
   align-items: center;
   justify-content: center;
-`,oy=U.div`
+`,cy=U.div`
   position: absolute;
   inset: 0;
   background: ${e=>e.theme.color.accent};
   opacity: 0.35;
   transform-origin: left center;
   transform: scaleX(${e=>e.$fill});
-`,sy=U.span`
+`,ly=U.span`
   position: relative;
   font-family: ${e=>e.theme.font.display};
   font-size: ${e=>e.theme.type.scale.sm.size};
   font-weight: 600;
   color: ${e=>e.theme.color.text};
   font-variant-numeric: tabular-nums;
-`,cy=U.div`
+`,uy=U.div`
   color: ${e=>e.theme.color.textMuted};
   display: flex;
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   justify-content: space-between;
   margin-top: 0.15rem;
-`,ly=U.div`
+`,dy=U.div`
   position: relative;
   flex: 1 1 1.2rem;
   min-width: 0;
@@ -1989,14 +1991,14 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   border-radius: 50%;
   border: 1.5px solid ${e=>e.$full?e.theme.color.accent:e.theme.color.surfaceSunken};
   background: ${e=>e.$full?`color-mix(in srgb, ${e.theme.color.accent} 40%, transparent)`:`transparent`};
-`,uy=U.div`
+`,fy=U.div`
   position: absolute;
   inset: 0;
   background: ${e=>e.theme.color.accent};
   opacity: 0.8;
   transform-origin: left center;
   transform: scaleX(${e=>e.$fill});
-`,dy=U(V)`
+`,py=U(V)`
   /* Left padding gives back the 1px border so the pill's text lines up with the title above. */
   padding: 0 0.5rem 0 calc(0.5rem - 1px);
   min-height: 0;
@@ -2012,12 +2014,12 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   }
   /* The pill's own padding must not shift its label off the lake's left/right text edges. */
   margin: 0 -0.5rem;
-`,fy=U.hr`
+`,my=U.hr`
   width: 100%;
   border: none;
   border-top: 1px solid ${e=>e.theme.color.border};
   margin: 0;
-`,py=e=>{let t=[];for(let n=1;n<=10;n+=1){let r=getDataLakeDepositedUnits(n)(e),i=Zt(e,n),a=Xn(e,n)>0;(r>0||(i?.purchased??0)>0||(i?.boostersUnlocked??!1)||a)&&t.push(n)}return t},my=({actions:e,state:t,bare:n=!1,tierIndex:r,section:i,onOpenPower:a,onToggle:o,expanded:s})=>{let c=i!==`body`,l=i!==`header`,u=i===`header`,d=r==null?py(t):[r];if(d.length===0)return null;let f=(0,X.jsx)(Vv,{children:d.map(n=>{let r=le(n),i=Sn(n)(t),d=oi[n-1]??`Cells`,f=er[n-1]??`Cell`,p=be(n),m=ti(t,n),h=!pi(t,n)&&gr[Xn(t,n)+1],g=$r(m*p,n),_=$r(i*p,n),v=xo(t,n),y=Xa(t,n),x=fr(t,n),S=io(t,n),C=ra(t,n),w=St(t,n),T=O(t,n),E=Jr(t,n),D=gt(t,n),k=Ba(t,n),ee=fe(t,n),te=Ga(t,n),A=!te&&Kn(t,n),ne=_e(t,n),j=Ai(t,n),M=Br(t,n)*p,re=yi(t,n),ie=re&&ut(t,n),N=ie||re&&k&&qa(t,n)>=vo(t,n)?je(t,n)*(ie?Ct(t,n):1)*po(t,n):0,P=j||T&&!ne&&!A&&!te,ae=o&&u?Fa(t,n):null,oe={flush:`Flush Pool`,scale:`Scale Out`,buy:`Buy ${f}`}[ae?.kind],se=i*p,ce=!P&&D&&!A&&N>0&&i<=m&&M<se?ey((se-M)/N):null,ue=D?C/100:0,de=(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(dv,{children:Mc}),_,(0,X.jsx)(`span`,{"aria-hidden":`true`,children:` → ${Nc[n-1]}`})]}),pe=(0,X.jsxs)(X.Fragment,{children:[(0,X.jsxs)(Kv,{children:[(0,X.jsx)(dv,{children:`🏞️`}),r]}),(0,X.jsx)(`span`,{children:`Lake`})]}),me=`${D?C:0}%`;return(0,X.jsxs)(Hv,{"aria-label":c?`${r} lake`:void 0,children:[c&&(0,X.jsxs)(qv,{$flush:u,children:[(0,X.jsxs)(Uv,{children:[(0,X.jsx)(Wv,{title:`${r} Data Lake — funds ${d}`,children:o?(0,X.jsxs)(Gv,{type:`button`,"aria-label":`${r} Lake`,"aria-description":u&&oe?`${oe} available`:void 0,"aria-expanded":s,onClick:o,children:[pe,u&&oe&&(0,X.jsx)(Jv,{"data-lake-attention":oe,"aria-hidden":`true`,$important:ae?.level===`high`})]}):a?(0,X.jsx)(Gv,{type:`button`,"aria-label":`${r} Lake: Go to Power`,onClick:()=>a(n),children:pe}):pe}),(0,X.jsxs)(Qv,{title:`Current fill speed`,children:[`⚡ `,K(N),`/s`]})]}),(!o||!u)&&(0,X.jsxs)(Yv,{children:[ne?(0,X.jsx)(ty,{title:`Auto-converting toward the next ${f} — drawing from this pool's own staging until ${_} is banked, then buys 1 and stops`,children:de}):A?(0,X.jsx)(ty,{title:`${d} are already at the max — spend or charge it up first`,children:de}):ee?(0,X.jsx)(ty,{title:`Automatically buys the next ${f} for ${_} whenever this lake has enough stored`,children:de}):te?(0,X.jsx)(dy,{"aria-label":`buy 1 ${f} from the ${r} Data Lake`,onClick:()=>e.startDataLakeAutoConvert(n),title:`Buy 1 ${f} for ${_}`,type:`button`,variant:`success`,children:(0,X.jsx)(b,{children:de})}):D?(0,X.jsx)(dy,{"aria-label":`start converting toward 1 ${f} from the ${r} Data Lake`,onClick:()=>e.startDataLakeAutoConvert(n),title:`Draws from this pool's own staging automatically until ${_} is banked, then buys 1 ${f} and stops — automatic overflow fill takes over once this entire pool is built`,type:`button`,variant:`success`,children:(0,X.jsx)(b,{children:de})}):(0,X.jsx)(ty,{title:`Build a ${K(p)} disk in Storage to unlock ${d} here`,children:de}),j?(0,X.jsx)(dy,{"aria-label":`flush the ${r} Storage Pool`,onClick:()=>e.flushStoragePool(n),title:`Empty this pool and lake, add 1000 ${r} of permanent lake capacity, and begin free automatic disk rebuilding`,type:`button`,variant:`prestige`,children:(0,X.jsx)(b,{children:`🗜 Flush Pool`})}):T&&!ne&&!A&&!te?(0,X.jsx)(dy,{"aria-label":`increase the ${r} Data Lake's capacity ×10`,onClick:()=>e.doubleDataLakeCapacity(n),title:`Empties the lake (${K(E)} banked) to grow its capacity from ${g} to ${$r(h*p,n)} — unlocked by completing that array in Storage`,type:`button`,variant:`prestige`,children:(0,X.jsx)(b,{children:`⚡ Scale Out`})}):ce?(0,X.jsxs)($v,{title:`Time until the next Cell's cost is banked at the current fill speed`,children:[`⏳ `,ce]}):null]}),u?(0,X.jsx)(Xv,{$withBar:!0,title:w?`Banked toward the next ${f} (${_})`:`The next ${f} costs more than this lake can hold (${_}) — Scale Out or Flush Pool`,children:me}):(0,X.jsx)(Xv,{$withBar:!0,title:`Currently filled`,children:uo(yo(M,n))}),(0,X.jsx)(Zv,{role:`progressbar`,"aria-label":`${r} lake fill progress`,"aria-valuenow":D?C:0,"aria-valuemin":0,"aria-valuemax":100,$fill:ue})]}),l&&(()=>{let e=D?Ii(t,n):0,i=K(p);return(0,X.jsxs)(ay,{role:`progressbar`,"aria-label":`${r} lake pool — fills its ${i} buffer`,"aria-valuenow":Math.round(e*100),"aria-valuemin":0,"aria-valuemax":100,title:D?`${r} Lake buffer — pool input fills this permanent ${i} buffer first; each full buffer is then moved into a ${i} disk (or consolidated with 9 disks of every smaller size into a larger one)`:`${r} Lake pool — waiting on a ${i} disk to be built in Storage before this can start filling`,children:[(0,X.jsx)(oy,{$fill:e}),(0,X.jsx)(sy,{children:D?`${K(x)} / ${i} buffer`:`Locked · 0 / ${i}`})]})})(),l&&S&&(()=>{let e=an(t,n),i=$r(p*S.target,n);return(0,X.jsxs)(`div`,{title:`Moving the full buffer${S.target>1?` and every smaller disk`:``} into one ${i} disk`,children:[(0,X.jsxs)(cy,{children:[(0,X.jsxs)(`span`,{children:[`→ `,i,` disk`]}),(0,X.jsxs)(`span`,{children:[Math.round(e*100),`%`]})]}),(0,X.jsx)(Zv,{role:`progressbar`,"aria-label":`${r} lake transfer — building a ${i} disk`,"aria-valuenow":Math.round(e*100),"aria-valuemin":0,"aria-valuemax":100,$fill:e,style:{marginTop:`0.2rem`}})]})})(),l&&Di.filter(e=>(v[e]??0)>0).map(e=>{let i=y[e]??0,a=v[e],o=D&&S?.target===e,s=p*e,c=o?an(t,n):0,l=$r(s,n);return(0,X.jsxs)(ry,{children:[(0,X.jsx)(iy,{"aria-hidden":`true`,children:l}),(0,X.jsx)(ny,{role:`group`,"aria-label":`${r} lake ${l} disks`,children:Array.from({length:a},(e,t)=>{let n=t<i,r=!n&&t===i&&o;return(0,X.jsx)(ly,{$full:n,"aria-label":n?`full ${l} lake disk`:r?`filling ${l} lake disk, ${Math.round(c*100)}%`:`empty ${l} lake disk`,children:r&&(0,X.jsx)(uy,{$fill:c})},t)})})]},e)}),l&&(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`${r} lake deposits`,"aria-valuenow":Math.round((m>0?Math.min(1,Br(t,n)/m):0)*100),"aria-valuemin":0,"aria-valuemax":100})]},n)})});return n?(0,X.jsxs)(X.Fragment,{children:[c&&!u&&(0,X.jsx)(fy,{}),f]}):(0,X.jsx)(jo,{"aria-label":`Data Lakes`,children:f})},hy=U.div`
+`,hy=e=>{let t=[];for(let n=1;n<=10;n+=1){let r=getDataLakeDepositedUnits(n)(e),i=Zt(e,n),a=Xn(e,n)>0;(r>0||(i?.purchased??0)>0||(i?.boostersUnlocked??!1)||a)&&t.push(n)}return t},gy=({actions:e,state:t,bare:n=!1,tierIndex:r,section:i,onOpenPower:a,onToggle:o,expanded:s})=>{let c=i!==`body`,l=i!==`header`,u=i===`header`,d=r==null?hy(t):[r];if(d.length===0)return null;let f=(0,X.jsx)(Uv,{children:d.map(n=>{let r=le(n),i=Sn(n)(t),d=oi[n-1]??`Cells`,f=er[n-1]??`Cell`,p=be(n),m=ti(t,n),h=!pi(t,n)&&gr[Xn(t,n)+1],g=$r(m*p,n),_=$r(i*p,n),v=xo(t,n),y=Xa(t,n),x=fr(t,n),S=io(t,n),C=ra(t,n),w=St(t,n),T=O(t,n),E=Jr(t,n),D=gt(t,n),k=Ba(t,n),ee=fe(t,n),te=Ga(t,n),A=!te&&Kn(t,n),ne=_e(t,n),j=Ai(t,n),M=Br(t,n)*p,re=yi(t,n),ie=re&&ut(t,n),N=ie||re&&k&&qa(t,n)>=vo(t,n)?je(t,n)*(ie?Ct(t,n):1)*po(t,n):0,P=j||T&&!ne&&!A&&!te,ae=o&&u?Fa(t,n):null,oe={flush:`Flush Pool`,scale:`Scale Out`,buy:`Buy ${f}`}[ae?.kind],se=i*p,ce=!P&&D&&!A&&N>0&&i<=m&&M<se?ny((se-M)/N):null,ue=D?C/100:0,de=(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(pv,{children:Mc}),_,(0,X.jsx)(`span`,{"aria-hidden":`true`,children:` → ${Nc[n-1]}`})]}),pe=(0,X.jsxs)(X.Fragment,{children:[(0,X.jsxs)(Jv,{children:[(0,X.jsx)(pv,{children:`🏞️`}),r]}),(0,X.jsx)(`span`,{children:`Lake`})]}),me=`${D?C:0}%`;return(0,X.jsxs)(Wv,{"aria-label":c?`${r} lake`:void 0,children:[c&&(0,X.jsxs)(Yv,{$flush:u,children:[(0,X.jsxs)(Gv,{children:[(0,X.jsx)(Kv,{title:`${r} Data Lake — funds ${d}`,children:o?(0,X.jsxs)(qv,{type:`button`,"aria-label":`${r} Lake`,"aria-description":u&&oe?`${oe} available`:void 0,"aria-expanded":s,onClick:o,children:[pe,u&&oe&&(0,X.jsx)(Xv,{"data-lake-attention":oe,"aria-hidden":`true`,$important:ae?.level===`high`})]}):a?(0,X.jsx)(qv,{type:`button`,"aria-label":`${r} Lake: Go to Power`,onClick:()=>a(n),children:pe}):pe}),(0,X.jsxs)(ey,{title:`Current fill speed`,children:[`⚡ `,K(N),`/s`]})]}),(!o||!u)&&(0,X.jsxs)(Zv,{children:[ne?(0,X.jsx)(ry,{title:`Auto-converting toward the next ${f} — drawing from this pool's own staging until ${_} is banked, then buys 1 and stops`,children:de}):A?(0,X.jsx)(ry,{title:`${d} are already at the max — spend or charge it up first`,children:de}):ee?(0,X.jsx)(ry,{title:`Automatically buys the next ${f} for ${_} whenever this lake has enough stored`,children:de}):te?(0,X.jsx)(py,{"aria-label":`buy 1 ${f} from the ${r} Data Lake`,onClick:()=>e.startDataLakeAutoConvert(n),title:`Buy 1 ${f} for ${_}`,type:`button`,variant:`success`,children:(0,X.jsx)(b,{children:de})}):D?(0,X.jsx)(py,{"aria-label":`start converting toward 1 ${f} from the ${r} Data Lake`,onClick:()=>e.startDataLakeAutoConvert(n),title:`Draws from this pool's own staging automatically until ${_} is banked, then buys 1 ${f} and stops — automatic overflow fill takes over once this entire pool is built`,type:`button`,variant:`success`,children:(0,X.jsx)(b,{children:de})}):(0,X.jsx)(ry,{title:`Build a ${K(p)} disk in Storage to unlock ${d} here`,children:de}),j?(0,X.jsx)(py,{"aria-label":`flush the ${r} Storage Pool`,onClick:()=>e.flushStoragePool(n),title:`Empty this pool and lake, add 1000 ${r} of permanent lake capacity, and begin free automatic disk rebuilding`,type:`button`,variant:`prestige`,children:(0,X.jsx)(b,{children:`🗜 Flush Pool`})}):T&&!ne&&!A&&!te?(0,X.jsx)(py,{"aria-label":`increase the ${r} Data Lake's capacity ×10`,onClick:()=>e.doubleDataLakeCapacity(n),title:`Empties the lake (${K(E)} banked) to grow its capacity from ${g} to ${$r(h*p,n)} — unlocked by completing that array in Storage`,type:`button`,variant:`prestige`,children:(0,X.jsx)(b,{children:`⚡ Scale Out`})}):ce?(0,X.jsxs)(ty,{title:`Time until the next Cell's cost is banked at the current fill speed`,children:[`⏳ `,ce]}):null]}),u?(0,X.jsx)(Qv,{$withBar:!0,title:w?`Banked toward the next ${f} (${_})`:`The next ${f} costs more than this lake can hold (${_}) — Scale Out or Flush Pool`,children:me}):(0,X.jsx)(Qv,{$withBar:!0,title:`Currently filled`,children:uo(yo(M,n))}),(0,X.jsx)($v,{role:`progressbar`,"aria-label":`${r} lake fill progress`,"aria-valuenow":D?C:0,"aria-valuemin":0,"aria-valuemax":100,$fill:ue})]}),l&&(()=>{let e=D?Ii(t,n):0,i=K(p);return(0,X.jsxs)(sy,{role:`progressbar`,"aria-label":`${r} lake pool — fills its ${i} buffer`,"aria-valuenow":Math.round(e*100),"aria-valuemin":0,"aria-valuemax":100,title:D?`${r} Lake buffer — pool input fills this permanent ${i} buffer first; each full buffer is then moved into a ${i} disk (or consolidated with 9 disks of every smaller size into a larger one)`:`${r} Lake pool — waiting on a ${i} disk to be built in Storage before this can start filling`,children:[(0,X.jsx)(cy,{$fill:e}),(0,X.jsx)(ly,{children:D?`${K(x)} / ${i} buffer`:`Locked · 0 / ${i}`})]})})(),l&&S&&(()=>{let e=an(t,n),i=$r(p*S.target,n);return(0,X.jsxs)(`div`,{title:`Moving the full buffer${S.target>1?` and every smaller disk`:``} into one ${i} disk`,children:[(0,X.jsxs)(uy,{children:[(0,X.jsxs)(`span`,{children:[`→ `,i,` disk`]}),(0,X.jsxs)(`span`,{children:[Math.round(e*100),`%`]})]}),(0,X.jsx)($v,{role:`progressbar`,"aria-label":`${r} lake transfer — building a ${i} disk`,"aria-valuenow":Math.round(e*100),"aria-valuemin":0,"aria-valuemax":100,$fill:e,style:{marginTop:`0.2rem`}})]})})(),l&&Di.filter(e=>(v[e]??0)>0).map(e=>{let i=y[e]??0,a=v[e],o=D&&S?.target===e,s=p*e,c=o?an(t,n):0,l=$r(s,n);return(0,X.jsxs)(ay,{children:[(0,X.jsx)(oy,{"aria-hidden":`true`,children:l}),(0,X.jsx)(iy,{role:`group`,"aria-label":`${r} lake ${l} disks`,children:Array.from({length:a},(e,t)=>{let n=t<i,r=!n&&t===i&&o;return(0,X.jsx)(dy,{$full:n,"aria-label":n?`full ${l} lake disk`:r?`filling ${l} lake disk, ${Math.round(c*100)}%`:`empty ${l} lake disk`,children:r&&(0,X.jsx)(fy,{$fill:c})},t)})})]},e)}),l&&(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`${r} lake deposits`,"aria-valuenow":Math.round((m>0?Math.min(1,Br(t,n)/m):0)*100),"aria-valuemin":0,"aria-valuemax":100})]},n)})});return n?(0,X.jsxs)(X.Fragment,{children:[c&&!u&&(0,X.jsx)(my,{}),f]}):(0,X.jsx)(jo,{"aria-label":`Data Lakes`,children:f})},_y=U.div`
   position: fixed;
   z-index: 60;
   width: 17rem;
@@ -2037,11 +2039,11 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   &:focus {
     outline: none;
   }
-`,gy=U.h4`
+`,vy=U.h4`
   margin: 0 0 ${e=>e.theme.space.xs};
   font-family: ${e=>e.theme.font.display};
   font-size: ${e=>e.theme.type.scale.sm.size};
-`,_y=U.dl`
+`,yy=U.dl`
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 2px ${e=>e.theme.space.sm};
@@ -2057,10 +2059,10 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     font-variant-numeric: tabular-nums;
     font-weight: 600;
   }
-`,vy=U.p`
+`,by=U.p`
   margin: ${e=>e.theme.space.xs} 0 0;
   color: ${e=>e.theme.color.textMuted};
-`,yy=8,by=6,xy=({anchorRef:e,id:t,onClose:n,title:r,rows:i,note:a})=>{let o=(0,Y.useRef)(null),[s,c]=(0,Y.useState)(null);return(0,Y.useLayoutEffect)(()=>{let t=e.current?.getBoundingClientRect();if(!t)return;let n=o.current?.offsetHeight??0,r=window.innerHeight-yy-n,i=t.bottom+by,a=t.top-by-n,s=i<=r||a<yy?Math.max(yy,Math.min(i,r)):a,l=Math.max(yy,window.innerWidth-t.right);c(e=>e?.top===s&&e?.right===l?e:{top:s,right:l})}),(0,Y.useLayoutEffect)(()=>{let t=o.current,n=e.current;return t?.focus({preventScroll:!0}),()=>{t?.contains(document.activeElement)&&n?.focus({preventScroll:!0})}},[e]),(0,Y.useEffect)(()=>{let t=e=>o.current?.contains(e),r=r=>{!t(r.target)&&!e.current?.contains(r.target)&&n()},i=e=>{t(e.target)||n()},a=e=>{e.key===`Escape`&&n()};return document.addEventListener(`pointerdown`,r,!0),document.addEventListener(`wheel`,i,{capture:!0,passive:!0}),document.addEventListener(`touchmove`,i,{capture:!0,passive:!0}),document.addEventListener(`scroll`,i,!0),document.addEventListener(`keydown`,a),window.addEventListener(`resize`,n),()=>{document.removeEventListener(`pointerdown`,r,!0),document.removeEventListener(`wheel`,i,{capture:!0}),document.removeEventListener(`touchmove`,i,{capture:!0}),document.removeEventListener(`scroll`,i,!0),document.removeEventListener(`keydown`,a),window.removeEventListener(`resize`,n)}},[e,n]),(0,J.createPortal)((0,X.jsxs)(hy,{ref:o,id:t,role:`dialog`,"aria-label":r,tabIndex:-1,style:s??{top:0,right:yy,opacity:0},onClick:e=>e.stopPropagation(),children:[(0,X.jsx)(gy,{children:r}),(0,X.jsx)(_y,{children:i.map(({label:e,value:t})=>(0,X.jsxs)(`div`,{style:{display:`contents`},children:[(0,X.jsx)(`dt`,{children:e}),(0,X.jsx)(`dd`,{children:t})]},e))}),a&&(0,X.jsx)(vy,{children:a})]}),document.body)},Sy=U.section`
+`,xy=8,Sy=6,Cy=({anchorRef:e,id:t,onClose:n,title:r,rows:i,note:a})=>{let o=(0,Y.useRef)(null),[s,c]=(0,Y.useState)(null);return(0,Y.useLayoutEffect)(()=>{let t=e.current?.getBoundingClientRect();if(!t)return;let n=o.current?.offsetHeight??0,r=window.innerHeight-xy-n,i=t.bottom+Sy,a=t.top-Sy-n,s=i<=r||a<xy?Math.max(xy,Math.min(i,r)):a,l=Math.max(xy,window.innerWidth-t.right);c(e=>e?.top===s&&e?.right===l?e:{top:s,right:l})}),(0,Y.useLayoutEffect)(()=>{let t=o.current,n=e.current;return t?.focus({preventScroll:!0}),()=>{t?.contains(document.activeElement)&&n?.focus({preventScroll:!0})}},[e]),(0,Y.useEffect)(()=>{let t=e=>o.current?.contains(e),r=r=>{!t(r.target)&&!e.current?.contains(r.target)&&n()},i=e=>{t(e.target)||n()},a=e=>{e.key===`Escape`&&n()};return document.addEventListener(`pointerdown`,r,!0),document.addEventListener(`wheel`,i,{capture:!0,passive:!0}),document.addEventListener(`touchmove`,i,{capture:!0,passive:!0}),document.addEventListener(`scroll`,i,!0),document.addEventListener(`keydown`,a),window.addEventListener(`resize`,n),()=>{document.removeEventListener(`pointerdown`,r,!0),document.removeEventListener(`wheel`,i,{capture:!0}),document.removeEventListener(`touchmove`,i,{capture:!0}),document.removeEventListener(`scroll`,i,!0),document.removeEventListener(`keydown`,a),window.removeEventListener(`resize`,n)}},[e,n]),(0,J.createPortal)((0,X.jsxs)(_y,{ref:o,id:t,role:`dialog`,"aria-label":r,tabIndex:-1,style:s??{top:0,right:xy,opacity:0},onClick:e=>e.stopPropagation(),children:[(0,X.jsx)(vy,{children:r}),(0,X.jsx)(yy,{children:i.map(({label:e,value:t})=>(0,X.jsxs)(`div`,{style:{display:`contents`},children:[(0,X.jsx)(`dt`,{children:e}),(0,X.jsx)(`dd`,{children:t})]},e))}),a&&(0,X.jsx)(by,{children:a})]}),document.body)},wy=U.section`
   --mission-accent: ${e=>e.theme.color.accent};
   width: 100%;
   min-width: 0;
@@ -2079,14 +2081,14 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   overflow-wrap: anywhere;
 
   p { margin: 0; }
-`,Cy=U.div`
+`,Ty=U.div`
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 0.58rem;
 
   h2 { margin: 0.11rem 0 0; font: 700 1rem/1.18 ${e=>e.theme.font.display}; }
-`,wy=U.span`
+`,Ey=U.span`
   display: grid;
   place-items: center;
   width: 2rem;
@@ -2096,22 +2098,22 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   border-radius: 0.42rem;
   color: var(--mission-accent);
   background: color-mix(in srgb, var(--mission-accent) 12%, ${e=>e.theme.color.surface});
-`,Ty=U.span`
+`,Dy=U.span`
   display: block;
   color: ${e=>e.theme.color.textMuted};
   font: 700 0.68rem/1.2 ${e=>e.theme.font.mono};
   letter-spacing: 0.08em;
   text-transform: uppercase;
-`,Ey=U.p`
+`,Oy=U.p`
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.81rem;
   line-height: 1.33;
-`,Dy=U.div`
+`,ky=U.div`
   display: grid;
   gap: 0.25rem;
-`,Oy=U.div`
+`,Ay=U.div`
   font: 600 0.72rem/1.2 ${e=>e.theme.font.mono};
-`,ky=U.div`
+`,jy=U.div`
   height: 0.46rem;
   border-radius: 0.12rem;
   background: ${e=>e.theme.color.borderStrong};
@@ -2126,11 +2128,11 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     height: 100%;
     background: var(--mission-accent);
   }
-`,Ay=U(Ey)`
+`,My=U(Oy)`
   display: flex;
   align-items: baseline;
   gap: 0.35rem;
-`,jy=U.dl`
+`,Ny=U.dl`
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.25rem 0.55rem;
@@ -2148,13 +2150,13 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-`,My=({label:e,step:t})=>t&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(`dt`,{children:e}),(0,X.jsxs)(`dd`,{children:[t.title,t.value&&` · ${t.value}`]})]}),Ny=({mission:e,onContinue:t,continueLabel:n,onShown:r})=>{let i=(0,Y.useId)(),a=e?.id;if((0,Y.useEffect)(()=>{a&&r?.(a)},[a,r]),!e)return null;let{now:o,next:s,later:c}=e,l=o.progress,u=l&&`${G(l.current)} / ${G(l.target)} ${l.unit}`;return(0,X.jsxs)(Sy,{"aria-label":`Current mission`,children:[(0,X.jsxs)(Cy,{children:[(0,X.jsx)(wy,{"aria-hidden":`true`,children:(0,X.jsx)(`svg`,{width:`18`,height:`18`,viewBox:`0 0 20 20`,fill:`none`,stroke:`currentColor`,strokeWidth:`1.5`,children:(0,X.jsx)(`path`,{d:`M10 2 18 10 10 18 2 10Z M10 6.5 13.5 10 10 13.5 6.5 10Z`})})}),(0,X.jsxs)(`div`,{children:[(0,X.jsx)(Ty,{children:`Mission · Now`}),(0,X.jsx)(`h2`,{id:i,children:o.title})]})]}),l&&(0,X.jsxs)(Dy,{children:[(0,X.jsx)(Oy,{"aria-hidden":`true`,children:u}),(0,X.jsx)(ky,{role:`progressbar`,"aria-label":l.label,"aria-labelledby":l.label?void 0:i,"aria-valuemin":0,"aria-valuemax":l.target,"aria-valuenow":l.current,"aria-valuetext":u,style:{"--mission-progress":`${100*l.current/l.target}%`}})]}),(0,X.jsx)(Ey,{children:o.hint}),o.tip&&(0,X.jsxs)(Ay,{children:[(0,X.jsx)(`span`,{"aria-hidden":`true`,children:`⚡`}),(0,X.jsx)(`span`,{children:o.tip})]}),(s||c)&&(0,X.jsxs)(jy,{children:[(0,X.jsx)(My,{label:`Next`,step:s}),(0,X.jsx)(My,{label:`Later`,step:c})]}),t&&(0,X.jsx)(V,{type:`button`,variant:`primary`,onClick:t,children:o.action??n})]})},Py=e=>e>=8192?`1 KiB`:`${G(e/8)} B`,Fy=`game`,Iy=`foundry`,Ly=(e,t)=>Math.max(0,(e.purchaseLevels?.[t.id]??1)-1),Ry=(e,t,n)=>({current:Math.min(e,t),target:t,unit:n}),zy=(e,t,n,r,i)=>({id:e,page:t,now:n,next:r,later:i}),By=e=>Math.max(0,Math.ceil(Math.log2(ve/Math.max(e,8))/Math.log2(2))),Vy=By(8),Hy=e=>Ry(Vy-By(e),Vy,`steps to 1 KiB`),Uy=()=>zy(`openFactory`,Fy,{title:`Open the Factory`,hint:`Your Data Stream reached 1 KiB.`,action:`Open the Factory`,progress:Hy(ve)}),Wy=e=>{let{intro:t}=e,n=t.capacity;if(n>=8192)return Uy();let r=Math.min(n*2,ve),i=t.capacityUpgradeQueued?`Capacity upgrade running.`:t.speedUpgradeQueued?`Finish the Bitrate upgrade, then upgrade Capacity.`:`Tap ${Wr(t)?`Upgrade`:`Upgrade Capacity`}.`;return zy(`growStream`,Iy,{title:`Grow the Data Stream to ${Py(r)}`,hint:i,tip:wa(e)?`Upgrade Bitrate to finish Capacity upgrades faster.`:void 0,progress:Hy(n)},r===8192?{title:`Open the Factory`}:{title:`Reach 1 KiB to unlock the Factory`,value:`${Py(n)} / 1 KiB`})},Gy=`reboot`,Ky=`firstPurge`,qy=`purge`,Jy=new Set([Gy,Ky,qy]),Yy=95,Xy=e=>`Unlock the ${e.symbol} tier`,Zy=e=>{let t=e.intro;if(!t||ao(e))return null;if(!t.mainGameUnlocked){if(!t.byteCreated){if(!(t.bits>0||e.achievements?.counters?.pings>0))return null;let n=t.bits>=8;return zy(n?`compileByte`:`collectBits`,Iy,{title:n?`Compile your first Byte`:`Collect 8 bits`,hint:n?`Compile starts a generator that makes bits automatically.`:`Each Ping makes 1 bit. Collect enough to Compile a generator.`,progress:Ry(t.bits,8,`bits`)})}return Wy(e)}if(Ae(e))return zy(Gy,`settings`,{title:(e.era?.count??0)>0?`Reboot again`:`Make your first Reboot`,hint:`Open Settings → Reboot to review what carries over before you decide.`,action:`Go to Settings`});if(!Ui(e)&&!Vl(e,`factory`)&&!_r(e)&&!(e.era?.count>0))return Uy();let n=_r(e)>0||(e.era?.count??0)>0,r=e.resources?.base??0,i=Ia(r),a=n&&!eo(e)&&(e.purge?.points??0)>=10?{title:`Unlock Compute`,value:`${G(e.purge?.points??0)} / 100 PP`}:void 0;if(Ui(e))return n?zy(qy,Fy,{title:`Purge`,hint:`Use Purge to earn Purge Points and restart the Factory.`},void 0,a):zy(Ky,Fy,{title:`Make your first Purge`,hint:`Use Purge to restart Factory production and earn Purge Points.`},void 0,a);if(!x(e)&&i>=Yy)return zy(n?qy:`googol`,Fy,{title:`Reach a googol to Purge`,hint:`Build more levels and upgrade Accelerate to push the balance higher.`,progress:Ry(i,100,`powers of ten`)},{title:n?`Purge`:`Make your first Purge`},n?a:void 0);let o=Fi(e),s=ln.filter(o),c=ln[0],l=gn(e),u=To(e),d=Ly(e,l),f=I(e),p={...Ry(s.length,ln.indexOf(f)+1,`tiers open now`),label:`Factory tier roadmap`},m=o(f),h=l===f?void 0:ln[ln.indexOf(l)+1],g=h&&!o(h)?h:void 0,_=ea(e),v=Pi(e),y=Ly(e,f),b={title:`Scale Up`},S={title:`Overclock`,value:`${G(Math.min(y,v))} / ${G(v)} ${f.symbol} levels`},C=!n&&m&&_!==null&&i>=90?{title:`Reach a googol`,value:`10^${i} / 10^100 Bytes`}:void 0,w=!Vl(e,`power`)&&!Ir(e,{kind:`powerPageUnlocked`})&&t.capacity>=tn/2&&t.capacity<tn,T=C??a??(w?{title:`Unlock Power with one more Capacity upgrade in Foundry`}:void 0);if(!rr(e))return zy(`growFactory`,Fy,{title:`Grow the Factory`,hint:Ly(e,c)===0?`Tap Buy on KB to build your first level.`:`Build up the KB tier.`,progress:p},{title:`Complete 2 KB levels`},T);if(m&&y>=v)return zy(`overclock`,Fy,{title:`Overclock`,hint:`Use Overclock to strengthen Accelerate for the next climb.`,progress:p},void 0,T);if(o(l)&&d>=u){let e=g?`Scale Up restarts the Factory. Rebuild ${l.symbol} to open ${g.symbol}.`:`Use Scale Up to boost Factory production.`,t=g?Xy(g):`Scale Up`;return zy(g?`unlock:${g.id}`:`scaleUp`,Fy,{title:t,hint:e,progress:p},m?S:void 0,T)}if(!o(l)&&!(m&&_===null)){let t=s.at(-1),r=ln[ln.indexOf(t)+1]??l,i=!n&&_===null&&e.scaleUpCount===1&&t===c;return zy(`unlock:${r.id}`,Fy,{title:Xy(r),hint:i?`Rebuild 2 KB levels to open MB.`:`Rebuild ${t.symbol} to open ${r.symbol}.`,progress:p},void 0,T)}return m&&_===null?zy(`prepareOverclock`,Fy,{title:`Prepare for Overclock`,hint:`Build ${f.symbol} levels.`,progress:p},S,T):zy(g?`unlock:${g.id}`:`prepareScaleUp`,Fy,{title:g?Xy(g):`Grow the Factory`,hint:`Build ${l.symbol} levels to prepare Scale Up.`,progress:p},b,T)},Qy=(e,t)=>e.guides?.missions?.done?.[t]===!0,$y=e=>{let t=Zy(e);return t&&!Qy(e,t.id)?t:null},eb=e=>t=>{let n=t.guides??{},{active:r,done:i={}}=n.missions??{};return!e||Jy.has(e)||r===e||i[e]===!0?t:{...t,guides:{...n,missions:{active:e,done:r?{...i,[r]:!0}:i}}}},tb=U.div`
+`,Py=({label:e,step:t})=>t&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(`dt`,{children:e}),(0,X.jsxs)(`dd`,{children:[t.title,t.value&&` · ${t.value}`]})]}),Fy=({mission:e,onContinue:t,continueLabel:n,onShown:r})=>{let i=(0,Y.useId)(),a=e?.id;if((0,Y.useEffect)(()=>{a&&r?.(a)},[a,r]),!e)return null;let{now:o,next:s,later:c}=e,l=o.progress,u=l&&`${G(l.current)} / ${G(l.target)} ${l.unit}`;return(0,X.jsxs)(wy,{"aria-label":`Current mission`,children:[(0,X.jsxs)(Ty,{children:[(0,X.jsx)(Ey,{"aria-hidden":`true`,children:(0,X.jsx)(`svg`,{width:`18`,height:`18`,viewBox:`0 0 20 20`,fill:`none`,stroke:`currentColor`,strokeWidth:`1.5`,children:(0,X.jsx)(`path`,{d:`M10 2 18 10 10 18 2 10Z M10 6.5 13.5 10 10 13.5 6.5 10Z`})})}),(0,X.jsxs)(`div`,{children:[(0,X.jsx)(Dy,{children:`Mission · Now`}),(0,X.jsx)(`h2`,{id:i,children:o.title})]})]}),l&&(0,X.jsxs)(ky,{children:[(0,X.jsx)(Ay,{"aria-hidden":`true`,children:u}),(0,X.jsx)(jy,{role:`progressbar`,"aria-label":l.label,"aria-labelledby":l.label?void 0:i,"aria-valuemin":0,"aria-valuemax":l.target,"aria-valuenow":l.current,"aria-valuetext":u,style:{"--mission-progress":`${100*l.current/l.target}%`}})]}),(0,X.jsx)(Oy,{children:o.hint}),o.tip&&(0,X.jsxs)(My,{children:[(0,X.jsx)(`span`,{"aria-hidden":`true`,children:`⚡`}),(0,X.jsx)(`span`,{children:o.tip})]}),(s||c)&&(0,X.jsxs)(Ny,{children:[(0,X.jsx)(Py,{label:`Next`,step:s}),(0,X.jsx)(Py,{label:`Later`,step:c})]}),t&&(0,X.jsx)(V,{type:`button`,variant:`primary`,onClick:t,children:o.action??n})]})},Iy=e=>e>=8192?`1 KiB`:`${G(e/8)} B`,Ly=`game`,Ry=`foundry`,zy=(e,t)=>Math.max(0,(e.purchaseLevels?.[t.id]??1)-1),By=(e,t,n)=>({current:Math.min(e,t),target:t,unit:n}),Vy=(e,t,n,r,i)=>({id:e,page:t,now:n,next:r,later:i}),Hy=e=>Math.max(0,Math.ceil(Math.log2(ve/Math.max(e,8))/Math.log2(2))),Uy=Hy(8),Wy=e=>By(Uy-Hy(e),Uy,`steps to 1 KiB`),Gy=()=>Vy(`openFactory`,Ly,{title:`Open the Factory`,hint:`Your Data Stream reached 1 KiB.`,action:`Open the Factory`,progress:Wy(ve)}),Ky=e=>{let{intro:t}=e,n=t.capacity;if(n>=8192)return Gy();let r=Math.min(n*2,ve),i=t.capacityUpgradeQueued?`Capacity upgrade running.`:t.speedUpgradeQueued?`Finish the Bitrate upgrade, then upgrade Capacity.`:`Tap ${Wr(t)?`Upgrade`:`Upgrade Capacity`}.`;return Vy(`growStream`,Ry,{title:`Grow the Data Stream to ${Iy(r)}`,hint:i,tip:wa(e)?`Upgrade Bitrate to finish Capacity upgrades faster.`:void 0,progress:Wy(n)},r===8192?{title:`Open the Factory`}:{title:`Reach 1 KiB to unlock the Factory`,value:`${Iy(n)} / 1 KiB`})},qy=`reboot`,Jy=`firstPurge`,Yy=`purge`,Xy=new Set([qy,Jy,Yy]),Zy=95,Qy=e=>`Unlock the ${e.symbol} tier`,$y=e=>{let t=e.intro;if(!t||ao(e))return null;if(!t.mainGameUnlocked){if(!t.byteCreated){if(!(t.bits>0||e.achievements?.counters?.pings>0))return null;let n=t.bits>=8;return Vy(n?`compileByte`:`collectBits`,Ry,{title:n?`Compile your first Byte`:`Collect 8 bits`,hint:n?`Compile starts a generator that makes bits automatically.`:`Each Ping makes 1 bit. Collect enough to Compile a generator.`,progress:By(t.bits,8,`bits`)})}return Ky(e)}if(Ae(e))return Vy(qy,`settings`,{title:(e.era?.count??0)>0?`Reboot again`:`Make your first Reboot`,hint:`Open Settings → Reboot to review what carries over before you decide.`,action:`Go to Settings`});if(!Ui(e)&&!Vl(e,`factory`)&&!_r(e)&&!(e.era?.count>0))return Gy();let n=_r(e)>0||(e.era?.count??0)>0,r=e.resources?.base??0,i=Ia(r),a=n&&!eo(e)&&(e.purge?.points??0)>=10?{title:`Unlock Compute`,value:`${G(e.purge?.points??0)} / 100 PP`}:void 0;if(Ui(e))return n?Vy(Yy,Ly,{title:`Purge`,hint:`Use Purge to earn Purge Points and restart the Factory.`},void 0,a):Vy(Jy,Ly,{title:`Make your first Purge`,hint:`Use Purge to restart Factory production and earn Purge Points.`},void 0,a);if(!x(e)&&i>=Zy)return Vy(n?Yy:`googol`,Ly,{title:`Reach a googol to Purge`,hint:`Build more levels and upgrade Accelerate to push the balance higher.`,progress:By(i,100,`powers of ten`)},{title:n?`Purge`:`Make your first Purge`},n?a:void 0);let o=Fi(e),s=ln.filter(o),c=ln[0],l=gn(e),u=To(e),d=zy(e,l),f=I(e),p={...By(s.length,ln.indexOf(f)+1,`tiers open now`),label:`Factory tier roadmap`},m=o(f),h=l===f?void 0:ln[ln.indexOf(l)+1],g=h&&!o(h)?h:void 0,_=ea(e),v=Pi(e),y=zy(e,f),b={title:`Scale Up`},S={title:`Overclock`,value:`${G(Math.min(y,v))} / ${G(v)} ${f.symbol} levels`},C=!n&&m&&_!==null&&i>=90?{title:`Reach a googol`,value:`10^${i} / 10^100 Bytes`}:void 0,w=!Vl(e,`power`)&&!Ir(e,{kind:`powerPageUnlocked`})&&t.capacity>=tn/2&&t.capacity<tn,T=C??a??(w?{title:`Unlock Power with one more Capacity upgrade in Foundry`}:void 0);if(!rr(e))return Vy(`growFactory`,Ly,{title:`Grow the Factory`,hint:zy(e,c)===0?`Tap Buy on KB to build your first level.`:`Build up the KB tier.`,progress:p},{title:`Complete 2 KB levels`},T);if(m&&y>=v)return Vy(`overclock`,Ly,{title:`Overclock`,hint:`Use Overclock to strengthen Accelerate for the next climb.`,progress:p},void 0,T);if(o(l)&&d>=u){let e=g?`Scale Up restarts the Factory. Rebuild ${l.symbol} to open ${g.symbol}.`:`Use Scale Up to boost Factory production.`,t=g?Qy(g):`Scale Up`;return Vy(g?`unlock:${g.id}`:`scaleUp`,Ly,{title:t,hint:e,progress:p},m?S:void 0,T)}if(!o(l)&&!(m&&_===null)){let t=s.at(-1),r=ln[ln.indexOf(t)+1]??l,i=!n&&_===null&&e.scaleUpCount===1&&t===c;return Vy(`unlock:${r.id}`,Ly,{title:Qy(r),hint:i?`Rebuild 2 KB levels to open MB.`:`Rebuild ${t.symbol} to open ${r.symbol}.`,progress:p},void 0,T)}return m&&_===null?Vy(`prepareOverclock`,Ly,{title:`Prepare for Overclock`,hint:`Build ${f.symbol} levels.`,progress:p},S,T):Vy(g?`unlock:${g.id}`:`prepareScaleUp`,Ly,{title:g?Qy(g):`Grow the Factory`,hint:`Build ${l.symbol} levels to prepare Scale Up.`,progress:p},b,T)},eb=(e,t)=>e.guides?.missions?.done?.[t]===!0,tb=e=>{let t=$y(e);return t&&!eb(e,t.id)?t:null},nb=e=>t=>{let n=t.guides??{},{active:r,done:i={}}=n.missions??{};return!e||Xy.has(e)||r===e||i[e]===!0?t:{...t,guides:{...n,missions:{active:e,done:r?{...i,[r]:!0}:i}}}},rb=U.div`
   overflow: hidden;
   margin: 0.3rem 0;
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.sm};
   font-size: 0.75rem;
-`,nb=U.div.attrs(fi)`
+`,ib=U.div.attrs(fi)`
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -2163,18 +2165,18 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   gap: 0.35rem;
   padding: 0.3rem 0.55rem;
   ${ya}
-`,rb=U.span`
+`,ab=U.span`
   justify-self: end;
   color: ${e=>e.theme.color.text};
   text-align: right;
   line-height: 1.2;
-`,ib=U.div.attrs(fi).attrs(e=>({$progressColor:e.theme.color.accent}))`
+`,ob=U.div.attrs(fi).attrs(e=>({$progressColor:e.theme.color.accent}))`
   position: relative;
   box-sizing: border-box;
   min-height: 3rem;
   border-top: 1px solid ${e=>e.theme.color.border};
   ${ya}
-`,ab=U.div`
+`,sb=U.div`
   position: absolute;
   inset: 0;
   display: grid;
@@ -2183,17 +2185,17 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   > span:not(:last-child) {
     box-shadow: inset -1px 0 ${e=>e.theme.color.border};
   }
-`,ob=U.strong`
+`,cb=U.strong`
   justify-self: center;
   font-family: ${e=>e.theme.font.display};
   font-size: ${e=>e.theme.type.scale.md.size};
   font-variant-numeric: tabular-nums;
-`,sb=U(ob)`
+`,lb=U(cb)`
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
-`,cb=(e,t,n,r)=>{let{intro:i}=e;if((i.disksBuiltTotal?.[n]??0)<=(i.disks?.[n]??0))return vo(e,t)<n?{label:`Waiting for pool capacity`,fill:0,priority:0}:{label:`Preparing next disk`,fill:0,priority:0};let a=ze(e,n);if(a){if(a.segmentsCollected>=10)return{label:`Filling from write cache`,fill:vn(a),priority:3};let n=wn(a),r=qa(e,t)>lr(e,t),i=n.some(t=>!j(e,t.size));return{label:r||i?`Filling from write cache`:n.length?`Waiting for Factory demand to clear`:`Waiting for staging`,fill:((a.segmentsCollected??0)+fn(a))/10,priority:r||i?3:2}}if(n!==r)return{label:`Preparing next disk`,fill:0,priority:0};let o=We(e,n),s=i.diskCache?.[n]??0;if(o){let t=wo(e,n);return{label:t?`Waiting for Factory demand to clear`:`Filling from read cache`,fill:lt(o),priority:t?2:3}}if(s>=n&&j(e,n))return{label:`Waiting for Factory demand to clear`,fill:1,priority:2};let c=qa(e,t)>0;return{label:c?`Filling read cache`:`Waiting for staging`,fill:s/n,priority:c?3:2}},lb=({poolIndex:e,state:t})=>{let n=Jt(t,e);if(!n)return null;let{readSize:r,remainingSizes:i,restored:a,total:o}=n,s=i.map(n=>({size:n,...cb(t,e,n,r)})).reduce((e,t)=>!e||t.priority>e.priority?t:e,null),c=Math.min(100,Math.max(0,Math.floor(s.fill*100)||0)),l=`${$r(s.size,e)} disk`;return(0,X.jsxs)(tb,{"aria-label":`Pool Flush recovery`,role:`region`,children:[(0,X.jsxs)(nb,{role:`progressbar`,"aria-label":s.label,"aria-valuenow":c,"aria-valuetext":`${c}% for ${l}`,"aria-valuemin":0,"aria-valuemax":100,$progress:c,children:[(0,X.jsx)(`strong`,{children:l}),(0,X.jsxs)(ob,{"aria-hidden":`true`,children:[c,`%`]}),(0,X.jsx)(rb,{children:s.label})]}),(0,X.jsxs)(ib,{role:`progressbar`,"aria-label":`Disks restored`,"aria-valuemax":o,"aria-valuemin":0,"aria-valuenow":a,"aria-valuetext":`${a} of ${o} disks restored`,$progress:a/o*100,children:[(0,X.jsx)(ab,{$total:o,"aria-hidden":`true`,children:Array.from({length:o},(e,t)=>(0,X.jsx)(`span`,{},t))}),(0,X.jsxs)(sb,{"aria-hidden":`true`,children:[a,`/`,o]})]})]})},ub=U.div`
+`,ub=(e,t,n,r)=>{let{intro:i}=e;if((i.disksBuiltTotal?.[n]??0)<=(i.disks?.[n]??0))return vo(e,t)<n?{label:`Waiting for pool capacity`,fill:0,priority:0}:{label:`Preparing next disk`,fill:0,priority:0};let a=ze(e,n);if(a){if(a.segmentsCollected>=10)return{label:`Filling from write cache`,fill:vn(a),priority:3};let n=wn(a),r=qa(e,t)>lr(e,t),i=n.some(t=>!j(e,t.size));return{label:r||i?`Filling from write cache`:n.length?`Waiting for Factory demand to clear`:`Waiting for staging`,fill:((a.segmentsCollected??0)+fn(a))/10,priority:r||i?3:2}}if(n!==r)return{label:`Preparing next disk`,fill:0,priority:0};let o=We(e,n),s=i.diskCache?.[n]??0;if(o){let t=wo(e,n);return{label:t?`Waiting for Factory demand to clear`:`Filling from read cache`,fill:lt(o),priority:t?2:3}}if(s>=n&&j(e,n))return{label:`Waiting for Factory demand to clear`,fill:1,priority:2};let c=qa(e,t)>0;return{label:c?`Filling read cache`:`Waiting for staging`,fill:s/n,priority:c?3:2}},db=({poolIndex:e,state:t})=>{let n=Jt(t,e);if(!n)return null;let{readSize:r,remainingSizes:i,restored:a,total:o}=n,s=i.map(n=>({size:n,...ub(t,e,n,r)})).reduce((e,t)=>!e||t.priority>e.priority?t:e,null),c=Math.min(100,Math.max(0,Math.floor(s.fill*100)||0)),l=`${$r(s.size,e)} disk`;return(0,X.jsxs)(rb,{"aria-label":`Pool Flush recovery`,role:`region`,children:[(0,X.jsxs)(ib,{role:`progressbar`,"aria-label":s.label,"aria-valuenow":c,"aria-valuetext":`${c}% for ${l}`,"aria-valuemin":0,"aria-valuemax":100,$progress:c,children:[(0,X.jsx)(`strong`,{children:l}),(0,X.jsxs)(cb,{"aria-hidden":`true`,children:[c,`%`]}),(0,X.jsx)(ab,{children:s.label})]}),(0,X.jsxs)(ob,{role:`progressbar`,"aria-label":`Disks restored`,"aria-valuemax":o,"aria-valuemin":0,"aria-valuenow":a,"aria-valuetext":`${a} of ${o} disks restored`,$progress:a/o*100,children:[(0,X.jsx)(sb,{$total:o,"aria-hidden":`true`,children:Array.from({length:o},(e,t)=>(0,X.jsx)(`span`,{},t))}),(0,X.jsxs)(lb,{"aria-hidden":`true`,children:[a,`/`,o]})]})]})},fb=U.div`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2241,7 +2243,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       }
     }
   `}
-`,db=U.p`
+`,pb=U.p`
   grid-area: 1 / 2 / ${e=>e.$bonusActive?2:-1} / 3;
   min-width: 0;
   margin: 0;
@@ -2258,7 +2260,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   @container game-pane (max-width: 360px) {
     ${e=>e.$bonusActive&&W`font-size: ${e.theme.type.scale.sm.size};`}
   }
-`,fb=U.button`
+`,mb=U.button`
   position: relative;
   width: 100%;
   aspect-ratio: 5 / 2;
@@ -2288,10 +2290,10 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   &:disabled {
     cursor: not-allowed;
   }
-`,pb=({theme:e})=>W`
+`,hb=({theme:e})=>W`
   border: 1.5px solid color-mix(in srgb, ${e.color.borderStrong} 65%, ${e.color.text});
   box-shadow: ${e.shadow.md};
-`,mb=({theme:e})=>`color-mix(in srgb, ${e.color.surfaceSunken} 45%, ${e.color.surface})`,hb=U.div`
+`,gb=({theme:e})=>`color-mix(in srgb, ${e.color.surfaceSunken} 45%, ${e.color.surface})`,_b=U.div`
   display: flex;
   flex-direction: column;
   gap: ${e=>e.theme.space.sm};
@@ -2300,32 +2302,32 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
 
   ${e=>W`
   button {
-    background-color: ${mb(e)};
+    background-color: ${gb(e)};
     border-width: 1px;
     border-color: color-mix(in srgb, currentColor 45%, transparent);
   }
 `}
-`,gb=U(jo)`
+`,vb=U(jo)`
   width: 100%;
   padding: 0;
   overflow: hidden;
-  ${pb}
+  ${hb}
   ${e=>e.$showDiskPasses&&W`gap: 0;`}
 
   button {
-    background-color: ${mb};
+    background-color: ${gb};
     border: 0;
     border-radius: 0;
     min-block-size: ${e=>e.$showDiskPasses?`3rem`:`auto`};
   }
-`,_b=U.p`
+`,yb=U.p`
   margin: 0;
   padding: 0.42rem 0.68rem;
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.78rem;
   line-height: 1.35;
   border-top: 1px solid ${e=>e.theme.color.border};
-`,vb=e=>{if(!Number.isFinite(e))return`—`;let t=Math.max(1,Math.ceil(e)),n=Math.floor(t/86400);return n>0?`${n}d ${Math.floor(t%86400/3600)}h`:Ja(t)},yb=(e,t,n,r)=>De(e,t,t,n,r),bb=(e,t,n,r)=>{if(!(n>0))return 1/0;let i=Math.max(0,e-t);return i===0?e/n:r>0?Math.max(e/n,i/r):1/0},xb=(e,t,n,r)=>{let i=yb(e,t,n,r);return i===null?null:vb(i)},Sb=U.div`
+`,bb=e=>{if(!Number.isFinite(e))return`—`;let t=Math.max(1,Math.ceil(e)),n=Math.floor(t/86400);return n>0?`${n}d ${Math.floor(t%86400/3600)}h`:Ja(t)},xb=(e,t,n,r)=>De(e,t,t,n,r),Sb=(e,t,n,r)=>{if(!(n>0))return 1/0;let i=Math.max(0,e-t);return i===0?e/n:r>0?Math.max(e/n,i/r):1/0},Cb=(e,t,n,r)=>{let i=xb(e,t,n,r);return i===null?null:bb(i)},wb=U.div`
   display: flex;
   gap: ${e=>e.theme.space.sm};
   width: 100%;
@@ -2334,22 +2336,22 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     flex: 1;
     min-width: 0;
   }
-`,Cb=U.div`
+`,Tb=U.div`
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   min-width: 0;
-`,wb=ca`
+`,Eb=ca`
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
-`,Tb=U.span`
+`,Db=U.span`
   display: inline-block;
-  animation: ${wb} 1.2s steps(4, jump-none) infinite;
+  animation: ${Eb} 1.2s steps(4, jump-none) infinite;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
-`,Eb=U.div`
+`,Ob=U.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-rows: auto auto;
@@ -2357,7 +2359,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   width: 100%;
   min-width: 0;
   text-align: left;
-`,Db=U.span`
+`,kb=U.span`
   grid-column: 1;
   grid-row: 1;
   align-self: start;
@@ -2370,7 +2372,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`,Ob=U.span`
+`,Ab=U.span`
   grid-column: 1;
   grid-row: 2;
   align-self: end;
@@ -2386,7 +2388,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   @container game-pane (max-width: 360px) {
     font-size: 0.62rem;
   }
-`,kb=U.span`
+`,jb=U.span`
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
@@ -2401,7 +2403,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   @container game-pane (max-width: 360px) {
     font-size: ${e=>e.theme.type.scale.md.size};
   }
-`,Ab=U.span`
+`,Mb=U.span`
   grid-column: 3;
   grid-row: 2;
   align-self: end;
@@ -2411,7 +2413,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   opacity: 0.85;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-`,jb=U.span`
+`,Nb=U.span`
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
@@ -2419,9 +2421,9 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-`,Mb=U(Zv)`
+`,Pb=U($v)`
   margin-top: 0;
-`,Nb=U.span`
+`,Fb=U.span`
   font-size: 0.75em;
   font-weight: 500;
   opacity: 0.85;
@@ -2429,58 +2431,58 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`,Pb=U(jo)`
+`,Ib=U(jo)`
   width: 100%;
   gap: 0;
   padding: 0;
   overflow: hidden;
-  ${pb}
-  ${e=>e.$boosted&&J_}
-`,Fb=U(jo)`
+  ${hb}
+  ${e=>e.$boosted&&X_}
+`,Lb=U(jo)`
   width: 100%;
   display: grid;
   align-items: stretch;
   padding:0;
   gap:0;
   overflow:hidden;
-  ${pb}
-  ${e=>e.$boosted&&J_}
+  ${hb}
+  ${e=>e.$boosted&&X_}
   & > * {min-width:0}
   & > :first-child {border:0;border-radius:0;box-shadow:none;background:none}
   & > :not(:first-child) {border-top:1px solid ${e=>e.theme.color.border}}
   ${e=>e.$selected&&W`border-color:${e=>e.theme.color.accent};`}
-`,Ib=U.section`
+`,Rb=U.section`
   display:flex;
   flex-direction:column;
   padding:${e=>e.$power?`.35rem .75rem .5rem`:`.55rem .75rem`};
   gap:.4rem;
   min-width:0;
-`,Lb=U.div`
+`,zb=U.div`
   padding: calc(0.6rem - 1px) 0.75rem 0.6rem;
   border-top: 1px solid ${e=>e.theme.color.border};
   &:empty {
     display: none;
   }
-`,Rb=U.div`
+`,Bb=U.div`
   display: flex;
   flex-direction: column;
   gap: ${e=>e.theme.space.sm};
   padding: ${e=>e.theme.space.sm} 0.5rem 0.5rem;
-`,zb=U.div`
+`,Vb=U.div`
   ${e=>e.$panel?W`padding-top: ${e.theme.space.xs};`:W`display: contents;`}
-`,Bb=U(jo)`
+`,Hb=U(jo)`
   width: 100%;
   gap: 0;
   padding: 0;
   overflow: hidden;
-  ${pb}
-  ${e=>e.$boosted&&J_}
+  ${hb}
+  ${e=>e.$boosted&&X_}
 
   > :first-child {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }
-`,Vb=U.button`
+`,Ub=U.button`
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -2510,7 +2512,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   &:disabled {
     cursor: not-allowed;
   }
-`,Hb=U.div`
+`,Wb=U.div`
   position: relative;
   z-index: 1;
   width: 100%;
@@ -2519,7 +2521,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   align-items: center;
   gap: 0.15rem;
   pointer-events: none;
-`,Ub=U.button`
+`,Gb=U.button`
   display: flex;
   align-items: baseline;
   gap: ${e=>e.theme.space.xs};
@@ -2537,7 +2539,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: 2px;
   }
-`,Wb=U.div`
+`,Kb=U.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) fit-content(42%) minmax(0, 1fr);
   grid-template-rows: minmax(1.25rem, auto) auto;
@@ -2566,7 +2568,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   @container game-pane (max-width: 360px) {
     column-gap: 0.125rem;
   }
-`,Gb=U.h3`
+`,qb=U.h3`
   display: flex;
   align-items: baseline;
   gap: ${e=>e.theme.space.xs};
@@ -2577,9 +2579,9 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   line-height: ${e=>e.theme.type.scale.sm.lineHeight};
   font-weight: 700;
   color: ${e=>e.theme.color.text};
-`,Kb=U.span`
+`,Jb=U.span`
   flex-shrink: 0;
-`,qb=U.span`
+`,Yb=U.span`
   flex-shrink: 0;
   margin-left: auto;
   font-size: ${e=>e.theme.type.scale.sm.size};
@@ -2587,7 +2589,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   color: ${e=>e.$color??e.theme.color.textMuted};
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-`,Jb=U(qb).attrs({as:`button`,type:`button`})`
+`,Xb=U(Yb).attrs({as:`button`,type:`button`})`
   margin: 0 0 0 auto;
   padding: 0;
   border: 0;
@@ -2602,7 +2604,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: 2px;
   }
-`,Yb=U.div.attrs(fi)`
+`,Zb=U.div.attrs(fi)`
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -2613,15 +2615,15 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   border-radius: ${e=>e.theme.radius.sm};
   color: ${e=>e.theme.color.text};
   ${ya}
-  background-color: ${mb};
-`,Xb=U(Yb)`
+  background-color: ${gb};
+`,Qb=U(Zb)`
   position: relative;
-`,Zb=U(Yb)`
+`,$b=U(Zb)`
   align-items: stretch;
   padding-top: calc(0.6rem - 1px);
   border-top: 1px solid ${e=>e.theme.color.border};
   border-radius: 0;
-`,Qb=U.div`
+`,ex=U.div`
   position: absolute;
   inset: 0;
   display: flex;
@@ -2635,7 +2637,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   > span:last-child {
     box-shadow: none;
   }
-`,$b=U(Yb).attrs(e=>({$progressColor:e.theme.color.accent}))`
+`,tx=U(Zb).attrs(e=>({$progressColor:e.theme.color.accent}))`
   position: relative;
   min-block-size: 3rem;
   box-sizing: border-box;
@@ -2656,11 +2658,11 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       font-size: ${e=>e.theme.type.scale.md.size};
     }
   }
-`,ex=U(Yb)`
+`,nx=U(Zb)`
   position: relative;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-`,tx=(e,t,n,r=!0)=>{let i=Ra(t,n),a=i&&e>0&&e<i.divisor?Ra(e,n):i;return r?Jn(e,a):Kr(e,a)},nx=(e,t,n=``)=>{let r=Ra(e,!0);return`${Yt(e/r.divisor)} → ${Yt(t/r.divisor)} ${r.symbol}${n}`},rx=(e,t)=>Kr(e,Ra(e,t)),ix=5e3,ax=e=>/^[\d,]+(\.0+)?(\s|$)/.test(e),ox=e=>{let[t,n]=(0,Y.useState)(null),[r,i]=(0,Y.useState)(0);return(0,Y.useEffect)(()=>{let e=()=>i(e=>e+1);return window.addEventListener(`pointerdown`,e),window.addEventListener(`keydown`,e),()=>{window.removeEventListener(`pointerdown`,e),window.removeEventListener(`keydown`,e)}},[]),(0,Y.useEffect)(()=>{if(n(null),!ax(e))return;let t=setTimeout(()=>n(e),ix);return()=>clearTimeout(t)},[e,r]),t===e},sx=({bits:e,capacity:t,poolIndex:n,bonusActive:r,fullForDisplay:i})=>{let a=i?$r(t,n):ur(e,n),o=ox(a)&&!i?yo(e,n):a;return(0,X.jsx)(db,{$bonusActive:r,children:o})},cx=e=>Math.min(100,Math.max(0,e)),lx=8,ux=U.div`
+`,rx=(e,t,n,r=!0)=>{let i=Ra(t,n),a=i&&e>0&&e<i.divisor?Ra(e,n):i;return r?Jn(e,a):Kr(e,a)},ix=(e,t,n=``)=>{let r=Ra(e,!0);return`${Yt(e/r.divisor)} → ${Yt(t/r.divisor)} ${r.symbol}${n}`},ax=(e,t)=>Kr(e,Ra(e,t)),ox=5e3,sx=e=>/^[\d,]+(\.0+)?(\s|$)/.test(e),cx=e=>{let[t,n]=(0,Y.useState)(null),[r,i]=(0,Y.useState)(0);return(0,Y.useEffect)(()=>{let e=()=>i(e=>e+1);return window.addEventListener(`pointerdown`,e),window.addEventListener(`keydown`,e),()=>{window.removeEventListener(`pointerdown`,e),window.removeEventListener(`keydown`,e)}},[]),(0,Y.useEffect)(()=>{if(n(null),!sx(e))return;let t=setTimeout(()=>n(e),ox);return()=>clearTimeout(t)},[e,r]),t===e},lx=({bits:e,capacity:t,poolIndex:n,bonusActive:r,fullForDisplay:i})=>{let a=i?$r(t,n):ur(e,n),o=cx(a)&&!i?yo(e,n):a;return(0,X.jsx)(pb,{$bonusActive:r,children:o})},ux=e=>Math.min(100,Math.max(0,e)),dx=8,fx=U.div`
   display: grid;
   grid-area: 2 / 1 / 3 / -1;
   grid-template-columns: 1fr 40% 1fr;
@@ -2685,30 +2687,30 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       grid-column: 1;
     }
   `}
-`,dx=U.span`
+`,px=U.span`
   justify-self: start;
   text-align: left;
   color: ${e=>e.theme.color.textMuted};
   white-space: nowrap;
-`,fx=U.span`
+`,mx=U.span`
   justify-self: end;
   font-weight: 600;
   color: ${e=>e.theme.color.warn};
   white-space: nowrap;
-`,px=U.span`
+`,hx=U.span`
   grid-column: 3;
   justify-self: end;
   text-align: right;
   color: ${e=>e.theme.color.textMuted};
   white-space: nowrap;
-`,mx=U.div`
+`,gx=U.div`
   position: relative;
   min-width: 0;
-  height: ${lx}px;
+  height: ${dx}px;
   border-radius: ${e=>e.theme.radius.pill};
   background: transparent;
   overflow: hidden;
-`,hx=U.div`
+`,_x=U.div`
   position: absolute;
   top: 0;
   bottom: 0;
@@ -2717,16 +2719,16 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   width: ${e=>e.$widthPercent}%;
   border-radius: inherit;
   background: ${e=>e.theme.color.accent};
-`,gx=U(hx)`
+`,vx=U(_x)`
   background: ${e=>e.theme.color.warn};
-`,_x=U.span`
+`,yx=U.span`
   filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85));
-`,vx=({capacityText:e,bonusPercent:t=0,ariaLabel:n,timeLeftText:r=null,bufferNoun:i=`buffer`})=>{let a=Math.min(100,Math.max(0,t)),o=a>0;return(0,X.jsxs)(ux,{$hasBonus:o,children:[(0,X.jsxs)(dx,{children:[(0,X.jsx)(dv,{children:`📦`}),e]}),o&&(0,X.jsx)(mx,{role:`progressbar`,"aria-label":`${n} ping bonus`,"aria-valuenow":Math.round(a),"aria-valuetext":`+${Math.round(a)}%`,"aria-valuemin":0,"aria-valuemax":100,children:(0,X.jsx)(gx,{$widthPercent:a/100*100})}),o&&(0,X.jsxs)(fx,{children:[`+`,Math.round(a),`% `,(0,X.jsx)(_x,{children:`👆`})]}),!o&&r&&(0,X.jsxs)(px,{title:`Estimated time until this ${i} is full, following the fill multiplier and assuming nothing else draws from it`,children:[`⏳ `,r]})]})},yx=[[10,[229,72,77]],[100,[59,130,246]],[1e3,[48,164,108]]],bx=e=>{let t=yx.length-1;if(e<=yx[0][0])return`rgb(${yx[0][1].join(`,`)})`;if(e>=yx[t][0])return`rgb(${yx[t][1].join(`,`)})`;let n=yx.findIndex(([t])=>e<=t),[r,i]=yx[n-1],[a,o]=yx[n],s=Math.log(e/r)/Math.log(a/r);return`rgb(${i.map((e,t)=>Math.round(e+(o[t]-e)*s)).join(`,`)})`},xx=e=>{let{intro:t}=e,n=Be(e),r=zn(e);return r&&!t.diskBuild&&!hn(e)&&!n?nn(Do(e)):t.diskBuild?nn(t.diskBuild.size):t.diskBuildQueued&&!n&&!r?nn(xi(e)):null},Sx=e=>{let t=e.intro;return Math.max(0,...Rt.map((e,n)=>(t[e]??0)>0?n+1:0),...ma.map(({autoFlagField:n},r)=>t[n]||Pn(e,n)>0?r+2:0),...Mr(t).flatMap(e=>e.queue))},Cx=(e,t)=>{let n=e.filter(e=>e.queue[0]>=t),r=e.some(e=>e.queue[0]!==t&&e.queue.includes(t));return[n.length>1?`${n.length} boosts active`:n[0]?`${Pc[n[0].type].label} · ${Fc(n[0].remainingSeconds)}`:null,r?`Boost queued`:null].filter(Boolean).join(` · `)},wx=e=>{let{state:t}=e.game,n=Ei(t),r=e.inlinePower&&e.showPower?Sx(t):0,i=Math.max(n,r),[a,o]=(0,Y.useState)(null),[s,c]=(0,Y.useState)(null),[l,u]=(0,Y.useState)({tier:0}),f=e.powerEntry&&e.inlinePower&&n>0?Math.max(1,Math.min(i,e.powerEntry.tierIndex??1)):null;(0,Y.useEffect)(()=>{f!=null&&(u({tier:f,power:!0}),c(f))},[e.powerEntry,f]),(0,Y.useEffect)(()=>{o(null),c(e=>e>i?null:e)},[n,i]);let p=xx(t),m=s>=1&&s<=i?s:p>=1&&p<=n?p:n,h=!!(e.tabletSinglePage&&t.intro.mainGameUnlocked&&(zr(t)||r>0)&&i>0);return(0,X.jsx)(d,{bare:e.inlinePower,closable:!1,defaultId:`pool-${m}`,requestedId:f==null?null:`pool-${f}`,enabled:h,label:e.inlinePower?`Tier details`:`Pool details`,mainWidth:e.inlinePower?`25rem`:`30rem`,preferDefault:!0,children:(0,X.jsx)(Tx,{...e,highestPowerTier:r,openCards:l,setOpenCards:u,expandedPoolIndex:a,panelPool:m,setExpandedPoolIndex:o,setPickedPoolIndex:c})})},Tx=({game:e,focusNonce:t=0,showOfflineProgress:n=!0,tabletSinglePage:r=!1,showMission:i=!0,onOpenFactory:a,onOpenPower:o,expandedPoolIndex:s,panelPool:c,setExpandedPoolIndex:l,setPickedPoolIndex:u,openCards:d,setOpenCards:m,showPower:g,iPadLayout:_,inlinePower:v=!1,highestPowerTier:y=0})=>{let{actions:x,claimOfflineAdReward:S,dismissOfflineProgress:C,offlineProgress:w,state:T}=e,{intro:E}=T,D=f(),O=xx(T)!=null,k=i?$y(T):null,ee=k?.page===`foundry`||k?.now.action===`Open the Factory`?k:null,A=E.bits>=E.capacity,ne=ox(tx(E.bits,E.capacity,E.byteCreated,!0)),j=!E.byteCreated&&E.bits>=8,M=zr(T),re=M&&![E.disksBuiltTotal,E.disks,E.poolExponentBonuses].some(e=>Object.values(e??{}).some(e=>e>0)),N=Ei(T),P=Un(E,N),ae=N>=2&&E.byteCreated,[oe,ce]=(0,Y.useState)(!1),le=(0,Y.useId)(),ue=D?c:s===0?null:s??N,[de,fe]=(0,Y.useState)(null),me=(0,Y.useRef)(null),I=(0,Y.useCallback)(()=>fe(null),[]),he=e=>fe(t=>t===e?null:e),ge=e=>`${uo(Er(e))}/s`,_e=si(E),ve=Ma(E),L=E.byteCreated?ge(Tt(E)):null,R=Ci(E),be=E.dataStreamTapBonusPercent??0,xe=xb(E.bits,E.capacity,_e*ve*_i(E),P),Se=zn(T),Ce=Do(T),z=xi(T),we=pt(T,z),Te=Ee(T,z),De=nn(z),Oe=Math.max(0,qa(T,De)-lr(T,De)),ke=Be(T),Ae=hn(T),Me=te(E).toFixed(3),Ne=te({...E,unlockedDiskSteps:hr(E)+1}).toFixed(3),Pe=K(yt(hr(E)+1)),Fe=()=>{(typeof window>`u`||typeof window.confirm!=`function`||window.confirm(`Reformat to unlock ${Pe} disks? The Data Stream, Disks and Data Lakes rebuild automatically up to their previous upgrade levels. Pool compactions and Power tiers with Auto-charge reset. Other Power tiers keep their units and next Cell prices. Bitrate exponent ${Me} → ${Ne}.`))&&x.unlockNextDiskSize()},Ie=M?ie(T):[],Le=!Se&&li(T),Re=E.diskBuild,ze=!Se&&!ke&&ga(T)&&!Le&&!Re,B=Math.min(Te,jt(T,z)),Ve=Math.min(Te,Math.floor(B+1e-9)),He=Ve===Te?100:cx((B-Ve)*100),Ue=He===100?100:Math.min(99,Math.floor(He+1e-9)),We=B>0||E.diskBuildQueued,Ge=Re?cx(100-Re.remainingSeconds/Re.totalSeconds*100):ke?100:We?cx(B/Te*100):0,Ke=Wt(T,z),qe=Nt(T),Je=wa(T),Ye=!!E.capacityUpgradeQueued,Xe=!!E.speedUpgradeQueued,Ze=Ye||Xe,Qe=xa(E),et=Ji(E),nt=E.capacity*2,rt=rx(nt,!0),it=Wr(E),at=si(it?{...E,capacity:nt}:{...E,speedCapacity:xn(E)*2}),ot=`${Er(at)}/s`,st=_e>0?`×${Number((at/_e).toFixed(2))}`:``,ct=cx(E.bits/8*100),lt=cx((E.capacityUpgradeProgress??0)/Qe*100),dt=cx((E.speedUpgradeProgress??0)/et*100),ft=Xe?dt:lt,mt=Ht(E),ht=mt?.cost??0,_t=mt?.progress??0,vt=mt?.multiplierPercent??100,bt=ge(mt?.rate??0),xt=mt?.rate??0,St=vb(xt>0&&ht>0?Math.max(0,ht-_t)/xt:1/0),wt=cx(E.bits/E.capacity*100),Et=()=>{Le?x.provisionDisk():x.queueDiskBuild()},Dt=E.diskBuildQueued,Ot=`${Ve}/${Te}`,kt=!We&&Te>1?` · ${Ot}`:``,At=`Provision ${K(z)} Disk`,Mt=!!Dt&&!Re&&!ke&&!Se,Pt=We&&!Re&&!ke&&!Se&&!Ae,Ft=Le?Oe>0?`building`:`waiting for staging`:ze?`after disk fill`:`waiting for pool`,It=Se&&!Re&&!Ae&&!ke,Lt=nn(Ce),Rt=It?je(T,Lt)*Ct(T,Lt):0,zt=It?Math.max(0,qa(T,Lt)-lr(T,Lt)):0,Bt=Se?E.diskBuild?`waiting for build`:Dn(T,Lt)?`waiting for earlier pool`:Dr(T,Lt)?`waiting for pool`:vo(T,Lt)<Ce||!(Rt>0)?`waiting for pool capacity`:zt<=0?`waiting for staging`:null:null,Vt=E.lowerRebuild?.size===Ce?cx(E.lowerRebuild.progress*100):0,H=It?yt(hr(E)-1):Ce,Ut=H>Ce?`${K(Ce)} → ${K(H)}`:`${K(Ce)} disks`,Gt=Math.min(99,Math.floor(Vt)),Kt=Math.min(9,E.disksBuiltTotal?.[Ce]??0),qt=Math.max(0,(1-Vt/100)*Ce),Jt=Math.min(qt,zt),Yt=It&&!Bt?Gr(T,Lt)*lo(T,Lt):0,Xt=qt>Jt,Zt=Bt?1/0:bb(qt,Jt,Rt,Yt),Qt=Re?{icon:`🏗`,label:`Provisioning ${K(Re.size)} Disk`,status:`${Math.ceil(Re.remainingSeconds)}s left`}:ke?{icon:`✅`,label:`All Pools Complete (${K(z)})`,status:null}:Se?{icon:`🔁`,label:At,status:`Rebuilding ${K(Ce)} first · ${Bt??`automatic`}`}:Dt?{icon:`⏳`,label:`Provisioning ${K(z)} Disk`,status:`Queued · ${Ft}`}:Le?{icon:`🏦`,label:At,status:`Ready · ${Mc} ${K(we)}${kt}`}:{icon:`🏦`,label:At,status:`${Mc} ${K(we)}${kt} · tap to queue`,reason:ze?`disk fill comes first`:`pool not ready (offline, rebuilding or too small)`},$t=Ct(T,Se?Lt:De),en=100*$t,tn=Se?Rt:je(T,De)*$t,rn=`${uo(K(tn))}/s`,an=It?Vt:Ge,on=Math.max(0,(Te-B)*z),sn=Gr(T,De)*lo(T,De),cn=Math.min(on,Oe),un=tn>0?cn/tn+(on-cn)/Math.max(Math.min(tn,sn),Number.MIN_VALUE):1/0,dn=Se?vb(Zt):ze?`—`:vb(un),fn=It||M&&!ke&&!Re&&tn>0&&Dt,pn=(0,X.jsx)(V,{"aria-label":`reformat to unlock disk size`,onClick:Fe,title:`Reformat the Byte Foundry to unlock ${Pe} disks. The Foundry rebuilds automatically up to its previous upgrade levels. Power tiers with Auto-charge and pool compactions restart. The bitrate exponent rises ${Me} → ${Ne}.`,type:`button`,variant:`prestige`,children:(0,X.jsxs)(Cb,{children:[(0,X.jsxs)(`span`,{children:[`🔁 Reformat: unlock `,Pe,` Disks`]}),(0,X.jsx)(Nb,{children:`Bitrate exponent ${Me} → ${Ne} · auto-rebuilds to your highs`})]})}),mn=Ae?pn:(0,X.jsxs)(V,{"aria-label":Re?`disk array rebuilding`:ke?`disk ladder complete`:`provision disk`,"aria-description":Qt.reason?`${Qt.status} (${Qt.reason})`:Qt.status??void 0,disabled:!!Re||ke||Se,onClick:Et,title:Re?`Provisioning ${K(Re.size)} — ${Math.ceil(Re.remainingSeconds)}s (array offline)`:ke?`All ${tt()} storage pools are complete through ${K(z)}`:Se?`Smaller sizes are rebuilt first (one staging fill per disk, no provisioning cost) (${K(Ce)} now); ${K(z)} unlocks for provisioning once they are done`:Dt?`Armed — draws from the pool staging at the pool's fixed bandwidth${ze?` once Disk Fill is done`:``} (${Ve}/${Te} passes so far)`:Le?Ke?`Costs ${K(we)}, paid in ${Te} pass${Te===1?``:`es`} of ${K(z)} each (${Ve}/${Te} collected) — creates an empty ${K(z)} container; its cache fills it automatically, and once full it is pulled right away to complete a ${Ke} level`:`Costs ${K(we)}, paid in ${Te} pass${Te===1?``:`es`} of ${K(z)} each (${Ve}/${Te} collected) — creates an empty ${K(z)} container; its cache fills it automatically; it is pulled once its matching tier reaches the matching level`:ze?`Disk Fill comes first — click to arm this build so it starts the instant it is your turn`:`The pool isn't ready yet (offline, rebuilding or too small) — click to arm this build so it starts as soon as it is (${Ve}/${Te} passes so far)`,type:`button`,variant:ke||Se?`neutral`:Dt?`smart`:Le?`info`:`neutral`,$progress:Pt?He:an,$pulse:Mt,children:[fn?(0,X.jsxs)(Eb,{children:[(0,X.jsxs)(Db,{children:[Qt.icon,` `,It?Ut:`${K(z)} Disk…`]}),(0,X.jsx)(Ob,{children:It?Bt?Bt[0].toUpperCase()+Bt.slice(1):`Reprovisioning`:Ft[0].toUpperCase()+Ft.slice(1)}),(0,X.jsxs)(kb,{children:[It?Gt:Pt?Ue:Math.floor(an),`%`]}),(!It||!Bt)&&(0,X.jsxs)(jb,{style:{color:bx(en)},title:`Pool fill bandwidth funding this disk`,children:[`⚡ `,rn]}),dn!==`—`&&(0,X.jsxs)(Ab,{title:It?`Estimated time to fill the current disk at the present rate`:void 0,children:[`⏳ `,It&&Xt?`~`:``,dn]})]}):(0,X.jsxs)(Cb,{children:[(0,X.jsxs)(`span`,{children:[Qt.icon,` `,Qt.label,Mt?`…`:``]}),(Qt.status||Pt)&&(0,X.jsx)(Nb,{children:[Qt.status,Pt?`${Ue}% this pass`:null].filter(Boolean).join(` · `)})]}),!Pt&&!It&&(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`byte foundry disk build progress`,"aria-valuenow":Math.round(an),"aria-valuemin":0,"aria-valuemax":100})]}),gn=de===null||de===`stream`&&!!L||de===`upgrade`&&E.byteCreated&&Ze&&!!mt||M&&Array.from({length:N},(e,t)=>`pool-${t+1}`).some(e=>de===e||de?.startsWith(`${e}-`));(0,Y.useEffect)(()=>{gn||fe(null)},[gn]);let _n=de===`stream`,vn=null;if(_n){let e=F(E),t=0;for(let e=1;e<=N;e+=1)t+=je(T,e);vn=[{label:`Bitrate now`,value:L},{label:`Base Bitrate`,value:ge(_e)},...ve===1?[]:[{label:`Compute Boost`,value:`×${ve}`}],{label:`Fill multiplier`,value:`${Math.round(e)}%`},...be>0?[{label:`Remaining Ping bonus`,value:`+${Math.round(be)}%`}]:[],{label:`Bitrate exponent`,value:Me},...M&&N>0?[{label:`Reserved by pools`,value:ge(Math.min(_e,t))}]:[],...mt?[{label:`Upgrade bar drawing`,value:bt}]:[],{label:`Buffer`,value:`${Math.floor(wt*10)/10}% full`},{label:`Time to full`,value:xe??(A?`Full`:`—`)},...Je&&!Ze?[{label:`After Upgrade Bitrate`,value:`${ot} (${st})`}]:[]]}let yn=de===`upgrade`&&!!mt,bn=yn?[{label:`Draw now`,value:bt},{label:`Base Bitrate`,value:ge(_e)},{label:`Data Stream delivers`,value:L},{label:`Progress`,value:`${Er(_t)} / ${Er(ht)}`},{label:`Time left`,value:St},...mt.kind===`speed`?[{label:`Bitrate after`,value:nx(_e,at,`/s`)}]:[{label:`Capacity after`,value:nx(E.capacity,nt)},...it?[{label:`Bitrate after`,value:nx(_e,at,`/s`)}]:[]]]:null,Sn=E.byteCreated&&M?(0,X.jsxs)(gb,{"aria-label":`Provision Disk`,$showDiskPasses:Pt||It,"data-side-panel-top-pair":!0,children:[mn,Pt&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Current disk provisioning pass`,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":Ue}),(0,X.jsxs)($b,{role:`progressbar`,"aria-label":`Disk provisioning passes completed`,"aria-valuemin":0,"aria-valuemax":Te,"aria-valuenow":Ve,"aria-valuetext":`${Ve} of ${Te} passes`,$progress:Ve/Te*100,children:[(0,X.jsx)(Qb,{"aria-hidden":`true`,"data-provision-pass-segments":!0,children:Array.from({length:Te},(e,t)=>(0,X.jsx)(`span`,{},t))}),(0,X.jsx)(`strong`,{"aria-hidden":`true`,children:Ot})]})]}),It&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Current disk refill during reprovisioning`,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":Gt}),(0,X.jsxs)($b,{role:`progressbar`,"aria-label":`${K(Ce)} disks restored`,"aria-valuemin":0,"aria-valuemax":9,"aria-valuenow":Kt,"aria-valuetext":`${Kt} of 9 disks restored`,$progress:Kt/9*100,children:[(0,X.jsx)(Qb,{"aria-hidden":`true`,"data-reprovision-disk-segments":!0,children:Array.from({length:9},(e,t)=>(0,X.jsx)(`span`,{},t))}),(0,X.jsxs)(`strong`,{"aria-hidden":`true`,children:[Kt,`/`,9]})]})]}),re&&(0,X.jsx)(_b,{children:`Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.`})]}):null;return(0,X.jsxs)(ub,{$tabletSinglePage:r&&E.mainGameUnlocked&&!D,$multiplePools:N>1,children:[(0,X.jsxs)(p,{show:!v&&O,children:[n&&(0,X.jsx)(t_,{capRaisable:q(T),claimOfflineAdReward:S,dismissOfflineProgress:C,offlineProgress:w}),(0,X.jsx)(zi,{title:`Byte Foundry`}),(0,X.jsx)(Ny,{mission:ee,onShown:e.actions?.recordMissionShown,onContinue:E.mainGameUnlocked&&ee?.now.action?a:void 0}),(0,X.jsxs)(Bb,{"aria-label":`Data Stream`,$boosted:U_(E),"data-side-panel-top-pair":!0,children:[(0,X.jsx)(Xb,{as:E.mainGameUnlocked?`div`:`section`,"aria-label":E.mainGameUnlocked?void 0:`data stream balance`,$progress:wt,children:(0,X.jsxs)(Hb,{children:[(0,X.jsxs)(Wb,{children:[(0,X.jsx)(Gb,{children:ae?(0,X.jsx)(Ub,{type:`button`,"aria-expanded":oe,"aria-controls":le,onClick:()=>ce(e=>!e),children:(0,X.jsxs)(`span`,{children:[(0,X.jsx)(dv,{children:`🌊`}),`Data Stream`]})}):(0,X.jsxs)(`span`,{children:[(0,X.jsx)(dv,{children:`🌊`}),`Data Stream`]})}),(0,X.jsx)(db,{$bonusActive:be>0,children:$e(T)?rx(E.capacity,E.byteCreated):tx(E.bits,E.capacity,E.byteCreated,!ne)}),L&&(0,X.jsxs)(Jb,{ref:_n?me:void 0,$color:bx(R),title:`Delivered bitrate at ${Math.round(R)}% fill multiplier`,"aria-label":`data stream bitrate ${L}, show bitrate details`,"aria-haspopup":`dialog`,"aria-expanded":_n,"aria-controls":_n?`data-stream-speed-details`:void 0,onClick:()=>he(`stream`),children:[`⚡ `,L]}),_n&&(0,X.jsx)(xy,{anchorRef:me,id:`data-stream-speed-details`,onClose:I,title:`Data Stream bitrate`,rows:vn}),(0,X.jsx)(vx,{capacityText:rx(E.capacity,E.byteCreated),bonusPercent:be,timeLeftText:xe,ariaLabel:`data stream fill-based bitrate multiplier`})]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`data stream bit balance`,"aria-valuenow":E.bits,"aria-valuemin":0,"aria-valuemax":E.capacity})]})}),E.byteCreated&&Ze&&(0,X.jsxs)(Zb,{"aria-label":Xe?`upgrade bitrate`:`upgrade capacity`,as:`section`,title:Xe?`Upgrading Bitrate — pulling the Data Stream's Bitrate into the bar`:`Upgrading to ${rt} — pulling the Data Stream's base Bitrate into the bar`,children:[(0,X.jsxs)(Eb,{children:[(0,X.jsxs)(Db,{children:[(0,X.jsx)(dv,{children:`⏫`}),`Upgrading`,(0,X.jsx)(Tb,{children:`…`})]}),(0,X.jsxs)(Ob,{children:[(0,X.jsx)(dv,{children:Xe?`⚡`:`📦`}),Xe?nx(_e,at,`/s`):nx(E.capacity,nt)]}),(0,X.jsxs)(kb,{children:[Math.floor(ft),`%`]}),(0,X.jsxs)(Jb,{ref:yn?me:void 0,$color:bx(vt),style:{gridColumn:3,gridRow:1,alignSelf:`start`,justifySelf:`end`},title:`Upgrade draw at a constant 1x Bitrate`,"aria-label":`upgrade draw bitrate ${bt}, show bitrate details`,"aria-haspopup":`dialog`,"aria-expanded":yn,"aria-controls":yn?`upgrade-speed-details`:void 0,onClick:()=>he(`upgrade`),children:[`⚡ `,bt]}),yn&&(0,X.jsx)(xy,{anchorRef:me,id:`upgrade-speed-details`,onClose:I,title:mt.kind===`speed`?`Upgrade Bitrate draw`:`Upgrade Capacity draw`,rows:bn}),(0,X.jsxs)(Ab,{children:[`⏳ `,St]})]}),(0,X.jsx)(Mb,{$fill:Math.min(1,Math.max(0,ft/100)),"aria-hidden":`true`}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`data stream upgrade progress`,"aria-valuenow":Math.round(ft),"aria-valuemin":0,"aria-valuemax":100})]}),(j||E.byteCreated&&!Ze)&&(0,X.jsxs)(hb,{children:[j&&(0,X.jsxs)(V,{"aria-label":`compile 8 bits into a Byte`,onClick:x.combineIntroByte,type:`button`,variant:`primary`,$progress:ct,children:[(0,X.jsx)(b,{children:`🔗 Compile into a Byte`}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`byte foundry compile progress`,"aria-valuenow":E.bits,"aria-valuemin":0,"aria-valuemax":8})]}),E.byteCreated&&!Ze&&(0,X.jsx)(Sb,{children:!Ze&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(V,{"aria-label":`upgrade data stream capacity`,disabled:!qe,onClick:x.pickIntroCapacityMilestone,title:qe?`Pull the Data Stream's base Bitrate into the upgrade; its bar filling doubles Capacity${it?` and raises Bitrate with it`:``}`:`Capacity is already at its maximum`,"aria-description":qe?`Costs ${Er(Qe)}; capacity ${rt}${it?` and bitrate ${ot}`:``} after upgrading`:void 0,type:`button`,variant:qe?`prestige`:`neutral`,children:(0,X.jsxs)(Cb,{children:[(0,X.jsx)(`span`,{children:it?`Upgrade`:`Upgrade Capacity`}),(0,X.jsx)(Nb,{children:qe?`🏷️ ${Er(Qe)} · 📦 ×2${it?` · ⚡ ${st}`:``}`:`📦 Max capacity`})]})}),!it&&(0,X.jsx)(V,{"aria-label":`upgrade data stream bitrate`,disabled:!Je,onClick:x.queueIntroSpeedUpgrade,title:Je?`Pull the Data Stream's base Bitrate into the upgrade; its bar filling raises Bitrate`:`Base Bitrate cannot exceed Capacity^${Me} — upgrade Capacity first`,"aria-description":Je?`Costs ${Er(et)}; bitrate ${ot} after upgrading`:void 0,type:`button`,variant:Je?`prestige`:`neutral`,children:(0,X.jsxs)(Cb,{children:[(0,X.jsx)(`span`,{children:`Upgrade Bitrate`}),(0,X.jsx)(Nb,{children:Je?`🏷️ ${Er(et)} · ⚡ ${st}`:`⚡ Needs Capacity`})]})})]})})]}),ae&&(0,X.jsx)(B_,{state:T,speed:P,maximum:N,id:le,hidden:!oe,onSave:x.saveFoundrySpeed},`${N}:${P}`)]}),(!v||!D)&&Sn]}),Array.from({length:Math.max(M?N:0,y)},(t,n)=>{let r=n+1;if(!M||r>N){let t=ln[n].symbol;return(0,X.jsx)(h,{id:`pool-${r}`,title:`${t} Power`,onOpenChange:(e,{byPlayer:t}={})=>{e&&t&&u(r)},children:n=>{let i=e=>n.wide?n.show(e):m({tier:r,power:!0}),a=(a=!1)=>(0,X.jsx)(Fb,{$selected:n.wide&&!a&&n.open,"data-tier-stack":r,"data-tier-detail":a||void 0,children:(0,X.jsx)(Ib,{$power:!0,"aria-label":`${t} Power card`,children:(0,X.jsx)(Bv,{game:e,requestedBoostTierIndex:r,embedded:!0,collapsed:!a&&(n.wide||!(_||d.tier===r&&d.power)),onOpen:a?void 0:i,boostStatus:Cx(Mr(E),r),tierLabel:t})})});return(0,X.jsxs)(X.Fragment,{children:[a(),n.wide&&n.render((0,X.jsxs)(`div`,{style:{display:`grid`,gap:`.65rem`},children:[Sn,a(!0)]}))]})}},r)}let i=Gr(T,r),a=qa(T,r),s=vo(T,r),c=s>0?cx(a/s*100):0,f=a>=s,p=ye(T,r),b=pe(T,r),S=se(E,r,N),C=no(E,r),w=`${le}-pool-${r}`,D=xb(a,s,i*Wi(E,r)*Ct(T,r),S),O=ut(T,r),k=Ie.filter(e=>nn(e)===r),ee=ue===r,te=(e,{byPlayer:t}={})=>{l(t=>e?r:(t??N)===r?0:t),t&&u(t=>e?r:t===r?null:t)},A=ln[r-1]?.symbol??`#${r}`,ne=e=>`${uo(K(e))}/s`,j=ne(i*lo(T,r)),re=de===`pool-${r}`||de?.startsWith(`pool-${r}-`),ie=null,P=je(T,r);if(re){let e=0;for(let t=1;t<r;t+=1)e+=je(T,t);let t=qn(T,r);ie=[{label:`Fill bandwidth now`,value:j},{label:`Available (before multiplier)`,value:ne(i)},{label:`Bandwidth (theoretical)`,value:ne(P)},{label:`Data Stream bitrate`,value:ne(_e)},...r>1?[{label:`Taken by earlier pools`,value:ne(Math.min(_e,e))}]:[],{label:`Fill multiplier`,value:`${Math.round(t)}%`},{label:`Ping bonus (refill and transfers)`,value:`+${Math.round(b)}%`},{label:`Staging`,value:`${Math.floor(c*10)/10}% full`},{label:`Time to full`,value:D??(f?`Full`:`—`)},...O?[{label:`Draining to Data Lake`,value:ne(P*Ct(T,r))}]:[]]}return(0,X.jsx)(h,{id:`pool-${r}`,onOpenChange:te,open:ee,title:`${A} Pool`,children:t=>{let n=(n=!1)=>{let l=v&&t.wide?`pool-${r}-${n?`detail`:`list`}`:`pool-${r}`,u=de===l,h=e=>n||!t.wide&&(_||d.tier===r&&!!d[e]),O=Mr(E),ee=v&&g&&(gt(T,r)||y>=r),te=(e,i)=>{t.wide?n||t.show(i):m(t=>t.tier===r?{...t,[e]:!0}:{tier:r,[e]:!0})},ne=v?h(`pool`):t.open,M=h(`lake`),re=h(`power`),oe=Cx(O,r),se=(0,X.jsxs)(zb,{$panel:!v&&t.wide,children:[ae&&(0,X.jsx)(B_,{id:w,label:`Pool speed`,state:T,speed:S,maximum:N,followsDataStream:C===null,onSave:e=>x.savePoolFoundrySpeed(r,e),onFollowDataStream:C===null?void 0:()=>x.savePoolFoundrySpeed(r,null)},`${N}:${S}:${C}`),(0,X.jsxs)(Rb,{children:[k.map(e=>(0,X.jsx)(uv,{actions:x,size:e,state:T},e)),!v&&(0,X.jsx)(my,{actions:x,onOpenPower:o,state:T,bare:!0,tierIndex:r})]})]}),ce=(0,X.jsxs)(X.Fragment,{children:[(0,X.jsxs)(Pb,{"data-foundry-pool":r,"aria-label":`pool ${r}`,$boosted:!v&&G_(E,r),children:[(0,X.jsxs)(ex,{$progress:c,children:[(0,X.jsx)(Vb,{type:`button`,onClick:()=>{b>=100&&qo(),x.tapPoolBuffer(r)},"aria-label":`ping pool ${r} staging`}),(0,X.jsxs)(Hb,{children:[(0,X.jsxs)(Wb,{children:[(0,X.jsx)(Gb,{children:(0,X.jsxs)(Ub,{type:`button`,"aria-expanded":ne,"aria-controls":t.wide?t.controls:ne&&ae?w:void 0,"aria-label":v?`${A} Pool`:t.wide?`pool ${r} details`:`${ne?`collapse`:`expand`} pool ${r}`,onClick:v?e=>te(`pool`,e):t.toggle,children:[(0,X.jsxs)(Kb,{"aria-hidden":`true`,children:[(0,X.jsx)(dv,{children:`💧`}),A]}),(0,X.jsx)(`span`,{children:`Pool`})]})}),(0,X.jsx)(sx,{bits:a,capacity:s,poolIndex:r,bonusActive:b>0,fullForDisplay:f||$e(T,r)}),(0,X.jsxs)(Jb,{ref:u?me:void 0,$color:bx(p),title:`Available fill bandwidth at ${Math.round(p)}% fill multiplier`,"aria-label":`pool ${r} bandwidth ${j}, show bandwidth details`,"aria-haspopup":`dialog`,"aria-expanded":u,"aria-controls":u?`pool-${r}-speed-details`:void 0,onClick:()=>he(l),children:[`⚡ `,j]}),u&&(0,X.jsx)(xy,{anchorRef:me,id:`pool-${r}-speed-details`,onClose:I,title:`${A} Pool bandwidth`,rows:ie,note:i>=P?void 0:r>1?`Limited by the Data Stream: earlier pools take their Bandwidth first.`:`Limited by the Data Stream's own bitrate.`}),(0,X.jsx)(vx,{capacityText:$r(s,r),bonusPercent:b,timeLeftText:D,bufferNoun:`staging`,ariaLabel:`pool ${r} fill-based bandwidth multiplier`})]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`pool ${r} staging`,"aria-valuenow":Math.round(c),"aria-valuemin":0,"aria-valuemax":100})]})]}),(0,X.jsx)(lb,{poolIndex:r,state:T}),!v&&!ne&&(0,X.jsx)(Lb,{children:(0,X.jsx)(my,{actions:x,onOpenPower:o,state:T,bare:!0,section:`header`,tierIndex:r})}),v?ne&&se:t.render(se)]}),v&&(0,X.jsx)(Ib,{"aria-label":`${A} Lake card`,children:(0,X.jsx)(my,{actions:x,state:T,bare:!0,section:M?void 0:`header`,tierIndex:r,expanded:M,onToggle:e=>te(`lake`,e)})}),ee&&(0,X.jsx)(Ib,{$power:!0,"aria-label":`${A} Power card`,children:(0,X.jsx)(Bv,{game:e,requestedBoostTierIndex:r,embedded:!0,collapsed:!re,onOpen:n?void 0:e=>te(`power`,e),boostStatus:oe,tierLabel:A})})]});return v?(0,X.jsx)(Fb,{$selected:t.wide&&!n&&t.open,$boosted:G_(E,r),"data-tier-stack":r,"data-tier-detail":n||void 0,children:ce}):ce};return(0,X.jsxs)(X.Fragment,{children:[n(),v&&t.wide&&t.render((0,X.jsxs)(`div`,{style:{display:`grid`,gap:`.65rem`},children:[Sn,n(!0)]}))]})}},r)}),!E.mainGameUnlocked&&!E.byteCreated&&(0,X.jsx)(fb,{"aria-label":`ping to generate a bit`,disabled:A,onClick:x.tapIntroBit,type:`button`,children:`👆 Ping`})]})},Ex=U.b`
+`,bx=({capacityText:e,bonusPercent:t=0,ariaLabel:n,timeLeftText:r=null,bufferNoun:i=`buffer`})=>{let a=Math.min(100,Math.max(0,t)),o=a>0;return(0,X.jsxs)(fx,{$hasBonus:o,children:[(0,X.jsxs)(px,{children:[(0,X.jsx)(pv,{children:`📦`}),e]}),o&&(0,X.jsx)(gx,{role:`progressbar`,"aria-label":`${n} ping bonus`,"aria-valuenow":Math.round(a),"aria-valuetext":`+${Math.round(a)}%`,"aria-valuemin":0,"aria-valuemax":100,children:(0,X.jsx)(vx,{$widthPercent:a/100*100})}),o&&(0,X.jsxs)(mx,{children:[`+`,Math.round(a),`% `,(0,X.jsx)(yx,{children:`👆`})]}),!o&&r&&(0,X.jsxs)(hx,{title:`Estimated time until this ${i} is full, following the fill multiplier and assuming nothing else draws from it`,children:[`⏳ `,r]})]})},xx=[[10,[229,72,77]],[100,[59,130,246]],[1e3,[48,164,108]]],Sx=e=>{let t=xx.length-1;if(e<=xx[0][0])return`rgb(${xx[0][1].join(`,`)})`;if(e>=xx[t][0])return`rgb(${xx[t][1].join(`,`)})`;let n=xx.findIndex(([t])=>e<=t),[r,i]=xx[n-1],[a,o]=xx[n],s=Math.log(e/r)/Math.log(a/r);return`rgb(${i.map((e,t)=>Math.round(e+(o[t]-e)*s)).join(`,`)})`},Cx=e=>{let{intro:t}=e,n=Be(e),r=zn(e);return r&&!t.diskBuild&&!hn(e)&&!n?nn(Do(e)):t.diskBuild?nn(t.diskBuild.size):t.diskBuildQueued&&!n&&!r?nn(xi(e)):null},wx=e=>{let t=e.intro;return Math.max(0,...Rt.map((e,n)=>(t[e]??0)>0?n+1:0),...ma.map(({autoFlagField:n},r)=>t[n]||Pn(e,n)>0?r+2:0),...Mr(t).flatMap(e=>e.queue))},Tx=(e,t)=>{let n=e.filter(e=>e.queue[0]>=t),r=e.some(e=>e.queue[0]!==t&&e.queue.includes(t));return[n.length>1?`${n.length} boosts active`:n[0]?`${Pc[n[0].type].label} · ${Fc(n[0].remainingSeconds)}`:null,r?`Boost queued`:null].filter(Boolean).join(` · `)},Ex=e=>{let{state:t}=e.game,n=Ei(t),r=e.inlinePower&&e.showPower?wx(t):0,i=Math.max(n,r),[a,o]=(0,Y.useState)(null),[s,c]=(0,Y.useState)(null),[l,u]=(0,Y.useState)({tier:0}),f=e.powerEntry&&e.inlinePower&&n>0?Math.max(1,Math.min(i,e.powerEntry.tierIndex??1)):null;(0,Y.useEffect)(()=>{f!=null&&(u({tier:f,power:!0}),c(f))},[e.powerEntry,f]),(0,Y.useEffect)(()=>{o(null),c(e=>e>i?null:e)},[n,i]);let p=Cx(t),m=s>=1&&s<=i?s:p>=1&&p<=n?p:n,h=!!(e.tabletSinglePage&&t.intro.mainGameUnlocked&&(zr(t)||r>0)&&i>0);return(0,X.jsx)(d,{bare:e.inlinePower,closable:!1,defaultId:`pool-${m}`,requestedId:f==null?null:`pool-${f}`,enabled:h,label:e.inlinePower?`Tier details`:`Pool details`,mainWidth:e.inlinePower?`25rem`:`30rem`,preferDefault:!0,children:(0,X.jsx)(Dx,{...e,highestPowerTier:r,openCards:l,setOpenCards:u,expandedPoolIndex:a,panelPool:m,setExpandedPoolIndex:o,setPickedPoolIndex:c})})},Dx=({game:e,focusNonce:t=0,showOfflineProgress:n=!0,tabletSinglePage:r=!1,showMission:i=!0,onOpenFactory:a,onOpenPower:o,expandedPoolIndex:s,panelPool:c,setExpandedPoolIndex:l,setPickedPoolIndex:u,openCards:d,setOpenCards:m,showPower:g,iPadLayout:_,inlinePower:v=!1,highestPowerTier:y=0})=>{let{actions:x,claimOfflineAdReward:S,dismissOfflineProgress:C,offlineProgress:w,state:T}=e,{intro:E}=T,D=f(),O=Cx(T)!=null,k=i?tb(T):null,ee=k?.page===`foundry`||k?.now.action===`Open the Factory`?k:null,A=E.bits>=E.capacity,ne=cx(rx(E.bits,E.capacity,E.byteCreated,!0)),j=!E.byteCreated&&E.bits>=8,M=zr(T),re=M&&![E.disksBuiltTotal,E.disks,E.poolExponentBonuses].some(e=>Object.values(e??{}).some(e=>e>0)),N=Ei(T),P=Un(E,N),ae=N>=2&&E.byteCreated,[oe,ce]=(0,Y.useState)(!1),le=(0,Y.useId)(),ue=D?c:s===0?null:s??N,[de,fe]=(0,Y.useState)(null),me=(0,Y.useRef)(null),I=(0,Y.useCallback)(()=>fe(null),[]),he=e=>fe(t=>t===e?null:e),ge=e=>`${uo(Er(e))}/s`,_e=si(E),ve=Ma(E),L=E.byteCreated?ge(Tt(E)):null,R=Ci(E),be=E.dataStreamTapBonusPercent??0,xe=Cb(E.bits,E.capacity,_e*ve*_i(E),P),Se=zn(T),Ce=Do(T),z=xi(T),we=pt(T,z),Te=Ee(T,z),De=nn(z),Oe=Math.max(0,qa(T,De)-lr(T,De)),ke=Be(T),Ae=hn(T),Me=te(E).toFixed(3),Ne=te({...E,unlockedDiskSteps:hr(E)+1}).toFixed(3),Pe=K(yt(hr(E)+1)),Fe=()=>{(typeof window>`u`||typeof window.confirm!=`function`||window.confirm(`Reformat to unlock ${Pe} disks? The Data Stream, Disks and Data Lakes rebuild automatically up to their previous upgrade levels. Pool compactions and Power tiers with Auto-charge reset. Other Power tiers keep their units and next Cell prices. Bitrate exponent ${Me} → ${Ne}.`))&&x.unlockNextDiskSize()},Ie=M?ie(T):[],Le=!Se&&li(T),Re=E.diskBuild,ze=!Se&&!ke&&ga(T)&&!Le&&!Re,B=Math.min(Te,jt(T,z)),Ve=Math.min(Te,Math.floor(B+1e-9)),He=Ve===Te?100:ux((B-Ve)*100),Ue=He===100?100:Math.min(99,Math.floor(He+1e-9)),We=B>0||E.diskBuildQueued,Ge=Re?ux(100-Re.remainingSeconds/Re.totalSeconds*100):ke?100:We?ux(B/Te*100):0,Ke=Wt(T,z),qe=Nt(T),Je=wa(T),Ye=!!E.capacityUpgradeQueued,Xe=!!E.speedUpgradeQueued,Ze=Ye||Xe,Qe=xa(E),et=Ji(E),nt=E.capacity*2,rt=ax(nt,!0),it=Wr(E),at=si(it?{...E,capacity:nt}:{...E,speedCapacity:xn(E)*2}),ot=`${Er(at)}/s`,st=_e>0?`×${Number((at/_e).toFixed(2))}`:``,ct=ux(E.bits/8*100),lt=ux((E.capacityUpgradeProgress??0)/Qe*100),dt=ux((E.speedUpgradeProgress??0)/et*100),ft=Xe?dt:lt,mt=Ht(E),ht=mt?.cost??0,_t=mt?.progress??0,vt=mt?.multiplierPercent??100,bt=ge(mt?.rate??0),xt=mt?.rate??0,St=bb(xt>0&&ht>0?Math.max(0,ht-_t)/xt:1/0),wt=ux(E.bits/E.capacity*100),Et=()=>{Le?x.provisionDisk():x.queueDiskBuild()},Dt=E.diskBuildQueued,Ot=`${Ve}/${Te}`,kt=!We&&Te>1?` · ${Ot}`:``,At=`Provision ${K(z)} Disk`,Mt=!!Dt&&!Re&&!ke&&!Se,Pt=We&&!Re&&!ke&&!Se&&!Ae,Ft=Le?Oe>0?`building`:`waiting for staging`:ze?`after disk fill`:`waiting for pool`,It=Se&&!Re&&!Ae&&!ke,Lt=nn(Ce),Rt=It?je(T,Lt)*Ct(T,Lt):0,zt=It?Math.max(0,qa(T,Lt)-lr(T,Lt)):0,Bt=Se?E.diskBuild?`waiting for build`:Dn(T,Lt)?`waiting for earlier pool`:Dr(T,Lt)?`waiting for pool`:vo(T,Lt)<Ce||!(Rt>0)?`waiting for pool capacity`:zt<=0?`waiting for staging`:null:null,Vt=E.lowerRebuild?.size===Ce?ux(E.lowerRebuild.progress*100):0,H=It?yt(hr(E)-1):Ce,Ut=H>Ce?`${K(Ce)} → ${K(H)}`:`${K(Ce)} disks`,Gt=Math.min(99,Math.floor(Vt)),Kt=Math.min(9,E.disksBuiltTotal?.[Ce]??0),qt=Math.max(0,(1-Vt/100)*Ce),Jt=Math.min(qt,zt),Yt=It&&!Bt?Gr(T,Lt)*lo(T,Lt):0,Xt=qt>Jt,Zt=Bt?1/0:Sb(qt,Jt,Rt,Yt),Qt=Re?{icon:`🏗`,label:`Provisioning ${K(Re.size)} Disk`,status:`${Math.ceil(Re.remainingSeconds)}s left`}:ke?{icon:`✅`,label:`All Pools Complete (${K(z)})`,status:null}:Se?{icon:`🔁`,label:At,status:`Rebuilding ${K(Ce)} first · ${Bt??`automatic`}`}:Dt?{icon:`⏳`,label:`Provisioning ${K(z)} Disk`,status:`Queued · ${Ft}`}:Le?{icon:`🏦`,label:At,status:`Ready · ${Mc} ${K(we)}${kt}`}:{icon:`🏦`,label:At,status:`${Mc} ${K(we)}${kt} · tap to queue`,reason:ze?`disk fill comes first`:`pool not ready (offline, rebuilding or too small)`},$t=Ct(T,Se?Lt:De),en=100*$t,tn=Se?Rt:je(T,De)*$t,rn=`${uo(K(tn))}/s`,an=It?Vt:Ge,on=Math.max(0,(Te-B)*z),sn=Gr(T,De)*lo(T,De),cn=Math.min(on,Oe),un=tn>0?cn/tn+(on-cn)/Math.max(Math.min(tn,sn),Number.MIN_VALUE):1/0,dn=Se?bb(Zt):ze?`—`:bb(un),fn=It||M&&!ke&&!Re&&tn>0&&Dt,pn=(0,X.jsx)(V,{"aria-label":`reformat to unlock disk size`,onClick:Fe,title:`Reformat the Byte Foundry to unlock ${Pe} disks. The Foundry rebuilds automatically up to its previous upgrade levels. Power tiers with Auto-charge and pool compactions restart. The bitrate exponent rises ${Me} → ${Ne}.`,type:`button`,variant:`prestige`,children:(0,X.jsxs)(Tb,{children:[(0,X.jsxs)(`span`,{children:[`🔁 Reformat: unlock `,Pe,` Disks`]}),(0,X.jsx)(Fb,{children:`Bitrate exponent ${Me} → ${Ne} · auto-rebuilds to your highs`})]})}),mn=Ae?pn:(0,X.jsxs)(V,{"aria-label":Re?`disk array rebuilding`:ke?`disk ladder complete`:`provision disk`,"aria-description":Qt.reason?`${Qt.status} (${Qt.reason})`:Qt.status??void 0,disabled:!!Re||ke||Se,onClick:Et,title:Re?`Provisioning ${K(Re.size)} — ${Math.ceil(Re.remainingSeconds)}s (array offline)`:ke?`All ${tt()} storage pools are complete through ${K(z)}`:Se?`Smaller sizes are rebuilt first (one staging fill per disk, no provisioning cost) (${K(Ce)} now); ${K(z)} unlocks for provisioning once they are done`:Dt?`Armed — draws from the pool staging at the pool's fixed bandwidth${ze?` once Disk Fill is done`:``} (${Ve}/${Te} passes so far)`:Le?Ke?`Costs ${K(we)}, paid in ${Te} pass${Te===1?``:`es`} of ${K(z)} each (${Ve}/${Te} collected) — creates an empty ${K(z)} container; its cache fills it automatically, and once full it is pulled right away to complete a ${Ke} level`:`Costs ${K(we)}, paid in ${Te} pass${Te===1?``:`es`} of ${K(z)} each (${Ve}/${Te} collected) — creates an empty ${K(z)} container; its cache fills it automatically; it is pulled once its matching tier reaches the matching level`:ze?`Disk Fill comes first — click to arm this build so it starts the instant it is your turn`:`The pool isn't ready yet (offline, rebuilding or too small) — click to arm this build so it starts as soon as it is (${Ve}/${Te} passes so far)`,type:`button`,variant:ke||Se?`neutral`:Dt?`smart`:Le?`info`:`neutral`,$progress:Pt?He:an,$pulse:Mt,children:[fn?(0,X.jsxs)(Ob,{children:[(0,X.jsxs)(kb,{children:[Qt.icon,` `,It?Ut:`${K(z)} Disk…`]}),(0,X.jsx)(Ab,{children:It?Bt?Bt[0].toUpperCase()+Bt.slice(1):`Reprovisioning`:Ft[0].toUpperCase()+Ft.slice(1)}),(0,X.jsxs)(jb,{children:[It?Gt:Pt?Ue:Math.floor(an),`%`]}),(!It||!Bt)&&(0,X.jsxs)(Nb,{style:{color:Sx(en)},title:`Pool fill bandwidth funding this disk`,children:[`⚡ `,rn]}),dn!==`—`&&(0,X.jsxs)(Mb,{title:It?`Estimated time to fill the current disk at the present rate`:void 0,children:[`⏳ `,It&&Xt?`~`:``,dn]})]}):(0,X.jsxs)(Tb,{children:[(0,X.jsxs)(`span`,{children:[Qt.icon,` `,Qt.label,Mt?`…`:``]}),(Qt.status||Pt)&&(0,X.jsx)(Fb,{children:[Qt.status,Pt?`${Ue}% this pass`:null].filter(Boolean).join(` · `)})]}),!Pt&&!It&&(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`byte foundry disk build progress`,"aria-valuenow":Math.round(an),"aria-valuemin":0,"aria-valuemax":100})]}),gn=de===null||de===`stream`&&!!L||de===`upgrade`&&E.byteCreated&&Ze&&!!mt||M&&Array.from({length:N},(e,t)=>`pool-${t+1}`).some(e=>de===e||de?.startsWith(`${e}-`));(0,Y.useEffect)(()=>{gn||fe(null)},[gn]);let _n=de===`stream`,vn=null;if(_n){let e=F(E),t=0;for(let e=1;e<=N;e+=1)t+=je(T,e);vn=[{label:`Bitrate now`,value:L},{label:`Base Bitrate`,value:ge(_e)},...ve===1?[]:[{label:`Compute Boost`,value:`×${ve}`}],{label:`Fill multiplier`,value:`${Math.round(e)}%`},...be>0?[{label:`Remaining Ping bonus`,value:`+${Math.round(be)}%`}]:[],{label:`Bitrate exponent`,value:Me},...M&&N>0?[{label:`Reserved by pools`,value:ge(Math.min(_e,t))}]:[],...mt?[{label:`Upgrade bar drawing`,value:bt}]:[],{label:`Buffer`,value:`${Math.floor(wt*10)/10}% full`},{label:`Time to full`,value:xe??(A?`Full`:`—`)},...Je&&!Ze?[{label:`After Upgrade Bitrate`,value:`${ot} (${st})`}]:[]]}let yn=de===`upgrade`&&!!mt,bn=yn?[{label:`Draw now`,value:bt},{label:`Base Bitrate`,value:ge(_e)},{label:`Data Stream delivers`,value:L},{label:`Progress`,value:`${Er(_t)} / ${Er(ht)}`},{label:`Time left`,value:St},...mt.kind===`speed`?[{label:`Bitrate after`,value:ix(_e,at,`/s`)}]:[{label:`Capacity after`,value:ix(E.capacity,nt)},...it?[{label:`Bitrate after`,value:ix(_e,at,`/s`)}]:[]]]:null,Sn=E.byteCreated&&M?(0,X.jsxs)(vb,{"aria-label":`Provision Disk`,$showDiskPasses:Pt||It,"data-side-panel-top-pair":!0,children:[mn,Pt&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Current disk provisioning pass`,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":Ue}),(0,X.jsxs)(tx,{role:`progressbar`,"aria-label":`Disk provisioning passes completed`,"aria-valuemin":0,"aria-valuemax":Te,"aria-valuenow":Ve,"aria-valuetext":`${Ve} of ${Te} passes`,$progress:Ve/Te*100,children:[(0,X.jsx)(ex,{"aria-hidden":`true`,"data-provision-pass-segments":!0,children:Array.from({length:Te},(e,t)=>(0,X.jsx)(`span`,{},t))}),(0,X.jsx)(`strong`,{"aria-hidden":`true`,children:Ot})]})]}),It&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Current disk refill during reprovisioning`,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":Gt}),(0,X.jsxs)(tx,{role:`progressbar`,"aria-label":`${K(Ce)} disks restored`,"aria-valuemin":0,"aria-valuemax":9,"aria-valuenow":Kt,"aria-valuetext":`${Kt} of 9 disks restored`,$progress:Kt/9*100,children:[(0,X.jsx)(ex,{"aria-hidden":`true`,"data-reprovision-disk-segments":!0,children:Array.from({length:9},(e,t)=>(0,X.jsx)(`span`,{},t))}),(0,X.jsxs)(`strong`,{"aria-hidden":`true`,children:[Kt,`/`,9]})]})]}),re&&(0,X.jsx)(yb,{children:`Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.`})]}):null;return(0,X.jsxs)(fb,{$tabletSinglePage:r&&E.mainGameUnlocked&&!D,$multiplePools:N>1,children:[(0,X.jsxs)(p,{show:!v&&O,children:[n&&(0,X.jsx)(r_,{capRaisable:q(T),claimOfflineAdReward:S,dismissOfflineProgress:C,offlineProgress:w}),(0,X.jsx)(zi,{title:`Byte Foundry`}),(0,X.jsx)(Fy,{mission:ee,onShown:e.actions?.recordMissionShown,onContinue:E.mainGameUnlocked&&ee?.now.action?a:void 0}),(0,X.jsxs)(Hb,{"aria-label":`Data Stream`,$boosted:G_(E),"data-side-panel-top-pair":!0,children:[(0,X.jsx)(Qb,{as:E.mainGameUnlocked?`div`:`section`,"aria-label":E.mainGameUnlocked?void 0:`data stream balance`,$progress:wt,children:(0,X.jsxs)(Wb,{children:[(0,X.jsxs)(Kb,{children:[(0,X.jsx)(qb,{children:ae?(0,X.jsx)(Gb,{type:`button`,"aria-expanded":oe,"aria-controls":le,onClick:()=>ce(e=>!e),children:(0,X.jsxs)(`span`,{children:[(0,X.jsx)(pv,{children:`🌊`}),`Data Stream`]})}):(0,X.jsxs)(`span`,{children:[(0,X.jsx)(pv,{children:`🌊`}),`Data Stream`]})}),(0,X.jsx)(pb,{$bonusActive:be>0,children:$e(T)?ax(E.capacity,E.byteCreated):rx(E.bits,E.capacity,E.byteCreated,!ne)}),L&&(0,X.jsxs)(Xb,{ref:_n?me:void 0,$color:Sx(R),title:`Delivered bitrate at ${Math.round(R)}% fill multiplier`,"aria-label":`data stream bitrate ${L}, show bitrate details`,"aria-haspopup":`dialog`,"aria-expanded":_n,"aria-controls":_n?`data-stream-speed-details`:void 0,onClick:()=>he(`stream`),children:[`⚡ `,L]}),_n&&(0,X.jsx)(Cy,{anchorRef:me,id:`data-stream-speed-details`,onClose:I,title:`Data Stream bitrate`,rows:vn}),(0,X.jsx)(bx,{capacityText:ax(E.capacity,E.byteCreated),bonusPercent:be,timeLeftText:xe,ariaLabel:`data stream fill-based bitrate multiplier`})]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`data stream bit balance`,"aria-valuenow":E.bits,"aria-valuemin":0,"aria-valuemax":E.capacity})]})}),E.byteCreated&&Ze&&(0,X.jsxs)($b,{"aria-label":Xe?`upgrade bitrate`:`upgrade capacity`,as:`section`,title:Xe?`Upgrading Bitrate — pulling the Data Stream's Bitrate into the bar`:`Upgrading to ${rt} — pulling the Data Stream's base Bitrate into the bar`,children:[(0,X.jsxs)(Ob,{children:[(0,X.jsxs)(kb,{children:[(0,X.jsx)(pv,{children:`⏫`}),`Upgrading`,(0,X.jsx)(Db,{children:`…`})]}),(0,X.jsxs)(Ab,{children:[(0,X.jsx)(pv,{children:Xe?`⚡`:`📦`}),Xe?ix(_e,at,`/s`):ix(E.capacity,nt)]}),(0,X.jsxs)(jb,{children:[Math.floor(ft),`%`]}),(0,X.jsxs)(Xb,{ref:yn?me:void 0,$color:Sx(vt),style:{gridColumn:3,gridRow:1,alignSelf:`start`,justifySelf:`end`},title:`Upgrade draw at a constant 1x Bitrate`,"aria-label":`upgrade draw bitrate ${bt}, show bitrate details`,"aria-haspopup":`dialog`,"aria-expanded":yn,"aria-controls":yn?`upgrade-speed-details`:void 0,onClick:()=>he(`upgrade`),children:[`⚡ `,bt]}),yn&&(0,X.jsx)(Cy,{anchorRef:me,id:`upgrade-speed-details`,onClose:I,title:mt.kind===`speed`?`Upgrade Bitrate draw`:`Upgrade Capacity draw`,rows:bn}),(0,X.jsxs)(Mb,{children:[`⏳ `,St]})]}),(0,X.jsx)(Pb,{$fill:Math.min(1,Math.max(0,ft/100)),"aria-hidden":`true`}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`data stream upgrade progress`,"aria-valuenow":Math.round(ft),"aria-valuemin":0,"aria-valuemax":100})]}),(j||E.byteCreated&&!Ze)&&(0,X.jsxs)(_b,{children:[j&&(0,X.jsxs)(V,{"aria-label":`compile 8 bits into a Byte`,onClick:x.combineIntroByte,type:`button`,variant:`primary`,$progress:ct,children:[(0,X.jsx)(b,{children:`🔗 Compile into a Byte`}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`byte foundry compile progress`,"aria-valuenow":E.bits,"aria-valuemin":0,"aria-valuemax":8})]}),E.byteCreated&&!Ze&&(0,X.jsx)(wb,{children:!Ze&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(V,{"aria-label":`upgrade data stream capacity`,disabled:!qe,onClick:x.pickIntroCapacityMilestone,title:qe?`Pull the Data Stream's base Bitrate into the upgrade; its bar filling doubles Capacity${it?` and raises Bitrate with it`:``}`:`Capacity is already at its maximum`,"aria-description":qe?`Costs ${Er(Qe)}; capacity ${rt}${it?` and bitrate ${ot}`:``} after upgrading`:void 0,type:`button`,variant:qe?`prestige`:`neutral`,children:(0,X.jsxs)(Tb,{children:[(0,X.jsx)(`span`,{children:it?`Upgrade`:`Upgrade Capacity`}),(0,X.jsx)(Fb,{children:qe?`🏷️ ${Er(Qe)} · 📦 ×2${it?` · ⚡ ${st}`:``}`:`📦 Max capacity`})]})}),!it&&(0,X.jsx)(V,{"aria-label":`upgrade data stream bitrate`,disabled:!Je,onClick:x.queueIntroSpeedUpgrade,title:Je?`Pull the Data Stream's base Bitrate into the upgrade; its bar filling raises Bitrate`:`Base Bitrate cannot exceed Capacity^${Me} — upgrade Capacity first`,"aria-description":Je?`Costs ${Er(et)}; bitrate ${ot} after upgrading`:void 0,type:`button`,variant:Je?`prestige`:`neutral`,children:(0,X.jsxs)(Tb,{children:[(0,X.jsx)(`span`,{children:`Upgrade Bitrate`}),(0,X.jsx)(Fb,{children:Je?`🏷️ ${Er(et)} · ⚡ ${st}`:`⚡ Needs Capacity`})]})})]})})]}),ae&&(0,X.jsx)(H_,{state:T,speed:P,maximum:N,id:le,hidden:!oe,onSave:x.saveFoundrySpeed},`${N}:${P}`)]}),(!v||!D)&&Sn]}),Array.from({length:Math.max(M?N:0,y)},(t,n)=>{let r=n+1;if(!M||r>N){let t=ln[n].symbol;return(0,X.jsx)(h,{id:`pool-${r}`,title:`${t} Power`,onOpenChange:(e,{byPlayer:t}={})=>{e&&t&&u(r)},children:n=>{let i=e=>n.wide?n.show(e):m({tier:r,power:!0}),a=(a=!1)=>(0,X.jsx)(Lb,{$selected:n.wide&&!a&&n.open,"data-tier-stack":r,"data-tier-detail":a||void 0,children:(0,X.jsx)(Rb,{$power:!0,"aria-label":`${t} Power card`,children:(0,X.jsx)(Hv,{game:e,requestedBoostTierIndex:r,embedded:!0,collapsed:!a&&(n.wide||!(_||d.tier===r&&d.power)),onOpen:a?void 0:i,boostStatus:Tx(Mr(E),r),tierLabel:t})})});return(0,X.jsxs)(X.Fragment,{children:[a(),n.wide&&n.render((0,X.jsxs)(`div`,{style:{display:`grid`,gap:`.65rem`},children:[Sn,a(!0)]}))]})}},r)}let i=Gr(T,r),a=qa(T,r),s=vo(T,r),c=s>0?ux(a/s*100):0,f=a>=s,p=ye(T,r),b=pe(T,r),S=se(E,r,N),C=no(E,r),w=`${le}-pool-${r}`,D=Cb(a,s,i*Wi(E,r)*Ct(T,r),S),O=ut(T,r),k=Ie.filter(e=>nn(e)===r),ee=ue===r,te=(e,{byPlayer:t}={})=>{l(t=>e?r:(t??N)===r?0:t),t&&u(t=>e?r:t===r?null:t)},A=ln[r-1]?.symbol??`#${r}`,ne=e=>`${uo(K(e))}/s`,j=ne(i*lo(T,r)),re=de===`pool-${r}`||de?.startsWith(`pool-${r}-`),ie=null,P=je(T,r);if(re){let e=0;for(let t=1;t<r;t+=1)e+=je(T,t);let t=qn(T,r);ie=[{label:`Fill bandwidth now`,value:j},{label:`Available (before multiplier)`,value:ne(i)},{label:`Bandwidth (theoretical)`,value:ne(P)},{label:`Data Stream bitrate`,value:ne(_e)},...r>1?[{label:`Taken by earlier pools`,value:ne(Math.min(_e,e))}]:[],{label:`Fill multiplier`,value:`${Math.round(t)}%`},{label:`Ping bonus (refill and transfers)`,value:`+${Math.round(b)}%`},{label:`Staging`,value:`${Math.floor(c*10)/10}% full`},{label:`Time to full`,value:D??(f?`Full`:`—`)},...O?[{label:`Draining to Data Lake`,value:ne(P*Ct(T,r))}]:[]]}return(0,X.jsx)(h,{id:`pool-${r}`,onOpenChange:te,open:ee,title:`${A} Pool`,children:t=>{let n=(n=!1)=>{let l=v&&t.wide?`pool-${r}-${n?`detail`:`list`}`:`pool-${r}`,u=de===l,h=e=>n||!t.wide&&(_||d.tier===r&&!!d[e]),O=Mr(E),ee=v&&g&&(gt(T,r)||y>=r),te=(e,i)=>{t.wide?n||t.show(i):m(t=>t.tier===r?{...t,[e]:!0}:{tier:r,[e]:!0})},ne=v?h(`pool`):t.open,M=h(`lake`),re=h(`power`),oe=Tx(O,r),se=(0,X.jsxs)(Vb,{$panel:!v&&t.wide,children:[ae&&(0,X.jsx)(H_,{id:w,label:`Pool speed`,state:T,speed:S,maximum:N,followsDataStream:C===null,onSave:e=>x.savePoolFoundrySpeed(r,e),onFollowDataStream:C===null?void 0:()=>x.savePoolFoundrySpeed(r,null)},`${N}:${S}:${C}`),(0,X.jsxs)(Bb,{children:[k.map(e=>(0,X.jsx)(fv,{actions:x,size:e,state:T},e)),!v&&(0,X.jsx)(gy,{actions:x,onOpenPower:o,state:T,bare:!0,tierIndex:r})]})]}),ce=(0,X.jsxs)(X.Fragment,{children:[(0,X.jsxs)(Ib,{"data-foundry-pool":r,"aria-label":`pool ${r}`,$boosted:!v&&q_(E,r),children:[(0,X.jsxs)(nx,{$progress:c,children:[(0,X.jsx)(Ub,{type:`button`,onClick:()=>{b>=100&&qo(),x.tapPoolBuffer(r)},"aria-label":`ping pool ${r} staging`}),(0,X.jsxs)(Wb,{children:[(0,X.jsxs)(Kb,{children:[(0,X.jsx)(qb,{children:(0,X.jsxs)(Gb,{type:`button`,"aria-expanded":ne,"aria-controls":t.wide?t.controls:ne&&ae?w:void 0,"aria-label":v?`${A} Pool`:t.wide?`pool ${r} details`:`${ne?`collapse`:`expand`} pool ${r}`,onClick:v?e=>te(`pool`,e):t.toggle,children:[(0,X.jsxs)(Jb,{"aria-hidden":`true`,children:[(0,X.jsx)(pv,{children:`💧`}),A]}),(0,X.jsx)(`span`,{children:`Pool`})]})}),(0,X.jsx)(lx,{bits:a,capacity:s,poolIndex:r,bonusActive:b>0,fullForDisplay:f||$e(T,r)}),(0,X.jsxs)(Xb,{ref:u?me:void 0,$color:Sx(p),title:`Available fill bandwidth at ${Math.round(p)}% fill multiplier`,"aria-label":`pool ${r} bandwidth ${j}, show bandwidth details`,"aria-haspopup":`dialog`,"aria-expanded":u,"aria-controls":u?`pool-${r}-speed-details`:void 0,onClick:()=>he(l),children:[`⚡ `,j]}),u&&(0,X.jsx)(Cy,{anchorRef:me,id:`pool-${r}-speed-details`,onClose:I,title:`${A} Pool bandwidth`,rows:ie,note:i>=P?void 0:r>1?`Limited by the Data Stream: earlier pools take their Bandwidth first.`:`Limited by the Data Stream's own bitrate.`}),(0,X.jsx)(bx,{capacityText:$r(s,r),bonusPercent:b,timeLeftText:D,bufferNoun:`staging`,ariaLabel:`pool ${r} fill-based bandwidth multiplier`})]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`pool ${r} staging`,"aria-valuenow":Math.round(c),"aria-valuemin":0,"aria-valuemax":100})]})]}),(0,X.jsx)(db,{poolIndex:r,state:T}),!v&&!ne&&(0,X.jsx)(zb,{children:(0,X.jsx)(gy,{actions:x,onOpenPower:o,state:T,bare:!0,section:`header`,tierIndex:r})}),v?ne&&se:t.render(se)]}),v&&(0,X.jsx)(Rb,{"aria-label":`${A} Lake card`,children:(0,X.jsx)(gy,{actions:x,state:T,bare:!0,section:M?void 0:`header`,tierIndex:r,expanded:M,onToggle:e=>te(`lake`,e)})}),ee&&(0,X.jsx)(Rb,{$power:!0,"aria-label":`${A} Power card`,children:(0,X.jsx)(Hv,{game:e,requestedBoostTierIndex:r,embedded:!0,collapsed:!re,onOpen:n?void 0:e=>te(`power`,e),boostStatus:oe,tierLabel:A})})]});return v?(0,X.jsx)(Lb,{$selected:t.wide&&!n&&t.open,$boosted:q_(E,r),"data-tier-stack":r,"data-tier-detail":n||void 0,children:ce}):ce};return(0,X.jsxs)(X.Fragment,{children:[n(),v&&t.wide&&t.render((0,X.jsxs)(`div`,{style:{display:`grid`,gap:`.65rem`},children:[Sn,n(!0)]}))]})}},r)}),!E.mainGameUnlocked&&!E.byteCreated&&(0,X.jsx)(mb,{"aria-label":`ping to generate a bit`,disabled:A,onClick:x.tapIntroBit,type:`button`,children:`👆 Ping`})]})},Ox=U.b`
   color: ${e=>e.theme.color.text};
   font-size: 1.25em;
   padding: 0.25em 0;
   font-variant-numeric: tabular-nums;
-`,Dx=U.main`
+`,kx=U.main`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2736,24 +2738,24 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   padding: calc(1.25rem + env(safe-area-inset-top)) 1rem calc(1.25rem + env(safe-area-inset-bottom));
   color: ${e=>e.theme.color.text};
   font-variant-numeric: tabular-nums;
-`,Ox=U.p`
+`,Ax=U.p`
   color: ${e=>e.theme.color.accent};
   font-family: ${e=>e.theme.font.display};
   font-size: 1.35rem;
   font-weight: 600;
   margin: 0;
-`,kx=U.p`
+`,jx=U.p`
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.85rem;
   line-height: 1.4;
   margin: 0;
   text-align: center;
-`,Ax=U.div`
+`,Mx=U.div`
   display: flex;
   flex-direction: column;
   gap: ${e=>e.theme.space.xs};
   width: 100%;
-`,jx=U(jo)`
+`,Nx=U(jo)`
   align-items: center;
   border-left: 3px solid ${e=>e.$accent};
   column-gap: ${e=>e.theme.space.sm};
@@ -2777,18 +2779,18 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   @container game-pane (max-width: 24.5rem) {
     grid-template-columns: minmax(0, 1fr) auto 7.3rem;
   }
-`,Mx=W`
+`,Px=W`
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`,Nx=U.div`
+`,Fx=U.div`
   align-items: baseline;
   column-gap: ${e=>e.theme.space.sm};
   display: flex;
   grid-area: name;
   min-width: 0;
-`,Px=U.span`
+`,Ix=U.span`
   cursor: pointer;
   flex-shrink: 0;
   font-family: ${e=>e.theme.font.display};
@@ -2802,37 +2804,37 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: 2px;
   }
-`,Fx=U.span`
+`,Lx=U.span`
   font-size: ${e=>e.theme.type.scale.sm.size};
   font-weight: 500;
-  ${Mx}
-`,Ix=U.span`
+  ${Px}
+`,Rx=U.span`
   color: ${e=>e.theme.color.textMuted};
   font-size: ${e=>e.theme.type.scale.xs.size};
   grid-area: boost;
   text-align: right;
-  ${Mx}
-`,Lx=U(V)`
+  ${Px}
+`,zx=U(V)`
   font-size: ${e=>e.theme.type.scale.sm.size};
   font-weight: 700;
   grid-area: buy;
   min-height: 2rem;
   padding: 0 0.6em;
   width: 100%;
-  ${Mx}
+  ${Px}
 
   @container game-pane (max-width: 40rem) {
     font-size: ${e=>e.theme.type.scale.xs.size};
     padding: 0 0.5em;
   }
-`,Rx=U.div`
+`,Bx=U.div`
   border-top: 1px solid ${e=>e.theme.color.border};
   color: ${e=>e.theme.color.textMuted};
   font-size: ${e=>e.theme.type.scale.xs.size};
   grid-area: details;
   margin-top: ${e=>e.theme.space.xs};
   padding: ${e=>e.theme.space.xs} 0 2px;
-`,zx=U.dl`
+`,Vx=U.dl`
   display: grid;
   font-size: ${e=>e.theme.type.scale.sm.size};
   gap: 0.45rem 1rem;
@@ -2849,7 +2851,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     min-width: 0;
     overflow-wrap: anywhere;
   }
-`,Bx=Object.fromEntries(ln.map(e=>[e.id,e])),Vx=({game:e,tabletSinglePage:t=!1})=>{let{actions:n,state:r}=e,i=r.purge?.points??0,a=br(r),o=eo(r),s=Pt(),c=(e,t)=>{e.open||n?.recordTitleDescriptionOpened?.(),e.toggle(t)},l=Bi.reduce((e,t,n)=>(r.computeFlops?.owned?.[t.id]??0)>0||Oe(r,t.id)?n:e,-1),u=Bi.slice(0,Math.max(1,l+2));return(0,X.jsx)(d,{enabled:t,label:`Tier details`,placeholder:`Pick a tier to see its details.`,children:(0,X.jsxs)(Dx,{"aria-label":`compute flops screen`,children:[(0,X.jsx)(zi,{title:`Compute`,children:(0,X.jsx)(Ox,{"aria-label":`cumulative flops boost`,children:ta(a)})}),!o&&(0,X.jsxs)(kx,{children:[`Unlocks at `,100,` PP — you have `,G(i),` PP.`]}),(0,X.jsx)(Ax,{"aria-label":`compute flops tiers`,children:u.map((e,t)=>{let a=r.computeFlops?.owned?.[e.id]??0,l=Ta(r,e.boostsTierId),u=Zi(e,a),d=Oe(r,e.id),f=Bx[e.boostsTierId],p=f?.name??e.boostsTierId,m=(E*100).toFixed(2);return(0,X.jsx)(h,{id:e.id,title:`${e.name} · ${e.outputLabel}`,children:r=>(0,X.jsxs)(jx,{$accent:s.tierAccents[t%s.tierAccents.length],$selected:r.wide&&r.open,"aria-label":`${e.name} · ${e.outputLabel} compute tier`,children:[(0,X.jsxs)(Nx,{children:[(0,X.jsx)(Px,{"aria-controls":r.controls,"aria-expanded":r.open,"aria-label":`${e.name} (${e.outputLabel}) details`,onClick:e=>c(r,e),onKeyDown:e=>{(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),c(r,e))},role:`button`,tabIndex:0,title:`${e.name} · ${e.outputLabel}`,children:e.symbol}),(0,X.jsxs)(Fx,{title:`Owned`,children:[(0,X.jsx)(Ki,{children:`Owned: `}),G(a)]})]}),(0,X.jsxs)(Ix,{title:`${p} production multiplier`,children:[f?.symbol??p,` ×`,l.toFixed(2)]}),(0,X.jsx)(Lx,{"aria-label":`buy ${e.name} (${e.outputLabel}) for ${G(u)} Purge Points`,disabled:!o||!d,onClick:()=>n.buyComputeFlopsTier(e.id),title:o?d?`Spend ${G(u)} PP for +${m}%/s on ${p}`:`Costs ${G(u)} PP — you have ${G(i)} PP`:`Reach 100 PP to reveal Compute`,type:`button`,variant:`success`,children:(0,X.jsxs)(b,{children:[G(u),` PP`]})}),r.render(r.wide?(0,X.jsxs)(zx,{"aria-label":`${e.name} details`,children:[(0,X.jsx)(`dt`,{children:`Output`}),(0,X.jsx)(`dd`,{children:e.outputLabel}),(0,X.jsx)(`dt`,{children:`Owned`}),(0,X.jsx)(`dd`,{children:G(a)}),(0,X.jsx)(`dt`,{children:`Boosts`}),(0,X.jsxs)(`dd`,{children:[p,` production`]}),(0,X.jsx)(`dt`,{children:`Each adds`}),(0,X.jsxs)(`dd`,{children:[`+`,m,`%/s`]}),(0,X.jsxs)(`dt`,{children:[p,` now`]}),(0,X.jsxs)(`dd`,{children:[`×`,l.toFixed(4)]}),(0,X.jsx)(`dt`,{children:`Next costs`}),(0,X.jsxs)(`dd`,{children:[G(u),` PP`]})]}):(0,X.jsxs)(Rx,{children:[e.name,` · `,e.outputLabel,` · +`,m,`%/s `,p,` production each ·`,` `,p,` ×`,l.toFixed(4)]}))]})},e.id)})})]})})},Hx=({challenge:e,onExit:t})=>{let[n,r]=(0,Y.useState)(!1);return(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(V,{"aria-label":`Exit challenge ${e.id} ${e.codename}`,onClick:()=>r(!0),title:`Abandon this challenge and restart the Factory cycle with no reward`,type:`button`,variant:`prestige`,children:`Exit`}),(0,X.jsx)(Vm,{confirmLabel:`Exit challenge`,onCancel:()=>r(!1),onConfirm:()=>{r(!1),t()},open:n,title:`Exit ${e.id}?`,children:(0,X.jsx)(`p`,{children:`Exiting restarts the current Factory cycle with no reward (no PP, no Purge count). Your progress in this run is lost.`})})]})},Ux=e=>{let t=Math.max(0,Math.floor(Number.isFinite(e)?e:0)),n=Math.floor(t/86400),r=Math.floor(t%86400/3600),i=Math.floor(t%3600/60);return n>0?`${n}d ${r}h`:r>0?`${r}h ${i}m`:i>0?`${i}m ${t%60}s`:`${t}s`},Wx=e=>e===8e100?`1 Googol Bytes`:`10^${Math.round(Math.log10(e/8))} Bytes`,Gx=e=>`Unlocks at Purge ${Je(e)}`,Kx=e=>`${e.id} · ${e.target} · ${e.codename}`,qx=(e,t)=>t-e%t,Jx=e=>{let t=ao(e);if(!t)return[];let n=e.challenges.activeSeconds??0,r=e.challenges.run??{};switch(t.effect){case`writeLock`:return[(r.haltSeconds??0)>0?`Production halted: ${Ux(Math.ceil(r.haltSeconds))} left`:`Production running`];case`hardRefresh`:return[`Next refresh in ${Ux(qx(n,300))} · ${r.refreshes??0} survived`];case`clockDrift`:return[`Next tickspeed loss in ${Ux(qx(n,600))}`];case`dutyCycle`:return[`Tickspeed bonus ${Math.floor(n/30)%2==0?`ON`:`OFF`} for ${Ux(Math.ceil(qx(n,30)))}`];case`bitRot`:return[`Corruption ${bt(un(e))} vs ${bt(e.resources.base??0)} · ${e.challenges.bitRotLosses??0} cycles lost`];default:return[]}},Yx=U.section`
+`,Hx=Object.fromEntries(ln.map(e=>[e.id,e])),Ux=({game:e,tabletSinglePage:t=!1})=>{let{actions:n,state:r}=e,i=r.purge?.points??0,a=br(r),o=eo(r),s=Pt(),c=(e,t)=>{e.open||n?.recordTitleDescriptionOpened?.(),e.toggle(t)},l=Bi.reduce((e,t,n)=>(r.computeFlops?.owned?.[t.id]??0)>0||Oe(r,t.id)?n:e,-1),u=Bi.slice(0,Math.max(1,l+2));return(0,X.jsx)(d,{enabled:t,label:`Tier details`,placeholder:`Pick a tier to see its details.`,children:(0,X.jsxs)(kx,{"aria-label":`compute flops screen`,children:[(0,X.jsx)(zi,{title:`Compute`,children:(0,X.jsx)(Ax,{"aria-label":`cumulative flops boost`,children:ta(a)})}),!o&&(0,X.jsxs)(jx,{children:[`Unlocks at `,100,` PP — you have `,G(i),` PP.`]}),(0,X.jsx)(Mx,{"aria-label":`compute flops tiers`,children:u.map((e,t)=>{let a=r.computeFlops?.owned?.[e.id]??0,l=Ta(r,e.boostsTierId),u=Zi(e,a),d=Oe(r,e.id),f=Hx[e.boostsTierId],p=f?.name??e.boostsTierId,m=(E*100).toFixed(2);return(0,X.jsx)(h,{id:e.id,title:`${e.name} · ${e.outputLabel}`,children:r=>(0,X.jsxs)(Nx,{$accent:s.tierAccents[t%s.tierAccents.length],$selected:r.wide&&r.open,"aria-label":`${e.name} · ${e.outputLabel} compute tier`,children:[(0,X.jsxs)(Fx,{children:[(0,X.jsx)(Ix,{"aria-controls":r.controls,"aria-expanded":r.open,"aria-label":`${e.name} (${e.outputLabel}) details`,onClick:e=>c(r,e),onKeyDown:e=>{(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),c(r,e))},role:`button`,tabIndex:0,title:`${e.name} · ${e.outputLabel}`,children:e.symbol}),(0,X.jsxs)(Lx,{title:`Owned`,children:[(0,X.jsx)(Ki,{children:`Owned: `}),G(a)]})]}),(0,X.jsxs)(Rx,{title:`${p} production multiplier`,children:[f?.symbol??p,` ×`,l.toFixed(2)]}),(0,X.jsx)(zx,{"aria-label":`buy ${e.name} (${e.outputLabel}) for ${G(u)} Purge Points`,disabled:!o||!d,onClick:()=>n.buyComputeFlopsTier(e.id),title:o?d?`Spend ${G(u)} PP for +${m}%/s on ${p}`:`Costs ${G(u)} PP — you have ${G(i)} PP`:`Reach 100 PP to reveal Compute`,type:`button`,variant:`success`,children:(0,X.jsxs)(b,{children:[G(u),` PP`]})}),r.render(r.wide?(0,X.jsxs)(Vx,{"aria-label":`${e.name} details`,children:[(0,X.jsx)(`dt`,{children:`Output`}),(0,X.jsx)(`dd`,{children:e.outputLabel}),(0,X.jsx)(`dt`,{children:`Owned`}),(0,X.jsx)(`dd`,{children:G(a)}),(0,X.jsx)(`dt`,{children:`Boosts`}),(0,X.jsxs)(`dd`,{children:[p,` production`]}),(0,X.jsx)(`dt`,{children:`Each adds`}),(0,X.jsxs)(`dd`,{children:[`+`,m,`%/s`]}),(0,X.jsxs)(`dt`,{children:[p,` now`]}),(0,X.jsxs)(`dd`,{children:[`×`,l.toFixed(4)]}),(0,X.jsx)(`dt`,{children:`Next costs`}),(0,X.jsxs)(`dd`,{children:[G(u),` PP`]})]}):(0,X.jsxs)(Bx,{children:[e.name,` · `,e.outputLabel,` · +`,m,`%/s `,p,` production each ·`,` `,p,` ×`,l.toFixed(4)]}))]})},e.id)})})]})})},Wx=({challenge:e,onExit:t})=>{let[n,r]=(0,Y.useState)(!1);return(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(V,{"aria-label":`Exit challenge ${e.id} ${e.codename}`,onClick:()=>r(!0),title:`Abandon this challenge and restart the Factory cycle with no reward`,type:`button`,variant:`prestige`,children:`Exit`}),(0,X.jsx)(Vm,{confirmLabel:`Exit challenge`,onCancel:()=>r(!1),onConfirm:()=>{r(!1),t()},open:n,title:`Exit ${e.id}?`,children:(0,X.jsx)(`p`,{children:`Exiting restarts the current Factory cycle with no reward (no PP, no Purge count). Your progress in this run is lost.`})})]})},Gx=e=>{let t=Math.max(0,Math.floor(Number.isFinite(e)?e:0)),n=Math.floor(t/86400),r=Math.floor(t%86400/3600),i=Math.floor(t%3600/60);return n>0?`${n}d ${r}h`:r>0?`${r}h ${i}m`:i>0?`${i}m ${t%60}s`:`${t}s`},Kx=e=>e===8e100?`1 Googol Bytes`:`10^${Math.round(Math.log10(e/8))} Bytes`,qx=e=>`Unlocks at Purge ${Je(e)}`,Jx=e=>`${e.id} · ${e.target} · ${e.codename}`,Yx=(e,t)=>t-e%t,Xx=e=>{let t=ao(e);if(!t)return[];let n=e.challenges.activeSeconds??0,r=e.challenges.run??{};switch(t.effect){case`writeLock`:return[(r.haltSeconds??0)>0?`Production halted: ${Gx(Math.ceil(r.haltSeconds))} left`:`Production running`];case`hardRefresh`:return[`Next refresh in ${Gx(Yx(n,300))} · ${r.refreshes??0} survived`];case`clockDrift`:return[`Next tickspeed loss in ${Gx(Yx(n,600))}`];case`dutyCycle`:return[`Tickspeed bonus ${Math.floor(n/30)%2==0?`ON`:`OFF`} for ${Gx(Math.ceil(Yx(n,30)))}`];case`bitRot`:return[`Corruption ${bt(un(e))} vs ${bt(e.resources.base??0)} · ${e.challenges.bitRotLosses??0} cycles lost`];default:return[]}},Zx=U.section`
   align-items: center;
   background: ${e=>e.theme.color.surfaceRaised};
   border: 1px solid ${e=>e.theme.color.warn};
@@ -2860,7 +2862,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   gap: ${e=>e.theme.space.sm} ${e=>e.theme.space.md};
   justify-content: space-between;
   padding: ${e=>e.theme.space.sm} ${e=>e.theme.space.md};
-`,Xx=U.button`
+`,Qx=U.button`
   background: none;
   border: 0;
   color: inherit;
@@ -2873,45 +2875,45 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline: 2px solid ${e=>e.theme.color.warn};
     outline-offset: 2px;
   }
-`,Zx=U.div`
+`,$x=U.div`
   display: flex;
   flex-direction: column;
   min-width: 0;
-`,Qx=U.span`
+`,eS=U.span`
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.85rem;
-`,$x=({state:e,onExit:t,children:n})=>{let[r,i]=(0,Y.useState)(!1),a=ao(e);if(!a)return null;let o=Ux(e.challenges.activeSeconds);return(0,X.jsxs)(Yx,{"aria-label":`active challenge banner`,children:[(0,X.jsxs)(Zx,{children:[(0,X.jsxs)(Xx,{"aria-expanded":r,"aria-label":`${a.id} ${a.codename}, ${r?`hide`:`show`} exit`,onClick:()=>i(e=>!e),type:`button`,children:[a.id,` · `,a.codename,` `,(0,X.jsx)(`span`,{"aria-hidden":`true`,children:r?`▴`:`▾`})]}),(0,X.jsx)(Qx,{children:a.rule}),(0,X.jsxs)(Qx,{"aria-label":`challenge elapsed time ${o}`,children:[`⏱ `,o,` · goal `,Wx(a.goal)]}),Jx(e).map(e=>(0,X.jsx)(Qx,{"aria-label":`challenge status: ${e}`,children:e},e)),n]}),r&&(0,X.jsx)(Hx,{challenge:a,onExit:t})]})},eS=({native:e,insetTop:t,width:n=0,height:r=1,screenShortSide:i=0})=>!e||!(t>=20)||i>500||n>=r?null:{height:t,gap:t>=51?140:215},tS=(e=globalThis.document)=>{if(!e?.body)return 0;let t=e.createElement(`div`);t.style.cssText=`position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top, 0px)`,e.body.appendChild(t);let n=t.getBoundingClientRect().height;return t.remove(),Number.isFinite(n)?n:0},nS=(e,t)=>eS({native:e,insetTop:e?t():0,width:window.innerWidth,height:window.innerHeight,screenShortSide:Math.min(window.screen?.width??0,window.screen?.height??0)}),rS=({native:e=y.isNativePlatform(),measure:t=tS}={})=>{let[n,r]=(0,Y.useState)(()=>nS(e,t));return(0,Y.useEffect)(()=>{if(!e)return;let n=()=>{let n=nS(e,t);r(e=>e?.height===n?.height&&e?.gap===n?.gap?e:n)},i=0,a=()=>{n(),cancelAnimationFrame(i),i=requestAnimationFrame(n)};return n(),window.addEventListener(`resize`,a),window.addEventListener(`orientationchange`,a),()=>{cancelAnimationFrame(i),window.removeEventListener(`resize`,a),window.removeEventListener(`orientationchange`,a)}},[e,t]),n},iS=e=>{for(let t=e.parentElement;t&&t!==document.body;t=t.parentElement){let{overflowY:e}=getComputedStyle(t);if((e===`auto`||e===`scroll`)&&t.scrollHeight>t.clientHeight)return t}return null},aS=(e,t,n=0)=>{let r=iS(e),i=r?r.getBoundingClientRect().top:0,a=r?r.scrollTop:window.scrollY,o=e.getBoundingClientRect().bottom+1,s=t?t.getBoundingClientRect().top-n:o,c=Math.max(0,Math.ceil(a+Math.max(o,s)-i));(r??window).scrollTo({top:c,behavior:`instant`})},oS=`2.5rem`,sS=e=>W`
+`,tS=({state:e,onExit:t,children:n})=>{let[r,i]=(0,Y.useState)(!1),a=ao(e);if(!a)return null;let o=Gx(e.challenges.activeSeconds);return(0,X.jsxs)(Zx,{"aria-label":`active challenge banner`,children:[(0,X.jsxs)($x,{children:[(0,X.jsxs)(Qx,{"aria-expanded":r,"aria-label":`${a.id} ${a.codename}, ${r?`hide`:`show`} exit`,onClick:()=>i(e=>!e),type:`button`,children:[a.id,` · `,a.codename,` `,(0,X.jsx)(`span`,{"aria-hidden":`true`,children:r?`▴`:`▾`})]}),(0,X.jsx)(eS,{children:a.rule}),(0,X.jsxs)(eS,{"aria-label":`challenge elapsed time ${o}`,children:[`⏱ `,o,` · goal `,Kx(a.goal)]}),Xx(e).map(e=>(0,X.jsx)(eS,{"aria-label":`challenge status: ${e}`,children:e},e)),n]}),r&&(0,X.jsx)(Wx,{challenge:a,onExit:t})]})},nS=({native:e,insetTop:t,width:n=0,height:r=1,screenShortSide:i=0})=>!e||!(t>=20)||i>500||n>=r?null:{height:t,gap:t>=51?140:215},rS=(e=globalThis.document)=>{if(!e?.body)return 0;let t=e.createElement(`div`);t.style.cssText=`position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top, 0px)`,e.body.appendChild(t);let n=t.getBoundingClientRect().height;return t.remove(),Number.isFinite(n)?n:0},iS=(e,t)=>nS({native:e,insetTop:e?t():0,width:window.innerWidth,height:window.innerHeight,screenShortSide:Math.min(window.screen?.width??0,window.screen?.height??0)}),aS=({native:e=y.isNativePlatform(),measure:t=rS}={})=>{let[n,r]=(0,Y.useState)(()=>iS(e,t));return(0,Y.useEffect)(()=>{if(!e)return;let n=()=>{let n=iS(e,t);r(e=>e?.height===n?.height&&e?.gap===n?.gap?e:n)},i=0,a=()=>{n(),cancelAnimationFrame(i),i=requestAnimationFrame(n)};return n(),window.addEventListener(`resize`,a),window.addEventListener(`orientationchange`,a),()=>{cancelAnimationFrame(i),window.removeEventListener(`resize`,a),window.removeEventListener(`orientationchange`,a)}},[e,t]),n},oS=e=>{for(let t=e.parentElement;t&&t!==document.body;t=t.parentElement){let{overflowY:e}=getComputedStyle(t);if((e===`auto`||e===`scroll`)&&t.scrollHeight>t.clientHeight)return t}return null},sS=(e,t,n=0)=>{let r=oS(e),i=r?r.getBoundingClientRect().top:0,a=r?r.scrollTop:window.scrollY,o=e.getBoundingClientRect().bottom+1,s=t?t.getBoundingClientRect().top-n:o,c=Math.max(0,Math.ceil(a+Math.max(o,s)-i));(r??window).scrollTo({top:c,behavior:`instant`})},cS=`2.5rem`,lS=e=>W`
   @media (orientation: landscape) {
     @container game-pane (min-width: 52rem) { ${e} }
   }
-`,cS=U.main`
+`,uS=U.main`
   width: ${e=>e.$sprint?`100%`:`min(880px, calc(100% - 2rem))`};
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: ${e=>e.$sprint?e.theme.space.xs:`calc(1.25rem + env(safe-area-inset-top))`} 0 calc(1.25rem + env(safe-area-inset-bottom) + ${oS});
+  padding: ${e=>e.$sprint?e.theme.space.xs:`calc(1.25rem + env(safe-area-inset-top))`} 0 calc(1.25rem + env(safe-area-inset-bottom) + ${cS});
   font-variant-numeric: tabular-nums;
 
   ${e=>e.$tabletSinglePage&&W`
     width: min(620px, calc(100% - 2rem));
-    ${sS(W`
+    ${lS(W`
       width: min(970px, calc(100% - 3rem));
       padding-top: calc(1rem + env(safe-area-inset-top));
       gap: .75rem;
     `)}
   `}
-`,lS=W`
+`,dS=W`
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`,uS=U.div`
+`,fS=U.div`
   display: flex;
   flex-direction: column;
   gap: ${e=>e.theme.space.xs};
 
-  ${e=>e.$tabletSinglePage&&sS(W`
+  ${e=>e.$tabletSinglePage&&lS(W`
     &:has(> :nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2928,10 +2930,10 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       grid-column: 1 / -1;
     }
   `)}
-`,dS=ca`
+`,pS=ca`
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
-`,fS=U(jo)`
+`,mS=U(jo)`
   display: grid;
   grid-template-areas:
     'name upgrade buy'
@@ -2943,8 +2945,8 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   padding: 3px ${e=>e.theme.space.xs} 3px ${e=>e.theme.space.md};
   border-left: 3px solid ${e=>e.$accent};
   transition: border-color ${e=>e.theme.motion.duration.base} ${e=>e.theme.motion.easing.standard};
-  animation: ${e=>e.$animateReveal?W`${dS} 0.4s ease-out`:`none`};
-  ${e=>e.$boosted&&J_}
+  animation: ${e=>e.$animateReveal?W`${pS} 0.4s ease-out`:`none`};
+  ${e=>e.$boosted&&X_}
 
   &:hover {
     border-color: ${e=>e.theme.color.borderStrong};
@@ -3002,7 +3004,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       padding: 0 0.35em;
     }
   }
-`,pS=e=>W`
+`,hS=e=>W`
   --feature-button-width: 9rem;
   align-items: center;
   border-left: 3px solid ${e};
@@ -3049,13 +3051,13 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     --feature-button-width: 6.9rem;
     column-gap: 4px;
   }
-`,mS=U.span`
+`,gS=U.span`
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.8rem;
   font-weight: 400;
   margin-left: auto;
   white-space: nowrap;
-`,hS=U.div`
+`,_S=U.div`
   align-items: baseline;
   display: flex;
   flex: 1 1 auto;
@@ -3068,15 +3070,15 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   h2 {
     white-space: nowrap;
   }
-`,gS=U(jo)`
-  ${pS(`#0e7490`)}
-`,_S=U(jo)`
-  ${pS(`#1d4ed8`)}
 `,vS=U(jo)`
-  ${pS(`#8b5cf6`)}
+  ${hS(`#0e7490`)}
 `,yS=U(jo)`
-  ${pS(`#c2410c`)}
-`,bS=U.div`
+  ${hS(`#1d4ed8`)}
+`,bS=U(jo)`
+  ${hS(`#8b5cf6`)}
+`,xS=U(jo)`
+  ${hS(`#c2410c`)}
+`,SS=U.div`
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -3085,14 +3087,14 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     min-width: 0;
   }
 
-  ${e=>e.$tabletSinglePage&&sS(W`
+  ${e=>e.$tabletSinglePage&&lS(W`
     &:has(> :nth-child(2)) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: .8rem;
     }
   `)}
-`,xS=U(jo)`
+`,CS=U(jo)`
   align-items: center;
   text-align: center;
 
@@ -3111,7 +3113,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     }
   `}
 
-`,SS=U.div`
+`,wS=U.div`
   cursor: pointer;
   border-radius: ${e=>e.theme.radius.sm};
 
@@ -3123,14 +3125,14 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline: 2px solid ${e=>e.theme.color.accent};
     outline-offset: 2px;
   }
-`,CS=U.p`
+`,TS=U.p`
   color: ${e=>e.theme.color.textMuted};
   margin: 0;
-`,wS=U.b`
+`,ES=U.b`
   color: ${e=>e.theme.color.warn};
   font-size: 1.25em;
   ${or`text-shadow: 0 0 10px color-mix(in srgb, ${e=>e.theme.color.warn} 55%, transparent);`}
-`,TS=U(Ex)`
+`,DS=U(Ox)`
   font-family: ${e=>e.theme.font.body};
   font-size: ${e=>e.theme.type.scale.hero.size};
   line-height: ${e=>e.theme.type.scale.hero.lineHeight};
@@ -3140,7 +3142,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     letter-spacing: 0.02em;
     text-shadow: 0 2px 0 ${e=>e.theme.game.depth}, 0 0 18px color-mix(in srgb, ${e=>e.theme.game.glow} 45%, transparent);
   `}
-`,ES=U(CS)`
+`,OS=U(TS)`
   text-align: center;
   font-size: ${e=>e.theme.type.scale.sm.size};
   line-height: 1;
@@ -3150,14 +3152,14 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   top: 100%;
   margin-top: 0.1rem;
   pointer-events: none;
-`,DS=U.div`
+`,kS=U.div`
   position: relative;
-`,OS=U.div`
+`,AS=U.div`
   display: flex;
   gap: 3px;
   margin-top: 0.5rem;
   width: 100%;
-`,kS=U.span`
+`,jS=U.span`
   background: ${e=>e.theme.color.surfaceSunken};
   border-radius: 2px;
   flex: 1;
@@ -3169,7 +3171,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   `}
   min-width: 0;
   overflow: hidden;
-`,AS=U.span`
+`,MS=U.span`
   background: ${e=>e.theme.color.accent};
   display: block;
   height: 100%;
@@ -3183,7 +3185,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
-`,jS=U.div`
+`,NS=U.div`
   background: ${e=>e.theme.color.surfaceRaised};
   border-top: 1px solid ${e=>e.theme.color.border};
   bottom: ${th};
@@ -3211,7 +3213,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     align-self: center;
     width: 100cqw;
   }
-`,MS=U.div.attrs(e=>fi({style:e.style,$progress:e.$percent}))`
+`,PS=U.div.attrs(e=>fi({style:e.style,$progress:e.$percent}))`
   ${e=>ya({$progress:e.$percent,$progressColor:e.theme.color.accent,theme:e.theme})}
   align-items: center;
   border-radius: ${e=>e.theme.radius.pill};
@@ -3225,7 +3227,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     border: 1.5px solid color-mix(in srgb, ${e=>e.theme.game.frame} 55%, ${e=>e.theme.color.border});
     box-shadow: inset 0 2px 3px ${e=>e.theme.game.bevelLow};
   `}
-`,NS=U(MS).attrs({as:`button`})`
+`,FS=U(PS).attrs({as:`button`})`
   appearance: none;
   // Game styles keep PurgeProgressTrack's frame; only Classic gets the plain border.
   ${e=>e.theme.game?``:`border: 1px solid ${e.theme.color.border};`}
@@ -3252,14 +3254,14 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     font-size: ${e=>e.theme.type.scale.xs.size};
     white-space: nowrap;
   }
-`,PS=U.span`
+`,IS=U.span`
   color: ${e=>e.theme.color.text};
   font-size: ${e=>e.theme.type.scale.xs.size};
   font-weight: 600;
-`,FS=U(xS)`
+`,LS=U(CS)`
   box-shadow: none;
   padding: 0.5rem 1rem;
-`,IS=U.ul`
+`,RS=U.ul`
   color: ${e=>e.theme.color.textMuted};
   font-size: 0.8em;
   margin: 0.5rem 0 0;
@@ -3269,7 +3271,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   li {
     margin: 0.15rem 0;
   }
-`,LS=U.div`
+`,zS=U.div`
   background: ${e=>e.theme.color.page};
   display: flex;
   flex-direction: ${e=>e.$compressed?`row`:`column`};
@@ -3290,7 +3292,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     box-shadow: ${e.theme.shadow.md};
     padding: 0.25rem 0;
 
-    ${xS} {
+    ${CS} {
       flex: 1;
       gap: 0.2rem;
       justify-content: center;
@@ -3304,7 +3306,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
        long balance or PP status string visually spill into the neighboring card. An explicit
        width pins each child to the card's actual width so truncation has something to truncate
        against. */
-    ${Ex} {
+    ${Ox} {
       font-size: 1em;
       overflow: hidden;
       padding: 0;
@@ -3339,7 +3341,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     top: 0;
     width: 100vw;
 
-    ${xS} {
+    ${CS} {
       background: transparent;
       border: 0;
       border-radius: 0;
@@ -3348,7 +3350,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       padding: 0;
     }
 
-    ${Ex} {
+    ${Ox} {
       font-size: 0.95em;
     }
 
@@ -3356,17 +3358,17 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       font-size: 0.8em;
     }
   `}
-`,RS=U.div`
+`,BS=U.div`
   height: 1px;
   margin-top: calc(-0.85rem - 1px);
-`,zS=U.div`
+`,VS=U.div`
   align-items: center;
   column-gap: ${e=>e.theme.space.sm};
   display: flex;
   grid-area: name;
   min-width: 0;
   width: 100%;
-`,BS=U.div`
+`,HS=U.div`
   grid-area: details;
   font-size: ${e=>e.theme.type.scale.xs.size};
   line-height: ${e=>e.theme.type.scale.xs.lineHeight};
@@ -3383,7 +3385,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   li {
     margin: 0.15rem 0;
   }
-`,VS=U.div`
+`,US=U.div`
   align-items: center;
   backdrop-filter: blur(6px);
   background: rgba(0, 0, 0, 0.78);
@@ -3399,7 +3401,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   right: 0;
   top: 0;
   z-index: 1000;
-`,HS=U.div`
+`,WS=U.div`
   background: ${e=>e.theme.color.surfaceRaised};
   border: 1px solid ${e=>e.theme.color.borderStrong};
   border-radius: ${e=>e.theme.radius.lg};
@@ -3430,21 +3432,21 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     justify-content: center;
     width: 100%;
   }
-`,US=U.div`
+`,GS=U.div`
   font-size: ${e=>e.theme.type.scale.hero.size};
   line-height: 1;
-`,WS=U.div`
+`,KS=U.div`
   display: flex;
   flex-direction: column;
   gap: ${e=>e.theme.space.xs};
-`,GS=U.div`
+`,qS=U.div`
   color: ${e=>e.theme.color.warn};
   font-family: ${e=>e.theme.font.display};
   font-size: ${e=>e.theme.type.scale.lg.size};
   font-variant-numeric: ${e=>e.theme.type.numeric};
   font-weight: 700;
   line-height: ${e=>e.theme.type.scale.lg.lineHeight};
-`,KS=U.dl`
+`,JS=U.dl`
   border-top: 1px solid ${e=>e.theme.color.border};
   display: grid;
   font-size: ${e=>e.theme.type.scale.sm.size};
@@ -3467,7 +3469,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   dd {
     margin: 0;
   }
-`,qS=U.div`
+`,YS=U.div`
   align-items: center;
   background: ${e=>e.theme.color.surfaceRaised};
   border-bottom: 2px solid ${e=>e.theme.color.warn};
@@ -3490,21 +3492,21 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   [data-pane] & {
     position: sticky;
   }
-`,JS=U.div`
+`,XS=U.div`
   height: ${e=>e.$height}px;
 
   [data-pane] & {
     display: none;
   }
-`,YS=U.p`
+`,ZS=U.p`
   color: ${e=>e.theme.color.textMuted};
   font-size: ${e=>e.theme.type.scale.sm.size};
   line-height: ${e=>e.theme.type.scale.sm.lineHeight};
   margin: 0;
-`,XS=U.p`
+`,QS=U.p`
   color: ${e=>e.theme.color.textMuted};
   margin: 0;
-`,ZS=U.h3`
+`,$S=U.h3`
   align-items: baseline;
   column-gap: ${e=>e.theme.space.sm};
   display: flex;
@@ -3519,7 +3521,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     font-size: ${e=>e.theme.type.scale.md.size};
     line-height: ${e=>e.theme.type.scale.md.lineHeight};
   }
-`,QS=U.span`
+`,eC=U.span`
   cursor: pointer;
   flex-shrink: 0;
   min-width: 2.2rem;
@@ -3529,7 +3531,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
     outline-offset: 2px;
     border-radius: ${e=>e.theme.radius.sm};
   }
-`,$S=U.details`
+`,tC=U.details`
   summary {
     cursor: pointer;
     list-style: none;
@@ -3555,45 +3557,45 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
 
   /* A summary holding a CardTitleGroup spans the card so its effect can sit at the right edge; only
      the name itself stays clickable (the empty gap must not toggle the disclosure). */
-  summary:has(${hS}) {
+  summary:has(${_S}) {
     pointer-events: none;
     width: 100%;
   }
 
-  summary:has(${hS}) h2 {
+  summary:has(${_S}) h2 {
     pointer-events: auto;
   }
 
   p {
     margin-top: 0.3rem;
   }
-`,eC=U.span`
+`,nC=U.span`
   color: ${e=>e.theme.color.text};
   font-size: ${e=>e.theme.type.scale.sm.size};
   line-height: ${e=>e.theme.type.scale.sm.lineHeight};
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   margin: 0;
-  ${lS}
+  ${dS}
 
   @container game-pane (max-width: 24.5rem) {
     font-size: ${e=>e.theme.type.scale.xs.size};
     line-height: 1.15;
   }
-`,tC=U(V)`
+`,rC=U(V)`
   grid-area: buy;
   width: 100%;
   font-size: ${e=>e.theme.type.scale.sm.size};
   font-weight: 700;
   min-height: 2rem;
   padding: 0 0.6em;
-  ${lS}
+  ${dS}
 
   @container game-pane (max-width: 40rem) {
     font-size: ${e=>e.theme.type.scale.xs.size};
     padding: 0 0.5em;
   }
-`,nC=U(Pr)`
+`,iC=U(Pr)`
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -3601,24 +3603,24 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   text-overflow: ellipsis;
   padding-right: 0.5em;
   font-variant-numeric: tabular-nums;
-`,rC=U.span`
+`,aC=U.span`
   font-weight: 800;
-`,iC=U(Pa)`
+`,oC=U(Pa)`
   flex: 1 0 auto;
   text-align: right;
-`,aC=U(V)`
+`,sC=U(V)`
   grid-area: upgrade;
   width: 100%;
   font-size: ${e=>e.theme.type.scale.sm.size};
   min-height: 2rem;
   padding: 0 0.5em;
-  ${lS}
+  ${dS}
 
   @container game-pane (max-width: 40rem) {
     font-size: ${e=>e.theme.type.scale.xs.size};
     padding: 0 0.4em;
   }
-`,oC=(e,t)=>t===`base`?bt(e):t===`bytes`?mt(e):`${G(e)} ${Ve(t)}`,sC=(e,t)=>Math.min(100,Math.round(e/t*100)),cC=e=>(Math.round(e*100)/100).toFixed(2).replace(/\.?0+$/,``),lC=e=>Math.round((e-1)*100),uC=e=>(Math.round((e-1)*100*100)/100).toFixed(2).replace(/\.?0+$/,``),dC=(e,{precise:t=!1}={})=>e>=2?`${cC(e)}x`:`+${t?uC(e):lC(e)}%`,fC=({game:e,showOfflineProgress:t=!0,tabletSinglePage:n=!1,showMission:r=!0,factoryTitleAction:i})=>{let a=(0,Y.useId)(),{actions:o,claimOfflineAdReward:s,dismissOfflineProgress:c,offlineProgress:l,state:u}=e,d=Pt(),{purge:f}=u,p=r&&!e.goal?$y(u):null,m=u.resources[bi]>=wi(u),h=x(u),g=u.prestigeDoublePpLevel??0,_=ja(u),v=kt(f.count,_),y=L(u),C=hi(u.resources[bi],g,x(u)),w=st(u.resources[bi],wi(u)),T=Va(u.resources[bi],Le(u)),E=Math.round(T*100),D=u.resources[bi],O=Mt(D),k=bt(D),ee=!!ao(u)&&A(u,ao(u).id),te=Wx(wi(u)),ne=ee?0:Math.max(1,C),j=h&&m?`Purge (optional — claim accumulated PP)`:`Purge (requires ${te})`,re=ee?`${j} — completes the challenge repeat, awards no Purge Points`:`${j} — awards +${G(ne)} Purge Point${ne===1?``:`s`}`,[ie]=(0,Y.useState)(()=>new Set(ln.filter(e=>Fi(u)(e)).map(e=>e.id))),[N,P]=(0,Y.useState)(()=>new Set),ae=e=>{N.has(e)||o?.recordTitleDescriptionOpened?.(),P(t=>{let n=new Set(t);return n.has(e)?n.delete(e):n.add(e),n})},oe=e=>{!e.defaultPrevented&&!e.currentTarget.parentElement.open&&o?.recordTitleDescriptionOpened?.()},se=(0,Y.useRef)(null),ce=(0,Y.useRef)(new Map),le=(0,Y.useRef)(new Map);(0,Y.useEffect)(()=>{if(typeof IntersectionObserver>`u`)return;let e=new IntersectionObserver(e=>{e.forEach(e=>{if(e.isIntersecting)return;let t=e.target.dataset.tierId;P(e=>{if(!e.has(t))return e;let n=new Set(e);return n.delete(t),n})})});return se.current=e,()=>e.disconnect()},[]);let ue=e=>(le.current.has(e)||le.current.set(e,t=>{let n=se.current,r=ce.current.get(e);n&&r&&r!==t&&n.unobserve(r),t?(ce.current.set(e,t),n&&n.observe(t)):ce.current.delete(e)}),le.current.get(e)),[de,fe]=(0,Y.useState)(!1),pe=()=>fe(e=>!e),me=Ui(u),F=ao(u),he=e=>F?.effect===e,ge=F?` — disabled by challenge ${F.id} ${F.codename}`:``,_e=f.count===0,ve=!!e.buyUnitMode,ye=!!e.buyMaxMode&&go(u)&&!ve,R=we(u),be=me&&_e,Se=me&&!_e,Ce=!!F||Se||!!e.goal||Mr(u.intro??{}).length>0,z=I(u),Te=u.purchaseLevels?.[z.id]??1,Ee=Fi(u)(z),De=gn(u),Oe=u.purchaseLevels?.[De.id]??1,ke=u.scaleUpCount??0,Ae=!!(F||e.goal)||rr(u),je=To(u),Me=Math.max(0,Te-1),Pe=Math.max(0,Oe-1),Fe=je,Ie=sC(Pe,Fe),Re=!me&&Pe>=je,ze=ln[ln.indexOf(De)+1]??null,B=ze?.symbol===`TB`,Be=M(u),Ue=Number.isInteger(Be)?String(Be):Be.toFixed(2),We=Be===2?`doubles`:`multiplies by ${Ue}`,[Ge,Je]=(0,Y.useState)(Ee);(0,Y.useEffect)(()=>{Ee&&Je(!0)},[Ee]);let Ye=ea(u)??0,Xe=Pi(u),Ze=Xe,Qe=1+ua(u),$e=1+ua({...u,overclockLastClaimCompletedLevels:null,overclockCount:0}),tt=1+_t,rt=sC(Me,Ze),it=!me&&!he(`overclockDisabled`)&&Me>=Xe,at=(u.globalTickspeedMultiplier??null)!==null,ot=nt(u),ct=ka(u),lt=Ke(u),ut=!me&&!he(`clockSpeedDisabled`)&&lt&&sa(u),dt=Mn(u),ft=wr(u),pt=u.owned[z.id]??0,ht=u.lastTierXpConsumed??0,gt=Math.floor(u.purge.xp??0),vt=tr(ht),yt=sC(gt,vt),xt=dt&&ft&&!me&&!he(`restageDisabled`)&&gt>=vt,St=dC(Yi(gt)),Ct=()=>{xt&&window.confirm(`Restage: consume ${G(gt)} XP for ${St} faster ${z.name} ticks? This resets every other tier's owned quantity (not their level) and your Bits balance back to 0.${pt>0?``:` You own no ${z.name}, so nothing will be left producing.`}`)&&o.consumeXpForLastTierTickspeed(gt)},wt=sC(u.resources.base??0,Vi(u)),[Tt,Et]=(0,Y.useState)(lt);(0,Y.useEffect)(()=>{lt&&Et(!0)},[lt]);let Dt=(0,Y.useRef)(null);(0,Y.useEffect)(()=>{be&&Dt.current?.focus()},[be]);let Ot=(0,Y.useRef)(null),[At,jt]=(0,Y.useState)(!1);(0,Y.useEffect)(()=>{let e=Ot.current;if(!e||typeof IntersectionObserver>`u`)return;let t=null,n=new IntersectionObserver(([e])=>{clearTimeout(t),t=setTimeout(()=>jt(!e.isIntersecting),60)});return n.observe(e),()=>{clearTimeout(t),n.disconnect()}},[be]);let Nt=(0,Y.useRef)(null),[It,Lt]=(0,Y.useState)(60);(0,Y.useEffect)(()=>{let e=Nt.current;if(!e||typeof ResizeObserver>`u`)return;let t=new ResizeObserver(()=>Lt(e.offsetHeight));return t.observe(e),()=>t.disconnect()},[Se]);let Rt=rS(),zt=!!Rt&&!Se&&!_e,Bt=At&&zt?Rt:null,Vt=(0,Y.useRef)(f.count>=10),H=(0,Y.useRef)(null),Ht=(0,Y.useRef)(0);return Ht.current=Se?It:zt?0:null,(0,Y.useEffect)(()=>{let e=Ot.current;if(!Vt.current||!e||typeof IntersectionObserver>`u`)return;let t=requestAnimationFrame(()=>{(0,J.flushSync)(()=>jt(!0)),aS(e,H.current,Ht.current??tS())});return()=>cancelAnimationFrame(t)},[]),be?(0,X.jsx)(VS,{role:`dialog`,"aria-modal":`true`,"aria-label":`Purge required`,children:(0,X.jsxs)(HS,{children:[(0,X.jsxs)(WS,{children:[(0,X.jsx)(US,{"aria-hidden":`true`,children:`💾`}),(0,X.jsx)(`h2`,{children:`Disk full`}),(0,X.jsx)(YS,{children:`Production stopped`})]}),(0,X.jsxs)(GS,{role:`group`,"aria-label":`purge reward`,children:[`+`,G(ne),` Purge Point`,ne===1?``:`s`]}),(0,X.jsxs)(KS,{children:[(0,X.jsxs)(`div`,{children:[(0,X.jsx)(`dt`,{children:`Resets`}),(0,X.jsx)(`dd`,{children:`Bits, tiers, Accelerate`})]}),(0,X.jsxs)(`div`,{children:[(0,X.jsx)(`dt`,{children:`Keeps`}),(0,X.jsx)(`dd`,{children:`Purge Points, Foundry`})]})]}),(0,X.jsx)(V,{ref:Dt,"aria-label":`Purge now`,variant:`prestige`,onClick:o.purge,title:`Awards Purge Points and resets your resources`,type:`button`,$pulse:!0,children:`✦ Purge now`})]})}):(0,X.jsxs)(cS,{$tabletSinglePage:n,"data-tablet-factory":n?``:void 0,$sprint:!!e.goal?.onToggle,children:[(0,X.jsx)($x,{onExit:o.exitChallenge,state:u}),Se&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsxs)(qS,{ref:Nt,"aria-label":`purge available banner`,children:[(0,X.jsxs)(YS,{children:[te,` reached — production has stopped.`]}),(0,X.jsxs)(V,{"aria-label":re,variant:`prestige`,onClick:o.purge,title:`Awards Purge Points and resets your resources`,type:`button`,$pulse:!0,children:[(0,X.jsx)(Pr,{children:`✦ `}),(0,X.jsx)(Pa,{children:ee?`Complete challenge`:`Purge +${G(ne)} PP`})]})]}),(0,X.jsx)(JS,{$height:It})]}),(0,X.jsxs)(jS,{$interactive:!!e.goal?.onToggle,"aria-label":e.goal?`goal progress`:`purge progress`,children:[(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":e.goal?e.goal.ariaLabel:`progress toward ${te}, when Purge becomes available`,"aria-valuenow":e.goal?e.goal.percent:w,"aria-valuemin":0,"aria-valuemax":100}),e.goal?.onToggle?(0,X.jsxs)(X.Fragment,{children:[(0,X.jsxs)(NS,{$percent:e.goal.percent,"aria-controls":e.goal.panelId,"aria-expanded":e.goal.open,"aria-haspopup":`dialog`,"aria-label":`Sprint progress and controls`,onClick:e.goal.onToggle,ref:e.goal.triggerRef,type:`button`,children:[(0,X.jsx)(PS,{children:e.goal.label}),(0,X.jsx)(`span`,{children:e.goal.timeLeft}),(0,X.jsx)(`span`,{"aria-hidden":`true`,children:e.goal.open?`▾`:`▴`})]}),e.goal.panel]}):(0,X.jsx)(MS,{$percent:e.goal?e.goal.percent:w,children:(0,X.jsx)(PS,{children:e.goal?e.goal.label:`${w}% to Purge`})})]}),(0,X.jsx)(zi,{hidden:Ce,title:`Byte Factory`,icon:i?`🏭`:void 0,iconAction:i}),(0,X.jsx)(Xc,{actions:o,state:u}),t&&(0,X.jsx)(t_,{capRaisable:q(u),claimOfflineAdReward:s,dismissOfflineProgress:c,offlineProgress:l}),(0,X.jsx)(RS,{ref:Ot,"aria-hidden":`true`}),(0,X.jsxs)(LS,{ref:H,"data-layout":Bt?`shoulders`:At?`cards`:`full`,$compressed:At,$shoulders:Bt,$belowBar:Se,$belowBarHeight:It,children:[(0,X.jsxs)(xS,{$raised:!0,children:[(0,X.jsxs)(DS,{children:[(0,X.jsx)(SS,{"aria-controls":`${a}-global-multipliers`,"aria-expanded":de,"aria-label":`money display`,onClick:pe,onKeyDown:e=>{(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),pe())},role:`button`,tabIndex:0,title:`Show or hide the global production multipliers currently in effect`,children:(0,X.jsx)(TS,{children:O})}),!At&&O!==k&&(0,X.jsx)(ES,{"aria-label":`balance in bits: ${k}`,children:k})]}),!At&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(OS,{"aria-hidden":`true`,children:Array.from({length:8},(e,t)=>{let n=t/8,r=Math.min(1,Math.max(0,(T-n)/.125));return(0,X.jsx)(kS,{children:(0,X.jsx)(AS,{$fraction:r})},t)})}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`progress toward the next power of ten Bytes`,"aria-valuenow":E,"aria-valuemin":0,"aria-valuemax":100})]}),de&&!At&&(0,X.jsxs)(IS,{id:`${a}-global-multipliers`,"aria-label":`global production multipliers`,children:[!_e&&(0,X.jsxs)(`li`,{children:[`Playtime bonus: `,u.playtimeBonusUnlocked?`${dC(Qr(u))} production speed from ${G(Math.floor((u.activePlaySeconds??0)/3600))}h active play`:`not yet unlocked (${G(100)} PP on Firmware → Prestige)`]}),!_e&&(0,X.jsxs)(`li`,{children:[`Prestige speed bonus: `,_?`${dC(v)} production speed from ${G(f.count)} Purge${f.count===1?``:`s`}`:`not yet unlocked (${G(1)} PP on Firmware → Prestige)`]}),y>1&&(0,X.jsxs)(`li`,{children:[`Achievement stars: `,dC(y),` production speed`]}),Ae&&(0,X.jsxs)(`li`,{children:[`Scale Up: `,ke>0?`${ke} activation${ke===1?``:`s`}; multiplier varies by tier`:`not yet activated (reach ${G(Fe)} completed levels on ${De.name})`]}),Tt&&(0,X.jsxs)(`li`,{children:[`Accelerate: `,at?`${dC(ot,{precise:!0})} faster ticks on every tier`:`not yet active`]}),Ge&&(0,X.jsxs)(`li`,{children:[`Overclock: `,Ye>0?`The per-level speed bonus is now ${uC(Qe)}% (was ${uC($e)}%)`:`not yet claimed (reach ${G(Ze)} completed levels on ${z.name})`]})]})]}),!_e&&(0,X.jsx)(FS,{"aria-label":`purge points display`,$actionable:m,onClick:m?o.purge:void 0,onKeyDown:e=>{!m||e.key!==`Enter`&&e.key!==` `||(e.preventDefault(),o.purge())},role:m?`button`:void 0,tabIndex:m?0:void 0,title:m?`Awards Purge Points and resets your resources`:void 0,children:(0,X.jsxs)(CS,{children:[(0,X.jsxs)(wS,{children:[G(f.points),` PP`]}),_&&!Bt&&` · ${dC(v)} production speed`]})})]}),p?.page===`game`&&!p.now.action&&(0,X.jsx)(Ny,{mission:p,onShown:e.actions?.recordMissionShown}),(Tt||dt)&&(0,X.jsxs)(bS,{$tabletSinglePage:n,children:[Tt&&(0,X.jsxs)(_S,{"aria-label":`global accelerate panel`,children:[(0,X.jsxs)($S,{children:[(0,X.jsx)(`summary`,{onClick:oe,children:(0,X.jsxs)(hS,{children:[(0,X.jsx)(`h2`,{children:`Accelerate`}),(0,X.jsxs)(mS,{title:`Each Accelerate level makes every tier's production ticks faster by this factor (this is the live rate: Overclock raises it and some challenges weaken it)`,onClick:e=>{e.preventDefault(),e.stopPropagation()},children:[`🏭 +`,uC(Qe),`%/lvl`]})]})}),(0,X.jsx)(XS,{children:at?`${dC(ot,{precise:!0})} faster ticks on every tier.`:`Not active yet — spend Bytes to make every tier's production ticks faster, one level at a time.`})]}),(0,X.jsxs)(V,{"aria-label":at?`Upgrade Accelerate for ${mt(ct)} (currently ${dC(ot,{precise:!0})} faster ticks on every tier)`:`Enable Accelerate for ${mt(ct)}`,color:ut?`#3b82f6`:`darkgrey`,disabled:!ut,onClick:o.buyGlobalTickspeedMultiplier,title:`Spend Bytes to make every tier's production ticks faster (more frequent deliveries, not bigger ones) — each level costs the next power of ten${he(`clockSpeedDisabled`)?ge:``}`,type:`button`,$progress:wt,$progressColor:`#3b82f6`,$pulse:ut,children:[(0,X.jsx)(Pr,{children:`🌐 `}),(0,X.jsx)(Pa,{children:mt(ct)}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Accelerate progress`,"aria-valuenow":wt,"aria-valuemin":0,"aria-valuemax":100})]})]}),dt&&(0,X.jsxs)(vS,{"aria-label":`restage panel`,children:[(0,X.jsxs)($S,{children:[(0,X.jsx)(`summary`,{onClick:oe,children:(0,X.jsxs)(hS,{children:[(0,X.jsx)(`h2`,{children:`Restage`}),(0,X.jsxs)(mS,{title:`Each XP consumed makes ${z.name} ticks faster by this factor (compounding)`,onClick:e=>{e.preventDefault(),e.stopPropagation()},children:[z.symbol,` +`,lC(Yi(1)),`%/XP`]})]})}),(0,X.jsxs)(XS,{children:[dC(Yi(ht),{precise:!0}),` faster `,z.name,` ticks`,` `,`from `,G(ht),` XP consumed. Next consumption needs at least `,G(vt),` XP.`]})]}),(0,X.jsxs)(V,{"aria-label":`Restage: consume ${G(gt)} XP for ${St} ${z.name} tickspeed (resets every other tier's owned quantity and Bits to 0)${he(`restageDisabled`)?ge:``}`,variant:`smart`,disabled:!xt,onClick:Ct,title:ft?pt>0?`Consume XP for a compounding +1% ${z.name} tickspeed per XP (min ${G(vt)} XP right now) — resets every other tier's owned quantity and Bits to 0`:`No ${z.name} owned right now — Restaging now resets everything with nothing left producing`:void 0,type:`button`,$progress:yt,$pulse:xt,children:[(0,X.jsx)(Pr,{children:`🧬 `}),(0,X.jsxs)(Pa,{children:[G(gt),` XP`]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`${z.name} Restage progress`,"aria-valuenow":yt,"aria-valuemin":0,"aria-valuemax":100})]})]})]}),(0,X.jsx)(uS,{$tabletSinglePage:n,children:ln.map((e,t)=>{if(!Fi(u)(e))return null;let n=u.resources[e.id]??0,r=u.owned[e.id]??0,i=On(u,e.id),s=S(u,e),c=u.purchaseLevels?.[e.id]??1,l=Math.max(0,c-1),f=u.purchaseLevelProgress?.[e.id]??0,p=xe(u,e.id)??e,m=qe(p,c,R,f,s,2**53-1),h=ve?Math.min(1,m):m,g=Vn(p,c,R,f,1),_=h>0?Vn(p,c,R,f,h):g,x=m>0&&!me,C=f/R*100,w=h/R*100,T=u.tickspeedLevels?.[e.id]??1,E=la(T)*(e.id===z.id?Yi(u.lastTierXpConsumed??0):1),D=dC(E),O=He(c,Sa(u)),k=Ft(u,e.id),ee=Math.floor(r*v*y*k*O*on(u,e.id)),te=e.producesResourceId===`base`?bt(ee):e.producesResourceId===`bytes`?mt(ee):`${G(ee)} ${Ve(e.producesResourceId)}`,A=et(e.id),ne=Ne(u,e.id),j=$n(u,e.id,T+1),M=ai(u,e.id,T+1),re=n>=M&&!me&&!na(u,e.id),P=ye?Nn(u,e.id):{levels:0,cost:0,lastLevelCost:0,partialQuantity:0,partialCost:0},oe=P.levels>0?`Buy ${G(P.levels)} full level${P.levels===1?``:`s`} for ${bt(P.cost)} total; highest level costs ${bt(P.partialQuantity>0?P.partialCost:P.lastLevelCost)}${P.partialQuantity>0?` (${P.partialQuantity} of ${R} purchases toward the next level)`:``} (${G(l)} completed levels)`:`Buy${h>1?` ×${h}`:``} for ${bt(_)} (${G(l)} completed levels, ${G(f)} of ${R} purchased toward the next)`,se=`Tickspeed multiplier (+10% faster ticks) for ${oC(j,e.id)}${M>j+1?` (requires ${oC(M,e.id)} owned)`:``}`,ce=P.levels>0?`+${G(P.levels)}`:``,le=`⚙ ${oC(j,e.id)}`,de=sC(n,M),fe=d.tierAccents[t%d.tierAccents.length],pe=N.has(e.id),F=`${a}-${e.id}-details`,I=W_(u.intro,t);return(0,X.jsxs)(fS,{ref:ue(e.id),"data-tier-id":e.id,"aria-label":`${e.name} layer`,$accent:fe,$animateReveal:!ie.has(e.id),$boosted:I,children:[(0,X.jsxs)(zS,{children:[(0,X.jsx)(ZS,{children:(0,X.jsxs)(QS,{title:e.name,role:`button`,tabIndex:0,"aria-expanded":pe,"aria-controls":F,onClick:()=>ae(e.id),onKeyDown:t=>{(t.key===`Enter`||t.key===` `)&&(t.preventDefault(),ae(e.id))},children:[(0,X.jsx)(Ki,{children:e.name}),(0,X.jsx)(`span`,{"aria-hidden":`true`,children:e.symbol})]})}),(0,X.jsxs)(eC,{title:`Owned`,children:[(0,X.jsx)(Ki,{children:`Owned: `}),G(r)]})]}),pe&&(0,X.jsx)(BS,{id:F,children:(0,X.jsxs)(`ul`,{children:[(0,X.jsxs)(`li`,{children:[`Production: +`,te,` per delivery`]}),(0,X.jsxs)(`li`,{children:[`Base tickspeed: delivers every `,cC(A),`s`]}),(0,X.jsxs)(`li`,{children:[`Effective tickspeed: every `,cC(ne),`s (tier ×`,cC(E),`, global ×`,cC(ot),`)`]}),(0,X.jsxs)(`li`,{children:[`Completed levels: `,G(l),` (`,G(f),`/`,R,` purchased toward the next) — purchase milestone bonus: ×`,cC(O),` from `,G(i),` lifetime purchases`]}),k>1&&(0,X.jsxs)(`li`,{children:[`Scale Up bonus: ×`,cC(k)]}),I&&(0,X.jsx)(`li`,{children:K_(u.intro,t)}),(0,X.jsxs)(`li`,{children:[`Costs `,Ve(e.costResourceId),`, produces `,Ve(e.producesResourceId)]})]})}),(0,X.jsxs)(aC,{"aria-label":se,variant:`success`,disabled:!re,onClick:()=>o.buyTickspeedMultiplier(e.id),title:`Tickspeed multiplier level ${T} (${D} faster ticks) — the next level makes it 10% more`,$progress:de,$pulse:re,children:[(0,X.jsx)(b,{children:le}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`${e.name} tickspeed multiplier progress`,"aria-valuenow":de,"aria-valuemin":0,"aria-valuemax":100})]}),(0,X.jsxs)(tC,{"aria-label":oe,variant:`plain`,disabled:!x,onClick:()=>o.buyTierQuantity(e.id),title:`Buy ${e.name} to increase your ${Ve(e.producesResourceId)} production — completing every level (${R} purchases) also multiplies it by ×${Sa(u)}`,$progress:C,$secondaryProgress:w,$pulse:x,children:[(0,X.jsxs)(nC,{children:[`🛒 `,G(l),ce&&(0,X.jsx)(rC,{children:ce})]}),(0,X.jsx)(iC,{children:bt(P.levels>0?P.partialQuantity>0?P.partialCost:P.lastLevelCost:_)}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`${e.name} cost-block progress`,"aria-valuenow":f,"aria-valuemin":0,"aria-valuemax":R})]})]},e.id)})}),(Ae||Ge)&&(0,X.jsxs)(bS,{$tabletSinglePage:n,children:[Ae&&(0,X.jsxs)(gS,{"aria-label":`scale up panel`,children:[(0,X.jsxs)($S,{children:[(0,X.jsx)(`summary`,{onClick:oe,children:(0,X.jsxs)(hS,{children:[(0,X.jsx)(`h2`,{children:`Scale Up`}),(0,X.jsxs)(mS,{title:`${Be===2?`Doubles`:`Multiplies`} production for tiers unlocked so far`,onClick:e=>{e.preventDefault(),e.stopPropagation()},children:[`🏭 ×`,Ue,B?` · 🔓 TB`:``]})]})}),(0,X.jsxs)(XS,{children:[`Resets tiers and `,We,` production of every tier unlocked so far`,ze?`, and unlocks ${ze.name}`:``,`. Needs `,G(Fe),` completed `,De.name,` levels.`]})]}),(0,X.jsxs)(V,{"aria-label":`Scale Up (requires ${Fe} completed ${De.name} levels) — ${We} production for tiers unlocked so far${B?` and unlocks TB`:``}`,color:Re?`#22d3ee`:`darkgrey`,disabled:!Re,onClick:o.scaleUp,title:`Resets tiers, ${We} production for tiers unlocked so far${ze?`, and unlocks ${ze.name}`:``} — requires ${Fe} completed ${De.name} levels`,type:`button`,$progress:Ie,$progressColor:`#22d3ee`,$pulse:Re,children:[(0,X.jsx)(Pr,{children:`⏩ `}),(0,X.jsxs)(Pa,{children:[De.symbol,` `,G(Pe),`/`,G(Fe)]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Scale Up progress`,"aria-valuenow":Ie,"aria-valuemin":0,"aria-valuemax":100})]})]}),Ge&&(0,X.jsxs)(yS,{"aria-label":`overclock panel`,children:[(0,X.jsxs)($S,{children:[(0,X.jsx)(`summary`,{onClick:oe,children:(0,X.jsxs)(hS,{children:[(0,X.jsx)(`h2`,{children:`Overclock`}),(0,X.jsxs)(mS,{title:`Each completed level multiplies the per-level speed bonus`,onClick:e=>{e.preventDefault(),e.stopPropagation()},children:[`🌐 +`,cC(10),`%/lvl`]})]})}),(0,X.jsx)(XS,{children:Ye>0?`The per-level speed bonus is now ${uC(Qe)}% (was ${uC($e)}%).`:`Not claimed yet — reach ${G(Ze)} completed ${z.name} levels. Each completed level then multiplies the per-level speed bonus by ×${tt}.`})]}),(0,X.jsxs)(V,{"aria-label":`Overclock (requires ${Ze} completed ${z.name} levels) — resets Scale Up's bonus; each completed ${z.name} level (${G(Me)} now) multiplies the per-level speed bonus by ×${tt}`,color:it?`#fb923c`:`darkgrey`,disabled:!it,onClick:o.overclock,title:`Resets tiers (and Scale Up's bonus); each completed ${z.name} level multiplies the per-level speed bonus by ×${tt} — requires ${Ze} completed levels${he(`overclockDisabled`)?ge:``}`,type:`button`,$progress:rt,$progressColor:`#fb923c`,$pulse:it,children:[(0,X.jsx)(Pr,{children:`⚡ `}),(0,X.jsxs)(Pa,{children:[z.symbol,` `,G(Me),`/`,G(Ze)]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Overclock progress`,"aria-valuenow":rt,"aria-valuemin":0,"aria-valuemax":100})]})]})]})]})},pC=5e3,mC=Date.UTC(2020,0,1),hC=Date.UTC(2100,0,1),gC=(e,t)=>{if(!e)return null;if(typeof e.get==`function`)return e.get(t);let n=Object.keys(e).find(e=>e.toLowerCase()===t);return n?e[n]:null},_C=async e=>gC((await fetch(`/tens/?time-sync=${e}`,{method:`HEAD`,cache:`no-store`})).headers,`date`),vC=async({request:e=_C,now:t=Date.now,timeoutMs:n=pC}={})=>{let r=t(),i,a;try{i=await Promise.race([e(r),new Promise((e,t)=>{a=setTimeout(()=>t(Error(`timeout`)),n)})])}catch(e){return{ok:!1,reason:e?.message===`timeout`?`timeout`:`offline`}}finally{clearTimeout(a)}let o=t(),s=typeof i==`string`?Date.parse(i):NaN;if(!Number.isFinite(s)||s<mC||s>=hC)return{ok:!1,reason:`invalid`};let c=s+500+(o-r)/2;return{ok:!0,offsetMs:Math.round(c-o),serverNowMs:Math.round(c)}},yC=e=>Number.isFinite(e)&&e>0?Math.round(e*100):0,bC=12e4,{reportHackathon:xC,ensureArenaAccount:SC,showHackathonLeaderboard:CC}=(({platform:e=nu,load:t=null,leaderboards:n=fu,signInTimeoutMs:r=bC}={})=>{let i=null,a=null,o=new Map,s=()=>!t||!e||!Object.hasOwn(tu,e)?Promise.resolve(null):(i??=t().then(t=>t?.platform===e&&t.provider===tu[e]?t:null,()=>null),i),c=async e=>{let t=a??Promise.race([e.signIn().then(e=>!!e?.signedIn,()=>!1),new Promise(e=>{setTimeout(()=>e(!1),r)})]);a=t;let n=await t;return!n&&a===t&&(a=null),n},l=async(e,t,r)=>{let i=await s(),a=i&&n[e]?.[i.platform];if(!a||o.get(e)===t)return`skipped`;if(!await c(i))return`failed`;try{return await i.submitScore(a,r),o.set(e,t),`sent`}catch{return`failed`}};return{reportHackathon:async({weekId:e,weekPoints:t,level:n})=>{let r=yC(t),i=r>0?l(`hackathonWeek`,`${e}:${r}`,r):Promise.resolve(`skipped`),a=l(`hackathonLevel`,String(n),n);return{week:await i,level:await a}},ensureArenaAccount:async()=>{let e=await s();return!!e&&c(e)},showHackathonLeaderboard:async()=>{let e=await s(),t=e&&n.hackathonWeek[e.platform];if(!t||!await c(e))return!1;try{return await e.showLeaderboard(t),!0}catch{return!1}}}})(),wC=2**53-1,TC=e=>e?Sr:wC,EC=(e,t=null)=>n=>{let r=Rn(null,e,{fromLastTick:!0})(n);return t&&Bt(n)?Rn(t,e)(r):r},DC=e=>Bt(e)?EC(Date.now())(e):e,OC=(e,t,n=wC)=>{let r=e>0?Tr(e,Oi(t)):0;return r<=0?null:{state:Ri(e,n)(EC(Date.now())(t)),offlineProgress:e>600?{elapsedRealSeconds:e,effectiveSeconds:r,capSeconds:Oi(t)}:null}},kC=()=>{xf();let e=Hf(),t=ep();if(!t)return{state:Ze(),offlineProgress:null,incompatibleSaveReason:e,baselineEarned:{}};let n=tp(),r=OC(n?(Date.now()-n)/1e3:0,t,TC(hp()))??{state:DC(t),offlineProgress:null};return{...r,state:aa(qr(r.state)),incompatibleSaveReason:null,baselineEarned:t.achievements?.earned??{}}},AC=e=>{let t=OC(Number.isFinite(e.timestamp)?(Date.now()-e.timestamp)/1e3:0,e.state,TC(e.buyUnitMode));return{state:t?.state??DC(e.state),offlineProgress:t?.offlineProgress,baselineEarned:e.state.achievements?.earned,buyMaxMode:e.buyMaxMode,buyUnitMode:e.buyUnitMode}},jC=6e4,MC=5e3,NC=6e4,PC=10,FC=()=>{let[e]=(0,Y.useState)(kC),[t,n]=(0,Y.useState)(e.state),r=(0,Y.useRef)(null),i=(0,Y.useRef)(!1),a=(0,Y.useRef)(!1),o=(0,Y.useCallback)(()=>!i.current&&!a.current&&document.visibilityState===`visible`?r.current:null,[]),s=(0,Y.useCallback)((e,t)=>{(t||r.current===e)&&(r.current=t?e:null,n(Rn(o(),Date.now())))},[o]),c=(0,Y.useCallback)(e=>{a.current!==e&&(a.current=e,n(Rn(o(),Date.now())))},[o]),[l,u]=(0,Y.useState)(e.offlineProgress),[d,f]=(0,Y.useState)(e.incompatibleSaveReason),[p,m]=(0,Y.useState)(()=>xf()),[h,g]=(0,Y.useState)(()=>Ef()),[_,v]=(0,Y.useState)(()=>Sf()),[y,b]=(0,Y.useState)(Af),[x,S]=(0,Y.useState)(null),[C]=(0,Y.useState)(()=>{let e=Gp();return e&&!Sf()&&Date.now()-e.lastSeenAt<=6e5?e:null}),[T,E]=(0,Y.useState)(!!C),[O,k]=(0,Y.useState)(!1),te=(0,Y.useRef)(0),A=(0,Y.useRef)(null),j=(0,Y.useRef)(!1),M=(0,Y.useRef)(null),ie=(0,Y.useRef)(0),N=x!==null,P=(0,Y.useRef)(null),[ae,oe]=(0,Y.useState)(!1),se=(0,Y.useRef)(!1),le=(0,Y.useRef)(-1/0),fe=(0,Y.useRef)(null),pe=(0,Y.useRef)(0),F=e=>{pe.current+=1,n(cs(fs(e)))},I=()=>`${Cf()}|${A.current??``}|${j.current}|${pe.current}`,ge=p.supporterUnlocked,[_e,ve]=(0,Y.useState)([]),[ye,L]=(0,Y.useState)(()=>({epoch:0,earned:e.baselineEarned})),be=(0,Y.useCallback)(e=>{L(t=>({epoch:t.epoch+1,earned:e?.achievements?.earned??{}}))},[]),xe=(0,Y.useRef)(t);(0,Y.useEffect)(()=>{xe.current=t},[t]);let Ce=(0,Y.useCallback)(()=>{m(xf()),g(Ef())},[]),z=(0,Y.useCallback)((e,t)=>{qo();let r=performance.now(),i=document.visibilityState===`visible`,a=window.matchMedia?.(`(prefers-reduced-motion: reduce)`)?.matches===!0;n(vs(e,t,{at:r,visible:i,reducedMotion:a}))},[]),[we,Ee]=(0,Y.useState)(fp),De=(0,Y.useRef)(we),Oe=(0,Y.useCallback)(e=>{De.current=!!e,A.current||pp(!!e),Ee(!!e)},[]),[ke,Ae]=(0,Y.useState)(hp),je=(0,Y.useRef)(ke),Ne=(0,Y.useCallback)(e=>{je.current=!!e,A.current||gp(!!e),Ae(!!e)},[]),Fe=(0,Y.useCallback)(()=>({buyMaxMode:De.current,buyUnitMode:je.current}),[]),Ie=(0,Y.useCallback)((e,t=!1)=>{e.sandboxId?(t||!j.current)&&(e.lastWriteAt=Date.now(),Up(e.slotId,e.sandboxId,e.state,e).catch(()=>{})):Qf(e.state,e.slotId)},[]),Le=(0,Y.useCallback)((e,t)=>{let n=M.current;if(!n)return;let r=e(n.state);r!==n.state&&(n.state=r,Ie(n)),t&&(n.offlineProgress=t)},[Ie]);(0,Y.useEffect)(()=>{let e=Date.now(),t=()=>{let t=Date.now(),r=(t-e)/1e3;if(A.current&&document.visibilityState===`visible`&&t-e>6e5&&k(!0),r>2){let i=TC(je.current),a=M.current;if(a){let e=OC(r,a.state,TC(a.buyUnitMode));e&&Le(()=>e.state,e.offlineProgress)}let s=Oi(xe.current),c=Tr(r,s);if(c>0){let a=o(),l=document.visibilityState===`visible`;n(e=>{let n=Ri(r,i)(EC(t,a)(e));return l?aa(n):n}),r>600&&u({elapsedRealSeconds:r,effectiveSeconds:c,capSeconds:s}),e=Date.now();return}}let i=100/1e3,a=document.visibilityState===`visible`&&!T;if(r<=2&&M.current){let e=TC(M.current.buyUnitMode);Le(Zn(i,e,{isActivePlay:!1}))}let s=performance.now(),c=a&&!o()&&!j.current;n(e=>{let t=ys(e,s,a),n=e[ds]?.until<=s?fs(e):e,r=Zn(i,TC(je.current),{isActivePlay:a,observeFoundryBuffers:!0,productionPause:t})(n),o=a?Ua(i)(r):r;return c&&!t?us(e,o,s):o}),e=Date.now()},r=window.setInterval(t,100),a=()=>{i.current=!0;let e=Rn(null,Date.now());n(t=>e(cs(fs(t))))},s=()=>{document.visibilityState===`visible`?(i.current=!1,t(),n(aa),n(Rn(o(),Date.now()))):(a(),n(Tn),M.current?.sandboxId&&!j.current&&Ie(M.current,!0))},c=e=>{e.persisted&&document.visibilityState===`visible`&&s()};return document.addEventListener(`visibilitychange`,s),window.addEventListener(`pagehide`,a),window.addEventListener(`pageshow`,c),()=>{window.clearInterval(r),document.removeEventListener(`visibilitychange`,s),window.removeEventListener(`pagehide`,a),window.removeEventListener(`pageshow`,c)}},[o,Ie,T,Le]),(0,Y.useEffect)(()=>{let e=window.setInterval(()=>{let e=Date.now(),t=performance.now(),r=fe.current;fe.current={now:e,mono:t},r&&Math.abs(e-r.now-(t-r.mono))>MC&&(P.current=null,le.current=-1/0,oe(!1));let i=P.current,a=!ru||!Ka.enabled||i===null?e=>e:Fd(e+i);Le(t=>a(Rn(null,e,{fromLastTick:!0})(t)));let s=o();n(n=>{let r=a(Rn(s,e,{fromLastTick:!0})(n)),i=s&&n.daily?.runs?.[s],o=s&&r.daily?.runs?.[s];return i&&o&&i.startedAt===o.startedAt&&e-i.lastTickAt<2e3?us(n,r,t,!1,i.game,o.game,`sprint:${s}:${i.startedAt}`):r}),ru&&Ka.enabled&&i===null&&!se.current&&e-le.current>=jC&&(Pd(xe.current)||M.current&&Pd(M.current.state))&&(se.current=!0,le.current=e,vC().then(e=>{se.current=!1,e.ok&&(P.current=e.offsetMs,oe(!0))}))},1e3);return()=>window.clearInterval(e)},[o,Le]);let ze=t.hackathon?.problems,Be=t.hackathon?.level,Ve=t.hackathon?.joinedAt!=null,[He,We]=(0,Y.useState)(0),Ke=(0,Y.useRef)(0);(0,Y.useEffect)(()=>{if(!ru||!Ka.enabled||!ae||!Ve||x||_||P.current===null)return;let e=ed(Date.now()+P.current),t=!1,n=null;return xC({weekId:e,weekPoints:xd(xe.current,e),level:Be}).then(e=>{t||(Object.values(e??{}).includes(`failed`)?(Ke.current+=1,Ke.current<=PC&&(n=window.setTimeout(()=>We(e=>e+1),NC))):Ke.current=0)}),()=>{t=!0,n!==null&&window.clearTimeout(n)}},[_,Ve,Be,ze,ae,He,x]),(0,Y.useEffect)(()=>{x===A.current&&(x?j.current||(ie.current=Date.now(),Up(M.current.slotId,x,t,Fe()).catch(()=>{})):Qf(t,_?void 0:p.activeSlotId))},[we,ke,Fe,_,x,p.activeSlotId,t]),(0,Y.useEffect)(()=>{if(!x)return;let e=()=>{if(A.current!==x)return;let e=Date.now();te.current=e,Kp({slotId:M.current.slotId,sandboxId:x,lastSeenAt:e})},t=document.visibilityState===`hidden`,n=()=>{t||A.current!==x||j.current||(t=!0,e())},r=()=>{document.visibilityState===`hidden`?n():Date.now()-te.current>6e5?k(!0):(t=!1,e())},i=window.setInterval(()=>{!t&&document.visibilityState===`visible`&&!j.current&&e()},1e3),a=e=>{e.persisted&&document.visibilityState===`visible`&&r()};return document.addEventListener(`visibilitychange`,r),window.addEventListener(`pagehide`,n),window.addEventListener(`pageshow`,a),()=>{window.clearInterval(i),document.removeEventListener(`visibilitychange`,r),window.removeEventListener(`pagehide`,n),window.removeEventListener(`pageshow`,a)}},[Fe,x]),(0,Y.useEffect)(()=>{if(!ge){ve([]);return}let e=()=>{let e=xe.current;ve(t=>{let n=[...t,{t:Date.now(),money:e.resources?.base??0,prestigePoints:e.purge?.points??0}];return n.length>60?n.slice(n.length-60):n})};e();let t=window.setInterval(e,dt);return()=>window.clearInterval(t)},[ge,p.activeSlotId,_,x]);let qe=(0,Y.useRef)(Ut()),Je=(0,Y.useCallback)(e=>{if(!xe.current.intro?.mainGameUnlocked)return;let{rush:t,count:r}=Te(qe.current,e,Date.now());qe.current=t,r>(xe.current.achievements?.counters?.maxRapidClicks??0)&&n(ue(r))},[]),Xe=(0,Y.useMemo)(()=>{let e=(e,t)=>n(n=>(De.current&&go(n)?t:e)(n));return{recordButtonClick:Je,openManualLink:()=>n(mo),recordEasterEgg:(e,t=1)=>n(pr(e,t)),recordTitleDescriptionOpened:()=>n(pr(`titleDescriptionOpened`)),markGuideSeen:e=>n(Gl(e)),recordMissionShown:e=>n(eb(e)),buyTierQuantity:e=>{let t=performance.now(),r=document.visibilityState===`visible`,i=Ko();n(n=>{let a=je.current?Qt(ht(e,1),e,Sr)(n):Qt(De.current&&go(n)?vi(e):ht(e,wC),e)(n);return r?us(n,a,t,i):a})},buyTickspeedMultiplier:t=>e(ne(t),Ue(ne(t))),buyAutobuyerIntervalUpgrade:e=>n(Qa(e)),buyAutomationIntervalUpgrade:e=>n(Co(e)),buyTierTickspeedIntervalUpgrade:e=>n(xt(e)),setAutoOverclockEnabled:e=>n(rt(e)),startComputeCharge:e=>n(di(e)),setComputeAutoChargeEnabled:e=>n(Nr(e)),buyGlobalTickspeedMultiplier:()=>e(de,Ue(de)),buyPlaytimeBonus:()=>n(sn),buyCacheWarm:()=>n(mr),buyPurgeDividend:()=>e(Et,Ue(Et)),buySleepModeCapUpgrade:()=>e(Ti,Ue(Ti)),buyPrestigeSpeedBonus:()=>n(he),buyPrestigeDoublePp:()=>e(Se,Ue(Se)),buyComputeFlopsTier:t=>e(ho(t),Ue(ho(t))),buyHyperscaler:()=>n(oo),setAutoPurgeSetting:(e,t)=>n(Ye(e,t)),buyEonUpgrade:e=>n($t(e)),buyAutoHyperscaler:()=>n(Qn),setAutoHyperscalerEnabled:e=>n(Me(e)),eraAscend:()=>z(`reboot`,Xi),enterChallenge:e=>n(nr(e)),exitChallenge:()=>n(Ca),purge:()=>z(`purge`,gi),dailyStart:(e,t)=>n(En(e,Date.now(),t)),setTrialViewing:s,setTrialObscured:c,setTrialAutoPause:(e,t)=>n(Ge(e,t,o(),Date.now())),dailyForfeit:e=>n($a(e)),dailyRestart:e=>n(oa(e,Date.now())),dailyPlay:(e,t,r)=>{let i=Date.now(),a=performance.now(),s=o()===e&&t===`buyTier`,c=Ko();n(n=>{let o=bn(e,t,r,i)(n),l=n.daily?.runs?.[e],u=o.daily?.runs?.[e];return s&&l&&u&&l.startedAt===u.startedAt&&i-l.lastTickAt<2e3?us(n,o,a,c,l.game,u.game,`sprint:${e}:${l.startedAt}`):o})},dailyRepair:()=>n(Qe(Date.now())),hackathonStart:async({practice:e=!1}={})=>{if(!ru)return{ok:!1,reason:`platform_unavailable`};if(!Ka.enabled)return{ok:!1,reason:`feature_unavailable`};let t=I();if(!await SC())return{ok:!1,reason:`account_required`};if(I()!==t)return{ok:!1,reason:`save_changed`};let r=await vC();return r.ok?(P.current=r.offsetMs,oe(!0),I()===t?(n(t=>{let n=Date.now()+r.offsetMs;return Rd(n,{practice:e})(Id(r.offsetMs,n)(t))}),r):{ok:!1,reason:`save_changed`}):r},hackathonPlay:(e,t)=>{ru&&Ka.enabled&&P.current!==null&&n(zd(e,t,Date.now()+P.current))},hackathonFinish:()=>{ru&&Ka.enabled&&P.current!==null&&n(Bd(Date.now()+P.current))},dailyClaimReward:(e,t)=>n(Kt(e,t,Date.now())),setTrialRewardChoice:e=>n(jn(e)),scaleUp:()=>z(`scaleUp`,dn),overclock:()=>z(`overclock`,me),setComputeAutoBoostEnabled:e=>n(Lt(e)),setComputeAutoBoostType:e=>n(w(e)),consumeXpForLastTierTickspeed:e=>n(Eo(e)),setAutoScaleUpEnabled:e=>n(Fn(e)),setAutoXpTickspeedEnabled:e=>n(kn(e)),setAutoGlobalTickspeedEnabled:e=>n(Cn(e)),setAutoPurgeEnabled:e=>n(da(e)),setAutobuyerEnabled:(e,t)=>n(Hn(e,t)),setTierTickspeedAutobuyerEnabled:(e,t)=>n(Gi(e,t)),setComputeFlopsAutobuyerEnabled:(e,t)=>n(Na(e,t)),tapIntroBit:()=>n(ni),saveFoundrySpeed:e=>n(_n(e,Date.now())),savePoolFoundrySpeed:(e,t)=>n(Re(e,t,Date.now())),tapPoolBuffer:e=>n(Yr(e)),combineIntroByte:()=>z(`compile`,Pe),pickIntroCapacityMilestone:()=>n(wt),queueIntroSpeedUpgrade:()=>n(vt),unlockNextDiskSize:()=>z(`reformat`,Za),clearIntroCapacityUpgradeQueue:()=>n(pn),convertIntroBitsToKilobytes:()=>n(it),provisionDisk:()=>n(ee),queueDiskBuild:()=>n(ft),clearDiskBuildQueue:()=>n(B),expediteDiskFill:e=>n(vr(e)),doubleDataLakeCapacity:e=>n(Ln(e)),activateComputeBoost:(e,t)=>n(Ni(e,t)),stackComputeBoost:e=>n(va(e)),reclaimComputeBoost:e=>n(At(e)),forfeitComputeBoost:e=>n(za(e)),mergeComputeCoresIntoNode:()=>n(bo),mergeComputeNodesIntoCluster:()=>n(ro),mergeComputeClustersIntoNetwork:()=>n(Ya),mergeComputeNetworksIntoGrid:()=>n(ce),mergeComputeGridsIntoFabric:()=>n(Xt),mergeComputeFabricsIntoCloud:()=>n(fo),mergeComputeCloudsIntoDatacenter:()=>n(Yn),mergeComputeDatacentersIntoSupercomputer:()=>n(dr),mergeComputeSupercomputersIntoMegacomputer:()=>n(rn),enableAutoMergeCoresIntoNode:()=>n(zt),enableAutoMergeNodesIntoCluster:()=>n(ha),enableAutoMergeClustersIntoNetwork:()=>n(Gn),enableAutoMergeNetworksIntoGrid:()=>n(Hi),enableAutoMergeGridsIntoFabric:()=>n(Aa),enableAutoMergeFabricsIntoCloud:()=>n(Ar),enableAutoMergeCloudsIntoDatacenter:()=>n(An),enableAutoMergeDatacentersIntoSupercomputer:()=>n(D),enableAutoMergeSupercomputersIntoMegacomputer:()=>n(ci),startComputeCoresMerge:()=>n(Ea),startComputeNodesMerge:()=>n(Vr),startComputeClustersMerge:()=>n(Qi),startComputeNetworksMerge:()=>n(Or),startComputeGridsMerge:()=>n(Ha),startComputeFabricsMerge:()=>n(Mi),startComputeCloudsMerge:()=>n(ar),startComputeDatacentersMerge:()=>n(xr),startComputeSupercomputersMerge:()=>n(ia),startDataLakeAutoConvert:e=>n(Li(e)),flushStoragePool:e=>n(ki(e)),pinMuseumEntry:e=>n(Si(e)),unpinMuseumEntry:e=>n(So(e))}},[o,z,c,s]),$e=(0,Y.useCallback)(()=>{if(!A.current){let e=np();if(e?.ok===!1)return e}be(null),F(Ze()),u(null),f(null),ve([]),Ce()},[Ce]),et=(0,Y.useCallback)(()=>{z(`reformat`,ct)},[z]),tt=(0,Y.useCallback)(()=>{n(re)},[]),nt=(0,Y.useCallback)(e=>{if(A.current)return{ok:!1,reason:`sandbox_active`};let t=zf(e);return t.ok&&(t.clearedActive&&(be(null),F(Ze()),u(null),f(null),ve([])),Ce()),t},[Ce]),at=(0,Y.useCallback)(()=>{if(A.current)return{ok:!1,reason:`sandbox_active`};let e=Bf();return e.ok&&(be(null),F(Ze()),u(null),f(null),ve([]),Ce()),e},[Ce]),ot=(0,Y.useCallback)(()=>u(null),[]),st=(0,Y.useRef)(new WeakSet),[lt,ut]=(0,Y.useState)(0),pt=(0,Y.useRef)(0),mt=(0,Y.useCallback)(e=>pt.current!==lt||!e||e.rewardClaimed||st.current.has(e)?!1:(st.current.add(e),n(t=>ri(e.elapsedRealSeconds,TC(je.current),e.capSeconds)(t)),u(t=>t===e?{...e,effectiveSeconds:e.effectiveSeconds+Lr(e.elapsedRealSeconds,e.capSeconds),rewardClaimed:!0}:t),!0),[lt]),gt=(0,Y.useCallback)(()=>{let e=Cf();(Sf()||ku(e))&&f(null)},[]),_t=(0,Y.useCallback)(e=>{if(A.current||j.current)return{ok:!1,reason:`sandbox_active`};Qf(xe.current);let t=Df(e);if(!t.ok)return t;if(t.already)return Ce(),t;M.current&&Ie(M.current,!0),M.current=null;let n=Hf(),r=ep()??Ze(),i=tp(),a=OC(i?(Date.now()-i)/1e3:0,r,TC(je.current));return be(r),F(aa(a?.state??DC(r))),u(a?.offlineProgress??null),f(n),ve([]),Ce(),t},[Ie,Ce]),yt=(0,Y.useCallback)(()=>{},[Ie,Ce]),bt=(0,Y.useCallback)(()=>{Sf()&&(rp(),be(null),F(Ze()),u(null),f(null),ve([]))},[]),St=(0,Y.useCallback)(e=>{let t=ap(e,xe.current);return t.ok&&(be(t.state),F(t.state),u(null),f(null)),t},[]),Ct=(0,Y.useCallback)(e=>{Sf()&&n(t=>R(e(t)))},[]),Tt=(0,Y.useCallback)(e=>{if(!Sf()||A.current||!(e>0))return{ok:!1};let t=xe.current,r=OC(e,t,TC(je.current));return r?(xe.current=r.state,n(r.state),r.offlineProgress&&u(r.offlineProgress),{ok:!0,effectiveSeconds:Tr(e,Oi(t))}):{ok:!1}},[]),Dt=()=>!Sf()&&!A.current&&!j.current,Ot=()=>Dt()?op(xe.current):null,kt=()=>{if(A.current||j.current)return null;let e=op(xe.current),t=I(),r=!Sf()&&!j.current;return{json:e,complete:()=>{r&&!Sf()&&I()===t&&n(pr(`manualBackupMade`))}}},jt=(e,t,n)=>{if(!Dt()||I()!==t)return{ok:!1,reason:`save_changed`};let r=n(e);return r.ok&&(xe.current=r.state,be(r.state),F(r.state),u(null),f(null)),r},Mt=(e,t=I())=>jt(e,t,lp),V=()=>{if(!Dt())return null;let e=I();return()=>I()===e?Ot():null},Nt=()=>{if(!Dt())return null;let e=I();return t=>Mt(t,e)},Pt=()=>{if(!Dt())return null;let e=Cf(),t=I();return n=>jt(n,t,t=>up(t,e))},Ft=(0,Y.useCallback)(async e=>{let t=A.current,n=M.current?.slotId;if(!t||n==null||j.current||Sf())return{ok:!1,reason:`sandbox_inactive`};j.current=!0;try{if(!xf().supporterUnlocked)return{ok:!1,reason:`purchase_required`};let r=cp(e);if(!r.ok)return r;let i=DC(r.state);await Up(n,t,i,Fe(),`restore`);let a=Date.now();return ie.current=a,te.current=a,Kp({slotId:n,sandboxId:t,lastSeenAt:a}),pt.current+=1,ut(pt.current),xe.current=i,qe.current=Ut(),be(i),F(i),u(null),f(null),ve([]),{ok:!0}}catch{return{ok:!1,reason:`storage_error`}}finally{j.current=!1}},[Fe,be]),It=(0,Y.useCallback)((e,t)=>{if(A.current)return{ok:!1,reason:`sandbox_active`};let n=Of(e,t);return n.ok&&Ce(),n},[Ce]),Rt=(0,Y.useCallback)(e=>{if(A.current)return{ok:!1,reason:`sandbox_active`};let t=kf(e);return t.ok&&Ce(),t},[Ce]),Bt=(0,Y.useCallback)(()=>{let e=jf();return e.ok&&b(!0),e},[]),Vt=(0,Y.useCallback)(async(e,t=null)=>{if(j.current||Sf())return{ok:!1,reason:`unavailable`};let n=e===`exit`||e===`exit_without_saving`,r=A.current;if(n!==!!r)return{ok:!1,reason:`unavailable`};j.current=!0;try{let i,a=null;if(n){let t=!1;if(e===`exit`)try{await Up(M.current.slotId,r,xe.current,Fe()),t=!0}catch(e){if(e.code!==`sandbox_replaced`)throw e}i=M.current;let n=Tn(xe.current);M.current=t?{slotId:i.slotId,sandboxId:r,state:n,offlineProgress:l,baselineEarned:n.achievements?.earned,lastWriteAt:Date.now(),...Fe()}:null,qp(r)}else{if(e===`resume`){let e=M.current,n=e?.sandboxId&&e.slotId===p.activeSlotId?e:await zp(p.activeSlotId);if(!n?.state||t&&(t.slotId!==p.activeSlotId||t.sandboxId!==n.sandboxId))return{ok:!1,reason:`missing_sandbox`};a=n.sandboxId,i=n===e?e:AC(n)}else if(e===`fork`||e===`replace`)a=crypto.randomUUID(),i={state:xe.current,...Fe()},await Up(p.activeSlotId,a,i.state,i,e);else return{ok:!1,reason:`unavailable`};let n=Tn(xe.current);M.current={slotId:p.activeSlotId,state:n,offlineProgress:l,baselineEarned:n.achievements?.earned,...Fe()},Qf(n,p.activeSlotId);let r=Date.now();te.current=r,Kp({slotId:p.activeSlotId,sandboxId:a,lastSeenAt:r})}return pt.current+=1,ut(pt.current),A.current=a,xe.current=i.state,De.current=i.buyMaxMode,je.current=i.buyUnitMode,Ee(i.buyMaxMode),Ae(i.buyUnitMode),qe.current=Ut(),S(a),be({achievements:{earned:i.baselineEarned??i.state.achievements?.earned}}),F(i.state),u(i.offlineProgress??null),f(i.incompatibleSaveReason??null),ve([]),{ok:!0}}catch(e){return{ok:!1,reason:e.code===`sandbox_exists`?e.code:`storage_error`}}finally{j.current=!1}},[Fe,l,be,p.activeSlotId]);(0,Y.useEffect)(()=>{if(N||T||_)return;let e=p.activeSlotId;if(M.current?.slotId===e)return;let t=!0;return(async()=>{let n=await zp(e);if(!n?.state||!t||!t||A.current||j.current||M.current)return;let r={...AC(n),slotId:e,sandboxId:n.sandboxId,lastWriteAt:0};M.current=r,Ie(r,!0)})().catch(()=>{}),()=>{t=!1}},[_,Ie,T,N,p.activeSlotId]);let H=(0,Y.useRef)(!1);return(0,Y.useEffect)(()=>{if(C)H.current||(H.current=!0,Vt(`resume`,C).then(e=>{e.ok||qp(C.sandboxId),E(!1)}));else{let e=Gp();e&&Date.now()-e.lastSeenAt>6e5&&qp(e.sandboxId)}},[Vt,C]),(0,Y.useEffect)(()=>{O&&(k(!1),Vt(`exit`).then(e=>{if(!e.ok)return Vt(`exit_without_saving`)}))},[Vt,O]),{actions:Xe,applyCloudSave:Mt,applyDevStateJson:St,buyMaxMode:we,buyUnitMode:ke,changeSandbox:Vt,claimOfflineAdReward:mt,clearSlot:nt,devModeActive:_,dismissIncompatibleSaveNotice:gt,dismissOfflineProgress:ot,eraseAllSaveProgress:at,exportSaveJson:Ot,incompatibleSaveReason:d,offlineProgress:l,achievementBaseline:ye,opsSamples:_e,prepareCloudRestore:Nt,prepareCloudUpload:V,prepareICloudRestore:Pt,prepareManualBackup:kt,purchaseSupporterDummy:Bt,redeemUnlockCode:Rt,renameSaveSlot:It,resetByteFoundry:et,restartPurge:tt,resetDevState:bt,resetGame:$e,restoringSandbox:T,restoreSandboxBackup:Ft,sandboxActive:N,saveSlots:h,savesMeta:p,supporterUnlocked:ge,setBuyMaxMode:Oe,setBuyUnitMode:Ne,setDevState:Ct,skipDevTime:Tt,state:t,tierBalanceFeedback:t[ss]?.cue,switchSaveSlot:_t,toggleDevMode:yt}},IC=`tens_chunk_reload`,LC=e=>e().then(e=>{try{sessionStorage.removeItem(IC)}catch{}return e},e=>{try{if(!sessionStorage.getItem(`tens_chunk_reload`))return sessionStorage.setItem(IC,`1`),window.location.reload(),new Promise(()=>{})}catch{}throw e}),RC=e=>(0,Y.lazy)(()=>LC(e)),zC=RC(()=>$l(()=>import(`./AchievementsPage-DN_xtCIJ.js`),__vite__mapDeps([3,1,2,4,5,6,7,8]))),BC=RC(()=>$l(()=>import(`./ChallengesPage-tXKGMB1Z.js`),__vite__mapDeps([9,1,5,2,10,4]))),VC=RC(()=>$l(()=>import(`./PerksPage-Bz3tSP-N.js`),__vite__mapDeps([11,1,12,5,2,7,8,4,10]))),HC=RC(()=>$l(()=>import(`./ArenaPage-slNgw8S8.js`),__vite__mapDeps([13,1,5,2,9,10,4,7,8,12]))),UC=RC(()=>$l(()=>import(`./InfoPage-DgiGJcUW.js`),__vite__mapDeps([14,1,6,5,2,7,8,15]))),WC=RC(()=>$l(()=>import(`./MilestonesPage-DSkVi5pS.js`),__vite__mapDeps([16,4,5,1,2]))),GC=RC(()=>$l(()=>import(`./SettingsPage-B84CI3KD.js`),__vite__mapDeps([17,1,12,5,2,7,8,15,4]))),KC=RC(()=>$l(()=>import(`./StatsPage-2Ml1ZeTg.js`),__vite__mapDeps([18,1,2,4,5]))),qC=e=>e,JC=()=>a(vp());Fm();var YC=([e,t])=>{let n=new Date().getHours();return e<=t?n>=e&&n<t:n>=e||n<t},XC=()=>Oo.enabled?`achievements`:`milestones`,ZC=new Set([`info`,`boosters`,`compute`,`milestones`,`achievements`,`darkweb`,`stats`,`settings`,`dev`]),QC=1100,$C=U.main`
+`,cC=(e,t)=>t===`base`?bt(e):t===`bytes`?mt(e):`${G(e)} ${Ve(t)}`,lC=(e,t)=>Math.min(100,Math.round(e/t*100)),uC=e=>(Math.round(e*100)/100).toFixed(2).replace(/\.?0+$/,``),dC=e=>Math.round((e-1)*100),fC=e=>(Math.round((e-1)*100*100)/100).toFixed(2).replace(/\.?0+$/,``),pC=(e,{precise:t=!1}={})=>e>=2?`${uC(e)}x`:`+${t?fC(e):dC(e)}%`,mC=({game:e,showOfflineProgress:t=!0,tabletSinglePage:n=!1,showMission:r=!0,factoryTitleAction:i})=>{let a=(0,Y.useId)(),{actions:o,claimOfflineAdReward:s,dismissOfflineProgress:c,offlineProgress:l,state:u}=e,d=Pt(),{purge:f}=u,p=r&&!e.goal?tb(u):null,m=u.resources[bi]>=wi(u),h=x(u),g=u.prestigeDoublePpLevel??0,_=ja(u),v=kt(f.count,_),y=L(u),C=hi(u.resources[bi],g,x(u)),w=st(u.resources[bi],wi(u)),T=Va(u.resources[bi],Le(u)),E=Math.round(T*100),D=u.resources[bi],O=Mt(D),k=bt(D),ee=!!ao(u)&&A(u,ao(u).id),te=Kx(wi(u)),ne=ee?0:Math.max(1,C),j=h&&m?`Purge (optional — claim accumulated PP)`:`Purge (requires ${te})`,re=ee?`${j} — completes the challenge repeat, awards no Purge Points`:`${j} — awards +${G(ne)} Purge Point${ne===1?``:`s`}`,[ie]=(0,Y.useState)(()=>new Set(ln.filter(e=>Fi(u)(e)).map(e=>e.id))),[N,P]=(0,Y.useState)(()=>new Set),ae=e=>{N.has(e)||o?.recordTitleDescriptionOpened?.(),P(t=>{let n=new Set(t);return n.has(e)?n.delete(e):n.add(e),n})},oe=e=>{!e.defaultPrevented&&!e.currentTarget.parentElement.open&&o?.recordTitleDescriptionOpened?.()},se=(0,Y.useRef)(null),ce=(0,Y.useRef)(new Map),le=(0,Y.useRef)(new Map);(0,Y.useEffect)(()=>{if(typeof IntersectionObserver>`u`)return;let e=new IntersectionObserver(e=>{e.forEach(e=>{if(e.isIntersecting)return;let t=e.target.dataset.tierId;P(e=>{if(!e.has(t))return e;let n=new Set(e);return n.delete(t),n})})});return se.current=e,()=>e.disconnect()},[]);let ue=e=>(le.current.has(e)||le.current.set(e,t=>{let n=se.current,r=ce.current.get(e);n&&r&&r!==t&&n.unobserve(r),t?(ce.current.set(e,t),n&&n.observe(t)):ce.current.delete(e)}),le.current.get(e)),[de,fe]=(0,Y.useState)(!1),pe=()=>fe(e=>!e),me=Ui(u),F=ao(u),he=e=>F?.effect===e,ge=F?` — disabled by challenge ${F.id} ${F.codename}`:``,_e=f.count===0,ve=!!e.buyUnitMode,ye=!!e.buyMaxMode&&go(u)&&!ve,R=we(u),be=me&&_e,Se=me&&!_e,Ce=!!F||Se||!!e.goal||Mr(u.intro??{}).length>0,z=I(u),Te=u.purchaseLevels?.[z.id]??1,Ee=Fi(u)(z),De=gn(u),Oe=u.purchaseLevels?.[De.id]??1,ke=u.scaleUpCount??0,Ae=!!(F||e.goal)||rr(u),je=To(u),Me=Math.max(0,Te-1),Pe=Math.max(0,Oe-1),Fe=je,Ie=lC(Pe,Fe),Re=!me&&Pe>=je,ze=ln[ln.indexOf(De)+1]??null,B=ze?.symbol===`TB`,Be=M(u),Ue=Number.isInteger(Be)?String(Be):Be.toFixed(2),We=Be===2?`doubles`:`multiplies by ${Ue}`,[Ge,Je]=(0,Y.useState)(Ee);(0,Y.useEffect)(()=>{Ee&&Je(!0)},[Ee]);let Ye=ea(u)??0,Xe=Pi(u),Ze=Xe,Qe=1+ua(u),$e=1+ua({...u,overclockLastClaimCompletedLevels:null,overclockCount:0}),tt=1+_t,rt=lC(Me,Ze),it=!me&&!he(`overclockDisabled`)&&Me>=Xe,at=(u.globalTickspeedMultiplier??null)!==null,ot=nt(u),ct=ka(u),lt=Ke(u),ut=!me&&!he(`clockSpeedDisabled`)&&lt&&sa(u),dt=Mn(u),ft=wr(u),pt=u.owned[z.id]??0,ht=u.lastTierXpConsumed??0,gt=Math.floor(u.purge.xp??0),vt=tr(ht),yt=lC(gt,vt),xt=dt&&ft&&!me&&!he(`restageDisabled`)&&gt>=vt,St=pC(Yi(gt)),Ct=()=>{xt&&window.confirm(`Restage: consume ${G(gt)} XP for ${St} faster ${z.name} ticks? This resets every other tier's owned quantity (not their level) and your Bits balance back to 0.${pt>0?``:` You own no ${z.name}, so nothing will be left producing.`}`)&&o.consumeXpForLastTierTickspeed(gt)},wt=lC(u.resources.base??0,Vi(u)),[Tt,Et]=(0,Y.useState)(lt);(0,Y.useEffect)(()=>{lt&&Et(!0)},[lt]);let Dt=(0,Y.useRef)(null);(0,Y.useEffect)(()=>{be&&Dt.current?.focus()},[be]);let Ot=(0,Y.useRef)(null),[At,jt]=(0,Y.useState)(!1);(0,Y.useEffect)(()=>{let e=Ot.current;if(!e||typeof IntersectionObserver>`u`)return;let t=null,n=new IntersectionObserver(([e])=>{clearTimeout(t),t=setTimeout(()=>jt(!e.isIntersecting),60)});return n.observe(e),()=>{clearTimeout(t),n.disconnect()}},[be]);let Nt=(0,Y.useRef)(null),[It,Lt]=(0,Y.useState)(60);(0,Y.useEffect)(()=>{let e=Nt.current;if(!e||typeof ResizeObserver>`u`)return;let t=new ResizeObserver(()=>Lt(e.offsetHeight));return t.observe(e),()=>t.disconnect()},[Se]);let Rt=aS(),zt=!!Rt&&!Se&&!_e,Bt=At&&zt?Rt:null,Vt=(0,Y.useRef)(f.count>=10),H=(0,Y.useRef)(null),Ht=(0,Y.useRef)(0);return Ht.current=Se?It:zt?0:null,(0,Y.useEffect)(()=>{let e=Ot.current;if(!Vt.current||!e||typeof IntersectionObserver>`u`)return;let t=requestAnimationFrame(()=>{(0,J.flushSync)(()=>jt(!0)),sS(e,H.current,Ht.current??rS())});return()=>cancelAnimationFrame(t)},[]),be?(0,X.jsx)(US,{role:`dialog`,"aria-modal":`true`,"aria-label":`Purge required`,children:(0,X.jsxs)(WS,{children:[(0,X.jsxs)(KS,{children:[(0,X.jsx)(GS,{"aria-hidden":`true`,children:`💾`}),(0,X.jsx)(`h2`,{children:`Disk full`}),(0,X.jsx)(ZS,{children:`Production stopped`})]}),(0,X.jsxs)(qS,{role:`group`,"aria-label":`purge reward`,children:[`+`,G(ne),` Purge Point`,ne===1?``:`s`]}),(0,X.jsxs)(JS,{children:[(0,X.jsxs)(`div`,{children:[(0,X.jsx)(`dt`,{children:`Resets`}),(0,X.jsx)(`dd`,{children:`Bits, tiers, Accelerate`})]}),(0,X.jsxs)(`div`,{children:[(0,X.jsx)(`dt`,{children:`Keeps`}),(0,X.jsx)(`dd`,{children:`Purge Points, Foundry`})]})]}),(0,X.jsx)(V,{ref:Dt,"aria-label":`Purge now`,variant:`prestige`,onClick:o.purge,title:`Awards Purge Points and resets your resources`,type:`button`,$pulse:!0,children:`✦ Purge now`})]})}):(0,X.jsxs)(uS,{$tabletSinglePage:n,"data-tablet-factory":n?``:void 0,$sprint:!!e.goal?.onToggle,children:[(0,X.jsx)(tS,{onExit:o.exitChallenge,state:u}),Se&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsxs)(YS,{ref:Nt,"aria-label":`purge available banner`,children:[(0,X.jsxs)(ZS,{children:[te,` reached — production has stopped.`]}),(0,X.jsxs)(V,{"aria-label":re,variant:`prestige`,onClick:o.purge,title:`Awards Purge Points and resets your resources`,type:`button`,$pulse:!0,children:[(0,X.jsx)(Pr,{children:`✦ `}),(0,X.jsx)(Pa,{children:ee?`Complete challenge`:`Purge +${G(ne)} PP`})]})]}),(0,X.jsx)(XS,{$height:It})]}),(0,X.jsxs)(NS,{$interactive:!!e.goal?.onToggle,"aria-label":e.goal?`goal progress`:`purge progress`,children:[(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":e.goal?e.goal.ariaLabel:`progress toward ${te}, when Purge becomes available`,"aria-valuenow":e.goal?e.goal.percent:w,"aria-valuemin":0,"aria-valuemax":100}),e.goal?.onToggle?(0,X.jsxs)(X.Fragment,{children:[(0,X.jsxs)(FS,{$percent:e.goal.percent,"aria-controls":e.goal.panelId,"aria-expanded":e.goal.open,"aria-haspopup":`dialog`,"aria-label":`Sprint progress and controls`,onClick:e.goal.onToggle,ref:e.goal.triggerRef,type:`button`,children:[(0,X.jsx)(IS,{children:e.goal.label}),(0,X.jsx)(`span`,{children:e.goal.timeLeft}),(0,X.jsx)(`span`,{"aria-hidden":`true`,children:e.goal.open?`▾`:`▴`})]}),e.goal.panel]}):(0,X.jsx)(PS,{$percent:e.goal?e.goal.percent:w,children:(0,X.jsx)(IS,{children:e.goal?e.goal.label:`${w}% to Purge`})})]}),(0,X.jsx)(zi,{hidden:Ce,title:`Byte Factory`,icon:i?`🏭`:void 0,iconAction:i}),(0,X.jsx)(Xc,{actions:o,state:u}),t&&(0,X.jsx)(r_,{capRaisable:q(u),claimOfflineAdReward:s,dismissOfflineProgress:c,offlineProgress:l}),(0,X.jsx)(BS,{ref:Ot,"aria-hidden":`true`}),(0,X.jsxs)(zS,{ref:H,"data-layout":Bt?`shoulders`:At?`cards`:`full`,$compressed:At,$shoulders:Bt,$belowBar:Se,$belowBarHeight:It,children:[(0,X.jsxs)(CS,{$raised:!0,children:[(0,X.jsxs)(kS,{children:[(0,X.jsx)(wS,{"aria-controls":`${a}-global-multipliers`,"aria-expanded":de,"aria-label":`money display`,onClick:pe,onKeyDown:e=>{(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),pe())},role:`button`,tabIndex:0,title:`Show or hide the global production multipliers currently in effect`,children:(0,X.jsx)(DS,{children:O})}),!At&&O!==k&&(0,X.jsx)(OS,{"aria-label":`balance in bits: ${k}`,children:k})]}),!At&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(AS,{"aria-hidden":`true`,children:Array.from({length:8},(e,t)=>{let n=t/8,r=Math.min(1,Math.max(0,(T-n)/.125));return(0,X.jsx)(jS,{children:(0,X.jsx)(MS,{$fraction:r})},t)})}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`progress toward the next power of ten Bytes`,"aria-valuenow":E,"aria-valuemin":0,"aria-valuemax":100})]}),de&&!At&&(0,X.jsxs)(RS,{id:`${a}-global-multipliers`,"aria-label":`global production multipliers`,children:[!_e&&(0,X.jsxs)(`li`,{children:[`Playtime bonus: `,u.playtimeBonusUnlocked?`${pC(Qr(u))} production speed from ${G(Math.floor((u.activePlaySeconds??0)/3600))}h active play`:`not yet unlocked (${G(100)} PP on Firmware → Prestige)`]}),!_e&&(0,X.jsxs)(`li`,{children:[`Prestige speed bonus: `,_?`${pC(v)} production speed from ${G(f.count)} Purge${f.count===1?``:`s`}`:`not yet unlocked (${G(1)} PP on Firmware → Prestige)`]}),y>1&&(0,X.jsxs)(`li`,{children:[`Achievement stars: `,pC(y),` production speed`]}),Ae&&(0,X.jsxs)(`li`,{children:[`Scale Up: `,ke>0?`${ke} activation${ke===1?``:`s`}; multiplier varies by tier`:`not yet activated (reach ${G(Fe)} completed levels on ${De.name})`]}),Tt&&(0,X.jsxs)(`li`,{children:[`Accelerate: `,at?`${pC(ot,{precise:!0})} faster ticks on every tier`:`not yet active`]}),Ge&&(0,X.jsxs)(`li`,{children:[`Overclock: `,Ye>0?`The per-level speed bonus is now ${fC(Qe)}% (was ${fC($e)}%)`:`not yet claimed (reach ${G(Ze)} completed levels on ${z.name})`]})]})]}),!_e&&(0,X.jsx)(LS,{"aria-label":`purge points display`,$actionable:m,onClick:m?o.purge:void 0,onKeyDown:e=>{!m||e.key!==`Enter`&&e.key!==` `||(e.preventDefault(),o.purge())},role:m?`button`:void 0,tabIndex:m?0:void 0,title:m?`Awards Purge Points and resets your resources`:void 0,children:(0,X.jsxs)(TS,{children:[(0,X.jsxs)(ES,{children:[G(f.points),` PP`]}),_&&!Bt&&` · ${pC(v)} production speed`]})})]}),p?.page===`game`&&!p.now.action&&(0,X.jsx)(Fy,{mission:p,onShown:e.actions?.recordMissionShown}),(Tt||dt)&&(0,X.jsxs)(SS,{$tabletSinglePage:n,children:[Tt&&(0,X.jsxs)(yS,{"aria-label":`global accelerate panel`,children:[(0,X.jsxs)(tC,{children:[(0,X.jsx)(`summary`,{onClick:oe,children:(0,X.jsxs)(_S,{children:[(0,X.jsx)(`h2`,{children:`Accelerate`}),(0,X.jsxs)(gS,{title:`Each Accelerate level makes every tier's production ticks faster by this factor (this is the live rate: Overclock raises it and some challenges weaken it)`,onClick:e=>{e.preventDefault(),e.stopPropagation()},children:[`🏭 +`,fC(Qe),`%/lvl`]})]})}),(0,X.jsx)(QS,{children:at?`${pC(ot,{precise:!0})} faster ticks on every tier.`:`Not active yet — spend Bytes to make every tier's production ticks faster, one level at a time.`})]}),(0,X.jsxs)(V,{"aria-label":at?`Upgrade Accelerate for ${mt(ct)} (currently ${pC(ot,{precise:!0})} faster ticks on every tier)`:`Enable Accelerate for ${mt(ct)}`,color:ut?`#3b82f6`:`darkgrey`,disabled:!ut,onClick:o.buyGlobalTickspeedMultiplier,title:`Spend Bytes to make every tier's production ticks faster (more frequent deliveries, not bigger ones) — each level costs the next power of ten${he(`clockSpeedDisabled`)?ge:``}`,type:`button`,$progress:wt,$progressColor:`#3b82f6`,$pulse:ut,children:[(0,X.jsx)(Pr,{children:`🌐 `}),(0,X.jsx)(Pa,{children:mt(ct)}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Accelerate progress`,"aria-valuenow":wt,"aria-valuemin":0,"aria-valuemax":100})]})]}),dt&&(0,X.jsxs)(bS,{"aria-label":`restage panel`,children:[(0,X.jsxs)(tC,{children:[(0,X.jsx)(`summary`,{onClick:oe,children:(0,X.jsxs)(_S,{children:[(0,X.jsx)(`h2`,{children:`Restage`}),(0,X.jsxs)(gS,{title:`Each XP consumed makes ${z.name} ticks faster by this factor (compounding)`,onClick:e=>{e.preventDefault(),e.stopPropagation()},children:[z.symbol,` +`,dC(Yi(1)),`%/XP`]})]})}),(0,X.jsxs)(QS,{children:[pC(Yi(ht),{precise:!0}),` faster `,z.name,` ticks`,` `,`from `,G(ht),` XP consumed. Next consumption needs at least `,G(vt),` XP.`]})]}),(0,X.jsxs)(V,{"aria-label":`Restage: consume ${G(gt)} XP for ${St} ${z.name} tickspeed (resets every other tier's owned quantity and Bits to 0)${he(`restageDisabled`)?ge:``}`,variant:`smart`,disabled:!xt,onClick:Ct,title:ft?pt>0?`Consume XP for a compounding +1% ${z.name} tickspeed per XP (min ${G(vt)} XP right now) — resets every other tier's owned quantity and Bits to 0`:`No ${z.name} owned right now — Restaging now resets everything with nothing left producing`:void 0,type:`button`,$progress:yt,$pulse:xt,children:[(0,X.jsx)(Pr,{children:`🧬 `}),(0,X.jsxs)(Pa,{children:[G(gt),` XP`]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`${z.name} Restage progress`,"aria-valuenow":yt,"aria-valuemin":0,"aria-valuemax":100})]})]})]}),(0,X.jsx)(fS,{$tabletSinglePage:n,children:ln.map((e,t)=>{if(!Fi(u)(e))return null;let n=u.resources[e.id]??0,r=u.owned[e.id]??0,i=On(u,e.id),s=S(u,e),c=u.purchaseLevels?.[e.id]??1,l=Math.max(0,c-1),f=u.purchaseLevelProgress?.[e.id]??0,p=xe(u,e.id)??e,m=qe(p,c,R,f,s,2**53-1),h=ve?Math.min(1,m):m,g=Vn(p,c,R,f,1),_=h>0?Vn(p,c,R,f,h):g,x=m>0&&!me,C=f/R*100,w=h/R*100,T=u.tickspeedLevels?.[e.id]??1,E=la(T)*(e.id===z.id?Yi(u.lastTierXpConsumed??0):1),D=pC(E),O=He(c,Sa(u)),k=Ft(u,e.id),ee=Math.floor(r*v*y*k*O*on(u,e.id)),te=e.producesResourceId===`base`?bt(ee):e.producesResourceId===`bytes`?mt(ee):`${G(ee)} ${Ve(e.producesResourceId)}`,A=et(e.id),ne=Ne(u,e.id),j=$n(u,e.id,T+1),M=ai(u,e.id,T+1),re=n>=M&&!me&&!na(u,e.id),P=ye?Nn(u,e.id):{levels:0,cost:0,lastLevelCost:0,partialQuantity:0,partialCost:0},oe=P.levels>0?`Buy ${G(P.levels)} full level${P.levels===1?``:`s`} for ${bt(P.cost)} total; highest level costs ${bt(P.partialQuantity>0?P.partialCost:P.lastLevelCost)}${P.partialQuantity>0?` (${P.partialQuantity} of ${R} purchases toward the next level)`:``} (${G(l)} completed levels)`:`Buy${h>1?` ×${h}`:``} for ${bt(_)} (${G(l)} completed levels, ${G(f)} of ${R} purchased toward the next)`,se=`Tickspeed multiplier (+10% faster ticks) for ${cC(j,e.id)}${M>j+1?` (requires ${cC(M,e.id)} owned)`:``}`,ce=P.levels>0?`+${G(P.levels)}`:``,le=`⚙ ${cC(j,e.id)}`,de=lC(n,M),fe=d.tierAccents[t%d.tierAccents.length],pe=N.has(e.id),F=`${a}-${e.id}-details`,I=K_(u.intro,t);return(0,X.jsxs)(mS,{ref:ue(e.id),"data-tier-id":e.id,"aria-label":`${e.name} layer`,$accent:fe,$animateReveal:!ie.has(e.id),$boosted:I,children:[(0,X.jsxs)(VS,{children:[(0,X.jsx)($S,{children:(0,X.jsxs)(eC,{title:e.name,role:`button`,tabIndex:0,"aria-expanded":pe,"aria-controls":F,onClick:()=>ae(e.id),onKeyDown:t=>{(t.key===`Enter`||t.key===` `)&&(t.preventDefault(),ae(e.id))},children:[(0,X.jsx)(Ki,{children:e.name}),(0,X.jsx)(`span`,{"aria-hidden":`true`,children:e.symbol})]})}),(0,X.jsxs)(nC,{title:`Owned`,children:[(0,X.jsx)(Ki,{children:`Owned: `}),G(r)]})]}),pe&&(0,X.jsx)(HS,{id:F,children:(0,X.jsxs)(`ul`,{children:[(0,X.jsxs)(`li`,{children:[`Production: +`,te,` per delivery`]}),(0,X.jsxs)(`li`,{children:[`Base tickspeed: delivers every `,uC(A),`s`]}),(0,X.jsxs)(`li`,{children:[`Effective tickspeed: every `,uC(ne),`s (tier ×`,uC(E),`, global ×`,uC(ot),`)`]}),(0,X.jsxs)(`li`,{children:[`Completed levels: `,G(l),` (`,G(f),`/`,R,` purchased toward the next) — purchase milestone bonus: ×`,uC(O),` from `,G(i),` lifetime purchases`]}),k>1&&(0,X.jsxs)(`li`,{children:[`Scale Up bonus: ×`,uC(k)]}),I&&(0,X.jsx)(`li`,{children:J_(u.intro,t)}),(0,X.jsxs)(`li`,{children:[`Costs `,Ve(e.costResourceId),`, produces `,Ve(e.producesResourceId)]})]})}),(0,X.jsxs)(sC,{"aria-label":se,variant:`success`,disabled:!re,onClick:()=>o.buyTickspeedMultiplier(e.id),title:`Tickspeed multiplier level ${T} (${D} faster ticks) — the next level makes it 10% more`,$progress:de,$pulse:re,children:[(0,X.jsx)(b,{children:le}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`${e.name} tickspeed multiplier progress`,"aria-valuenow":de,"aria-valuemin":0,"aria-valuemax":100})]}),(0,X.jsxs)(rC,{"aria-label":oe,variant:`plain`,disabled:!x,onClick:()=>o.buyTierQuantity(e.id),title:`Buy ${e.name} to increase your ${Ve(e.producesResourceId)} production — completing every level (${R} purchases) also multiplies it by ×${Sa(u)}`,$progress:C,$secondaryProgress:w,$pulse:x,children:[(0,X.jsxs)(iC,{children:[`🛒 `,G(l),ce&&(0,X.jsx)(aC,{children:ce})]}),(0,X.jsx)(oC,{children:bt(P.levels>0?P.partialQuantity>0?P.partialCost:P.lastLevelCost:_)}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`${e.name} cost-block progress`,"aria-valuenow":f,"aria-valuemin":0,"aria-valuemax":R})]})]},e.id)})}),(Ae||Ge)&&(0,X.jsxs)(SS,{$tabletSinglePage:n,children:[Ae&&(0,X.jsxs)(vS,{"aria-label":`scale up panel`,children:[(0,X.jsxs)(tC,{children:[(0,X.jsx)(`summary`,{onClick:oe,children:(0,X.jsxs)(_S,{children:[(0,X.jsx)(`h2`,{children:`Scale Up`}),(0,X.jsxs)(gS,{title:`${Be===2?`Doubles`:`Multiplies`} production for tiers unlocked so far`,onClick:e=>{e.preventDefault(),e.stopPropagation()},children:[`🏭 ×`,Ue,B?` · 🔓 TB`:``]})]})}),(0,X.jsxs)(QS,{children:[`Resets tiers and `,We,` production of every tier unlocked so far`,ze?`, and unlocks ${ze.name}`:``,`. Needs `,G(Fe),` completed `,De.name,` levels.`]})]}),(0,X.jsxs)(V,{"aria-label":`Scale Up (requires ${Fe} completed ${De.name} levels) — ${We} production for tiers unlocked so far${B?` and unlocks TB`:``}`,color:Re?`#22d3ee`:`darkgrey`,disabled:!Re,onClick:o.scaleUp,title:`Resets tiers, ${We} production for tiers unlocked so far${ze?`, and unlocks ${ze.name}`:``} — requires ${Fe} completed ${De.name} levels`,type:`button`,$progress:Ie,$progressColor:`#22d3ee`,$pulse:Re,children:[(0,X.jsx)(Pr,{children:`⏩ `}),(0,X.jsxs)(Pa,{children:[De.symbol,` `,G(Pe),`/`,G(Fe)]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Scale Up progress`,"aria-valuenow":Ie,"aria-valuemin":0,"aria-valuemax":100})]})]}),Ge&&(0,X.jsxs)(xS,{"aria-label":`overclock panel`,children:[(0,X.jsxs)(tC,{children:[(0,X.jsx)(`summary`,{onClick:oe,children:(0,X.jsxs)(_S,{children:[(0,X.jsx)(`h2`,{children:`Overclock`}),(0,X.jsxs)(gS,{title:`Each completed level multiplies the per-level speed bonus`,onClick:e=>{e.preventDefault(),e.stopPropagation()},children:[`🌐 +`,uC(10),`%/lvl`]})]})}),(0,X.jsx)(QS,{children:Ye>0?`The per-level speed bonus is now ${fC(Qe)}% (was ${fC($e)}%).`:`Not claimed yet — reach ${G(Ze)} completed ${z.name} levels. Each completed level then multiplies the per-level speed bonus by ×${tt}.`})]}),(0,X.jsxs)(V,{"aria-label":`Overclock (requires ${Ze} completed ${z.name} levels) — resets Scale Up's bonus; each completed ${z.name} level (${G(Me)} now) multiplies the per-level speed bonus by ×${tt}`,color:it?`#fb923c`:`darkgrey`,disabled:!it,onClick:o.overclock,title:`Resets tiers (and Scale Up's bonus); each completed ${z.name} level multiplies the per-level speed bonus by ×${tt} — requires ${Ze} completed levels${he(`overclockDisabled`)?ge:``}`,type:`button`,$progress:rt,$progressColor:`#fb923c`,$pulse:it,children:[(0,X.jsx)(Pr,{children:`⚡ `}),(0,X.jsxs)(Pa,{children:[z.symbol,` `,G(Me),`/`,G(Ze)]}),(0,X.jsx)(Ki,{role:`progressbar`,"aria-label":`Overclock progress`,"aria-valuenow":rt,"aria-valuemin":0,"aria-valuemax":100})]})]})]})]})},hC=5e3,gC=Date.UTC(2020,0,1),_C=Date.UTC(2100,0,1),vC=(e,t)=>{if(!e)return null;if(typeof e.get==`function`)return e.get(t);let n=Object.keys(e).find(e=>e.toLowerCase()===t);return n?e[n]:null},yC=async e=>vC((await fetch(`/tens/?time-sync=${e}`,{method:`HEAD`,cache:`no-store`})).headers,`date`),bC=async({request:e=yC,now:t=Date.now,timeoutMs:n=hC}={})=>{let r=t(),i,a;try{i=await Promise.race([e(r),new Promise((e,t)=>{a=setTimeout(()=>t(Error(`timeout`)),n)})])}catch(e){return{ok:!1,reason:e?.message===`timeout`?`timeout`:`offline`}}finally{clearTimeout(a)}let o=t(),s=typeof i==`string`?Date.parse(i):NaN;if(!Number.isFinite(s)||s<gC||s>=_C)return{ok:!1,reason:`invalid`};let c=s+500+(o-r)/2;return{ok:!0,offsetMs:Math.round(c-o),serverNowMs:Math.round(c)}},xC=e=>Number.isFinite(e)&&e>0?Math.round(e*100):0,SC=12e4,{reportHackathon:CC,ensureArenaAccount:wC,showHackathonLeaderboard:TC}=(({platform:e=nu,load:t=null,leaderboards:n=fu,signInTimeoutMs:r=SC}={})=>{let i=null,a=null,o=new Map,s=()=>!t||!e||!Object.hasOwn(tu,e)?Promise.resolve(null):(i??=t().then(t=>t?.platform===e&&t.provider===tu[e]?t:null,()=>null),i),c=async e=>{let t=a??Promise.race([e.signIn().then(e=>!!e?.signedIn,()=>!1),new Promise(e=>{setTimeout(()=>e(!1),r)})]);a=t;let n=await t;return!n&&a===t&&(a=null),n},l=async(e,t,r)=>{let i=await s(),a=i&&n[e]?.[i.platform];if(!a||o.get(e)===t)return`skipped`;if(!await c(i))return`failed`;try{return await i.submitScore(a,r),o.set(e,t),`sent`}catch{return`failed`}};return{reportHackathon:async({weekId:e,weekPoints:t,level:n})=>{let r=xC(t),i=r>0?l(`hackathonWeek`,`${e}:${r}`,r):Promise.resolve(`skipped`),a=l(`hackathonLevel`,String(n),n);return{week:await i,level:await a}},ensureArenaAccount:async()=>{let e=await s();return!!e&&c(e)},showHackathonLeaderboard:async()=>{let e=await s(),t=e&&n.hackathonWeek[e.platform];if(!t||!await c(e))return!1;try{return await e.showLeaderboard(t),!0}catch{return!1}}}})(),EC=2**53-1,DC=e=>e?Sr:EC,OC=(e,t=null)=>n=>{let r=Rn(null,e,{fromLastTick:!0})(n);return t&&Bt(n)?Rn(t,e)(r):r},kC=e=>Bt(e)?OC(Date.now())(e):e,AC=(e,t,n=EC)=>{let r=e>0?Tr(e,Oi(t)):0;return r<=0?null:{state:Ri(e,n)(OC(Date.now())(t)),offlineProgress:e>600?{elapsedRealSeconds:e,effectiveSeconds:r,capSeconds:Oi(t)}:null}},jC=()=>{xf();let e=Hf(),t=ep();if(!t)return{state:Ze(),offlineProgress:null,incompatibleSaveReason:e,baselineEarned:{}};let n=tp(),r=AC(n?(Date.now()-n)/1e3:0,t,DC(hp()))??{state:kC(t),offlineProgress:null};return{...r,state:aa(qr(r.state)),incompatibleSaveReason:null,baselineEarned:t.achievements?.earned??{}}},MC=e=>{let t=AC(Number.isFinite(e.timestamp)?(Date.now()-e.timestamp)/1e3:0,e.state,DC(e.buyUnitMode));return{state:t?.state??kC(e.state),offlineProgress:t?.offlineProgress,baselineEarned:e.state.achievements?.earned,buyMaxMode:e.buyMaxMode,buyUnitMode:e.buyUnitMode}},NC=6e4,PC=5e3,FC=6e4,IC=10,LC=()=>{let[e]=(0,Y.useState)(jC),[t,n]=(0,Y.useState)(e.state),r=(0,Y.useRef)(null),i=(0,Y.useRef)(!1),a=(0,Y.useRef)(!1),o=(0,Y.useCallback)(()=>!i.current&&!a.current&&document.visibilityState===`visible`?r.current:null,[]),s=(0,Y.useCallback)((e,t)=>{(t||r.current===e)&&(r.current=t?e:null,n(Rn(o(),Date.now())))},[o]),c=(0,Y.useCallback)(e=>{a.current!==e&&(a.current=e,n(Rn(o(),Date.now())))},[o]),[l,u]=(0,Y.useState)(e.offlineProgress),[d,f]=(0,Y.useState)(e.incompatibleSaveReason),[p,m]=(0,Y.useState)(()=>xf()),[h,g]=(0,Y.useState)(()=>Ef()),[_,v]=(0,Y.useState)(()=>Sf()),[y,b]=(0,Y.useState)(Af),[x,S]=(0,Y.useState)(null),[C]=(0,Y.useState)(()=>{let e=Gp();return e&&!Sf()&&Date.now()-e.lastSeenAt<=6e5?e:null}),[T,E]=(0,Y.useState)(!!C),[O,k]=(0,Y.useState)(!1),te=(0,Y.useRef)(0),A=(0,Y.useRef)(null),j=(0,Y.useRef)(!1),M=(0,Y.useRef)(null),ie=(0,Y.useRef)(0),N=x!==null,P=(0,Y.useRef)(null),[ae,oe]=(0,Y.useState)(!1),se=(0,Y.useRef)(!1),le=(0,Y.useRef)(-1/0),fe=(0,Y.useRef)(null),pe=(0,Y.useRef)(0),F=e=>{pe.current+=1,n(cs(fs(e)))},I=()=>`${Cf()}|${A.current??``}|${j.current}|${pe.current}`,ge=p.supporterUnlocked,[_e,ve]=(0,Y.useState)([]),[ye,L]=(0,Y.useState)(()=>({epoch:0,earned:e.baselineEarned})),be=(0,Y.useCallback)(e=>{L(t=>({epoch:t.epoch+1,earned:e?.achievements?.earned??{}}))},[]),xe=(0,Y.useRef)(t);(0,Y.useEffect)(()=>{xe.current=t},[t]);let Ce=(0,Y.useCallback)(()=>{m(xf()),g(Ef())},[]),z=(0,Y.useCallback)((e,t)=>{qo();let r=performance.now(),i=document.visibilityState===`visible`,a=window.matchMedia?.(`(prefers-reduced-motion: reduce)`)?.matches===!0;n(vs(e,t,{at:r,visible:i,reducedMotion:a}))},[]),[we,Ee]=(0,Y.useState)(fp),De=(0,Y.useRef)(we),Oe=(0,Y.useCallback)(e=>{De.current=!!e,A.current||pp(!!e),Ee(!!e)},[]),[ke,Ae]=(0,Y.useState)(hp),je=(0,Y.useRef)(ke),Ne=(0,Y.useCallback)(e=>{je.current=!!e,A.current||gp(!!e),Ae(!!e)},[]),Fe=(0,Y.useCallback)(()=>({buyMaxMode:De.current,buyUnitMode:je.current}),[]),Ie=(0,Y.useCallback)((e,t=!1)=>{e.sandboxId?(t||!j.current)&&(e.lastWriteAt=Date.now(),Up(e.slotId,e.sandboxId,e.state,e).catch(()=>{})):Qf(e.state,e.slotId)},[]),Le=(0,Y.useCallback)((e,t)=>{let n=M.current;if(!n)return;let r=e(n.state);r!==n.state&&(n.state=r,Ie(n)),t&&(n.offlineProgress=t)},[Ie]);(0,Y.useEffect)(()=>{let e=Date.now(),t=()=>{let t=Date.now(),r=(t-e)/1e3;if(A.current&&document.visibilityState===`visible`&&t-e>6e5&&k(!0),r>2){let i=DC(je.current),a=M.current;if(a){let e=AC(r,a.state,DC(a.buyUnitMode));e&&Le(()=>e.state,e.offlineProgress)}let s=Oi(xe.current),c=Tr(r,s);if(c>0){let a=o(),l=document.visibilityState===`visible`;n(e=>{let n=Ri(r,i)(OC(t,a)(e));return l?aa(n):n}),r>600&&u({elapsedRealSeconds:r,effectiveSeconds:c,capSeconds:s}),e=Date.now();return}}let i=100/1e3,a=document.visibilityState===`visible`&&!T;if(r<=2&&M.current){let e=DC(M.current.buyUnitMode);Le(Zn(i,e,{isActivePlay:!1}))}let s=performance.now(),c=a&&!o()&&!j.current;n(e=>{let t=ys(e,s,a),n=e[ds]?.until<=s?fs(e):e,r=Zn(i,DC(je.current),{isActivePlay:a,observeFoundryBuffers:!0,productionPause:t})(n),o=a?Ua(i)(r):r;return c&&!t?us(e,o,s):o}),e=Date.now()},r=window.setInterval(t,100),a=()=>{i.current=!0;let e=Rn(null,Date.now());n(t=>e(cs(fs(t))))},s=()=>{document.visibilityState===`visible`?(i.current=!1,t(),n(aa),n(Rn(o(),Date.now()))):(a(),n(Tn),M.current?.sandboxId&&!j.current&&Ie(M.current,!0))},c=e=>{e.persisted&&document.visibilityState===`visible`&&s()};return document.addEventListener(`visibilitychange`,s),window.addEventListener(`pagehide`,a),window.addEventListener(`pageshow`,c),()=>{window.clearInterval(r),document.removeEventListener(`visibilitychange`,s),window.removeEventListener(`pagehide`,a),window.removeEventListener(`pageshow`,c)}},[o,Ie,T,Le]),(0,Y.useEffect)(()=>{let e=window.setInterval(()=>{let e=Date.now(),t=performance.now(),r=fe.current;fe.current={now:e,mono:t},r&&Math.abs(e-r.now-(t-r.mono))>PC&&(P.current=null,le.current=-1/0,oe(!1));let i=P.current,a=!ru||!Ka.enabled||i===null?e=>e:Fd(e+i);Le(t=>a(Rn(null,e,{fromLastTick:!0})(t)));let s=o();n(n=>{let r=a(Rn(s,e,{fromLastTick:!0})(n)),i=s&&n.daily?.runs?.[s],o=s&&r.daily?.runs?.[s];return i&&o&&i.startedAt===o.startedAt&&e-i.lastTickAt<2e3?us(n,r,t,!1,i.game,o.game,`sprint:${s}:${i.startedAt}`):r}),ru&&Ka.enabled&&i===null&&!se.current&&e-le.current>=NC&&(Pd(xe.current)||M.current&&Pd(M.current.state))&&(se.current=!0,le.current=e,bC().then(e=>{se.current=!1,e.ok&&(P.current=e.offsetMs,oe(!0))}))},1e3);return()=>window.clearInterval(e)},[o,Le]);let ze=t.hackathon?.problems,Be=t.hackathon?.level,Ve=t.hackathon?.joinedAt!=null,[He,We]=(0,Y.useState)(0),Ke=(0,Y.useRef)(0);(0,Y.useEffect)(()=>{if(!ru||!Ka.enabled||!ae||!Ve||x||_||P.current===null)return;let e=ed(Date.now()+P.current),t=!1,n=null;return CC({weekId:e,weekPoints:xd(xe.current,e),level:Be}).then(e=>{t||(Object.values(e??{}).includes(`failed`)?(Ke.current+=1,Ke.current<=IC&&(n=window.setTimeout(()=>We(e=>e+1),FC))):Ke.current=0)}),()=>{t=!0,n!==null&&window.clearTimeout(n)}},[_,Ve,Be,ze,ae,He,x]),(0,Y.useEffect)(()=>{x===A.current&&(x?j.current||(ie.current=Date.now(),Up(M.current.slotId,x,t,Fe()).catch(()=>{})):Qf(t,_?void 0:p.activeSlotId))},[we,ke,Fe,_,x,p.activeSlotId,t]),(0,Y.useEffect)(()=>{if(!x)return;let e=()=>{if(A.current!==x)return;let e=Date.now();te.current=e,Kp({slotId:M.current.slotId,sandboxId:x,lastSeenAt:e})},t=document.visibilityState===`hidden`,n=()=>{t||A.current!==x||j.current||(t=!0,e())},r=()=>{document.visibilityState===`hidden`?n():Date.now()-te.current>6e5?k(!0):(t=!1,e())},i=window.setInterval(()=>{!t&&document.visibilityState===`visible`&&!j.current&&e()},1e3),a=e=>{e.persisted&&document.visibilityState===`visible`&&r()};return document.addEventListener(`visibilitychange`,r),window.addEventListener(`pagehide`,n),window.addEventListener(`pageshow`,a),()=>{window.clearInterval(i),document.removeEventListener(`visibilitychange`,r),window.removeEventListener(`pagehide`,n),window.removeEventListener(`pageshow`,a)}},[Fe,x]),(0,Y.useEffect)(()=>{if(!ge){ve([]);return}let e=()=>{let e=xe.current;ve(t=>{let n=[...t,{t:Date.now(),money:e.resources?.base??0,prestigePoints:e.purge?.points??0}];return n.length>60?n.slice(n.length-60):n})};e();let t=window.setInterval(e,dt);return()=>window.clearInterval(t)},[ge,p.activeSlotId,_,x]);let qe=(0,Y.useRef)(Ut()),Je=(0,Y.useCallback)(e=>{if(!xe.current.intro?.mainGameUnlocked)return;let{rush:t,count:r}=Te(qe.current,e,Date.now());qe.current=t,r>(xe.current.achievements?.counters?.maxRapidClicks??0)&&n(ue(r))},[]),Xe=(0,Y.useMemo)(()=>{let e=(e,t)=>n(n=>(De.current&&go(n)?t:e)(n));return{recordButtonClick:Je,openManualLink:()=>n(mo),recordEasterEgg:(e,t=1)=>n(pr(e,t)),recordTitleDescriptionOpened:()=>n(pr(`titleDescriptionOpened`)),markGuideSeen:e=>n(Gl(e)),recordMissionShown:e=>n(nb(e)),buyTierQuantity:e=>{let t=performance.now(),r=document.visibilityState===`visible`,i=Ko();n(n=>{let a=je.current?Qt(ht(e,1),e,Sr)(n):Qt(De.current&&go(n)?vi(e):ht(e,EC),e)(n);return r?us(n,a,t,i):a})},buyTickspeedMultiplier:t=>e(ne(t),Ue(ne(t))),buyAutobuyerIntervalUpgrade:e=>n(Qa(e)),buyAutomationIntervalUpgrade:e=>n(Co(e)),buyTierTickspeedIntervalUpgrade:e=>n(xt(e)),setAutoOverclockEnabled:e=>n(rt(e)),startComputeCharge:e=>n(di(e)),setComputeAutoChargeEnabled:e=>n(Nr(e)),buyGlobalTickspeedMultiplier:()=>e(de,Ue(de)),buyPlaytimeBonus:()=>n(sn),buyCacheWarm:()=>n(mr),buyPurgeDividend:()=>e(Et,Ue(Et)),buySleepModeCapUpgrade:()=>e(Ti,Ue(Ti)),buyPrestigeSpeedBonus:()=>n(he),buyPrestigeDoublePp:()=>e(Se,Ue(Se)),buyComputeFlopsTier:t=>e(ho(t),Ue(ho(t))),buyHyperscaler:()=>n(oo),setAutoPurgeSetting:(e,t)=>n(Ye(e,t)),buyEonUpgrade:e=>n($t(e)),buyAutoHyperscaler:()=>n(Qn),setAutoHyperscalerEnabled:e=>n(Me(e)),eraAscend:()=>z(`reboot`,Xi),enterChallenge:e=>n(nr(e)),exitChallenge:()=>n(Ca),purge:()=>z(`purge`,gi),dailyStart:(e,t)=>n(En(e,Date.now(),t)),setTrialViewing:s,setTrialObscured:c,setTrialAutoPause:(e,t)=>n(Ge(e,t,o(),Date.now())),dailyForfeit:e=>n($a(e)),dailyRestart:e=>n(oa(e,Date.now())),dailyPlay:(e,t,r)=>{let i=Date.now(),a=performance.now(),s=o()===e&&t===`buyTier`,c=Ko();n(n=>{let o=bn(e,t,r,i)(n),l=n.daily?.runs?.[e],u=o.daily?.runs?.[e];return s&&l&&u&&l.startedAt===u.startedAt&&i-l.lastTickAt<2e3?us(n,o,a,c,l.game,u.game,`sprint:${e}:${l.startedAt}`):o})},dailyRepair:()=>n(Qe(Date.now())),hackathonStart:async({practice:e=!1}={})=>{if(!ru)return{ok:!1,reason:`platform_unavailable`};if(!Ka.enabled)return{ok:!1,reason:`feature_unavailable`};let t=I();if(!await wC())return{ok:!1,reason:`account_required`};if(I()!==t)return{ok:!1,reason:`save_changed`};let r=await bC();return r.ok?(P.current=r.offsetMs,oe(!0),I()===t?(n(t=>{let n=Date.now()+r.offsetMs;return Rd(n,{practice:e})(Id(r.offsetMs,n)(t))}),r):{ok:!1,reason:`save_changed`}):r},hackathonPlay:(e,t)=>{ru&&Ka.enabled&&P.current!==null&&n(zd(e,t,Date.now()+P.current))},hackathonFinish:()=>{ru&&Ka.enabled&&P.current!==null&&n(Bd(Date.now()+P.current))},dailyClaimReward:(e,t)=>n(Kt(e,t,Date.now())),setTrialRewardChoice:e=>n(jn(e)),scaleUp:()=>z(`scaleUp`,dn),overclock:()=>z(`overclock`,me),setComputeAutoBoostEnabled:e=>n(Lt(e)),setComputeAutoBoostType:e=>n(w(e)),consumeXpForLastTierTickspeed:e=>n(Eo(e)),setAutoScaleUpEnabled:e=>n(Fn(e)),setAutoXpTickspeedEnabled:e=>n(kn(e)),setAutoGlobalTickspeedEnabled:e=>n(Cn(e)),setAutoPurgeEnabled:e=>n(da(e)),setAutobuyerEnabled:(e,t)=>n(Hn(e,t)),setTierTickspeedAutobuyerEnabled:(e,t)=>n(Gi(e,t)),setComputeFlopsAutobuyerEnabled:(e,t)=>n(Na(e,t)),tapIntroBit:()=>n(ni),saveFoundrySpeed:e=>n(_n(e,Date.now())),savePoolFoundrySpeed:(e,t)=>n(Re(e,t,Date.now())),tapPoolBuffer:e=>n(Yr(e)),combineIntroByte:()=>z(`compile`,Pe),pickIntroCapacityMilestone:()=>n(wt),queueIntroSpeedUpgrade:()=>n(vt),unlockNextDiskSize:()=>z(`reformat`,Za),clearIntroCapacityUpgradeQueue:()=>n(pn),convertIntroBitsToKilobytes:()=>n(it),provisionDisk:()=>n(ee),queueDiskBuild:()=>n(ft),clearDiskBuildQueue:()=>n(B),expediteDiskFill:e=>n(vr(e)),doubleDataLakeCapacity:e=>n(Ln(e)),activateComputeBoost:(e,t)=>n(Ni(e,t)),stackComputeBoost:e=>n(va(e)),reclaimComputeBoost:e=>n(At(e)),forfeitComputeBoost:e=>n(za(e)),mergeComputeCoresIntoNode:()=>n(bo),mergeComputeNodesIntoCluster:()=>n(ro),mergeComputeClustersIntoNetwork:()=>n(Ya),mergeComputeNetworksIntoGrid:()=>n(ce),mergeComputeGridsIntoFabric:()=>n(Xt),mergeComputeFabricsIntoCloud:()=>n(fo),mergeComputeCloudsIntoDatacenter:()=>n(Yn),mergeComputeDatacentersIntoSupercomputer:()=>n(dr),mergeComputeSupercomputersIntoMegacomputer:()=>n(rn),enableAutoMergeCoresIntoNode:()=>n(zt),enableAutoMergeNodesIntoCluster:()=>n(ha),enableAutoMergeClustersIntoNetwork:()=>n(Gn),enableAutoMergeNetworksIntoGrid:()=>n(Hi),enableAutoMergeGridsIntoFabric:()=>n(Aa),enableAutoMergeFabricsIntoCloud:()=>n(Ar),enableAutoMergeCloudsIntoDatacenter:()=>n(An),enableAutoMergeDatacentersIntoSupercomputer:()=>n(D),enableAutoMergeSupercomputersIntoMegacomputer:()=>n(ci),startComputeCoresMerge:()=>n(Ea),startComputeNodesMerge:()=>n(Vr),startComputeClustersMerge:()=>n(Qi),startComputeNetworksMerge:()=>n(Or),startComputeGridsMerge:()=>n(Ha),startComputeFabricsMerge:()=>n(Mi),startComputeCloudsMerge:()=>n(ar),startComputeDatacentersMerge:()=>n(xr),startComputeSupercomputersMerge:()=>n(ia),startDataLakeAutoConvert:e=>n(Li(e)),flushStoragePool:e=>n(ki(e)),pinMuseumEntry:e=>n(Si(e)),unpinMuseumEntry:e=>n(So(e))}},[o,z,c,s]),$e=(0,Y.useCallback)(()=>{if(!A.current){let e=np();if(e?.ok===!1)return e}be(null),F(Ze()),u(null),f(null),ve([]),Ce()},[Ce]),et=(0,Y.useCallback)(()=>{z(`reformat`,ct)},[z]),tt=(0,Y.useCallback)(()=>{n(re)},[]),nt=(0,Y.useCallback)(e=>{if(A.current)return{ok:!1,reason:`sandbox_active`};let t=zf(e);return t.ok&&(t.clearedActive&&(be(null),F(Ze()),u(null),f(null),ve([])),Ce()),t},[Ce]),at=(0,Y.useCallback)(()=>{if(A.current)return{ok:!1,reason:`sandbox_active`};let e=Bf();return e.ok&&(be(null),F(Ze()),u(null),f(null),ve([]),Ce()),e},[Ce]),ot=(0,Y.useCallback)(()=>u(null),[]),st=(0,Y.useRef)(new WeakSet),[lt,ut]=(0,Y.useState)(0),pt=(0,Y.useRef)(0),mt=(0,Y.useCallback)(e=>pt.current!==lt||!e||e.rewardClaimed||st.current.has(e)?!1:(st.current.add(e),n(t=>ri(e.elapsedRealSeconds,DC(je.current),e.capSeconds)(t)),u(t=>t===e?{...e,effectiveSeconds:e.effectiveSeconds+Lr(e.elapsedRealSeconds,e.capSeconds),rewardClaimed:!0}:t),!0),[lt]),gt=(0,Y.useCallback)(()=>{let e=Cf();(Sf()||ku(e))&&f(null)},[]),_t=(0,Y.useCallback)(e=>{if(A.current||j.current)return{ok:!1,reason:`sandbox_active`};Qf(xe.current);let t=Df(e);if(!t.ok)return t;if(t.already)return Ce(),t;M.current&&Ie(M.current,!0),M.current=null;let n=Hf(),r=ep()??Ze(),i=tp(),a=AC(i?(Date.now()-i)/1e3:0,r,DC(je.current));return be(r),F(aa(a?.state??kC(r))),u(a?.offlineProgress??null),f(n),ve([]),Ce(),t},[Ie,Ce]),yt=(0,Y.useCallback)(()=>{},[Ie,Ce]),bt=(0,Y.useCallback)(()=>{Sf()&&(rp(),be(null),F(Ze()),u(null),f(null),ve([]))},[]),St=(0,Y.useCallback)(e=>{let t=ap(e,xe.current);return t.ok&&(be(t.state),F(t.state),u(null),f(null)),t},[]),Ct=(0,Y.useCallback)(e=>{Sf()&&n(t=>R(e(t)))},[]),Tt=(0,Y.useCallback)(e=>{if(!Sf()||A.current||!(e>0))return{ok:!1};let t=xe.current,r=AC(e,t,DC(je.current));return r?(xe.current=r.state,n(r.state),r.offlineProgress&&u(r.offlineProgress),{ok:!0,effectiveSeconds:Tr(e,Oi(t))}):{ok:!1}},[]),Dt=()=>!Sf()&&!A.current&&!j.current,Ot=()=>Dt()?op(xe.current):null,kt=()=>{if(A.current||j.current)return null;let e=op(xe.current),t=I(),r=!Sf()&&!j.current;return{json:e,complete:()=>{r&&!Sf()&&I()===t&&n(pr(`manualBackupMade`))}}},jt=(e,t,n)=>{if(!Dt()||I()!==t)return{ok:!1,reason:`save_changed`};let r=n(e);return r.ok&&(xe.current=r.state,be(r.state),F(r.state),u(null),f(null)),r},Mt=(e,t=I())=>jt(e,t,lp),V=()=>{if(!Dt())return null;let e=I();return()=>I()===e?Ot():null},Nt=()=>{if(!Dt())return null;let e=I();return t=>Mt(t,e)},Pt=()=>{if(!Dt())return null;let e=Cf(),t=I();return n=>jt(n,t,t=>up(t,e))},Ft=(0,Y.useCallback)(async e=>{let t=A.current,n=M.current?.slotId;if(!t||n==null||j.current||Sf())return{ok:!1,reason:`sandbox_inactive`};j.current=!0;try{if(!xf().supporterUnlocked)return{ok:!1,reason:`purchase_required`};let r=cp(e);if(!r.ok)return r;let i=kC(r.state);await Up(n,t,i,Fe(),`restore`);let a=Date.now();return ie.current=a,te.current=a,Kp({slotId:n,sandboxId:t,lastSeenAt:a}),pt.current+=1,ut(pt.current),xe.current=i,qe.current=Ut(),be(i),F(i),u(null),f(null),ve([]),{ok:!0}}catch{return{ok:!1,reason:`storage_error`}}finally{j.current=!1}},[Fe,be]),It=(0,Y.useCallback)((e,t)=>{if(A.current)return{ok:!1,reason:`sandbox_active`};let n=Of(e,t);return n.ok&&Ce(),n},[Ce]),Rt=(0,Y.useCallback)(e=>{if(A.current)return{ok:!1,reason:`sandbox_active`};let t=kf(e);return t.ok&&Ce(),t},[Ce]),Bt=(0,Y.useCallback)(()=>{let e=jf();return e.ok&&b(!0),e},[]),Vt=(0,Y.useCallback)(async(e,t=null)=>{if(j.current||Sf())return{ok:!1,reason:`unavailable`};let n=e===`exit`||e===`exit_without_saving`,r=A.current;if(n!==!!r)return{ok:!1,reason:`unavailable`};j.current=!0;try{let i,a=null;if(n){let t=!1;if(e===`exit`)try{await Up(M.current.slotId,r,xe.current,Fe()),t=!0}catch(e){if(e.code!==`sandbox_replaced`)throw e}i=M.current;let n=Tn(xe.current);M.current=t?{slotId:i.slotId,sandboxId:r,state:n,offlineProgress:l,baselineEarned:n.achievements?.earned,lastWriteAt:Date.now(),...Fe()}:null,qp(r)}else{if(e===`resume`){let e=M.current,n=e?.sandboxId&&e.slotId===p.activeSlotId?e:await zp(p.activeSlotId);if(!n?.state||t&&(t.slotId!==p.activeSlotId||t.sandboxId!==n.sandboxId))return{ok:!1,reason:`missing_sandbox`};a=n.sandboxId,i=n===e?e:MC(n)}else if(e===`fork`||e===`replace`)a=crypto.randomUUID(),i={state:xe.current,...Fe()},await Up(p.activeSlotId,a,i.state,i,e);else return{ok:!1,reason:`unavailable`};let n=Tn(xe.current);M.current={slotId:p.activeSlotId,state:n,offlineProgress:l,baselineEarned:n.achievements?.earned,...Fe()},Qf(n,p.activeSlotId);let r=Date.now();te.current=r,Kp({slotId:p.activeSlotId,sandboxId:a,lastSeenAt:r})}return pt.current+=1,ut(pt.current),A.current=a,xe.current=i.state,De.current=i.buyMaxMode,je.current=i.buyUnitMode,Ee(i.buyMaxMode),Ae(i.buyUnitMode),qe.current=Ut(),S(a),be({achievements:{earned:i.baselineEarned??i.state.achievements?.earned}}),F(i.state),u(i.offlineProgress??null),f(i.incompatibleSaveReason??null),ve([]),{ok:!0}}catch(e){return{ok:!1,reason:e.code===`sandbox_exists`?e.code:`storage_error`}}finally{j.current=!1}},[Fe,l,be,p.activeSlotId]);(0,Y.useEffect)(()=>{if(N||T||_)return;let e=p.activeSlotId;if(M.current?.slotId===e)return;let t=!0;return(async()=>{let n=await zp(e);if(!n?.state||!t||!t||A.current||j.current||M.current)return;let r={...MC(n),slotId:e,sandboxId:n.sandboxId,lastWriteAt:0};M.current=r,Ie(r,!0)})().catch(()=>{}),()=>{t=!1}},[_,Ie,T,N,p.activeSlotId]);let H=(0,Y.useRef)(!1);return(0,Y.useEffect)(()=>{if(C)H.current||(H.current=!0,Vt(`resume`,C).then(e=>{e.ok||qp(C.sandboxId),E(!1)}));else{let e=Gp();e&&Date.now()-e.lastSeenAt>6e5&&qp(e.sandboxId)}},[Vt,C]),(0,Y.useEffect)(()=>{O&&(k(!1),Vt(`exit`).then(e=>{if(!e.ok)return Vt(`exit_without_saving`)}))},[Vt,O]),{actions:Xe,applyCloudSave:Mt,applyDevStateJson:St,buyMaxMode:we,buyUnitMode:ke,changeSandbox:Vt,claimOfflineAdReward:mt,clearSlot:nt,devModeActive:_,dismissIncompatibleSaveNotice:gt,dismissOfflineProgress:ot,eraseAllSaveProgress:at,exportSaveJson:Ot,incompatibleSaveReason:d,offlineProgress:l,achievementBaseline:ye,opsSamples:_e,prepareCloudRestore:Nt,prepareCloudUpload:V,prepareICloudRestore:Pt,prepareManualBackup:kt,purchaseSupporterDummy:Bt,redeemUnlockCode:Rt,renameSaveSlot:It,resetByteFoundry:et,restartPurge:tt,resetDevState:bt,resetGame:$e,restoringSandbox:T,restoreSandboxBackup:Ft,sandboxActive:N,saveSlots:h,savesMeta:p,supporterUnlocked:ge,setBuyMaxMode:Oe,setBuyUnitMode:Ne,setDevState:Ct,skipDevTime:Tt,state:t,tierBalanceFeedback:t[ss]?.cue,switchSaveSlot:_t,toggleDevMode:yt}},RC=`tens_chunk_reload`,zC=e=>e().then(e=>{try{sessionStorage.removeItem(RC)}catch{}return e},e=>{try{if(!sessionStorage.getItem(`tens_chunk_reload`))return sessionStorage.setItem(RC,`1`),window.location.reload(),new Promise(()=>{})}catch{}throw e}),BC=e=>(0,Y.lazy)(()=>zC(e)),VC=BC(()=>$l(()=>import(`./AchievementsPage-DUfcP3V0.js`),__vite__mapDeps([3,1,2,4,5,6,7,8]))),HC=BC(()=>$l(()=>import(`./ChallengesPage-BJDQzio_.js`),__vite__mapDeps([9,1,5,2,10,4]))),UC=BC(()=>$l(()=>import(`./PerksPage-B6pUvQk7.js`),__vite__mapDeps([11,1,12,5,2,7,8,4,10]))),WC=BC(()=>$l(()=>import(`./ArenaPage-BtYw7BIy.js`),__vite__mapDeps([13,1,5,2,9,10,4,7,8,12]))),GC=BC(()=>$l(()=>import(`./InfoPage-D3v5I7xf.js`),__vite__mapDeps([14,1,6,5,2,7,8,15]))),KC=BC(()=>$l(()=>import(`./MilestonesPage-CHDZ99oS.js`),__vite__mapDeps([16,4,5,1,2]))),qC=BC(()=>$l(()=>import(`./SettingsPage-CE4a4NKt.js`),__vite__mapDeps([17,1,12,5,2,7,8,15,4]))),JC=BC(()=>$l(()=>import(`./StatsPage-2e2rAxIr.js`),__vite__mapDeps([18,1,2,4,5]))),YC=e=>e,XC=()=>a(vp());Fm();var ZC=([e,t])=>{let n=new Date().getHours();return e<=t?n>=e&&n<t:n>=e||n<t},QC=()=>Oo.enabled?`achievements`:`milestones`,$C=new Set([`info`,`boosters`,`compute`,`milestones`,`achievements`,`darkweb`,`stats`,`settings`,`dev`]),ew=1100,tw=U.main`
   box-sizing: border-box;
   display: grid;
   align-content: center;
@@ -3626,16 +3628,16 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   min-block-size: 100dvh;
   padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-`,ew=U.div`
+`,nw=U.div`
   width: min(calc(100% - 2rem), 34rem);
   margin: 0 auto;
   padding-block: calc(1.25rem + env(safe-area-inset-top));
   color: ${e=>e.theme.color.textMuted};
   text-align: center;
-`,tw=U.div`
+`,rw=U.div`
   width: min(100%, 24rem);
   position: relative;
-`,nw=U.div`
+`,iw=U.div`
   color: ${e=>e.theme.color.text};
   font-family: ${e=>e.theme.font.display};
   font-size: ${e=>e.theme.type.scale.xl.size};
@@ -3652,7 +3654,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
       to { opacity: 1; transform: translateY(0); }
     }
   }
-`,rw=U.aside`
+`,aw=U.aside`
   align-items: center;
   background: ${e=>e.theme.color.surfaceRaised};
   border-bottom: 1px solid ${e=>e.theme.color.border};
@@ -3665,7 +3667,7 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   position: sticky;
   top: 0;
   z-index: 30;
-`;function iw({iCloudStartupProof:e}){let t=FC(),n=Ip(t,e),r=Yo(t.tierBalanceFeedback),{intro:s,guides:c,achievements:d}=t.state,f=Ng(!!(s.byteCreated||s.mainGameUnlocked)),p=!t.devModeActive&&!t.sandboxActive&&!t.incompatibleSaveReason&&!s.byteCreated&&!s.mainGameUnlocked&&!(s.bits>0)&&!(d?.counters?.pings>0)&&!Object.values(d?.earned??{}).some(Boolean)&&jl(c)&&!(t.state.purge?.count>0)&&!(t.state.era?.count>0),h=p&&!Vl(t.state,`openingPrelude`),_=(0,Y.useRef)(!1),v=(0,Y.useRef)(null);(0,Y.useLayoutEffect)(()=>{!h&&p&&_.current&&(_.current=!1,v.current?.focus())},[p,h]);let x=()=>{_.current=!0,t.actions.markGuideSeen(Nl)},[S,C]=(0,Y.useState)(!1),w=(0,Y.useRef)(!1),T=p||S,E=()=>{p&&!w.current&&(w.current=!0,C(!0),t.actions.tapIntroBit())};(0,Y.useEffect)(()=>{if(!S)return;let e=setTimeout(()=>C(!1),QC);return()=>clearTimeout(e)},[S]),(0,Y.useEffect)(()=>{p&&!S&&(w.current=!1)},[p,S]);let[D,O]=(0,Y.useState)(lm),k=(e,t)=>{O(n=>({...n,[e]:t})),um(e,t)},[ee,te]=(0,Y.useState)(am),[A,ne]=(0,Y.useState)(vp),[j,M]=(0,Y.useState)(JC),[re,ie]=(0,Y.useState)(xp),[N,P]=(0,Y.useState)(null),ae=$p(),se=nm({saved:re,preview:N,entitlements:ae}),[ce,le]=(0,Y.useState)(`game`),[ue,de]=(0,Y.useState)(null),{setTrialObscured:fe}=t.actions;(0,Y.useLayoutEffect)(()=>{fe?.(!!ue)},[fe,ue]);let[pe,me]=(0,Y.useState)(Qh),[F]=(0,Y.useState)(()=>Kh()),I=F||y.getPlatform()===`ios`,he=!F,[ge,_e]=(0,Y.useState)(!1),[ve,ye]=(0,Y.useState)(null),L=l(),R=L.layoutClass!==`compact`,be=L.width>=i.expanded;(0,Y.useEffect)(()=>$h(pe),[pe]);let[xe,Se]=(0,Y.useState)(!1),[Ce,z]=(0,Y.useState)(!1),we=(0,Y.useRef)(!1);(0,Y.useEffect)(()=>{we.current&&!t.sandboxActive&&(le(`game`),de(null),z(!1)),we.current=t.sandboxActive},[t.sandboxActive]);let Te=(0,Y.useRef)(null),[Ee,De]=(0,Y.useState)(0),Oe=t.state.intro.mainGameUnlocked,ke=!ZC.has(ce)&&(!Oe||ce===`foundry`),Ae=Am(ce),je=Oo.enabled&&Ir(t.state,{kind:`secretsEarned`,min:1}),Me=oe(t.state),Ne=eo(t.state),Pe=Oe,Fe=Oe&&jr(t.state),Ie=Oe&&so(t.state),Le=Oe&&en(t.state),Re=new Set([(!Me||I)&&`boosters`,!Ne&&`compute`,!Pe&&`game`,!Fe&&`perks`,!Ie&&`challenges`,!Le&&`arena`,`dev`,!Oo.enabled&&`achievements`,!je&&`darkweb`]),ze=new Set(Object.keys(Hh).filter(e=>!Re.has(e))),B=ke?`foundry`:ze.has(ce)?ce:Oe?`game`:`foundry`,Be=Jh(B,F),Ve=R&&!Be&&g(L)&&(pe.mode===`split`||pe.mode===`auto`&&L.width>=i.expanded),He=R?null:uh(ze,I?ch:void 0),Ue=He?lh(B,He)?.id:void 0,We=He?.find(e=>e.id===Ue),Ge=(0,Y.useRef)({});(0,Y.useLayoutEffect)(()=>{Ue&&(Ge.current[Ue]=B)},[Ue,B]);let Ke=Am(B)?`progress`:B,{recordEasterEgg:qe}=t.actions,Je=(0,Y.useCallback)(e=>{om(e)&&(te(e),e===5&&qe(`selfDestructMessage`))},[qe]),Ye=(0,Y.useRef)(0),Xe=(0,Y.useRef)(0),Ze=(0,Y.useRef)(new Set),Qe=`${t.achievementBaseline.epoch}:${t.sandboxActive}`;(0,Y.useEffect)(()=>{Ye.current=0,Xe.current=0,Ze.current=new Set},[Qe]);let $e=[`foundry`,Me&&!I&&`boosters`,Ne&&`compute`,Pe&&`game`,Fe&&`perks`,Ie&&`challenges`,Le&&`arena`,`progress`,`stats`,`info`,`settings`].filter(Boolean),et=e=>{Ze.current.add(Am(e)?`progress`:e),!Ze.current.done&&$e.every(e=>Ze.current.has(e))&&(Ze.current.done=!0,qe(`webCrawler`))};(0,Y.useEffect)(()=>{et(Ke)},[Ke,Qe,$e.length]),(0,Y.useEffect)(()=>{if(T||typeof navigator<`u`&&navigator.webdriver)return;let e=()=>{YC(H)&&document.visibilityState!==`hidden`&&qe(`nightOwl`)};e();let t=setInterval(e,6e4);return()=>clearInterval(t)},[qe,T]);let tt=e=>Gh(B,{available:ze,gated:!Oe,challengeActive:!!ao(t.state),honorClosedSide:he,...e}),nt=Ve?tt({pins:pe.pins}):null,rt=!t.restoringSandbox&&(B===`darkweb`||ge&&nt===`darkweb`),it=(0,Y.useRef)(new Set);(0,Y.useLayoutEffect)(()=>{it.current.clear()},[rt,Qe]);let at=e=>{rt&&$i(t.state,e)&&!$i(t.state,`tearOne`)&&(it.current.size>=3||it.current.has(e)||(it.current.add(e),it.current.size===3&&qe(`darkWebLeaksRead`,3)))},st=(e,t)=>{me(n=>({...n,pins:{...n.pins,[e]:t}}))},ct=e=>ge&&Ve&&Wh(B)&&Wh(e)&&e!==B&&ze.has(e)&&(Oe||B===`foundry`&&e===`boosters`),lt=e=>{ct(e)&&st(B,e)},ut=()=>{Oe&&nt&&(st(nt,B),le(nt))},[dt,ft]=(0,Y.useState)(null),pt=e=>{t.actions.openManualLink(),_t(`info`),ft({section:`achievements section`,anchor:`manual-${e}`,nonce:Date.now()})},[mt,ht]=(0,Y.useState)(null),gt=(0,Y.useRef)(0),_t=(e,{boostTierIndex:t}={})=>{ft(null);let n=I&&e===`boosters`&&Me,r=e===`storage`||n?`foundry`:e;ze.has(r)&&(ht(n||r===`boosters`&&t!=null?{tierIndex:t??1,nonce:++gt.current}:null),et(r),ge&&r===nt&&Oe&&!Jh(r,F)?ut():ge&&nt&&!Wh(r)&&r!==`stats`&&!Jh(r,F)?de(r):(de(null),r===`foundry`&&De(e=>e+1),le(r)))},vt=e=>{if(He){if(I&&e===`perks`&&B===`perks`&&Te.current){Te.current.cycleTab();return}let t=He.find(t=>t.id===e);t&&_t(dh(t,B,Ge.current[t.id]))}else if(e===`progress`){let e=km(je).map(e=>e.id).filter(e=>ze.has(e));_t(Ae&&e.includes(ce)?e[(e.indexOf(ce)+1)%e.length]:XC())}else e===Ke&&Te.current?Te.current.cycleTab():_t(e)},yt=async(e=!1)=>{if(e&&!window.confirm(`Exit Sandbox and lose any unsaved progress?`))return;Se(!0);let n=await t.changeSandbox(e?`exit_without_saving`:`exit`);Se(!1),z(!n.ok)},bt=()=>{Ui(t.state)||window.confirm(Nf(t.sandboxActive))&&(t.resetGame()?.ok===!1?window.alert(`Could not disconnect local sync before resetting. Your progress has not been reset.`):(de(null),le(`game`)))},xt=()=>{Ui(t.state)||window.confirm(Ff(t.sandboxActive))&&t.restartPurge()},St=()=>{Ui(t.state)||window.confirm(Pf(t.sandboxActive))&&(t.resetByteFoundry(),ce===`boosters`&&le(`foundry`))},{recordButtonClick:Ct}=t.actions;(0,Y.useEffect)(()=>{let e=!1,t=t=>{t.repeat&&t.key===`Enter`&&t.target?.closest?.(`button, [role="button"]`)&&(e=!0)},n=t=>{if(e){e=!1;return}let n=t.target?.closest?.(`button, [role="button"]`);n&&Ct(n)};return document.addEventListener(`keydown`,t,!0),document.addEventListener(`click`,n,!0),()=>{document.removeEventListener(`keydown`,t,!0),document.removeEventListener(`click`,n,!0)}},[Ct]),(0,Y.useEffect)(()=>{let e=e=>{let t=e.target?.closest?.(`button`);t?.disabled&&/^buy\b/i.test((t.getAttribute(`aria-label`)??t.textContent??``).trim())&&(Xe.current+=1,qe(`unaffordableTaps`,Xe.current))},t=()=>qe(`confirmCancels`);return document.addEventListener(`pointerdown`,e,!0),window.addEventListener(Mm,t),()=>{document.removeEventListener(`pointerdown`,e,!0),window.removeEventListener(Mm,t)}},[qe]),(0,Y.useEffect)(()=>{if(A!==`system`||typeof window.matchMedia!=`function`)return;let e=window.matchMedia(`(prefers-color-scheme: light)`),t=()=>M(a(`system`));return e.addEventListener(`change`,t),()=>e.removeEventListener(`change`,t)},[A]);let wt=(0,Y.useCallback)(e=>{Sp(e),ie(e),P(null)},[]),Tt=e=>{e!==A&&(Ye.current+=1,qe(`themeSwitches`,Ye.current),a(e)===`light`&&YC(ot)&&qe(`flashbang`)),Cp(e),ne(e),M(a(e))},[Et,Dt]=(0,Y.useState)(null),[Ot,kt]=(0,Y.useState)(null),At=t.devModeActive||t.sandboxActive,jt=Tu(),Mt={capabilities:{rewardedAds:!At&&jt.adsAvailable,store:!At&&jt.iapAvailable,cloudSave:!At&&!1}},Nt=t.achievementBaseline.epoch,Pt=ue??B,Ft=Et?.epoch===Nt&&Et.page===Pt?Et:null,It=ao(t.state),Lt=!T&&!t.devModeActive&&Pt!==`dev`&&!(It&&Pt===`game`),Rt=new Set([Pt]);I&&Pt===`foundry`&&Me&&Rt.add(`boosters`),!ue&&ge&&nt&&Rt.add(nt),It&&Rt.delete(`game`);let zt=_r(t.state)>0||t.state.era?.count>0,Bt=Lt?Wl(t.state,Mt).filter(e=>(!zt||e.id!==`factory`&&e.id!==`purge`)&&!(t.state.era?.count>0&&e.id===`reboot`)):[],Vt=Bt.find(e=>Rt.has(e.page)||!It&&e.layout===`factoryChain`&&Pt===`foundry`),Ht=Ft?Fl[Ft.id]:Vt,Ut=yl(!!Ht),Wt=Ot?.epoch===Nt&&Ot?.page===Pt,Gt=t.state[ds],Kt=!Ut&&!Gt&&!t.incompatibleSaveReason?Ht:null,qt=Wt?Fl[Ot.id]:Kt,Jt=hg({visible:Oo.enabled&&!t.restoringSandbox&&!T&&!ue&&!qt&&!Gt&&!t.incompatibleSaveReason&&(B===`game`||ge&&nt===`game`)&&!(t.state.purge?.count===0&&Ui(t.state)),earned:$i(t.state,`upsideDownMonitor`),epoch:Qe,onEarn:()=>qe(`factoryUpsideDown`)});(0,Y.useLayoutEffect)(()=>{!Wt&&Kt&&kt({id:Kt.id,epoch:Nt,page:Pt,preview:!!Ft})},[Wt,Kt,Nt,Pt,Ft]);let Yt=()=>{(Wt?Ot.preview:Ft)||(t.actions.markGuideSeen(qt.id),qt.layout===`factoryChain`&&B!==`game`&&_t(`game`)),kt(null),Dt(null)},Xt=(e,i,a=!1)=>{let o=Bt.some(t=>t.presentation===`full`&&t.page===e),s=e===`game`&&!a&&!o&&Jt.control?{label:Jt.flipped?`Restore Factory orientation`:Jt.control===`check`?`Check Factory orientation`:`Flip Factory display`,activate:Jt.toggle}:void 0,c;if(o&&(e===`game`||e===`boosters`))c=(0,X.jsxs)(X.Fragment,{children:[e===`game`&&i&&!a&&(0,X.jsx)(t_,{capRaisable:q(t.state),claimOfflineAdReward:t.claimOfflineAdReward,dismissOfflineProgress:t.dismissOfflineProgress,offlineProgress:t.offlineProgress}),(0,X.jsxs)(ew,{children:[(0,X.jsx)(zi,{title:e===`game`?`Byte Factory`:`Power`}),(0,X.jsx)(`p`,{children:`Intro first, then you can get started.`})]})]});else switch(e){case`foundry`:c=(0,X.jsx)(wx,{showMission:i&&!a,onOpenFactory:()=>_t(`game`),inlinePower:I,iPadLayout:F,showPower:Me,powerEntry:I&&i&&!a?mt:void 0,onOpenPower:!I&&Me&&!a?e=>_t(`boosters`,{boostTierIndex:e}):void 0,focusNonce:a?void 0:Ee,game:t,showOfflineProgress:i&&!a,tabletSinglePage:R&&Be&&i&&!a});break;case`info`:c=(0,X.jsx)(UC,{focus:a?null:dt,game:t,tabletSinglePage:R&&Be&&i&&!a});break;case`boosters`:c=(0,X.jsx)(Bv,{game:t,requestedBoostTierIndex:i&&!a?mt?.tierIndex:void 0},i&&!a?mt?.nonce:void 0);break;case`compute`:c=(0,X.jsx)(Vx,{game:t,tabletSinglePage:R&&Be&&i&&!a});break;case`perks`:c=(0,X.jsx)(VC,{game:t,fullScreens:I,ref:i&&!a?Te:void 0,tabletSinglePage:R&&Be&&i&&!a});break;case`challenges`:c=(0,X.jsx)(BC,{game:t});break;case`arena`:c=(0,X.jsx)(HC,{game:t,tabletSinglePage:R&&Be&&i&&!a});break;case`milestones`:c=(0,X.jsx)(WC,{game:t,onNavigate:a?void 0:_t});break;case`stats`:c=(0,X.jsx)(KC,{game:t});break;case`achievements`:c=(0,X.jsx)(zC,{game:t,onOpenManual:pt,tabletSinglePage:R&&Be&&i&&!a},Nt);break;case`darkweb`:c=(0,X.jsx)(zC,{darkWeb:!0,game:t,onOpenManual:pt,onOpenLeak:a?void 0:at},`darkweb:${Nt}`);break;case`dev`:c=null;break;case`settings`:c=(0,X.jsx)(GC,{iCloudSync:n,achievementGestures:D,onAchievementGestureChange:k,achievementNotificationSeconds:ee,onAchievementNotificationSecondsChange:Je,game:t,rebootIntroPending:o,gameHaptics:r,layoutMode:pe.mode,onLayoutModeChange:e=>me(t=>({...t,mode:e})),onReset:bt,onResetByteFoundry:St,onRestartPurge:xt,onSandboxOpened:()=>{de(null),le(`game`)},onThemePreferenceChange:Tt,themePreference:A,onThemeStyleChange:wt,themeStyle:re,themeEntitlements:ae,themePreview:N,onThemePreviewChange:P,tabletSinglePage:R&&Be&&i&&!a});break;default:c=(0,X.jsx)(fC,{game:t,factoryTitleAction:s,showMission:i&&!a,showOfflineProgress:i&&!a,tabletSinglePage:R&&Be&&i&&!a})}let l=(0,X.jsxs)(Y.Suspense,{fallback:null,children:[c,a&&(0,X.jsx)(`span`,{hidden:!0,"data-swipe-preview-ready":!0})]}),d=i?(0,X.jsx)(jm,{group:We,titleIconAction:s,currentPage:e,onNavigate:_t,wideProgress:R&&Am(e),showDarkWeb:je,children:l}):l;return(0,X.jsx)(Bn,{theme:e===`darkweb`?u:qC,children:d})},Zt=Fr(t.state);return I&&(Zt.foundry=Ur({...Zt,lakes:Cr(t.state)},[`foundry`,`lakes`,`boosters`])),(0,X.jsxs)(m,{mode:j,themeStyle:se,children:[(0,X.jsx)(o,{$darkWeb:B===`darkweb`}),!t.restoringSandbox&&(0,X.jsxs)(X.Fragment,{children:[h?(0,X.jsx)(ml,{guide:Fl.openingPrelude,onAcknowledge:x},`opening-prelude`):T?(0,X.jsx)($C,{children:(0,X.jsxs)(tw,{children:[(0,X.jsx)(nw,{role:`status`,children:S?`0 → 1 bit`:null}),(0,X.jsx)(fb,{ref:v,"aria-label":`ping to generate a bit`,"aria-disabled":S,type:`button`,onClick:E,children:`👆 Ping`})]})}):(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(lg,{rail:R,navClearance:ve,attention:Zt,labels:be,viewportWidth:L.width,showPaneControls:he,onFitChange:_e,primary:B,swipeViews:We?.pages??(R&&Am(B)&&Oo.enabled?km(je):void 0),onSwipeView:_t,swipeBlocked:!!(ue||qt||Gt||t.incompatibleSaveReason),centerPrimary:B===`foundry`&&!Oe,secondary:nt,ratio:pe.ratio,onRatio:e=>me(t=>({...t,ratio:e})),pinTarget:Ve?tt({pins:{}}):null,pinned:!!(nt&&pe.pins[B]===nt),onUnpin:()=>st(B,void 0),onPin:lt,onSwap:Oe?ut:void 0,onCloseSide:()=>st(B,null),renderPage:Xt,factoryFlipped:Jt.flipped,banner:t.sandboxActive&&(0,X.jsxs)(rw,{"aria-label":`Sandbox mode`,children:[(0,X.jsx)(`strong`,{children:`Sandbox`}),(0,X.jsx)(V,{disabled:xe,onClick:()=>yt(),type:`button`,variant:`primary`,children:(0,X.jsx)(b,{children:`Exit Sandbox`})}),Ce&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(`span`,{role:`status`,children:`Could not keep your latest Sandbox progress.`}),(0,X.jsx)(V,{disabled:xe,onClick:()=>yt(!0),type:`button`,variant:`ghost`,children:(0,X.jsx)(b,{children:`Exit and discard latest progress…`})})]})]}),navigation:(0,X.jsx)(Bn,{theme:B===`darkweb`?u:qC,children:(0,X.jsx)(eh,{onClearanceChange:ye,attention:Zt,currentPage:Ue??Ke,darkWeb:B===`darkweb`,groups:He,onNavigate:vt,onPin:he&&Ve?e=>lt(e===`progress`?XC():e):void 0,canPin:e=>ct(e===`progress`?XC():e),rail:R,railLabels:be,showBoosters:Me&&!I,showComputeFlops:Ne,showDev:!1,showPerks:Fe,showChallenges:Ie,showArena:Le,showTiers:Pe,themeMode:j})})},t.sandboxActive?`sandbox`:`player`),ue&&ze.has(ue)&&(0,X.jsx)(cg,{page:ue,onClose:()=>de(null),children:Xt(ue,!1)}),qt&&(0,X.jsx)(ml,{guide:Ml(t.state,qt),onAcknowledge:Yt},`${Nt}:${qt.id}`),(0,X.jsx)(os,{event:Gt,haptics:r.supported&&r.events}),(0,X.jsx)(jg,{bottomClearance:R?`env(safe-area-inset-bottom)`:ve,rail:R,reserveMeter:B===`game`||ge&&nt===`game`,eligible:!At&&!ue&&!Ht&&!qt&&!Gt&&!It&&f&&(s.byteCreated||Oe)&&!t.incompatibleSaveReason&&(B===`foundry`||B===`game`)}),(0,X.jsx)(F_,{hasPlayed:!!(t.state.intro?.byteCreated||Oe),isolated:At,eligible:!ue&&!Ht&&!qt&&!Gt&&!It&&!t.incompatibleSaveReason&&!t.offlineProgress}),t.incompatibleSaveReason?(0,X.jsx)(o_,{onDismiss:t.dismissIncompatibleSaveNotice}):null]}),!1,(0,X.jsx)(Tm,{paused:h||!!qt,gestures:D,baseline:t.achievementBaseline,state:t.state,durationSeconds:ee})]})]})}var aw=U.div`
+`;function ow({iCloudStartupProof:e}){let t=LC(),n=Ip(t,e),r=Yo(t.tierBalanceFeedback),{intro:s,guides:c,achievements:d}=t.state,f=Fg(!!(s.byteCreated||s.mainGameUnlocked)),p=!t.devModeActive&&!t.sandboxActive&&!t.incompatibleSaveReason&&!s.byteCreated&&!s.mainGameUnlocked&&!(s.bits>0)&&!(d?.counters?.pings>0)&&!Object.values(d?.earned??{}).some(Boolean)&&jl(c)&&!(t.state.purge?.count>0)&&!(t.state.era?.count>0),h=p&&!Vl(t.state,`openingPrelude`),_=(0,Y.useRef)(!1),v=(0,Y.useRef)(null);(0,Y.useLayoutEffect)(()=>{!h&&p&&_.current&&(_.current=!1,v.current?.focus())},[p,h]);let x=()=>{_.current=!0,t.actions.markGuideSeen(Nl)},[S,C]=(0,Y.useState)(!1),w=(0,Y.useRef)(!1),T=p||S,E=()=>{p&&!w.current&&(w.current=!0,C(!0),t.actions.tapIntroBit())};(0,Y.useEffect)(()=>{if(!S)return;let e=setTimeout(()=>C(!1),ew);return()=>clearTimeout(e)},[S]),(0,Y.useEffect)(()=>{p&&!S&&(w.current=!1)},[p,S]);let[D,O]=(0,Y.useState)(lm),k=(e,t)=>{O(n=>({...n,[e]:t})),um(e,t)},[ee,te]=(0,Y.useState)(am),[A,ne]=(0,Y.useState)(vp),[j,M]=(0,Y.useState)(XC),[re,ie]=(0,Y.useState)(xp),[N,P]=(0,Y.useState)(null),ae=$p(),se=nm({saved:re,preview:N,entitlements:ae}),[ce,le]=(0,Y.useState)(`game`),[ue,de]=(0,Y.useState)(null),{setTrialObscured:fe}=t.actions;(0,Y.useLayoutEffect)(()=>{fe?.(!!ue)},[fe,ue]);let[pe,me]=(0,Y.useState)(eg),[F]=(0,Y.useState)(()=>Jh()),I=F||y.getPlatform()===`ios`,he=!F,[ge,_e]=(0,Y.useState)(!1),[ve,ye]=(0,Y.useState)(null),L=l(),R=L.layoutClass!==`compact`,be=L.width>=i.expanded;(0,Y.useEffect)(()=>tg(pe),[pe]);let[xe,Se]=(0,Y.useState)(!1),[Ce,z]=(0,Y.useState)(!1),we=(0,Y.useRef)(!1);(0,Y.useEffect)(()=>{we.current&&!t.sandboxActive&&(le(`game`),de(null),z(!1)),we.current=t.sandboxActive},[t.sandboxActive]);let Te=(0,Y.useRef)(null),[Ee,De]=(0,Y.useState)(0),Oe=t.state.intro.mainGameUnlocked,ke=!$C.has(ce)&&(!Oe||ce===`foundry`),Ae=Am(ce),je=Oo.enabled&&Ir(t.state,{kind:`secretsEarned`,min:1}),Me=oe(t.state),Ne=eo(t.state),Pe=Oe,Fe=Oe&&jr(t.state),Ie=Oe&&so(t.state),Le=Oe&&en(t.state),Re=new Set([(!Me||I)&&`boosters`,!Ne&&`compute`,!Pe&&`game`,!Fe&&`perks`,!Ie&&`challenges`,!Le&&`arena`,`dev`,!Oo.enabled&&`achievements`,!je&&`darkweb`]),ze=new Set(Object.keys(Wh).filter(e=>!Re.has(e))),B=ke?`foundry`:ze.has(ce)?ce:Oe?`game`:`foundry`,Be=Xh(B,F),Ve=R&&!Be&&g(L)&&(pe.mode===`split`||pe.mode===`auto`&&L.width>=i.expanded),He=R?null:uh(ze,I?ch:void 0),Ue=He?lh(B,He)?.id:void 0,We=He?.find(e=>e.id===Ue),Ge=(0,Y.useRef)({});(0,Y.useLayoutEffect)(()=>{Ue&&(Ge.current[Ue]=B)},[Ue,B]);let Ke=Am(B)?`progress`:B,{recordEasterEgg:qe}=t.actions,Je=(0,Y.useCallback)(e=>{om(e)&&(te(e),e===5&&qe(`selfDestructMessage`))},[qe]),Ye=(0,Y.useRef)(0),Xe=(0,Y.useRef)(0),Ze=(0,Y.useRef)(new Set),Qe=`${t.achievementBaseline.epoch}:${t.sandboxActive}`;(0,Y.useEffect)(()=>{Ye.current=0,Xe.current=0,Ze.current=new Set},[Qe]);let $e=[`foundry`,Me&&!I&&`boosters`,Ne&&`compute`,Pe&&`game`,Fe&&`perks`,Ie&&`challenges`,Le&&`arena`,`progress`,`stats`,`info`,`settings`].filter(Boolean),et=e=>{Ze.current.add(Am(e)?`progress`:e),!Ze.current.done&&$e.every(e=>Ze.current.has(e))&&(Ze.current.done=!0,qe(`webCrawler`))};(0,Y.useEffect)(()=>{et(Ke)},[Ke,Qe,$e.length]),(0,Y.useEffect)(()=>{if(T||typeof navigator<`u`&&navigator.webdriver)return;let e=()=>{ZC(H)&&document.visibilityState!==`hidden`&&qe(`nightOwl`)};e();let t=setInterval(e,6e4);return()=>clearInterval(t)},[qe,T]);let tt=e=>qh(B,{available:ze,gated:!Oe,challengeActive:!!ao(t.state),honorClosedSide:he,...e}),nt=Ve?tt({pins:pe.pins}):null,rt=!t.restoringSandbox&&(B===`darkweb`||ge&&nt===`darkweb`),it=(0,Y.useRef)(new Set);(0,Y.useLayoutEffect)(()=>{it.current.clear()},[rt,Qe]);let at=e=>{rt&&$i(t.state,e)&&!$i(t.state,`tearOne`)&&(it.current.size>=3||it.current.has(e)||(it.current.add(e),it.current.size===3&&qe(`darkWebLeaksRead`,3)))},st=(e,t)=>{me(n=>({...n,pins:{...n.pins,[e]:t}}))},ct=e=>ge&&Ve&&Kh(B)&&Kh(e)&&e!==B&&ze.has(e)&&(Oe||B===`foundry`&&e===`boosters`),lt=e=>{ct(e)&&st(B,e)},ut=()=>{Oe&&nt&&(st(nt,B),le(nt))},[dt,ft]=(0,Y.useState)(null),pt=e=>{t.actions.openManualLink(),_t(`info`),ft({section:`achievements section`,anchor:`manual-${e}`,nonce:Date.now()})},[mt,ht]=(0,Y.useState)(null),gt=(0,Y.useRef)(0),_t=(e,{boostTierIndex:t}={})=>{ft(null);let n=I&&e===`boosters`&&Me,r=e===`storage`||n?`foundry`:e;ze.has(r)&&(ht(n||r===`boosters`&&t!=null?{tierIndex:t??1,nonce:++gt.current}:null),et(r),ge&&r===nt&&Oe&&!Xh(r,F)?ut():ge&&nt&&!Kh(r)&&r!==`stats`&&!Xh(r,F)?de(r):(de(null),r===`foundry`&&De(e=>e+1),le(r)))},vt=e=>{if(He){if(I&&e===`perks`&&B===`perks`&&Te.current){Te.current.cycleTab();return}let t=He.find(t=>t.id===e);t&&_t(dh(t,B,Ge.current[t.id]))}else if(e===`progress`){let e=km(je).map(e=>e.id).filter(e=>ze.has(e));_t(Ae&&e.includes(ce)?e[(e.indexOf(ce)+1)%e.length]:QC())}else e===Ke&&Te.current?Te.current.cycleTab():_t(e)},yt=async(e=!1)=>{if(e&&!window.confirm(`Exit Sandbox and lose any unsaved progress?`))return;Se(!0);let n=await t.changeSandbox(e?`exit_without_saving`:`exit`);Se(!1),z(!n.ok)},bt=()=>{Ui(t.state)||window.confirm(Nf(t.sandboxActive))&&(t.resetGame()?.ok===!1?window.alert(`Could not disconnect local sync before resetting. Your progress has not been reset.`):(de(null),le(`game`)))},xt=()=>{Ui(t.state)||window.confirm(Ff(t.sandboxActive))&&t.restartPurge()},St=()=>{Ui(t.state)||window.confirm(Pf(t.sandboxActive))&&(t.resetByteFoundry(),ce===`boosters`&&le(`foundry`))},{recordButtonClick:Ct}=t.actions;(0,Y.useEffect)(()=>{let e=!1,t=t=>{t.repeat&&t.key===`Enter`&&t.target?.closest?.(`button, [role="button"]`)&&(e=!0)},n=t=>{if(e){e=!1;return}let n=t.target?.closest?.(`button, [role="button"]`);n&&Ct(n)};return document.addEventListener(`keydown`,t,!0),document.addEventListener(`click`,n,!0),()=>{document.removeEventListener(`keydown`,t,!0),document.removeEventListener(`click`,n,!0)}},[Ct]),(0,Y.useEffect)(()=>{let e=e=>{let t=e.target?.closest?.(`button`);t?.disabled&&/^buy\b/i.test((t.getAttribute(`aria-label`)??t.textContent??``).trim())&&(Xe.current+=1,qe(`unaffordableTaps`,Xe.current))},t=()=>qe(`confirmCancels`);return document.addEventListener(`pointerdown`,e,!0),window.addEventListener(Mm,t),()=>{document.removeEventListener(`pointerdown`,e,!0),window.removeEventListener(Mm,t)}},[qe]),(0,Y.useEffect)(()=>{if(A!==`system`||typeof window.matchMedia!=`function`)return;let e=window.matchMedia(`(prefers-color-scheme: light)`),t=()=>M(a(`system`));return e.addEventListener(`change`,t),()=>e.removeEventListener(`change`,t)},[A]);let wt=(0,Y.useCallback)(e=>{Sp(e),ie(e),P(null)},[]),Tt=e=>{e!==A&&(Ye.current+=1,qe(`themeSwitches`,Ye.current),a(e)===`light`&&ZC(ot)&&qe(`flashbang`)),Cp(e),ne(e),M(a(e))},[Et,Dt]=(0,Y.useState)(null),[Ot,kt]=(0,Y.useState)(null),At=t.devModeActive||t.sandboxActive,jt=Tu(),Mt={capabilities:{rewardedAds:!At&&jt.adsAvailable,store:!At&&jt.iapAvailable,cloudSave:!At&&!1}},Nt=t.achievementBaseline.epoch,Pt=ue??B,Ft=Et?.epoch===Nt&&Et.page===Pt?Et:null,It=ao(t.state),Lt=!T&&!t.devModeActive&&Pt!==`dev`&&!(It&&Pt===`game`),Rt=new Set([Pt]);I&&Pt===`foundry`&&Me&&Rt.add(`boosters`),!ue&&ge&&nt&&Rt.add(nt),It&&Rt.delete(`game`);let zt=_r(t.state)>0||t.state.era?.count>0,Bt=Lt?Wl(t.state,Mt).filter(e=>(!zt||e.id!==`factory`&&e.id!==`purge`)&&!(t.state.era?.count>0&&e.id===`reboot`)):[],Vt=Bt.find(e=>Rt.has(e.page)||!It&&e.layout===`factoryChain`&&Pt===`foundry`),Ht=Ft?Fl[Ft.id]:Vt,Ut=yl(!!Ht),Wt=Ot?.epoch===Nt&&Ot?.page===Pt,Gt=t.state[ds],Kt=!Ut&&!Gt&&!t.incompatibleSaveReason?Ht:null,qt=Wt?Fl[Ot.id]:Kt,Jt=_g({visible:Oo.enabled&&!t.restoringSandbox&&!T&&!ue&&!qt&&!Gt&&!t.incompatibleSaveReason&&(B===`game`||ge&&nt===`game`)&&!(t.state.purge?.count===0&&Ui(t.state)),earned:$i(t.state,`upsideDownMonitor`),epoch:Qe,onEarn:()=>qe(`factoryUpsideDown`)});(0,Y.useLayoutEffect)(()=>{!Wt&&Kt&&kt({id:Kt.id,epoch:Nt,page:Pt,preview:!!Ft})},[Wt,Kt,Nt,Pt,Ft]);let Yt=()=>{(Wt?Ot.preview:Ft)||(t.actions.markGuideSeen(qt.id),qt.layout===`factoryChain`&&B!==`game`&&_t(`game`)),kt(null),Dt(null)},Xt=(e,i,a=!1)=>{let o=Bt.some(t=>t.presentation===`full`&&t.page===e),s=e===`game`&&!a&&!o&&Jt.control?{label:Jt.flipped?`Restore Factory orientation`:Jt.control===`check`?`Check Factory orientation`:`Flip Factory display`,activate:Jt.toggle}:void 0,c;if(o&&(e===`game`||e===`boosters`))c=(0,X.jsxs)(X.Fragment,{children:[e===`game`&&i&&!a&&(0,X.jsx)(r_,{capRaisable:q(t.state),claimOfflineAdReward:t.claimOfflineAdReward,dismissOfflineProgress:t.dismissOfflineProgress,offlineProgress:t.offlineProgress}),(0,X.jsxs)(nw,{children:[(0,X.jsx)(zi,{title:e===`game`?`Byte Factory`:`Power`}),(0,X.jsx)(`p`,{children:`Intro first, then you can get started.`})]})]});else switch(e){case`foundry`:c=(0,X.jsx)(Ex,{showMission:i&&!a,onOpenFactory:()=>_t(`game`),inlinePower:I,iPadLayout:F,showPower:Me,powerEntry:I&&i&&!a?mt:void 0,onOpenPower:!I&&Me&&!a?e=>_t(`boosters`,{boostTierIndex:e}):void 0,focusNonce:a?void 0:Ee,game:t,showOfflineProgress:i&&!a,tabletSinglePage:R&&Be&&i&&!a});break;case`info`:c=(0,X.jsx)(GC,{focus:a?null:dt,game:t,tabletSinglePage:R&&Be&&i&&!a});break;case`boosters`:c=(0,X.jsx)(Hv,{game:t,requestedBoostTierIndex:i&&!a?mt?.tierIndex:void 0},i&&!a?mt?.nonce:void 0);break;case`compute`:c=(0,X.jsx)(Ux,{game:t,tabletSinglePage:R&&Be&&i&&!a});break;case`perks`:c=(0,X.jsx)(UC,{game:t,fullScreens:I,ref:i&&!a?Te:void 0,tabletSinglePage:R&&Be&&i&&!a});break;case`challenges`:c=(0,X.jsx)(HC,{game:t});break;case`arena`:c=(0,X.jsx)(WC,{game:t,tabletSinglePage:R&&Be&&i&&!a});break;case`milestones`:c=(0,X.jsx)(KC,{game:t,onNavigate:a?void 0:_t});break;case`stats`:c=(0,X.jsx)(JC,{game:t});break;case`achievements`:c=(0,X.jsx)(VC,{game:t,onOpenManual:pt,tabletSinglePage:R&&Be&&i&&!a},Nt);break;case`darkweb`:c=(0,X.jsx)(VC,{darkWeb:!0,game:t,onOpenManual:pt,onOpenLeak:a?void 0:at},`darkweb:${Nt}`);break;case`dev`:c=null;break;case`settings`:c=(0,X.jsx)(qC,{iCloudSync:n,achievementGestures:D,onAchievementGestureChange:k,achievementNotificationSeconds:ee,onAchievementNotificationSecondsChange:Je,game:t,rebootIntroPending:o,gameHaptics:r,layoutMode:pe.mode,onLayoutModeChange:e=>me(t=>({...t,mode:e})),onReset:bt,onResetByteFoundry:St,onRestartPurge:xt,onSandboxOpened:()=>{de(null),le(`game`)},onThemePreferenceChange:Tt,themePreference:A,onThemeStyleChange:wt,themeStyle:re,themeEntitlements:ae,themePreview:N,onThemePreviewChange:P,tabletSinglePage:R&&Be&&i&&!a});break;default:c=(0,X.jsx)(mC,{game:t,factoryTitleAction:s,showMission:i&&!a,showOfflineProgress:i&&!a,tabletSinglePage:R&&Be&&i&&!a})}let l=(0,X.jsxs)(Y.Suspense,{fallback:null,children:[c,a&&(0,X.jsx)(`span`,{hidden:!0,"data-swipe-preview-ready":!0})]}),d=i?(0,X.jsx)(jm,{group:We,titleIconAction:s,currentPage:e,onNavigate:_t,wideProgress:R&&Am(e),showDarkWeb:je,children:l}):l;return(0,X.jsx)(Bn,{theme:e===`darkweb`?u:YC,children:d})},Zt=Fr(t.state);return I&&(Zt.foundry=Ur({...Zt,lakes:Cr(t.state)},[`foundry`,`lakes`,`boosters`])),(0,X.jsxs)(m,{mode:j,themeStyle:se,children:[(0,X.jsx)(o,{$darkWeb:B===`darkweb`}),!t.restoringSandbox&&(0,X.jsxs)(X.Fragment,{children:[h?(0,X.jsx)(ml,{guide:Fl.openingPrelude,onAcknowledge:x},`opening-prelude`):T?(0,X.jsx)(tw,{children:(0,X.jsxs)(rw,{children:[(0,X.jsx)(iw,{role:`status`,children:S?`0 → 1 bit`:null}),(0,X.jsx)(mb,{ref:v,"aria-label":`ping to generate a bit`,"aria-disabled":S,type:`button`,onClick:E,children:`👆 Ping`})]})}):(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(dg,{rail:R,navClearance:ve,attention:Zt,labels:be,viewportWidth:L.width,showPaneControls:he,onFitChange:_e,primary:B,swipeViews:We?.pages??(R&&Am(B)&&Oo.enabled?km(je):void 0),onSwipeView:_t,swipeBlocked:!!(ue||qt||Gt||t.incompatibleSaveReason),centerPrimary:B===`foundry`&&!Oe,secondary:nt,ratio:pe.ratio,onRatio:e=>me(t=>({...t,ratio:e})),pinTarget:Ve?tt({pins:{}}):null,pinned:!!(nt&&pe.pins[B]===nt),onUnpin:()=>st(B,void 0),onPin:lt,onSwap:Oe?ut:void 0,onCloseSide:()=>st(B,null),renderPage:Xt,factoryFlipped:Jt.flipped,banner:t.sandboxActive&&(0,X.jsxs)(aw,{"aria-label":`Sandbox mode`,children:[(0,X.jsx)(`strong`,{children:`Sandbox`}),(0,X.jsx)(V,{disabled:xe,onClick:()=>yt(),type:`button`,variant:`primary`,children:(0,X.jsx)(b,{children:`Exit Sandbox`})}),Ce&&(0,X.jsxs)(X.Fragment,{children:[(0,X.jsx)(`span`,{role:`status`,children:`Could not keep your latest Sandbox progress.`}),(0,X.jsx)(V,{disabled:xe,onClick:()=>yt(!0),type:`button`,variant:`ghost`,children:(0,X.jsx)(b,{children:`Exit and discard latest progress…`})})]})]}),navigation:(0,X.jsx)(Bn,{theme:B===`darkweb`?u:YC,children:(0,X.jsx)(eh,{onClearanceChange:ye,attention:Zt,currentPage:Ue??Ke,darkWeb:B===`darkweb`,groups:He,onNavigate:vt,onPin:he&&Ve?e=>lt(e===`progress`?QC():e):void 0,canPin:e=>ct(e===`progress`?QC():e),rail:R,railLabels:be,showBoosters:Me&&!I,showComputeFlops:Ne,showDev:!1,showPerks:Fe,showChallenges:Ie,showArena:Le,showTiers:Pe,themeMode:j})})},t.sandboxActive?`sandbox`:`player`),ue&&ze.has(ue)&&(0,X.jsx)(ug,{page:ue,onClose:()=>de(null),children:Xt(ue,!1)}),qt&&(0,X.jsx)(ml,{guide:Ml(t.state,qt),onAcknowledge:Yt},`${Nt}:${qt.id}`),(0,X.jsx)(os,{event:Gt,haptics:r.supported&&r.events}),(0,X.jsx)(Ng,{bottomClearance:R?`env(safe-area-inset-bottom)`:ve,rail:R,reserveMeter:B===`game`||ge&&nt===`game`,eligible:!At&&!ue&&!Ht&&!qt&&!Gt&&!It&&f&&(s.byteCreated||Oe)&&!t.incompatibleSaveReason&&(B===`foundry`||B===`game`)}),(0,X.jsx)(L_,{hasPlayed:!!(t.state.intro?.byteCreated||Oe),isolated:At,eligible:!ue&&!Ht&&!qt&&!Gt&&!It&&!t.incompatibleSaveReason&&!t.offlineProgress}),t.incompatibleSaveReason?(0,X.jsx)(c_,{onDismiss:t.dismissIncompatibleSaveNotice}):null]}),!1,(0,X.jsx)(Tm,{paused:h||!!qt,gestures:D,baseline:t.achievementBaseline,state:t.state,durationSeconds:ee})]})]})}var sw=U.div`
   align-content: center;
   background: #101622;
   color: #f1f5ff;
@@ -3673,4 +3675,4 @@ Send a Ping. One bit is enough to get started.`,`📟`)]},{id:`byteFoundry`,mile
   font: 600 1rem system-ui, sans-serif;
   min-height: 100dvh;
   text-align: center;
-`;function ow(){let[e]=(0,Y.useState)(Xp),[t,n]=(0,Y.useState)(!!e),[r,i]=(0,Y.useState)(null);return(0,Y.useEffect)(()=>{if(!e)return;let t=!0,r=(r=null)=>{if(!t)return;t=!1;let a=r===`unchanged`?e.checkpoint:r===`downloaded`?Du(e.slotId):null;a&&i({slotId:e.slotId,raw:a.raw}),n(!1)},a=Date.now(),o=window.setTimeout(r,Jp);return Qp(e,()=>t&&document.visibilityState!==`hidden`&&Date.now()-a<2500).then(r,()=>r()).finally(()=>window.clearTimeout(o)),()=>{t=!1,window.clearTimeout(o)}},[e]),t?(0,X.jsx)(aw,{role:`status`,children:`Checking iCloud progress…`}):(0,X.jsx)(iw,{iCloudStartupProof:r})}var sw=e=>{e&&e instanceof Function&&$l(async()=>{let{onCLS:e,onINP:t,onFCP:n,onLCP:r,onTTFB:i}=await import(`./web-vitals-viX3FQND.js`);return{onCLS:e,onINP:t,onFCP:n,onLCP:r,onTTFB:i}},[]).then(({onCLS:t,onINP:n,onFCP:r,onLCP:i,onTTFB:a})=>{t(e),n(e),r(e),i(e),a(e)})},cw=document.getElementById(`root`);if(!cw)throw Error(`Root element not found`);var lw=yu();lw.init(),(0,Io.createRoot)(cw,lw.rootOptions).render((0,X.jsx)(Y.StrictMode,{children:(0,X.jsx)(ow,{})})),sw();export{cu as A,Pc as B,Dp as C,Tu as D,Lf as E,ou as F,Fl as I,wl as L,uu as M,su as N,pu as O,du as P,Nl as R,Fp as S,If as T,Xs as V,gh as _,Gx as a,tm as b,Ny as c,vg as d,bg as f,yh as g,Vh as h,Kx as i,au as j,lu as k,N_ as l,zh as m,Wx as n,Hx as o,Xh as p,Ux as r,$y as s,fC as t,gg as u,Vm as v,df as w,zp as x,em as y,Vl as z};
+`;function cw(){let[e]=(0,Y.useState)(Xp),[t,n]=(0,Y.useState)(!!e),[r,i]=(0,Y.useState)(null);return(0,Y.useEffect)(()=>{if(!e)return;let t=!0,r=(r=null)=>{if(!t)return;t=!1;let a=r===`unchanged`?e.checkpoint:r===`downloaded`?Du(e.slotId):null;a&&i({slotId:e.slotId,raw:a.raw}),n(!1)},a=Date.now(),o=window.setTimeout(r,Jp);return Qp(e,()=>t&&document.visibilityState!==`hidden`&&Date.now()-a<2500).then(r,()=>r()).finally(()=>window.clearTimeout(o)),()=>{t=!1,window.clearTimeout(o)}},[e]),t?(0,X.jsx)(sw,{role:`status`,children:`Checking iCloud progress…`}):(0,X.jsx)(ow,{iCloudStartupProof:r})}var lw=e=>{e&&e instanceof Function&&$l(async()=>{let{onCLS:e,onINP:t,onFCP:n,onLCP:r,onTTFB:i}=await import(`./web-vitals-viX3FQND.js`);return{onCLS:e,onINP:t,onFCP:n,onLCP:r,onTTFB:i}},[]).then(({onCLS:t,onINP:n,onFCP:r,onLCP:i,onTTFB:a})=>{t(e),n(e),r(e),i(e),a(e)})},uw=document.getElementById(`root`);if(!uw)throw Error(`Root element not found`);var dw=yu();dw.init(),(0,Io.createRoot)(uw,dw.rootOptions).render((0,X.jsx)(Y.StrictMode,{children:(0,X.jsx)(cw,{})})),lw();export{cu as A,Pc as B,Dp as C,Tu as D,Lf as E,ou as F,Fl as I,wl as L,uu as M,su as N,pu as O,du as P,Nl as R,Fp as S,If as T,Xs as V,_h as _,qx as a,tm as b,Fy as c,bg as d,Sg as f,bh as g,Uh as h,Jx as i,au as j,lu as k,F_ as l,Vh as m,Kx as n,Wx as o,Qh as p,Gx as r,tb as s,mC as t,vg as u,Vm as v,df as w,zp as x,em as y,Vl as z};
