@@ -601,9 +601,26 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
     const outcome = onRunAction(pending)
     setPending(null)
     if (outcome) setNotice(outcome)
+    // The sheet closes and gives focus back; the side panel stays, so focus goes to its heading.
+    else if (inPanel) heading.current?.focus()
   }
+  // In the side panel, Escape while a Restart or Forfeit waits for confirmation cancels only that,
+  // as in the sheet. A native listener, so it answers before the panel's own (which closes it).
+  const panelRoot = useRef(null)
+  useEffect(() => {
+    const node = panelRoot.current
+    if (!inPanel || !confirming || !node) return undefined
+    const onKeyDown = event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      setPending(null)
+      heading.current?.focus()
+    }
+    node.addEventListener('keydown', onKeyDown)
+    return () => node.removeEventListener('keydown', onKeyDown)
+  }, [inPanel, confirming])
 
-  const sheetProps = inPanel ? {} : {
+  const sheetProps = inPanel ? { ref: panelRoot } : {
     'aria-label': `${format.cadenceLabel} Sprint`,
     'aria-modal': 'true',
     'data-guide-blocker': true,
@@ -854,7 +871,7 @@ const MarkOpened = ({ formatId, period, onOpened }) => {
   return null
 }
 
-const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
+const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) => {
   const [now, setNow] = useState(() => Date.now())
   const [openFormat, setOpenFormat] = useState(null)
   const teasers = useSprintTeasers(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
@@ -884,6 +901,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
   const openTrial = DAILY_FORMATS.find(format => format.id === openFormat)
   // A run plays the Factory full width: the iPad side panel is only for the Sprint list.
   useLayoutEffect(() => { onRunViewChange?.(Boolean(openRun)) }, [onRunViewChange, openRun])
+  useEffect(() => { if (openFormat) onPick?.(openFormat) }, [onPick, openFormat])
 
   const [openedSprints, setOpenedSprints] = useState(readOpenedSprints)
   // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
@@ -898,6 +916,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
     const period = run?.def.dateId ?? getPeriodId(format.id, Date.now())
     setOpenedSprints(markSprintOpened(format.id, period))
     setDetails({ format, period, def: run?.def })
+    onPick?.(format.id)
   }
   // On a wide iPad the Sprint list's Open and Details buttons show the details in the side panel.
   const openDetails = (format, item, event) => {
@@ -907,6 +926,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
     }
     const run = state.daily.runs[format.id]
     setOpenedSprints(markSprintOpened(format.id, run?.def.dateId ?? getPeriodId(format.id, Date.now())))
+    onPick?.(format.id)
     item.show(event)
   }
   // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape.
@@ -945,7 +965,7 @@ const SprintsTab = ({ state, actions, afterSprints, onRunViewChange }) => {
             actions.dailyForfeit(format.id)
             if (openFormat === format.id) setOpenFormat(null)
           }
-          if (!inPanel) close()
+          close()
           return null
         }}
         onToggle={(key, enabled) => actions.dailyPlay(format.id, 'automation', { key, enabled })}

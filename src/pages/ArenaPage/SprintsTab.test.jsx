@@ -402,7 +402,63 @@ describe('Sprint details on a wide landscape iPad', () => {
     wrap(<ArenaPage game={makeGame(state)} tabletSinglePage />)
     expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
-    expect(screen.queryByRole('complementary', { name: /Sprint$/ })).toBeNull()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(document.querySelector('[data-side-panel]')).toHaveAttribute('data-side-panel', 'off')
+  })
+
+  it('coming back from a run shows that Sprint, not the first running one', () => {
+    const state = startDailyRun('1h', Date.now())(startDailyRun('10m', Date.now())(base()))
+    wrap(<ArenaPage game={makeGame(state)} tabletSinglePage />)
+    expect(screen.getByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'continue sprint 1h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'back to sprints' }))
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('pressing Open again on the shown Sprint keeps the panel open', () => {
+    wrap(<ArenaPage game={makeGame(base())} tabletSinglePage />)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+  })
+
+  it('the panel stays on the Sprint after Forfeit, with focus on its heading', () => {
+    const state = startDailyRun('1h', Date.now())(base())
+    const game = makeGame(state)
+    wrap(<ArenaPage game={game} tabletSinglePage />)
+    const panel = screen.getByRole('complementary', { name: 'Weekly Sprint' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'forfeit sprint 1h' }))
+    fireEvent.click(within(panel).getByRole('button', { name: /^Forfeit$/ }))
+    expect(game.actions.dailyForfeit).toHaveBeenCalledWith('1h')
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+    // Focus stays in the panel, on the Sprint's own title, rather than falling to the page.
+    expect(panel.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).toHaveAttribute('tabindex', '-1')
+    expect(document.activeElement).not.toHaveTextContent(/^Weekly Sprint$/)
+  })
+
+  it('Escape while a Restart waits for confirmation cancels only that', () => {
+    const state = startDailyRun('1h', Date.now())(base())
+    const game = makeGame(state)
+    wrap(<ArenaPage game={game} tabletSinglePage />)
+    const panel = screen.getByRole('complementary', { name: 'Weekly Sprint' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'restart sprint 1h' }))
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'restart sprint 1h' })).toBeInTheDocument()
+    expect(game.actions.dailyRestart).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+    expect(screen.queryByRole('complementary', { name: 'Weekly Sprint' })).toBeNull()
+  })
+
+  it('a Start after the period ended refreshes the panel instead of opening a sheet', () => {
+    const game = makeGame(base())
+    wrap(<ArenaPage game={game} tabletSinglePage />)
+    fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'))
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'Daily Sprint' })).getByRole('button', { name: 'start sprint 10m' }))
+    expect(game.actions.dailyStart).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('keeps the details sheet in portrait', () => {
@@ -424,7 +480,7 @@ describe('Sprint details on a wide landscape iPad', () => {
     })
     await act(() => new Promise(resolve => setTimeout(resolve, 30)))
     expect(screen.queryByRole('dialog', { name: 'Weekly Sprint' })).toBeNull()
-    expect(screen.getByRole('complementary', { name: /Sprint$/ })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
   })
 
   it('counts the Sprint the panel picked by itself as opened', () => {

@@ -40,7 +40,7 @@ to any open modal dialog). The wrapper always renders (`display: contents` until
 rotating never remounts the page. `useSidePanelWide()` says whether the enclosing layout is wide now;
 `useInSidePanelLayout()` whether it is enabled at all (unchanged by rotation).
 
-`useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, render, controls }` for each expanding row.
+`useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, show, render, controls }` for each expanding row.
 Narrow: local disclosure state, as before. Wide: one item at a time; the last item opened in place, else `defaultId`,
 else the first, fills the panel on entering wide, and a selected item that unmounts hands over the same way.
 `render(body)` renders the body once into a host node that moves between its slot under the row and the panel, so
