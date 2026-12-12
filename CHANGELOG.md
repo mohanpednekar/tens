@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Close to a googol, the Factory mission now points you to Purge instead of Scale Up or Overclock, which would restart the Factory. From 10^95 Bytes it shows how many powers of ten are left, and once you can Purge it says so, on every run, not only the first. With Overflow mode it stays as before.
 - On a wide iPad held sideways, the bottom of a side panel no longer sits out of reach below the screen in Sandbox mode, and rotating or the Foundry panel following provisioning no longer moves focus away from the field you were in.
 
 ### Security
