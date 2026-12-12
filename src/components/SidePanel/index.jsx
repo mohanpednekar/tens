@@ -10,6 +10,9 @@ import { useViewportLayout } from 'theme'
 // Factory workspace (landscape + a 52rem page area, `tabletFactoryWide` in pages/MainPage/styles.js).
 export const SIDE_PANEL_MIN_WIDTH = 832
 
+const DIALOG_SELECTOR = 'dialog, [role="dialog"], [role="alertdialog"]'
+const OPEN_MODAL_SELECTOR = 'dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]'
+
 export const isSidePanelWide = ({ enabled, width, viewport }) =>
   Boolean(enabled) && viewport.width > viewport.height && width >= SIDE_PANEL_MIN_WIDTH
 
@@ -203,13 +206,15 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
 
   // Escape closes the panel from anywhere inside it. A native listener, because the item bodies are
   // portalled in and their React events bubble through the rows, not through the panel. Keys meant
-  // for a dialog inside the panel (native or `role="dialog"`, like ConfirmDialog) are left alone.
+  // for a dialog (native or `role="dialog"`, like ConfirmDialog) are left alone, and so is any Escape
+  // while a modal dialog is open, since that dialog's own listener answers it.
   const canClose = wide && closable && selectedId != null
   useEffect(() => {
     const node = aside.current
     if (!node || !canClose) return undefined
     const onKeyDown = event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.target?.closest?.('dialog, [role="dialog"], [role="alertdialog"]')) return
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (event.target?.closest?.(DIALOG_SELECTOR) || document.querySelector(OPEN_MODAL_SELECTOR)) return
       event.preventDefault()
       close()
     }
@@ -217,9 +222,10 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
     return () => node.removeEventListener('keydown', onKeyDown)
   }, [canClose, close])
 
+  const inLayout = Boolean(enabled)
   const value = useMemo(() => ({
-    wide, selectedId, select, register, noteOpen, panelNode, panelId, closable,
-  }), [wide, selectedId, select, register, noteOpen, panelNode, panelId, closable])
+    enabled: inLayout, wide, selectedId, select, register, noteOpen, panelNode, panelId, closable,
+  }), [inLayout, wide, selectedId, select, register, noteOpen, panelNode, panelId, closable])
 
   const selected = items.current.find(item => item.id === selectedId)
   return (
@@ -247,6 +253,10 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
 
 // Whether the page is showing the side panel layout now, for pages that change their own layout to fit.
 export const useSidePanelWide = () => Boolean(useContext(SidePanelContext)?.wide)
+
+// Whether this sits in a page that uses the side panel layout at all, wide or not. Stays the same when
+// the device rotates, so things that must not remount on rotation (ConfirmDialog's placement) use it.
+export const useInSidePanelLayout = () => Boolean(useContext(SidePanelContext)?.enabled)
 
 // One expandable item. Outside the wide layout it behaves like disclosure state (as before); inside
 // it, the item's body renders in the side panel while it is the selected one.
@@ -287,9 +297,9 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
     else setOverride(null)
   }, [override, openProp])
 
-  // Controlled, in the wide layout: the page opening the item selects it, and `open` follows the
-  // panel, so the page's state matches what is shown.
-  const lastOpenProp = useRef(openProp)
+  // Controlled, in the wide layout: the page opening the item selects it (also when the item mounts
+  // already open), and `open` follows the panel, so the page's state matches what is shown.
+  const lastOpenProp = useRef(false)
   useLayoutEffect(() => {
     const opened = openProp && !lastOpenProp.current
     lastOpenProp.current = openProp
@@ -297,7 +307,11 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
     pressed.current = false
     if (!controlled || !wide) return
     if (opened && !selected) panel.select(id)
-    else if (Boolean(openProp) !== selected) change.current?.(selected, { byPlayer })
+    else if (Boolean(openProp) !== selected) {
+      // The page echoing this back is not the page opening the item.
+      lastOpenProp.current = selected
+      change.current?.(selected, { byPlayer })
+    }
   })
 
   // The body renders once, into a host element that moves between its slot under the row and the

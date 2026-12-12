@@ -163,6 +163,17 @@ describe('Manual Search and on-device selection', () => {
     }
   })
 
+  test('on a phone, topics a search hid stay open alongside one opened since', () => {
+    renderManual(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    const input = screen.getByRole('searchbox', { name: 'Search unlocked topics' })
+    fireEvent.change(input, { target: { value: 'bitrate' } })
+    fireEvent.click(topic('Byte Foundry'))
+    fireEvent.change(input, { target: { value: '' } })
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'true')
+    expect(topic('Byte Foundry')).toHaveAttribute('aria-expanded', 'true')
+  })
+
   test('does not show Ask AI when the native model is unavailable', async () => {
     manualNative.platform = 'ios'
     manualNative.availability.mockResolvedValue({ available: false })
@@ -266,6 +277,72 @@ describe('InfoPage (Manual) on a wide landscape iPad', () => {
     renderWide({ ...initial, intro: { ...initial.intro, mainGameUnlocked: true } }, { focus: { section: 'achievements section', anchor: 'manual-buyMaxRush', nonce: 1 } })
     expect(screen.getByRole('complementary', { name: 'Achievements' })).toBeInTheDocument()
     expect(topic('Achievements')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('an Ask AI answer\'s source opens in the panel, over a topic Ask AI had hidden', async () => {
+    enableNativeManual()
+    manualNative.select.mockResolvedValue({ choice: 1 })
+    renderWide(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    await chooseAI()
+    expect(screen.getByText('Switch to Search to read a topic here.')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Source: Byte Foundry' }))
+    expect(screen.getByRole('complementary', { name: 'Byte Foundry' })).toBeInTheDocument()
+    expect(topic('Byte Foundry')).toHaveAttribute('aria-expanded', 'true')
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('going to Ask AI and back to Search keeps the open topic in the panel', async () => {
+    enableNativeManual()
+    renderWide(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask AI', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search', exact: true }))
+    expect(screen.getByRole('complementary', { name: 'Sleep mode' })).toBeInTheDocument()
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('a topic a search hid does not come back over the topic shown since', () => {
+    renderWide(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    const input = screen.getByRole('searchbox', { name: 'Search unlocked topics' })
+    fireEvent.change(input, { target: { value: 'bitrate' } })
+    expect(screen.getByRole('complementary', { name: 'Byte Foundry' })).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: '' } })
+    expect(screen.getByRole('complementary', { name: 'Byte Foundry' })).toBeInTheDocument()
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('a topic a search hid does not reopen a panel the player closed', () => {
+    renderWide(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    const input = screen.getByRole('searchbox', { name: 'Search unlocked topics' })
+    fireEvent.change(input, { target: { value: 'bitrate' } })
+    fireEvent.click(topic('Byte Foundry'))
+    expect(screen.getByText('Pick a topic to read it here.')).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: '' } })
+    expect(screen.getByText('Pick a topic to read it here.')).toBeInTheDocument()
+    expect(topic('Sleep mode')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('topic text keeps the Manual styling in the panel', () => {
+    renderWide(createInitialGameState())
+    const panel = screen.getByRole('complementary', { name: 'Overview' })
+    // 1.15rem of list indent, as the topic reads in place.
+    expect(getComputedStyle(panel.querySelector('ul')).paddingLeft).toBe('18.4px')
+  })
+
+  test('opening and closing a topic in portrait counts once, also after turning to landscape', async () => {
+    setViewport(744, 1133)
+    const { recordTitleDescriptionOpened } = renderWide(createInitialGameState())
+    fireEvent.click(topic('Sleep mode'))
+    fireEvent.click(topic('Sleep mode'))
+    act(() => {
+      setViewport(1133, 744)
+      window.dispatchEvent(new Event('resize'))
+    })
+    await waitFor(() => expect(screen.getByRole('complementary')).toBeInTheDocument())
+    expect(recordTitleDescriptionOpened).toHaveBeenCalledTimes(1)
   })
 
   test('turning to portrait keeps the open topic open in place', async () => {
