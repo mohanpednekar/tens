@@ -38,6 +38,28 @@ const useAreaWidth = (ref, enabled) => {
   return width
 }
 
+// The height of the box the page scrolls in (an iPad pane scrolls itself; a Sandbox bar or anything
+// else above it makes it shorter than the screen), so the sticky panel never runs past its bottom.
+// 0 when the page scrolls with the window: the panel then caps at the screen height.
+const useScrollerHeight = (ref, wide) => {
+  const [height, setHeight] = useState(0)
+  useLayoutEffect(() => {
+    let scroller = ref.current?.parentElement
+    while (scroller && scroller !== document.body && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
+    if (!wide || !scroller || scroller === document.body) {
+      setHeight(0)
+      return undefined
+    }
+    const measure = () => setHeight(scroller.clientHeight)
+    measure()
+    if (typeof ResizeObserver !== 'function') return undefined
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [ref, wide])
+  return height
+}
+
 // Frame and Main are always rendered, as `display: contents` until the layout is wide, so turning
 // the layout on or off, or rotating, never remounts the page (its state and scroll survive).
 const Frame = styled.div`
@@ -148,6 +170,7 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
   const viewport = useViewportLayout()
   const width = useAreaWidth(frame, enabled)
   const wide = isSidePanelWide({ enabled, width, viewport })
+  const scrollerHeight = useScrollerHeight(frame, wide)
   const panelId = useId()
   const headingId = useId()
   const [panelNode, setPanelNode] = useState(null)
@@ -270,7 +293,7 @@ export const SidePanelLayout = ({ enabled, label, placeholder, closable = true, 
         {wide && <Top data-side-panel-top ref={setTopNode} />}
         <Main $wide={wide} data-side-panel-main>{children}</Main>
         {wide && (
-          <Panel aria-labelledby={headingId} data-no-view-swipe id={panelId} ref={aside}>
+          <Panel aria-labelledby={headingId} data-no-view-swipe id={panelId} ref={aside} style={scrollerHeight > 0 ? { maxHeight: scrollerHeight } : undefined}>
             <PanelCard>
               <PanelHeader>
                 <h2 id={headingId} ref={heading} tabIndex={-1}>{selected?.title ?? label}</h2>
@@ -398,10 +421,18 @@ export const useSidePanelItem = (id, { title, defaultOpen = false, open: openPro
   })
   const slot = useRef(null)
   const open = wide ? selected : narrowOpen
+  // Moving the body blurs whatever inside it has focus (a rotation, or Foundry's panel following the
+  // provisioning pool while the player is in a pool's body), and leaving the wide layout removes the
+  // panel around it before any effect runs, so note the focus while rendering and give it back after.
+  const focused = useRef(null)
+  focused.current = host?.contains(document.activeElement) ? document.activeElement : null
   useEffect(() => () => host?.remove(), [host])
   useLayoutEffect(() => {
     const parent = wide ? panel?.panelNode : slot.current
-    if (open && host && parent && host.parentNode !== parent) parent.appendChild(host)
+    if (!open || !host || !parent || host.parentNode === parent) return
+    const active = focused.current
+    parent.appendChild(host)
+    if (active?.isConnected && document.activeElement !== active) active.focus({ preventScroll: true })
   })
 
   const toggle = event => {
