@@ -1,17 +1,17 @@
-# Graph Report - tens-platform-phase1  (2026-12-12)
+# Graph Report - tens-batteries-ship  (2026-12-12)
 
 ## Corpus Check
-- 446 files · ~862,892 words
+- 446 files · ~863,137 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 37 file(s) not represented in the graph (top: (none) 14, .xml 9, .properties 2)
 
 ## Summary
-- 5982 nodes · 17513 edges · 318 communities (246 shown, 72 thin omitted)
+- 5982 nodes · 17513 edges · 317 communities (247 shown, 70 thin omitted)
 - Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 2576 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4cf3453d`
+- Built from commit: `1751ab94`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -217,7 +217,7 @@
 - FactoryFundingFlow/index.jsx
 - [0.36.0] - 2026-11-14
 - firebaseBackend.js
-- [0.20.3] - 2026-09-07
+- [0.21.1] - 2026-09-09
 - Ask AI: player-facing information boundary
 - SandboxFilePlugin
 - missions.js
@@ -274,43 +274,42 @@
 - guides.e2e.js
 - useReturningThoughtSession.js
 - [0.52.0] - 2026-12-08
-- [0.26.2] - 2026-10-18
+- [0.29.0] - 2026-10-25
 - savePoolFoundrySpeed
 - SeriesSegments
 - sentryAdapter.js
 - DOMAIN_LANDING.md
 - [0.53.0] - 2026-12-08
+- [0.57.1] - 2026-12-12
 - [0.23.5] - 2026-09-17
+- [0.24.2] - 2026-09-25
 - install-graphify.sh
 - graphify reference: query, path, explain
+- [0.26.4] - 2026-10-20
 - [0.50.1] - 2026-12-06
+- [0.30.2] - 2026-10-29
 - storagePrefix.js
+- [0.32.1] - 2026-11-05
 - [0.9.1] - 2026-08-11
 - graphify reference: add a URL and watch a folder
 - storage.js
 - graphify reference: commit hook and native CLAUDE.md integration
 - graphify reference: incremental update and cluster-only
 - [0.6.2] - 2026-08-04
-- [0.24.0] - 2026-09-20
+- [0.40.1] - 2026-11-23
 - [0.40.0] - 2026-11-22
 - graphify reference: GitHub clone and cross-repo merge
 - graphify reference: transcribe video and audio
 - BuyModeToggle/index.jsx
 - Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)
+- [0.9.2] - 2026-08-12
 - [0.20.2] - 2026-09-06
 - [0.23.4] - 2026-09-16
 - Pre-1.0 freedom to restructure (2026-12-05, #1392)
-- [0.23.6] - 2026-09-18
-- [0.24.4] - 2026-09-29
-- [0.31.1] - 2026-11-03
 - [0.36.2] - 2026-11-16
-- [0.48.1] - 2026-12-02
-- [0.6.1] - 2026-07-29
 - extraction-spec.md
 - Distribution
 - [0.20.1] - 2026-09-05
-- [0.24.1] - 2026-09-24
-- [0.8.1] - 2026-08-08
 - Documentation
 - featureCard
 
@@ -341,7 +340,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (318 total, 72 thin omitted)
+## Communities (317 total, 70 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
@@ -433,7 +432,7 @@ Nodes (20): Achievement notification controls, `AchievementToasts/index.jsx`, `A
 
 ### Community 22 - "Changelog"
 Cohesion: 0.03
-Nodes (69): [0.1.0] - 2026-07-05, [0.21.1] - 2026-09-09, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.0] - 2026-09-12, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14, [0.23.7] - 2026-09-19 (+61 more)
+Nodes (70): [0.1.0] - 2026-07-05, [0.20.3] - 2026-09-07, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.0] - 2026-09-12, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14, [0.23.6] - 2026-09-18 (+62 more)
 
 ### Community 23 - "steps"
 Cohesion: 0.05
@@ -1051,9 +1050,9 @@ Nodes (3): [0.36.0] - 2026-11-14, Added, Changed
 Cohesion: 0.12
 Nodes (12): deleteAccountAndData(), app, auth, db, deleteAccount(), downloadSave(), requireUser(), saveDocFor() (+4 more)
 
-### Community 214 - "[0.20.3] - 2026-09-07"
+### Community 214 - "[0.21.1] - 2026-09-09"
 Cohesion: 0.67
-Nodes (3): [0.20.3] - 2026-09-07, Accessibility, Fixed
+Nodes (3): [0.21.1] - 2026-09-09, Changed, Fixed
 
 ### Community 215 - "Ask AI: player-facing information boundary"
 Cohesion: 0.40
@@ -1255,9 +1254,9 @@ Nodes (3): [0.30.4] - 2026-10-31, Changed, Fixed
 Cohesion: 0.67
 Nodes (3): [0.52.0] - 2026-12-08, Added, Changed
 
-### Community 273 - "[0.26.2] - 2026-10-18"
+### Community 273 - "[0.29.0] - 2026-10-25"
 Cohesion: 0.67
-Nodes (3): [0.26.2] - 2026-10-18, Changed, Fixed
+Nodes (3): [0.29.0] - 2026-10-25, Added, Fixed
 
 ### Community 275 - "savePoolFoundrySpeed"
 Cohesion: 0.60
@@ -1274,6 +1273,10 @@ Nodes (5): @sentry/react, buildSentryOptions(), DROPPED_INTEGRATIONS, init(), se
 ### Community 281 - "[0.53.0] - 2026-12-08"
 Cohesion: 0.50
 Nodes (4): [0.53.0] - 2026-12-08, Added, Changed, Fixed
+
+### Community 282 - "[0.57.1] - 2026-12-12"
+Cohesion: 0.67
+Nodes (3): [0.57.1] - 2026-12-12, Changed, Fixed
 
 ### Community 283 - "[0.23.5] - 2026-09-17"
 Cohesion: 0.67
@@ -1330,12 +1333,12 @@ Nodes (3): Auto Boost moves from every automated charge to login (2026-12), Pre-
 ## Knowledge Gaps
 - **32 isolated node(s):** `PATH`, `CoreHaptics`, `CloudKit`, `CryptoKit`, `unavailable` (+27 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1875 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **72 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **70 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Changelog` connect `Changelog` to `MainPage reference`, `mergeState`, `[0.15.0] - 2026-08-25`, `[0.6.0] - 2026-07-28`, `normalizePoolMemoryCapacity`, `[0.37.0] - 2026-11-19`, `[0.47.1] - 2026-12-02`, `[0.23.3] - 2026-09-15`, `[0.11.0] - 2026-08-19`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.2.0] - 2026-07-12`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.54.1] - 2026-12-09`, `[0.33.0] - 2026-11-10`, `[0.36.0] - 2026-11-14`, `[0.20.3] - 2026-09-07`, `[0.31.0] - 2026-11-02`, `[0.34.0] - 2026-11-11`, `[0.13.0] - 2026-08-21`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.56.0] - 2026-12-11`, `[0.42.0] - 2026-11-26`, `[0.10.0] - 2026-08-18`, `[0.48.0] - 2026-12-02`, `[0.57.0] - 2026-12-11`, `[0.26.1] - 2026-10-17`, `[0.9.0] - 2026-08-10`, `[0.27.0] - 2026-10-22`, `[0.50.0] - 2026-12-06`, `[0.15.2] - 2026-08-27`, `[0.45.0] - 2026-12-01`, `[0.14.1] - 2026-08-23`, `[0.15.3] - 2026-08-30`, `[0.51.0] - 2026-12-07`, `[0.46.0] - 2026-12-01`, `[0.30.3] - 2026-10-30`, `[0.16.0] - 2026-08-31`, `[0.30.5] - 2026-11-01`, `[0.18.0] - 2026-09-02`, `[0.44.0] - 2026-11-27`, `[0.30.0] - 2026-10-27`, `[0.58.0] - 2026-12-12`, `[0.47.0] - 2026-12-02`, `[0.30.4] - 2026-10-31`, `[0.52.0] - 2026-12-08`, `[0.26.2] - 2026-10-18`, `[0.53.0] - 2026-12-08`, `[0.23.5] - 2026-09-17`, `[0.50.1] - 2026-12-06`, `[0.9.1] - 2026-08-11`, `[0.6.2] - 2026-08-04`, `[0.24.0] - 2026-09-20`, `[0.40.0] - 2026-11-22`, `[0.20.2] - 2026-09-06`, `[0.23.4] - 2026-09-16`, `[0.23.6] - 2026-09-18`, `[0.24.4] - 2026-09-29`, `[0.31.1] - 2026-11-03`, `[0.36.2] - 2026-11-16`, `[0.48.1] - 2026-12-02`, `[0.6.1] - 2026-07-29`, `[0.20.1] - 2026-09-05`, `[0.24.1] - 2026-09-24`, `[0.8.1] - 2026-08-08`?**
+- **Why does `Changelog` connect `Changelog` to `MainPage reference`, `mergeState`, `[0.15.0] - 2026-08-25`, `[0.6.0] - 2026-07-28`, `normalizePoolMemoryCapacity`, `[0.37.0] - 2026-11-19`, `[0.47.1] - 2026-12-02`, `[0.23.3] - 2026-09-15`, `[0.11.0] - 2026-08-19`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.2.0] - 2026-07-12`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.54.1] - 2026-12-09`, `[0.33.0] - 2026-11-10`, `[0.36.0] - 2026-11-14`, `[0.21.1] - 2026-09-09`, `[0.31.0] - 2026-11-02`, `[0.34.0] - 2026-11-11`, `[0.13.0] - 2026-08-21`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.56.0] - 2026-12-11`, `[0.42.0] - 2026-11-26`, `[0.10.0] - 2026-08-18`, `[0.48.0] - 2026-12-02`, `[0.57.0] - 2026-12-11`, `[0.26.1] - 2026-10-17`, `[0.9.0] - 2026-08-10`, `[0.27.0] - 2026-10-22`, `[0.50.0] - 2026-12-06`, `[0.15.2] - 2026-08-27`, `[0.45.0] - 2026-12-01`, `[0.14.1] - 2026-08-23`, `[0.15.3] - 2026-08-30`, `[0.51.0] - 2026-12-07`, `[0.46.0] - 2026-12-01`, `[0.30.3] - 2026-10-30`, `[0.16.0] - 2026-08-31`, `[0.30.5] - 2026-11-01`, `[0.18.0] - 2026-09-02`, `[0.44.0] - 2026-11-27`, `[0.30.0] - 2026-10-27`, `[0.58.0] - 2026-12-12`, `[0.47.0] - 2026-12-02`, `[0.30.4] - 2026-10-31`, `[0.52.0] - 2026-12-08`, `[0.29.0] - 2026-10-25`, `[0.53.0] - 2026-12-08`, `[0.57.1] - 2026-12-12`, `[0.23.5] - 2026-09-17`, `[0.24.2] - 2026-09-25`, `[0.26.4] - 2026-10-20`, `[0.50.1] - 2026-12-06`, `[0.30.2] - 2026-10-29`, `[0.32.1] - 2026-11-05`, `[0.9.1] - 2026-08-11`, `[0.6.2] - 2026-08-04`, `[0.40.1] - 2026-11-23`, `[0.40.0] - 2026-11-22`, `[0.9.2] - 2026-08-12`, `[0.20.2] - 2026-09-06`, `[0.23.4] - 2026-09-16`, `[0.36.2] - 2026-11-16`, `[0.20.1] - 2026-09-05`?**
   _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **Are the 281 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 281 INFERRED edges - model-reasoned connections that need verification._
