@@ -46,20 +46,49 @@ import{r as e,t}from"./rolldown-runtime-XKyaHtl9.js";import{dc as n,fc as r,g as
     }
   `}
 `,Q=r.div`
+  grid-column: 1 / -1;
+  display: grid;
+  /* Same columns as the page and the panel below, so a pair lines up over them. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: subgrid;
+  align-items: start;
+  row-gap: 0.8rem;
+  /* The Frame's gap: subgrid inherits it, the fallback columns need it. */
+  column-gap: 1.5rem;
+  padding-top: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)));
+
+  &:empty {
+    display: none;
+  }
+
+  > * > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  > * > [data-side-panel-top-pair] {
+    grid-column: auto;
+  }
+
+  /* The row above already clears the top of the screen. (The sticky panel keeps its own inset.) */
+  &:not(:empty) ~ [data-side-panel-main] > * {
+    padding-top: 0.8rem;
+  }
+`,ee=r.div`
   ${e=>!e.$wide&&n`display: contents;`}
-`,ee=r.aside`
+`,te=r.aside`
   position: sticky;
   top: 0;
   max-height: 100dvh;
   overflow: auto;
   overscroll-behavior: contain;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
-`,te=r.div`
+`,ne=r.div`
   background: ${e=>e.theme.color.surface};
   border: 1px solid ${e=>e.theme.color.border};
   border-radius: ${e=>e.theme.radius.lg};
   overflow: hidden;
-`,ne=r.div`
+`,re=r.div`
   align-items: center;
   border-bottom: 1px solid ${e=>e.theme.color.border};
   display: flex;
@@ -78,9 +107,9 @@ import{r as e,t}from"./rolldown-runtime-XKyaHtl9.js";import{dc as n,fc as r,g as
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-`,re=r.p`
+`,ie=r.p`
   color: ${e=>e.theme.color.textMuted};
   margin: 0;
   padding: 1.25rem 0.85rem;
   text-align: center;
-`,ie=({enabled:e,label:t,placeholder:n,closable:r=!0,defaultId:i=null,preferDefault:a=!1,mainWidth:s=`27rem`,children:c})=>{let l=(0,f.useRef)(null),u=H(),d=J({enabled:e,width:X(l,e),viewport:u}),p=(0,f.useId)(),m=(0,f.useId)(),[h,g]=(0,f.useState)(null),[_,v]=(0,f.useState)(null),[y,b]=(0,f.useState)(!1),x=(0,f.useRef)([]),[S,C]=(0,f.useState)(0),w=(0,f.useRef)([]),T=(0,f.useRef)(null),E=(0,f.useRef)(null),D=(0,f.useRef)(null),O=(0,f.useRef)(!1),k=(0,f.useCallback)((e,t)=>{let n=x.current.find(t=>t.id===e);return n?Object.assign(n,t):(x.current=[...x.current,{id:e,...t}],C(e=>e+1)),()=>{x.current=x.current.filter(t=>t.id!==e),w.current=w.current.filter(t=>t!==e),C(e=>e+1)}},[]),A=(0,f.useCallback)((e,t)=>{w.current=w.current.filter(t=>t!==e),t&&w.current.push(e)},[]),j=()=>{let e=x.current.map(e=>e.id);return(e.includes(i)?i:e[0])??null},[M,N]=(0,f.useState)(d);if(d!==M&&(N(d),d)){let e=x.current.map(e=>e.id),t=a&&e.includes(i)?i:[...w.current].reverse().find(t=>e.includes(t));T.current=null,v(t??j()),b(!1)}(0,f.useLayoutEffect)(()=>{if(!d)return;let e=x.current.map(e=>e.id),t=j();_!=null&&e.includes(_)||_==null&&y&&r||t!==_&&(T.current=null,v(t))},[d,_,y,r,i,S]),(0,f.useEffect)(()=>{O.current&&(O.current=!1,E.current?.focus({preventScroll:!0}))},[_]);let P=(0,f.useCallback)((e,t)=>{if(e==null){if(!r)return;v(null),b(!0)}else T.current=t??null,O.current=!!t,v(e),b(!1)},[r]),F=(0,f.useCallback)(()=>{let e=[...l.current?.querySelectorAll(`[aria-expanded="true"]`)??[]].find(e=>e.getAttribute(`aria-controls`)===p),t=T.current?.isConnected?T.current:e;P(null),t?.focus({preventScroll:!0})},[P,p]),L=d&&r&&_!=null;(0,f.useEffect)(()=>{let e=D.current;if(!e||!L)return;let t=e=>{e.key!==`Escape`||e.defaultPrevented||e.target?.closest?.(K)||document.querySelector(q)||(e.preventDefault(),F())};return e.addEventListener(`keydown`,t),()=>e.removeEventListener(`keydown`,t)},[L,F]);let R=!!e,z=(0,f.useMemo)(()=>({enabled:R,wide:d,selectedId:_,select:P,register:k,noteOpen:A,panelNode:h,panelId:p,closable:r}),[R,d,_,P,k,A,h,p,r]),B=x.current.find(e=>e.id===_);return(0,I.jsx)(Y.Provider,{value:z,children:(0,I.jsxs)(Z,{$mainWidth:s,$wide:d,"data-side-panel":e?d?`wide`:`inline`:`off`,ref:l,children:[(0,I.jsx)(Q,{$wide:d,"data-side-panel-main":!0,children:c}),d&&(0,I.jsx)(ee,{"aria-labelledby":m,"data-no-view-swipe":!0,id:p,ref:D,children:(0,I.jsxs)(te,{children:[(0,I.jsxs)(ne,{children:[(0,I.jsx)(`h2`,{id:m,ref:E,tabIndex:-1,children:B?.title??t}),r&&B&&(0,I.jsx)(o,{"aria-label":`Close ${B.title}`,onClick:F,type:`button`,variant:`ghost`,children:`×`})]}),!B&&n&&(0,I.jsx)(re,{children:n}),(0,I.jsx)(`div`,{"aria-label":t,ref:g,role:`group`})]})})]})})},ae=()=>!!(0,f.useContext)(Y)?.wide,oe=()=>!!(0,f.useContext)(Y)?.enabled,$=(e,{title:t,defaultOpen:n=!1,open:r,onOpenChange:i}={})=>{let a=(0,f.useContext)(Y),o=r!==void 0,[s,c]=(0,f.useState)(n),[l,u]=(0,f.useState)(null),d=l??(o?!!r:s),m=!!a?.wide,h=m&&a.selectedId===e,g=(0,f.useRef)(i);g.current=i;let _=(0,f.useRef)(!1);(0,f.useLayoutEffect)(()=>a?.register(e,{title:t}),[a?.register,e,t]),(0,f.useLayoutEffect)(()=>{a?.noteOpen(e,d)},[a?.noteOpen,e,d]);let[v,y]=(0,f.useState)(m);if(m!==v&&(y(m),!m)){let t=!!a&&a.selectedId===e;o?u(t):c(t)}(0,f.useEffect)(()=>{l!=null&&(l===!!r?u(null):g.current?.(l,{byPlayer:!1}))},[l,r]);let b=(0,f.useRef)(!1);(0,f.useLayoutEffect)(()=>{let t=r&&!b.current;b.current=r;let n=_.current;_.current=!1,o&&m&&(t&&!h?a.select(e):!!r!==h&&(b.current=h,g.current?.(h,{byPlayer:n})))});let[x]=(0,f.useState)(()=>{if(typeof document>`u`)return null;let e=document.createElement(`div`);return e.style.display=`contents`,e}),S=(0,f.useRef)(null),C=m?h:d;(0,f.useEffect)(()=>()=>x?.remove(),[x]),(0,f.useLayoutEffect)(()=>{let e=m?a?.panelNode:S.current;C&&x&&e&&x.parentNode!==e&&e.appendChild(x)});let w=t=>{_.current=!0,m?h?a.closable?a.select(null):(_.current=!1,o&&g.current?.(!0,{byPlayer:!0})):a.select(e,t?.currentTarget):o?g.current?.(!d,{byPlayer:!0}):c(e=>!e)};return{open:C,wide:m,toggle:w,show:e=>{C||w(e)},render:e=>(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(`div`,{ref:S,style:{display:`contents`}}),C&&x&&(0,p.createPortal)(e,x)]}),controls:m?a.panelId:void 0}},se=({id:e,title:t,defaultOpen:n,open:r,onOpenChange:i,children:a})=>a($(e,{title:t,defaultOpen:n,open:r,onOpenChange:i}));export{N as _,ae as a,H as c,D as d,w as f,j as g,y as h,$ as i,R as l,E as m,ie as n,G as o,T as p,oe as r,W as s,se as t,F as u,d as v};
+`,ae=({enabled:e,label:t,placeholder:n,closable:r=!0,defaultId:i=null,preferDefault:a=!1,mainWidth:s=`27rem`,children:c})=>{let l=(0,f.useRef)(null),u=H(),d=J({enabled:e,width:X(l,e),viewport:u}),p=(0,f.useId)(),m=(0,f.useId)(),[h,g]=(0,f.useState)(null),[_,v]=(0,f.useState)(null),[y,b]=(0,f.useState)(null),[x,S]=(0,f.useState)(!1),C=(0,f.useRef)([]),[w,T]=(0,f.useState)(0),E=(0,f.useRef)([]),D=(0,f.useRef)(null),O=(0,f.useRef)(null),k=(0,f.useRef)(null),A=(0,f.useRef)(!1),j=(0,f.useCallback)((e,t)=>{let n=C.current.find(t=>t.id===e);return n?Object.assign(n,t):(C.current=[...C.current,{id:e,...t}],T(e=>e+1)),()=>{C.current=C.current.filter(t=>t.id!==e),E.current=E.current.filter(t=>t!==e),T(e=>e+1)}},[]),M=(0,f.useCallback)((e,t)=>{E.current=E.current.filter(t=>t!==e),t&&E.current.push(e)},[]),N=()=>{let e=C.current.map(e=>e.id);return(e.includes(i)?i:e[0])??null},[P,F]=(0,f.useState)(d);if(d!==P&&(F(d),d)){let e=C.current.map(e=>e.id),t=a&&e.includes(i)?i:[...E.current].reverse().find(t=>e.includes(t));D.current=null,b(t??N()),S(!1)}(0,f.useLayoutEffect)(()=>{if(!d)return;let e=C.current.map(e=>e.id),t=N();y!=null&&e.includes(y)||y==null&&x&&r||t!==y&&(D.current=null,b(t))},[d,y,x,r,i,w]),(0,f.useEffect)(()=>{A.current&&(A.current=!1,O.current?.focus({preventScroll:!0}))},[y]);let L=(0,f.useCallback)((e,t)=>{if(e==null){if(!r)return;b(null),S(!0)}else D.current=t??null,A.current=!!t,b(e),S(!1)},[r]),R=(0,f.useCallback)(()=>{let e=[...l.current?.querySelectorAll(`[aria-expanded="true"]`)??[]].find(e=>e.getAttribute(`aria-controls`)===p),t=D.current?.isConnected?D.current:e;L(null),t?.focus({preventScroll:!0})},[L,p]),z=d&&r&&y!=null;(0,f.useEffect)(()=>{let e=k.current;if(!e||!z)return;let t=e=>{e.key!==`Escape`||e.defaultPrevented||e.target?.closest?.(K)||document.querySelector(q)||(e.preventDefault(),R())};return e.addEventListener(`keydown`,t),()=>e.removeEventListener(`keydown`,t)},[z,R]);let B=!!e,V=(0,f.useMemo)(()=>({enabled:B,wide:d,selectedId:y,select:L,register:j,noteOpen:M,panelNode:h,topNode:_,panelId:p,closable:r}),[B,d,y,L,j,M,h,_,p,r]),U=C.current.find(e=>e.id===y);return(0,I.jsx)(Y.Provider,{value:V,children:(0,I.jsxs)(Z,{$mainWidth:s,$wide:d,"data-side-panel":e?d?`wide`:`inline`:`off`,ref:l,children:[d&&(0,I.jsx)(Q,{"data-side-panel-top":!0,ref:v}),(0,I.jsx)(ee,{$wide:d,"data-side-panel-main":!0,children:c}),d&&(0,I.jsx)(te,{"aria-labelledby":m,"data-no-view-swipe":!0,id:p,ref:k,children:(0,I.jsxs)(ne,{children:[(0,I.jsxs)(re,{children:[(0,I.jsx)(`h2`,{id:m,ref:O,tabIndex:-1,children:U?.title??t}),r&&U&&(0,I.jsx)(o,{"aria-label":`Close ${U.title}`,onClick:R,type:`button`,variant:`ghost`,children:`×`})]}),!U&&n&&(0,I.jsx)(ie,{children:n}),(0,I.jsx)(`div`,{"aria-label":t,ref:g,role:`group`})]})})]})})},oe=({show:e=!0,children:t})=>{let n=(0,f.useContext)(Y),r=(0,f.useRef)(null),[i]=(0,f.useState)(()=>{if(typeof document>`u`)return null;let e=document.createElement(`div`);return e.style.display=`contents`,e}),a=(0,f.useCallback)(e=>{r.current=e,e&&i&&!i.parentNode&&e.appendChild(i)},[i]);return(0,f.useEffect)(()=>()=>i?.remove(),[i]),(0,f.useLayoutEffect)(()=>{let t=n?.wide&&e&&n.topNode?n.topNode:r.current;if(!i||!t||i.parentNode===t)return;let a=i.contains(document.activeElement)?document.activeElement:null;t.appendChild(i),a&&document.activeElement!==a&&a.focus({preventScroll:!0})}),(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(`div`,{"data-side-panel-top-slot":!0,ref:a,style:{display:`contents`}}),i&&(0,p.createPortal)(t,i)]})},se=()=>!!(0,f.useContext)(Y)?.wide,ce=()=>!!(0,f.useContext)(Y)?.enabled,$=(e,{title:t,defaultOpen:n=!1,open:r,onOpenChange:i}={})=>{let a=(0,f.useContext)(Y),o=r!==void 0,[s,c]=(0,f.useState)(n),[l,u]=(0,f.useState)(null),d=l??(o?!!r:s),m=!!a?.wide,h=m&&a.selectedId===e,g=(0,f.useRef)(i);g.current=i;let _=(0,f.useRef)(!1);(0,f.useLayoutEffect)(()=>a?.register(e,{title:t}),[a?.register,e,t]),(0,f.useLayoutEffect)(()=>{a?.noteOpen(e,d)},[a?.noteOpen,e,d]);let[v,y]=(0,f.useState)(m);if(m!==v&&(y(m),!m)){let t=!!a&&a.selectedId===e;o?u(t):c(t)}(0,f.useEffect)(()=>{l!=null&&(l===!!r?u(null):g.current?.(l,{byPlayer:!1}))},[l,r]);let b=(0,f.useRef)(!1);(0,f.useLayoutEffect)(()=>{let t=r&&!b.current;b.current=r;let n=_.current;_.current=!1,o&&m&&(t&&!h?a.select(e):!!r!==h&&(b.current=h,g.current?.(h,{byPlayer:n})))});let[x]=(0,f.useState)(()=>{if(typeof document>`u`)return null;let e=document.createElement(`div`);return e.style.display=`contents`,e}),S=(0,f.useRef)(null),C=m?h:d;(0,f.useEffect)(()=>()=>x?.remove(),[x]),(0,f.useLayoutEffect)(()=>{let e=m?a?.panelNode:S.current;C&&x&&e&&x.parentNode!==e&&e.appendChild(x)});let w=t=>{_.current=!0,m?h?a.closable?a.select(null):(_.current=!1,o&&g.current?.(!0,{byPlayer:!0})):a.select(e,t?.currentTarget):o?g.current?.(!d,{byPlayer:!0}):c(e=>!e)};return{open:C,wide:m,toggle:w,show:e=>{C||w(e)},render:e=>(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(`div`,{ref:S,style:{display:`contents`}}),C&&x&&(0,p.createPortal)(e,x)]}),controls:m?a.panelId:void 0}},le=({id:e,title:t,defaultOpen:n,open:r,onOpenChange:i,children:a})=>a($(e,{title:t,defaultOpen:n,open:r,onOpenChange:i}));export{j as _,$ as a,W as c,F as d,D as f,y as g,E as h,ce as i,H as l,T as m,ae as n,se as o,w as p,oe as r,G as s,le as t,R as u,N as v,d as y};
