@@ -1,7 +1,7 @@
 # Graph Report - tens  (2026-12-12)
 
 ## Corpus Check
-- 420 files · ~831,352 words
+- 420 files · ~831,439 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7e87a28f`
+- Built from commit: `e55dc511`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1276,7 +1276,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `vitest` connect `startupICloudSync.js` to `layers.js`, `FactoryTab.jsx`, `ref_node_child_process`, `PerksPage/index.jsx`, `useSwipeViews`, `useIncrementalGame.js`, `SettingsPage/index.jsx`, `engine.challengesTier.test.js`, `dailyChallenges.test.js`, `engine.achievements.test.js`, `@testing-library/react`, `engine.test.js`, `SprintsTab.jsx`, `storage.js`, `adaptSaveForCurrentSchema`, `bot.mjs`, `manualAssistant.js`, `App.jsx`, `capacitorConfig.test.js`, `App.test.jsx`, `OfflineProgressNotice/index.jsx`, `useFactoryInversion.js`, `asc-iap-products.mjs`, `ref_node_fs`, `createInitialGameState`, `devDependencies`, `manualFeedback.test.js`, `formatAmount`, `guides.js`, `admobAdapter.js`, `monetization/index.js`, `timeSync/index.js`, `hackathon.js`, `ref_node_fs`, `InfoPage/index.jsx`, `testflight-cadence.mjs`, `config.js`, `sentryAdapter.js`, `react`, `AppNav/index.jsx`, `gameServices/index.js`, `bot.mjs`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Are the 47 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 47 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
