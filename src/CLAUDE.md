@@ -49,7 +49,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    `isComputeFlopsPageRevealed` (spendable PP ≥ 100, latched in `computeFlops.pageUnlocked`). Ten tiers Cores→Superclouds,
    outputs KFlops→QFlops (`COMPUTE_FLOPS_TIER_DEFINITIONS`; page keeps "Compute" + 🖥), PP-funded on the same 10³ ladder as Factory tiers, priced
    per-unit via `getCostEpochExponent` (not 8-buy blocks). Owned counts permanent across Prestige; per-cycle boost resets.
-   Lists owned or affordable tiers plus one more. Pure renderer; spec: `docs/ECONOMY_REFERENCE.md` "PP Compute (Flops)".
+   Lists owned or affordable tiers plus one more; a tier's symbol opens its details in place (in the `SidePanel` on a wide landscape iPad). Pure renderer; spec: `docs/ECONOMY_REFERENCE.md` "PP Compute (Flops)".
 5. **`InfoPage/index.jsx`** — the Manual (`{ game }`), every mechanic's evergreen explanation in
    short bullets/sub-headings. **Progressive reveal:** a topic appears once its layer is reached
    (`MANUAL_SECTION_REVEALS`, the achievement condition grammar via `isAchievementConditionMet`; always-visible topics hold back bullets about later mechanics),
@@ -376,7 +376,7 @@ components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
   SidePanel             ← single-screen iPad main/side layout: `SidePanelLayout` + `useSidePanelItem` + `SidePanelTop` (expanding rows open in a
-                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage, InfoPage, ArenaPage, ByteFoundryPage, AchievementsPage
+                          right-hand panel on a wide landscape iPad; in place otherwise). Used by SettingsPage, InfoPage, ArenaPage, ByteFoundryPage, ComputeFlopsPage, AchievementsPage
   AppMenu               ← compact full screen heading with decorative icon; wide "Progress" heading with PageTabs for Achievements / Milestones / Dark web.
   Button (`.jsx`)       ← semantic `variant` prop → theme tokens; deprecated raw `color` still supported
   DiskArrayRow          ← one Disk array's status `{ actions, size, state }`; only click = empty write-cache-size

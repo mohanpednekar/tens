@@ -108,6 +108,34 @@ test('iPad Arena puts the picked Sprint\'s details in the side panel', async () 
   expect(screen.queryByRole('dialog', { name: 'Weekly Sprint' })).toBeNull()
 })
 
+test('iPad Compute shows the picked tier\'s details in the side panel', async () => {
+  const state = createInitialGameState()
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    ...state,
+    intro: { ...state.intro, mainGameUnlocked: true },
+    computeFlops: { pageUnlocked: true, owned: { flop01: 2 }, cumulativeBoost: {} },
+    purge: { ...state.purge, points: 5000, count: 1 },
+  }))
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /^open compute$/i }))
+  expect(document.querySelector('[data-pane="side"]')).toBeNull()
+  const panel = await screen.findByRole('complementary', { name: 'Cores · KFlops' })
+  expect(within(panel).getByText('Owned').nextElementSibling).toHaveTextContent('2')
+
+  const second = screen.getAllByRole('button', { name: / details$/ })[1]
+  await user.click(second)
+  expect(second).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('complementary')).not.toHaveAccessibleName('Cores · KFlops')
+
+  act(() => {
+    setViewport(744, 1133)
+    window.dispatchEvent(new Event('resize'))
+  })
+  await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
+  expect(second).toHaveAttribute('aria-expanded', 'true')
+})
+
 test('iPad Achievements shows the picked achievement in the side panel', async () => {
   const user = userEvent.setup()
   render(<App />)

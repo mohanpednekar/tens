@@ -16,9 +16,9 @@ import {
   COMPUTE_FLOPS_TIER_DEFINITIONS,
   TIER_DEFINITIONS,
 } from 'game/layers'
-import { useState } from 'react'
 import styled, { css, useTheme } from 'styled-components'
 import PageHeader from 'components/PageHeader'
+import { SidePanelItem, SidePanelLayout } from 'components/SidePanel'
 
 const RootDiv = styled.main`
   display: flex;
@@ -68,6 +68,9 @@ const TierRow = styled(StatCard)`
   grid-template-columns: minmax(0, 1fr) auto 9rem;
   padding: 3px ${props => props.theme.space.xs} 3px ${props => props.theme.space.md};
   row-gap: 0;
+  ${props => props.$selected && css`
+    box-shadow: ${props.theme.shadow.sm}, inset 0 0 0 2px ${props.theme.color.accent};
+  `}
 
   @container game-pane (max-width: 40rem) {
     column-gap: 6px;
@@ -150,23 +153,38 @@ const TierDetails = styled.div`
   padding: ${props => props.theme.space.xs} 0 2px;
 `
 
+// The tier's details in the side panel on a wide iPad: one labelled line per fact, so new facts slot in.
+const PanelDetails = styled.dl`
+  display: grid;
+  font-size: ${props => props.theme.type.scale.sm.size};
+  gap: 0.45rem 1rem;
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 0;
+  padding: 0.85rem;
+
+  dt {
+    color: ${props => props.theme.color.textMuted};
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+`
+
 const tierById = Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, t]))
 
-const ComputeFlopsPage = ({ game }) => {
+const ComputeFlopsPage = ({ game, tabletSinglePage = false }) => {
   const { actions, state } = game
   const pp = state.purge?.points ?? 0
   const totalFlops = getComputeFlopsTotal(state)
   const revealed = isComputeFlopsPageRevealed(state)
   const theme = useTheme()
-  const [openIds, setOpenIds] = useState(() => new Set())
-  const toggle = id => {
-    if (!openIds.has(id)) actions?.recordTitleDescriptionOpened?.()
-    setOpenIds(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  // Opens in place, or in the side panel on a wide single-screen iPad (components/SidePanel).
+  const toggle = (item, event) => {
+    if (!item.open) actions?.recordTitleDescriptionOpened?.()
+    item.toggle(event)
   }
 
   // Progressive reveal: every owned or affordable tier plus one more; higher tiers stay hidden.
@@ -177,6 +195,7 @@ const ComputeFlopsPage = ({ game }) => {
   const visibleTiers = COMPUTE_FLOPS_TIER_DEFINITIONS.slice(0, Math.max(1, lastRelevantIndex + 2))
 
   return (
+    <SidePanelLayout enabled={tabletSinglePage} label="Tier details" placeholder="Pick a tier to see its details.">
     <RootDiv aria-label="compute flops screen">
       <PageHeader title="Compute">
         <FlopsHero aria-label="cumulative flops boost">
@@ -197,24 +216,26 @@ const ComputeFlopsPage = ({ game }) => {
           const canBuy = canBuyComputeFlopsTier(state, flopTier.id)
           const factoryTier = tierById[flopTier.boostsTierId]
           const factoryName = factoryTier?.name ?? flopTier.boostsTierId
-          const open = openIds.has(flopTier.id)
           const ratePercent = (COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC * 100).toFixed(2)
 
           return (
+            <SidePanelItem id={flopTier.id} key={flopTier.id} title={`${flopTier.name} · ${flopTier.outputLabel}`}>
+            {item => (
             <TierRow
               $accent={theme.tierAccents[index % theme.tierAccents.length]}
+              $selected={item.wide && item.open}
               aria-label={`${flopTier.name} · ${flopTier.outputLabel} compute tier`}
-              key={flopTier.id}
             >
               <NameCell>
                 <TierSymbol
-                  aria-expanded={open}
+                  aria-controls={item.controls}
+                  aria-expanded={item.open}
                   aria-label={`${flopTier.name} (${flopTier.outputLabel}) details`}
-                  onClick={() => toggle(flopTier.id)}
+                  onClick={event => toggle(item, event)}
                   onKeyDown={event => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault()
-                      toggle(flopTier.id)
+                      toggle(item, event)
                     }
                   }}
                   role="button"
@@ -244,17 +265,36 @@ const ComputeFlopsPage = ({ game }) => {
               >
                 <ButtonContent>{formatAmount(cost)} PP</ButtonContent>
               </BuyButton>
-              {open && (
+              {/* Two bodies, picked by layout: both are stateless, so swapping them on rotation loses nothing. */}
+              {item.render(item.wide ? (
+                <PanelDetails aria-label={`${flopTier.name} details`}>
+                  <dt>Output</dt>
+                  <dd>{flopTier.outputLabel}</dd>
+                  <dt>Owned</dt>
+                  <dd>{formatAmount(owned)}</dd>
+                  <dt>Boosts</dt>
+                  <dd>{factoryName} production</dd>
+                  <dt>Each adds</dt>
+                  <dd>+{ratePercent}%/s</dd>
+                  <dt>{factoryName} now</dt>
+                  <dd>×{liveMultiplier.toFixed(4)}</dd>
+                  <dt>Next costs</dt>
+                  <dd>{formatAmount(cost)} PP</dd>
+                </PanelDetails>
+              ) : (
                 <TierDetails>
                   {flopTier.name} · {flopTier.outputLabel} · +{ratePercent}%/s {factoryName} production each ·
                   {' '}{factoryName} ×{liveMultiplier.toFixed(4)}
                 </TierDetails>
-              )}
+              ))}
             </TierRow>
+            )}
+            </SidePanelItem>
           )
         })}
       </TierList>
     </RootDiv>
+    </SidePanelLayout>
   )
 }
 
