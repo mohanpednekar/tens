@@ -259,44 +259,19 @@ describe('navAttention', () => {
     expect(getNavAttention(state).boosters).toBe(false)
   })
 
-  it('lights manual Charge when there is no automatic supply or Auto-charge is paused', () => {
-    const base = {
+  it('stays quiet after a Charger is automated, even if automation is paused', () => {
+    const state = withIntro({
       capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
       computeMergePageUnlocked: true,
-      bits: 0,
       byteCreated: true,
-      productionMilestoneTierClaims: 2,
       computeCores: COMPUTE_MERGE_RATIO,
-      computeNodes: 0,
       autoMergeCoresIntoNode: true,
-    }
-    const state = { ...withIntro(base), computeAutoChargeEnabled: false }
-    expect(hasComputeAttention(withIntro(base))).toBe(true)
-    const supplied = withIntro({ ...base, disksBuiltTotal: { [DISK_LADDER_BASE_SIZE_BITS]: 1 },
-      dataLakes: { 1: { boosterAuto: true, capacityLevel: 1 } } })
-    expect(hasComputeAttention(supplied)).toBe(false)
-    const almostAtWall = getDataLakeCapacity(supplied, 1) - 1
-    expect(hasComputeAttention({ ...supplied, intro: { ...supplied.intro,
-      dataLakes: { 1: { boosterAuto: true, capacityLevel: 1, purchased: almostAtWall } },
-    } })).toBe(true) // one automatic purchase cannot take 8 to 18
-    expect(hasComputeAttention(state)).toBe(true)
-    expect(getNavAttention(state).boosters).toBe(ATTENTION_NORMAL)
-    expect(hasComputeAttention({ ...state, intro: { ...state.intro, computeCores: COMPUTE_MERGE_RATIO - 1 } })).toBe(false)
-    expect(hasComputeAttention({ ...state, intro: { ...state.intro, computeChargeSeconds: { 0: 2 } } })).toBe(false)
-  })
-
-  it('does not mistake a preceding one-off merger for enough downstream supply to auto-charge', () => {
-    const state = withIntro({
-      capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY * 100,
-      computeMergePageUnlocked: true,
-      byteCreated: true,
-      computeCores: 10,
-      computeNodes: COMPUTE_MERGE_RATIO,
-      autoMergeCoresIntoNode: true,
-      autoMergeNodesIntoCluster: true,
-      computeCoresMergeRemainingSeconds: 1,
     })
-    expect(getNavAttentionDetails(state).boosters).toEqual({ level: ATTENTION_NORMAL, weight: 1 })
+    for (const enabled of [true, false]) {
+      const withSetting = { ...state, computeAutoChargeEnabled: enabled }
+      expect(hasComputeAttention(withSetting)).toBe(false)
+      expect(getNavAttention(withSetting).boosters).toBe(false)
+    }
   })
 
   it('does not light Compute before Compute unlocks', () => {

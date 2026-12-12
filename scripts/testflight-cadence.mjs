@@ -17,7 +17,7 @@ const stateFile = 'testflight-cadence.json';
 const branchFor = (lane) => `automation/testflight-${lane}`;
 const initialState = () => ({ schema: 1, period: null, targetSha: null, uploaded: null, previousUploaded: null, pending: null, needsDistribution: false, floor: 0 });
 
-export function periodFor(lane, createdAt, now) {
+export function periodFor(lane, createdAt, now, { manual = false } = {}) {
   if (!lanes.includes(lane)) throw new Error('Unrecognized TestFlight lane.');
   const created = new Date(createdAt).getTime();
   const current = new Date(now).getTime();
@@ -27,7 +27,7 @@ export function periodFor(lane, createdAt, now) {
   const width = lane === 'internal' ? HOUR : DAY;
   const start = Math.floor((created + offset) / width) * width - offset;
   // External covers the 03:07 retry plus a queue behind the earlier attempts.
-  const freshness = lane === 'internal' ? HOUR : 6 * HOUR;
+  const freshness = lane === 'internal' ? HOUR : manual ? DAY : 6 * HOUR;
   return current < start + freshness ? new Date(start).toISOString() : null;
 }
 
@@ -180,9 +180,10 @@ async function inspectPending(env, lane, build) {
   return uploadedStatus(await findBuild(apple(env), build), lane);
 }
 
-export function priorRunFailed(prior, run, repository, pending) {
+export function priorRunFailed(prior, run, repository, pending, lane = 'internal') {
+  const allowedEvents = lane === 'external' ? ['schedule', 'workflow_dispatch'] : ['schedule', 'workflow_run'];
   return String(prior.id) === pending.runId && Number.isSafeInteger(run.workflow_id) &&
-    prior.workflow_id === run.workflow_id && prior.run_attempt === 1 && ['schedule', 'workflow_run'].includes(prior.event) &&
+    prior.workflow_id === run.workflow_id && prior.run_attempt === 1 && allowedEvents.includes(prior.event) &&
     prior.head_branch === 'main' && prior.head_repository?.full_name === repository &&
     prior.status === 'completed' && RETRYABLE_RUN.has(prior.conclusion);
 }
@@ -204,7 +205,7 @@ async function reconcileReservation(env, gh, run, lane, pending) {
   if (!pending.runId || !pending.reservedAt || pending.runId === env.GITHUB_RUN_ID) return 'unknown';
   // Read the originating attempt, not a later manual rerun that skipped all cadence jobs.
   const prior = await gh(`/actions/runs/${pending.runId}/attempts/1`);
-  if (!priorRunFailed(prior, run, env.GITHUB_REPOSITORY, pending)) return 'unknown';
+  if (!priorRunFailed(prior, run, env.GITHUB_REPOSITORY, pending, lane)) return 'unknown';
   // Only count the delay from the exact attempt's terminal update, not from when the
   // archive reserved its number. Transport may have run until the attempt was cancelled.
   const endedAt = terminalUpdateTime(prior.updated_at);
@@ -258,6 +259,9 @@ function exportBuild(env, mode, build) {
 
 export function triggerFor(env) {
   if (env.GITHUB_EVENT_NAME === 'workflow_run') return { event: 'workflow_run', lane: 'internal' };
+  if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.PUBLIC_TESTFLIGHT_FALLBACK === 'true') {
+    return { event: 'workflow_dispatch', lane: 'external' };
+  }
   const lane = schedules[env.SCHEDULE_CRON];
   if (env.GITHUB_EVENT_NAME !== 'schedule' || !lane) throw new Error('Unexpected TestFlight trigger.');
   return { event: 'schedule', lane };
@@ -267,7 +271,7 @@ export function triggerFor(env) {
 // so a run that waited in the queue behind a newer one is skipped as already claimed.
 const pushPeriod = (createdAt) => new Date(createdAt).toISOString();
 const currentPeriod = (trigger, run) =>
-  trigger.event === 'workflow_run' ? pushPeriod(run.created_at) : periodFor(trigger.lane, run.created_at, Date.now());
+  trigger.event === 'workflow_run' ? pushPeriod(run.created_at) : periodFor(trigger.lane, run.created_at, Date.now(), { manual: trigger.event === 'workflow_dispatch' });
 
 async function preflight(env, gh) {
   const trigger = triggerFor(env);
@@ -289,8 +293,9 @@ async function preflight(env, gh) {
   const ref = await gh('/git/ref/heads/main');
   const sha = ref.object.sha;
   if (!shaPattern.test(sha)) throw new Error('Invalid main SHA.');
-  if (trigger.event === 'workflow_run' && env.TRIGGER_SHA !== sha) {
-    console.log(`TestFlight ${lane} skipped: main moved past ${String(env.TRIGGER_SHA).slice(0, 12)}; the newer push uploads instead.`);
+  const triggerSha = trigger.event === 'workflow_run' ? env.TRIGGER_SHA : run.head_sha;
+  if (trigger.event !== 'schedule' && triggerSha !== sha) {
+    console.log(`TestFlight ${lane} skipped: main moved past ${String(triggerSha).slice(0, 12)}; use a fresh run.`);
     return;
   }
   const info = await loadState(gh, lane);
@@ -342,7 +347,7 @@ async function preflight(env, gh) {
     exportBuild(env, 'distribute', state.uploaded);
     return;
   }
-  if (trigger.event === 'schedule' && !periodFor(lane, run.created_at, Date.now())) return;
+  if (lane === 'external' && !currentPeriod(trigger, run)) return;
   const latest = await gh('/git/ref/heads/main');
   if (latest.object.sha !== sha) {
     console.log('Main advanced during preflight; the next run uploads the newer code instead.');
@@ -380,7 +385,8 @@ export async function run(env, [command, version, number]) {
   if (command === 'check-window') {
     const lane = env.TESTFLIGHT_CADENCE_LANE;
     const claim = env.TESTFLIGHT_CADENCE_PERIOD;
-    if (!claim || periodFor(lane, claim, Date.now()) !== claim) throw new Error('The scheduled TestFlight slot expired before macOS began.');
+    const manual = env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+    if (!claim || periodFor(lane, claim, Date.now(), { manual }) !== claim) throw new Error('The TestFlight slot expired before macOS began.');
     return;
   }
   const gh = github(env);

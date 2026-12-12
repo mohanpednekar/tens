@@ -1,7 +1,7 @@
 import {
   FIRST_SCALE_UP_REVEAL_LEVELS, formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
   getOverclockRequirement, getScaleUpRequirement, getScaleUpTargetTier,
-  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isProductionFrozen, isScaleUpRevealed, isSpeedUpgradeArmable, isTierUnlocked,
+  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen } from 'game/guides'
 import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
@@ -49,7 +49,12 @@ const foundryMission = state => {
 
 const REBOOT_MISSION = 'reboot'
 const FIRST_PURGE_MISSION = 'firstPurge'
-const INTERRUPTING_MISSIONS = new Set([REBOOT_MISSION, FIRST_PURGE_MISSION])
+// A later run's Purge: offered every run once the balance nears a googol, like Reboot.
+const PURGE_MISSION = 'purge'
+const INTERRUPTING_MISSIONS = new Set([REBOOT_MISSION, FIRST_PURGE_MISSION, PURGE_MISSION])
+// Bytes power of ten from which Purge is the mission. Scale Up and Overclock restart the Factory,
+// so they stop being the mission this close to a googol.
+const NEAR_PURGE_POWER = 95
 
 const unlockTierTitle = tier => `Unlock the ${tier.symbol} tier`
 
@@ -89,11 +94,19 @@ const deriveMission = state => {
     ? { title: 'Unlock Compute', value: `${formatAmount(state.purge?.points ?? 0)} / ${COMPUTE_FLOPS_REVEAL_PP} PP` }
     : undefined
   if (isProductionFrozen(state)) {
-    // Purge is no longer new once the player has made one; the Purge button itself carries the repeat.
-    return purged ? null : mission(FIRST_PURGE_MISSION, factoryPage, {
-      title: 'Make your first Purge',
-      hint: 'Use Purge to restart Factory production and earn Purge Points.',
-    }, undefined, compute)
+    return purged
+      ? mission(PURGE_MISSION, factoryPage, { title: 'Purge', hint: 'Use Purge to earn Purge Points and restart the Factory.' }, undefined, compute)
+      : mission(FIRST_PURGE_MISSION, factoryPage, {
+        title: 'Make your first Purge',
+        hint: 'Use Purge to restart Factory production and earn Purge Points.',
+      }, undefined, compute)
+  }
+  if (!isOverflowModeUnlocked(state) && power >= NEAR_PURGE_POWER) {
+    return mission(purged ? PURGE_MISSION : 'googol', factoryPage, {
+      title: 'Reach a googol to Purge',
+      hint: 'Build more levels and upgrade Accelerate to push the balance higher.',
+      progress: progress(power, 100, 'powers of ten'),
+    }, { title: purged ? 'Purge' : 'Make your first Purge' }, purged ? compute : undefined)
   }
 
   const isUnlocked = isTierUnlocked(state)
@@ -119,7 +132,7 @@ const deriveMission = state => {
     title: 'Overclock',
     value: `${formatAmount(Math.min(clockDone, clockTarget))} / ${formatAmount(clockTarget)} ${lastTier.symbol} levels`,
   }
-  const googol = !purged && finalTierReady && (power >= 95 || (overclockLevel !== null && power >= 90))
+  const googol = !purged && finalTierReady && overclockLevel !== null && power >= 90
     ? { title: 'Reach a googol', value: `10^${power} / 10^100 Bytes` }
     : undefined
   const nearPower = !isGuideSeen(state, 'power') && !isAchievementConditionMet(state, { kind: 'powerPageUnlocked' })
@@ -145,13 +158,6 @@ const deriveMission = state => {
     const title = nextUnlock ? unlockTierTitle(nextUnlock) : 'Scale Up'
     return mission(nextUnlock ? `unlock:${nextUnlock.id}` : 'scaleUp', factoryPage, { title, hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
   }
-  if (googol && power >= 95) {
-    return mission('googol', factoryPage, {
-      title: googol.title, hint: 'Build more levels and upgrade Accelerate to push the balance higher.',
-      progress: progress(power, 100, 'powers of ten'),
-    })
-  }
-
   // After Scale Up, the earned tier stays hidden until its predecessor is
   // rebuilt. Keep the destination stable while the immediate instruction changes.
   if (!isUnlocked(scaleTier) && !(finalTierReady && overclockLevel === null)) {

@@ -24,8 +24,8 @@ const PresetButton = styled(Button)`
   `}
 `
 
-// Auto Boost's preferred preset picker. Lives on Firmware → Automation; Power shows it too while Firmware
-// is still locked (before the first Prestige).
+// Preset for Sprint reward boosters spent at once (spendComputeEntity). Lives on Firmware → Automation beside the
+// Auto Boost switch (Auto Boost itself always starts a 10-hour Eco Boost at login).
 const AutoBoostPresetPicker = ({ value, onChange }) => (
   <Row role="group" aria-label="auto boost preference">
     {Object.keys(COMPUTE_BOOST_PRESETS).map(boostType => {
@@ -37,7 +37,7 @@ const AutoBoostPresetPicker = ({ value, onChange }) => (
           aria-label={`set auto boost preference to ${display.label.toLowerCase()}`}
           aria-pressed={selected}
           onClick={() => onChange(boostType)}
-          title={`Auto Boost preference: ${display.label}${selected ? ' (selected)' : ''}`}
+          title={`Spent Sprint reward preset: ${display.label}${selected ? ' (selected)' : ''}`}
           type="button"
           variant={selected ? 'prestige' : 'neutral'}
           $selected={selected}

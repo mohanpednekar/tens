@@ -1,6 +1,8 @@
 import Button from 'components/Button'
+import { useInSidePanelLayout } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import { useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import styled from 'styled-components'
 
 // Every cancelled confirmation (this dialog, or a native `window.confirm` answered No — see `trackNativeConfirm`)
@@ -103,6 +105,12 @@ const ConfirmDialog = ({
 }) => {
   const cancelRef = useRef(null)
   const titleId = useId()
+  const inSidePanelLayout = useInSidePanelLayout()
+  // Once an open confirm portals it stays portalled until it closes, so a layout turning off under it
+  // (a window shrinking to compact) never remounts it and drops focus or typed text. A layout turning
+  // on still moves it to <body> (one remount), so it never ends up inside the sticky panel.
+  const portalled = useRef(false)
+  portalled.current = open && (portalled.current || inSidePanelLayout)
 
   // Latest onCancel without re-running the open effect: callers often pass an inline arrow, and
   // re-running would steal focus back to Cancel on every parent render (e.g. while typing into an
@@ -125,7 +133,7 @@ const ConfirmDialog = ({
 
   if (!open) return null
 
-  return (
+  const overlay = (
     <Overlay
       role="dialog"
       aria-modal="true"
@@ -161,6 +169,11 @@ const ConfirmDialog = ({
       </Card>
     </Overlay>
   )
+  // In the iPad side panel (`position: sticky`, a stacking context of its own) the overlay would stay
+  // under the nav rail, so on a page that uses the side panel layout it goes to <body>, wide or not.
+  // Everywhere else it renders in place, so a confirm inside a modal <dialog> (the Settings sheet,
+  // where the layout is off) stays in that dialog's top layer.
+  return portalled.current ? createPortal(overlay, document.body) : overlay
 }
 
 export default ConfirmDialog

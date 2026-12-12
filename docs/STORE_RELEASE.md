@@ -82,7 +82,7 @@ Claude to run it (`store-release` skill).
   `ios_action: submit` keeps its existing review behavior and listing choice.
 - **Manual dispatch** — platforms, Play track (`internal`/`alpha` = closed/`beta` = open/`production`/
   `none`), status (`draft` until first publish), staged rollout fraction, iOS action (`testflight`/
-  `submit`/`none`), listing on/off. Uploads the signed AAB as an artifact (not in promote mode).
+  `public_testflight`/`submit`/`none`), listing on/off. Uploads the signed AAB as an artifact (not in promote mode).
 - **Promote** a tested Play build: `play_promote_from` (`internal`/`alpha`/`beta`) + `play_track`
   (e.g. `production`) + `play_status` + optional `play_rollout` (a fraction in (0, 1], e.g. `0.2`)
   moves the dispatched checkout's version code — the same version the iOS job ships — and only if
@@ -114,7 +114,16 @@ nights are backfilled. For the public lane, a latest main SHA still awaiting CI,
 main advancing during the check waits for a later slot. Normal workflow re-runs never give an
 automatic run another upload attempt (the nightly retries are separate cron firings). Ordinary
 manual dispatch remains an exceptional upload-only TestFlight route unless distribution is
-separately requested. Manual dispatch is not counted as an automatic slot.
+separately requested.
+
+If all scheduled slots are missed, open **Actions → Store release → Run workflow**, select
+**main**, and choose **ios_action: public_testflight**. This choice runs only the external iOS
+TestFlight lane, ignoring Android and listing inputs. It uses the same UTC-day claim as cron,
+requires the selected main commit to still be the latest and CI-green for a new upload, and
+retries distribution without re-uploading if Apple already received the build. A manual
+fallback can start any time that UTC day; queued uploads do not start once that day expires.
+After a successful upload, neither cron nor the fallback can upload another one that day.
+Use a fresh dispatch rather than GitHub's "Re-run jobs". This does not submit to the App Store.
 
 Linux preflight, signed iOS upload and Linux distribution use the same serialized
 `store-release` workflow/environment. If environment approvals are enabled they still apply

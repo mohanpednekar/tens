@@ -20,6 +20,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 
+## [0.59.0] - 2026-12-12
+
+### Added
+- Internal TestFlight only: test opt-in iCloud Sync on two Apple devices using a disposable normal save. <!-- internal -->
+- Purge Dividend in Prestige Firmware pays recurring PP based on your Purge records, starting at 10% for 100 PP and rising to 100%.
+- Play TENS at `/web/` using the same browser save as the existing game at `/`. The new `/ios/` and `/android/` pages explain how to play on each platform; Arena links to them.
+
+### Changed
+- The attention dot travels with the screen symbol when sliding to a screen with an available action.
+- On iPhone and iPad, Foundry keeps each tier’s Pool, Lake and Power together. Expand any section on iPhone; on a landscape iPad, select a tier on the left to see all three sections and disk work on the right.
+- The expanded Batteries meter sits lower, aligned with the Charger button.
+- Compact iOS navigation is Systems, Firmware, Arena, Progress and Tools as they unlock. Swipe between Automation, Prestige and Kernels inside Firmware. Title and arrow dots point to available actions.
+- Boosts use slimmer buttons. A Charger takes over once Auto-charge unlocks, so there's no separate manual Charge action afterward.
+- On iPad, Settings opens as its own screen instead of a sheet. On a wide iPad held sideways, the list of settings sits on the left and the one you pick opens on the right.
+- On iPad, the Manual opens as its own screen too. On a wide iPad held sideways, topics sit on the left and the one you're reading opens on the right.
+- On iPad, Arena fills the screen. On a wide iPad held sideways, the Sprint you pick shows its details on the right instead of in a pop-up, starting with the one you have running.
+- On a wide iPad held sideways, Foundry lists its storage pools on the left and shows the open pool's disks and Data Lake on the right. One pool is always open there: the one you pick, else the pool whose disk is being provisioned.
+- On a wide iPad held sideways, while a disk is being provisioned, Foundry shows the Data Stream and Provision Disk side by side across the top.
+- On iPad, Compute fills the screen. On a wide iPad held sideways, the tier you tap shows its details on the right.
+- Auto Boost now runs when you log in instead of on every automatic charge. Each time you open the game or come back to it with no Boost running, it spends one unit of your highest automated Power tier on a 10-hour Eco Boost. You can still start any Boost yourself. The preset picker beside it now sets the Boost used when a Sprint reward is spent at once.
+- On iPad, Achievements fills the screen. On a wide iPad held sideways, the achievement you tap shows its full details on the right, and a series shows all its levels there.
+- On iPad, Firmware Upgrades fills the screen. On a wide iPad held sideways, the upgrade you tap shows its details on the right.
+- On iPad, Dev Mode opens as its own screen. On a wide iPad held sideways, the Variables editor sits on the right while the dev game plays.
+- Kilo-what? (buy your first Kilobytes) now raises every tier's per-level multiplier from ×1 to ×1.1. Each Level power achievement still adds 0.05, so all ten now take it to ×1.6.
+
+### Fixed
+- Internal TestFlight only: iCloud backup opens correctly in Settings on iPhone and iPad. <!-- internal -->
+- Close to a googol, the Factory mission now points you to Purge instead of Scale Up or Overclock, which would restart the Factory. From 10^95 Bytes it shows how many powers of ten are left, and once you can Purge it says so, on every run, not only the first. With Overflow mode it stays as before.
+- On a wide iPad held sideways, the bottom of a side panel no longer sits out of reach below the screen in Sandbox mode, and rotating or the Foundry panel following provisioning no longer moves focus away from the field you were in.
+
 ## [0.58.0] - 2026-12-12
 
 ### Added

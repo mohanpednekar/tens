@@ -1,5 +1,6 @@
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import { COST_ICON, POWER_ENTITY_ICONS } from 'components/icons'
+import { getLakeAction, ATTENTION_HIGH } from 'game/navAttention'
 import LeadIcon from 'components/LeadIcon'
 import StatCard from 'components/StatCard'
 import {
@@ -122,6 +123,15 @@ const LakeHeader = styled.div`
   flex-direction: column;
 `
 
+const LakeAttentionDot = styled.span`
+  display:inline-block;
+  flex:none;
+  width:.42rem;
+  height:.42rem;
+  margin-inline-start:.35rem;
+  border-radius:50%;
+  background:${p=>p.$important ? p.theme.color.warn : p.theme.color.good};
+`
 const LakeSubRow = styled.div`
   display: flex;
   align-items: center;
@@ -375,7 +385,7 @@ const getVisibleLakeTierIndexes = state => {
 // `section` splits one lake across two call sites: 'header' renders only the title + action row (the
 // always-visible part of a collapsed pool card), 'body' only the fill tile / disk squares (the
 // expanded part); omitted renders both.
-const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpenPower }) => {
+const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpenPower, onToggle, expanded }) => {
   const showHeader = section !== 'body'
   const showBody = section !== 'header'
   const headerOnly = section === 'header'
@@ -464,6 +474,8 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
             getDataLakeSpeedMultiplier(state, tierIndex)
         const scaleOutShown = upgradeAvailable && !converting && !entityAtCap && !canBuy
         const rightSlotButton = resetAvailable || scaleOutShown
+        const attention = onToggle && headerOnly ? getLakeAction(state, tierIndex) : null
+        const availableAction = { flush: 'Flush Pool', scale: 'Scale Out', buy: `Buy ${boosterLabel}` }[attention?.kind]
         // Time until the next Cell's cost is banked at the current fill speed — only while it is still
         // short of that cost, the lake can actually hold it, Boosters can still be bought, and it is filling.
         const nextCostBits = nextCost * unitBits
@@ -488,7 +500,12 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               <LakeHeader $flush={headerOnly}>
                 <LakeHeaderRow>
                   <LakeTitle title={`${label} Data Lake — funds ${boosterLabels}`}>
-                    {onOpenPower ? (
+                    {onToggle ? (
+                      <LakeTitleButton type="button" aria-label={`${label} Lake`} aria-description={headerOnly && availableAction ? `${availableAction} available` : undefined} aria-expanded={expanded} onClick={onToggle}>
+                        {titleContent}
+                        {headerOnly && availableAction && <LakeAttentionDot data-lake-attention={availableAction} aria-hidden="true" $important={attention?.level === ATTENTION_HIGH} />}
+                      </LakeTitleButton>
+                    ) : onOpenPower ? (
                       <LakeTitleButton type="button" aria-label={`${label} Lake: Go to Power`} onClick={() => onOpenPower(tierIndex)}>
                         {titleContent}
                       </LakeTitleButton>
@@ -501,7 +518,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                     immediately if already affordable, or starts the one-shot fill-then-buy automation,
                     see startDataLakeAutoConvert), fill speed on the right, and the amount filled big
                     centered on the title row. Flush Pool / Scale Out, when offered, sit under the speed. */}
-                <LakeSubRow>
+                {(!onToggle || !headerOnly) && <LakeSubRow>
                   {converting ? (
                   <StatusText title={`Auto-converting toward the next ${boosterLabel} — drawing from this pool's own staging until ${nextCostSize} is banked, then buys 1 and stops`}>
                     {costLabel}
@@ -563,7 +580,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                 <LakeTimeText title="Time until the next Cell's cost is banked at the current fill speed">⏳ {timeLeftText}</LakeTimeText>
               ) : null}
 
-                </LakeSubRow>
+                </LakeSubRow>}
                 {headerOnly
                   ? <LakeFilledText $withBar title={costReachable ? `Banked toward the next ${boosterLabel} (${nextCostSize})` : `The next ${boosterLabel} costs more than this lake can hold (${nextCostSize}) — Scale Out or Flush Pool`}>{barText}</LakeFilledText>
                   : <LakeFilledText $withBar title="Currently filled">{formatSpeedText(formatPoolBalance(filledBits, tierIndex))}</LakeFilledText>}

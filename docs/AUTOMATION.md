@@ -580,6 +580,36 @@ Deny list (via `scripts/claude-deny-settings.sh`): base files plus `main-ci-heal
 `autonomous-maintenance.yml`. The same
 TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on CI (out of scope).
 
+### graphify weekly upgrade (`graphify-weekly-upgrade.yml`)
+
+Mondays 01:47 UTC (07:17 IST) plus `workflow_dispatch` (main only). Cloud sessions install the graphifyy version
+stamped in `graphify-out/graph.json` (`graph.graphify_version`, via `.claude/hooks/install-graphify.sh`), so this
+keeps every session on one version while still moving it forward. It adopts only final releases at least 7 days old
+on PyPI (read from PyPI's JSON API), so a bad release has time to be pulled. The workflow's own run
+also installs dependencies as they stood at that cutoff (`uv --exclude-newer`); cloud sessions later install
+`graphifyy==<version>` with current dependencies. Two jobs, so the new release's code never runs where
+a token is and nothing it writes is ever executed on the runner:
+
+- `regenerate`: picks the version; only if it is newer than the stamp and no `chore/graphify-upgrade-<version>`
+  branch, open upgrade PR from this repository or closed-unmerged PR for that version exists (closed unmerged =
+  declined; a leftover branch without a PR is skipped with a warning), it copies the checkout and, inside a
+  `docker run --rm` container that sees only that copy and has no tokens, installs the release, runs
+  `graphify update .` and rewrites the stamp (graphify leaves `graph.json` untouched when the topology is unchanged).
+  Back on the runner it copies only regular files at already-tracked `graphify-out/` paths from the copy into the
+  clean checkout, runs the freshness check there and uploads the resulting diff.
+- `open-pr` (PAT): applies the diff, refuses it unless it only modifies already-tracked `graphify-out/` files with
+  no mode changes and stamps exactly the chosen version, pushes the branch and opens the PR. It runs no repo
+  scripts, so the PAT never meets repo code beyond git itself. Never merges; the PR babysitter does.
+
+If another PR changes `graphify-out/` while an upgrade PR waits, resolve the conflict by taking main's
+`graphify-out/` and rerunning `graphify update .` with the upgrade PR's graphify version installed. A session still on
+the old version that regenerates the map after the merge re-stamps the old version; the next weekly run bumps it again
+(merged upgrade PRs don't count as declined; this relies on the repo setting that deletes head branches on merge,
+otherwise the leftover branch makes later runs skip that version with a warning). Closing an upgrade PR unmerged declines that version; to retry it,
+reopen the PR (restoring its branch first if it was deleted). Upgrade PRs only touch `graphify-out/`, so the babysitter can merge them on review approval; the
+14 MB generated diff can't be reviewed line by line, so the 7-day release cooldown is the real gate before every
+cloud session installs the new version.
+
 ### macOS runner retry (`macos-runner-retry.yml`)
 
 GitHub-hosted macOS (arm64) runners are capacity-constrained: a `macos-latest` job can wait in the queue

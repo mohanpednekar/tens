@@ -511,7 +511,11 @@ describe('problem runs', () => {
 
   it('records an attempt on its own problem even when the clock is set back before its day', () => {
     const start = Date.parse('2026-11-17T00:05:00Z')
-    const played = playBot(startSynced(start)(joinedAt(start)), start, start + 120000)
+    // Stop shortly before the reference bot's own win, so the run is still active but has made progress whatever the
+    // day's objective is (a balance objective can dip below its start value early on while the bot spends).
+    const stopAt = start + (getHackathonProblem('2026-11-17').referenceSeconds - 10) * 1000
+    const played = playBot(startSynced(start)(joinedAt(start)), start, stopAt)
+    expect(played.hackathon.run).not.toBeNull()
     const finished = finishHackathonRun(Date.parse('2026-11-16T23:00:00Z'))(played)
     expect(finished.hackathon.lastRun.points).toBeGreaterThan(0)
     expect(finished.hackathon.problems['2026-11-17'].bestPoints).toBe(finished.hackathon.lastRun.points)

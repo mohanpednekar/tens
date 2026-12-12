@@ -2,7 +2,7 @@
 
 Manual backup and optional automatic sync are **off in default builds** until signed iCloud setup.
 When enabled on a signed device, Settings → iCloud backup always offers explicit backup and
-restore. Automatic syncing is separate and off until paired. Other Apple devices signed into the same iCloud account can restore that slot.
+restore. The signed Internal Only TestFlight lane enables this for device testing; public builds remain off. Automatic syncing is separate and off until paired. Other Apple devices signed into the same iCloud account can restore that slot.
 No TENS/Firebase login, developer backend, public database, cross-platform migration,
 sandbox/dev progress, or device preferences are used. Firebase and manual file/clipboard backups
 remain independent. Save import uses the same schema checks and active-save identity guard as
@@ -35,6 +35,12 @@ Apple references: [CloudKit containers](https://developer.apple.com/documentatio
 [optimistic version checks](https://developer.apple.com/documentation/cloudkit/ckmodifyrecordsoperation/recordsavepolicy/ifserverrecordunchanged),
 [iCloud Key-Value Store limits](https://developer.apple.com/documentation/foundation/synchronizing-app-preferences-with-icloud).
 The 8 MiB client-side cap is a memory guard for a CloudKit asset, not the key-value store limit.
+
+## Current Internal TestFlight verification
+
+The production schema was deployed on December 12, 2026. It contains the two documented fields with no public read or create permission. The Internal Only cadence lane applies the capability only to the App Release target, checks its signed archive before upload, and requests the production CloudKit environment for export. Local/default, simulator, web, Android, Public TestFlight and store builds are not enabled by this lane.
+
+Use the same Apple Account on the owner's iPhone and iPad. First export each device’s current progress and use the same disposable normal save slot on both. Sandbox and Dev Mode saves are intentionally excluded. The quit/relaunch case from [#1539](https://github.com/mohanpednekar/tens/issues/1539) remains a production rollout gate; never replace either real save to work around it.
 
 ## Physical-device release checklist
 

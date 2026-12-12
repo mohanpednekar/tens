@@ -23,6 +23,7 @@ import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } fr
 import { getMonetizationService } from 'services/monetization'
 import { THEMES_FOR_SALE, isThemeStyleUnlocked } from 'services/themeShop'
 import PageHeader from 'components/PageHeader'
+import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import { DAILY_THOUGHT_KEY, localThoughtDay, readDailyThought } from 'components/DailyThought/thoughts'
 
 // Always-reachable Settings screen (via AppNav). Holds Supporter pack
@@ -340,6 +341,9 @@ const headRow = css`
 const HeadButton = styled.button`
   ${headRow}
   cursor: pointer;
+  ${props => props.$selected && css`
+    background: ${props.theme.color.surfaceSunken};
+  `}
 
   &:focus-visible {
     outline: 2px solid ${props => props.theme.color.accent};
@@ -429,8 +433,16 @@ const PurchaseRowBody = styled(Body)`
   border-top: 0;
 `
 
+// In the wide iPad side panel the panel's own header names the section. One styled component either
+// way, so the section keeps its state when the iPad rotates.
+const ItemBody = styled(Body)`
+  ${props => props.$panel && css`
+    border-top: 0;
+    padding: 0.75rem 0.85rem 0.9rem;
+  `}
+`
+
 const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, children }) => {
-  const [open, setOpen] = useState(false)
   if (inline) {
     return (
       <Item>
@@ -442,24 +454,32 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
       </Item>
     )
   }
+  return <ExpandingSettingsItem danger={danger} icon={icon} label={label} onOpen={onOpen} value={value}>{children}</ExpandingSettingsItem>
+}
+
+// Opens in place, or in the side panel on a wide single-screen iPad (components/SidePanel).
+const ExpandingSettingsItem = ({ icon, label, value, danger, onOpen, children }) => {
+  const { open, wide, toggle, render, controls } = useSidePanelItem(label, { title: label })
   return (
     <Item>
       <HeadButton
         $danger={danger}
+        $selected={wide && open}
+        aria-controls={controls}
         aria-expanded={open}
         aria-label={`${label} settings`}
-        onClick={() => {
+        onClick={event => {
           if (!open) onOpen?.()
-          setOpen(!open)
+          toggle(event)
         }}
         type="button"
       >
         <IconTile aria-hidden="true">{icon}</IconTile>
         <Name>{label}</Name>
         {value != null && value !== '' && <Value>{value}</Value>}
-        <Chevron $open={open} aria-hidden="true">›</Chevron>
+        <Chevron $open={open && !wide} aria-hidden="true">›</Chevron>
       </HeadButton>
-      {open && <Body>{children}</Body>}
+      {render(<ItemBody $panel={wide}>{children}</ItemBody>)}
     </Item>
   )
 }
@@ -501,7 +521,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, rebootIntroPending = false, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE }) => {
+const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, rebootIntroPending = false, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
   const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
@@ -581,6 +601,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
   const ppPath = buildSparklinePath(game.opsSamples ?? [], 'prestigePoints')
 
   return (
+    <SidePanelLayout enabled={tabletSinglePage} label="Settings" placeholder="Pick a setting to see it here.">
     <RootDiv>
       <PageHeader title="Settings" />
 
@@ -1137,6 +1158,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         </p>
       </ConfirmDialog>
     </RootDiv>
+    </SidePanelLayout>
   )
 }
 

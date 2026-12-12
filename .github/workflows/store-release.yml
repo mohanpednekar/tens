@@ -6,6 +6,7 @@ name: Store release
 # setup this depends on: docs/STORE_RELEASE.md.
 #
 # - Manual dispatch: pick platforms, Play track/status/rollout, and the iOS action.
+#   public_testflight is a main-only fallback sharing the nightly external lane and UTC day claim.
 # - Version tags retain Android automation only (STORE_AUTO_RELEASE=true).
 # - Automatic iOS: Internal Only after each successful CI run on a push to main (that exact SHA, skipped
 #   once main has moved on); external beta nightly at 00:07 UTC, with 01:07, 02:07 and 03:07 UTC
@@ -46,9 +47,9 @@ on:
         type: string
         default: ''
       ios_action:
-        description: "testflight = build + upload; submit = submit the latest processed build for App Review; none"
+        description: "testflight = upload only; public_testflight = guarded Tens Public fallback on main; submit = App Review; none"
         type: choice
-        options: [testflight, submit, none]
+        options: [testflight, public_testflight, submit, none]
         default: testflight
       upload_listing:
         description: Also upload listing text, screenshots and graphics
@@ -84,14 +85,14 @@ env:
   VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
   VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
   VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_listing) }}
+  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.upload_listing) }}
 
 jobs:
   android:
     # Parked until the maintainer enables it: requires STORE_ANDROID_ENABLED == 'true' (see top).
     if: >-
       vars.STORE_ANDROID_ENABLED == 'true' && (
-      (github.event_name == 'workflow_dispatch' && inputs.platforms != 'ios') ||
+      (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.platforms != 'ios') ||
       (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -212,7 +213,9 @@ jobs:
 
   testflight-preflight:
     if: >-
-      github.run_attempt == 1 && (github.event_name == 'schedule' || (github.event_name == 'workflow_run' &&
+      github.run_attempt == 1 && (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.ios_action == 'public_testflight' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository))
@@ -242,6 +245,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
+          PUBLIC_TESTFLIGHT_FALLBACK: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_action == 'public_testflight' }}
           TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -253,8 +257,8 @@ jobs:
     needs: testflight-preflight
     if: >-
       !cancelled() && (
-      (github.event_name == 'workflow_dispatch' && inputs.platforms != 'android' && inputs.ios_action != 'none') ||
-      ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && github.run_attempt == 1 && needs.testflight-preflight.outputs.mode == 'upload'))
+      (github.event_name == 'workflow_dispatch' && inputs.platforms != 'android' && (inputs.ios_action == 'testflight' || inputs.ios_action == 'submit')) ||
+      (github.run_attempt == 1 && needs.testflight-preflight.outputs.mode == 'upload'))
     permissions:
       contents: write # Reserve the build identity before transport and record Apple visibility.
     outputs:
@@ -267,7 +271,7 @@ jobs:
     # default when no build exists (deliver's build watcher has no timeout of its own).
     timeout-minutes: 90
     env:
-      IOS_ACTION: ${{ inputs.ios_action || 'testflight' }}
+      IOS_ACTION: ${{ inputs.ios_action == 'submit' && 'submit' || 'testflight' }}
       TESTFLIGHT_INTERNAL_ONLY: ${{ needs.testflight-preflight.outputs.lane == 'internal' }}
       TESTFLIGHT_CADENCE_LANE: ${{ needs.testflight-preflight.outputs.lane }}
       TESTFLIGHT_CADENCE_PERIOD: ${{ needs.testflight-preflight.outputs.period }}
@@ -311,8 +315,8 @@ jobs:
 
       - uses: ./.github/actions/setup-node-yarn
 
-      - name: Skip a slot that expired while waiting for a Mac
-        if: github.event_name == 'schedule'
+      - name: Skip an external slot that expired while waiting for a Mac
+        if: env.TESTFLIGHT_CADENCE_LANE == 'external'
         run: node scripts/testflight-cadence.mjs check-window
 
       - name: Set up Ruby + fastlane
@@ -419,7 +423,7 @@ jobs:
   testflight-distribute:
     needs: [testflight-preflight, ios]
     if: >-
-      !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_run') && github.run_attempt == 1 &&
+      !cancelled() && github.run_attempt == 1 &&
       (needs.testflight-preflight.outputs.mode == 'distribute' ||
       (needs.testflight-preflight.outputs.mode == 'upload' && needs.ios.result == 'success'))
     runs-on: ubuntu-latest
@@ -447,7 +451,7 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
-      - name: Verify and distribute the exact automatic build
+      - name: Verify and distribute the exact cadence build
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

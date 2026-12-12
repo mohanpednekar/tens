@@ -30,12 +30,15 @@ afterEach(() => {
 });
 
 describe('TestFlight triggers and slots', () => {
-  it('runs internal on each green main push and external on the daily cron only', () => {
+  it('runs internal on each green main push and external on the daily cron or explicit fallback', () => {
     expect(lanes).toEqual(['internal', 'external']);
     expect(schedules).toEqual({ '7 0-3 * * *': 'external' });
     expect(triggerFor({ GITHUB_EVENT_NAME: 'workflow_run' })).toEqual({ event: 'workflow_run', lane: 'internal' });
     expect(triggerFor({ GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '7 0-3 * * *' })).toEqual({ event: 'schedule', lane: 'external' });
     expect(() => triggerFor({ GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '37 * * * *' })).toThrow(/Unexpected/);
+    expect(triggerFor({ GITHUB_EVENT_NAME: 'workflow_dispatch', PUBLIC_TESTFLIGHT_FALLBACK: 'true' }))
+      .toEqual({ event: 'workflow_dispatch', lane: 'external' });
+    expect(() => triggerFor({ GITHUB_EVENT_NAME: 'workflow_dispatch', PUBLIC_TESTFLIGHT_FALLBACK: 'false' })).toThrow(/Unexpected/);
     expect(() => triggerFor({ GITHUB_EVENT_NAME: 'push', SCHEDULE_CRON: '7 0-3 * * *' })).toThrow(/Unexpected/);
   });
 
@@ -53,6 +56,8 @@ describe('TestFlight triggers and slots', () => {
     expect(priorRunFailed(failedRun, current, repo, pending)).toBe(true);
     expect(priorRunFailed({ ...failedRun, event: 'workflow_run' }, current, repo, pending)).toBe(true);
     expect(priorRunFailed({ ...failedRun, event: 'workflow_dispatch' }, current, repo, pending)).toBe(false);
+    expect(priorRunFailed({ ...failedRun, event: 'workflow_dispatch' }, current, repo, pending, 'external')).toBe(true);
+    expect(priorRunFailed({ ...failedRun, event: 'workflow_run' }, current, repo, pending, 'external')).toBe(false);
   });
 
   it('only accepts successful CI on the same repository, same commit, main push', () => {
@@ -151,7 +156,7 @@ function mockEnvironment() {
 
 function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup = false, advance = false,
   created = '2026-12-11T15:32Z', event = 'workflow_run', externalMembers = [], priorRun = failedRun,
-  ascUploads = [], appearingBuilds = null, uploadStatus = 200 } = {}) {
+  headBranch = 'main', headSha = sha, ascUploads = [], appearingBuilds = null, uploadStatus = 200 } = {}) {
   let count = 0;
   let ledger = saved;
   let reads = 0;
@@ -159,7 +164,7 @@ function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup =
     const path = new URL(uri).pathname.replace(`/repos/${repo}`, '');
     const data = (value) => new Response(JSON.stringify(value), { status: 200 });
     if (path === '/actions/runs/100/attempts/1') return data(priorRun);
-    if (path === '/actions/runs/123') return data({ workflow_id: 20, event, created_at: created, head_branch: 'main', head_repository: { full_name: repo } });
+    if (path === '/actions/runs/123') return data({ workflow_id: 20, event, created_at: created, head_sha: headSha, head_branch: headBranch, head_repository: { full_name: repo } });
     if (path === '/git/ref/heads/main') return data({ object: { sha: advance && count++ > 0 ? prior : sha } });
     if (path.startsWith('/git/ref/heads/automation/')) return ledger ? data({ object: { sha } }) : new Response(null, { status: 404 });
     if (path === '/actions/workflows/ci.yml/runs') {
@@ -261,6 +266,69 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     const out = { ...env, GITHUB_OUTPUT: `${env.GITHUB_OUTPUT}-2`, GITHUB_EVENT_NAME: 'schedule', SCHEDULE_CRON: '7 0-3 * * *' };
     await run(out, ['preflight']);
     expect(readFileSync(out.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
+  });
+
+  describe('manual Public TestFlight fallback', () => {
+    const day = '2026-12-11T00:00:00.000Z';
+    const event = 'workflow_dispatch';
+    const dispatch = () => ({ ...mockEnvironment(), GITHUB_EVENT_NAME: event, PUBLIC_TESTFLIGHT_FALLBACK: 'true' });
+
+    it('claims the same external UTC slot after the nightly window closes', async () => {
+      const env = dispatch();
+      const api = setupNetwork({ event });
+      await run(env, ['preflight']);
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toBe(
+        `lane=external\ngroup=public-id\nperiod=${day}\nmode=upload\nsha=${sha}\n`);
+      expect(api.mock.calls.some(([url, opts]) => url.endsWith('/git/refs') &&
+        JSON.parse(opts.body).ref === 'refs/heads/automation/testflight-external')).toBe(true);
+    });
+
+    it.each([
+      ['a successful nightly upload', { saved: { ...state, targetSha: prior, period: day, uploaded: { ...target, sha: prior } } }],
+      ['unchanged main', { saved: { ...state, period: '2026-12-10T00:00:00.000Z', uploaded: target } }],
+      ['CI not green', { ci: false }],
+      ['a stale dispatched main commit', { headSha: prior }],
+      ['an expired UTC day', { created: '2026-12-10T23:55Z' }],
+    ])('does not upload after %s', async (_reason, config) => {
+      const env = dispatch();
+      const api = setupNetwork({ event, ...config });
+      await run(env, ['preflight']);
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).not.toContain('mode=');
+      expect(api.mock.calls.every(([, opts]) => opts.method === 'GET')).toBe(true);
+    });
+
+    it('rejects a dispatch from a non-main branch', async () => {
+      const env = dispatch();
+      const api = setupNetwork({ event, headBranch: 'feature' });
+      await expect(run(env, ['preflight'])).rejects.toThrow(/workflow run scope/);
+      expect(api.mock.calls).toHaveLength(1);
+    });
+
+    it('retries distribution of the exact already-uploaded build without another archive', async () => {
+      const env = dispatch();
+      const api = setupNetwork({ event, ci: false, saved: { ...state, period: day, uploaded: { ...target, sha: prior }, needsDistribution: true },
+        ascBuilds: [{ ...appleReady, attributes: { ...appleReady.attributes, buildAudienceType: 'APP_STORE_ELIGIBLE' } }] });
+      await run(env, ['preflight']);
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`mode=distribute\nsha=${prior}\nversion=${version}\nnumber=${number}`);
+      expect(api.mock.calls.every(([, opts]) => opts.method === 'GET')).toBe(true);
+    });
+
+    it('recovers a confirmed failed manual attempt for the same main SHA', async () => {
+      const env = dispatch();
+      const api = setupNetwork({ event, saved: { ...state, period: day, pending, floor: 85 },
+        priorRun: { ...failedRun, event }, ascBuilds: [] });
+      await run(env, ['preflight']);
+      expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`period=${day}\nmode=upload\nsha=${sha}`);
+      expect(api.mock.calls.filter(([, opts]) => opts.method === 'PUT')).toHaveLength(2);
+    });
+
+    it('guards the archive entry point through midnight UTC', async () => {
+      const env = { ...dispatch(), TESTFLIGHT_CADENCE_LANE: 'external', TESTFLIGHT_CADENCE_PERIOD: day };
+      vi.setSystemTime(new Date('2026-12-11T23:59Z'));
+      await expect(run(env, ['check-window'])).resolves.toBeUndefined();
+      vi.setSystemTime(new Date('2026-12-12T00:00Z'));
+      await expect(run(env, ['check-window'])).rejects.toThrow(/expired before macOS/);
+    });
   });
 
   it('uploads a newer internal push instead of re-distributing an older stuck build', async () => {

@@ -1,4 +1,4 @@
-import { createInitialGameState, getMaxOfflineSeconds, getOfflineEffectiveSeconds, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
+import { createInitialGameState, getMaxOfflineSeconds, getOfflineEffectiveSeconds, applyOfflineProgress, applyLoginAutoBoost, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
 import { isAnyTrialAutoPauseOn, syncDailyViewing } from './dailyChallenges'
 import { OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS } from './layers'
 import { discardIncompatibleActiveSaveIfNeeded, loadBuyUnitPreference, loadGameState, loadLastSaveTimestamp, loadSavesMeta } from './storage'
@@ -81,7 +81,8 @@ export const computeInitialGame = () => {
   const result = caughtUp ?? { state: prepareLoadedTrialClock(loaded), offlineProgress: null }
   return {
     ...result,
-    state: latchComputeFlopsPageUnlocked(result.state),
+    // Opening the game is a login: Auto Boost starts after the away time is caught up (applyLoginAutoBoost).
+    state: applyLoginAutoBoost(latchComputeFlopsPageUnlocked(result.state)),
     incompatibleSaveReason: null,
     // Earned map before offline catch-up, so AchievementToasts announces away-time unlocks.
     baselineEarned: loaded.achievements?.earned ?? {},

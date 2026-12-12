@@ -3,7 +3,7 @@ import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
-import { Children, useEffect, useState } from 'react'
+import { Children, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   formatAmount,
   isAchievementConditionMet,
@@ -68,7 +68,8 @@ import {
   ACHIEVEMENT_DEFINITIONS,
 } from 'game/layers'
 import { version } from '../../../package.json'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
+import { SidePanelLayout, useSidePanelItem, useSidePanelWide } from 'components/SidePanel'
 import PageHeader, { PageSubtitle } from 'components/PageHeader'
 import { manualPlatform, useManualAssistant } from './useManualAssistant'
 
@@ -89,14 +90,8 @@ const RootDiv = styled.main`
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
 `
 
-const Section = styled.section`
-  & + & { border-top: 1px solid ${props => props.theme.color.border}; }
-  h2 {
-    font-size: ${props => props.theme.type.scale.lg.size};
-    margin: 0;
-    font-weight: 500;
-  }
-
+// Topic text styles live on the body, so they travel with it into the side panel.
+const manualText = css`
   h3, h4 {
     color: ${props => props.theme.color.text};
     font-size: ${props => props.theme.type.scale.md.size};
@@ -133,6 +128,15 @@ const Section = styled.section`
 
   ul ul {
     margin: 0.25rem 0 0.15rem;
+  }
+`
+
+const Section = styled.section`
+  & + & { border-top: 1px solid ${props => props.theme.color.border}; }
+  h2 {
+    font-size: ${props => props.theme.type.scale.lg.size};
+    margin: 0;
+    font-weight: 500;
   }
 `
 
@@ -343,21 +347,27 @@ const ManualGroup = ({ title, children }) => {
 
 const topicAnchor = label => 'manual-topic-' + label.replaceAll(' ', '-')
 
-const ManualSection = ({ label, title, icon, revealed, open, onToggle, children }) => {
-  if (!revealed) return null
+// On a wide landscape iPad the open topic reads in the side panel; the panel's header names it.
+const ItemTopicBody = styled(TopicBody)`
+  ${manualText}
+  ${p => p.$panel && css`border-top: 0;`}
+`
+
+const RevealedManualSection = ({ label, title, icon, open: openProp, onOpenChange, children }) => {
+  const { open, wide, toggle, controls, render } = useSidePanelItem(label, { title, open: openProp, onOpenChange })
   return (
     <Section aria-label={label} id={topicAnchor(label)}>
       <h2>
-        <TopicRow $open={open} aria-expanded={open} aria-label={title + ' topic'} onClick={onToggle} type="button">
-          <TopicIcon aria-hidden="true">{icon}</TopicIcon>{title}<TopicChevron $open={open} aria-hidden="true">›</TopicChevron>
+        <TopicRow $open={open} aria-controls={controls} aria-expanded={open} aria-label={title + ' topic'} onClick={toggle} type="button">
+          <TopicIcon aria-hidden="true">{icon}</TopicIcon>{title}<TopicChevron $open={open && !wide} aria-hidden="true">›</TopicChevron>
         </TopicRow>
       </h2>
-      {open && <TopicBody>
-        {children}
-      </TopicBody>}
+      {render(<ItemTopicBody $panel={wide}>{children}</ItemTopicBody>)}
     </Section>
   )
 }
+
+const ManualSection = ({ revealed, ...props }) => (revealed ? <RevealedManualSection {...props} /> : null)
 
 const InlineCheatCode = styled.button`
   appearance: none;
@@ -378,7 +388,14 @@ const InlineCheatCode = styled.button`
   }
 `
 
-const InfoPage = ({ focus = null, game }) => {
+// Lets the page know whether topics read in the side panel, where only one is open at a time.
+const SidePanelWideProbe = ({ into }) => {
+  const wide = useSidePanelWide()
+  useLayoutEffect(() => { into.current = wide })
+  return null
+}
+
+const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const state = game?.state ?? {}
   const recordTitleDescriptionOpened = game?.actions?.recordTitleDescriptionOpened
   const [query, setQuery] = useState('')
@@ -389,11 +406,15 @@ const InfoPage = ({ focus = null, game }) => {
   const [triedCheatCodes, setTriedCheatCodes] = useState(false)
   // Opened from an achievement's ⓘ: that topic starts open and scrolls to the entry.
   const [openSections, setOpenSections] = useState(() => (focus ? { [focus.section]: true } : {}))
+  // Opening a topic from a link: in the side panel it replaces whatever was open, including topics a
+  // search or Ask AI has hidden, so it is the one that shows when the list comes back.
+  const panelWide = useRef(false)
+  const openFromLink = label => setOpenSections(prev => (panelWide.current ? { [label]: true } : { ...prev, [label]: true }))
   useEffect(() => {
     if (!focus) return
     assistant.switchMode('search')
     setQuery('')
-    setOpenSections(prev => ({ ...prev, [focus.section]: true }))
+    openFromLink(focus.section)
     const id = window.requestAnimationFrame(() => document.getElementById(focus.anchor)?.scrollIntoView?.({ block: 'center' }))
     return () => window.cancelAnimationFrame(id)
   }, [focus])
@@ -407,17 +428,30 @@ const InfoPage = ({ focus = null, game }) => {
   const normalSave = !game?.sandboxActive && !game?.devModeActive
   const { iapAvailable, adsAvailable } = getMonetizationService()
   const seeLatePurge = shown({ kind: 'lifetimePurges', min: 1 })
-  const section = (label, title, icon, keywords) => ({
-    icon,
-    label,
-    title,
-    revealed: isManualSectionRevealed(state, label) && matches(title, keywords),
-    open: !!openSections[label],
-    onToggle: () => {
-      if (!openSections[label]) recordTitleDescriptionOpened?.()
-      setOpenSections(prev => ({ ...prev, [label]: !prev[label] }))
-    },
-  })
+  // In the side panel, a change the player sees also forgets topics a search is hiding, so a hidden
+  // topic never comes back over what they picked or closed since.
+  const listedTopics = new Set()
+  const section = (label, title, icon, keywords) => {
+    const revealed = isManualSectionRevealed(state, label) && matches(title, keywords)
+    if (revealed) listedTopics.add(label)
+    return {
+      icon,
+      label,
+      title,
+      revealed,
+      open: !!openSections[label],
+      onOpenChange: (next, { byPlayer } = {}) => {
+        if (next && byPlayer && !openSections[label]) recordTitleDescriptionOpened?.()
+        setOpenSections(prev => {
+          const hidden = panelWide.current ? Object.keys(prev).filter(key => prev[key] && !listedTopics.has(key)) : []
+          if (!!prev[label] === next && !hidden.length) return prev
+          const updated = { ...prev, [label]: next }
+          for (const key of hidden) delete updated[key]
+          return updated
+        })
+      },
+    }
+  }
   const firstTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[0].id)
   const lastTierAutobuyerMilestone = getAutobuyerUnlockMilestone(TIER_DEFINITIONS[TIER_DEFINITIONS.length - 1].id)
   const firstTierTickspeedAutobuyerMilestone = getTierTickspeedAutobuyerMilestone(TIER_DEFINITIONS[0].id)
@@ -430,11 +464,13 @@ const InfoPage = ({ focus = null, game }) => {
     if (!Object.hasOwn(MANUAL_SECTION_REVEALS, label) || !isManualSectionRevealed(state, label)) return
     assistant.switchMode('search')
     setQuery('')
-    setOpenSections(prev => ({ ...prev, [label]: true }))
+    openFromLink(label)
     window.requestAnimationFrame(() => document.getElementById(topicAnchor(label))?.scrollIntoView?.({ block: 'start' }))
   }
 
   return (
+    <SidePanelLayout enabled={tabletSinglePage} label="Manual" placeholder={aiMode ? 'Switch to Search to read a topic here.' : 'Pick a topic to read it here.'}>
+    <SidePanelWideProbe into={panelWide} />
     <RootDiv>
       <PageHeader title="Manual">
         <PageSubtitle as="span">v{version}</PageSubtitle>
@@ -488,7 +524,7 @@ const InfoPage = ({ focus = null, game }) => {
           </TopicCard>
         )}
       </> : <>
-        {query.trim() && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone sprint streak'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
+        {query.trim() && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone sprint streak'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', seeLatePurge ? 'purge reset points dividend' : 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
         <ManualGroup title="Getting started">
           <ManualSection {...section('overview section', 'Overview', '📖', 'help troubleshooting backup save')}>
           <ul>
@@ -889,9 +925,9 @@ const InfoPage = ({ focus = null, game }) => {
               after a confirmation.
             </li>
             <li>
-              <strong>Auto Boost</strong> is automatic for every tier whose charge is automated: each
-              time that automatic charge starts, one of the tier's remaining tokens starts (or queues)
-              your preferred preset. Choose the preset on Power (default Balanced).
+              <strong>Auto Boost</strong> runs each time you log in, once any tier's charge is automated:
+              if no Boost is running, it spends one token of your highest automated tier on a 10-hour Eco
+              Boost. You can still start any Boost yourself. Pause it on Firmware → Automation.
             </li>
             <li>Fusions are used only to fund Boosts.</li>
           </ul>
@@ -1089,7 +1125,7 @@ const InfoPage = ({ focus = null, game }) => {
             </li>
           </ul>
         </ManualSection>
-          <ManualSection {...section('prestige section', 'Purge', '⟳', 'purge reset points')}>
+          <ManualSection {...section('prestige section', 'Purge', '⟳', seeLatePurge ? 'purge reset points dividend' : 'purge reset points')}>
           <ul>
             <li>
               <strong>Prestige</strong> is the umbrella term for every reset-for-rewards: Purge,{seeReboot ? ' Reboot,' : ''}
@@ -1114,6 +1150,14 @@ const InfoPage = ({ focus = null, game }) => {
             <li>
               Spend PP on Firmware for automation and upgrades.
             </li>
+            {seeLatePurge && <li>
+              <strong>Purge Dividend</strong> (Firmware → Prestige) pays 10% of your best eligible Purge rate for 100 PP.
+              Each of its ten levels adds 10 percentage points; prices multiply by 100 each level, up to 100% for 10²⁰ PP.
+              Each payout is your best PP per second × your shortest Purge duration × your Dividend percentage.
+              When only the interval shortens, you get smaller payments more often at the same rate.
+              Normal manual, Auto Purge, and offline-assisted Purges count. Challenges and timed events don’t.
+              {seeReboot && ' Reboot keeps purchased levels but clears both records.'}
+            </li>}
             <li>
               Your first Purge Point buys the Purge speed bonus ({PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP on Firmware → Prestige):
               production speed grows with your Purge count, forever: ×1.1 after your first Purge, ×2 at 10 Purges, ×3 at 100, ×4 at 1,000, and so on (×(1 + log₁₀ Purges)).
@@ -1185,6 +1229,7 @@ const InfoPage = ({ focus = null, game }) => {
         </ManualGroup>
       </>}
     </RootDiv>
+    </SidePanelLayout>
   )
 }
 

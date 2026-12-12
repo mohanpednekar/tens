@@ -206,7 +206,7 @@ describe('Progress achievements subtab', () => {
   it('long series list one short line per level', () => {
     renderOpen(<AchievementsPage game={gameInMain({ tier01Bought: true })} />)
     fireEvent.click(screen.getByLabelText(/First purchase details$/))
-    expect(screen.getByLabelText('First purchase level 1 earned').textContent).toMatch(/^✓1\. Kilo-what\?◎Buy KB$/)
+    expect(screen.getByLabelText('First purchase level 1 earned').textContent).toMatch(/^✓1\. Kilo-what\?🎁\+0\.1 per-level multiplier$/)
     expect(screen.getByLabelText('First purchase level 2 not yet earned').textContent).toMatch(/^○2\. Mega bite◎Buy /)
     // Later steps stay spoilers until the step before them is earned.
     expect(screen.getByLabelText('First purchase level 3 not yet revealed').textContent).toBe('🔒3. Giga-what now')
@@ -402,7 +402,7 @@ describe('Progress achievements subtab', () => {
     expect(new Set(secrets.map(def => def.shortBonus)).size).toBe(secrets.length)
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
-      'kibiNotKilo', 'tier01Bought', 'tier02Bought',
+      'kibiNotKilo', 'tier02Bought',
       'tier03Bought', 'tier04Bought', 'tier05Bought', 'tier06Bought', 'tier07Bought', 'tier08Bought',
       'tier09Bought', 'tier10Bought', 'tickTock', 'warrantyVoid', 'powerUser',
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'hibernate',
@@ -476,5 +476,54 @@ describe('Manual achievements section', () => {
     expect(section.textContent).toContain('Some achievements and completed groups give bonuses')
     expect(section.textContent).toContain('???')
     expect(section.textContent).toContain('full Reset')
+  })
+})
+
+describe('Achievement details on a wide landscape iPad', () => {
+  const originalRect = HTMLElement.prototype.getBoundingClientRect
+  const setViewport = (width, height) => {
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { value: height, configurable: true })
+  }
+  beforeEach(() => {
+    setViewport(1133, 744)
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return this.querySelector?.(':scope > [data-side-panel]') ? { width: 1077, height: 744, top: 0, left: 0, right: 1077, bottom: 744 } : originalRect.call(this)
+    }
+  })
+  afterEach(() => {
+    HTMLElement.prototype.getBoundingClientRect = originalRect
+    setViewport(1024, 768)
+  })
+  const upNextGame = () => {
+    const game = gameInMain({ helloWorld: true }, { achievements: { earned: { helloWorld: true }, counters: { pings: 200, maxRapidClicks: 6 } } })
+    game.actions = { recordTitleDescriptionOpened: vi.fn() }
+    return game
+  }
+
+  it('starts on the closest Up next achievement, opening its group, without counting a title tap', () => {
+    const game = upNextGame()
+    renderWithTheme(<AchievementsPage game={game} tabletSinglePage />)
+    // Ping of Death is a level of the Ping series: the series opens, every level in full.
+    const panel = screen.getByRole('complementary', { name: 'Ping' })
+    expect(within(panel).getByLabelText('Ping of Death requirement')).toHaveTextContent('200/256')
+    expect(screen.getByRole('button', { name: /, Ping details$/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByLabelText('Ping level 2 not yet earned', { selector: 'main *' })).toBeNull()
+    expect(game.actions.recordTitleDescriptionOpened).not.toHaveBeenCalled()
+  })
+
+  it('a picked row keeps the panel when another group closes and opens again', () => {
+    const game = upNextGame()
+    renderWithTheme(<AchievementsPage game={game} tabletSinglePage />)
+    openAll()
+    const pingGroup = screen.getByRole('button', { name: groupButton(ACHIEVEMENT_GROUPS.find(group => group.id === 'firstSession').name) })
+    fireEvent.click(pingGroup)
+    const others = screen.getAllByRole('button', { name: / details$/, expanded: false })
+    fireEvent.click(others[0])
+    const picked = screen.getByRole('complementary').getAttribute('aria-labelledby')
+    const title = document.getElementById(picked).textContent
+    expect(game.actions.recordTitleDescriptionOpened).toHaveBeenCalledTimes(1)
+    fireEvent.click(pingGroup)
+    expect(document.getElementById(screen.getByRole('complementary').getAttribute('aria-labelledby')).textContent).toBe(title)
   })
 })

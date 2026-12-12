@@ -2,14 +2,18 @@ import BuyMaxToggle from 'components/BuyMaxToggle'
 import BuyModeToggle from 'components/BuyModeToggle'
 import Button, { ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import AutoBoostPresetPicker from 'components/AutoBoostPresetPicker'
+import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import TrialRewardToggle from 'components/TrialRewardToggle'
 import { getRewardChoice } from 'game/dailyChallenges'
+import { getPurgeDividendNextCost, getPurgeDividendTerms } from 'game/purgeDividend.js'
 import { ChallengeStartDialog } from 'pages/ChallengesPage/FactoryTab'
 import { getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
 import Switch from 'components/Switch'
 import {
   formatAmount,
+  formatOfflineDuration,
+  canBuyPurgeDividend,
   getAutobuyerIntervalMaxLevel,
   getAutobuyerSpeedUpgradeMaxLevel,
   getAutobuyerBulkLevels,
@@ -68,6 +72,7 @@ import {
   OVERFLOW_MODE_MAX_INTERVAL_SECONDS,
   TIER_DEFINITIONS,
   CACHE_WARM_UNLOCK_COST,
+  PURGE_DIVIDEND_MAX_LEVEL,
   MAX_OFFLINE_SECONDS,
   OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS,
   OFFLINE_PROGRESS_SPEED_MULTIPLIER,
@@ -77,13 +82,13 @@ import {
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
-import { hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
+import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
-import PageHeader, { PageSubtitle, PageTabs } from 'components/PageHeader'
+import PageHeader, { PageNeighborContext, PageSubtitle, PageTabs } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
 import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
-import { useSwipeViews } from 'components/SwipeViews/useSwipeViews'
+import { adjacentSwipeView, useSwipeViews } from 'components/SwipeViews/useSwipeViews'
 
 // Firmware (formerly Perks) — its own AppNav destination (page id 'perks', revealed by isPerksPageRevealed), grouped by
 // feature rather than by purchase kind, in two icon tabs:
@@ -102,6 +107,7 @@ const RootDiv = styled.main`
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
+  & [data-firmware-screen] > header { margin-bottom: .85rem; }
 `
 
 // Affordability cue on the Automation/Prestige tabs — same green as AppNav attention dots.
@@ -144,6 +150,8 @@ const Row = styled.div`
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 2.75rem;
   padding: 0.35rem 0;
+  /* The upgrade shown in the side panel on a wide iPad. */
+  ${props => props.$selected && `box-shadow: inset 3px 0 0 ${props.theme.color.accent}; margin-left: -0.6rem; padding-left: 0.6rem;`}
 
   & + & {
     border-top: 1px solid ${props => props.theme.color.border};
@@ -658,17 +666,19 @@ const compressionStep = level => {
   return `1 PP per ${formatAmount(now)} → ${formatAmount(next)} extra digit${next === 1 ? '' : 's'}`
 }
 
-// One Prestige upgrade: the name (the only toggle) opens its details; the line under it is one short,
-// plain summary — usually now → after buying, or the current effect once owned/maxed.
+// One upgrade: the name (the only toggle) opens its details; the line under it is one short, plain
+// summary — usually now → after buying, or the current effect once owned/maxed. On a wide single-screen
+// iPad the details open in the side panel instead (components/SidePanel); the panel body is a column so
+// more sections can join it later.
 const UpgradeRow = ({ ariaLabel, icon, name, value, details, onOpen, children }) => {
-  const [open, setOpen] = useState(false)
+  const item = useSidePanelItem(ariaLabel ?? name, { title: name })
   return (
-    <Row aria-label={ariaLabel}>
+    <Row $selected={item.wide && item.open} aria-label={ariaLabel}>
       <RowLabelStack>
         <RowLabel>
-          <NameButton aria-expanded={open} aria-label={`${name} details`} onClick={() => {
-            if (!open) onOpen?.()
-            setOpen(prev => !prev)
+          <NameButton aria-controls={item.controls} aria-expanded={item.open} aria-label={`${name} details`} onClick={event => {
+            if (!item.open) onOpen?.()
+            item.toggle(event)
           }} type="button">
             <RowIcon>{icon}</RowIcon>{name}
           </NameButton>
@@ -676,10 +686,32 @@ const UpgradeRow = ({ ariaLabel, icon, name, value, details, onOpen, children })
         {value && <SubText aria-label={`${name} value`}>{value}</SubText>}
       </RowLabelStack>
       {children}
-      {open && <Details aria-label={`${name} description`}>{details}</Details>}
+      {item.render(item.wide ? (
+        <PanelBody aria-label={`${name} description`}>
+          {value && <PanelSummary>{value}</PanelSummary>}
+          <PanelText>{details}</PanelText>
+        </PanelBody>
+      ) : <Details aria-label={`${name} description`}>{details}</Details>)}
     </Row>
   )
 }
+
+const PanelBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+`
+// The row's one-line summary (now → after buying, or what it does once owned), in full.
+const PanelSummary = styled.p`
+  font-weight: 600;
+  margin: 0;
+`
+const PanelText = styled.p`
+  color: ${props => props.theme.color.textMuted};
+  line-height: 1.45;
+  margin: 0;
+`
 
 const GLOBAL_AUTOMATIONS = [
   { key: 'speedUp', name: 'Auto Accelerate', icon: '🌐', owned: s => s.autoGlobalTickspeed ?? false, enabled: s => s.autoGlobalTickspeedEnabled ?? true, setEnabled: 'setAutoGlobalTickspeedEnabled' },
@@ -689,7 +721,7 @@ const GLOBAL_AUTOMATIONS = [
   { key: 'purge', name: 'Auto Purge', icon: '✦', owned: s => (s.autoPurge ?? null) !== null, enabled: s => s.autoPurgeEnabled ?? true, setEnabled: 'setAutoPurgeEnabled' },
 ]
 
-const PerksPage = ({ game, ref }) => {
+const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false }) => {
   const { state, actions } = game
   const theme = useTheme()
   const { purge } = state
@@ -717,6 +749,15 @@ const PerksPage = ({ game, ref }) => {
   const sleepCapStepLabel = formatHours(SLEEP_MODE_CAP_STEP_SECONDS)
   const canBuyCacheWarm = !state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST
   const cacheWarmTier = getCacheWarmTier(state)
+  const dividendLevel = purge.dividend?.level ?? 0
+  const dividendNextCost = getPurgeDividendNextCost(purge.dividend)
+  const dividendNextLevel = dividendNextCost === null ? dividendLevel : dividendLevel + 1
+  const { amount: dividendAmount, interval: dividendInterval } = getPurgeDividendTerms(purge.dividend, Math.max(1, dividendLevel))
+  const percentFor = level => Math.round(level * 100 / PURGE_DIVIDEND_MAX_LEVEL)
+  const dividendStatus = activeChallenge ? 'Paused in Challenge' : dividendInterval > 0
+    ? `+${formatAmount(dividendAmount)} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
+    : 'Complete a timed Purge'
+
   const playtimeMultiplierIfOwned = getPlaytimeProductionMultiplier({ ...state, playtimeBonusUnlocked: true })
 
   // Auto-charge itself is bought per boundary on Power; Firmware holds its pause switch. Auto Boost is automatic once any
@@ -1076,13 +1117,13 @@ const PerksPage = ({ game, ref }) => {
             name="Auto Boost"
             onToggle={() => actions.setComputeAutoBoostEnabled(!autoBoostEnabled)}
             owned
-            statusTitle={autoBoostEnabled ? 'Auto Boost spends one token on your preferred Boost preset with each automatic charge' : 'Auto Boost is paused'}
-            title="Automatic once any tier's Auto-charge is bought on Power; pause it and choose its preset here"
+            statusTitle={autoBoostEnabled ? 'Each time you log in with no Boost running, Auto Boost starts a 10-hour Eco Boost from your highest automated Power tier' : 'Auto Boost is paused'}
+            title="Automatic once any tier's Auto-charge is bought on Power; pause it here"
             toggleLabel="Auto Boost"
           />
           <Cell aria-label="compute auto boost" style={{ gridColumn: '1 / -1' }}>
               <CellHead>
-                <RowLabel>Boost preset</RowLabel>
+                <RowLabel>Preset for spent Sprint rewards</RowLabel>
               </CellHead>
               <AutoBoostPresetPicker
                 onChange={actions.setComputeAutoBoostType}
@@ -1205,6 +1246,30 @@ const PerksPage = ({ game, ref }) => {
             points={points}
             progressLabel="Compression upgrade PP progress"
           />
+        </UpgradeRow>
+        <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
+          ariaLabel="purge dividend upgrade"
+          details="Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
+          icon="📈"
+          name="Purge Dividend"
+          value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}
+        >
+          {dividendNextCost === null ? (
+            <UnlockedBadge icon="📈" name="Purge Dividend" />
+          ) : (
+            <PpPurchaseButton
+              ariaLabel={`Buy Purge Dividend ${percentFor(dividendNextLevel)}% for ${formatAmount(dividendNextCost)} Purge Points`}
+              color="#22c55e"
+              cost={dividendNextCost}
+              disabled={!canBuyPurgeDividend(state)}
+              icon="🔓"
+              label={`${formatAmount(dividendNextCost)} PP`}
+              onClick={actions.buyPurgeDividend}
+              points={points}
+              progressLabel="Purge Dividend unlock PP progress"
+            />
+          )}
         </UpgradeRow>
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
@@ -1400,37 +1465,79 @@ const PerksPage = ({ game, ref }) => {
     )
   }
 
+  // The side panel only shows on tabs made of upgrade rows. Automation stays full width for its cell grid
+  // and tier table (its few Auto Purge condition rows open in place). Turning it off keeps the page mounted.
+  const tabHasDetails = tab !== 'automation'
+
   const renderTab = view => ({
     automation: renderAutomation,
     prestige: renderPrestige,
     kernels: renderKernels,
   }[view]?.())
 
+  const firmwareAttention = fullScreens ? getFirmwareAttentionDetails(state) : null
+  const renderScreen = (view, preview = false) => {
+    const screen = tabs.find(item => item.id === view)
+    if (!screen) return null
+    const neighbor = direction => {
+      const adjacent = adjacentSwipeView(tabs, view, direction)
+      return adjacent && { ...adjacent, title: adjacent.label }
+    }
+    const index = tabs.findIndex(item => item.id === view)
+    const neighbors = {
+      currentAttention: firmwareAttention[view],
+      previousAttention: mergeNavAttention(firmwareAttention, tabs.slice(0, index).map(item => item.id)),
+      nextAttention: mergeNavAttention(firmwareAttention, tabs.slice(index + 1).map(item => item.id)),
+      previous: neighbor(-1),
+      next: neighbor(1),
+      onNavigate: preview ? undefined : swipe.navigateAdjacent,
+      focusSource: !preview && swipe.keyboardLanding?.id === view ? swipe.keyboardLanding.source : null,
+      clearFocus: swipe.clearKeyboardLanding,
+    }
+    return (
+      <PageNeighborContext.Provider value={neighbors}><div data-firmware-screen>
+        <PageHeader title={screen.label} icon={screen.icon}>
+          {view === 'kernels'
+            ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
+            : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+        </PageHeader>
+        {renderTab(view)}
+        {preview && <span hidden data-swipe-preview-ready />}
+      </div></PageNeighborContext.Provider>
+    )
+  }
+
   return (
-    <RootDiv ref={swipe.ref} data-swipe-views={swipe.enabled ? true : undefined}>
-      <PageHeader title="Firmware Upgrades">
-        {tab === 'kernels' && showKernels
-          ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
-          : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
-      </PageHeader>
-      <PageTabs
-        label="firmware view"
-        onChange={setTab}
-        tabs={tabs.map(item => ({ ...item, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
-        value={tab}
-      />
-      <SwipeStage swipe={swipe} renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
-      <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom, 12px)" />
-      <ChallengeStartDialog
-        def={pendingChallengeId ? CHALLENGE_DEFINITIONS.find(def => def.id === pendingChallengeId) : null}
-        onCancel={() => setPendingChallengeId(null)}
-        onConfirm={() => {
-          actions.enterChallenge(pendingChallengeId)
-          setPendingChallengeId(null)
-        }}
-        state={state}
-      />
-    </RootDiv>
+    <SidePanelLayout enabled={tabletSinglePage && tabHasDetails} label="Upgrade details" placeholder="Pick an upgrade to see its details.">
+      <RootDiv ref={swipe.ref} data-swipe-views={swipe.enabled ? true : undefined}>
+        {fullScreens ? (
+          <SwipeStage swipe={swipe} renderPreview={view => renderScreen(view, true)}>{renderScreen(tab)}</SwipeStage>
+        ) : <>
+        <PageHeader title="Firmware Upgrades">
+          {tab === 'kernels' && showKernels
+            ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
+            : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+        </PageHeader>
+        <PageTabs
+          label="firmware view"
+          onChange={setTab}
+          tabs={tabs.map(item => ({ ...item, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
+          value={tab}
+        />
+        <SwipeStage swipe={swipe} renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
+        </>}
+        <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom, 12px)" />
+        <ChallengeStartDialog
+          def={pendingChallengeId ? CHALLENGE_DEFINITIONS.find(def => def.id === pendingChallengeId) : null}
+          onCancel={() => setPendingChallengeId(null)}
+          onConfirm={() => {
+            actions.enterChallenge(pendingChallengeId)
+            setPendingChallengeId(null)
+          }}
+          state={state}
+        />
+      </RootDiv>
+    </SidePanelLayout>
   )
 }
 

@@ -1,3 +1,4 @@
+import { sanitizePurgeDividend } from './purgeDividend.js'
 import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
@@ -682,6 +683,7 @@ const mergeState = rawSaved => {
       ...fresh.purge,
       ...(saved.purge ?? {}),
       unboundedUnlocked: Boolean(saved.purge?.unboundedUnlocked),
+      dividend: sanitizePurgeDividend(saved.purge?.dividend),
       // A new session starts a new continuous active-play wait. The earned achievement is kept.
       remindMeLaterWait: null,
     },

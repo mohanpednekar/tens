@@ -3,6 +3,7 @@ import { PageNeighborContext } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
 import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
 import { adjacentSwipeView, useSwipeViews } from 'components/SwipeViews/useSwipeViews'
+import { mergeNavAttention } from 'game/navAttention'
 import { APP_NAV_BOTTOM_PAD } from 'components/AppNav'
 import { useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes, useTheme } from 'styled-components'
@@ -167,7 +168,7 @@ export const UtilitySheet = ({ page, onClose, children }) => {
 const AppLayout = ({
   rail, labels, viewportWidth, primary, centerPrimary, secondary, ratio, onRatio, onFitChange,
   onPin, onUnpin, onSwap, onCloseSide, pinTarget, pinned, renderPage, factoryFlipped, navigation, banner, navClearance,
-  showPaneControls = true, swipeViews, onSwipeView, swipeBlocked,
+  showPaneControls = true, swipeViews, onSwipeView, swipeBlocked, attention = {},
 }) => {
   const panes = useRef(null)
   const theme = useTheme()
@@ -231,13 +232,18 @@ const AppLayout = ({
   // The visible title follows the same unlocked order as the outer swipe.
   // A split keeps its existing navigation in the rail and Progress tabs.
   const renderPrimary = (id, isPreview = false) => {
-    const neighbors = swipeEnabled && !split ? {
+    const index = swipeViews?.findIndex(view => view.id === id) ?? -1
+    const currentAttention = attention[id]
+    const neighbors = swipeEnabled && !split && index >= 0 ? {
+      currentAttention,
+      previousAttention: mergeNavAttention(attention, swipeViews.slice(0, index).map(view => view.id)),
+      nextAttention: mergeNavAttention(attention, swipeViews.slice(index + 1).map(view => view.id)),
       previous: adjacentSwipeView(swipeViews, id, -1),
       next: adjacentSwipeView(swipeViews, id, 1),
       onNavigate: isPreview ? undefined : swipe.navigateAdjacent,
       focusSource: !isPreview && swipe.keyboardLanding?.id === id ? swipe.keyboardLanding.source : null,
       clearFocus: swipe.clearKeyboardLanding,
-    } : null
+    } : currentAttention?.level ? { currentAttention } : null
     return (
       <PageNeighborContext.Provider value={neighbors}>
         {renderPage(id, true, isPreview)}
