@@ -62,6 +62,7 @@ const Top = styled.div`
   grid-column: 1 / -1;
   display: grid;
   /* Same columns as the page and the panel below, so a pair lines up over them. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-columns: subgrid;
   align-items: start;
   row-gap: 0.8rem;
@@ -73,21 +74,15 @@ const Top = styled.div`
 
   > * > * {
     grid-column: 1 / -1;
-    justify-self: center;
     min-width: 0;
   }
 
   > * > [data-side-panel-top-pair] {
     grid-column: auto;
-    justify-self: stretch;
   }
 
-  /* The row above already clears the top of the screen. */
+  /* The row above already clears the top of the screen. (The sticky panel keeps its own inset.) */
   &:not(:empty) ~ [data-side-panel-main] > * {
-    padding-top: 0.8rem;
-  }
-
-  &:not(:empty) ~ aside {
     padding-top: 0.8rem;
   }
 `

@@ -1262,9 +1262,6 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
 
   return (
     <RootDiv $tabletSinglePage={tabletSinglePage && intro.mainGameUnlocked && !sidePanelWide} $multiplePools={visiblePoolCount > 1}>
-      {/* While a disk is provisioning, the wide iPad layout lifts the page's top into a full-width row
-          with the Data Stream and Provision Disk side by side above the pools and the pool panel. */}
-      <SidePanelTop show={provisioningNow}>
       {showOfflineProgress && (
         <OfflineProgressNotice
           capRaisable={isSleepModeCapRaisable(state)}
@@ -1273,6 +1270,10 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           offlineProgress={offlineProgress}
         />
       )}
+      {/* While a disk is provisioning, the wide iPad layout lifts the page's top into a full-width row
+          with the Data Stream and Provision Disk side by side above the pools and the pool panel. The
+          offline notice is a fixed overlay, so it stays out of the row. */}
+      <SidePanelTop show={provisioningNow}>
       <PageHeader title="Byte Foundry" />
       <MissionCard mission={mission} onShown={game.actions?.recordMissionShown} onContinue={intro.mainGameUnlocked && mission?.now.action ? onOpenFactory : undefined} />
 

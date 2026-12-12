@@ -45,8 +45,8 @@ page column. `useSidePanelWide()` says whether the enclosing layout is wide now;
 `SidePanelTop({ show = true, children })` lifts its children, while the layout is wide and `show` is true, into a
 full-width row above the page and the panel (`[data-side-panel-top]`); elsewhere they render where they stand. Like an
 item's body they render once into a host node that moves, so lifting keeps their state. Lifted elements span the row;
-ones marked `data-side-panel-top-pair` sit side by side over the page's and the panel's columns (subgrid). Spanning
-elements are centred. A move gives focus back to what had it, and the host is attached before its children's layout
+ones marked `data-side-panel-top-pair` sit side by side over the page's and the panel's columns (subgrid, two even
+columns where unsupported). A move gives focus back to what had it, and the host is attached before its children's layout
 effects run. Used by ByteFoundryPage for the Data Stream and Provision Disk.
 
 `useSidePanelItem(id, { title, defaultOpen })` → `{ open, wide, toggle, show, render, controls }` for each expanding row.
