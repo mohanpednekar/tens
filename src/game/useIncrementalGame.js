@@ -254,6 +254,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
         if (document.visibilityState === 'visible') {
           trialPageHiddenRef.current = false
           runTick()
+          // Coming back to the game is a login, even when a hidden tab kept ticking and left no catch-up gap.
+          // Queued after runTick's catch-up; a no-op when a Boost is already running.
+          setState(applyLoginAutoBoost)
           setState(syncDailyViewing(getViewedTrial(), Date.now()))
         } else {
           pauseViewedTrial()
