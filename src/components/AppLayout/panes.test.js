@@ -82,7 +82,7 @@ describe('iPad pane controls detection', () => {
 
 describe('iPad single screens', () => {
   test.each([
-    ['game', true], ['foundry', true], ['settings', true], ['info', true], ['arena', true], ['compute', true], ['achievements', true], ['dev', true], ['boosters', false],
+    ['game', true], ['foundry', true], ['settings', true], ['info', true], ['arena', true], ['compute', true], ['achievements', true], ['perks', true], ['dev', true], ['boosters', false],
   ])('%s on iPad is single: %s', (page, expected) => {
     expect(isIPadSinglePage(page, true)).toBe(expected)
   })
