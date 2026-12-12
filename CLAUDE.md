@@ -637,6 +637,6 @@ code + markdown docs (`graphify-out/`), parsed locally via tree-sitter with no L
 - Cloud sessions get the CLI pre-installed: `.claude/hooks/install-graphify.sh` (SessionStart, only when
   `CLAUDE_CODE_REMOTE=true`) installs the `graphifyy` version named in `graph.json`'s `graph.graphify_version`
   (via `uv tool`, else `pip --user`, within one 160 s budget), skips if that version is already installed, never fails the
-  session. `graphify-weekly-upgrade.yml` bumps that stamp weekly via a PR (`docs/AUTOMATION.md`). With the CLI present, the `hook-guard` hooks below run in cloud sessions too. Local machines: install it yourself.
+  session. `graphify-weekly-upgrade.yml` checks weekly for a newer graphifyy and, if found, bumps the stamp via a PR (`docs/AUTOMATION.md`). With the CLI present, the `hook-guard` hooks below run in cloud sessions too. Local machines: install it yourself.
 - `.claude/settings.json` `PreToolUse` hooks (`graphify hook-guard`) nudge toward the graph before raw reads; they no-op
   if the CLI or graph is absent. Full command reference: `.claude/skills/graphify/SKILL.md`.

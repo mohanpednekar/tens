@@ -1,10 +1,16 @@
 name: graphify weekly upgrade
 
-# Once a week, moves the committed code map (graphify-out/) to the newest graphifyy release:
-# installs the latest graphifyy, and if it is newer than the version stamped in
-# graphify-out/graph.json (graph.graphify_version), regenerates the map with `graphify update .`
-# and opens a PR. Cloud sessions install whatever version that stamp names
-# (.claude/hooks/install-graphify.sh), so merging the PR moves every session to the new version.
+# Once a week, moves the committed code map (graphify-out/) to the newest graphifyy release.
+# Cloud sessions install whatever version graphify-out/graph.json is stamped with
+# (graph.graphify_version, read by .claude/hooks/install-graphify.sh), so merging the PR this
+# opens moves every session to the new version together.
+#
+# Two jobs, so the newest (not yet reviewed) graphifyy release never runs where the PAT is:
+# - `regenerate` (no secrets, credentials not persisted): installs the latest graphifyy, and if it
+#   is newer than the stamp, runs `graphify update .`, re-stamps graph.json if the topology didn't
+#   change, checks freshness, and uploads the graphify-out/ diff as an artifact.
+# - `open-pr` (PAT): applies that diff only if it touches nothing but existing graphify-out/ files,
+#   re-checks freshness, pushes chore/graphify-upgrade-<version> and opens a PR.
 # Never pushes to main, never merges or enables auto-merge (the PR babysitter routine does).
 # See docs/AUTOMATION.md "graphify weekly upgrade".
 
@@ -21,79 +27,139 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  upgrade:
+  regenerate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      upgrade: ${{ steps.regen.outputs.upgrade }}
+      latest: ${{ steps.version.outputs.latest }}
+      pinned: ${{ steps.version.outputs.pinned }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Find the latest graphifyy and compare with the committed stamp
+        id: version
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/graphify"
+          "$RUNNER_TEMP/graphify/bin/pip" install -q --upgrade graphifyy packaging
+          # Read the version from package metadata only; no graphify code runs in this step.
+          latest=$("$RUNNER_TEMP/graphify/bin/python" -c 'from importlib.metadata import version; print(version("graphifyy"))')
+          pinned=$(python3 -c 'import json; print(json.load(open("graphify-out/graph.json")).get("graph",{}).get("graphify_version",""))')
+          re='^[0-9][0-9A-Za-z.+-]*$'
+          if ! [[ "$latest" =~ $re ]]; then echo "::error::unexpected latest version '$latest'"; exit 1; fi
+          if [ -n "$pinned" ] && ! [[ "$pinned" =~ $re ]]; then echo "::error::unexpected stamped version '$pinned'"; exit 1; fi
+          newer=$("$RUNNER_TEMP/graphify/bin/python" -c 'import sys; from packaging.version import Version as V; print("true" if not sys.argv[2] or V(sys.argv[1]) > V(sys.argv[2]) else "false")' "$latest" "$pinned")
+          echo "Stamped: ${pinned:-none} · latest: $latest · newer: $newer"
+          {
+            echo "latest=$latest"
+            echo "pinned=$pinned"
+            echo "newer=$newer"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Skip if this version already has a branch or PR
+        id: guard
+        if: steps.version.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.version.outputs.latest }}
+        run: |
+          set -euo pipefail
+          branch="chore/graphify-upgrade-$LATEST"
+          skip=false
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '[.[] | select(.head.ref | startswith("chore/graphify-upgrade-"))] | length')
+          if [ "$open" -ge 1 ]; then
+            echo "A chore/graphify-upgrade-* PR is already open; skipping."; skip=true
+          elif git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY" "$branch" >/dev/null 2>&1; then
+            echo "Branch $branch already exists; skipping (delete it to retry this version)."; skip=true
+          else
+            closed=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&per_page=100&head=${GITHUB_REPOSITORY%%/*}:$branch" --jq 'length')
+            if [ "$closed" -ge 1 ]; then
+              echo "A PR for $branch was closed before; treating $LATEST as declined."; skip=true
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
+      - name: Regenerate the code map with the latest graphify
+        id: regen
+        if: steps.version.outputs.newer == 'true' && steps.guard.outputs.skip == 'false'
+        env:
+          LATEST: ${{ steps.version.outputs.latest }}
+          PINNED: ${{ steps.version.outputs.pinned }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/graphify/bin/graphify" update .
+          # graphify leaves graph.json untouched when the topology is unchanged, so re-stamp it
+          # directly in that case (the rest of the output is identical by graphify's own check).
+          python3 - "$PINNED" "$LATEST" <<'PY'
+          import json, sys
+          pinned, latest = sys.argv[1], sys.argv[2]
+          path = "graphify-out/graph.json"
+          text = open(path, encoding="utf-8").read()
+          if json.loads(text).get("graph", {}).get("graphify_version") != latest:
+              old = '"graphify_version":"%s"' % pinned
+              if text.count(old) != 1:
+                  sys.exit("could not find exactly one %s in graph.json" % old)
+              open(path, "w", encoding="utf-8").write(text.replace(old, '"graphify_version":"%s"' % latest))
+          if json.load(open(path, encoding="utf-8"))["graph"]["graphify_version"] != latest:
+              sys.exit("graph.json is not stamped %s" % latest)
+          PY
+          node scripts/check-graphify-freshness.mjs
+          git diff --binary -- graphify-out > "$RUNNER_TEMP/graphify.patch"
+          echo "upgrade=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.regen.outputs.upgrade == 'true'
+        with:
+          name: graphify-patch
+          path: ${{ runner.temp }}/graphify.patch
+          retention-days: 7
+
+  open-pr:
+    needs: regenerate
+    if: needs.regenerate.outputs.upgrade == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           # PAT so the pushed branch and PR trigger CI (GITHUB_TOKEN pushes don't).
           token: ${{ secrets.GH_AUTOMATION_PAT }}
 
-      - name: Skip if an upgrade PR is already open
-        id: guard
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
-            --jq '[.[] | select(.head.ref | startswith("chore/graphify-upgrade-"))] | length')
-          if [ "$open" -ge 1 ]; then
-            echo "A chore/graphify-upgrade-* PR is already open; skipping."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
+      - uses: actions/download-artifact@v7
+        with:
+          name: graphify-patch
+          path: ${{ runner.temp }}
 
-      - name: Install latest graphifyy and compare with the committed pin
-        id: version
-        if: steps.guard.outputs.skip != 'true'
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/graphify"
-          "$RUNNER_TEMP/graphify/bin/pip" install -q --upgrade graphifyy
-          echo "$RUNNER_TEMP/graphify/bin" >> "$GITHUB_PATH"
-          latest=$("$RUNNER_TEMP/graphify/bin/graphify" --version | awk '{print $NF; exit}')
-          pinned=$(python3 -c 'import json; print(json.load(open("graphify-out/graph.json")).get("graph",{}).get("graphify_version",""))')
-          echo "Pinned: ${pinned:-none} · latest: $latest"
-          if ! [[ "$latest" =~ ^[0-9][0-9A-Za-z.+-]*$ ]]; then
-            echo "::error::unexpected graphify version string '$latest'"
-            exit 1
-          fi
-          if [ -z "$latest" ] || [ "$latest" = "$pinned" ]; then
-            echo "Already on the latest graphify; nothing to do."
-            echo "upgrade=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "upgrade=true" >> "$GITHUB_OUTPUT"
-          fi
-          echo "latest=$latest" >> "$GITHUB_OUTPUT"
-          echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
-
-      - name: Regenerate the code map and open a PR
-        if: steps.version.outputs.upgrade == 'true'
+      - name: Apply the map update and open a PR
         env:
           GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
-          LATEST: ${{ steps.version.outputs.latest }}
-          PINNED: ${{ steps.version.outputs.pinned }}
+          LATEST: ${{ needs.regenerate.outputs.latest }}
+          PINNED: ${{ needs.regenerate.outputs.pinned }}
         run: |
           set -euo pipefail
-          graphify update .
-          stamped=$(python3 -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"].get("graphify_version",""))')
-          if [ "$stamped" != "$LATEST" ]; then
-            echo "::error::graph.json stamped '$stamped', expected '$LATEST'"
-            exit 1
+          re='^[0-9][0-9A-Za-z.+-]*$'
+          [[ "$LATEST" =~ $re ]] || { echo "::error::bad version '$LATEST'"; exit 1; }
+          git apply --index "$RUNNER_TEMP/graphify.patch"
+          # The patch came from a job that ran unreviewed code: accept only modifications of
+          # files already tracked under graphify-out/, nothing else.
+          bad=$(git diff --cached --name-status | grep -v -E '^M[[:space:]]+graphify-out/' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::patch touches more than existing graphify-out/ files:"; echo "$bad"; exit 1
           fi
           node scripts/check-graphify-freshness.mjs
           branch="chore/graphify-upgrade-$LATEST"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add graphify-out
           git commit -q -m "chore: upgrade graphify to $LATEST and regenerate code map"
           git push -q origin "$branch"
           body=$(printf '%s\n\n%s\n\n%s\n' \
-            "Before: the committed code map was built with graphify ${PINNED:-unknown}, so cloud sessions install that version." \
+            "Before: the committed code map was stamped with graphify ${PINNED:-unknown}, so cloud sessions install that version." \
             "After: the map is regenerated with graphify $LATEST, so cloud sessions install $LATEST once this merges." \
-            "Opened by the weekly \`graphify-weekly-upgrade.yml\` workflow. Only \`graphify-out/\` changes; the freshness check passed before pushing.")
+            "Opened by the weekly \`graphify-weekly-upgrade.yml\` workflow. Only \`graphify-out/\` changes; the freshness check passed. If another PR changes graphify-out/ first, resolve by taking main's graphify-out/ and rerunning \`graphify update .\` with graphify $LATEST installed.")
           gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Upgrade graphify to $LATEST" \
             -f head="$branch" -f base=main -f body="$body" --jq .html_url

@@ -582,12 +582,22 @@ TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on 
 
 ### graphify weekly upgrade (`graphify-weekly-upgrade.yml`)
 
-Mondays 01:47 UTC (07:17 IST) plus `workflow_dispatch`. Installs the latest `graphifyy` in a venv and compares
-it with `graphify-out/graph.json`'s `graph.graphify_version` stamp. If newer, runs `graphify update .`, checks
-the new stamp and `scripts/check-graphify-freshness.mjs`, pushes `chore/graphify-upgrade-<version>` with the
-PAT and opens a PR (only `graphify-out/` changes). Skips while such a PR is open. Never merges; the PR
-babysitter does. Cloud sessions install the stamped version (`.claude/hooks/install-graphify.sh`), so the
-merge moves every session to the new graphify at once while keeping all sessions on one version.
+Mondays 01:47 UTC (07:17 IST) plus `workflow_dispatch`. Cloud sessions install the graphifyy version stamped in
+`graphify-out/graph.json` (`graph.graphify_version`, via `.claude/hooks/install-graphify.sh`), so this keeps every
+session on one version while still moving it forward. Two jobs, so the newest (unreviewed) graphifyy never runs
+where `GH_AUTOMATION_PAT` is:
+
+- `regenerate` (no secrets, `persist-credentials: false`): installs the latest graphifyy in a venv; only if it is
+  newer than the stamp (`packaging` comparison) and no `chore/graphify-upgrade-<version>` branch, open upgrade PR or
+  previously closed PR for that version exists (a closed PR = that version declined), runs `graphify update .`.
+  graphify leaves `graph.json` untouched when the topology is unchanged, so the job then rewrites just the stamp.
+  Runs the freshness check and uploads the `graphify-out/` diff as an artifact.
+- `open-pr` (PAT): applies the diff, refuses it unless it only modifies already-tracked `graphify-out/` files,
+  re-runs the freshness check, pushes the branch and opens the PR. Never merges; the PR babysitter does.
+
+If another PR changes `graphify-out/` while an upgrade PR waits, resolve the conflict by taking main's
+`graphify-out/` and rerunning `graphify update .` with the upgrade PR's graphify version installed. A session still on
+the old version that regenerates the map after the merge re-stamps the old version; the next weekly run bumps it again.
 
 ### macOS runner retry (`macos-runner-retry.yml`)
 
