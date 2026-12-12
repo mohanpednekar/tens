@@ -604,7 +604,8 @@ a token is and nothing it writes is ever executed on the runner:
 If another PR changes `graphify-out/` while an upgrade PR waits, resolve the conflict by taking main's
 `graphify-out/` and rerunning `graphify update .` with the upgrade PR's graphify version installed. A session still on
 the old version that regenerates the map after the merge re-stamps the old version; the next weekly run bumps it again
-(merged upgrade PRs don't count as declined). Closing an upgrade PR unmerged declines that version; to retry it,
+(merged upgrade PRs don't count as declined; this relies on the repo setting that deletes head branches on merge,
+otherwise the leftover branch makes later runs skip that version with a warning). Closing an upgrade PR unmerged declines that version; to retry it,
 reopen the PR (restoring its branch first if it was deleted). Upgrade PRs only touch `graphify-out/`, so the babysitter can merge them on review approval; the
 14 MB generated diff can't be reviewed line by line, so the 7-day release cooldown is the real gate before every
 cloud session installs the new version.

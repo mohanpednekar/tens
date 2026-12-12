@@ -215,7 +215,7 @@ jobs:
           set -euo pipefail
           re='^[0-9][0-9A-Za-z.+-]*$'
           [[ "$LATEST" =~ $re ]] || { echo "::error::bad version '$LATEST'"; exit 1; }
-          git apply --index "$RUNNER_TEMP/graphify.patch"
+          git apply --index --whitespace=nowarn "$RUNNER_TEMP/graphify.patch"
           if git diff --cached --summary | grep -q 'mode change'; then
             echo "::error::patch changes file modes"; exit 1
           fi
