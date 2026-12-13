@@ -70,7 +70,7 @@ const deriveMission = state => {
       return mission(ready ? 'compileByte' : 'collectBits', foundryPage, {
         title: ready ? 'Compile your first Byte' : `Collect ${INTRO_BYTE_COMBINE_COST} bits`,
         hint: ready ? 'Compile starts a generator that makes bits automatically.'
-          : 'Each Ping makes 1 bit. Collect enough to Compile a generator.',
+          : 'Each Ping adds 1 bit. Fill the Byte Generator, then Compile.',
         progress: progress(intro.bits, INTRO_BYTE_COMBINE_COST, 'bits'),
       })
     }

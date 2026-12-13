@@ -117,20 +117,21 @@ describe('AchievementToasts', () => {
     unmount()
   })
 
-  it('puts the first-Ping line on the toast and keeps its boost in details', () => {
+  it('announces the Byte Generator unlock without a Ping bonus or story instruction', () => {
     const { rerender } = render(ui(mk([])))
     rerender(ui(mk(['helloWorld'])))
-    expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
+    expect(screen.getByText('Byte Generator unlocked.')).toBeVisible()
+    expect(screen.queryByText('Now fill it.')).not.toBeInTheDocument()
     expect(screen.queryByText('Ping bonus fades 10% slower')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Details for Hello, World' }))
-    expect(screen.getByText(/Ping bonus fades 0\.9%\/s/)).toBeVisible()
+    expect(screen.queryByText(/Ping bonus fades/)).not.toBeInTheDocument()
   })
 
-  it('shows no reward line for an achievement without a bonus', () => {
+  it('shows that Kibi, not Kilo unlocks Storage Pools', () => {
     const { rerender, unmount } = render(ui(mk([])))
     rerender(ui(mk(['kibiNotKilo'])))
     act(() => { vi.advanceTimersByTime(300) })
-    expect(screen.getByRole('status', { name: 'achievement notifications' }).textContent).toBe('Achievement unlockedKibi, not Kilo')
+    expect(screen.getByRole('status', { name: 'achievement notifications' }).textContent).toBe('Achievement unlockedKibi, not KiloUnlocks Storage Pools')
     unmount()
   })
 
