@@ -6,6 +6,7 @@ import StatCard from 'components/StatCard'
 import Switch from 'components/Switch'
 import { formatAmount, formatBitsInNearestUnit, formatCurrency } from 'game/engine'
 import DevControls from 'pages/DevModePage/DevControls'
+import RebootEstimate from './RebootEstimate'
 import {
   VARIABLE_AREAS,
   collectLeaves,
@@ -528,6 +529,10 @@ const DevModePage = ({ game, onGuidePreview, tabletSinglePage = false }) => {
               </Readouts>
             </>
           )}
+        </Section>
+
+        <Section aria-label="Reboot estimator">
+          <RebootEstimate state={state} />
         </Section>
 
         {active && (

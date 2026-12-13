@@ -39,7 +39,7 @@ import {
   DATA_STREAM_SPEED_EXPONENT_BASE as DATA_STREAM_SPEED_EXPONENT,
 } from 'game/layers'
 import { COST_ICON } from 'components/icons'
-import { isDevModeActive } from 'game/storage'
+import { isDevModeActive, setDevModeActive } from 'game/storage'
 import App from './App'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull, getReprovisionSeconds } from 'pages/ByteFoundryPage'
@@ -3019,6 +3019,28 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     assertState(JSON.parse(localStorage.getItem('tens_dev_state')))
   })
 
+  it('one-tap challenge and progression seeds update only the isolated dev save', async () => {
+    const user = userEvent.setup()
+    seedMainGameState()
+    render(<App />)
+    await openDevMode(user)
+    expect(screen.queryByRole('group', { name: 'Challenge seeds' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
+    const mainBefore = localStorage.getItem('tens_game_state')
+    await user.click(screen.getByRole('button', { name: 'dev full 1 kb disk' }))
+    expect(JSON.parse(localStorage.getItem('tens_dev_state')).intro.disks['8000']).toBe(1)
+    expect(screen.getByRole('option', { name: 'Half Duplex (F1)' })).toBeVisible()
+    expect(screen.getByRole('option', { name: 'Scope Creep (F25)' })).toBeVisible()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Dev challenge to seed' }), 'F25')
+    expect(screen.getByRole('button', { name: 'dev run bot' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'dev stage at goal' }))
+    const staged = JSON.parse(localStorage.getItem('tens_dev_state'))
+    expect(staged.challenges.active).toBe('F25')
+    expect(staged.challenges.bestSeconds.F25).toBeUndefined()
+    expect(screen.getByRole('button', { name: 'dev run bot' })).toBeEnabled()
+    expect(localStorage.getItem('tens_game_state')).toBe(mainBefore)
+  })
+
   it('Purge now and Reboot now run the real actions on the dev save only', async () => {
     const user = userEvent.setup()
     seedMainGameState()
@@ -3041,7 +3063,8 @@ describe('Dev Mode', { timeout: 20000 }, () => {
 
   it('Skip time runs the real sleep catch-up and shows the Resumed from sleep notice', async () => {
     const user = userEvent.setup()
-    seedMainGameState()
+    seedMainGameState({ purge: { xp: 0, points: 25, count: 1, highestMilestone: 1 } })
+    localStorage.setItem('tens_dev_state', localStorage.getItem('tens_game_state'))
     render(<App />)
     await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
     await user.click(screen.getByRole('button', { name: /^dev save$/i }))
@@ -3058,15 +3081,35 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     render(<App />)
     await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
     const dock = screen.getByRole('region', { name: /^dev controls$/i })
-    expect(within(dock).queryByRole('button', { name: /^dev purge now$/i })).not.toBeInTheDocument()
+    expect(within(dock).queryByRole('group', { name: /quick presets/i })).not.toBeInTheDocument()
 
     await user.click(within(dock).getByRole('button', { name: /^dev save$/i }))
     expect(isDevModeActive()).toBe(true)
-    expect(within(dock).getByRole('button', { name: /^dev purge now$/i })).toBeInTheDocument()
+    expect(within(dock).getByText('Byte Foundry')).toBeVisible()
+    expect(within(dock).getByRole('button', { name: /^dev compile ready$/i })).toBeVisible()
+    expect(within(dock).queryByRole('button', { name: /^dev purge now$/i })).not.toBeInTheDocument()
 
     await user.click(within(dock).getByRole('button', { name: /^open all dev tools$/i }))
     expect(await screen.findByRole('heading', { level: 1, name: /^dev mode$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^dev purge now$/i })).toBeVisible()
     expect(screen.queryByRole('button', { name: /^open dev controls$/i })).not.toBeInTheDocument()
+  })
+
+  it('updates the open Quick dev dock when the visible Firmware tab changes', async () => {
+    const user = userEvent.setup()
+    seedMainGameState({ purge: { xp: 0, points: 25, count: 1, highestMilestone: 1 } })
+    localStorage.setItem('tens_dev_state', localStorage.getItem('tens_game_state'))
+    setDevModeActive(true)
+    render(<App />)
+    await openPerksTab(user, /open automation/i)
+    await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
+    const dock = screen.getByRole('region', { name: /^dev controls$/i })
+    expect(within(dock).getByText('Automation', { exact: true })).toBeVisible()
+    expect(within(dock).getByRole('button', { name: /^dev seed .* autobuyer$/i })).toBeVisible()
+    await user.click(screen.getByRole('tab', { name: /open prestige/i }))
+    expect(within(dock).getByText('Prestige', { exact: true })).toBeVisible()
+    expect(within(dock).getByRole('button', { name: /^dev reboot ready$/i })).toBeVisible()
+    expect(within(dock).queryByRole('button', { name: /^dev seed .* autobuyer$/i })).not.toBeInTheDocument()
   })
 
   it('Settings disables real-slot actions (Play/Clear/Erase all) while Dev Mode is active', async () => {

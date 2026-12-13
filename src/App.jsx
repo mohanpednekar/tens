@@ -263,6 +263,7 @@ function RunningGame({ iCloudStartupProof }) {
     wasInSandbox.current = game.sandboxActive
   }, [game.sandboxActive])
   const pageTabs = useRef(null)
+  const [devFirmwareTab, setDevFirmwareTab] = useState(null)
   // Bumped on legacy `storage` navigations (and available for future Foundry focus resets).
   // ByteFoundryPage no longer has Memory | Storage tabs; focusNonce is accepted for API parity.
   const [foundryFocusNonce, setFoundryFocusNonce] = useState(0)
@@ -300,6 +301,7 @@ function RunningGame({ iCloudStartupProof }) {
   ])
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
+  const visibleUtilityPage = available.has(utilityPage) ? utilityPage : null
   const iPadSinglePage = isIPadSinglePage(currentPage, iPad)
   const splitAllowed = rail && !iPadSinglePage && isSplitEligible(viewport) &&
     (layout.mode === 'split' || (layout.mode === 'auto' && viewport.width >= breakpoints.expanded))
@@ -657,7 +659,7 @@ function RunningGame({ iCloudStartupProof }) {
         content = <HyperscalePage game={game} rebootIntroPending={needsFullGuide} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'perks':
-        content = <PerksPage game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <PerksPage onTabChange={showDev && !swipePreview && (visibleUtilityPage === 'perks' || (primary && !visibleUtilityPage)) ? setDevFirmwareTab : undefined} game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
@@ -855,8 +857,10 @@ function RunningGame({ iCloudStartupProof }) {
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
         </>}
-        {showDev && DevDock && !showingFirstPing && currentPage !== 'dev' && (
-          <DevDock bottomClearance={rail ? undefined : navClearance} game={game} onOpenDevPage={() => navigate('dev')} />
+        {showDev && DevDock && !showingFirstPing && (visibleUtilityPage ?? currentPage) !== 'dev' && (
+          <DevDock bottomClearance={rail ? undefined : navClearance} page={visibleUtilityPage ?? currentPage} firmwareTab={devFirmwareTab} game={game}
+            onBeforeSeed={!visibleUtilityPage && showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
+            onOpenDevPage={() => navigate('dev')} />
         )}
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
