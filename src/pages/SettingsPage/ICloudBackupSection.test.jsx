@@ -19,10 +19,12 @@ const setup = (api = {}, sync) => {
   const exportSlot = vi.fn().mockReturnValue('current progress')
   const applySlot = vi.fn().mockReturnValue({ ok: true })
   const game = { prepareCloudUpload: vi.fn(() => exportSlot), prepareICloudRestore: vi.fn(() => applySlot) }
-  const ui = render(<ThemeProvider mode="dark"><ICloudBackupSection backend={backend} game={game} slotId="2" sync={sync} /></ThemeProvider>)
-  return { backend, applySlot, exportSlot, game, ...ui }
+  const section = controller => <ThemeProvider mode="dark"><ICloudBackupSection backend={backend} game={game} slotId="2" sync={controller} /></ThemeProvider>
+  const ui = render(section(sync))
+  return { backend, applySlot, exportSlot, game, updateSync: controller => ui.rerender(section(controller)), ...ui }
 }
 
+const syncSwitch = () => screen.getByRole('switch', { name: 'iCloud Sync', exact: true })
 const click = name => userEvent.click(screen.getByRole('button', { name, exact: true }))
 const confirm = async (title, name) => {
   const dialog = await screen.findByRole('dialog', { name: title })
@@ -93,7 +95,10 @@ describe('Apple-only iCloud backups', () => {
   it('does not apply an unconfirmed, missing or canceled restore', async () => {
     const { backend, applySlot } = setup()
     await click('Restore from iCloud')
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    const cancel = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' })
+    expect(cancel).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Restore from iCloud', exact: true })).toHaveFocus()
     expect(backend.restore).not.toHaveBeenCalled()
     expect(applySlot).not.toHaveBeenCalled()
     backend.inspect.mockResolvedValue({ accountToken: 'account-a' })
@@ -127,18 +132,82 @@ describe('Apple-only iCloud backups', () => {
       reserveManual: vi.fn(() => () => {}),
       pauseForManual: vi.fn(() => true),
       completeManual: vi.fn(async () => 'linked'),
+      stop: vi.fn(() => true),
     }
-    const { backend } = setup({ backup: vi.fn(async () => ({ version: 'change-2' })) }, sync)
-    await click('Set up automatic sync')
+    const { backend, updateSync } = setup({ backup: vi.fn(async () => ({ version: 'change-2' })) }, sync)
+    expect(syncSwitch()).not.toBeChecked()
+    await userEvent.click(syncSwitch())
+    expect(syncSwitch()).not.toBeChecked()
+    expect(syncSwitch()).toHaveAttribute('aria-disabled', 'true')
     expect(backend.inspect).not.toHaveBeenCalled()
     expect(sync.completeManual).not.toHaveBeenCalled()
     await click('Back up to iCloud')
     expect(await screen.findByText(/also turn on automatic sync/i)).toBeInTheDocument()
     await confirm('Replace this iCloud backup?', 'Replace backup')
-    expect(await screen.findByRole('status')).toHaveTextContent(/Automatic sync is on for this slot/i)
+    expect(await screen.findByRole('status')).toHaveTextContent('Progress backed up to iCloud.')
+    // Local setup UI is not the authority; only the actual linked controller puts it on.
+    expect(syncSwitch()).not.toBeChecked()
+    updateSync({ ...sync, linked: true, status: 'idle' })
+    expect(syncSwitch()).toBeChecked()
+    expect(screen.getAllByText(/Automatic sync is on/i)).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Cancel setup' })).not.toBeInTheDocument()
     expect(sync.completeManual).toHaveBeenCalledWith({
       slotId: '2', accountToken: 'account-a', version: 'change-2', payload: 'current progress', pair: true,
     })
+    await userEvent.click(syncSwitch())
+    expect(sync.stop).toHaveBeenCalledOnce()
+    updateSync({ ...sync, linked: false })
+    expect(syncSwitch()).not.toBeChecked()
+    expect(screen.queryByText(/Automatic sync is on/i)).not.toBeInTheDocument()
+  })
+
+  it('opens transient setup with the keyboard and cancels without linking or changing manual backup', async () => {
+    const sync = {
+      linked: false,
+      reserveManual: vi.fn(() => () => {}),
+      pauseForManual: vi.fn(() => true),
+      completeManual: vi.fn(async () => 'ignored'),
+      stop: vi.fn(),
+    }
+    const { backend } = setup({}, sync)
+    const user = userEvent.setup()
+    await user.tab()
+    expect(syncSwitch()).toHaveFocus()
+    await user.keyboard(' ')
+    expect(syncSwitch()).not.toBeChecked()
+    expect(syncSwitch()).toHaveAccessibleDescription(/Choose a backup or restore/)
+    expect(backend.inspect).not.toHaveBeenCalled()
+    expect(sync.completeManual).not.toHaveBeenCalled()
+    await click('Cancel setup')
+    expect(syncSwitch()).toHaveFocus()
+    expect(syncSwitch()).not.toBeChecked()
+    expect(screen.queryByText(/Choose a backup or restore/)).not.toBeInTheDocument()
+    await click('Back up to iCloud')
+    expect(screen.queryByText(/also turn on automatic sync/i)).not.toBeInTheDocument()
+    await confirm('Replace this iCloud backup?', 'Replace backup')
+    expect(sync.completeManual).toHaveBeenCalledWith(expect.objectContaining({ pair: false }))
+    expect(syncSwitch()).not.toBeChecked()
+  })
+
+  it('stays on while sync is paused or stop fails, and delegates turning off during a background check', async () => {
+    const sync = { linked: true, status: 'conflict', stop: vi.fn(() => false) }
+    const { backend, updateSync } = setup({}, sync)
+    expect(syncSwitch()).toBeChecked()
+    expect(syncSwitch()).toHaveAccessibleDescription(/Sync is paused/)
+    await userEvent.click(syncSwitch())
+    expect(sync.stop).toHaveBeenCalledOnce()
+    updateSync({ ...sync, status: 'storage_error' })
+    expect(syncSwitch()).toBeChecked()
+    expect(syncSwitch()).toHaveAccessibleDescription(/Check storage/)
+    sync.stop.mockReturnValue(true)
+    updateSync({ ...sync, busy: true })
+    expect(syncSwitch()).toHaveAccessibleDescription('Checking iCloud…')
+    await userEvent.click(syncSwitch())
+    expect(sync.stop).toHaveBeenCalledTimes(2)
+    updateSync({ ...sync, linked: false, busy: false })
+    expect(syncSwitch()).not.toBeChecked()
+    expect(backend.inspect).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Restore from iCloud' })).toBeEnabled()
   })
 
   it('does not apply a downloaded backup after leaving the slot panel', async () => {
