@@ -104,6 +104,7 @@ for (const width of [320, 430]) {
 for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
   { width: 320, phase: 'collecting', cores: 14, text: '4/8 merge slots filled · Collecting for auto-charge' },
   { width: 320, phase: 'ready', cores: 18, text: '8/8 merge slots filled · Ready to auto-charge' },
+  { width: 320, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
   { width: 430, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
   { width: 430, phase: 'paused', cores: 18, paused: true, text: '8/8 merge slots filled · Auto-charge paused' },
   { width: 1133, iPad: true, phase: 'capped', cores: 18, nodes: 10, text: '8/8 merge slots filled · Battery storage full' },
@@ -125,6 +126,9 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
     const power = scope.getByRole('region', { name: 'KB Power card' })
     const status = power.locator('[data-inline-merge-status]')
     await expect(status).toHaveAttribute('title', new RegExp(text))
+    if (phase === 'running') {
+      await expect(status.getByText('8/8 · ⏳ 48s', { exact: true })).toBeVisible()
+    }
     await expect(status.locator('[data-inline-merge-route]')).toHaveText(`${POWER_ENTITY_ICONS[0]} → ${POWER_ENTITY_ICONS[1]}`)
     await expect(power.locator('[data-cell-meter] > i')).toHaveCount(10)
     const [meter, badge, title] = await Promise.all([

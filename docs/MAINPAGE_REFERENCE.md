@@ -1170,7 +1170,7 @@ its thin bar when expanded). Headers, collapsed pools, Data Stream, Provision Di
 ### Power merge chain (#1141)
 
 Expanded Foundry Power displays its automatic Charger status at the right of the tier heading:
-the input and output unit symbols with an `n/8` count while collecting or ready, a countdown during the merge, `⏸` for paused and `⊘` when the
+the input and output unit symbols with an `n/8` count, an additional countdown during the merge, `⏸` for paused and `⊘` when the
 destination is full. Its ten held-unit segments remain full-width and are not merge slots. On iPhone the
 Power title toggles only that card; iPad’s selected tier still shows its expanded details.
 

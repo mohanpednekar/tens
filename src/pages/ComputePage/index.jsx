@@ -736,7 +736,7 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
                 }[inlineMergePhase]}`
                 : undefined
               const inlineMergeText = inlineMergePhase === 'running'
-                ? `⏳ ${formatPresetDuration(Math.ceil(remainingSeconds))}`
+                ? `${inlineMergeCount} · ⏳ ${formatPresetDuration(Math.ceil(remainingSeconds))}`
                 : `${{ paused: '⏸ ', capped: '⊘ ', waiting: '… ' }[inlineMergePhase] ?? ''}${inlineMergeCount}`
               const showDetail = hasMergeRow && (
                 !autoEnabled || armedTierIndex === tierIndex || merging || reserveHeld > 0
