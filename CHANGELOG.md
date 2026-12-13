@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Hyperscale is a dedicated Systems screen for Reboot and Hyperscalers. Reboot opens from Factory, and your Kernels and upgrades are on that same screen.
 - Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
 ### Changed

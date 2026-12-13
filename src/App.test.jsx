@@ -287,7 +287,8 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   await user.click(screen.getByRole('button', { name: 'Restart current Purge' }))
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Restart the current Purge on "Sandbox"?'))
-  await user.click(screen.getByRole('button', { name: 'Reboot — open confirmation' }))
+  await user.click(screen.getByRole('button', { name: 'open hyperscale' }))
+  await user.click(await screen.findByRole('button', { name: 'Reboot — open confirmation' }))
   expect(screen.getByRole('dialog', { name: 'Reboot?' })).toBeInTheDocument()
 
   const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
@@ -743,12 +744,12 @@ test('the Byte Factory screen has no second-level tabs; Firmware is its own AppN
   expect(within(tablist).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['🤖Automation', '✦Prestige'])
   expect(within(tablist).getByRole('tab', { name: /open automation/i })).toHaveAttribute('aria-selected', 'true')
 })
-test('Firmware → Kernels tab is hidden before a Reboot and lets you buy a hyperscaler after one', async () => {
+test('Hyperscale is hidden before its reveal and lets you buy a hyperscaler after Reboot', async () => {
   seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 } })
   const { unmount } = render(<App />)
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  expect(screen.queryByRole('tab', { name: /open kernels/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /open hyperscale/i })).not.toBeInTheDocument()
   unmount()
   localStorage.clear()
 
@@ -758,9 +759,8 @@ test('Firmware → Kernels tab is hidden before a Reboot and lets you buy a hype
     eons: { balance: 11 },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  await user.click(screen.getByRole('tab', { name: /open kernels/i }))
-  await user.click(screen.getByRole('button', { name: /buy hyperscaler for 1 kernels/i }))
+  await user.click(screen.getByRole('button', { name: 'open hyperscale' }))
+  await user.click(await screen.findByRole('button', { name: /buy hyperscaler for 1 kernels/i }))
   expect(screen.getByLabelText('Hyperscaler value')).toHaveTextContent('1 owned')
   expect(screen.getByRole('button', { name: /buy hyperscaler for 10 kernels/i })).toBeEnabled()
   expect(screen.getByRole('button', { name: /unlock auto hyperscaler/i })).toBeDisabled()

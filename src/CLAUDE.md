@@ -204,7 +204,7 @@ entities, Memory/gate) plus the ordinary Factory cycle (`purge.points`/`count`/`
 → 0, `computeFlops.owned` → 0, `cumulativeBoost` fresh), while keeping automation unlocks/pause flags
 (except Compression level), tier/tickspeed autobuyer milestone objects, `purge.unboundedUnlocked`,
 System log, hyperscalers, Kernel upgrade levels, Flops autobuyer unlock flags, and page latches. Reboot *N*
-free-unlocks the *N*th Flops tier's autobuyer (Cores (KFlops) at Reboot 1, …). Hyperscalers (bought with Kernels on Firmware → ⏻ Kernels, #414, with Hyperscaler efficiency, Kernel amplifier and Auto Hyperscaler) accrue
+free-unlocks the *N*th Flops tier's autobuyer (Cores (KFlops) at Reboot 1, …). Hyperscalers (bought with Kernels on Systems → Hyperscale, #414, with Hyperscaler efficiency, Kernel amplifier and Auto Hyperscaler) accrue
 +0.01%/s each into every Factory tier's per-cycle Flops `cumulativeBoost` (`tickComputeFlops`). Full detail:
 `docs/ECONOMY_REFERENCE.md`'s "Reboot and Kernels". Prestige (Purge) Points are awarded by
 `getPrestigePointsAwarded`: `floor(powers / powersPerPp) × ppPerPower` over the money's ACTUAL powers of ten (100 at Googol, unbounded only in

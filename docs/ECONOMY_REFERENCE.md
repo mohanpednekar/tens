@@ -1713,7 +1713,7 @@ tier's per-cycle `cumulativeBoost` (even with no Flops owned), so the boost buil
 (~+36%/h each) until the next Purge, Scale Up or Overclock (all three reset `cumulativeBoost`); there is no fixed production term. Hyperscaler Efficiency levels add
 `HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL` per hyperscaler.
 
-**Kernel shop (#414, Firmware → ⏻ Kernels tab, shown once `era.count ≥ 1` or Kernels > 0):**
+**Kernel shop (#414, Systems → Hyperscale, shown once `era.count ≥ 1` or Kernels > 0):**
 `EON_UPGRADE_DEFINITIONS` (cost = `costBase × costGrowth^level`): Hyperscaler Efficiency 1·10^L Kernels,
 cap 10; Kernel Amplifier 10·10^L, cap 9; Auto Hyperscaler (`AUTO_HYPERSCALER_EON_COST` 100, one-time,
 `autoHyperscalerUnlocked` + pause `autoHyperscalerEnabled`) — `tickAutoHyperscaler` in `tickGame` buys every

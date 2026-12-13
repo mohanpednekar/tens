@@ -1205,12 +1205,12 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               Each Reboot awards 1 Kernel, ×{EON_AMPLIFIER_AWARD_BASE} per Kernel Amplifier level.
-              Spend Kernels on Firmware → ⏻ Kernels: hyperscalers (a Flops boost that builds up every
+              Spend Kernels in Hyperscale: hyperscalers (a Flops boost that builds up every
               second on every tier, until the next Purge, Scale Up or Overclock), Hyperscaler efficiency, Kernel amplifier and Auto
               Hyperscaler.
             </li>
             <li>
-              Reboot from Settings → Reboot (asks for confirmation). Progress → Milestones
+              Reboot from Systems → Hyperscale (asks for confirmation). Progress → Milestones
               shows your Reboots, Kernels and eligibility.
             </li>
             <li>
