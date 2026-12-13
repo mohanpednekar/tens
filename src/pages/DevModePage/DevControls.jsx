@@ -11,7 +11,7 @@ import {
   MONEY_ID,
 } from 'game/layers'
 
-// One-tap Dev Mode controls shared by the floating dock (every game screen) and the Dev Mode page
+// Full Controls on the Dev Mode page; the contextual dock reuses selected actions and presets
 // (see docs/DEVMODE_REFERENCE.md). Wherever the real game has a control for something, these press
 // it: "Purge now" / "Reboot now" top up the requirement and then run the same `game.actions.purge` /
 // `game.actions.eraAscend` the real buttons call (feedback, achievements and all), and "Skip time"

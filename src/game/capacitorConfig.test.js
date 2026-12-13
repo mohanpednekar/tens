@@ -137,7 +137,10 @@ describe('Dev Mode build isolation', () => {
 
   it('keeps relative native URLs, public bases and public PWA behaviour', () => {
     const cf = { CF_PAGES: '1' }
-    expect(createViteConfig({ capacitor: false, env: cf }).base).toBe('/')
+    expect(createViteConfig({ capacitor: false, env: cf }).base).toBe('/web/')
+    expect(createViteConfig({ capacitor: false, env: {} }).base).toBe('/tens/')
+    expect(pluginNames(createViteConfig({ capacitor: false, env: cf }))).toContain('tens-assemble-web-site')
+    expect(pluginNames(createViteConfig({ capacitor: true, env: cf }))).not.toContain('tens-assemble-web-site')
     expect(createViteConfig({ capacitor: true, env: { ...cf, ...env } }).base).toBe('./')
     expect(pluginNames(createViteConfig({ capacitor: false, env }))).toContain('vite-plugin-pwa')
     expect(pluginNames(createViteConfig({ capacitor: true, env }))).not.toContain('vite-plugin-pwa')

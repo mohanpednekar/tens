@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 
 for (const theme of ['light', 'dark']) {
   test(`compact navigation sizes and colors real manual actions in ${theme} mode`, async ({ page }) => {

@@ -1,9 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { POWER_ENTITY_ICONS } from '../src/components/icons.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
-const save = (automated = false, emptyThirdTier = false, queued = false, earlyBattery = false) => {
+const save = (automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false) => {
   const state = SEEDS.mid()
   return {
     ...state,
@@ -18,19 +19,21 @@ const save = (automated = false, emptyThirdTier = false, queued = false, earlyBa
       computeAutoBoostEnabled: false,
       ...(earlyBattery ? { capacity: 1_048_576, bits: 1_048_576, computeNodes: 1,
         autoMergeCoresIntoNode: true, disksBuiltTotal: { 8000: 1 } } : {}),
+      ...(manualBatteries ? { computeNodes: 1, chargerUnlockProgress: { autoMergeNodesIntoCluster: 1 } } : {}),
       ...(queued ? { computeBoosts: { burst: { queue: [1, 2], remainingSeconds: 400 } } } : {}),
       disksBuiltTotal: { 8000: 1, 8_000_000: 1, ...(emptyThirdTier ? { 8_000_000_000: 1 } : {}) },
     },
   }
 }
 
-const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false }) => {
+const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false, motion = false, configureSave = state => state, theme = null, nativeNav = true }) => {
   await page.setViewportSize({ width, height: iPad ? 744 : 844 })
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.addInitScript(({ state, iPad }) => {
+  await page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' })
+  await page.addInitScript(({ state, iPad, theme, nativeNav }) => {
+    if (theme) localStorage.setItem('tens_theme_preference', theme)
     window.CapacitorCustomPlatform = { name: 'ios' }
     if (iPad) Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X)', configurable: true })
-    else window.Capacitor = {
+    else if (nativeNav) window.Capacitor = {
       PluginHeaders: [{
         name: 'NativeAppNav',
         methods: ['render', 'hide', 'hidePageIndicator', 'showPageIndicator'].map(name => ({ name, rtype: 'promise' })),
@@ -42,11 +45,12 @@ const boot = async (page, { width, iPad = false, automated = false, emptyThirdTi
     }
     localStorage.setItem('tens_game_state', JSON.stringify(state))
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
-  }, { state: save(automated, emptyThirdTier, queued, earlyBattery), iPad })
+  }, { state: configureSave(save(automated, emptyThirdTier, queued, earlyBattery, manualBatteries)), iPad, theme, nativeNav })
   await page.goto('')
 }
 
 const select = (page, id) => page.evaluate(id => {
+  // e2e:allow-synthetic Bridge simulation or deterministic touch-gesture regression, not a shortcut to a control.
   window.dispatchEvent(Object.assign(new Event('tensNativeNavSelect'), { id }))
 }, id)
 
@@ -96,6 +100,132 @@ for (const width of [320, 430]) {
     await expect(page.getByRole('heading', { name: 'Prestige', exact: true })).toBeVisible()
   })
 }
+
+for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
+  { width: 320, phase: 'collecting', cores: 14, text: '4/8 merge slots filled · Collecting for auto-charge' },
+  { width: 320, phase: 'ready', cores: 18, text: '8/8 merge slots filled · Ready to auto-charge' },
+  { width: 320, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
+  { width: 1133, iPad: true, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
+  { width: 430, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
+  { width: 430, phase: 'paused', cores: 18, paused: true, text: '8/8 merge slots filled · Auto-charge paused' },
+  { width: 1133, iPad: true, phase: 'capped', cores: 18, nodes: 10, text: '8/8 merge slots filled · Battery storage full' },
+]) {
+  test(`embedded merge slots show ${phase} at ${width}px without narrowing the main meter`, async ({ page }) => {
+    const start = new Date('2026-12-13T12:00:00Z')
+    await page.clock.install({ time: start })
+    await page.clock.pauseAt(new Date(+start + 1000))
+    await boot(page, { width, iPad, automated: true, theme: 'light', nativeNav: false, configureSave: state => ({
+      ...state, computeAutoChargeEnabled: !paused,
+      intro: { ...state.intro, computeCores: cores, computeNodes: nodes ?? 0, computeCoresMergeRemainingSeconds: timer ?? 0,
+        computeBoosts: { sustain: { queue: [1], remainingSeconds: 100 } } },
+    }) })
+    if (iPad) await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
+    else await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+    const stack = page.locator('[data-tier-stack="1"]:not([data-tier-detail])')
+    await stack.getByRole('button', { name: 'KB Power', exact: true }).click()
+    const scope = iPad ? page.getByRole('group', { name: 'Tier details' }) : stack
+    const power = scope.getByRole('region', { name: 'KB Power card' })
+    const status = power.locator('[data-inline-merge-status]')
+    await expect(status).toHaveAttribute('title', new RegExp(text))
+    if (phase === 'running') {
+      await expect(status.getByText('⏳ 48s', { exact: true })).toBeVisible()
+    }
+    const inputs = status.locator('[data-inline-merge-inputs] > span')
+    await expect(inputs).toHaveText(Array(8).fill(POWER_ENTITY_ICONS[0]))
+    await expect(status.locator('[data-inline-merge-inputs] > [data-full]')).toHaveCount(phase === 'collecting' ? 4 : 8)
+    if (phase === 'collecting') {
+      await expect(inputs.nth(3)).toHaveCSS('opacity', '1')
+      await expect(inputs.nth(4)).toHaveCSS('filter', 'grayscale(1)')
+      await expect(inputs.nth(4)).toHaveCSS('opacity', '0.34')
+    }
+    await expect(status.locator('[data-inline-merge-output]')).toHaveText(`→ ${POWER_ENTITY_ICONS[1]}`)
+    await expect(power.locator('[data-cell-meter] > i')).toHaveCount(10)
+    const [meter, badge, title] = await Promise.all([
+      power.locator('[data-cell-meter]').boundingBox(), status.boundingBox(), power.locator('[data-inline-tier-title]').boundingBox(),
+    ])
+    expect(meter.y).toBeGreaterThanOrEqual(badge.y + badge.height)
+    expect(Math.abs(meter.x + meter.width - (badge.x + badge.width))).toBeLessThanOrEqual(3)
+    expect(badge.y - title.y).toBeLessThanOrEqual(8)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if (process.env.MERGE_SLOT_CAPTURE) await power.screenshot({ path: `/tmp/tens-merge-slots-${phase}-${width}.png` })
+    if (!iPad) {
+      const titleButton = power.getByRole('button', { name: 'KB Power', exact: true })
+      await expect(titleButton).toHaveAttribute('aria-expanded', 'true')
+      await expect(titleButton).toHaveAccessibleDescription(new RegExp(text))
+      const lake = stack.getByRole('button', { name: 'KB Lake', exact: true })
+      await lake.click()
+      await expect(lake).toHaveAttribute('aria-expanded', 'true')
+      await titleButton.click()
+      await expect(titleButton).toHaveAttribute('aria-expanded', 'false')
+      await expect(lake).toHaveAttribute('aria-expanded', 'true')
+      await expect(power.getByRole('group', { name: 'compute boost' })).toHaveCount(0)
+      await expect(titleButton).toBeFocused()
+      await titleButton.press('Enter')
+      await expect(titleButton).toHaveAttribute('aria-expanded', 'true')
+      await expect(titleButton).toBeFocused()
+    }
+  })
+}
+
+for (const [width, theme] of [[320, 'light'], [430, 'light'], [430, 'dark']]) {
+  test(`each Foundry title toggles only its section at ${width}px (${theme})`, async ({ page }) => {
+    test.setTimeout(60_000)
+    // The seeded save can earn several achievements on boot. Use Settings' shortest
+    // supported toast duration so those notices don't block the phone controls.
+    await page.addInitScript(() => localStorage.setItem('tens_achievement_notification_seconds', '3'))
+    await boot(page, { width, theme, nativeNav: false })
+    await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+    const tier = page.locator('[data-tier-stack="1"]')
+    const titles = ['KB Pool', 'KB Lake', 'KB Power'].map(name =>
+      tier.getByRole('button', { name, exact: true }))
+    for (const title of titles) {
+      if (await title.getAttribute('aria-expanded') === 'false') await title.click()
+      await expect(title).toHaveAttribute('aria-expanded', 'true')
+    }
+    if (process.env.FOUNDRY_TOGGLE_CAPTURE && width === 430) {
+      await expect(page.locator('[data-achievement-toast]')).toHaveCount(0, { timeout: 15_000 })
+      await tier.screenshot({ path: `/tmp/tens-foundry-toggle-${theme}-open.png` })
+    }
+    for (const title of titles) {
+      await title.click()
+      await expect(title).toHaveAttribute('aria-expanded', 'false')
+      await expect(title).toBeFocused()
+      for (const sibling of titles.filter(item => item !== title)) {
+        await expect(sibling).toHaveAttribute('aria-expanded', 'true')
+      }
+      await title.press('Enter')
+      await expect(title).toHaveAttribute('aria-expanded', 'true')
+    }
+    await page.locator('[data-tier-stack="2"]').getByRole('button', { name: 'MB Pool', exact: true }).click()
+    for (const title of titles) await expect(title).toHaveAttribute('aria-expanded', 'false')
+    if (process.env.FOUNDRY_TOGGLE_CAPTURE && width === 430) {
+      await tier.screenshot({ path: `/tmp/tens-foundry-toggle-${theme}-closed.png` })
+    }
+  })
+}
+
+test('higher Power tiers use their own emoji without overflowing a 320px phone', async ({ page }) => {
+  await boot(page, { width: 320, automated: true, nativeNav: false, configureSave: state => ({
+    ...state,
+    intro: { ...state.intro, computeNodes: 10, autoMergeNodesIntoCluster: true,
+      computeNodesMergeRemainingSeconds: 48 },
+  }) })
+  await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+  const power = page.getByRole('region', { name: 'MB Power card' })
+  await power.getByRole('button', { name: 'MB Power', exact: true }).click()
+  const status = power.locator('[data-inline-merge-status]')
+  await expect(status.locator('[data-inline-merge-inputs] > [data-full]')).toHaveText(Array(8).fill(POWER_ENTITY_ICONS[1]))
+  await expect(status.locator('[data-inline-merge-output]')).toHaveText(`→ ${POWER_ENTITY_ICONS[2]}`)
+  await expect(power.getByRole('button', { name: 'MB Power', exact: true })).toHaveAccessibleDescription(/8\/8 merge slots filled · Auto-charge running/)
+  const [meter, badge, title] = await Promise.all([
+    power.locator('[data-cell-meter]').boundingBox(), status.boundingBox(),
+    power.locator('[data-inline-tier-title]').boundingBox(),
+  ])
+  expect(badge.x + badge.width).toBeLessThanOrEqual(meter.x + meter.width + 1)
+  expect(badge.y - title.y).toBeLessThanOrEqual(8)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  if (process.env.MERGE_SLOT_CAPTURE) await power.screenshot({ path: '/tmp/tens-merge-slots-battery-320.png' })
+})
 
 test('iPad selects a tier on the left and keeps disk work above all three expanded sections', async ({ page }) => {
   await boot(page, { width: 1133, iPad: true })
@@ -163,4 +293,105 @@ test('an earned Battery can fund a boost before the MB pool is revealed', async 
   await power.getByRole('button', { name: 'MB Power', exact: true }).click()
   await power.getByRole('button', { name: /activate turbo compute boost/i }).click()
   await expect(power.getByRole('group', { name: 'active boost controls' })).toBeVisible()
+})
+
+test('the manually charged Batteries meter fits the left column', async ({ page }) => {
+  for (const width of [320, 430]) {
+    await boot(page, { width, manualBatteries: true })
+    await expect.poll(() => page.evaluate(() => Boolean(window.navSnapshot))).toBe(true)
+    const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry' })
+    for (let step = 0; step < 3 && !(await heading.count()); step++) {
+      await select(page, 'game')
+      await page.getByRole('heading', { level: 1 }).first().waitFor()
+    }
+    const power = page.getByRole('region', { name: 'MB Power card' })
+    await power.getByRole('button', { name: 'MB Power', exact: true }).click()
+    const left = power.getByRole('button', { name: 'MB Power', exact: true })
+    const meter = left.locator('[data-cell-meter]')
+    const charger = power.getByRole('button', { name: /^charge up 8 batteries/i })
+    const [leftBox, meterBox, chargeBox] = await Promise.all([left.boundingBox(), meter.boundingBox(), charger.boundingBox()])
+    expect(meterBox.x).toBeCloseTo(leftBox.x, 0)
+    expect(meterBox.width).toBeCloseTo(leftBox.width, 0)
+    expect(meterBox.x + meterBox.width).toBeLessThan(chargeBox.x)
+    expect(meterBox.y + meterBox.height / 2).toBeGreaterThan(chargeBox.y + chargeBox.height * 0.7)
+    expect(meterBox.y + meterBox.height).toBeLessThanOrEqual(chargeBox.y + chargeBox.height)
+    await expect(meter.locator('i[data-full]')).toHaveCount(1)
+  }
+})
+
+
+test('the Foundry attention dot lands with its symbol on swipe and tap, and returns on cancellation', async ({ page }) => {
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
+      if (this.matches('[data-swipe-stage] > div, [data-swipe-icon-flight], [data-swipe-attention-flight]')) {
+        animation.playbackRate = 0.32
+      }
+      return animation
+    }
+  })
+  await boot(page, { width: 430, motion: true, manualBatteries: true })
+  await page.addStyleTag({ content: '[data-nav-attention]{animation:none!important;width:8px!important;height:8px!important}' })
+  const factory = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
+  const foundry = page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true })
+  const source = page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).locator('[data-nav-attention]')
+  const flight = page.locator('[data-swipe-attention-flight]').first()
+  const glyph = page.locator('[data-swipe-icon-flight]').first()
+  const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2
+  const at = (type, x) => factory.evaluate((target, { type, x }) => {
+    const touch = new Touch({ identifier: 14, target, clientX: x, clientY: 48 })
+    // e2e:allow-synthetic Bridge simulation or deterministic touch-gesture regression, not a shortcut to a control.
+    target.dispatchEvent(new TouchEvent(type, {
+      bubbles: true, cancelable: true, changedTouches: [touch],
+      touches: type === 'touchstart' || type === 'touchmove' ? [touch] : [],
+    }))
+  }, { type, x })
+  await expect(factory).toBeVisible()
+  await expect(source).toBeVisible()
+  await at('touchstart', 100)
+  await at('touchmove', 161)
+  await expect(glyph).toHaveText('🔥')
+  await expect(flight).toBeVisible()
+  const capture = await flight.evaluate(element => {
+    const edge = element.closest('[data-swipe-stage]').querySelector('[data-page-neighbor="previous"] [data-swipe-attention-hidden]')
+    const centerOf = dot => { const box = dot.getBoundingClientRect(); return box.left + box.width / 2 }
+    return [centerOf(element), centerOf(edge)]
+  })
+  expect(capture[0]).toBeCloseTo(capture[1], 0)
+  await expect(page.locator('[data-swipe-attention-hidden]')).toHaveCount(2)
+  const start = await flight.evaluate(center)
+  await at('touchmove', 234)
+  expect(await flight.evaluate(center)).toBeGreaterThan(start)
+  await at('touchcancel', 234)
+  await expect(flight).toBeHidden()
+  await expect(source).toBeVisible()
+  await expect(page.locator('[data-swipe-attention-hidden]')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).click()
+  await expect(flight).toBeVisible()
+  await expect.poll(() => flight.evaluate(el => {
+    const animation = el.getAnimations()[0]
+    const stage = el.closest('[data-swipe-stage]')
+    const incoming = stage.querySelector('[data-swipe-preview]')
+    const destination = incoming.querySelector('[data-page-title-glyph] [data-nav-attention]')
+    if (!animation || !destination) return false
+    const frames = animation.effect.getKeyframes()
+    const end = new DOMMatrix(frames[1].transform).m41 + el.offsetWidth / 2
+    const rect = destination.getBoundingClientRect()
+    const target = rect.left + rect.width / 2 - stage.getBoundingClientRect().left -
+      new DOMMatrix(getComputedStyle(incoming).transform).m41
+    return Math.abs(end - target) < 1
+  })).toBe(true)
+  await expect(foundry.locator('[data-nav-attention]')).toBeVisible()
+  await expect(flight).toBeHidden()
+  await expect(page.locator('[data-swipe-attention-hidden]')).toHaveCount(0)
+})
+
+test('the Foundry dot lands immediately when Reduce Motion is on', async ({ page }) => {
+  await boot(page, { width: 430 })
+  await page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).click()
+  await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true }).locator('[data-nav-attention]')).toBeVisible()
+  await expect(page.locator('[data-swipe-attention-flight]:not([hidden])')).toHaveCount(0)
+  await expect(page.locator('[data-swipe-attention-hidden]')).toHaveCount(0)
 })

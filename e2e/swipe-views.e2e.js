@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
@@ -63,6 +63,7 @@ test('an outward boundary swipe does not block an immediate inward non-cancelabl
     // varies with its scheduling. Pin the observed sequence for this regression.
     const send = (type, x, cancelable) => {
       const touch = new Touch({ identifier: 0, target: element, clientX: x, clientY: 48 })
+      // e2e:allow-synthetic Bridge simulation or deterministic touch-gesture regression, not a shortcut to a control.
       element.dispatchEvent(new TouchEvent(type, {
         bubbles: true,
         cancelable,
@@ -85,7 +86,9 @@ test('vertical, cancelled, and edge gestures do not change compact screens', asy
   await drag(page, { x: 363, y: 500 }, { x: 362, y: 130 })
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40)
   await expect(title(page, 'Achievements')).toBeAttached()
-  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.mouse.move(280, 320)
+  await page.mouse.wheel(0, -10000)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await drag(page, { x: 382, y: 74 }, { x: 140, y: 76 })
   await expect(title(page, 'Achievements')).toBeVisible()
   await drag(page, { x: 280, y: 74 }, { x: 90, y: 77 }, 'touchCancel')
@@ -382,6 +385,7 @@ test('the outgoing edge icon follows a drag continuously and returns on cancella
   // the start toward nearby interactive achievement text on compact layouts.
   const at = (type, x) => current.evaluate((element, { type, x }) => {
     const touch = new Touch({ identifier: 4, target: element, clientX: x, clientY: 38 })
+    // e2e:allow-synthetic Bridge simulation or deterministic touch-gesture regression, not a shortcut to a control.
     element.dispatchEvent(new TouchEvent(type, {
       bubbles: true,
       cancelable: true,

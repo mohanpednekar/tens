@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 import { DAILY_THOUGHT_KEY, DAILY_THOUGHTS } from '../src/components/DailyThought/thoughts.js'
 import { buyTier, detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
@@ -97,6 +97,7 @@ test('Settings rereads the exact shown pun after reload and removes it on the ne
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)).toBe(stored)
 
   await page.clock.setFixedTime(new Date('2026-12-08T10:00:00Z'))
+  // e2e:allow-synthetic Mocked page lifecycle or device sensor, not a control activation.
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect(item).toHaveCount(0)
   await expect(reading).toHaveCount(0)

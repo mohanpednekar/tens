@@ -97,7 +97,7 @@ const BalanceText = styled.p`
   }
 `
 
-// The standalone Ping starts the intro. The Data Stream tile takes over once Factory is reached.
+// Before Compile, the standalone Ping supplies one bit per tap, including after Reformat.
 export const IntroPingButton = styled.button`
   position: relative;
   width: 100%;
@@ -586,13 +586,8 @@ const SpeedButton = styled(SpeedText).attrs({ as: 'button', type: 'button' })`
 // than introducing a second, differently-styled meter convention. Deliberately a plain div, not
 // `styled(StatCard)` — it renders inside DataStreamCard, which supplies the outer border/shadow/
 // background.
-// Once intro.mainGameUnlocked, the Data Stream's tile (DataStreamTile) carries a stretched
-// PoolTapButton behind its readouts, replacing the standalone TapArea button below (which only
-// renders pre-unlock); pre-unlock it is a plain <section>. Each pool's own local Memory buffer
-// block reuses this component as PoolTile the same way (tapPoolBuffer in game/engine) — tapping
-// either boosts that specific Data Stream/pool's own
-// fill-based multiplier bonus (see FILL_MULTIPLIER_* in game/layers), it never credits bits
-// directly. The fill sits behind the title, balance and speed row and the capacity and bonus row.
+// A pool's Staging readout can carry a stretched PoolTapButton for its fill multiplier.
+// The Data Stream is a readout; only the standalone Ping below it credits bits, before Compile.
 const FillableStatCard = styled.div.attrs(withProgressVars)`
   width: 100%;
   display: flex;
@@ -1594,6 +1589,17 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
         )}
       </DataStreamCard>
 
+      {/* Reformat keeps the Factory unlocked but clears the Byte; Ping must return until Compile. */}
+      {!intro.byteCreated && (
+        <IntroPingButton
+          aria-label="ping to generate a bit"
+          disabled={isFull}
+          onClick={actions.tapIntroBit}
+          type="button"
+        >
+          👆 Ping
+        </IntroPingButton>
+      )}
       {(!inlinePower || !sidePanelWide) && diskWork}
       </SidePanelTop>
 
@@ -1605,13 +1611,18 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
             <SidePanelItem id={`pool-${poolIndex}`} key={poolIndex} title={`${tierLabel} Power`}
               onOpenChange={(next, { byPlayer } = {}) => { if (next && byPlayer) setPickedPoolIndex(poolIndex) }}>
               {pool => {
-                const open = event => pool.wide ? pool.show(event) : setOpenCards({ tier: poolIndex, power: true })
+                const open = event => {
+                  if (pool.wide) { pool.show(event); return }
+                  setOpenCards(previous => previous.tier === poolIndex
+                    ? { ...previous, power: iPadLayout || !previous.power }
+                    : { tier: poolIndex, power: true })
+                }
                 const renderPower = (detail = false) => (
                   <JoinedTierCard $selected={pool.wide && !detail && pool.open} data-tier-stack={poolIndex} data-tier-detail={detail || undefined}>
                     <TierSection $power aria-label={`${tierLabel} Power card`}>
                       <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
                         collapsed={!detail && (pool.wide || !(iPadLayout || (openCards.tier === poolIndex && openCards.power)))}
-                        onOpen={detail ? undefined : open}
+                        onOpen={detail ? undefined : open} phoneToggle={!pool.wide && !iPadLayout}
                         boostStatus={getInlinePowerStatus(getComputeBoostLanes(intro), poolIndex)} tierLabel={tierLabel} />
                     </TierSection>
                   </JoinedTierCard>
@@ -1684,10 +1695,11 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           const lanes = getComputeBoostLanes(intro)
           const inlineTierPower = inlinePower && showPower &&
             (isDataLakePoolReady(state, poolIndex) || highestPowerTier >= poolIndex)
-          const open = (kind, event) => {
+          const toggleSection = (kind, event) => {
             if (pool.wide) { if (!detail) pool.show(event); return }
             setOpenCards(previous => previous.tier === poolIndex
-              ? {...previous,[kind]:true} : {tier:poolIndex,[kind]:true})
+              ? { ...previous, [kind]: iPadLayout || !previous[kind] }
+              : { tier: poolIndex, [kind]: true })
           }
           const isExpanded = inlinePower ? isOpen('pool') : pool.open
           const lakeOpen = isOpen('lake')
@@ -1735,7 +1747,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
                       aria-expanded={isExpanded}
                       aria-controls={pool.wide ? pool.controls : isExpanded && canAdjustFoundrySpeed ? poolSpeedId : undefined}
                       aria-label={inlinePower ? `${poolSymbol} Pool` : pool.wide ? `pool ${poolIndex} details` : `${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
-                      onClick={inlinePower ? event=>open('pool',event) : pool.toggle}
+                      onClick={inlinePower ? event => toggleSection('pool', event) : pool.toggle}
                     >
                       <PoolTitleSymbol aria-hidden="true"><LeadIcon>💧</LeadIcon>{poolSymbol}</PoolTitleSymbol>
                       <span>Pool</span>
@@ -1798,11 +1810,11 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
             {inlinePower ? isExpanded && body : pool.render(body)}
           </PoolCard>
           {inlinePower && <TierSection aria-label={`${poolSymbol} Lake card`}>
-            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onToggle={event=>open('lake',event)} />
+            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onToggle={event => toggleSection('lake', event)} />
           </TierSection>}
           {inlineTierPower && <TierSection $power aria-label={`${poolSymbol} Power card`}>
             <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
-              collapsed={!powerOpen} onOpen={detail ? undefined : event=>open('power',event)}
+              collapsed={!powerOpen} onOpen={detail ? undefined : event => toggleSection('power', event)} phoneToggle={!pool.wide && !iPadLayout}
               boostStatus={status} tierLabel={poolSymbol} />
           </TierSection>}
           </>)
@@ -1813,17 +1825,6 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           </SidePanelItem>
         )
       })}
-
-      {!intro.mainGameUnlocked && !intro.byteCreated && (
-        <IntroPingButton
-          aria-label="ping to generate a bit"
-          disabled={isFull}
-          onClick={actions.tapIntroBit}
-          type="button"
-        >
-          👆 Ping
-        </IntroPingButton>
-      )}
     </RootDiv>
   )
 }

@@ -2,6 +2,7 @@ import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 import { VitePWA } from 'vite-plugin-pwa'
+import { assembleWebSitePlugin, WEB_GAME_BASE } from './scripts/lib/assemble-web-site.mjs'
 import { parsePlayerChangelog } from './scripts/lib/player-changelog.mjs'
 
 export const FEATURES_MODULE_ID = 'virtual:tens-features'
@@ -116,6 +117,7 @@ const tensChangelogPlugin = changelogPath => ({
 export const STANDALONE_PAGE_PATH_PATTERN = /\/(?:beta|privacy|terms|support)(?:\.html)?(?:\/)?(?:$|\?)/
 
 const LEGACY_SITE_PATH_PATTERN = /^\/tens(?:[/?]|$)/
+export const PLATFORM_LANDING_PATH_PATTERN = /^\/(?:ios|android)(?:[/?]|$)/
 
 /** Dev build paths must never be served by the production service worker's app-shell fallback. */
 export const DEV_BUILD_PATH_PATTERN = /^\/(?:tens\/)?dev(\/|$|\?)/
@@ -135,11 +137,14 @@ export function createViteConfig({
   localDev = false,
   srcPath = path.resolve('src'),
   env = process.env,
+  legacyRootFixture = false,
 } = {}) {
   const features = resolveFeatureFlags({ capacitor, localDev, env })
-  const cloudflare = env.CF_PAGES === '1'
+  const cloudflare = !capacitor && env.CF_PAGES === '1'
+  const webSite = cloudflare && !legacyRootFixture && !localDev
+  const iconBase = webSite ? WEB_GAME_BASE : ''
   return {
-    base: capacitor ? './' : cloudflare ? '/' : '/tens/',
+    base: capacitor ? './' : webSite ? WEB_GAME_BASE : cloudflare ? '/' : '/tens/',
     plugins: [
       react(),
       tensFeaturesPlugin(features, srcPath),
@@ -162,20 +167,29 @@ export function createViteConfig({
       },
       tensChangelogPlugin(path.resolve(srcPath, '..', 'CHANGELOG.md')),
       devServerCspPlugin(),
+      ...(webSite ? [{
+        name: 'tens-web-canonical',
+        transformIndexHtml: () => [{
+          tag: 'link', attrs: { rel: 'canonical', href: 'https://tens.mohanpednekar.com/web/' }, injectTo: 'head',
+        }],
+      }] : []),
       ...(features.ERROR_REPORTING_ENABLED ? [sentryCspPlugin(sentryIngestOrigin(env.VITE_SENTRY_DSN))] : []),
       ...(capacitor
         ? []
         : [
             VitePWA({
               registerType: 'autoUpdate',
-              includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'robots.txt'],
+              includeAssets: ['favicon.ico', 'apple-touch-icon.png', ...(webSite
+                ? ['pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'] : ['robots.txt'])],
               // Beta and policy pages are standalone documents, never the SPA shell.
               workbox: {
+                ...(webSite ? { navigateFallbackAllowlist: [/^\/web(?:[/?]|$)/] } : {}),
                 navigateFallbackDenylist: [STANDALONE_PAGE_PATH_PATTERN, DEV_BUILD_PATH_PATTERN, ...(cloudflare ? [LEGACY_SITE_PATH_PATTERN] : [])],
                 // This script is only fetched to retire the old registration.
-                globIgnores: ['**/node_modules/**/*', 'tens/sw.js'],
+                globIgnores: ['**/node_modules/**/*', 'tens/sw.js', ...(webSite ? ['beta.html', 'privacy.html', 'support.html', 'terms.html'] : [])],
               },
               manifest: {
+                ...(webSite ? { id: '/', start_url: WEB_GAME_BASE, scope: WEB_GAME_BASE } : {}),
                 name: 'Tens',
                 short_name: 'Tens',
                 description: 'Tens incremental game — every mechanic themed around powers of ten.',
@@ -188,10 +202,10 @@ export function createViteConfig({
                 theme_color: '#0c0d11',
                 background_color: '#0c0d11',
                 icons: [
-                  { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-                  { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+                  { src: `${iconBase}pwa-192x192.png`, sizes: '192x192', type: 'image/png' },
+                  { src: `${iconBase}pwa-512x512.png`, sizes: '512x512', type: 'image/png' },
                   {
-                    src: 'pwa-maskable-512x512.png',
+                    src: `${iconBase}pwa-maskable-512x512.png`,
                     sizes: '512x512',
                     type: 'image/png',
                     purpose: 'maskable',
@@ -199,6 +213,7 @@ export function createViteConfig({
                 ],
               },
             }),
+            ...(webSite ? [assembleWebSitePlugin()] : []),
           ]),
     ],
     resolve: {

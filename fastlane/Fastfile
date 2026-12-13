@@ -242,10 +242,11 @@ platform :ios do
     end
   end
 
-  def testflight_notes(version, mode)
+  def testflight_notes(version, mode, icloud_enabled: false)
     commit, git_status = Open3.capture2e('git', 'rev-parse', 'HEAD', chdir: ROOT)
     notes, status = Open3.capture2e('node', File.join(ROOT, 'scripts/store-release-notes.mjs'),
-                                    '--testflight', version, mode, git_status.success? ? commit.strip : '')
+                                    '--testflight', version, mode, git_status.success? ? commit.strip : '',
+                                    icloud_enabled ? 'icloud-enabled' : '')
     UI.user_error!("Could not prepare What to Test for #{version}: #{notes.strip}") unless status.success? && !notes.strip.empty?
     notes.strip
   end
@@ -312,7 +313,9 @@ platform :ios do
         UI.user_error!('TestFlight checkout or archive audience differs from the verified cadence claim.')
       end
     end
-    notes = testflight_notes(version, internal_only ? 'internal' : (cadence.empty? ? 'external' : 'external-snapshot'))
+    icloud_internal = internal_only && cadence == 'internal'
+    notes = testflight_notes(version, internal_only ? 'internal' : (cadence.empty? ? 'external' : 'external-snapshot'),
+                            icloud_enabled: icloud_internal)
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
     latest = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0)
     same_version = ios_testflight_build(app, version: version)&.version.to_i
@@ -337,6 +340,9 @@ platform :ios do
       project_file = File.join(project, 'project.pbxproj')
       original_project = File.binread(project_file)
       begin
+        if icloud_internal
+          sh('node', File.join(ROOT, 'scripts/prepare-ios-icloud.mjs'), project_file)
+        end
         # Global signing xcargs are also imposed on Swift Package targets such as
         # RevenueCat's resource bundle, which cannot use a provisioning profile.
         update_code_signing_settings(
@@ -359,6 +365,27 @@ platform :ios do
         )
       ensure
         File.binwrite(project_file, original_project)
+      end
+
+      if icloud_internal
+        read_archive_plist = lambda do |path|
+          xml, _, converted = Open3.capture3('/usr/bin/plutil', '-convert', 'xml1', '-o', '-', path)
+          UI.user_error!('Could not read a signed TENS archive property list; nothing was uploaded.') unless converted.success?
+          Plist.parse_xml(xml) || {}
+        end
+        archive_info = read_archive_plist.call(File.join(archive, 'Info.plist'))
+        relative_app = archive_info.dig('ApplicationProperties', 'ApplicationPath')
+        UI.user_error!('The signed TENS app is missing from the archive.') unless relative_app
+        archived_app = File.join(archive, 'Products', relative_app)
+        app_info = read_archive_plist.call(File.join(archived_app, 'Info.plist'))
+        entitlement_xml, _, signed = Open3.capture3('codesign', '-d', '--entitlements', ':-', archived_app)
+        entitlements = signed.success? ? (Plist.parse_xml(entitlement_xml) || {}) : {}
+        unless app_info['TensICloudBackupEnabled'] == 'YES' &&
+               Array(entitlements['com.apple.developer.icloud-services']).include?('CloudKit') &&
+               Array(entitlements['com.apple.developer.icloud-container-identifiers']).include?('iCloud.com.mohanpednekar.tens')
+          UI.user_error!('iCloud is missing from the signed Internal Only archive; nothing was uploaded.')
+        end
+        export[:iCloudContainerEnvironment] = 'Production'
       end
 
       export_path = File.join(dir, 'ExportOptions.plist')
@@ -453,7 +480,11 @@ platform :ios do
     asc_key
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
     uploaded = wait_for_testflight_build(app, version, build, internal_only: true)
-    deliver_internal_beta(app, uploaded, version, build, testflight_notes(version, 'internal'))
+    # The cadence job checks out the original build's reserve SHA, including on recovery.
+    actual_sha, status = Open3.capture2e('git', 'rev-parse', 'HEAD', chdir: ROOT)
+    exact_internal = status.success? && ENV['TESTFLIGHT_CADENCE_LANE'] == 'internal' &&
+                     actual_sha.strip == ENV['TESTFLIGHT_CADENCE_SHA']
+    deliver_internal_beta(app, uploaded, version, build, testflight_notes(version, 'internal', icloud_enabled: exact_internal))
   end
 
   desc 'Add an exact, already-uploaded iOS build to one external TestFlight group.'

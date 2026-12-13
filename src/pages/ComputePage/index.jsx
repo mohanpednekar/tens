@@ -1,8 +1,8 @@
 import BoostTimerBar, { COMPUTE_BOOST_DISPLAY, describeCoveredTiers, formatPresetDuration } from 'components/BoostTimerBar'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
-import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getChargerUnlockProgress, getComputeReserveHeld, isComputeBoostTurnAvailable } from 'game/engine'
+import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getComputeMergeDurationSeconds, getChargerUnlockProgress, getComputeReserveHeld, isComputeBoostTurnAvailable } from 'game/engine'
 import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_TIER_SINGULAR_LABELS } from 'game/layers'
-import { Fragment, useState } from 'react'
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import PageHeader from 'components/PageHeader'
 import { COST_ICON, POWER_ENTITY_ICONS } from 'components/icons'
@@ -137,8 +137,8 @@ const TierSelectButton = styled.button`
   color: inherit;
   font: inherit;
   text-align: left;
-  ${p=>p.$inline ? 'min-width:0; gap:4px; min-height:44px; padding:0; align-items:flex-start;' : ''}
-  ${p=>p.$inline ? '[data-inline-tier-title] {flex-wrap:wrap;gap:2px 4px;} [data-inline-tier-body] {gap:4px;} [data-inline-tier-symbol] {line-height:1.15;} [data-inline-tier-symbol] {width:1.15rem;} [role=group] {gap:2px;} [role=group] > span {width:.54rem;height:.54rem;}' : ''}
+  ${p=>p.$inline ? '--tier-icon-width:1.15rem; --tier-label-gap:4px; min-width:0; gap:var(--tier-label-gap); min-height:44px; padding:0; align-items:flex-start;' : ''}
+  ${p=>p.$inline ? '[data-inline-tier-title] {flex-wrap:wrap;gap:2px 4px;} [data-inline-tier-title][data-inline-merge-shown] {flex-wrap:nowrap;} [data-inline-tier-body] {gap:4px;min-width:0;} [data-inline-tier-symbol] {line-height:1.15;} [data-inline-tier-symbol] {width:var(--tier-icon-width);} [role=group] {gap:2px;} [role=group] > span {width:.54rem;height:.54rem;}' : ''}
 
   &:hover {
     filter: brightness(1.15);
@@ -172,6 +172,40 @@ const NodeTitle = styled.span`
   min-width: 0;
 `
 
+const InlineMergeCoverage = styled(BoostsHint)`
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
+const InlineMergeStatus = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.32em;
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  color: ${p => p.$phase === 'running' ? p.theme.color.warn
+    : p.$phase === 'ready' ? p.theme.color.good : p.theme.color.textMuted};
+  font-size: ${p => p.theme.type.scale.xs.size};
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+`
+
+const InlineMergeInputs = styled.span`
+  display: inline-grid;
+  grid-template-columns: repeat(${COMPUTE_MERGE_RESERVE_CAP}, 1em);
+  align-items: center;
+  font-size: 0.58rem;
+  text-align: center;
+  color: ${p => p.theme.color.text};
+  & > :not([data-full]) {
+    filter: grayscale(1);
+    opacity: 0.34;
+  }
+`
+
 // A fixed width (rather than the symbol's own natural glyph width) keeps every tier's label
 // starting at the same horizontal offset — plain-text symbols (⬡, ▦) render noticeably narrower
 // than full-color emoji (🔋, 🧩, 🏢, …), which otherwise shifts the label a few px left for those
@@ -195,7 +229,11 @@ const SlotsRow = styled.div`
 // below the current count, matching the same "never partially filled per-square" convention
 // StoragePage's own DiskSquare uses, just non-interactive (a plain status square, not a button).
 const CellMeter = styled.span`
-  width: ${p=>p.$fullWidth ? "100%" : "min(100%, 10rem)"};
+  width: ${p => p.$alignHeader
+    ? 'calc(100% + var(--tier-icon-width) + var(--tier-label-gap))'
+    : p.$fullWidth ? '100%' : 'min(100%, 10rem)'};
+  margin-inline-start: ${p => p.$alignHeader ? 'calc(-1 * (var(--tier-icon-width) + var(--tier-label-gap)))' : '0'};
+  margin-block-start: ${p => p.$alignHeader ? '.55rem' : '0'};
   display:grid;
   grid-template-columns:repeat(10,minmax(0,1fr));
   gap:2px;
@@ -519,7 +557,20 @@ const canMerge = (input, output, outputCap) => input >= COMPUTE_MERGE_RATIO && o
 // (isComputeCoreConversionUnlocked, well before 8 Cores are possible), but the merge chain stays
 // hidden behind its own later, one-time latch until the player has actually earned enough Cores to
 // use it (see engine.js's latchComputeMergePageIfNeeded for where that latch flips).
-const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapsed = false, onOpen, boostStatus, tierLabel }) => {
+const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapsed = false, onOpen, phoneToggle = false, boostStatus, tierLabel }) => {
+  const inlineMergeStatusId = useId()
+  const disclosureButton = useRef(null)
+  const restoreDisclosureFocus = useRef(false)
+  const openInlinePower = event => {
+    if (phoneToggle) restoreDisclosureFocus.current = event.currentTarget === document.activeElement
+    onOpen?.(event)
+  }
+  useLayoutEffect(() => {
+    if (restoreDisclosureFocus.current) {
+      restoreDisclosureFocus.current = false
+      disclosureButton.current?.focus({ preventScroll: true })
+    }
+  }, [collapsed])
   const { actions, state } = game
   const { intro } = state
   const boostLanes = getComputeBoostLanes(intro)
@@ -574,7 +625,7 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
   const embeddedRow = embedded ? ENTITY_ROWS[requestedBoostTierIndex - 1] : null
   if (embedded && collapsed && embeddedRow) {
     const held = state.intro[embeddedRow.countField] ?? 0
-    return <TierSelectButton type="button" aria-label={`${tierLabel} Power`} aria-description={`${held} ready${boostStatus ? `, ${boostStatus}` : ''}`} aria-expanded={false} onClick={onOpen}
+    return <TierSelectButton ref={disclosureButton} type="button" aria-label={`${tierLabel} Power`} aria-description={`${held} ready${boostStatus ? `, ${boostStatus}` : ''}`} aria-expanded={false} onClick={openInlinePower}
         style={{minHeight:44, display:'grid', alignContent:'center', gap:5, width:'100%', paddingInline:0}}>
       <span style={{display:'flex', justifyContent:'space-between', alignItems:'baseline',gap:6,width:'100%'}}>
         <span style={{display:'flex', alignItems:'baseline',gap:6}}>
@@ -685,6 +736,28 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
               // shows up as the Charger's reserve fill instead, never as an overflowing "14/10".
               const reserveHeld = hasMergeRow ? getComputeReserveHeld(state, tierIndex) : 0
               const primaryHeld = Math.min(count, COMPUTE_ENTITY_CAP)
+              // Reserve slots are distinct from the ten held units in the full-width meter.
+              const inlineMergePhase = !embedded || !autoEnabled ? null
+                : merging ? 'running'
+                  : !(state.computeAutoChargeEnabled ?? true) ? 'paused'
+                    : (intro[row.mergeOutputField] ?? 0) >= outputCap ? 'capped'
+                      : reserveHeld >= COMPUTE_MERGE_RESERVE_CAP
+                        ? getComputeMergeDurationSeconds(state, rowIndex) > 0 ? 'ready' : 'waiting'
+                        : 'collecting'
+              const inlineMergeCount = `${reserveHeld}/${COMPUTE_MERGE_RESERVE_CAP}`
+              const inlineMergeLabel = inlineMergePhase
+                ? `${inlineMergeCount} merge slots filled · ${{
+                  running: `Auto-charge running, ${formatOfflineDuration(Math.ceil(remainingSeconds))} left`,
+                  paused: 'Auto-charge paused',
+                  capped: `${row.mergeOutputLabel} storage full`,
+                  ready: 'Ready to auto-charge',
+                  waiting: 'Waiting for pool bandwidth',
+                  collecting: 'Collecting for auto-charge',
+                }[inlineMergePhase]}`
+                : undefined
+              const inlineMergeText = inlineMergePhase === 'running'
+                ? `⏳ ${formatPresetDuration(Math.ceil(remainingSeconds))}`
+                : { paused: '⏸', capped: '⊘', waiting: '…' }[inlineMergePhase]
               const showDetail = hasMergeRow && (
                 !autoEnabled || armedTierIndex === tierIndex || merging || reserveHeld > 0
               )
@@ -763,28 +836,43 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
                 <Fragment key={row.key}>
                 <TierBlock $inline={embedded} data-boost-tier aria-label={`${row.label} tier`} $selected={armedTierIndex === tierIndex}>
                   <TierHeaderRow $inline={embedded}>
-                    <TierSelectButton $inline={embedded}
+                    <TierSelectButton $inline={embedded} ref={embedded && onOpen ? disclosureButton : undefined}
                       style={embedded && autoEnabled ? {position:'relative',paddingBottom:'.55rem'} : undefined}
                       as={embedded && !onOpen ? 'div' : 'button'}
                       type={embedded && !onOpen ? undefined : 'button'}
-                      onClick={embedded ? onOpen : () => setSelectedBoostTierIndex(tierIndex)}
+                      onClick={embedded ? (onOpen ? openInlinePower : undefined) : () => setSelectedBoostTierIndex(tierIndex)}
                       aria-pressed={embedded ? undefined : armedTierIndex === tierIndex}
                       aria-expanded={embedded && onOpen ? true : undefined}
-                      aria-label={embedded ? `${tierLabel} Power, ${row.label}, ${formatAmount(primaryHeld)} ready` : `select ${row.label} to fund a compute boost`}
+                      aria-label={embedded ? `${tierLabel} Power` : `select ${row.label} to fund a compute boost`}
+                      aria-description={embedded && !inlineMergePhase ? `${row.label}, ${formatAmount(primaryHeld)} ready` : undefined}
+                      aria-describedby={inlineMergePhase ? inlineMergeStatusId : undefined}
                       title={`Select ${row.label} to show its Boost presets — they'll boost ${describeCoveredTiers(tierIndex, 'name')}`}
                       $selected={armedTierIndex === tierIndex}
                     >
                       <TierSymbol data-inline-tier-symbol aria-hidden="true">{row.symbol}</TierSymbol>
                       <NodeText data-inline-tier-body>
-                        <NodeTitle data-inline-tier-title>
+                        <NodeTitle data-inline-tier-title data-inline-merge-shown={inlineMergePhase ? '' : undefined}>
                           <TierLabel>
                             {row.label}
                             <VisuallyHidden>{` ${formatAmount(primaryHeld)}/${COMPUTE_ENTITY_CAP}`}</VisuallyHidden>
                           </TierLabel>
-                          <BoostsHint aria-hidden="true">→ {describeCoveredTiers(tierIndex)}</BoostsHint>
+                          <InlineMergeCoverage aria-hidden="true">→ {describeCoveredTiers(tierIndex)}</InlineMergeCoverage>
+                          {inlineMergePhase && (
+                            <InlineMergeStatus title={inlineMergeLabel}
+                              $phase={inlineMergePhase} data-inline-merge-status>
+                              <InlineMergeInputs aria-hidden="true" data-inline-merge-inputs>
+                                {Array.from({ length: COMPUTE_MERGE_RESERVE_CAP }, (_, slot) => (
+                                  <span key={slot} data-full={slot < reserveHeld ? '' : undefined}>{row.symbol}</span>
+                                ))}
+                              </InlineMergeInputs>
+                              <span aria-hidden="true" data-inline-merge-output>→ {nextSymbol}</span>
+                              {inlineMergeText && <span aria-hidden="true">{inlineMergeText}</span>}
+                              <VisuallyHidden id={inlineMergeStatusId}>{row.label}, {formatAmount(primaryHeld)} ready; {row.label} into {row.mergeOutputLabel}; {inlineMergeLabel}</VisuallyHidden>
+                            </InlineMergeStatus>
+                          )}
                         </NodeTitle>
                         {embedded
-                          ? !autoEnabled && <CellMeter aria-hidden="true" data-cell-meter>
+                          ? !autoEnabled && <CellMeter $alignHeader aria-hidden="true" data-cell-meter>
                               {Array.from({length:COMPUTE_ENTITY_CAP},(_,index)=><i key={index} data-full={index<primaryHeld ? '' : undefined}/>)}
                             </CellMeter>
                           : <SlotsRow role="group" aria-label={`${row.label} slots`}>
@@ -795,7 +883,6 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
                         {embedded && boostStatus && !fundedBoostRunning && <BoostsHint>{boostStatus}</BoostsHint>}
                       </NodeText>
                       {embedded && autoEnabled && <>
-                        {merging && <BoostsHint aria-label="Auto-charge remaining" style={{position:'absolute',right:0,top:0}}>⏳ {formatPresetDuration(Math.ceil(remainingSeconds))}</BoostsHint>}
                         <CellMeter $fullWidth aria-hidden="true" data-cell-meter style={{position:'absolute',bottom:0,left:0}}>
                           {Array.from({length:COMPUTE_ENTITY_CAP},(_,index)=><i key={index} data-full={index<primaryHeld ? '' : undefined}/>)}
                         </CellMeter>

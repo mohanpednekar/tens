@@ -39,7 +39,7 @@ import {
   DATA_STREAM_SPEED_EXPONENT_BASE as DATA_STREAM_SPEED_EXPONENT,
 } from 'game/layers'
 import { COST_ICON } from 'components/icons'
-import { isDevModeActive } from 'game/storage'
+import { isDevModeActive, setDevModeActive } from 'game/storage'
 import App from './App'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull, getReprovisionSeconds } from 'pages/ByteFoundryPage'
@@ -3081,15 +3081,35 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     render(<App />)
     await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
     const dock = screen.getByRole('region', { name: /^dev controls$/i })
-    expect(within(dock).queryByRole('button', { name: /^dev purge now$/i })).not.toBeInTheDocument()
+    expect(within(dock).queryByRole('group', { name: /quick presets/i })).not.toBeInTheDocument()
 
     await user.click(within(dock).getByRole('button', { name: /^dev save$/i }))
     expect(isDevModeActive()).toBe(true)
-    expect(within(dock).getByRole('button', { name: /^dev purge now$/i })).toBeInTheDocument()
+    expect(within(dock).getByText('Byte Foundry')).toBeVisible()
+    expect(within(dock).getByRole('button', { name: /^dev full 1 kb disk$/i })).toBeVisible()
+    expect(within(dock).queryByRole('button', { name: /^dev purge now$/i })).not.toBeInTheDocument()
 
     await user.click(within(dock).getByRole('button', { name: /^open all dev tools$/i }))
     expect(await screen.findByRole('heading', { level: 1, name: /^dev mode$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^dev purge now$/i })).toBeVisible()
     expect(screen.queryByRole('button', { name: /^open dev controls$/i })).not.toBeInTheDocument()
+  })
+
+  it('updates the open Quick dev dock when the visible Firmware tab changes', async () => {
+    const user = userEvent.setup()
+    seedMainGameState({ purge: { xp: 0, points: 25, count: 1, highestMilestone: 1 } })
+    localStorage.setItem('tens_dev_state', localStorage.getItem('tens_game_state'))
+    setDevModeActive(true)
+    render(<App />)
+    await openPerksTab(user, /open automation/i)
+    await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
+    const dock = screen.getByRole('region', { name: /^dev controls$/i })
+    expect(within(dock).getByText('Automation', { exact: true })).toBeVisible()
+    expect(within(dock).getByRole('button', { name: /^dev \+1 purge count$/i })).toBeVisible()
+    await user.click(screen.getByRole('tab', { name: /open prestige/i }))
+    expect(within(dock).getByText('Prestige', { exact: true })).toBeVisible()
+    expect(within(dock).getByRole('button', { name: /^dev reboot ready$/i })).toBeVisible()
+    expect(within(dock).queryByRole('button', { name: /^dev \+1 purge count$/i })).not.toBeInTheDocument()
   })
 
   it('Settings disables real-slot actions (Play/Clear/Erase all) while Dev Mode is active', async () => {

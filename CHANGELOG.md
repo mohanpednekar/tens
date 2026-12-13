@@ -10,7 +10,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Expanded Power shows live merge slots beside the tier heading, without shrinking the held-unit meter. On iPhone, tap Pool, Lake or Cells again to collapse just that section.
+
+- The TENS homepage showcases the game, official trailer, and screenshots. The playable web app is at `/web/` on the same domain, so browser progress carries over. Existing installed shortcuts continue to open the game.
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+- Ping returns to the Data Stream after Reformat. Tap to generate your first eight bits, then automatic Compile takes over.
+
+### Security
+
+
+## [0.59.0] - 2026-12-12
+
+### Added
+- Internal TestFlight only: test opt-in iCloud Sync on two Apple devices using a disposable normal save. <!-- internal -->
+- Purge Dividend in Prestige Firmware pays recurring PP based on your Purge records, starting at 10% for 100 PP and rising to 100%.
+- Play TENS at `/web/` using the same browser save as the existing game at `/`. The new `/ios/` and `/android/` pages explain how to play on each platform; Arena links to them.
+
+### Changed
+- The attention dot travels with the screen symbol when sliding to a screen with an available action.
 - On iPhone and iPad, Foundry keeps each tier’s Pool, Lake and Power together. Expand any section on iPhone; on a landscape iPad, select a tier on the left to see all three sections and disk work on the right.
+- The expanded Batteries meter sits lower, aligned with the Charger button.
 - Compact iOS navigation is Systems, Firmware, Arena, Progress and Tools as they unlock. Swipe between Automation, Prestige and Kernels inside Firmware. Title and arrow dots point to available actions.
 - Boosts use slimmer buttons. A Charger takes over once Auto-charge unlocks, so there's no separate manual Charge action afterward.
 - On iPad, Settings opens as its own screen instead of a sheet. On a wide iPad held sideways, the list of settings sits on the left and the one you pick opens on the right.
@@ -25,16 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On iPad, Dev Mode opens as its own screen. On a wide iPad held sideways, the Variables editor sits on the right while the dev game plays.
 - Kilo-what? (buy your first Kilobytes) now raises every tier's per-level multiplier from ×1 to ×1.1. Each Level power achievement still adds 0.05, so all ten now take it to ×1.6.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
+- Internal TestFlight only: iCloud backup opens correctly in Settings on iPhone and iPad. <!-- internal -->
 - Close to a googol, the Factory mission now points you to Purge instead of Scale Up or Overclock, which would restart the Factory. From 10^95 Bytes it shows how many powers of ten are left, and once you can Purge it says so, on every run, not only the first. With Overflow mode it stays as before.
 - On a wide iPad held sideways, the bottom of a side panel no longer sits out of reach below the screen in Sandbox mode, and rotating or the Foundry panel following provisioning no longer moves focus away from the field you were in.
-
-### Security
-
 
 ## [0.58.0] - 2026-12-12
 
@@ -93,6 +112,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - First-use Factory, Power, Purge, and Reboot introductions come before their controls are available. Existing production and higher-priority notices are unaffected. Achievements earned while a guide is open show after it closes.
 
 ### What to Test
+- Open an expanded Foundry Power tier with Auto-charge unlocked. Its header shows merge slots, a countdown while merging, and a paused or full-destination indication when applicable. The held-unit meter below stays wide.
 - Check that iCloud controls stay hidden in default builds and compatible Cloud backup still works.
 - On a fresh load with Firmware unlocked, open Upgrades, switch between Automation and Prestige, then leave and reopen it. The controls should work after the initial load.
 - Flush a ready pool. The pool shows the active disk fill and a count of restored disks. Empty shells do not advance the count, and Factory consumption does not move it backward.

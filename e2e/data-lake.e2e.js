@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './player-test.js'
 import { createInitialGameState, getDataLakeUnitBits } from '../src/game/engine.js'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY } from '../src/game/layers.js'
 

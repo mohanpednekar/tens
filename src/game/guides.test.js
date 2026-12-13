@@ -72,6 +72,17 @@ describe('guide selectors and mutations', () => {
     expect(getGuidePresentation(afterCompile(), GUIDE_BY_ID.byteFoundry).steps[0].title).toBe('Byte Foundry')
   })
 
+  test('Purge Dividend guides eligible players once, without re-opening after their next Purge', () => {
+    const initial = createInitialGameState()
+    const state = { ...initial, purge: { ...initial.purge, count: 1, points: 100 } }
+    const hasDividendGuide = save => getPendingGuides(save).some(guide => guide.id === 'purgeDividend')
+    expect(hasDividendGuide({ ...state, purge: { ...state.purge, count: 0 } })).toBe(false)
+    expect(hasDividendGuide({ ...state, purge: { ...state.purge, points: 99 } })).toBe(false)
+    expect(hasDividendGuide(state)).toBe(true)
+    const seen = markGuideSeen('purgeDividend')(state)
+    expect(hasDividendGuide({ ...seen, purge: { ...seen.purge, count: 2, points: 1e4 } })).toBe(false)
+  })
+
   test('markGuideSeen clears it and is a no-op (same ref) the second time or for unknown ids', () => {
     const state = afterCompile()
     const seen = markGuideSeen('byteFoundry')(state)

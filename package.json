@@ -1,7 +1,7 @@
 {
   "name": "tens",
-  "version": "0.58.0",
-  "versionCode": 263460117,
+  "version": "0.59.0",
+  "versionCode": 263462346,
   "private": true,
   "type": "module",
   "packageManager": "yarn@1.22.22",
@@ -26,7 +26,7 @@
     "@fontsource/inter": "^5.3.0",
     "@fontsource/space-grotesk": "^5.3.0",
     "@revenuecat/purchases-capacitor": "15.1.0",
-    "@sentry/react": "^11.23.0",
+    "@sentry/react": "^11.25.0",
     "firebase": "^13.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -35,6 +35,7 @@
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
+    "acorn": "^8.15.0",
     "@capacitor/cli": "^8.5.3",
     "@playwright/test": "^1.65.2",
     "@stryker-mutator/core": "^10.1.1",
@@ -42,12 +43,13 @@
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
+    "@testing-library/user-event": "^14.6.14",
     "@vitejs/plugin-react": "6.3.0",
+    "axe-core": "^4.14.1",
     "fast-check": "^4.11.0",
     "jsdom": "^31.0.1",
-    "sharp": "^0.35.5",
-    "vite": "8.3.8",
+    "sharp": "^0.35.6",
+    "vite": "8.4.2",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "5.1.2",
     "yaml": "^2.9.1"

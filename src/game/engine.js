@@ -1,3 +1,4 @@
+import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
 import {
   INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
@@ -388,6 +389,7 @@ export const createInitialGameState = () => ({
     remindMeLaterWait: null,
     // Largest PP award of any Purge since the last Reboot (Auto Purge's "× best" condition).
     highestAward: 0,
+    dividend: createPurgeDividend(),
     // Permanent latch: once true (first prestige/Era while Auto-Prestige interval ≤ OVERFLOW_MODE_MAX_INTERVAL_SECONDS, or carried
     // through Era ascension), production never freezes at PURGE_THRESHOLD again — see
     // isOverflowModeUnlocked. Full save Reset only.
@@ -1030,6 +1032,27 @@ export const buyCacheWarm = state => {
     purge: { ...latched.purge, points: latched.purge.points - CACHE_WARM_UNLOCK_COST },
     cacheWarmUnlocked: true,
   })
+}
+
+const excludesPurgeDividend = state => Boolean(getActiveChallenge(state) || state.runLevers || state.runPeaks)
+
+export const canBuyPurgeDividend = state => {
+  const cost = getPurgeDividendNextCost(state.purge?.dividend)
+  return cost !== null && (state.purge?.points ?? 0) >= cost && !excludesPurgeDividend(state)
+}
+
+export const buyPurgeDividend = state => {
+  if (!canBuyPurgeDividend(state)) return state
+  const latched = latchComputeFlopsPageUnlocked(state)
+  const dividend = latched.purge.dividend ?? sanitizePurgeDividend(null)
+  return {
+    ...latched,
+    purge: {
+      ...latched.purge,
+      points: latched.purge.points - getPurgeDividendNextCost(dividend),
+      dividend: { ...dividend, level: dividend.level + 1 },
+    },
+  }
 }
 
 // Cache Warm's target: the tier of the highest Storage pool being filled — the highest pool live by Data
@@ -1767,6 +1790,7 @@ const eraGameCore = state => {
       unboundedUnlocked,
       points: 0,
       count: 0,
+      dividend: createPurgeDividend(state.purge?.dividend?.level),
     },
     prestigeDoublePpLevel: initial.prestigeDoublePpLevel,
   }
@@ -2800,7 +2824,9 @@ const trackPurgeWait = (elapsedSeconds, before, after) => {
 // Ordinary tick, or — inside a live challenge — the challenge-aware stepper (clock, boundaries, rule effects).
 export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false, isActivePlay = true, observeFoundryBuffers = false, productionPause: requestedPause = null } = {}) => initialState => {
   const productionPause = isActivePlay ? requestedPause : null
-  const state = observeFoundryBuffers ? initialState : clearFoundryBufferObservation(initialState)
+  const uncredited = observeFoundryBuffers ? initialState : clearFoundryBufferObservation(initialState)
+  const state = productionPause === 'reboot' || excludesPurgeDividend(uncredited)
+    ? uncredited : tickPurgeDividend(uncredited, elapsedSeconds)
   // Only live manual presentation can hold production. Sprint and Hackathon
   // wall clocks are reconciled outside this engine step and are never held.
   if (productionPause === 'reboot') return detectAchievements(state)
@@ -8638,6 +8664,7 @@ const resetFactoryCycle = (state, awardPurge) => {
       count: nextPurgeNumber,
       unboundedUnlocked,
       highestAward: Math.max(clampNonNegative(state.purge.highestAward ?? 0), pointsAwarded),
+      dividend: { ...(state.purge.dividend ?? initial.purge.dividend), cycleSeconds: 0 },
     },
   })
 }
@@ -9051,7 +9078,15 @@ const consumeXpForLastTierTickspeedCore = (amount, allowEmptyLastTier) => state 
 // A Purge that awarded a Purge (not a repeat challenge completion) bumps the lifetime Purge count, which survives
 // Reboot; a Purge in a cycle with no manual tier purchase earns 'Look ma, no hands'.
 export const purgeGame = state => {
-  const next = purgeGameCore(state)
+  let next = purgeGameCore(state)
+  if (next !== state && next.purge.count > state.purge.count && !excludesPurgeDividend(state)) {
+    const seconds = state.purge.dividend?.cycleSeconds
+    const award = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel, isOverflowModeUnlocked(state))
+    next = {
+      ...next,
+      purge: { ...next.purge, dividend: recordPurgeDividendRun(next.purge.dividend, award, seconds) },
+    }
+  }
   if (next === state || !ACHIEVEMENTS_FEATURE.enabled) return next
   // Record Overflow past a Googol from the pre-Purge balance (the Purge resets it, e.g. Auto-Purge firing mid-tick),
   // including repeat challenge completions, which reset the balance without awarding a Purge.

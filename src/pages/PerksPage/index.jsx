@@ -6,11 +6,14 @@ import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import TrialRewardToggle from 'components/TrialRewardToggle'
 import { getRewardChoice } from 'game/dailyChallenges'
+import { getPurgeDividendNextCost, getPurgeDividendTerms } from 'game/purgeDividend.js'
 import { ChallengeStartDialog } from 'pages/ChallengesPage/FactoryTab'
 import { getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
 import Switch from 'components/Switch'
 import {
   formatAmount,
+  formatOfflineDuration,
+  canBuyPurgeDividend,
   getAutobuyerIntervalMaxLevel,
   getAutobuyerSpeedUpgradeMaxLevel,
   getAutobuyerBulkLevels,
@@ -69,6 +72,7 @@ import {
   OVERFLOW_MODE_MAX_INTERVAL_SECONDS,
   TIER_DEFINITIONS,
   CACHE_WARM_UNLOCK_COST,
+  PURGE_DIVIDEND_MAX_LEVEL,
   MAX_OFFLINE_SECONDS,
   OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS,
   OFFLINE_PROGRESS_SPEED_MULTIPLIER,
@@ -79,7 +83,7 @@ import {
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
 import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
-import { useImperativeHandle, useState } from 'react'
+import { useEffect, useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageNeighborContext, PageSubtitle, PageTabs } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
@@ -717,7 +721,7 @@ const GLOBAL_AUTOMATIONS = [
   { key: 'purge', name: 'Auto Purge', icon: '✦', owned: s => (s.autoPurge ?? null) !== null, enabled: s => s.autoPurgeEnabled ?? true, setEnabled: 'setAutoPurgeEnabled' },
 ]
 
-const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false }) => {
+const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScreens = false }) => {
   const { state, actions } = game
   const theme = useTheme()
   const { purge } = state
@@ -745,6 +749,15 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   const sleepCapStepLabel = formatHours(SLEEP_MODE_CAP_STEP_SECONDS)
   const canBuyCacheWarm = !state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST
   const cacheWarmTier = getCacheWarmTier(state)
+  const dividendLevel = purge.dividend?.level ?? 0
+  const dividendNextCost = getPurgeDividendNextCost(purge.dividend)
+  const dividendNextLevel = dividendNextCost === null ? dividendLevel : dividendLevel + 1
+  const { amount: dividendAmount, interval: dividendInterval } = getPurgeDividendTerms(purge.dividend, Math.max(1, dividendLevel))
+  const percentFor = level => Math.round(level * 100 / PURGE_DIVIDEND_MAX_LEVEL)
+  const dividendStatus = activeChallenge ? 'Paused in Challenge' : dividendInterval > 0
+    ? `+${formatAmount(dividendAmount)} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
+    : 'Complete a timed Purge'
+
   const playtimeMultiplierIfOwned = getPlaytimeProductionMultiplier({ ...state, playtimeBonusUnlocked: true })
 
   // Auto-charge itself is bought per boundary on Power; Firmware holds its pause switch. Auto Boost is automatic once any
@@ -776,6 +789,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
     ...(showKernels ? [KERNELS_TAB] : []),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
+  useEffect(() => { onTabChange?.(tab); return () => onTabChange?.(null) }, [onTabChange, tab])
   const swipe = useSwipeViews(tabs, tab, setTab, { inner: true, dark: theme.mode === 'dark' })
   const kernelsAffordable = hasAffordableKernelPerk(state)
   useImperativeHandle(ref, () => ({
@@ -1233,6 +1247,30 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
             points={points}
             progressLabel="Compression upgrade PP progress"
           />
+        </UpgradeRow>
+        <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
+          ariaLabel="purge dividend upgrade"
+          details="Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
+          icon="📈"
+          name="Purge Dividend"
+          value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}
+        >
+          {dividendNextCost === null ? (
+            <UnlockedBadge icon="📈" name="Purge Dividend" />
+          ) : (
+            <PpPurchaseButton
+              ariaLabel={`Buy Purge Dividend ${percentFor(dividendNextLevel)}% for ${formatAmount(dividendNextCost)} Purge Points`}
+              color="#22c55e"
+              cost={dividendNextCost}
+              disabled={!canBuyPurgeDividend(state)}
+              icon="🔓"
+              label={`${formatAmount(dividendNextCost)} PP`}
+              onClick={actions.buyPurgeDividend}
+              points={points}
+              progressLabel="Purge Dividend unlock PP progress"
+            />
+          )}
         </UpgradeRow>
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}

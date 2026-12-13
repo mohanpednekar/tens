@@ -1,0 +1,89 @@
+.screenshot-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+}
+
+.screenshot-heading h2 { margin-block: 0; }
+
+.screenshot-controls:not([hidden]) {
+  display: flex;
+  gap: .5rem;
+}
+
+.screenshot-controls button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: .75rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.screenshot-controls button[aria-disabled="true"] {
+  opacity: .45;
+  cursor: default;
+}
+
+.screenshot-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(83%, 236px);
+  align-items: start;
+  gap: 1rem;
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0 0 .8rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+
+.screenshot-track:focus-visible,
+.screenshot-controls button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.screenshot-card {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.screenshot-card figure { margin: 0; }
+
+.screenshot-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 19.5;
+  object-fit: contain;
+  box-sizing: border-box;
+  background: #0e1019;
+  border: 1px solid #7b819963;
+  border-radius: 1rem;
+}
+
+.screenshot-card figcaption { margin-top: .65rem; }
+
+.screenshot-card figcaption span {
+  display: block;
+  font-size: .875em;
+}
+
+.screenshot-open { display: block; border-radius: 1rem; }
+.screenshot-open:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+
+.ipad-gallery { margin-top: 1.5rem; }
+.ipad-gallery h3 { margin: 0; }
+.ipad-gallery > p { margin: .35rem 0 0; font-size: .875em; }
+.ipad-gallery .screenshot-track.ipad-screenshot-track { grid-auto-columns: min(92%, 42rem); }
+.ipad-gallery .screenshot-track.ipad-screenshot-track img { aspect-ratio: 2266 / 1488; }
+

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './player-test.js'
 
 // Regression test: an already-unlocked autobuyer must survive a real browser reload/load cycle.
 const seededState = {

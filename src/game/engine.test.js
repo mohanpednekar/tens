@@ -7337,11 +7337,13 @@ describe('tickGame', () => {
     expect(after.everUnlockedTierIds[thousandsTier.id]).toBe(false)
   })
 
-  it('freezes entirely (returns the same state object) once Money reaches PURGE_THRESHOLD', () => {
+  it('freezes production once Money reaches PURGE_THRESHOLD while measuring Dividend time', () => {
     // 'Remind me later' still counts the unclaimed wait until earned, so seed it as earned: nothing left to track.
     const base = withOwned(withMoney(createInitialGameState(), PURGE_THRESHOLD), tensTier.id, 5)
     const state = detectAchievements({ ...base, achievements: { ...base.achievements, earned: { ...base.achievements.earned, remindMeLater: true } } })
-    expect(tickGame(1)(state)).toBe(state)
+    expect(tickGame(1)(state)).toEqual({
+      ...state, purge: { ...state.purge, dividend: { ...state.purge.dividend, cycleSeconds: 1 } },
+    })
   })
 
   it('does not immediately auto-prestige at PURGE_THRESHOLD if Auto-Prestige was just bought (attempt budget starts at 0, not yet crossed 1)', () => {
@@ -7394,7 +7396,9 @@ describe('tickGame', () => {
     // 'Remind me later' is earned, so the unclaimed-Purge wait is no longer tracked (which would change the state).
     const state = detectAchievements({ ...paused, achievements: { ...paused.achievements, earned: { ...paused.achievements.earned, remindMeLater: true } } })
     const after = tickGame(1)(state)
-    expect(after).toBe(state) // frozen + paused Auto-Prestige short-circuits to a same-reference no-op
+    expect(after).toEqual({
+      ...state, purge: { ...state.purge, dividend: { ...state.purge.dividend, cycleSeconds: 1 } },
+    }) // only the independently measured Dividend clock advances
     expect(after.purge.count).toBe(0)
     expect(after.autoPurgeAttemptBudget).toBe(0.9995)
   })

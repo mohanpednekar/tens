@@ -524,7 +524,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           </TopicCard>
         )}
       </> : <>
-        {query.trim() && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone sprint streak'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
+        {query.trim() && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone sprint streak'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', seeLatePurge ? 'purge reset points dividend' : 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
         <ManualGroup title="Getting started">
           <ManualSection {...section('overview section', 'Overview', '📖', 'help troubleshooting backup save')}>
           <ul>
@@ -1125,7 +1125,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
           </ul>
         </ManualSection>
-          <ManualSection {...section('prestige section', 'Purge', '⟳', 'purge reset points')}>
+          <ManualSection {...section('prestige section', 'Purge', '⟳', seeLatePurge ? 'purge reset points dividend' : 'purge reset points')}>
           <ul>
             <li>
               <strong>Prestige</strong> is the umbrella term for every reset-for-rewards: Purge,{seeReboot ? ' Reboot,' : ''}
@@ -1150,6 +1150,14 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <li>
               Spend PP on Firmware for automation and upgrades.
             </li>
+            {seeLatePurge && <li>
+              <strong>Purge Dividend</strong> (Firmware → Prestige) pays 10% of your best eligible Purge rate for 100 PP.
+              Each of its ten levels adds 10 percentage points; prices multiply by 100 each level, up to 100% for 10²⁰ PP.
+              Each payout is your best PP per second × your shortest Purge duration × your Dividend percentage.
+              When only the interval shortens, you get smaller payments more often at the same rate.
+              Normal manual, Auto Purge, and offline-assisted Purges count. Challenges and timed events don’t.
+              {seeReboot && ' Reboot keeps purchased levels but clears both records.'}
+            </li>}
             <li>
               Your first Purge Point buys the Purge speed bonus ({PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP on Firmware → Prestige):
               production speed grows with your Purge count, forever: ×1.1 after your first Purge, ×2 at 10 Purges, ×3 at 100, ×4 at 1,000, and so on (×(1 + log₁₀ Purges)).

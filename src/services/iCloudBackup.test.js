@@ -42,7 +42,9 @@ describe('iCloud native capability gate', () => {
   it('exposes configured Apple builds without inspecting the account or saving progress', async () => {
     native.platform.mockReturnValue('ios')
     native.bridge.status.mockResolvedValue({ configured: true })
-    expect(await loadICloudBackup()).toBe(native.bridge)
+    const backend = await loadICloudBackup()
+    expect(backend).not.toBe(native.bridge)
+    expect(backend.then).toBeUndefined()
     expect(native.bridge.inspect).not.toHaveBeenCalled()
     expect(native.bridge.backup).not.toHaveBeenCalled()
     expect(native.bridge.restore).not.toHaveBeenCalled()

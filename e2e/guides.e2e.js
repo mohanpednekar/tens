@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 
 const saveKey = 'tens_game_state'
 const factoryGuide = page => page.getByRole('dialog', { name: 'Foundry feeds the Factory', exact: true })
@@ -39,6 +39,7 @@ test('one Prologue precedes Ping, then missions teach Compile with both toasts v
   await ping.click()
   await expect(page.getByText('0 → 1 bit')).toBeVisible()
   await expect(ping).toHaveAttribute('aria-disabled', 'true')
+  // e2e:allow-synthetic Negative control: the visible, busy Ping must ignore a scripted activation.
   await ping.evaluate(button => button.click())
   const mission = page.getByRole('region', { name: 'Current mission' })
   await expect(mission).toContainText('Collect 8 bits')
@@ -231,6 +232,7 @@ test('the Storage Manual shows both funding paths at 320px', async ({ page }) =>
 })
 
 test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tens_whats_new_seen', '999.0.0'))
   await page.clock.install()
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
@@ -245,20 +247,43 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   const ping = page.getByRole('button', { name: 'ping to generate a bit' })
   await expect(ping).toHaveCount(0)
   await page.clock.runFor(60_000)
-  const reveal = page.getByRole('dialog', { name: 'Foundry feeds the Factory' })
-  await expect(reveal).toBeVisible({ timeout: 25000 })
-  await reveal.getByRole('button', { name: 'Open Byte Factory' }).click()
+  const open = foundryMission.getByRole('button', { name: 'Open the Factory', exact: true })
+  await expect(open).toBeVisible({ timeout: 25000 })
+  await open.press('Enter')
+  await factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true }).press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
   await expect(ping).toHaveCount(0)
-  const mission = page.getByRole('region', { name: 'Current mission' })
-  await expect(mission).toContainText('Grow the Factory')
-  await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 / 10 tiers open now')
-  await expect(mission).toContainText('Complete 2 KB levels')
-  await expect(mission).not.toContainText(/googol/i)
   await openFoundry(page)
   const purpose = page.getByText('Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.')
   await expect(purpose).toBeVisible()
   await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
+})
+
+test('Reformat restores Ping until the Foundry recompiles the Byte', async ({ page }) => {
+  await page.clock.install()
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0', factory: '0.41.0', dataLakes: '0.36.0', power: '0.51.0', boosts: '0.59.0' } },
+    achievements: { earned: { helloWorld: true, itCompiles: true, kibiNotKilo: true } },
+  } })
+  await openFoundry(page)
+  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await expect(ping).toHaveCount(0)
+
+  await openSettings(page)
+  await page.getByRole('button', { name: /^Reset, Restart, Reformat.*settings$/ }).click()
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: 'Reformat Byte Foundry', exact: true }).click()
+  await openFoundry(page)
+  await expect(ping).toBeEnabled()
+  const balance = page.getByRole('progressbar', { name: 'data stream bit balance' })
+  await expect(balance).toHaveAttribute('aria-valuenow', '0')
+  await ping.click()
+  await expect(balance).toHaveAttribute('aria-valuenow', '1')
+  for (let i = 1; i < 8; i++) await ping.click()
+  await page.clock.runFor(2000)
+  await expect(ping).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^data stream bitrate / })).toBeVisible()
 })
 
 test('Factory mission does not advance until the next tier is visible', async ({ page }) => {
@@ -300,7 +325,6 @@ test('Accelerate first reveals at 1,000 B and is priced from the same balance', 
   await expect(card).toHaveCount(0)
   await expect(guide).toHaveCount(0)
   await page.clock.runFor(1600)
-  await guide.getByRole('button', { name: 'Got it', exact: true }).click()
   const buy = card.getByRole('button', { name: 'Enable Accelerate for 1,000 B' })
   await expect(buy).toBeEnabled()
   await buy.click()

@@ -253,6 +253,7 @@ function RunningGame({ iCloudStartupProof }) {
     wasInSandbox.current = game.sandboxActive
   }, [game.sandboxActive])
   const pageTabs = useRef(null)
+  const [devFirmwareTab, setDevFirmwareTab] = useState(null)
   // Bumped on legacy `storage` navigations (and available for future Foundry focus resets).
   // ByteFoundryPage no longer has Memory | Storage tabs; focusNonce is accepted for API parity.
   const [foundryFocusNonce, setFoundryFocusNonce] = useState(0)
@@ -641,7 +642,7 @@ function RunningGame({ iCloudStartupProof }) {
         content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'perks':
-        content = <PerksPage game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <PerksPage onTabChange={showDev && !swipePreview && (utilityPage === 'perks' || (primary && !utilityPage)) ? setDevFirmwareTab : undefined} game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
@@ -834,8 +835,10 @@ function RunningGame({ iCloudStartupProof }) {
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
         </>}
-        {showDev && DevDock && !showingFirstPing && currentPage !== 'dev' && (
-          <DevDock bottomClearance={rail ? undefined : navClearance} game={game} onOpenDevPage={() => navigate('dev')} />
+        {showDev && DevDock && !showingFirstPing && (utilityPage ?? currentPage) !== 'dev' && (
+          <DevDock bottomClearance={rail ? undefined : navClearance} page={utilityPage ?? currentPage} firmwareTab={devFirmwareTab} game={game}
+            onBeforeSeed={!utilityPage && showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
+            onOpenDevPage={() => navigate('dev')} />
         )}
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
