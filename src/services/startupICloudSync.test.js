@@ -9,7 +9,11 @@ const remote = { accountToken: 'A', version: 'v2', schemaVersion: SAVE_SCHEMA_VE
 
 const setup = () => {
   const local = serializeSaveForExport(createInitialGameState())
-  const after = serializeSaveForExport({ ...createInitialGameState(), resources: { base: 1000 } })
+  const progress = (balance, extra = {}) => {
+    const state = createInitialGameState()
+    return serializeSaveForExport({ ...state, resources: { ...state.resources, base: balance }, ...extra })
+  }
+  const after = progress(1000)
   const live = { state: local, allowed: true }
   const backend = {
     inspect: vi.fn().mockResolvedValue(remote),
@@ -23,7 +27,7 @@ const setup = () => {
     canApply: () => live.allowed, read: () => live.state, commit, persist,
     fingerprint: async value => value === local ? 'before' : 'different',
   })
-  return { live, backend, commit, persist, after, start }
+  return { live, backend, commit, persist, after, start, progress }
 }
 
 describe('pre-simulation iCloud boundary', () => {
@@ -44,12 +48,36 @@ describe('pre-simulation iCloud boundary', () => {
     expect(f.persist).not.toHaveBeenCalled()
   })
 
-  it('does not wipe local progress that advanced before this startup', async () => {
+  it('does not wipe progress that differs in a durable attribute', async () => {
+    const f = setup()
+    f.live.state = f.progress(1, { era: { count: 1 } })
+    expect(await f.start()).toBe('conflict')
+    expect(f.commit).not.toHaveBeenCalled()
+    expect(f.persist).not.toHaveBeenCalled()
+  })
+
+  it('automatically loads the cloud copy when it is clearly further along', async () => {
+    const f = setup()
+    f.live.state = f.progress(10)
+    expect(await f.start()).toBe('downloaded')
+    expect(f.commit).toHaveBeenCalledWith(f.after, Date.parse(remoteDate))
+  })
+
+  it('continues the local copy when clearly further along, without uploading during startup', async () => {
+    const f = setup()
+    f.live.state = f.progress(2000)
+    expect(await f.start()).toBe('local_ahead')
+    expect(f.commit).not.toHaveBeenCalled()
+    expect(f.persist).toHaveBeenCalledWith({ accountToken: 'A', version: 'v2', localHash: 'different' })
+    expect(f.backend.backup).not.toHaveBeenCalled()
+  })
+
+  it('relinks identical progress without changing the save or its offline clock', async () => {
     const f = setup()
     f.live.state = f.after
-    expect(await f.start()).toBe('conflict')
-    expect(f.backend.restore).not.toHaveBeenCalled()
+    expect(await f.start()).toBe('aligned')
     expect(f.commit).not.toHaveBeenCalled()
+    expect(f.persist).toHaveBeenCalledWith({ accountToken: 'A', version: 'v2', localHash: 'different' })
   })
 
   it('rechecks that the same Apple account and tag are still valid before committing', async () => {

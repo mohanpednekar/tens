@@ -891,7 +891,7 @@ function App() {
       if (!current) return
       current = false
       const accepted = status === 'unchanged' ? candidate.checkpoint
-        : status === 'downloaded' ? loadICloudSyncCheckpoint(candidate.slotId) : null
+        : ['downloaded', 'aligned', 'local_ahead'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
       if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
       setWaiting(false)
     }

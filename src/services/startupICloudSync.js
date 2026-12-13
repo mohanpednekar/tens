@@ -2,7 +2,7 @@ import { getActiveSlotId, importICloudSaveJson, isDevModeActive, loadGameState, 
 import { readSandboxSession } from 'game/sandboxStorage'
 import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { isICloudBackupPlatform, loadICloudBackup } from 'services/iCloudBackup'
-import { hashICloudProgress, planICloudSync } from 'services/reconcileICloudSync'
+import { compareICloudSnapshots, hashICloudProgress, planICloudSync } from 'services/reconcileICloudSync'
 
 export const STARTUP_ICLOUD_WAIT_MS = 2500
 
@@ -12,7 +12,7 @@ export const startupICloudCandidate = () => {
   if (!isICloudBackupPlatform() || !availableLocal()) return null
   const slotId = getActiveSlotId()
   const checkpoint = loadICloudSyncCheckpoint(slotId)
-  if (!checkpoint || checkpoint.base.paused) return null
+  if (!checkpoint || (checkpoint.base.paused && checkpoint.base.paused !== 'conflict')) return null
   return { slotId, checkpoint }
 }
 
@@ -31,21 +31,34 @@ export const syncBeforeSimulation = async ({
   const cloud = await backend.inspect({ slotId })
   if (!canApply() || read() !== local) return 'canceled'
   const plan = planICloudSync({ base: checkpoint.base, remote: cloud, localHash, schemaVersion })
-  if (plan !== 'download') return plan
+  if (!['download', 'conflict', 'upload'].includes(plan)) return plan
   const downloaded = await backend.restore({ slotId, accountToken: cloud.accountToken, version: cloud.version })
   if (!canApply() || read() !== local) return 'canceled'
   if (typeof downloaded?.payload !== 'string') return 'invalid_backup'
   const normalized = normalize(downloaded.payload)
   if (!normalized.ok) return normalized.reason ?? 'invalid_backup'
 
-  // Compute the post-import fingerprint before committing, while timeout
-  // can still cancel without any local data changes.
-  const nextHash = await fingerprint(serializeSaveForExport(normalized.state), backend)
+  const choice = plan === 'download' ? 'cloud_ahead'
+    : compareICloudSnapshots(local, downloaded.payload, schemaVersion)
+  if (choice === 'conflict' || (plan === 'upload' && choice === 'cloud_ahead')) {
+    return plan === 'upload' ? 'local_unproven' : 'conflict'
+  }
+
+  // Work out fingerprints before any write, while timeout can still cancel.
+  // If local is ahead, keep it and use the verified cloud version as the
+  // baseline for the running game's version-checked upload after launch.
+  const nextHash = choice === 'same' ? localHash
+    : await fingerprint(serializeSaveForExport(normalized.state), backend)
   if (!canApply() || read() !== local) return 'canceled'
   const confirmed = await backend.inspect({ slotId })
   if (!canApply() || read() !== local) return 'canceled'
   if (confirmed.accountToken !== cloud.accountToken) return 'account_changed'
   if (confirmed.version !== cloud.version) return 'backup_changed'
+  if (choice !== 'cloud_ahead') {
+    return persist({ accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash })
+      ? choice === 'same' ? 'aligned' : 'local_ahead'
+      : 'storage_error'
+  }
   const result = commit(downloaded.payload, Date.parse(confirmed.savedAt))
   if (!result.ok) return result.reason
   return persist({

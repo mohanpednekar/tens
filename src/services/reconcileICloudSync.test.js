@@ -1,7 +1,8 @@
 import { webcrypto } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { addActivePlaySeconds, createInitialGameState, tickGame } from 'game/engine'
 import { clearICloudSyncCheckpoint, loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
-import { hashICloudProgress, planICloudSync, reconcileICloudSync } from 'services/reconcileICloudSync'
+import { compareICloudSnapshots, hashICloudProgress, planICloudSync, reconcileICloudSync } from 'services/reconcileICloudSync'
 
 const base = { accountToken: 'A', version: 'v1', localHash: 'local-before' }
 const remote = { accountToken: 'A', version: 'v2', schemaVersion: 3 }
@@ -44,7 +45,7 @@ describe('iCloud sync reconciliation', () => {
     const f = fixture('new-local')
     expect(await f.sync()).toEqual({ status: 'conflict' })
     expect(f.backend.backup).not.toHaveBeenCalled()
-    expect(f.backend.restore).not.toHaveBeenCalled()
+    expect(f.backend.restore).toHaveBeenCalledWith({ ...input, version: 'v2' })
   })
 
   it('uploads against the expected version and checkpoints exactly the committed payload', async () => {
@@ -96,5 +97,68 @@ describe('iCloud checkpoint', () => {
     expect(clearICloudSyncCheckpoint('0')).toBe(true)
     expect(loadICloudSyncCheckpoint('0')).toBeNull()
     expect(loadICloudSyncCheckpoint('1').base).toEqual(a)
+  })
+})
+
+describe('safe automatic comparison of concurrently edited saves', () => {
+  const save = (balance = 1, update = state => state) => {
+    const state = createInitialGameState()
+    state.resources.base = balance
+    return JSON.stringify({ ...update(state), saveSchemaVersion: 3 })
+  }
+
+  it('uses progress in the same configuration, even if the other file has a later timestamp', async () => {
+    const f = fixture(save(2), { ...remote, savedAt: '2099-01-01T00:00:00Z' })
+    f.backend.restore.mockResolvedValue({ payload: save(20) })
+    expect(await f.sync()).toEqual({ status: 'remote_ready' })
+    expect(f.backend.backup).not.toHaveBeenCalled()
+  })
+
+  it('uploads strictly ahead local progress using the competing record’s version', async () => {
+    const f = fixture(save(20))
+    f.backend.restore.mockResolvedValue({ payload: save(2) })
+    expect(await f.sync()).toMatchObject({ status: 'uploaded', next: { version: 'new-v3' } })
+    expect(f.backend.backup).toHaveBeenCalledWith({ ...input, version: 'v2', schemaVersion: 3, payload: save(20) })
+  })
+
+  it('relinks equal copies without rewriting either', async () => {
+    const f = fixture(save(20))
+    f.backend.restore.mockResolvedValue({ payload: save(20) })
+    expect(await f.sync()).toMatchObject({ status: 'aligned', next: { version: 'v2' } })
+    expect(f.backend.backup).not.toHaveBeenCalled()
+  })
+
+  it('does not upload after losing the save identity while reading the competing copy', async () => {
+    const f = fixture(save(20))
+    f.backend.restore.mockImplementation(async () => { f.setLocal(null); return { payload: save(2) } })
+    expect(await f.sync()).toEqual({ status: 'canceled' })
+    expect(f.backend.backup).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a Reboot', s => ({ ...s, era: { ...s.era, count: 1 } })],
+    ['an achievement', s => ({ ...s, achievements: { ...s.achievements, earned: { helloWorld: true } } })],
+    ['a purchase', s => ({ ...s, purchased: { ...s.purchased, tier01: 1 } })],
+    ['a challenge completion', s => ({ ...s, challenges: { ...s.challenges, completed: { first: true } } })],
+    ['a setting', s => ({ ...s, autoPurgeEnabled: false })],
+    ['a different resource ahead on the other copy', s => ({ ...s, intro: { ...s.intro, bits: 10 } })],
+  ])('preserves both when the lower-Bytes copy contains %s', (_, change) => {
+    expect(compareICloudSnapshots(save(1, change), save(1000), 3)).toBe('conflict')
+  })
+
+  it('accepts actual passive Data Stream production across a carry wrap', () => {
+    const initial = createInitialGameState()
+    const earlier = tickGame(6)({ ...initial, intro: { ...initial.intro, byteCreated: true, capacity: 256 } })
+    const later = addActivePlaySeconds(5)(tickGame(5)(earlier))
+    expect(later.intro.bits).toBeGreaterThan(earlier.intro.bits)
+    expect(later.intro.bitsRemainder).toBeLessThan(earlier.intro.bitsRemainder)
+    const snapshot = value => JSON.stringify({ ...value, saveSchemaVersion: 3 })
+    expect(compareICloudSnapshots(snapshot(earlier), snapshot(later), 3)).toBe('cloud_ahead')
+  })
+
+  it('will not interpret missing, non-finite, or incompatible values as progress', () => {
+    expect(compareICloudSnapshots(save(10), save(1).replace('"base":1', '"base":1e999'), 3)).toBe('conflict')
+    expect(compareICloudSnapshots(save(10), save(1).replace('"saveSchemaVersion":3', '"saveSchemaVersion":4'), 3)).toBe('conflict')
+    expect(compareICloudSnapshots(save(10), null, 3)).toBe('conflict')
   })
 })

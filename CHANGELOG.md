@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
 ### Changed
+- iCloud Sync can reconcile matching or clearly ahead progress automatically. It keeps both copies when their gameplay choices differ. <!-- internal -->
 - iCloud Sync uses an on/off switch in Settings. First-time setup still reviews which copy to use.
 - Reboot remembers the Foundry’s unlocked disk sizes and automatically rebuilds toward its previous upgrades, like Reformat.
 - The game icon now uses the ten-bar mark from the official trailer’s title reveal in the default game colors across web and native launchers.
