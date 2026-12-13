@@ -2,60 +2,35 @@ import sharp from 'sharp'
 import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { themes } from '../src/theme/tokens.js'
 
-// The official trailer's ten rounded signal bars, in the default Tens theme.
-// Each bar is taller than the last. Changing the rate of that rise creates the
-// wave: the silhouette rises smoothly with a gentle change in cadence.
+// Official THIS IS TENS reveal, frame 673 (00:22.433 at 30 fps) in the
+// published /projects/tens/official-trailer.mp4?v=3. The trailer has 27 px
+// bars on 45 px centers, a 5 px corner radius, and a common baseline at 477.
+// These heights are sampled at the same instant from pose() + signature_wave()
+// in the trailer renderer. Replace the trailer's lighting with one flat ink.
 const PALETTE = themes.dark.color
 const BG = PALETTE.page
-const rgb = hex => hex.match(/[0-9a-f]{2}/gi).map(channel => Number.parseInt(channel, 16))
-const INDIGO = rgb(PALETTE.accent)
-const VIOLET = rgb(PALETTE.violet)
-const GREEN = rgb(PALETTE.good)
-const HEIGHTS = [44, 79, 119, 163, 205, 242, 273, 303, 337, 374]
-const mix = (a, b, fraction) => a.map((channel, index) => Math.round(channel + (b[index] - channel) * fraction))
-const color = channels => '#' + channels.map(channel => channel.toString(16).padStart(2, '0')).join('')
-
+const HEIGHTS = [
+  18.6858, 37.9663, 59.8018, 80.0223, 95.5350,
+  106.3060, 116.0425, 130.8094, 156.0487, 193.5901,
+]
+const MARK_SCALE = 676 / 432
 const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${body}</svg>`
 
 const risingTen = ({ scale = 1, field = true, monochrome = false, tiny = false } = {}) => {
-  // At 16 px a literal ten 0.75px bars blur. Use six heavier bars that
-  // keep the same rising, rounded silhouette. All other sizes retain ten.
-  const heights = tiny ? [52, 116, 187, 252, 311, 374] : HEIGHTS
-  const width = tiny ? 96 : 48
-  const gap = tiny ? 31 : 24
-  const left = (1024 - heights.length * width - (heights.length - 1) * gap) / 2
-  const gradients = []
-  const bars = heights.map((height, index) => {
-    const t = index / (heights.length - 1)
-    const ink = t <= 0.55 ? mix(INDIGO, VIOLET, t / 0.55) : mix(VIOLET, GREEN, (t - 0.55) / 0.45)
-    const x = left + index * (width + gap)
-    const y = 666 - height
-    const radius = Math.min(tiny ? 22 : 15, Math.floor(height / 3))
-    const shape = (y, fill, extra = '') =>
-      `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${fill}" ${extra}/>`
-    if (monochrome) return shape(y, '#fff')
-    gradients.push(`<linearGradient id="b${index}" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop stop-color="${color(mix(ink, rgb(PALETTE.text), 0.25))}"/>
-      <stop offset="100%" stop-color="${color(mix(ink, rgb(PALETTE.surfaceSunken), 0.19))}"/>
-    </linearGradient>`)
-    return [
-      shape(y + 9, BG, 'opacity=".56"'),
-      shape(y, `url(#b${index})`, `stroke="${color(mix(ink, rgb(PALETTE.text), 0.40))}" stroke-opacity=".62" stroke-width="2.5"`),
-    ].join('')
-  }).join('')
+  // Browser chrome at 16 px can't resolve all ten gaps. Sample six heights
+  // from the same frame at that size only; every other asset keeps the mark.
+  const heights = tiny ? [0, 2, 4, 5, 7, 9].map(index => HEIGHTS[index]) : HEIGHTS
+  const width = tiny ? 60 : 27
+  const stride = tiny ? 80 : 45
+  const left = -(stride * (heights.length - 1) + width) / 2
+  const baseline = HEIGHTS.at(-1) / 2
+  const fill = monochrome ? '#fff' : PALETTE.accent
+  const bars = heights.map((height, index) =>
+    `<rect x="${left + index * stride}" y="${baseline - height}" width="${width}" height="${height}" rx="${tiny ? 10 : 5}" fill="${fill}"/>`
+  ).join('')
   return svg(`
-    <defs>
-      <linearGradient id="field" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop stop-color="${BG}"/><stop offset="53%" stop-color="${PALETTE.surface}"/><stop offset="100%" stop-color="${BG}"/>
-      </linearGradient>
-      <radialGradient id="violet"><stop stop-color="${PALETTE.violet}" stop-opacity=".18"/><stop offset="100%" stop-color="${PALETTE.violet}" stop-opacity="0"/></radialGradient>
-      <radialGradient id="green"><stop stop-color="${PALETTE.good}" stop-opacity=".14"/><stop offset="100%" stop-color="${PALETTE.good}" stop-opacity="0"/></radialGradient>
-      ${gradients.join('')}
-    </defs>
-    ${field ? `<rect width="1024" height="1024" fill="url(#field)"/>
-      <ellipse cx="385" cy="509" rx="590" ry="535" fill="url(#violet)"/>
-      <ellipse cx="701" cy="586" rx="466" ry="522" fill="url(#green)"/>` : ''}
-    <g transform="translate(512 512) scale(${scale}) translate(-512 -512)">${bars}</g>`)
+    ${field ? `<rect width="1024" height="1024" fill="${BG}"/>` : ''}
+    <g transform="translate(512 512) scale(${scale * MARK_SCALE})">${bars}</g>`)
 }
 
 const targets = [

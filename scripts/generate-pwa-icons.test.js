@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { expect, test } from 'vitest'
+import { themes } from '../src/theme/tokens.js'
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url))
 
@@ -32,7 +33,7 @@ async function hasNoClippedMark(file, safeRadius, foreground) {
   const { width, height } = info
   let sawMark = false
   for (let i = 0; i < data.length; i += 4) {
-    const inMark = foreground ? data[i + 3] >= 32 : data[i] > 100 && data[i + 2] > 65
+    const inMark = foreground ? data[i + 3] >= 32 : data[i + 2] > 120
     if (!inMark) continue
     sawMark = true
     const x = ((i / 4) % width + 0.5 - width / 2) / width
@@ -59,21 +60,27 @@ test('maskable and Android adaptive artwork fits inside the safe area', async ()
   }
 })
 
-test('the ten visible bar tips rise monotonically with a gentle, varied cadence', async () => {
+test('the ten bars match the trailer title frame in a single default-theme ink', async () => {
   const { data, info } = await sharp(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'))
     .removeAlpha().raw().toBuffer({ resolveWithObject: true })
-  const tops = Array.from({ length: 10 }, (_, index) => {
-    const x = 188 + index * 72
-    return Array.from({ length: info.height }, (_, y) => y).find(y => {
-      const i = (y * info.width + x) * 3
-      return Math.max(data[i], data[i + 1], data[i + 2]) > 120
-    })
-  })
-  expect(tops.every(Number.isFinite)).toBe(true)
-  const steps = tops.slice(1).map((top, index) => tops[index] - top)
-  expect(Math.min(...steps)).toBeGreaterThan(0)
-  const median = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)]
-  expect(Math.max(...steps)).toBeLessThanOrEqual(1.35 * median)
-  expect(Math.min(...steps)).toBeGreaterThanOrEqual(0.7 * median)
-  expect(Math.max(...steps) - Math.min(...steps)).toBeGreaterThan(8)
+  const pixel = (x, y) => {
+    const i = (y * info.width + x) * 3
+    return data.subarray(i, i + 3).toString('hex')
+  }
+  const { accent, page } = themes.dark.color
+  expect(pixel(0, 0)).toBe(page.slice(1).toLowerCase())
+  // At the center of each round-ended bar, compare the actual raster tip
+  // against frame 673's source heights after uniformly scaling and centering.
+  const expected = [634, 604, 570, 538, 514, 497, 482, 459, 419, 361]
+  let previous = info.height
+  for (const [index, top] of expected.entries()) {
+    const x = Math.round(195.125 + index * 70.4167)
+    const start = Array.from({ length: info.height }, (_, y) => y)
+      .find(y => pixel(x, y) === accent.slice(1).toLowerCase())
+    expect(Math.abs(start - top)).toBeLessThanOrEqual(1)
+    expect(start).toBeLessThan(previous)
+    expect(pixel(x, 654)).toBe(accent.slice(1).toLowerCase())
+    expect(pixel(x + 30, 654)).toBe(page.slice(1).toLowerCase())
+    previous = start
+  }
 })

@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Reboot remembers the Foundry’s unlocked disk sizes and automatically rebuilds toward its previous upgrades, like Reformat.
-- The game icon now uses the wavy Rising Ten mark in the default game colors across web and native launchers.
+- The game icon now uses the ten-bar mark from the official trailer’s title reveal in the default game colors across web and native launchers.
 - Prestige upgrades are sorted by the cost of their next purchase.
 - The Purge Speed Bonus now adds 10% of base Factory production per completed Purge. The one-time unlock still costs 1 PP.
 - Hello, World unlocks the Byte Generator on the first Ping. The story prompts you to fill it before compiling.

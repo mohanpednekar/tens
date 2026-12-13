@@ -11,7 +11,7 @@ and **without** `VitePWA`, so a Workbox SW is not injected into the native shell
 it into the committed `android/`/`ios/` projects. Ordinary `yarn build` (Pages + PWA) is unchanged.
 `yarn gen-pwa-icons` also overwrites the native launcher icons (Android mipmaps incl. adaptive
 foreground, monochrome themed layer, and `ic_launcher_background` color, iOS `AppIcon-512@2x.png` flattened — iOS rejects alpha)
-and splash screens at their template dimensions, from the same trailer-inspired Rising Ten design.
+and splash screens at their template dimensions, from the same ten bars from the official trailer’s title reveal (00:22.433).
 
 The app is installable as a Progressive Web App on both Android Chrome and iOS Safari — home-screen
 icon, standalone display with no browser chrome, offline-capable after a first visit — via
@@ -35,7 +35,7 @@ icon, standalone display with no browser chrome, offline-capable after a first v
   `index.html`). All five are generated — see `scripts/generate-pwa-icons.mjs` — rasterized via
   `sharp` from one small vector source: ten rounded bars climb without dipping, with a changing
   slope that echoes the animated title card. They use the default Tens dark theme’s indigo
-  accent, violet and green on its page ground. The 16px favicon uses six heavier
+  accent on its plain page ground. The 16px favicon uses six heavier
   bars to preserve the silhouette; 32px and 48px retain the full mark. The 1024px iOS asset is
   opaque and square, with system masking and appearance. `favicon.ico` is
   hand-assembled by the same script (a minimal ICO container embedding modern-format PNG frames
