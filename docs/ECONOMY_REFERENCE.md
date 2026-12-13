@@ -3053,6 +3053,10 @@ Two Byte Foundry upgrades replace the single "Upgrade Data Stream"; only one run
 `intro.bitrateGainLevel` (0–3, created at 0 only by `createInitialGameState`; a save lacking it loads at 3 in `storage.js` `mergeState`, so only brand-new saves start slow) sets the Bitrate scale `2^level` bits per root-Byte. Three `firstSession` achievements (`bitrateGain1`–`3`, condition `introCapacity`, `BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS` = 10/100/1000 B) each add one level; `detectAchievements` syncs the level monotonically, and `getBitrateGainBits` also counts thresholds the current Capacity already meets (covers the tick before the sync). The level is kept through Reformat, Purge and Reboot like `poolExponentBonuses`; only a full Reset clears it. Timed Capacity/Bitrate upgrade costs use the same gain, so upgrade durations don't change. Uncredited bit and Byte production are stored separately (see `tickIntroProduction`). A legacy save already at 1 KiB Capacity or above cannot spend an old bit remainder. Full pace (8 bits per root-Byte) is reached at the 1 KiB doubling, which is exactly the pre-change sqrt(Bytes) B/s pace.
 
 
+### Scale Up Head Start
+
+Firmware → Prestige. Each of the ten levels costs `30 × 2^n` PP, where `n` is the level already bought (30, 60, 120 … 15,360 PP; 30,690 PP total). A purchase does not change the current run. A normal fresh Factory ladder after Purge, Overclock, Restart, Reboot, or returning from a Factory challenge applies the first `n` Scale Up claims' tier records, production multipliers and next requirement. Resources and purchases follow the normal reset rules; the head start does not award PP, XP or completed purchase levels. Tiers still reappear as their predecessors reach two completed levels, as after ordinary Scale Ups. It does not reapply on Scale Up or affect Factory challenges, Sprints or events. Ownership survives gameplay resets and defaults to zero on old saves.
+
 ### Purge Dividend
 
 Ten Prestige Firmware levels. Level 1 grants **10% for 100 PP**; each additional level adds 10 percentage

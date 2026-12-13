@@ -14,6 +14,9 @@ import {
   formatAmount,
   formatOfflineDuration,
   canBuyPurgeDividend,
+  canBuyScaleUpHeadStart,
+  getScaleUpHeadStartCost,
+  getScaleUpHeadStartLevel,
   getAutobuyerIntervalMaxLevel,
   getAutobuyerSpeedUpgradeMaxLevel,
   getAutobuyerBulkLevels,
@@ -749,6 +752,8 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   const sleepCapStepLabel = formatHours(SLEEP_MODE_CAP_STEP_SECONDS)
   const canBuyCacheWarm = !state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST
   const cacheWarmTier = getCacheWarmTier(state)
+  const headStartLevel = getScaleUpHeadStartLevel(state)
+  const headStartCost = getScaleUpHeadStartCost(state)
   const dividendLevel = purge.dividend?.level ?? 0
   const dividendNextCost = getPurgeDividendNextCost(purge.dividend)
   const dividendNextLevel = dividendNextCost === null ? dividendLevel : dividendLevel + 1
@@ -1246,6 +1251,30 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
             points={points}
             progressLabel="Compression upgrade PP progress"
           />
+        </UpgradeRow>
+        <UpgradeRow
+          onOpen={actions?.recordTitleDescriptionOpened}
+          ariaLabel="scale up head start upgrade"
+          details="Start the next normal Factory run with your first Scale Ups already completed, including their production bonuses. Applies after Purge, Restart, Overclock or Reboot. Does not apply inside challenges or Sprints. Each level adds one, up to ten."
+          icon="⏩"
+          name="Scale Up Head Start"
+          value={headStartLevel ? `${headStartLevel} completed at start` : 'Skip the first Scale Up'}
+        >
+          {headStartCost === null ? (
+            <UnlockedBadge icon="⏩" name="Scale Up Head Start" />
+          ) : (
+            <PpPurchaseButton
+              ariaLabel={`Buy Scale Up Head Start level ${headStartLevel + 1} for ${formatAmount(headStartCost)} Purge Points`}
+              color="#a78bfa"
+              cost={headStartCost}
+              disabled={!canBuyScaleUpHeadStart(state)}
+              icon="⏩"
+              label={`${formatAmount(headStartCost)} PP`}
+              onClick={actions.buyScaleUpHeadStart}
+              points={points}
+              progressLabel="Scale Up Head Start PP progress"
+            />
+          )}
         </UpgradeRow>
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
