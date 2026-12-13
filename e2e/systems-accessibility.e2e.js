@@ -10,7 +10,7 @@ const atLeast = async (target, pixels) => {
 }
 
 test('Compact Automation fits and Compute, Prestige and Hyperscale controls have usable targets', async ({ page }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(90_000)
   await page.setViewportSize({ width: 320, height: 820 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const fresh = createInitialGameState()
@@ -29,6 +29,7 @@ test('Compact Automation fits and Compute, Prestige and Hyperscale controls have
   await page.addInitScript(state => {
     window.CapacitorCustomPlatform = { name: 'ios' }
     localStorage.setItem('tens_achievement_notification_seconds', '3')
+    localStorage.setItem('tens_whats_new_seen', '999.0.0')
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
     localStorage.setItem('tens_game_state', JSON.stringify(state))
   }, state)

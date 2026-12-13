@@ -193,6 +193,37 @@ describe('AchievementToasts', () => {
     expect(toasts()).toHaveLength(0)
   })
 
+  it('uses the explicit GuideSheet pause and reveals the first Ping immediately after it closes', () => {
+    const withGuide = (open, state) => (
+      <ThemeProvider mode="dark">
+        {open && <dialog open data-guide-sheet aria-modal="true">Prelude</dialog>}
+        <AchievementToasts paused={open} baseline={{ epoch: 0, earned: {} }} state={state} />
+      </ThemeProvider>
+    )
+    const { rerender, unmount } = render(withGuide(true, mk([])))
+    expect(toasts()).toHaveLength(0)
+    rerender(withGuide(false, mk(['helloWorld'])))
+    // No MutationObserver flush or timer advance between the hand-off and first Ping.
+    expect(screen.getByText('Byte Generator unlocked.')).toBeVisible()
+    unmount()
+  })
+
+  it('still parks newly earned toasts behind other actual modals', async () => {
+    const withConfirmation = (open, state) => (
+      <ThemeProvider mode="dark">
+        {open && <div role="alertdialog" aria-modal="true">Replace progress?</div>}
+        <AchievementToasts baseline={{ epoch: 0, earned: {} }} state={state} />
+      </ThemeProvider>
+    )
+    const { rerender, unmount } = render(withConfirmation(true, mk([])))
+    rerender(withConfirmation(true, mk(['helloWorld'])))
+    act(() => { vi.advanceTimersByTime(15000) })
+    expect(toasts()).toHaveLength(0)
+    await act(async () => { rerender(withConfirmation(false, mk(['helloWorld']))) })
+    expect(screen.getByText('Byte Generator unlocked.')).toBeVisible()
+    unmount()
+  })
+
   it.each([true, false])('keeps old-slot notifications out of the next slot’s guide (already paused: %s)', oldPaused => {
     const { rerender } = render(ui(mk(['helloWorld']), undefined, 3))
     rerender(ui(mk(['helloWorld', 'itCompiles']), undefined, 3, oldPaused))

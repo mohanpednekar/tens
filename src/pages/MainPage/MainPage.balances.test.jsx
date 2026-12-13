@@ -54,12 +54,19 @@ const renderPage = state => render(
   </ThemeProvider>,
 )
 
-const pin = () => {
-  vi.useFakeTimers()
+const balanceIntersection = (bottom, intersectionRatio) => {
   const sentinelObservers = observers.filter(observer => observer.targets.some(target => !target.dataset.tierId))
-  act(() => { sentinelObservers.forEach(observer => observer.callback([{ isIntersecting: false, target: observer.targets[0] }])) })
-  act(() => { vi.advanceTimersByTime(60) })
+  act(() => {
+    sentinelObservers.forEach(observer => observer.callback([{
+      target: observer.targets[0],
+      rootBounds: { top: 0 },
+      boundingClientRect: { bottom },
+      intersectionRatio,
+    }]))
+  })
 }
+
+const pin = () => balanceIntersection(-1, 0)
 
 const balancesBar = () => screen.getByLabelText('money display').closest('[data-layout]')
 
@@ -96,6 +103,20 @@ describe('default scroll position', () => {
 })
 
 describe('pinned Factory cards', () => {
+  test('ignores a partly visible marker until it fully crosses, in either direction', () => {
+    renderPage(stateWith(3))
+    balanceIntersection(200, 0) // A marker below the window is not pinned.
+    expect(balancesBar()).toHaveAttribute('data-layout', 'full')
+    balanceIntersection(8, 0.5)
+    expect(balancesBar()).toHaveAttribute('data-layout', 'full')
+    pin()
+    expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
+    balanceIntersection(8, 0.5)
+    expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
+    balanceIntersection(17, 1)
+    expect(balancesBar()).toHaveAttribute('data-layout', 'full')
+  })
+
   test('pinned balances retain the speed bonus text', () => {
     const state = { ...stateWith(3), prestigeSpeedBonusUnlocked: true }
     renderPage(state)

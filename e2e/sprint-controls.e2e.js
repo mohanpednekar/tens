@@ -287,6 +287,7 @@ for (const width of [320, 1133]) {
     await page.addStyleTag({ content: 'html { font-size: 200%; }' })
     const enlarged = await grid.boundingBox()
     expect(enlarged.x + enlarged.width).toBeLessThanOrEqual(width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     expect(await grid.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(await grid.evaluate(el => el.clientWidth) + 1)
     await expect(next).toHaveAttribute('aria-pressed', 'true')
   })

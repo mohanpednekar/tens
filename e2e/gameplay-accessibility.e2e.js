@@ -55,3 +55,31 @@ test('Foundry speed details stay onscreen at 150% text and Escape restores focus
   await expect(details).toHaveCount(0)
   await expect(speed).toBeFocused()
 })
+
+test('Factory balance cards do not pop in and out on small scroll reversals', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 470 })
+  await seedProgress(page)
+  const balance = page.getByRole('button', { name: 'money display', exact: true })
+  const cards = page.locator('[data-layout="cards"]')
+  await expect(cards).toBeVisible()
+  const markerBottom = () => balance.evaluate(element =>
+    element.closest('[data-layout]').previousElementSibling.getBoundingClientRect().bottom)
+  await page.mouse.move(80, 235)
+  // Move up until the marker is partly visible. The compact cards should
+  // hold even once the old 1px threshold has crossed back into the viewport.
+  await page.mouse.wheel(0, Math.round(await markerBottom()) - 5)
+  await expect.poll(markerBottom).toBeGreaterThan(2)
+  await expect.poll(markerBottom).toBeLessThan(9)
+  // Let the old 60ms debounced transition settle before asserting stability.
+  await page.waitForTimeout(150)
+  await expect(cards).toBeVisible()
+  await page.mouse.wheel(0, 8)
+  await expect.poll(markerBottom).toBeLessThan(0)
+  await page.mouse.wheel(0, -8)
+  await expect.poll(markerBottom).toBeGreaterThan(2)
+  await page.waitForTimeout(150)
+  await expect(cards).toBeVisible()
+  await page.mouse.wheel(0, -200)
+  await expect(page.locator('[data-layout="full"]')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+})

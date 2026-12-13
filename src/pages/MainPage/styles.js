@@ -620,12 +620,12 @@ export const StickyBalances = styled.div`
   `}
 `
 
-// Zero-impact scroll marker for StickyBalances' "am I stuck?" detection — the negative margin
-// cancels the extra RootDiv flex-gap slot this element would otherwise add, so the page's
-// spacing is unchanged by its presence.
+// A fixed, non-layout-impact band ending where the old 1px marker ended.
+// Collapse once the full band leaves the top; expand only when all 16px
+// return. The negative margin preserves the sticky cards’ natural position.
 export const BalancesSentinel = styled.div`
-  height: 1px;
-  margin-top: calc(-0.85rem - 1px);
+  height: 16px;
+  margin-top: calc(-0.85rem - 16px);
 `
 
 // Per-tier click-to-expand disclosure surfacing numbers that don't fit the row's compact layout —

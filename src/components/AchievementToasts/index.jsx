@@ -293,7 +293,12 @@ const createScheduler = onChange => {
 
 // Higher layers own the controls while a modal is open. Park notifications in
 // their existing scheduler rather than spending their visible time behind the modal.
-const MODAL_SELECTOR = 'dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
+// App explicitly pauses toasts while a GuideSheet is shown. Don't also infer
+// that pause from the DOM: an observer may still report a dismissed prelude
+// when the next action (the first Ping) earns a toast.
+const MODAL_SELECTOR = [
+  'dialog[open]', '[role="dialog"][aria-modal="true"]', '[role="alertdialog"][aria-modal="true"]',
+].map(selector => `${selector}:not([data-guide-sheet])`).join(', ')
 const useBlockingModal = () => {
   const [blocking, setBlocking] = useState(false)
   useLayoutEffect(() => {
@@ -309,7 +314,7 @@ const useBlockingModal = () => {
     })
     observer.observe(document.body, {
       subtree: true, childList: true, attributes: true,
-      attributeFilter: ['open', 'role', 'aria-modal', 'hidden', 'inert'],
+      attributeFilter: ['open', 'role', 'aria-modal', 'hidden', 'inert', 'data-guide-sheet'],
     })
     return () => observer.disconnect()
   }, [])
