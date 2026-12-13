@@ -1265,7 +1265,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
           ) : (
             <PpPurchaseButton
               ariaLabel={`Buy Scale Up Head Start level ${headStartLevel + 1} for ${formatAmount(headStartCost)} Purge Points`}
-              color="#a78bfa"
+              color={theme.mode === 'dark' ? '#a78bfa' : '#6d28d9'}
               cost={headStartCost}
               disabled={!canBuyScaleUpHeadStart(state)}
               icon="⏩"
