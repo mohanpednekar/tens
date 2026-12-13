@@ -114,7 +114,8 @@ const ThemeOptionRow = styled.div`
 
   & > button {
     font-size: 0.78rem;
-    min-height: 2.75rem;
+    min-height: max(44px, 2.75rem);
+    min-inline-size: max(44px, 2.75rem);
     padding: 0.2em 0.5em;
   }
 `
