@@ -152,6 +152,8 @@ const NameButton = styled.button`
   cursor: pointer;
   font: inherit;
   letter-spacing: inherit;
+  min-height: 1.5rem;
+  min-width: 1.5rem;
   padding: 0;
   text-align: left;
   text-transform: inherit;
@@ -164,11 +166,17 @@ const NameButton = styled.button`
 
 // The whole heading is the group's disclosure: no box, no button chrome — a small chevron at the end turns when open.
 const HeadingButton = styled(NameButton)`
-  align-items: baseline;
+  align-items: center;
   display: flex;
   gap: 0.5rem;
   justify-content: space-between;
+  min-height: 2.75rem;
   width: 100%;
+`
+
+const GroupName = styled.span`
+  min-width: 0;
+  overflow-wrap: anywhere;
 `
 
 const Chevron = styled.span`
@@ -661,7 +669,7 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false, tab
                   onClick={() => setOpenGroups(prev => ({ ...prev, [group.id]: !open }))}
                   type="button"
                 >
-                <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{group.name}</span>
+                <GroupName>{group.name}</GroupName>
                 <GroupMeta>
                   {latest && <LatestName aria-label={`${group.name} latest ${latest.name}`}>{latest.name}</LatestName>}
                   {latest && <span>&nbsp;·&nbsp;</span>}

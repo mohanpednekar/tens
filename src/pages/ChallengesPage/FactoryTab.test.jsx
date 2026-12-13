@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from 'theme'
 import { describe, expect, it, vi } from 'vitest'
 import ChallengeBanner from 'components/ChallengeBanner'
@@ -153,19 +154,27 @@ describe('Firmware tier autobuyers once fully upgraded (#1140)', () => {
 })
 
 describe('Compute (Flops) rows (#1138)', () => {
-  it('opens a tier\'s name and effect only from its symbol', () => {
+  it('opens a tier\'s name and effect only from its symbol', async () => {
+    const user = userEvent.setup()
     const state = { ...owned(), computeFlops: { ...owned().computeFlops, pageUnlocked: true, owned: { flop01: 3 } } }
     wrap(<ComputeFlopsPage game={makeGame(state)} />)
     const row = screen.getByLabelText('Cores · KFlops compute tier')
     expect(row.textContent).not.toContain('Cores')
     expect(row.textContent).toContain('Owned: 3')
     const symbol = within(row).getByRole('button', { name: 'Cores (KFlops) details' })
+    await user.click(within(row).getByText('3', { exact: true }))
     expect(symbol).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(symbol)
+
+    await user.click(symbol)
+    expect(symbol).toHaveFocus()
     expect(symbol).toHaveAttribute('aria-expanded', 'true')
     expect(row.textContent).toContain('Cores · KFlops')
-    fireEvent.keyDown(symbol, { key: 'Enter' })
+
+    await user.keyboard('{Enter}')
+    expect(symbol).toHaveAttribute('aria-expanded', 'false')
     expect(row.textContent).not.toContain('Cores · KFlops')
+    await user.keyboard(' ')
+    expect(symbol).toHaveAttribute('aria-expanded', 'true')
   })
 })
 

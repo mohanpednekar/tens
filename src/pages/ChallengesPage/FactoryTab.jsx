@@ -11,6 +11,7 @@ import styled, { css } from 'styled-components'
 const Legend = styled.p`
   color: ${props => props.theme.color.textMuted};
   display: flex;
+  flex-wrap: wrap;
   font-size: ${props => props.theme.type.scale.xs.size};
   gap: ${props => props.theme.space.md};
   justify-content: center;
@@ -21,7 +22,9 @@ const Legend = styled.p`
 const TileGrid = styled.div`
   display: grid;
   gap: 6px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Five at ordinary sizes; fewer only when larger type needs a wider tile. */
+  grid-template-columns: repeat(auto-fit,
+    minmax(min(100%, max(44px, 2.35rem, calc((100% - 24px) / 5))), 1fr));
 `
 
 const tileTone = {
@@ -55,7 +58,9 @@ const Tile = styled.button`
   flex-direction: column;
   font: inherit;
   gap: 1px;
+  inline-size: 100%;
   justify-content: center;
+  min-block-size: 2.75rem;
   min-width: 0;
   padding: 2px;
   ${props => tileTone[props.$status]}

@@ -91,22 +91,28 @@ const cell = css`
 `
 
 const NameCell = styled.div`
-  align-items: baseline;
-  column-gap: ${props => props.theme.space.sm};
+  align-items: center;
+  column-gap: ${props => props.theme.space.xs};
   display: flex;
   grid-area: name;
   min-width: 0;
 `
 
 // The only expand/collapse trigger for a row's details (Expand/collapse convention).
-const TierSymbol = styled.span`
+const TierSymbol = styled.button`
+  background: none;
+  border: 0;
+  color: inherit;
   cursor: pointer;
   flex-shrink: 0;
   font-family: ${props => props.theme.font.display};
   font-size: ${props => props.theme.type.scale.md.size};
   font-weight: 700;
   line-height: ${props => props.theme.type.scale.md.lineHeight};
-  min-width: 2.2rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  text-align: left;
 
   &:focus-visible {
     border-radius: ${props => props.theme.radius.sm};
@@ -133,10 +139,11 @@ const BuyButton = styled(Button)`
   font-size: ${props => props.theme.type.scale.sm.size};
   font-weight: 700;
   grid-area: buy;
-  min-height: 2rem;
-  padding: 0 0.6em;
+  min-height: 44px;
+  padding: 0.2em 0.6em;
   width: 100%;
-  ${cell}
+  white-space: normal;
+  overflow-wrap: anywhere;
 
   @container game-pane (max-width: 40rem) {
     font-size: ${props => props.theme.type.scale.xs.size};
@@ -232,14 +239,7 @@ const ComputeFlopsPage = ({ game, tabletSinglePage = false }) => {
                   aria-expanded={item.open}
                   aria-label={`${flopTier.name} (${flopTier.outputLabel}) details`}
                   onClick={event => toggle(item, event)}
-                  onKeyDown={event => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      toggle(item, event)
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
+                  type="button"
                   title={`${flopTier.name} · ${flopTier.outputLabel}`}
                 >
                   {flopTier.symbol}

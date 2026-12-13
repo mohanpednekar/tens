@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Factory balance cards no longer flicker between layouts during small scroll reversals.
+- Pop-ups keep keyboard focus inside them, fit at larger text sizes, and no longer have their buttons covered by achievement toasts.
+- Narrow-screen navigation, Firmware, challenges, and Progress are easier to read and operate. The Manual announces search results and puts focus on the topic you opened.
+- Keyboard focus follows the first Ping, the pinned Factory balance opens its breakdown, and Foundry speed details fit narrow screens with larger text.
 
 - Ping returns to the Data Stream after Reformat. Tap to generate your first eight bits, then automatic Compile takes over.
 

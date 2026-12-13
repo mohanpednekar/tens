@@ -946,7 +946,7 @@ const ByteFoundryPage = props => {
   )
 }
 
-const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex, openCards, setOpenCards, showPower, iPadLayout, inlinePower = false, highestPowerTier = 0 }) => {
+const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onIntroPingMount, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex, openCards, setOpenCards, showPower, iPadLayout, inlinePower = false, highestPowerTier = 0 }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
   const sidePanelWide = useSidePanelWide()
@@ -1592,6 +1592,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
       {/* Reformat keeps the Factory unlocked but clears the Byte; Ping must return until Compile. */}
       {!intro.byteCreated && (
         <IntroPingButton
+          ref={onIntroPingMount}
           aria-label="ping to generate a bit"
           disabled={isFull}
           onClick={actions.tapIntroBit}

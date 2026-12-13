@@ -13,7 +13,7 @@ import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
-import { readSafeAreaInsetTop, SCROLLED_DEFAULT_PURGES, scrollPastBalances } from 'pages/MainPage/balancesLayout'
+import { readSafeAreaInsetTop, revealFullBalances, SCROLLED_DEFAULT_PURGES, scrollPastBalances } from 'pages/MainPage/balancesLayout'
 import {
   RootDiv,
   TierList,
@@ -222,7 +222,16 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // the sticky balances bar is compressed (see its render site below) rather than merely styled
   // smaller, which a CSS-only native disclosure couldn't express as cleanly.
   const [showGlobalMultipliers, setShowGlobalMultipliers] = useState(false)
-  const toggleGlobalMultipliers = () => setShowGlobalMultipliers(previous => !previous)
+  const balanceValueId = `${detailsPrefix}-balance-value`
+  const breakdownId = `${detailsPrefix}-global-multipliers`
+  const toggleGlobalMultipliers = () => {
+    if (balancesCompressed) {
+      revealFullBalances(balancesSentinelRef.current)
+      setShowGlobalMultipliers(true)
+    } else {
+      setShowGlobalMultipliers(previous => !previous)
+    }
+  }
 
   // All production and purchasing freezes the instant Money reaches PURGE_THRESHOLD (see
   // isProductionFrozen in engine.js) — Prestige is the only remaining action. The first time
@@ -376,25 +385,21 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // exist while the first-prestige takeover replaces the whole page.
   const balancesSentinelRef = useRef(null)
   const [balancesCompressed, setBalancesCompressed] = useState(false)
+  const breakdownVisible = showGlobalMultipliers && !balancesCompressed
   useEffect(() => {
     const sentinel = balancesSentinelRef.current
     if (!sentinel || typeof IntersectionObserver === 'undefined') return undefined
-    // The expanded/compressed layouts differ enough (flex direction, padding, box-shadow, extra
-    // progress-bar/breakdown content) that flipping between them right at the sentinel's boundary
-    // pixel — which momentum/trackpad scrolling can hover over for several frames — visibly
-    // flickers. A short debounce absorbs that rapid back-and-forth into a single, settled update;
-    // 60ms is well under human perception of a deliberate scroll pause but long enough to smooth
-    // out the crossing itself.
-    let debounceTimer = null
-    const observer = new IntersectionObserver(([entry]) => {
-      clearTimeout(debounceTimer)
-      debounceTimer = setTimeout(() => setBalancesCompressed(!entry.isIntersecting), 60)
-    })
+    // Keep the current layout while the scrollport clips part of the marker.
+    // A small reversal during momentum or touch bounce then cannot switch
+    // the differently sized cards right back through the same boundary.
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries.at(-1)
+      if (!entry?.rootBounds) return
+      if (entry.boundingClientRect.bottom <= entry.rootBounds.top) setBalancesCompressed(true)
+      else if (entry.intersectionRatio >= 1) setBalancesCompressed(false)
+    }, { threshold: [0, 1] })
     observer.observe(sentinel)
-    return () => {
-      clearTimeout(debounceTimer)
-      observer.disconnect()
-    }
+    return () => observer.disconnect()
   }, [showFullScreenPrompt])
 
   // TopPurgeBar's own rendered height, measured live rather than assumed — its flex-wrap lets
@@ -554,20 +559,14 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         <CenteredCard $raised>
           <MoneyHeroGroup>
           <MoneyHeroToggle
-            aria-controls={`${detailsPrefix}-global-multipliers`}
-            aria-expanded={showGlobalMultipliers}
+            aria-controls={breakdownVisible ? breakdownId : undefined}
+            aria-describedby={balanceValueId}
+            aria-expanded={breakdownVisible}
             aria-label="money display"
             onClick={toggleGlobalMultipliers}
-            onKeyDown={event => {
-              if (event.key !== 'Enter' && event.key !== ' ') return
-              event.preventDefault()
-              toggleGlobalMultipliers()
-            }}
-            role="button"
-            tabIndex={0}
             title="Show or hide the global production multipliers currently in effect"
           >
-            <MoneyHero>{moneyHeroText}</MoneyHero>
+            <MoneyHero id={balanceValueId}>{moneyHeroText}</MoneyHero>
           </MoneyHeroToggle>
           {!balancesCompressed && moneyHeroText !== moneyBitsText && (
             <BitsBalance aria-label={`balance in bits: ${moneyBitsText}`}>
@@ -601,8 +600,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
               />
             </>
           )}
-          {showGlobalMultipliers && !balancesCompressed && (
-            <GlobalMultipliersList id={`${detailsPrefix}-global-multipliers`} aria-label="global production multipliers">
+          {breakdownVisible && (
+            <GlobalMultipliersList id={breakdownId} aria-label="global production multipliers">
               {!isFirstRun && (
                 <li>
                   Playtime bonus: {state.playtimeBonusUnlocked

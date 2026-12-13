@@ -22,9 +22,12 @@ describe('StatsPage', () => {
     renderWithTheme(<StatsPage game={{ state: createInitialGameState() }} />)
     const toggle = screen.getByLabelText('Time stats toggle')
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    const content = document.getElementById(toggle.getAttribute('aria-controls'))
+    expect(content).toBeVisible()
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByLabelText('Active play 0s')).toBeNull()
+    expect(content).not.toBeVisible()
   })
 
   it('is reachable from the bottom bar', () => {

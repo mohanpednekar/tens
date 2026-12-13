@@ -84,6 +84,12 @@ base path.
   (seed at 1 Googol PP → Settings Reboot → assert `era.count`, Kernels award, and the permanent
   `intro.mainGameUnlocked` latch carrying forward), `data-lake` (seeded KB Data Lake renders its disk-square breakdown; manual Buy Cell grants a Cell, verified on Power), and `visual-regression` (Linux-only
   full-page screenshot baselines of Byte Foundry/Byte Factory in both themes; see `e2e/README.md`).
+- **Interface accessibility regression checks** — `shell-accessibility`, `player-overlays`, `gameplay-accessibility`,
+  `systems-accessibility`, `progress-manual-a11y`, and `sprint-controls` drive visible controls in Chromium.
+  They cover compact navigation and modal focus, Start fresh/Continue at enlarged text, the first Ping and
+  pinned Factory balance, Automation overflow, and keyboard movement in the Manual. Run the matching
+  specs against compiled web and Capacitor-target bundles for release checks. A Chromium viewport and
+  enlarged root text simulate UI constraints; they do not verify iOS VoiceOver or Dynamic Type on a device.
 - **Not wired into `ci.yml`** — deliberately. Wiring it in (installing Playwright's browser on the
   runner, adding a job/step) means editing `ci.yml`, which is off-limits to `autonomous-maintenance.yml`
   (see docs/AUTOMATION.md) — a human needs to do that directly. `yarn test:e2e` is a local/manual suite

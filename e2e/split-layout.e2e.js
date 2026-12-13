@@ -108,9 +108,9 @@ test('Factory and Foundry share one offline progress notice', async ({ page }) =
   })
   await loadStage(page, 's1', { width: 1133, height: 744 })
   await expect(page.getByRole('region', { name: 'Side: Foundry' })).toBeVisible()
-  const notice = page.getByRole('status', { name: 'offline progress notice', exact: true })
+  const notice = page.getByRole('dialog', { name: 'offline progress notice', exact: true })
   await expect(notice).toHaveCount(1)
-  await notice.getByRole('button', { name: 'Dismiss offline progress notice' }).click()
+  await notice.getByRole('button', { name: 'Continue: dismiss offline progress notice' }).click()
   await expect(notice).toHaveCount(0)
 })
 
