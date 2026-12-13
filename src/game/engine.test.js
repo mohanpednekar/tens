@@ -10306,6 +10306,27 @@ describe('eraGame', () => {
     expect(reboot.intro.speedUpgradeQueued).toBe(false)
   })
 
+  it('reprovisions lower arrays and stops at the exact funded-pass cap on the latest size after Reboot', () => {
+    const small = FIRST_DISK_SIZE
+    const latest = small * DISK_LADDER_SIZE_MULTIPLIER
+    const state = withIntro(eraEligibleState(), {
+      unlockedDiskSteps: 2, capacity: 131072, speedCapacity: 65536,
+      disks: { [small]: DISK_ARRAY_LADDER_CAP, [latest]: 1 },
+      disksBuiltTotal: { [small]: DISK_ARRAY_LADDER_CAP, [latest]: 2 },
+      diskProvisionPasses: { [latest]: 2 },
+    })
+    let reboot = eraGame(state)
+    expect(reboot.intro.disks).toEqual({})
+    // Simulate two hours of ordinary buffer production: enough to finish the replay,
+    // but it must not finish the third latest disk, even when more funding comes in.
+    for (let tick = 0; tick < 60; tick += 1) reboot = tickGame(120)(reboot)
+    expect(reboot.intro.disks[small]).toBe(DISK_ARRAY_LADDER_CAP)
+    expect(reboot.intro.disksBuiltTotal[latest]).toBe(2)
+    expect(getDiskProvisionPassesCollected(reboot, latest)).toBeCloseTo(2)
+    expect(reboot.intro.diskBuildQueued).toBe(false)
+    expect(isProvisionDiskAvailable(reboot)).toBe(true)
+  })
+
   it('resets computeFlops owned and cumulativeBoost but keeps pageUnlocked', () => {
     const state = eraEligibleState()
     const after = eraGame(state)

@@ -11,7 +11,7 @@ test('Settings Reboot remembers the Foundry ladder without carrying live disks o
       intro: {
         mainGameUnlocked: true, byteCreated: true, unlockedDiskSteps: 2,
         capacity: 131072, speedCapacity: 65536, bits: 2800,
-        disks: { 8000: 3 }, disksBuiltTotal: { 8000: 9 },
+        disks: { 8000: 9, 80000: 1 }, disksBuiltTotal: { 8000: 9, 80000: 2 },
         diskProvisionPasses: { 80000: 2 },
       },
       purge: { xp: 0, points: 1e100, count: 5, highestMilestone: 1 },
@@ -37,7 +37,7 @@ test('Settings Reboot remembers the Foundry ladder without carrying live disks o
   expect(after.intro.disksBuiltTotal).toEqual({})
   expect(after.intro.unlockedDiskSteps).toBe(2)
   expect(after.intro.foundryResetCaps).toMatchObject({
-    capacity: 131072, speedCapacity: 65536, disksBuiltTotal: { 8000: 9 }, diskProvisionPasses: { 80000: 2 },
+    capacity: 131072, speedCapacity: 65536, disksBuiltTotal: { 8000: 9, 80000: 2 }, diskProvisionPasses: { 80000: 2 },
   })
   await settings.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: /open byte foundry/i }).click()
