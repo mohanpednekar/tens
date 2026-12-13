@@ -1,4 +1,6 @@
 import StatCard from 'components/StatCard'
+import Button from 'components/Button'
+import { getPrestigeViews } from 'game/prestigeViews'
 import {
   isEraEligible,
   isOverflowModeUnlocked,
@@ -119,6 +121,7 @@ const MilestonesPage = ({ game, onNavigate }) => {
             </Event>
           ))}
         </Timeline>
+        {onNavigate && getPrestigeViews(state).length > 0 && <Button type="button" onClick={() => onNavigate('prestige')}>✦ Open Prestige screens</Button>}
         {rebootRevealed && (
         <RebootLine aria-label="reboot status">
           <span aria-hidden="true">⏻</span>

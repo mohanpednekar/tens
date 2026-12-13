@@ -287,7 +287,8 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   await user.click(screen.getByRole('button', { name: 'Restart current Purge' }))
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Restart the current Purge on "Sandbox"?'))
-  await user.click(screen.getByRole('button', { name: 'Reboot — open confirmation' }))
+  await user.click(screen.getByRole('button', { name: /open reboot screen/i }))
+  await user.click(await screen.findByRole('button', { name: 'Reboot…' }))
   expect(screen.getByRole('dialog', { name: 'Reboot?' })).toBeInTheDocument()
 
   const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now())

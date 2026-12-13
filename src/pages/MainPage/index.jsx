@@ -108,7 +108,7 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction }) => {
+const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction, onOpenPrestige, onOpenReboot }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
@@ -536,6 +536,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       </PurgeProgressBar>
 
       <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} />
+      {(onOpenReboot || onOpenPrestige) && !activeChallenge && !game.goal && <div aria-label="Factory prestige screens">
+        <Button type="button" variant="prestige" onClick={onOpenReboot ?? onOpenPrestige}>
+          {onOpenReboot ? '⏻ Reboot' : '✦ Prestige'}
+        </Button>
+      </div>}
 
       <BoostTimerBar actions={actions} state={state} />
 

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Prestige has dedicated screens for each revealed reset. Reboot is now part of Systems, with a direct entrance from the Factory.
 - Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
 ### Changed

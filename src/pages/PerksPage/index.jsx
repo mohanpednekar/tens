@@ -721,7 +721,7 @@ const GLOBAL_AUTOMATIONS = [
   { key: 'purge', name: 'Auto Purge', icon: '✦', owned: s => (s.autoPurge ?? null) !== null, enabled: s => s.autoPurgeEnabled ?? true, setEnabled: 'setAutoPurgeEnabled' },
 ]
 
-const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false }) => {
+const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false, initialTab, onOpenReboot }) => {
   const { state, actions } = game
   const theme = useTheme()
   const { purge } = state
@@ -731,7 +731,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   const isFirstRun = purgeCount === 0
   const isFrozen = isProductionFrozen(state)
 
-  const [tabChoice, setTab] = useState('automation')
+  const [tabChoice, setTab] = useState(initialTab ?? 'automation')
   const [pendingChallengeId, setPendingChallengeId] = useState(null)
   const activeChallenge = getActiveChallenge(state)
 
@@ -1176,6 +1176,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
 
   const renderPrestige = () => (
     <List aria-label="prestige firmware page">
+      {onOpenReboot && <Button type="button" variant="prestige" onClick={onOpenReboot}>⏻ Open Reboot screen</Button>}
       {hasPurged && (
       <Category aria-label="purge points category">
         <CategoryHeading>Purge Points</CategoryHeading>

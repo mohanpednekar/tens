@@ -2645,7 +2645,7 @@ test('Compute autobuyer milestones list Era unlocks once Compute is revealed', a
   expect(screen.getByLabelText(/^Chips · MFlops autobuyer$/i)).toHaveTextContent('🔒 R2')
 })
 
-test('Settings Reboot confirms, resets Foundry assets, and keeps automation', async () => {
+test('Reboot screen confirms, resets Foundry assets, and keeps automation', async () => {
   // Only setInterval is faked: the live tick loop never fires, while setTimeout stays real so
   // userEvent / Testing Library's async wrappers still resolve.
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
@@ -2667,11 +2667,11 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
   await openSettings(user)
 
   expect(await screen.findByLabelText(/^reboot section$/i)).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: /reboot — open confirmation/i }))
+  await user.click(screen.getByRole('button', { name: /open reboot screen/i }))
+  await user.click(await screen.findByRole('button', { name: 'Reboot…' }))
   await user.click(screen.getByRole('button', { name: /^reboot$/i }))
 
-  expect(screen.getByLabelText(/^reboot section$/i)).toHaveTextContent('1 Kernel')
-  expect(screen.getByLabelText(/^reboot section$/i)).toHaveTextContent('Reboots')
+  expect(screen.getByRole('tabpanel', { name: 'Reboot' })).toHaveTextContent('Era 2 · 1 Kernel held')
 
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.autobuyers[tier0]).toBe(1)
@@ -2741,7 +2741,8 @@ test('Reboot survives a page reload', async () => {
   })
   const { unmount } = render(<App />)
   await openSettings(user)
-  await user.click(screen.getByRole('button', { name: /reboot — open confirmation/i }))
+  await user.click(screen.getByRole('button', { name: /open reboot screen/i }))
+  await user.click(await screen.findByRole('button', { name: 'Reboot…' }))
   await user.click(screen.getByRole('button', { name: /^reboot$/i }))
   unmount()
 
@@ -2751,7 +2752,8 @@ test('Reboot survives a page reload', async () => {
   // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
   await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
   expandSettingsSections()
-  expect(screen.getByLabelText(/^reboot section$/i)).toHaveTextContent('1 Kernel')
+  await user.click(screen.getByRole('button', { name: /open reboot screen/i }))
+  expect(await screen.findByRole('tabpanel', { name: 'Reboot' })).toHaveTextContent('Era 2 · 1 Kernel held')
 })
 
 describe('Compute (Flops) screen', () => {

@@ -4,6 +4,7 @@ export const PAGE_LABELS = {
   compute: 'Compute',
   game: 'Factory',
   perks: 'Upgrades',
+  prestige: 'Prestige',
   challenges: 'Challenges',
   arena: 'Arena',
   milestones: 'Milestones',
@@ -48,7 +49,7 @@ export const isIPadDevice = (agent = globalThis.navigator) =>
   ((agent?.maxTouchPoints ?? 0) > 1 && (/^Mac/i.test(agent?.platform ?? '') || /\bMacintosh\b/i.test(agent?.userAgent ?? '')))
 
 // Convert one primary page at a time. Existing pin choices and other pages’ split layouts stay intact.
-const IPAD_SINGLE_PAGE_DESTINATIONS = new Set(['game', 'foundry', 'settings', 'info', 'arena', 'compute', 'achievements', 'perks', 'dev'])
+const IPAD_SINGLE_PAGE_DESTINATIONS = new Set(['game', 'foundry', 'settings', 'info', 'arena', 'compute', 'achievements', 'perks', 'prestige', 'dev'])
 export const isIPadSinglePage = (page, iPad) => iPad && IPAD_SINGLE_PAGE_DESTINATIONS.has(page)
 
 const KEY = 'tens_layout_preference'

@@ -1210,7 +1210,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               Hyperscaler.
             </li>
             <li>
-              Reboot from Settings → Reboot (asks for confirmation). Progress → Milestones
+              Reboot from Systems → Prestige → Reboot (asks for confirmation). Progress → Milestones
               shows your Reboots, Kernels and eligibility.
             </li>
             <li>

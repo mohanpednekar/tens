@@ -217,7 +217,7 @@ export const GUIDE_DEFINITIONS = [
   },
   {
     id: 'reboot', milestone: 'First Reboot', milestoneTrigger: { kind: 'eraCount', min: 1 }, presentation: 'full', introducedIn: '0.14.0', updatedIn: '0.43.0',
-    page: 'settings', manualSection: 'reboot section', priority: 90,
+    page: 'prestige', manualSection: 'reboot section', priority: 90,
     steps: [step('Reboot & Kernels', 'The machine is ready to start a new era. This time, it knows what to carry forward. A Reboot awards Kernels for upgrades that last across Reboots. You decide when to begin; the guide does not start a Reboot.', '⏻')],
   },
   {

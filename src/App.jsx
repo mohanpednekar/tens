@@ -36,6 +36,7 @@ import ComputePage from 'pages/ComputePage'
 import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
 import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
+import { getPrestigeViews } from 'game/prestigeViews'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
@@ -76,6 +77,7 @@ export const lazyPage = loader => lazy(() => loadWithReload(loader))
 const AchievementsPage = lazyPage(() => import('pages/AchievementsPage'))
 const ChallengesPage = lazyPage(() => import('pages/ChallengesPage'))
 const PerksPage = lazyPage(() => import('pages/PerksPage'))
+const PrestigePage = lazyPage(() => import('pages/PrestigePage'))
 const ArenaPage = lazyPage(() => import('pages/ArenaPage'))
 const InfoPage = lazyPage(() => import('pages/InfoPage'))
 const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
@@ -236,6 +238,8 @@ function RunningGame({ iCloudStartupProof }) {
   // cycle goes straight to Factory with no replay of the gate.
   const [page, setPage] = useState('game')
   const [utilityPage, setUtilityPage] = useState(null)
+  const [prestigeSelection, setPrestigeSelection] = useState(null)
+  const [firmwareTab, setFirmwareTab] = useState(null)
   const { setTrialObscured } = game.actions
   // A modal utility page makes the split panes inert without unmounting their contents.
   useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
@@ -281,12 +285,16 @@ function RunningGame({ iCloudStartupProof }) {
   const showPerks = mainGameUnlocked && isPerksPageRevealed(game.state)
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
   const showArena = mainGameUnlocked && isDailyChallengesAvailable(game.state)
+  const prestigeViews = getPrestigeViews(game.state)
+  const selectedPrestige = prestigeViews.some(view => view.id === prestigeSelection) ? prestigeSelection : prestigeViews[0]?.id
+  const showReboot = prestigeViews.some(view => view.id === 'reboot')
 
   const unavailable = new Set([
     (!showBoosters || inlinePower) && 'boosters',
     !showComputeFlops && 'compute',
     !showTiers && 'game',
     !showPerks && 'perks',
+    !prestigeViews.length && 'prestige',
     !showChallenges && 'challenges',
     !showArena && 'arena',
     !showDev && 'dev',
@@ -395,11 +403,13 @@ function RunningGame({ iCloudStartupProof }) {
 
   const [powerEntry, setPowerEntry] = useState(null)
   const powerEntryNonce = useRef(0)
-  const navigate = (destination, { boostTierIndex } = {}) => {
+  const navigate = (destination, { boostTierIndex, prestigeView, firmwareTab: requestedFirmwareTab } = {}) => {
     setManualFocus(null)
     const toInlinePower = inlinePower && destination === 'boosters' && showBoosters
     const target = destination === 'storage' || toInlinePower ? 'foundry' : destination
     if (!available.has(target)) return
+    if (target === 'prestige' && prestigeView) setPrestigeSelection(prestigeView)
+    if (target === 'perks') setFirmwareTab(requestedFirmwareTab ?? null)
     setPowerEntry(toInlinePower || (target === 'boosters' && boostTierIndex != null)
       ? { tierIndex: boostTierIndex ?? 1, nonce: ++powerEntryNonce.current }
       : null)
@@ -408,7 +418,7 @@ function RunningGame({ iCloudStartupProof }) {
       swapPanes()
       return
     }
-    if (panesFit && secondary && !isPairable(target) && target !== 'stats' && !isIPadSinglePage(target, iPad)) {
+    if (panesFit && secondary && !isPairable(target) && target !== 'stats' && target !== 'prestige' && !isIPadSinglePage(target, iPad)) {
       setUtilityPage(target)
       return
     }
@@ -570,7 +580,7 @@ function RunningGame({ iCloudStartupProof }) {
   const hasPurged = getLifetimePurges(game.state) > 0 || game.state.era?.count > 0
   const queuedGuides = canAutoGuide ? getPendingGuides(game.state, guideContext).filter(def =>
     !(hasPurged && (def.id === 'factory' || def.id === 'purge')) &&
-    !(game.state.era?.count > 0 && def.id === 'reboot')
+    !(def.id === 'reboot' && (game.state.era?.count > 0 || selectedPrestige !== 'reboot'))
   ) : []
   const pendingGuide = queuedGuides.find(def => guidePages.has(def.page) || (!factoryChallenge && def.layout === 'factoryChain' && guidePage === 'foundry'))
   const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
@@ -649,7 +659,12 @@ function RunningGame({ iCloudStartupProof }) {
         content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'perks':
-        content = <PerksPage game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <PerksPage game={game} initialTab={primary && !swipePreview ? firmwareTab : undefined} onOpenReboot={!swipePreview && showReboot ? () => navigate('prestige', { prestigeView: 'reboot' }) : undefined} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        break
+      case 'prestige':
+        content = <PrestigePage key={guideEpoch} game={game} views={prestigeViews} selected={selectedPrestige}
+          onSelect={setPrestigeSelection} onNavigate={navigate} onReformat={handleResetByteFoundry}
+          rebootIntroPending={needsFullGuide} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
@@ -682,7 +697,7 @@ function RunningGame({ iCloudStartupProof }) {
             achievementNotificationSeconds={achievementNotificationSeconds}
             onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
-            rebootIntroPending={needsFullGuide}
+            onOpenReboot={!swipePreview && showReboot ? () => navigate('prestige', { prestigeView: 'reboot' }) : undefined}
             gameHaptics={haptics}
             layoutMode={layout.mode}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
@@ -702,7 +717,9 @@ function RunningGame({ iCloudStartupProof }) {
         )
         break
       default:
-        content = <MainPage game={game} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <MainPage game={game} factoryTitleAction={factoryTitleAction}
+          onOpenPrestige={!swipePreview && prestigeViews.length ? () => navigate('prestige') : undefined}
+          onOpenReboot={!swipePreview && showReboot ? () => navigate('prestige', { prestigeView: 'reboot' }) : undefined} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -799,6 +816,7 @@ function RunningGame({ iCloudStartupProof }) {
                 showComputeFlops={showComputeFlops}
                 showDev={showDev}
                 showPerks={showPerks}
+                showPrestige={prestigeViews.length > 0}
                 showChallenges={showChallenges}
                 showArena={showArena}
                 showTiers={showTiers}

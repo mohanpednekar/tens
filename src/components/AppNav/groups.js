@@ -10,6 +10,7 @@ export const NAV_GROUPS = [
     { id: 'game', label: 'Factory', title: 'Byte Factory', icon: '🏭' },
     { id: 'compute', label: 'Compute', icon: '🖥️' },
     { id: 'perks', label: 'Upgrades', title: 'Firmware Upgrades', icon: '🔧' },
+    { id: 'prestige', label: 'Prestige', icon: '✦' },
   ] },
   { id: 'arena', label: 'Arena', initialPage: 'arena', ariaLabel: 'open arena', icon: '🏟️', pages: [
     { id: 'challenges', label: 'Challenges', title: 'Factory Challenges', icon: '🏁' },
