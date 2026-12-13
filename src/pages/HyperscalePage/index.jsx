@@ -62,8 +62,8 @@ export default function HyperscalePage({ game, rebootIntroPending = false, table
             setConfirming(false)
           }}>
           <p>Start a new era and gain {award}.</p>
-          <p><strong>Resets:</strong> Foundry progress, Factory tiers and resources, unspent PP and Purge count, Compression, and owned Flops units.</p>
-          <p><strong>Keeps:</strong> Kernels, Hyperscalers and Kernel upgrades, achievements, automation unlocks and preferences, Overflow, System log, and access to Factory and Compute.</p>
+          <p><strong>Resets:</strong> Live Foundry balances and disks, Factory tiers and resources, unspent PP and Purge count, Compression, and owned Flops units.</p>
+          <p><strong>Keeps:</strong> Foundry upgrades that rebuild automatically, Kernels, Hyperscalers and Kernel upgrades, achievements, automation unlocks and preferences, Overflow, System log, and access to Factory and Compute.</p>
         </ConfirmDialog>
       </Root>
     </SidePanelLayout>
