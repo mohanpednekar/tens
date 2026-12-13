@@ -3064,7 +3064,8 @@ describe('Dev Mode', { timeout: 20000 }, () => {
 
   it('Skip time runs the real sleep catch-up and shows the Resumed from sleep notice', async () => {
     const user = userEvent.setup()
-    seedMainGameState()
+    seedMainGameState({ purge: { xp: 0, points: 25, count: 1, highestMilestone: 1 } })
+    localStorage.setItem('tens_dev_state', localStorage.getItem('tens_game_state'))
     render(<App />)
     await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
     await user.click(screen.getByRole('button', { name: /^dev save$/i }))
@@ -3086,7 +3087,7 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     await user.click(within(dock).getByRole('button', { name: /^dev save$/i }))
     expect(isDevModeActive()).toBe(true)
     expect(within(dock).getByText('Byte Foundry')).toBeVisible()
-    expect(within(dock).getByRole('button', { name: /^dev full 1 kb disk$/i })).toBeVisible()
+    expect(within(dock).getByRole('button', { name: /^dev compile ready$/i })).toBeVisible()
     expect(within(dock).queryByRole('button', { name: /^dev purge now$/i })).not.toBeInTheDocument()
 
     await user.click(within(dock).getByRole('button', { name: /^open all dev tools$/i }))
@@ -3105,11 +3106,11 @@ describe('Dev Mode', { timeout: 20000 }, () => {
     await user.click(screen.getByRole('button', { name: /^open dev controls$/i }))
     const dock = screen.getByRole('region', { name: /^dev controls$/i })
     expect(within(dock).getByText('Automation', { exact: true })).toBeVisible()
-    expect(within(dock).getByRole('button', { name: /^dev \+1 purge count$/i })).toBeVisible()
+    expect(within(dock).getByRole('button', { name: /^dev seed .* autobuyer$/i })).toBeVisible()
     await user.click(screen.getByRole('tab', { name: /open prestige/i }))
     expect(within(dock).getByText('Prestige', { exact: true })).toBeVisible()
     expect(within(dock).getByRole('button', { name: /^dev reboot ready$/i })).toBeVisible()
-    expect(within(dock).queryByRole('button', { name: /^dev \+1 purge count$/i })).not.toBeInTheDocument()
+    expect(within(dock).queryByRole('button', { name: /^dev seed .* autobuyer$/i })).not.toBeInTheDocument()
   })
 
   it('Settings disables real-slot actions (Play/Clear/Erase all) while Dev Mode is active', async () => {

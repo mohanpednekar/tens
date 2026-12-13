@@ -84,10 +84,9 @@ const Footer = styled.div`
   padding-top: 0.45rem;
 `
 
-const QuickSeeds = ({ game, actions, onBeforeSeed }) => {
+const QuickSeeds = ({ game, actions, message, onBeforeSeed }) => {
   const [status, setStatus] = useState('')
   if (!game.devModeActive) return <Caption>Turn on the isolated save to use presets.</Caption>
-  if (!actions.length) return <Caption>No quick presets for this screen.</Caption>
   const run = item => {
     onBeforeSeed?.()
     if (item.seconds) {
@@ -103,7 +102,7 @@ const QuickSeeds = ({ game, actions, onBeforeSeed }) => {
   const firstEnabled = actions.find(item => !item.done?.(game.state))?.id
   return (
     <>
-      <SeedGrid role="group" aria-label="Quick presets">
+      {actions.length > 0 && <SeedGrid role="group" aria-label="Quick presets">
         {actions.map(item => {
           const done = Boolean(item.done?.(game.state))
           return <SeedButton key={item.id} type="button" aria-label={`dev ${item.label.toLowerCase()}`}
@@ -111,8 +110,8 @@ const QuickSeeds = ({ game, actions, onBeforeSeed }) => {
             <SeedLabel>{item.label}{done ? <small>Ready ✓</small> : item.hint ? <small>{item.hint}</small> : null}</SeedLabel>
           </SeedButton>
         })}
-      </SeedGrid>
-      <Caption role="status">{status}</Caption>
+      </SeedGrid>}
+      <Caption role="status">{message ?? (status || (!actions.length ? 'No quick presets for this screen.' : ''))}</Caption>
     </>
   )
 }
@@ -144,7 +143,7 @@ const DevDock = ({ game, bottomClearance, page, firmwareTab, onBeforeSeed, onOpe
             </Button>
           </Header>
           <DevSaveToggle game={game} label="dev save" />
-          <QuickSeeds key={`${context.topic}:${game.devModeActive}`} game={game} actions={context.actions} onBeforeSeed={onBeforeSeed} />
+          <QuickSeeds key={`${context.topic}:${game.devModeActive}`} game={game} actions={context.actions} message={context.message} onBeforeSeed={onBeforeSeed} />
           {onOpenDevPage && (
             <Footer><Button aria-label="open all dev tools" onClick={() => { setOpen(false); onOpenDevPage() }} type="button" variant="neutral">
               <ButtonContent>All dev tools ›</ButtonContent>

@@ -36,10 +36,13 @@ store build bundles neither; `generateBundle` still fails a build whose bundle d
 `DEV_MODE_ENABLED`). Tapping it opens a panel with a **Dev save** switch (`aria-label="dev save"`,
 `game.toggleDevMode()`). With the dev save on, **Quick dev** names the current screen and offers up
 to four one-tap actions. On split layouts that means the primary pane, or the utility sheet if one
-is on top. Foundry can stage Compile, the first full disk or the first boost; Factory can add Bits
-or stage the Purge goal. During a Factory challenge, the panel only stages that challenge's finish
+is on top. The list also follows the save: Foundry starts with Compile, then the first disk, then
+boost and disk seeds based on the current unlocked size; it does not bypass an ongoing disk build
+or pool rebuild. Factory offers Bits and the Purge goal until the goal is met. Time shortcuts grow
+with progress and the save's offline cap. During a Factory challenge, the panel only stages that challenge's finish
 and never completes it automatically. The Challenges screen stages the active challenge or the next
-unfinished one. Firmware follows the visible tab; read-only screens and Sprints show no quick
+unfinished one. Firmware follows the visible tab and Automation seeds the next missing
+Purge-count unlock; read-only screens and Sprints show no quick
 presets. Applying a Foundry seed keeps that screen open, even when it unlocks the Factory. Time skip is local to the main
 dev save and does not advance Sprint timers. **All dev tools** opens the full Controls, seeds,
 estimator, Guides, Variables and JSON under Tools → Dev Mode. Every action has a `dev `-prefixed
