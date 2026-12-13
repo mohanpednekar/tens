@@ -145,7 +145,7 @@ test('an existing Compile save keeps the offline notice but skips the old finale
   }))
   localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
   render(<App />)
-  expect(screen.getByLabelText('offline progress notice')).toBeVisible()
+  expect(screen.getByRole('dialog', { name: 'offline progress notice' })).toBeVisible()
   expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
   expect(screen.getByRole('heading', { name: 'Grow the Data Stream to 2 B' })).toBeVisible()
@@ -518,8 +518,9 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   // Progress owns the visible title; the subtab's own heading stays for screen readers only (no repeat).
   expect(await screen.findByRole('heading', { level: 1, name: /^progress$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: /^milestones$/i })).toBeInTheDocument()
-  expect(screen.getByLabelText(/milestones category/i)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 2, name: /^milestones$/i })).toBeInTheDocument()
+  expect(screen.getByText('No completed milestones yet.')).toBeVisible()
+  expect(screen.queryByRole('list', { name: /milestones category/i })).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
@@ -539,8 +540,8 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.getByRole('button', { name: /redeem supporter unlock code/i })).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
-})
+  expect(await screen.findByRole('heading', { level: 1, name: /^manual$/i }, { timeout: 10000 })).toBeInTheDocument()
+}, 15000)
 
 const secretToast = name => within(screen.getByRole('status', { name: 'achievement notifications' })).findByText(name, {}, { timeout: 5000 })
 

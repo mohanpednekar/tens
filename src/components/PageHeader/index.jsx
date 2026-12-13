@@ -42,6 +42,8 @@ export const PageTitle = styled.h1`
   font-weight: 700;
   line-height: 1.2;
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   ${gameTitle}
 `
 

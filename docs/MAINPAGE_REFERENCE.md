@@ -615,11 +615,11 @@ live inside the selected tier):
   notice's own body text/Dismiss button styling now lives in `components/OfflineProgressNotice` (see
   below and `docs/COMPONENTS_REFERENCE.md`), not in this file — it uses its own token-driven
   `NoticeText` rather than `HudMutedText`, since it's shared with `ByteFoundryPage` too.
-- **Money balance click-to-expand global multipliers.** The Money `CenteredCard` (`aria-label="money
-  display"`) is always clickable — `role="button"`, `tabIndex={0}`, an Enter/Space `onKeyDown` handler,
-  and `onClick` toggling a local `showGlobalMultipliers` boolean (plain `useState`, not persisted/reset
-  by `handleResetClick`, same convention as `openTierDetailIds`) — via `MoneyHeroToggle` (wrapping only the balance figure; carries `aria-label="money display"`, cursor/hover and a
-  `theme.color.accent` focus-visible outline) — the rest of the card is not a trigger. Expanding it renders a `GlobalMultipliersList` (`<ul>`, left-aligned to override
+- **Money balance click-to-expand global multipliers.** `MoneyHeroToggle` is a native button
+  wrapping only the balance figure with a stable accessible name and the amount as its description.
+  Mouse, touch, Enter or Space toggle a local `showGlobalMultipliers` boolean (not persisted/reset
+  by `handleResetClick`, same convention as `openTierDetailIds`). The rest of the card is not a
+  trigger. Its focus-visible outline uses `theme.color.accent`. Expanding it renders a `GlobalMultipliersList` (`<ul>`, left-aligned to override
   `CenteredCard`'s own `text-align: center`, overriding the card's centering;
   text color `theme.color.textMuted`) listing every *global*
   (not per-tier) production multiplier and its current effect: the Prestige speed bonus (once
@@ -633,8 +633,9 @@ live inside the selected tier):
   here — it's per-tier, not global, and already shown in each tier row's own Details disclosure. The
   list is suppressed entirely (not merely restyled) while `StickyBalances` is in its compressed
   side-by-side form (`showGlobalMultipliers && !balancesCompressed`), since a multi-line breakdown
-  would overflow that compact bar; the card itself and its toggle state stay unaffected — expanding
-  again once scrolled back to the uncompressed layout shows it immediately with no re-click needed.
+  would overflow that compact bar. Pressing the pinned balance scrolls just the owning pane to the
+  full card and opens the list without moving focus. The button reports expanded only when the
+  list is mounted. Scrolling back to a previously expanded full card restores its list.
 - **No description prose on this page.** Every mechanic's evergreen explanation (what used to live
   inline as `InfoDetails` disclosure bodies) moved to `InfoPage` (see the file header note above).
   Headings with nothing left to show (the page `Header`'s `<h1>`, the Tier

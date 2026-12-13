@@ -65,6 +65,19 @@ it('claims only after the quiet window, never moves focus, and does not repeat a
   expect(card()).toBeNull()
 })
 
+it('leaves a focused dismiss control available until the player moves on', () => {
+  render(ui())
+  advance(750)
+  const dismiss = screen.getByRole('button', { name: 'Dismiss thought for the day' })
+  act(() => dismiss.focus())
+  advance(11_000)
+  expect(card()).toBeInTheDocument()
+  expect(dismiss).toHaveFocus()
+  act(() => dismiss.blur())
+  advance(10_000)
+  expect(card()).toBeNull()
+})
+
 it('defers to mounted priority overlays and ineligible screens without using the day', async () => {
   const modal = document.createElement('div')
   modal.setAttribute('aria-modal', 'true')

@@ -242,20 +242,20 @@ const TileActions = styled(Actions)`
 `
 
 const ActionButton = styled(Button)`
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   min-width: 6.5rem;
   padding: 0 0.9em;
 `
 
 const SecondaryButton = styled(Button)`
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: 0 0.75em;
 `
 
 const RunActionButton = styled(Button)`
   font-size: ${props => props.theme.type.scale.xs.size};
-  min-height: 2.15rem;
-  min-width: 2.6rem;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
   padding: 0 0.7em;
 `
 
@@ -288,7 +288,7 @@ const BackBanner = styled.div`
 
 const RunBack = styled(Button)`
   align-self: start;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding-inline: ${props => props.theme.space.sm};
 `
 
@@ -393,7 +393,7 @@ const Chip = styled.button`
   font-size: 0.8rem;
   font-weight: 600;
   min-width: 0;
-  min-height: 2.4rem;
+  min-height: 2.75rem;
   padding: 0.1rem 0.15rem;
 
   > svg {
@@ -1145,8 +1145,8 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
               {pendingRewards.map(reward => (
                 <React.Fragment key={reward.key}>
                   <span>🎁 1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
-                  <Button aria-label={`store reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Store</Button>
-                  <Button aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</Button>
+                  <SecondaryButton aria-label={`store reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Store</SecondaryButton>
+                  <SecondaryButton aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</SecondaryButton>
                 </React.Fragment>
               ))}
             </RewardRow>

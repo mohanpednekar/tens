@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import StatCard from 'components/StatCard'
 import { getStatsOverview, getStatsSections } from 'game/stats'
 import styled from 'styled-components'
@@ -16,6 +16,7 @@ const RootDiv = styled.main`
   gap: 0.85rem;
   padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
+  container: stats / inline-size;
 `
 
 const Hero = styled.div`
@@ -23,7 +24,7 @@ const Hero = styled.div`
   gap: 0.6rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  @media (min-width: 640px) {
+  @container stats (min-width: 38rem) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 `
@@ -56,7 +57,11 @@ const Label = styled.span`
 
 const Section = styled(StatCard)`
   border-left: 3px solid ${props => props.theme.color[props.$tone] ?? props.theme.color.accent};
-  gap: 0.55rem;
+  gap: 0.15rem;
+`
+
+const SectionHeading = styled.h2`
+  margin: 0;
 `
 
 const SectionName = styled.button`
@@ -71,7 +76,9 @@ const SectionName = styled.button`
   font-weight: 600;
   gap: 0.45rem;
   letter-spacing: 0.04em;
-  padding: 0;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  width: 100%;
   text-align: left;
   text-transform: uppercase;
 
@@ -81,13 +88,17 @@ const SectionName = styled.button`
   }
 `
 
+const SectionBody = styled.div`
+  &:not([hidden]) { display: grid; gap: 0.55rem; }
+`
+
 const Grid = styled.dl`
   display: grid;
   gap: 0.5rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
 
-  @media (min-width: 640px) {
+  @container stats (min-width: 38rem) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 `
@@ -100,7 +111,7 @@ const Tile = styled.div`
   gap: 0.2rem;
   min-width: 0;
   padding: 0.5rem 0.6rem;
-  ${props => (props.$wide ? 'grid-column: 1 / -1; align-items: center; flex-direction: row; justify-content: space-between;' : '')}
+  ${props => (props.$wide ? 'grid-column: 1 / -1; align-items: baseline; flex-direction: row; flex-wrap: wrap; justify-content: space-between;' : '')}
 
   dt {
     color: ${props => props.theme.color.textMuted};
@@ -159,32 +170,37 @@ const StatsPage = ({ game }) => {
   )
 }
 
-const SectionCard = ({ section, open, onToggle }) => (
-  <Section $tone={section.tone} aria-label={`${section.name} stats`}>
-    <SectionName aria-expanded={open} aria-label={`${section.name} stats toggle`} onClick={onToggle} type="button">
-      <span aria-hidden="true">{open ? '▾' : '▸'}</span>
-      <span aria-hidden="true">{section.icon}</span>
-      {section.name}
-    </SectionName>
-    {open && (
-      <>
-        {section.note && <Label>{section.note}</Label>}
-        <Grid>
-          {section.stats.map(stat => (
-            <Tile $wide={stat.wide} key={stat.id}>
-              <dt>{stat.label}</dt>
-              <dd aria-label={`${stat.label} ${stat.value}`}>{stat.value}</dd>
-              {stat.progress !== undefined && (
-                <Track $tone={section.tone} aria-hidden="true">
-                  <span style={{ width: `${Math.round(Math.min(1, Math.max(0, stat.progress)) * 100)}%` }} />
-                </Track>
-              )}
-            </Tile>
-          ))}
-        </Grid>
-      </>
-    )}
-  </Section>
-)
+const SectionCard = ({ section, open, onToggle }) => {
+  const controls = useId()
+  return (
+    <Section $tone={section.tone} aria-label={`${section.name} stats`}>
+      <SectionHeading>
+        <SectionName aria-controls={controls} aria-expanded={open} aria-label={`${section.name} stats toggle`} onClick={onToggle} type="button">
+          <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+          <span aria-hidden="true">{section.icon}</span>
+          {section.name}
+        </SectionName>
+      </SectionHeading>
+      <SectionBody id={controls} hidden={!open}>
+        {open && <>
+          {section.note && <Label>{section.note}</Label>}
+          <Grid>
+            {section.stats.map(stat => (
+              <Tile $wide={stat.wide} key={stat.id}>
+                <dt>{stat.label}</dt>
+                <dd aria-label={`${stat.label} ${stat.value}`}>{stat.value}</dd>
+                {stat.progress !== undefined && (
+                  <Track $tone={section.tone} aria-hidden="true">
+                    <span style={{ width: `${Math.round(Math.min(1, Math.max(0, stat.progress)) * 100)}%` }} />
+                  </Track>
+                )}
+              </Tile>
+            ))}
+          </Grid>
+        </>}
+      </SectionBody>
+    </Section>
+  )
+}
 
 export default StatsPage

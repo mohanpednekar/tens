@@ -16,6 +16,8 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
 
   useEffect(() => {
     let live = true
+    setReady(false)
+    setStatus('')
     Promise.all([
       loadSandbox(slotId),
       IS_NATIVE_BUILD ? getMonetizationService().getEntitlements() : { sandbox: true },
@@ -34,16 +36,21 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
     setConfirmOpen(false)
     setBusy(true)
     setStatus('')
-    const result = await changeSandbox(action)
-    setBusy(false)
-    if (result.ok) {
-      onOpened?.()
-    } else if (result.reason === 'sandbox_exists') {
-      setHasSave(true)
-    } else {
-      setStatus(result.reason === 'missing_sandbox'
-        ? 'This Sandbox could not be loaded. Replace it to continue.'
-        : 'Could not open Sandbox.')
+    try {
+      const result = await changeSandbox(action)
+      if (result.ok) {
+        onOpened?.()
+      } else if (result.reason === 'sandbox_exists') {
+        setHasSave(true)
+      } else {
+        setStatus(result.reason === 'missing_sandbox'
+          ? 'This Sandbox could not be loaded. Replace it to continue.'
+          : 'Could not open Sandbox.')
+      }
+    } catch {
+      setStatus('Could not open Sandbox.')
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -88,7 +95,12 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
           <p>Already bought Sandbox? Use Restore purchases in Settings.</p>
         </>
       )}
-      {status && <StatusText $error role="status">{status}</StatusText>}
+      {ready && IS_NATIVE_BUILD && !IAP_ENABLED && !unlocked && (
+        <p>Sandbox is not available in this build.</p>
+      )}
+      <StatusText $error={Boolean(status)} role="status" hidden={ready && !status}>
+        {status || (!ready && 'Checking Sandbox…')}
+      </StatusText>
       <ConfirmDialog
         confirmLabel="Replace Sandbox"
         confirmVariant="danger"

@@ -55,8 +55,12 @@ const SeedGrid = styled.div`
   & > :only-child { grid-column: 1 / -1; }
 `
 
-const SeedButton = styled(Button)`
-  min-block-size: 44px;
+const DockButton = styled(Button)`
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+`
+
+const SeedButton = styled(DockButton)`
   min-inline-size: 0;
   white-space: normal;
 `
@@ -129,25 +133,25 @@ const DevDock = ({ game, bottomClearance, page, firmwareTab, onBeforeSeed, onOpe
   return (
     <Dock $bottomClearance={bottomClearance}>
       {!open ? (
-        <Button ref={bindOpener} aria-expanded={false} aria-label="open dev controls" onClick={() => setOpen(true)} type="button" variant={game.devModeActive ? 'primary' : 'neutral'}>
+        <DockButton ref={bindOpener} aria-expanded={false} aria-label="open dev controls" onClick={() => setOpen(true)} type="button" variant={game.devModeActive ? 'primary' : 'neutral'}>
           <ButtonContent>{game.devModeActive ? '🧪 Dev save' : '🧪 Dev'}</ButtonContent>
-        </Button>
+        </DockButton>
       ) : (
         <Panel aria-label="dev controls" role="region" onKeyDown={event => {
           if (event.key === 'Escape' && !event.defaultPrevented) { event.stopPropagation(); close() }
         }}>
           <Header>
             <HeaderText><Eyebrow>🧪 Quick dev</Eyebrow><strong>{context.title}</strong></HeaderText>
-            <Button ref={bindCloseButton} aria-label="close dev controls" onClick={close} type="button" variant="neutral">
+            <DockButton ref={bindCloseButton} aria-label="close dev controls" onClick={close} type="button" variant="neutral">
               <ButtonContent>✕</ButtonContent>
-            </Button>
+            </DockButton>
           </Header>
           <DevSaveToggle game={game} label="dev save" />
           <QuickSeeds key={`${context.topic}:${game.devModeActive}`} game={game} actions={context.actions} message={context.message} onBeforeSeed={onBeforeSeed} />
           {onOpenDevPage && (
-            <Footer><Button aria-label="open all dev tools" onClick={() => { setOpen(false); onOpenDevPage() }} type="button" variant="neutral">
+            <Footer><DockButton aria-label="open all dev tools" onClick={() => { setOpen(false); onOpenDevPage() }} type="button" variant="neutral">
               <ButtonContent>All dev tools ›</ButtonContent>
-            </Button></Footer>
+            </DockButton></Footer>
           )}
         </Panel>
       )}

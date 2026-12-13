@@ -11,7 +11,9 @@ const Panel = styled.div`
   z-index: 60;
   width: 17rem;
   max-width: calc(100vw - 16px);
+  box-sizing: border-box;
   max-height: 60vh;
+  overflow-wrap: anywhere;
   overflow-y: auto;
   padding: ${props => props.theme.space.sm} ${props => props.theme.space.md};
   border: 1px solid ${props => props.theme.color.border};
@@ -71,13 +73,16 @@ const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note }) => {
     const rect = anchorRef.current?.getBoundingClientRect()
     if (!rect) return
     const height = panelRef.current?.offsetHeight ?? 0
+    const width = panelRef.current?.offsetWidth ?? 0
     const maxTop = window.innerHeight - VIEWPORT_GUTTER - height
     const below = rect.bottom + ANCHOR_GAP
     const above = rect.top - ANCHOR_GAP - height
     const top = below <= maxTop || above < VIEWPORT_GUTTER
       ? Math.max(VIEWPORT_GUTTER, Math.min(below, maxTop))
       : above
-    const right = Math.max(VIEWPORT_GUTTER, window.innerWidth - rect.right)
+    const preferredRight = window.innerWidth - rect.right
+    const maxRight = Math.max(VIEWPORT_GUTTER, window.innerWidth - width - VIEWPORT_GUTTER)
+    const right = Math.max(VIEWPORT_GUTTER, Math.min(preferredRight, maxRight))
     setPosition(previous => (previous?.top === top && previous?.right === right ? previous : { top, right }))
   })
 
