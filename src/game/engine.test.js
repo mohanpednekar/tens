@@ -515,7 +515,7 @@ const withGlobalTickspeedMultiplier = (state, level = 1) => ({
   globalTickspeedMultiplier: level,
 })
 
-// Bought speed bonus with a Purge count (default 100 → ×3).
+// Bought speed bonus with a Purge count (default 100 → ×11).
 const withPrestigeSpeedBonusUnlocked = (state, count = 100) => ({
   ...state,
   prestigeSpeedBonusUnlocked: true,
@@ -6289,13 +6289,13 @@ describe('getPrestigeProductionMultiplier', () => {
     expect(getPrestigeProductionMultiplier(0)).toBe(1)
   })
 
-  it('is a hardcoded ×1.1 for the 1st Purge, then 1 + log10(n) (×2 at 10, ×3 at 100, ×4 at 1,000)', () => {
+  it('adds 10% of base production per completed Purge', () => {
     expect(getPrestigeProductionMultiplier(1)).toBe(1.1)
-    expect(getPrestigeProductionMultiplier(2)).toBeCloseTo(1 + Math.log10(2))
+    expect(getPrestigeProductionMultiplier(2)).toBeCloseTo(1.2)
     expect(getPrestigeProductionMultiplier(10)).toBeCloseTo(2)
-    expect(getPrestigeProductionMultiplier(100)).toBeCloseTo(3)
-    expect(getPrestigeProductionMultiplier(1000)).toBeCloseTo(4)
-    expect(getPrestigeProductionMultiplier(1e6)).toBeCloseTo(7)
+    expect(getPrestigeProductionMultiplier(100)).toBe(11)
+    expect(getPrestigeProductionMultiplier(1000)).toBe(101)
+    expect(getPrestigeProductionMultiplier(1e6)).toBe(100001)
   })
 
   it('is non-decreasing from 0 through the hardcoded 1st-Purge value into the log curve', () => {
@@ -7518,24 +7518,28 @@ describe('tickGame', () => {
 
   it('does not apply the Prestige Points production-speed bonus until it has been unlocked', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 1)
-    const boosted = withPrestigePoints(base, 100) // +100% → ×2, but not yet unlocked
+    const boosted = withPrestigePoints(base, 100) // Unspent PP does not count as completed Purges.
     expect(bytesOf(tickGame(1)(boosted))).toBe(bytesOf(base) + 1)
   })
 
   it('applies the Purge-count production-speed bonus once unlocked', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 1)
-    const boosted = withPrestigeSpeedBonusUnlocked(base) // 100 Purges → ×3
-    expect(bytesOf(tickGame(1)(boosted))).toBe(
-      bytesOf(base) + 3
-    )
+    const boosted = withPrestigeSpeedBonusUnlocked(base) // 100 Purges → ×11
+    expect(bytesOf(tickGame(1)(boosted))).toBe(bytesOf(base) + 11)
   })
 
   it('floors a fractional Prestige Points production multiplier instead of crediting a fraction', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 1)
-    // 316 Purges → ×(3 + 216/900) ≈ ×3.24, raw production 1 × 3.24 floors to 3
-    const boosted = withPrestigeSpeedBonusUnlocked(base, 316)
+    // 23 Purges → ×3.3; the credited production is still a whole number of Bytes.
+    const boosted = withPrestigeSpeedBonusUnlocked(base, 23)
     const after = tickGame(1)(boosted)
-    expect(bytesOf(after)).toBe(bytesOf(base) + 3) // floor(3.24) = 3
+    expect(bytesOf(after)).toBe(bytesOf(base) + 3) // floor(3.3) = 3
+  })
+
+  it('does not lose a whole Byte to rounding at an exact Purge bonus boundary', () => {
+    const base = withOwned(createInitialGameState(), tensTier.id, 45)
+    const boosted = withPrestigeSpeedBonusUnlocked(base, 4)
+    expect(bytesOf(tickGame(1)(boosted))).toBe(bytesOf(base) + 63)
   })
 
   it('multiplies production by the Scale Up multiplier', () => {
@@ -7547,12 +7551,12 @@ describe('tickGame', () => {
 
   it('stacks the Scale Up multiplier with the Purge-count speed bonus', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 10)
-    // ×2 (Scale Up) × ×3 (100 Purges) = ×6
+    // ×2 (Scale Up) × ×11 (100 Purges) = ×22
     const state = withScaleUpCount(
       withPrestigeSpeedBonusUnlocked(base), 1
     )
     const after = tickGame(1)(state)
-    expect(bytesOf(after)).toBe(bytesOf(base) + 60) // 10 × 6
+    expect(bytesOf(after)).toBe(bytesOf(base) + 220) // 10 × 22
   })
 
   it('Megabytes generators produce Kilobytes resource and owned generators once its 2s base tickspeed accumulates, banking fractional sub-second ticks along the way', () => {

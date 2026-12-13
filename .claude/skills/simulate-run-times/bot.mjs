@@ -305,7 +305,7 @@ export function actSoftResets(state, policy = NO_POLICY) {
   return isOverclockHeld(scaled, policy) ? scaled : overclockGame(scaled)
 }
 
-// The Purge speed bonus is a one-time 1 PP purchase (×1.1 at 1 Purge, then 1 + log10(n)); buy it as soon as affordable.
+// The Purge speed bonus is a one-time 1 PP purchase (+10% of base production per completed Purge); buy it as soon as affordable.
 export function actSpeedBonus(state) {
   return buyPrestigeSpeedBonus(state)
 }

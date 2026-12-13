@@ -1027,13 +1027,9 @@ export const BUY_MAX_ITERATION_CAP = 1024
 // make up one level.
 export const PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE = 10
 
-// Passive production-speed bonus, uniformly across every tier (see engine.js's
-// getPrestigeProductionMultiplier): a one-time PP purchase on Firmware → Prestige (the player's first
-// lesson in spending Purge Points), then ×(1 + log10(Purge count)) from the 2nd Purge (×2 at 10, ×3 at 100, ×4 at 1,000 …).
+// Permanent Speed Bonus in Firmware → Prestige, applied uniformly to Factory tiers.
 export const PRESTIGE_SPEED_BONUS_UNLOCK_COST = 1
-// 1 + log10(1) would be ×1, so the very first Purge gets a hardcoded ×1.1 — deliberately well below the 2nd
-// Purge's 1 + log10(2) ≈ ×1.301 so each early Purge is a visible step (×1.3 here was nearly identical to the 2nd Purge).
-export const PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER = 1.1
+export const PRESTIGE_SPEED_BONUS_PER_PURGE = 0.1
 // One-time PP unlock for the playtime bonus: +1% production per hour of ACTIVE play (visible live
 // ticks only — simulated offline/background catch-up and hidden-tab ticks never count). See
 // engine.js's getPlaytimeProductionMultiplier/buyPlaytimeBonus.
