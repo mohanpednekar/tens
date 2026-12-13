@@ -1682,12 +1682,14 @@ State `achievements` (`earned`, lifetime `counters.pings`) survives every reset 
 **Award:** `getEonsAwarded(state)` returns `EON_AMPLIFIER_AWARD_BASE ** eonAmplifierLevel` (10^L: 1, 10, … 1e9).
 
 **On `eraGame` — resets:** full Foundry (generator upgrades, Data Stream balance, Disks, Data Lakes,
-compute ladder entities, `intro.foundryResetCaps`), ordinary Factory cycle (same fields as `purgeGame`),
+compute ladder entities), ordinary Factory cycle (same fields as `purgeGame`),
 `purge.points`/`count`/`prestigeDoublePpLevel` → 0, `computeFlops.owned` → 0,
 `computeFlops.cumulativeBoost` fresh. Keeps `intro.byteCreated` if already combined, but resets
 `intro.capacity` to `INTRO_STARTING_CAPACITY` with the rest of the Foundry wipe; the Capacity ×2
 ladder remains available up to the FINAL pool's own end bound (`isMemoryCapacityAtCap`), same as any
-other cycle — not any one pool's own. Does NOT reset
+other cycle — not any one pool's own. Like Reformat, Reboot keeps unlocked disk sizes and merges
+pre-reset highs into `intro.foundryResetCaps` so Capacity, Bitrate, disks and Lake upgrades rebuild
+through existing buffer-funded replay. It carries no live disks, balances, or in-flight rebuild work. Does NOT reset
 `intro.mainGameUnlocked` (the gate — see `latchMainGameUnlocked` above) — a much bigger reset than an
 ordinary Prestige, but still never re-gates the main game once it's ever been revealed.
 
@@ -1713,7 +1715,7 @@ tier's per-cycle `cumulativeBoost` (even with no Flops owned), so the boost buil
 (~+36%/h each) until the next Purge, Scale Up or Overclock (all three reset `cumulativeBoost`); there is no fixed production term. Hyperscaler Efficiency levels add
 `HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL` per hyperscaler.
 
-**Kernel shop (#414, Firmware → ⏻ Kernels tab, shown once `era.count ≥ 1` or Kernels > 0):**
+**Kernel shop (#414, Systems → Hyperscale, shown once `era.count ≥ 1` or Kernels > 0):**
 `EON_UPGRADE_DEFINITIONS` (cost = `costBase × costGrowth^level`): Hyperscaler Efficiency 1·10^L Kernels,
 cap 10; Kernel Amplifier 10·10^L, cap 9; Auto Hyperscaler (`AUTO_HYPERSCALER_EON_COST` 100, one-time,
 `autoHyperscalerUnlocked` + pause `autoHyperscalerEnabled`) — `tickAutoHyperscaler` in `tickGame` buys every

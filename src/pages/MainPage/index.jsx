@@ -13,7 +13,7 @@ import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
-import { readSafeAreaInsetTop, SCROLLED_DEFAULT_PURGES, scrollPastBalances, useNotchShoulders } from 'pages/MainPage/balancesLayout'
+import { readSafeAreaInsetTop, SCROLLED_DEFAULT_PURGES, scrollPastBalances } from 'pages/MainPage/balancesLayout'
 import {
   RootDiv,
   TierList,
@@ -108,7 +108,7 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction }) => {
+const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction, onOpenHyperscale }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
@@ -413,21 +413,13 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     return () => observer.disconnect()
   }, [showTopPurgeBar])
 
-  // A notch or Dynamic Island leaves a "shoulder" on each side of it; while pinned, the two
-  // balances move into those shoulders instead of the two side-by-side cards (native app only,
-  // where the status bar is hidden; not under TopPurgeBar, which already owns the top edge).
-  // Not on the first run either: with no PP balance yet, Money alone would centre under the cutout.
-  const notchShoulders = useNotchShoulders()
-  const shouldersAllowed = Boolean(notchShoulders) && !showTopPurgeBar && !isFirstRun
-  const balanceShoulders = balancesCompressed && shouldersAllowed ? notchShoulders : null
-
   // From SCROLLED_DEFAULT_PURGES Purges on, the page opens scrolled just past the full-width
   // balances, so they start pinned; nothing else changes. Mount-only: later Purges in the same visit
   // never move the page. Skipped without IntersectionObserver, where the balances never compress.
   const opensScrolled = useRef(purge.count >= SCROLLED_DEFAULT_PURGES)
   const stickyBalancesRef = useRef(null)
   const pinnedTopRef = useRef(0)
-  pinnedTopRef.current = showTopPurgeBar ? topPurgeBarHeight : shouldersAllowed ? 0 : null
+  pinnedTopRef.current = showTopPurgeBar ? topPurgeBarHeight : null
   useEffect(() => {
     const sentinel = balancesSentinelRef.current
     if (!opensScrolled.current || !sentinel || typeof IntersectionObserver === 'undefined') return undefined
@@ -537,6 +529,9 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
 
       <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} />
 
+      {onOpenHyperscale && !activeChallenge && !game.goal &&
+        <Button type="button" variant="prestige" onClick={onOpenHyperscale}>⏻ Reboot</Button>}
+
       <BoostTimerBar actions={actions} state={state} />
 
       {showOfflineProgress && (
@@ -551,9 +546,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       <BalancesSentinel ref={balancesSentinelRef} aria-hidden="true" />
       <StickyBalances
         ref={stickyBalancesRef}
-        data-layout={balanceShoulders ? 'shoulders' : balancesCompressed ? 'cards' : 'full'}
+        data-layout={balancesCompressed ? 'cards' : 'full'}
         $compressed={balancesCompressed}
-        $shoulders={balanceShoulders}
         $belowBar={showTopPurgeBar}
         $belowBarHeight={topPurgeBarHeight}
       >
@@ -665,7 +659,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           >
             <HudMutedText>
               <HudGoldText>{formatAmount(purge.points)} PP</HudGoldText>
-              {prestigeBonusUnlocked && !balanceShoulders && ` · ${formatBonusOrMultiplier(prestigeBonus)} production speed`}
+              {prestigeBonusUnlocked && ` · ${formatBonusOrMultiplier(prestigeBonus)} production speed`}
             </HudMutedText>
           </PpHeaderCard>
         )}

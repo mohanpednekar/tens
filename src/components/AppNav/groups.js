@@ -9,6 +9,7 @@ export const NAV_GROUPS = [
   { id: 'game', label: 'Systems', ariaLabel: 'open systems', icon: '🏭', pages: [
     { id: 'game', label: 'Factory', title: 'Byte Factory', icon: '🏭' },
     { id: 'compute', label: 'Compute', icon: '🖥️' },
+    { id: 'hyperscale', label: 'Hyperscale', icon: '☁' },
     { id: 'perks', label: 'Upgrades', title: 'Firmware Upgrades', icon: '🔧' },
   ] },
   { id: 'arena', label: 'Arena', initialPage: 'arena', ariaLabel: 'open arena', icon: '🏟️', pages: [

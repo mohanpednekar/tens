@@ -7,11 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
+
 ### Added
+- Hyperscale is a dedicated Systems screen for Reboot and Hyperscalers. Reboot opens from Factory, and your Kernels and upgrades are on that same screen.
 - Scale Up Head Start starts future Factory runs with up to ten Scale Ups already complete. The first costs 30 PP, and each level costs ten times as much.
 - Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
 ### Changed
+- Reboot remembers the Foundry’s unlocked disk sizes and automatically rebuilds toward its previous upgrades, like Reformat.
 - Prestige upgrades are sorted by the cost of their next purchase.
 - The Purge Speed Bonus now adds 10% of base Factory production per completed Purge. The one-time unlock still costs 1 PP.
 - Hello, World unlocks the Byte Generator on the first Ping. The story prompts you to fill it before compiling.

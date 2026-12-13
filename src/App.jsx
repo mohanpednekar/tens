@@ -20,6 +20,7 @@ import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
+import NotchCurrencies from 'components/NotchCurrencies'
 import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
@@ -76,6 +77,7 @@ export const lazyPage = loader => lazy(() => loadWithReload(loader))
 const AchievementsPage = lazyPage(() => import('pages/AchievementsPage'))
 const ChallengesPage = lazyPage(() => import('pages/ChallengesPage'))
 const PerksPage = lazyPage(() => import('pages/PerksPage'))
+const HyperscalePage = lazyPage(() => import('pages/HyperscalePage'))
 const ArenaPage = lazyPage(() => import('pages/ArenaPage'))
 const InfoPage = lazyPage(() => import('pages/InfoPage'))
 const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
@@ -280,12 +282,15 @@ function RunningGame({ iCloudStartupProof }) {
   // Utilities are available from the first launch, including during the mandatory gate.
   const showTiers = mainGameUnlocked
   const showPerks = mainGameUnlocked && isPerksPageRevealed(game.state)
+  const showHyperscale = mainGameUnlocked && !getActiveChallenge(game.state)
+    && isAchievementConditionMet(game.state, { kind: 'rebootReached' })
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
   const showArena = mainGameUnlocked && isDailyChallengesAvailable(game.state)
 
   const unavailable = new Set([
     (!showBoosters || inlinePower) && 'boosters',
     !showComputeFlops && 'compute',
+    !showHyperscale && 'hyperscale',
     !showTiers && 'game',
     !showPerks && 'perks',
     !showChallenges && 'challenges',
@@ -326,7 +331,7 @@ function RunningGame({ iCloudStartupProof }) {
     visitedNav.current = new Set()
   }, [sessionEpoch])
   // Web crawler (secret): every menu destination (Dev Mode aside) visited this session, as a page or a utility sheet.
-  const navIds = ['foundry', showBoosters && !inlinePower && 'boosters', showComputeFlops && 'compute', showTiers && 'game', showPerks && 'perks',
+  const navIds = ['foundry', showBoosters && !inlinePower && 'boosters', showComputeFlops && 'compute', showHyperscale && 'hyperscale', showTiers && 'game', showPerks && 'perks',
     showChallenges && 'challenges', showArena && 'arena', 'progress', 'stats', 'info', 'settings'].filter(Boolean)
   const markVisited = destination => {
     visitedNav.current.add(isProgressPage(destination) ? 'progress' : destination)
@@ -410,7 +415,7 @@ function RunningGame({ iCloudStartupProof }) {
       swapPanes()
       return
     }
-    if (panesFit && secondary && !isPairable(target) && target !== 'stats' && !isIPadSinglePage(target, iPad)) {
+    if (panesFit && secondary && !isPairable(target) && target !== 'stats' && target !== 'hyperscale' && !isIPadSinglePage(target, iPad)) {
       setUtilityPage(target)
       return
     }
@@ -650,6 +655,9 @@ function RunningGame({ iCloudStartupProof }) {
       case 'compute':
         content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
+      case 'hyperscale':
+        content = <HyperscalePage game={game} rebootIntroPending={needsFullGuide} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        break
       case 'perks':
         content = <PerksPage onTabChange={showDev && !swipePreview && (visibleUtilityPage === 'perks' || (primary && !visibleUtilityPage)) ? setDevFirmwareTab : undefined} game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
@@ -684,7 +692,6 @@ function RunningGame({ iCloudStartupProof }) {
             achievementNotificationSeconds={achievementNotificationSeconds}
             onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
-            rebootIntroPending={needsFullGuide}
             gameHaptics={haptics}
             layoutMode={layout.mode}
             onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
@@ -704,7 +711,7 @@ function RunningGame({ iCloudStartupProof }) {
         )
         break
       default:
-        content = <MainPage game={game} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <MainPage game={game} onOpenHyperscale={!swipePreview && showHyperscale ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -742,6 +749,11 @@ function RunningGame({ iCloudStartupProof }) {
             </FirstPingControls>
           </FirstPingStage>
         ) : <>
+        {mainGameUnlocked && (
+          <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
+            <NotchCurrencies state={game.state} />
+          </ScopedThemeProvider>
+        )}
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
           rail={rail}
@@ -799,6 +811,7 @@ function RunningGame({ iCloudStartupProof }) {
                 railLabels={railLabels}
                 showBoosters={showBoosters && !inlinePower}
                 showComputeFlops={showComputeFlops}
+                showHyperscale={showHyperscale}
                 showDev={showDev}
                 showPerks={showPerks}
                 showChallenges={showChallenges}

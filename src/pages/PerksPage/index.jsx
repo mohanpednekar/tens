@@ -85,7 +85,7 @@ import {
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
-import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
+import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/navAttention'
 import { useEffect, useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageNeighborContext, PageSubtitle, PageTabs } from 'components/PageHeader'
@@ -652,7 +652,92 @@ const StepperButton = styled(Button)`
   padding: 0;
 `
 
-export const KERNELS_TAB = { id: 'kernels', icon: '⏻', label: 'Kernels', ariaLabel: 'open kernels', title: 'Kernels — spend Kernels earned by Rebooting' }
+// The Hyperscale page uses the same upgrade rows as Firmware.
+export function KernelUpgrades({ game }) {
+  const { state, actions } = game
+  const theme = useTheme()
+  const kernelBalance = state.eons?.balance ?? 0
+  const kernelCostButton = ({ ariaLabel, cost, disabled, onClick, progressLabel }) => (
+    <PpPurchaseButton
+      ariaLabel={ariaLabel}
+      color={theme.mode === 'dark' ? '#a78bfa' : '#6d28d9'}
+      cost={cost}
+      disabled={disabled}
+      icon="🏷️"
+      label={`${formatAmount(cost)} ${cost === 1 ? 'Kernel' : 'Kernels'}`}
+      onClick={onClick}
+      points={kernelBalance}
+      progressLabel={progressLabel}
+    />
+  )
+
+  const pctPerSecond = rate => `${formatAmount(rate * 100)}%/s`
+  const hyperscalers = state.hyperscalerCount ?? 0
+  const efficiencyLevel = getEonUpgradeLevel(state, 'hyperscalerEfficiency')
+  const efficiencyMaxed = isEonUpgradeMaxed(state, 'hyperscalerEfficiency')
+  const baseRate = COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC
+  const rateAt = level => baseRate + level * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL
+  const efficiencyCost = getEonUpgradeCost('hyperscalerEfficiency', efficiencyLevel)
+  const amplifierLevel = getEonUpgradeLevel(state, 'eonAmplifier')
+  const amplifierMaxed = isEonUpgradeMaxed(state, 'eonAmplifier')
+  const amplifierCost = getEonUpgradeCost('eonAmplifier', amplifierLevel)
+  const autoUnlocked = Boolean(state.eonsUpgrades?.autoHyperscalerUnlocked)
+  const autoEnabled = state.eonsUpgrades?.autoHyperscalerEnabled ?? true
+  const hyperscalerCost = getHyperscalerEonCost(hyperscalers)
+  return (
+    <Category aria-label="kernels category">
+      <CategoryHeading>Kernel upgrades</CategoryHeading>
+      <UpgradeRow
+        onOpen={actions?.recordTitleDescriptionOpened}
+        ariaLabel="hyperscaler upgrade"
+        details={`Each hyperscaler adds ${pctPerSecond(rateAt(efficiencyLevel))} per second to every Factory tier's Flops boost until the next Purge, Scale Up or Overclock. Hyperscalers are permanent and survive Purge and Reboot; the boost they have built resets with it.`}
+        icon="☁"
+        name="Hyperscaler"
+        value={`${hyperscalers} owned · +${pctPerSecond(rateAt(efficiencyLevel))} each`}
+      >
+        {kernelCostButton({ ariaLabel: `Buy hyperscaler for ${formatAmount(hyperscalerCost)} Kernels`, cost: hyperscalerCost, disabled: !canBuyHyperscaler(state), onClick: actions.buyHyperscaler, progressLabel: 'Hyperscaler Kernel progress' })}
+      </UpgradeRow>
+      <UpgradeRow
+        onOpen={actions?.recordTitleDescriptionOpened}
+        ariaLabel="hyperscaler efficiency upgrade"
+        details={`Each level adds ${pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL)} per second to every hyperscaler. Level ${efficiencyLevel} of ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}.`}
+        icon="⚙"
+        name="Hyperscaler efficiency"
+        value={efficiencyMaxed ? `Level ${efficiencyLevel} (max)` : `+${pctPerSecond(rateAt(efficiencyLevel))} → +${pctPerSecond(rateAt(efficiencyLevel + 1))} each`}
+      >
+        {efficiencyMaxed ? <UnlockedBadge icon="⚙" name="Hyperscaler efficiency" /> : kernelCostButton({ ariaLabel: `Buy hyperscaler efficiency for ${formatAmount(efficiencyCost)} Kernels`, cost: efficiencyCost, disabled: !canBuyEonUpgrade(state, 'hyperscalerEfficiency'), onClick: () => actions.buyEonUpgrade('hyperscalerEfficiency'), progressLabel: 'Hyperscaler efficiency Kernel progress' })}
+      </UpgradeRow>
+      <UpgradeRow
+        onOpen={actions?.recordTitleDescriptionOpened}
+        ariaLabel="kernel amplifier upgrade"
+        details={`Each level multiplies the Kernels a Reboot awards by 10. Level ${amplifierLevel} of ${EON_UPGRADE_BY_ID.eonAmplifier.maxLevel}.`}
+        icon="🔆"
+        name="Kernel amplifier"
+        value={amplifierMaxed ? `${formatAmount(getEonsAwarded(state))} Kernels per Reboot (max)` : `${formatAmount(getEonsAwarded(state))} → ${formatAmount(getEonsAwarded({ ...state, eonsUpgrades: { ...state.eonsUpgrades, eonAmplifierLevel: amplifierLevel + 1 } }))} Kernels per Reboot`}
+      >
+        {amplifierMaxed ? <UnlockedBadge icon="🔆" name="Kernel amplifier" /> : kernelCostButton({ ariaLabel: `Buy kernel amplifier for ${formatAmount(amplifierCost)} Kernels`, cost: amplifierCost, disabled: !canBuyEonUpgrade(state, 'eonAmplifier'), onClick: () => actions.buyEonUpgrade('eonAmplifier'), progressLabel: 'Kernel amplifier Kernel progress' })}
+      </UpgradeRow>
+      <UpgradeRow
+        onOpen={actions?.recordTitleDescriptionOpened}
+        ariaLabel="auto hyperscaler upgrade"
+        details="Buys a hyperscaler automatically whenever you can afford one. Pause it to keep Kernels for other upgrades. One-time purchase, permanent."
+        icon="🤖"
+        name="Auto Hyperscaler"
+        value={autoUnlocked ? null : 'Buys hyperscalers for you'}
+      >
+        {autoUnlocked ? (
+          <Switch
+            $on={autoEnabled}
+            aria-label="Auto Hyperscaler"
+            aria-pressed={autoEnabled}
+            onClick={() => actions.setAutoHyperscalerEnabled(!autoEnabled)}
+            title={`${autoEnabled ? 'Pause' : 'Resume'} Auto Hyperscaler`}
+          />
+        ) : kernelCostButton({ ariaLabel: `Unlock Auto Hyperscaler for ${AUTO_HYPERSCALER_EON_COST} Kernels`, cost: AUTO_HYPERSCALER_EON_COST, disabled: !canBuyAutoHyperscaler(state), onClick: actions.buyAutoHyperscaler, progressLabel: 'Auto Hyperscaler Kernel progress' })}
+      </UpgradeRow>
+    </Category>
+  )
+}
 
 const formatInterval = ms => (ms >= 1000 ? `${Math.round(ms) / 1000} s` : `${Math.round(ms * 10) / 10} ms`)
 // Terse inline form for cell heads: `64s`, `2.9s`, `212ms`.
@@ -771,8 +856,6 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const autoChargeEnabled = state.computeAutoChargeEnabled ?? true
   const autoBoostEnabled = state.intro?.computeAutoBoostEnabled ?? true
 
-  const kernelBalance = state.eons?.balance ?? 0
-
   // Progressive reveal: owned automations plus the next one to unlock (lists are in prerequisite order);
   // later locked rows stay hidden.
   const revealUpToNext = (items, isOwned) => {
@@ -784,19 +867,16 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     TIER_DEFINITIONS,
     tier => (state.autobuyers?.[tier.id] ?? null) !== null || Boolean(state.tierTickspeedAutobuyer?.[tier.id]),
   )
-  const showKernels = eraCount >= 1 || kernelBalance > 0
   // Each tab shows only once it holds something usable: Automation after the first Purge (or with a Power automation),
   // Prestige after the first Purge (or with an unlocked Buy max). The chosen tab falls back to the first visible one.
   const hasPurged = purgeCount >= 1 || eraCount >= 1
   const buyMaxOwned = isBuyMaxUnlocked(state)
   const tabs = [
     ...PERKS_TABS.filter(item => (item.id === 'automation' ? hasPurged || isAnyAutoChargeUnlocked : hasPurged || buyMaxOwned)),
-    ...(showKernels ? [KERNELS_TAB] : []),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
   useEffect(() => { onTabChange?.(tab); return () => onTabChange?.(null) }, [onTabChange, tab])
   const swipe = useSwipeViews(tabs, tab, setTab, { inner: true, dark: theme.mode === 'dark' })
-  const kernelsAffordable = hasAffordableKernelPerk(state)
   useImperativeHandle(ref, () => ({
     cycleTab() {
       if (tabs.length < 2) return
@@ -808,7 +888,6 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   }))
 
   const tabDots = {
-    kernels: showKernels && kernelsAffordable && 'kernel upgrade available',
     automation: hasAffordableAutomationPerk(state) && 'automation perk available',
     prestige: hasAffordablePrestigePerk(state) && 'prestige perk available',
   }
@@ -1426,91 +1505,6 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     </List>
   )
 
-  const kernelCostButton = ({ ariaLabel, cost, disabled, onClick, progressLabel }) => (
-    <PpPurchaseButton
-      ariaLabel={ariaLabel}
-      color="#a78bfa"
-      cost={cost}
-      disabled={disabled}
-      icon="🏷️"
-      label={`${formatAmount(cost)} ${cost === 1 ? 'Kernel' : 'Kernels'}`}
-      onClick={onClick}
-      points={kernelBalance}
-      progressLabel={progressLabel}
-    />
-  )
-
-  const pctPerSecond = rate => `${formatAmount(rate * 100)}%/s`
-  const renderKernels = () => {
-    const hyperscalers = state.hyperscalerCount ?? 0
-    const efficiencyLevel = getEonUpgradeLevel(state, 'hyperscalerEfficiency')
-    const efficiencyMaxed = isEonUpgradeMaxed(state, 'hyperscalerEfficiency')
-    const baseRate = COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC
-    const rateAt = level => baseRate + level * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL
-    const efficiencyCost = getEonUpgradeCost('hyperscalerEfficiency', efficiencyLevel)
-    const amplifierLevel = getEonUpgradeLevel(state, 'eonAmplifier')
-    const amplifierMaxed = isEonUpgradeMaxed(state, 'eonAmplifier')
-    const amplifierCost = getEonUpgradeCost('eonAmplifier', amplifierLevel)
-    const autoUnlocked = Boolean(state.eonsUpgrades?.autoHyperscalerUnlocked)
-    const autoEnabled = state.eonsUpgrades?.autoHyperscalerEnabled ?? true
-    const hyperscalerCost = getHyperscalerEonCost(hyperscalers)
-    return (
-      <List>
-        <Category aria-label="kernels category">
-          <CategoryHeading>Kernels</CategoryHeading>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="hyperscaler upgrade"
-            details={`Each hyperscaler adds ${pctPerSecond(rateAt(efficiencyLevel))} per second to every Factory tier's Flops boost until the next Purge, Scale Up or Overclock. Hyperscalers are permanent and survive Purge and Reboot; the boost they have built resets with it.`}
-            icon="☁"
-            name="Hyperscaler"
-            value={`${hyperscalers} owned · +${pctPerSecond(rateAt(efficiencyLevel))} each`}
-          >
-            {kernelCostButton({ ariaLabel: `Buy hyperscaler for ${formatAmount(hyperscalerCost)} Kernels`, cost: hyperscalerCost, disabled: !canBuyHyperscaler(state), onClick: actions.buyHyperscaler, progressLabel: 'Hyperscaler Kernel progress' })}
-          </UpgradeRow>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="hyperscaler efficiency upgrade"
-            details={`Each level adds ${pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL)} per second to every hyperscaler. Level ${efficiencyLevel} of ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}.`}
-            icon="⚙"
-            name="Hyperscaler efficiency"
-            value={efficiencyMaxed ? `Level ${efficiencyLevel} (max)` : `+${pctPerSecond(rateAt(efficiencyLevel))} → +${pctPerSecond(rateAt(efficiencyLevel + 1))} each`}
-          >
-            {efficiencyMaxed ? <UnlockedBadge icon="⚙" name="Hyperscaler efficiency" /> : kernelCostButton({ ariaLabel: `Buy hyperscaler efficiency for ${formatAmount(efficiencyCost)} Kernels`, cost: efficiencyCost, disabled: !canBuyEonUpgrade(state, 'hyperscalerEfficiency'), onClick: () => actions.buyEonUpgrade('hyperscalerEfficiency'), progressLabel: 'Hyperscaler efficiency Kernel progress' })}
-          </UpgradeRow>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="kernel amplifier upgrade"
-            details={`Each level multiplies the Kernels a Reboot awards by 10. Level ${amplifierLevel} of ${EON_UPGRADE_BY_ID.eonAmplifier.maxLevel}.`}
-            icon="🔆"
-            name="Kernel amplifier"
-            value={amplifierMaxed ? `${formatAmount(getEonsAwarded(state))} Kernels per Reboot (max)` : `${formatAmount(getEonsAwarded(state))} → ${formatAmount(getEonsAwarded({ ...state, eonsUpgrades: { ...state.eonsUpgrades, eonAmplifierLevel: amplifierLevel + 1 } }))} Kernels per Reboot`}
-          >
-            {amplifierMaxed ? <UnlockedBadge icon="🔆" name="Kernel amplifier" /> : kernelCostButton({ ariaLabel: `Buy kernel amplifier for ${formatAmount(amplifierCost)} Kernels`, cost: amplifierCost, disabled: !canBuyEonUpgrade(state, 'eonAmplifier'), onClick: () => actions.buyEonUpgrade('eonAmplifier'), progressLabel: 'Kernel amplifier Kernel progress' })}
-          </UpgradeRow>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="auto hyperscaler upgrade"
-            details="Buys a hyperscaler automatically whenever you can afford one. Pause it to keep Kernels for other upgrades. One-time purchase, permanent."
-            icon="🤖"
-            name="Auto Hyperscaler"
-            value={autoUnlocked ? null : 'Buys hyperscalers for you'}
-          >
-            {autoUnlocked ? (
-              <Switch
-                $on={autoEnabled}
-                aria-label="Auto Hyperscaler"
-                aria-pressed={autoEnabled}
-                onClick={() => actions.setAutoHyperscalerEnabled(!autoEnabled)}
-                title={`${autoEnabled ? 'Pause' : 'Resume'} Auto Hyperscaler`}
-              />
-            ) : kernelCostButton({ ariaLabel: `Unlock Auto Hyperscaler for ${AUTO_HYPERSCALER_EON_COST} Kernels`, cost: AUTO_HYPERSCALER_EON_COST, disabled: !canBuyAutoHyperscaler(state), onClick: actions.buyAutoHyperscaler, progressLabel: 'Auto Hyperscaler Kernel progress' })}
-          </UpgradeRow>
-        </Category>
-      </List>
-    )
-  }
-
   // The side panel only shows on tabs made of upgrade rows. Automation stays full width for its cell grid
   // and tier table (its few Auto Purge condition rows open in place). Turning it off keeps the page mounted.
   const tabHasDetails = tab !== 'automation'
@@ -1518,7 +1512,6 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const renderTab = view => ({
     automation: renderAutomation,
     prestige: renderPrestige,
-    kernels: renderKernels,
   }[view]?.())
 
   const firmwareAttention = fullScreens ? getFirmwareAttentionDetails(state) : null
@@ -1543,9 +1536,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     return (
       <PageNeighborContext.Provider value={neighbors}><div data-firmware-screen>
         <PageHeader title={screen.label} icon={screen.icon}>
-          {view === 'kernels'
-            ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
-            : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+          {hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
         </PageHeader>
         {renderTab(view)}
         {preview && <span hidden data-swipe-preview-ready />}
@@ -1560,9 +1551,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
           <SwipeStage swipe={swipe} renderPreview={view => renderScreen(view, true)}>{renderScreen(tab)}</SwipeStage>
         ) : <>
         <PageHeader title="Firmware Upgrades">
-          {tab === 'kernels' && showKernels
-            ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
-            : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+          {hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
         </PageHeader>
         <PageTabs
           label="firmware view"

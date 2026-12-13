@@ -1211,12 +1211,12 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               Each Reboot awards 1 Kernel, ×{EON_AMPLIFIER_AWARD_BASE} per Kernel Amplifier level.
-              Spend Kernels on Firmware → ⏻ Kernels: hyperscalers (a Flops boost that builds up every
+              Spend Kernels in Hyperscale: hyperscalers (a Flops boost that builds up every
               second on every tier, until the next Purge, Scale Up or Overclock), Hyperscaler efficiency, Kernel amplifier and Auto
               Hyperscaler.
             </li>
             <li>
-              Reboot from Settings → Reboot (asks for confirmation). Progress → Milestones
+              Reboot from Systems → Hyperscale (asks for confirmation). Progress → Milestones
               shows your Reboots, Kernels and eligibility.
             </li>
             <li>
@@ -1227,7 +1227,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <li>
               <strong>Keeps:</strong> automation unlocks and pause settings, Overflow mode, the main-game
               unlock, the System log, the Compute screen, Flops autobuyer unlocks, Kernels and
-              hyperscalers. Reboot <em>N</em> also unlocks the <em>N</em>th Compute tier’s autobuyer for
+              hyperscalers. The Foundry remembers unlocked disk sizes and automatically rebuilds to its earlier upgrades, as after Reformat. Reboot <em>N</em> also unlocks the <em>N</em>th Compute tier’s autobuyer for
               free.
             </li>
           </ul>
