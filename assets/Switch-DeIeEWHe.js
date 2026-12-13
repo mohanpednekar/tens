@@ -1,4 +1,4 @@
-import{Nt as e,Xr as t}from"./index-C9v6ppbj.js";var n=t.button.attrs({type:`button`})`
+import{Nt as e,Qr as t}from"./index-CMVcGt_6.js";var n=t.button.attrs({type:`button`})`
   background: ${e=>e.$on?e.theme.color.good:e.theme.color.textMuted};
   border: none;
   border-radius: 999px;
