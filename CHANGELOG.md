@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.60.0] - 2026-12-14
+
+### Added
 - Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
 - On iPhone and iPad, choose the optional 10ⁿ Home Screen icon in Settings → Display → App Icon, or switch back to the default trailer bars.
 - Hyperscale is a dedicated Systems screen for Reboot and Hyperscalers. Reboot opens from Factory, and your Kernels and upgrades are on that same screen.
@@ -27,10 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The TENS homepage showcases the game, official trailer, and screenshots. The playable web app is at `/web/` on the same domain, so browser progress carries over. Existing installed shortcuts continue to open the game.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 - Factory balance cards no longer flicker between layouts during small scroll reversals.
 - Pop-ups keep keyboard focus inside them, fit at larger text sizes, and no longer have their buttons covered by achievement toasts.
@@ -38,9 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Keyboard focus follows the first Ping, the pinned Factory balance opens its breakdown, and Foundry speed details fit narrow screens with larger text.
 
 - Ping returns to the Data Stream after Reformat. Tap to generate your first eight bits, then automatic Compile takes over.
-
-### Security
-
 
 ## [0.59.0] - 2026-12-12
 

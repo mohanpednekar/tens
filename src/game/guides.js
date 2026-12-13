@@ -170,7 +170,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Firmware & Purge Points', `Spend Purge Points on lasting upgrades in Firmware → Prestige. The Speed bonus costs ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP and grows with your Purge count.`, '🔧')],
   },
   {
-    id: 'scaleUpHeadStart', introducedIn: 'next', updatedIn: 'next',
+    id: 'scaleUpHeadStart', introducedIn: '0.60.0', updatedIn: '0.60.0',
     page: 'perks', manualSection: 'prestige section', priority: 96,
     trigger: firstPurge,
     eligible: state => !state.challenges?.active
