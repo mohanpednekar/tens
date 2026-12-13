@@ -1,4 +1,4 @@
-// Where the Factory's pinned (compressed) Money + PP balances sit, and where the page opens.
+// Native-safe currency HUD geometry and the Factory's default scroll position.
 // See docs/MAINPAGE_REFERENCE.md "Notch shoulders" / "Default scroll position".
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'

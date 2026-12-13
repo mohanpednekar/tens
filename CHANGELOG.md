@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
+
 ### Added
 - Hyperscale is a dedicated Systems screen for Reboot and Hyperscalers. Reboot opens from Factory, and your Kernels and upgrades are on that same screen.
 - Scale Up Head Start starts future Factory runs with up to ten Scale Ups already complete. The first costs 30 PP, and each level costs ten times as much.
