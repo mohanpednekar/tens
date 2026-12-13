@@ -112,7 +112,7 @@ play stay quiet. A Factory tier balance rising from zero gives one subtle game-e
 per live update, including when production or an autobuyer fills it. Each tier stays quiet until
 three seconds have passed since its last refill; a suppressed refill restarts that wait. A purchase that already
 has a tap tick does not add a second one. Loading progress and offline catch-up are silent.
-Settings → Display → Haptics has separate switches for taps and game events.
+Settings → Feedback → Haptics has separate switches for taps and game events.
 Existing players inherit their old Haptics setting for both until they customize either switch.
 Turning off game-event feedback does not replace those cues with the tap tick.
 Reduce Motion uses a steady cue without any wait.
@@ -125,7 +125,7 @@ and is cancelled on backgrounding, so reload does not replay it or repeat the op
 
 ## Achievement notification controls
 
-Settings → Display → Achievements keeps the toast duration slider beside two device-local
+Settings → Feedback → Achievement notifications keeps the toast duration slider beside two device-local
 options, both on by default. Swipe left or right across a toast to dismiss it, or use its close
 button. Expanding a toast holds new notifications and pauses all visible dismiss timers. Closing it restarts every remaining toast’s full display time, with dismissals staggered by 250 ms in arrival order.
 With both options off, notifications are read-only and taps pass through to the game.
@@ -405,7 +405,7 @@ eligible on upgrade. App only enables it after Compile on the normal Foundry or 
 achievement toasts, modal/utility UI and offline notices. It waits for 750 ms of clear foreground,
 then announces politely and auto-dismisses after 10 seconds. The rotation index, exact last-shown
 copy and its **local calendar day** live solely in device storage (`tens_daily_thought`); loading,
-switching or importing progress cannot replay it. Settings → Display → Thought for the day reads
+switching or importing progress cannot replay it. Settings → About → Thought for the day reads
 the same copy without claiming another day or replaying the card. The row only exists for a shown
 thought on the current local date. Suspended tabs do not claim it; a foreground resume on the next
 day can show the next thought, but midnight during continuous play does not inject a new toast.

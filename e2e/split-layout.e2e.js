@@ -506,7 +506,7 @@ const openAbout = async (page, platform) => {
   }, { platform, guidesAcknowledged })
   await page.goto('')
   const tools = page.getByRole('button', { name: 'open tools', exact: true })
-  const about = page.getByRole('button', { name: 'About settings', exact: true })
+  const about = page.getByRole('button', { name: 'About TENS settings', exact: true })
   await tools.click()
   await about.click()
 }

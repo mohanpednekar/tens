@@ -279,7 +279,7 @@ test('Reformat restores Ping until the Foundry recompiles the Byte', async ({ pa
   await expect(ping).toHaveCount(0)
 
   await openSettings(page)
-  await page.getByRole('button', { name: /^Reset, Restart, Reformat.*settings$/ }).click()
+  await page.getByRole('button', { name: /^Reset & erase.*settings$/ }).click()
   page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Reformat Byte Foundry', exact: true }).click()
   await openFoundry(page)

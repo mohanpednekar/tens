@@ -42,7 +42,7 @@ for (const theme of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Unlock speed bonus for 1 Purge Points', exact: true }).click()
     await expectOrder([...repriced.slice(1), 'Speed bonus'])
     await page.getByRole('button', { name: 'open tools', exact: true }).click()
-    await page.getByRole('button', { name: /Reset, Restart, Reformat/ }).click()
+    await page.getByRole('button', { name: /Reset & erase/ }).click()
     page.once('dialog', dialog => dialog.accept())
     await page.getByRole('button', { name: 'Restart current Purge', exact: true }).click()
     await expect.poll(async () => (await read()).scaleUpTargetTierIndex).toBe(2)

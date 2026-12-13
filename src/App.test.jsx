@@ -307,16 +307,16 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   expect(loadGameState().era.count).toBe(0)
 })
 
-test('Sandbox settings keep only Tens Labs in the Game group', async () => {
+test('Sandbox settings keep Tens Labs under Game Tools without exposing main-game saves', async () => {
   const user = userEvent.setup()
   localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   render(<App />)
   await openSettings(user)
-  expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Game Tools', level: 2 })).toBeInTheDocument()
   await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }))
   await screen.findByRole('button', { name: 'Exit Sandbox' })
   await openSettings(user)
-  expect(screen.getByRole('heading', { name: 'Game', level: 2 })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Game Tools', level: 2 })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Tens Labs/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Game slots/ })).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Display', level: 2 })).toBeInTheDocument()

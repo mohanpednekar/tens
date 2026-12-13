@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Settings go from saved progress and display choices to feedback, game tools, purchases and about; reset and erase stay separate.
+
 - Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
 
 ### Added

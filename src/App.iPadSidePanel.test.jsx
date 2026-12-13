@@ -50,8 +50,8 @@ test('iPad Settings opens as a screen with the chosen setting in the side panel'
   expect(first).toHaveAttribute('aria-expanded', 'true')
   expect(panel).toHaveAccessibleName(first.getAttribute('aria-label').replace(/ settings$/, ''))
 
-  await user.click(screen.getByRole('button', { name: 'About settings' }))
-  expect(screen.getByRole('complementary', { name: 'About' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'About TENS settings' }))
+  expect(screen.getByRole('complementary', { name: 'About TENS' })).toBeInTheDocument()
   expect(first).toHaveAttribute('aria-expanded', 'false')
 
   act(() => {
@@ -59,8 +59,8 @@ test('iPad Settings opens as a screen with the chosen setting in the side panel'
     window.dispatchEvent(new Event('resize'))
   })
   await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
-  expect(screen.getByRole('button', { name: 'About settings' })).toHaveAttribute('aria-expanded', 'true')
-  expect(within(screen.getByRole('main')).getByRole('button', { name: 'About settings' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'About TENS settings' })).toHaveAttribute('aria-expanded', 'true')
+  expect(within(screen.getByRole('main')).getByRole('button', { name: 'About TENS settings' })).toBeInTheDocument()
 })
 
 test('a desktop browser at the same size keeps the Settings sheet', async () => {
