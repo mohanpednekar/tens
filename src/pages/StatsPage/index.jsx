@@ -132,7 +132,7 @@ const Track = styled.div`
 
 const StatsPage = ({ game }) => {
   const { state } = game
-  const [collapsed, setCollapsed] = useState({})
+  const [expanded, setExpanded] = useState({})
   const overview = getStatsOverview(state)
   const sections = getStatsSections(state)
 
@@ -149,10 +149,10 @@ const StatsPage = ({ game }) => {
         ))}
       </Hero>
       {sections.map(section => {
-        const open = !collapsed[section.id]
+        const open = expanded[section.id] ?? !section.collapsedByDefault
         return (
           <SectionCard key={section.id} open={open} section={section}
-            onToggle={() => setCollapsed(prev => ({ ...prev, [section.id]: !prev[section.id] }))} />
+            onToggle={() => setExpanded(prev => ({ ...prev, [section.id]: !open }))} />
         )
       })}
     </RootDiv>
@@ -167,19 +167,22 @@ const SectionCard = ({ section, open, onToggle }) => (
       {section.name}
     </SectionName>
     {open && (
-      <Grid>
-        {section.stats.map(stat => (
-          <Tile $wide={stat.wide} key={stat.id}>
-            <dt>{stat.label}</dt>
-            <dd aria-label={`${stat.label} ${stat.value}`}>{stat.value}</dd>
-            {stat.progress !== undefined && (
-              <Track $tone={section.tone} aria-hidden="true">
-                <span style={{ width: `${Math.round(Math.min(1, Math.max(0, stat.progress)) * 100)}%` }} />
-              </Track>
-            )}
-          </Tile>
-        ))}
-      </Grid>
+      <>
+        {section.note && <Label>{section.note}</Label>}
+        <Grid>
+          {section.stats.map(stat => (
+            <Tile $wide={stat.wide} key={stat.id}>
+              <dt>{stat.label}</dt>
+              <dd aria-label={`${stat.label} ${stat.value}`}>{stat.value}</dd>
+              {stat.progress !== undefined && (
+                <Track $tone={section.tone} aria-hidden="true">
+                  <span style={{ width: `${Math.round(Math.min(1, Math.max(0, stat.progress)) * 100)}%` }} />
+                </Track>
+              )}
+            </Tile>
+          ))}
+        </Grid>
+      </>
     )}
   </Section>
 )
