@@ -7536,6 +7536,12 @@ describe('tickGame', () => {
     expect(bytesOf(after)).toBe(bytesOf(base) + 3) // floor(3.3) = 3
   })
 
+  it('does not lose a whole Byte to rounding at an exact Purge bonus boundary', () => {
+    const base = withOwned(createInitialGameState(), tensTier.id, 45)
+    const boosted = withPrestigeSpeedBonusUnlocked(base, 4)
+    expect(bytesOf(tickGame(1)(boosted))).toBe(bytesOf(base) + 63)
+  })
+
   it('multiplies production by the Scale Up multiplier', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 5)
     const sped = withScaleUpCount(base, 2) // ×4

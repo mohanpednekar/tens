@@ -2514,7 +2514,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   }
 
   // Passive Purge-count production-speed bonus (1 until the speed bonus is bought — see getPrestigeProductionMultiplier).
-  const multiplier = getPrestigeProductionMultiplier(stateAfterFlops.purge.count, Boolean(stateAfterFlops.prestigeSpeedBonusUnlocked)) * getPlaytimeProductionMultiplier(stateAfterFlops) * getAchievementProductionMultiplier(stateAfterFlops) * getDailyStreakMultiplier(stateAfterFlops)
+  const purgeBonusCount = stateAfterFlops.prestigeSpeedBonusUnlocked ? clampNonNegative(stateAfterFlops.purge.count) : 0
+  const multiplier = getPlaytimeProductionMultiplier(stateAfterFlops) * getAchievementProductionMultiplier(stateAfterFlops) * getDailyStreakMultiplier(stateAfterFlops)
   // Scale Up's per-tier multipliers, unlike the Purge-count bonus above, need no unlock
   // threshold — each applies as soon as that tier has a positive scaleUpTierCounts entry
   // (see scaleUpGame).
@@ -2626,7 +2627,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
 
     // Floored so owned/resources stay integer-valued: owned and ticksElapsed are integers, but the
     // other factors can be fractional (tierMultiplier once Level power achievements raise the base,
-    // the Purge-count production multiplier e.g. 316 Purges → ×3.5, the Flops boost, a challenge's
+    // the Purge-count production multiplier, e.g. 23 Purges → ×3.3, the Flops boost, a challenge's
     // production lever / Half Duplex, a scaleUpPower lever), so the whole product is floored — and a
     // factor below 1 (challenge production) can floor a small credit to 0. Neither tickspeed multiplier appears in this
     // formula at all anymore — they've already done their work by shrinking tickSpeed above, which
@@ -2639,7 +2640,15 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     const computeBoostMultiplier = getFactoryTierBoostMultiplier(stateAfterAutobuyers.intro, TIER_INDEX_BY_ID[tier.id] + 1)
     const flopsBoostMultiplier = getComputeFlopsTierProductionMultiplier(stateAfterAutobuyers, tier.id)
     const scaleUpMultiplier = getTierScaleUpMultiplier(stateAfterAutobuyers, tier.id)
-    const production = Math.floor((stateAfterAutobuyers.owned[tier.id] ?? 0) * ticksElapsed * multiplier * scaleUpMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier)
+    const baseProduction = (stateAfterAutobuyers.owned[tier.id] ?? 0) * ticksElapsed * multiplier * scaleUpMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier
+    // Apply the additive bonus before flooring. Multiplying an integer batch by 1.4
+    // directly can produce 62.999… for an exact 63 (45 × 1.4).
+    const bonusNumerator = baseProduction * purgeBonusCount
+    const purgeExtra = purgeBonusCount === 0 ? 0
+      : Number.isFinite(bonusNumerator)
+        ? bonusNumerator / (1 / PRESTIGE_SPEED_BONUS_PER_PURGE)
+        : baseProduction * (purgeBonusCount * PRESTIGE_SPEED_BONUS_PER_PURGE)
+    const production = Math.floor(baseProduction + purgeExtra)
 
     // Bytes and Bits are ONE pool (MONEY_ID): tier01 produces whole Bytes (the tier row's "+N B"),
     // credited as production × BITS_PER_BYTE Bits. There is no separate Bytes balance.

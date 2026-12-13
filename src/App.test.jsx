@@ -2738,7 +2738,7 @@ test('purge points and the production speed bonus are shown once the first Purge
   render(<App />)
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('50 PP')
-  expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('3x production speed')
+  expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('11x production speed')
 })
 
 test('Firmware introduces Purge Points, then the first 1 PP can buy the permanent Speed bonus', async () => {
@@ -3317,7 +3317,7 @@ test('clicking the money balance expands a breakdown of every global production 
 
   expect(moneyDisplay).toHaveAttribute('aria-expanded', 'true')
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
-  expect(breakdown).toHaveTextContent(/prestige speed bonus: 3x production speed from 100 purges/i)
+  expect(breakdown).toHaveTextContent(/prestige speed bonus: 11x production speed from 100 purges/i)
   expect(breakdown).toHaveTextContent(/scale up: 2 activations; multiplier varies by tier/i)
   expect(breakdown).toHaveTextContent(/accelerate: \+[\d.]+% faster ticks on every tier(?! \(lv)/i)
 
