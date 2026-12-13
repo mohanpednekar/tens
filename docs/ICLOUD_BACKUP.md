@@ -64,8 +64,9 @@ Use the same Apple Account on the owner's iPhone and iPad. First export each dev
 
 ## Optional automatic sync
 
-Opt in from Settings → iCloud backup → Set up automatic sync, then explicitly confirm a
-backup or restore. This establishes a common version for this particular numbered slot,
+Open Settings → iCloud backup and use the iCloud Sync switch, then explicitly confirm a
+backup or restore. The switch remains off until that first choice succeeds. To unlink this slot,
+turn the switch off; the manual backup and restore controls remain available. This establishes a common version for this particular numbered slot,
 Apple account and device. Repeat on the other device, using the reviewed iCloud copy to
 establish a shared version if that’s the progress you want to continue. No auto-sync occurs
 before the first confirmed pairing.

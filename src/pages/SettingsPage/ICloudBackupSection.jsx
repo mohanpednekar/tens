@@ -1,10 +1,41 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import styled from 'styled-components'
 import Button, { ButtonContent } from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
+import Switch from 'components/Switch'
 import { SAVE_SCHEMA_VERSION } from 'game/storage'
 import { describeICloudBackupError } from 'services/iCloudBackup'
 import { describeICloudSync } from 'services/useICloudSync'
 import { Row, Section, StatusText } from './styles'
+
+const SyncRow = styled(Row)`
+  flex-wrap: nowrap;
+  gap: 1rem;
+  min-height: 2.75rem;
+`
+
+const SyncSwitch = styled(Switch)`
+  height: 1.9375rem;
+  width: 3.1875rem;
+
+  /* Keep the visible track compact but its phone hit target at least 44pt tall. */
+  &::before {
+    content: '';
+    inset: -0.4375rem 0;
+    position: absolute;
+  }
+
+  &::after {
+    height: 1.6875rem;
+    left: ${props => props.$on ? 'calc(100% - 1.8125rem)' : '0.125rem'};
+    top: 0.125rem;
+    width: 1.6875rem;
+  }
+
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+`
 
 const tagged = code => Object.assign(new Error(code), { code })
 const backupDate = value => {
@@ -19,6 +50,11 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
   const [pairing, setPairing] = useState(false)
+  const syncLabel = useId()
+  const syncDescription = useId()
+  const syncSwitch = useRef(null)
+  const manualButtons = useRef({})
+  const returnToManualButton = useRef(null)
   const mounted = useRef(false)
   const pending = useRef(false)
   const releaseManual = useRef(null)
@@ -30,6 +66,15 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
     mounted.current = true
     return () => { mounted.current = false; release() }
   }, [])
+
+  useEffect(() => {
+    if (busy || operation || sync?.busy || !returnToManualButton.current) return
+    const kind = returnToManualButton.current
+    returnToManualButton.current = null
+    // The confirm button unmounted. Restore the initiating control unless the
+    // player moved focus during the operation.
+    if (document.activeElement === document.body) manualButtons.current[kind]?.focus()
+  }, [busy, operation, sync?.busy])
 
   const run = async action => {
     if (pending.current) return
@@ -74,7 +119,8 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
     if (!result || result === 'ignored') return ''
     if (result === 'linked') {
       if (mounted.current) setPairing(false)
-      return ' Automatic sync is on for this slot.'
+      // The linked switch and its status already announce that sync is on.
+      return ''
     }
     return ' Automatic sync was not updated. ' + describeICloudSync(result)
   }
@@ -83,6 +129,7 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
     if (!operation || pending.current) return
     setOperation(null)
     const { kind, remote, apply, pair } = operation
+    returnToManualButton.current = kind
     const snapshot = { slotId, accountToken: remote.accountToken }
     if (remote.version) snapshot.version = remote.version
     return run(async () => {
@@ -111,6 +158,22 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
     })
   }
 
+  const linked = Boolean(sync?.linked)
+  const settingUp = pairing && !linked
+  // An in-flight automatic check must not stop the player turning sync off.
+  const switchUnavailable = busy || Boolean(operation) || settingUp
+  const switchStatus = linked ? (sync.busy ? 'Checking iCloud…' : describeICloudSync(sync.status)) : null
+  const changeSync = () => {
+    if (switchUnavailable || pending.current) return
+    setStatus(null)
+    if (linked) sync.stop()
+    else setPairing(true)
+  }
+  const cancelSetup = () => {
+    setPairing(false)
+    syncSwitch.current?.focus()
+  }
+
   const restoring = operation?.kind === 'restore'
   const replacing = Boolean(operation?.remote.version)
   const date = backupDate(operation?.remote.savedAt)
@@ -120,30 +183,50 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
       <p>Use the same Apple Account on your Apple devices. Each slot has its own backup.</p>
       {sync && (
         <>
-          <Button
-            disabled={busy || Boolean(operation)}
-            onClick={() => sync.linked ? sync.stop() : setPairing(value => !value)}
-            type="button"
-            variant="neutral"
-          >
-            <ButtonContent>{sync.linked ? 'Stop automatic sync' : pairing ? 'Cancel sync setup' : 'Set up automatic sync'}</ButtonContent>
-          </Button>
-          {sync.linked && <StatusText role="status">{describeICloudSync(sync.status)}</StatusText>}
-          {pairing && <p>Choose Back up to iCloud or Restore from iCloud to set the starting copy. If both copies change later, sync pauses instead of choosing for you.</p>}
+          <SyncRow>
+            <span id={syncLabel}>iCloud Sync</span>
+            <SyncSwitch
+              ref={syncSwitch}
+              role="switch"
+              aria-labelledby={syncLabel}
+              aria-describedby={settingUp || switchStatus ? syncDescription : undefined}
+              aria-checked={linked}
+              aria-disabled={switchUnavailable || undefined}
+              $on={linked}
+              onClick={changeSync}
+            />
+          </SyncRow>
+          {switchStatus && <StatusText id={syncDescription} role="status">{switchStatus}</StatusText>}
+          {settingUp && (
+            <>
+              <StatusText id={syncDescription} role="status">
+                Choose a backup or restore below to set the starting copy. Sync stays off until you confirm.
+              </StatusText>
+              <Row>
+                <Button onClick={cancelSetup} disabled={busy || Boolean(operation)} variant="ghost" type="button">
+                  <ButtonContent>Cancel setup</ButtonContent>
+                </Button>
+              </Row>
+            </>
+          )}
         </>
       )}
       <Row>
-        <Button disabled={busy || Boolean(operation) || Boolean(sync?.busy)} onClick={() => review('backup')} type="button" variant="neutral">
+        <Button ref={node => { manualButtons.current.backup = node }} disabled={busy || Boolean(operation) || Boolean(sync?.busy)} onClick={() => review('backup')} type="button" variant="neutral">
           <ButtonContent>Back up to iCloud</ButtonContent>
         </Button>
-        <Button disabled={busy || Boolean(operation) || Boolean(sync?.busy)} onClick={() => review('restore')} type="button" variant="neutral">
+        <Button ref={node => { manualButtons.current.restore = node }} disabled={busy || Boolean(operation) || Boolean(sync?.busy)} onClick={() => review('restore')} type="button" variant="neutral">
           <ButtonContent>Restore from iCloud</ButtonContent>
         </Button>
       </Row>
       {status && <StatusText $error={status.error} role="status">{status.message}</StatusText>}
       <ConfirmDialog
         open={Boolean(operation)}
-        onCancel={() => { setOperation(null); release() }}
+        onCancel={() => {
+          returnToManualButton.current = operation?.kind ?? null
+          setOperation(null)
+          release()
+        }}
         onConfirm={confirm}
         title={restoring ? 'Replace progress in this slot?' : replacing ? 'Replace this iCloud backup?' : 'Back up this slot to iCloud?'}
         confirmLabel={restoring ? 'Replace progress' : replacing ? 'Replace backup' : 'Back up'}
