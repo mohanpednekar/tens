@@ -1,3 +1,5 @@
+import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
+import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
 import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
 import {
@@ -6,7 +8,7 @@ import {
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, LOGIN_AUTO_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
+import { SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, LOGIN_AUTO_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { formatAmount } from './engine/format.js'
 export { formatAmount, formatCurrency, formatBytes, formatMoneyBalance } from './engine/format.js'
@@ -291,6 +293,7 @@ export const createInitialGameState = () => ({
   sleepModeCapLevel: 0,
   // Permanent: the 20 PP Cache Warm unlock (buyCacheWarm; see applyCacheWarm).
   cacheWarmUnlocked: false,
+  scaleUpHeadStartLevel: 0,
   // Permanent flag: the one-time PP unlock of the Purge-count production speed bonus (buyPrestigeSpeedBonus).
   prestigeSpeedBonusUnlocked: false,
   // Legacy stamp from the removed speed-bonus grandfathering; inert, kept so old/new saves share one shape.
@@ -978,17 +981,9 @@ export const getLastTierXpTickspeedMinConsumption = xpConsumed => Math.max(
   Math.ceil(LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT * clampNonNegative(xpConsumed))
 )
 
-// Passive production-speed bonus: inert until bought (one-time PRESTIGE_SPEED_BONUS_UNLOCK_COST PP, see
-// buyPrestigeSpeedBonus). ×1 before the first Purge, a hardcoded ×1.1 for the 1st Purge
-// (PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER — 1 + log10(1) would give nothing), then 1 + log10(n):
-// ×2 at 10 Purges, ×3 at 100, ×4 at 1,000, and so on. `unlocked` defaults to true so the bare formula
-// stays callable.
-export const getPrestigeProductionMultiplier = (purgeCount, unlocked = true) => {
-  const count = clampNonNegative(purgeCount)
-  if (!unlocked || count < 1) return 1
-  if (count < 2) return PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER
-  return 1 + Math.log10(count)
-}
+// This permanent 1 PP purchase adds 10% of base Factory production per completed Purge.
+export const getPrestigeProductionMultiplier = (purgeCount, unlocked = true) =>
+  unlocked ? 1 + PRESTIGE_SPEED_BONUS_PER_PURGE * clampNonNegative(purgeCount) : 1
 
 export const isPrestigeSpeedBonusUnlocked = state => Boolean(state.prestigeSpeedBonusUnlocked)
 
@@ -1034,11 +1029,50 @@ export const buyCacheWarm = state => {
   })
 }
 
-const excludesPurgeDividend = state => Boolean(getActiveChallenge(state) || state.runLevers || state.runPeaks)
+const isIsolatedFactoryRun = state => Boolean(getActiveChallenge(state) || state.runLevers || state.runPeaks)
+
+export const SCALE_UP_HEAD_START_MAX = 10
+export const getScaleUpHeadStartLevel = state =>
+  Math.min(SCALE_UP_HEAD_START_MAX, Math.floor(clampNonNegative(state?.scaleUpHeadStartLevel ?? 0)))
+
+export const getScaleUpHeadStartCost = state => {
+  const level = getScaleUpHeadStartLevel(state)
+  return level < SCALE_UP_HEAD_START_MAX ? SCALE_UP_HEAD_START_BASE_COST * 10 ** level : null
+}
+
+export const canBuyScaleUpHeadStart = state => {
+  const cost = getScaleUpHeadStartCost(state)
+  return cost !== null && clampNonNegative(state.purge?.points) >= cost && !isIsolatedFactoryRun(state)
+}
+
+export const buyScaleUpHeadStart = state => {
+  if (!canBuyScaleUpHeadStart(state)) return state
+  const latched = latchComputeFlopsPageUnlocked(state)
+  return {
+    ...latched,
+    purge: { ...latched.purge, points: latched.purge.points - getScaleUpHeadStartCost(state) },
+    scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state) + 1,
+  }
+}
+
+const applyScaleUpHeadStart = state => {
+  const level = getScaleUpHeadStartLevel(state)
+  if (!level || isIsolatedFactoryRun(state)) return state
+  let progress = state
+  for (let i = 0; i < level; i++) progress = { ...progress, ...advanceScaleUpProgress(progress) }
+  return {
+    ...progress,
+    guides: { ...progress.guides, scaleUpRevealed: true },
+  }
+}
+
+// The reset builder can drop event-only markers, so check the pre-reset state too.
+const startFactoryLadder = (state, before) =>
+  applyCacheWarm(before?.runLevers || before?.runPeaks ? state : applyScaleUpHeadStart(state))
 
 export const canBuyPurgeDividend = state => {
   const cost = getPurgeDividendNextCost(state.purge?.dividend)
-  return cost !== null && (state.purge?.points ?? 0) >= cost && !excludesPurgeDividend(state)
+  return cost !== null && (state.purge?.points ?? 0) >= cost && !isIsolatedFactoryRun(state)
 }
 
 export const buyPurgeDividend = state => {
@@ -1540,6 +1574,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'dailyChallengesUnlocked': return isDailyChallengesAvailable(state)
     case 'buyMaxUnlocked': return isBuyMaxUnlocked(state)
     case 'foundrySpeedUnlocked': return getFoundrySpeedMaximum(state.intro) >= condition.min
+    case 'storagePoolMilestone': return Boolean(state.intro?.mainGameUnlocked) || hasStoragePoolCapacity(state)
     case 'storageUnlocked': return Boolean(state.intro?.mainGameUnlocked) || isStorageUnlocked(state)
     case 'scaleUpRevealed': return isScaleUpRevealed(state)
     case 'tierPurchased': return (state.purchased?.[condition.tierId] ?? 0) > 0 || (state.purchaseLevels?.[condition.tierId] ?? 1) > 1
@@ -1603,7 +1638,8 @@ export const getAchievementProgress = (state, condition) => {
     case 'tierLevel': return { current: Math.max(0, (state.purchaseLevels?.[condition.tierId] ?? 1) - 1), target: condition.min - 1 }
     case 'poolsCompacted': return { current: getCompactedPoolCount(state), target: condition.min }
     case 'queueJumpTiers': return { current: getQueueJumpTierCount(state), target: condition.min }
-    case 'storageUnlocked': {
+    case 'storageUnlocked':
+    case 'storagePoolMilestone': {
       const doublings = capacity => Math.log2(Math.max(capacity, INTRO_STARTING_CAPACITY) / INTRO_STARTING_CAPACITY)
       return { current: Math.floor(doublings(state.intro?.capacity ?? 0)), target: doublings(INTRO_DISK_UNLOCK_CAPACITY) }
     }
@@ -1734,6 +1770,10 @@ const eraGameCore = state => {
   const initial = createInitialGameState()
   const eonsAwarded = getEonsAwarded(state)
   const nextEraCount = clampNonNegative(state.era?.count ?? 0) + 1
+  const activeSeconds = clampNonNegative(state.activePlaySeconds ?? 0)
+  const priorReboot = state.era?.startedAtActiveSeconds ?? state.achievements?.counters?.lastRebootPlaySeconds
+  const rebootStart = nextEraCount === 1 ? 0 : priorReboot
+  const rebootSeconds = validRunSeconds(rebootStart) && activeSeconds >= rebootStart ? activeSeconds - rebootStart : null
   const unboundedUnlocked = isOverflowModeUnlocked(state)
 
   const base = {
@@ -1762,6 +1802,7 @@ const eraGameCore = state => {
     buyMaxUnlocked: state.buyMaxUnlocked ?? initial.buyMaxUnlocked,
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
+    scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -1781,7 +1822,11 @@ const eraGameCore = state => {
     guides: latchAccelerateReveal(state).guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     hackathon: state.hackathon ?? initial.hackathon,
-    era: { count: nextEraCount },
+    era: {
+      count: nextEraCount,
+      startedAtActiveSeconds: activeSeconds,
+      recentPrestiges: recordPrestige(state, 'reboot', nextEraCount, rebootSeconds),
+    },
     eons: { balance: clampNonNegative(state.eons?.balance ?? 0) + eonsAwarded },
     hyperscalerCount: clampNonNegative(state.hyperscalerCount ?? 0),
     eonsUpgrades: state.eonsUpgrades ?? initial.eonsUpgrades,
@@ -1795,7 +1840,7 @@ const eraGameCore = state => {
     prestigeDoublePpLevel: initial.prestigeDoublePpLevel,
   }
 
-  return applyCacheWarm(applyFlopsAutobuyerMilestones(base))
+  return startFactoryLadder(applyFlopsAutobuyerMilestones(base), state)
 }
 
 // Leveled PP upgrade: each purchase halves powers-per-PP until 1, then doubles PP-per-power
@@ -1843,7 +1888,7 @@ export const getPurchaseMilestoneMultiplier = (level, base = PURCHASE_MILESTONE_
 
 // The unconditional production-speed multiplier from Scale Up activations (see scaleUpGame):
 // SCALE_UP_MULTIPLIER_BASE raised to scaleUpCount, so each activation doubles it (1x, 2x, 4x,
-// 8x, …). getPrestigeProductionMultiplier is a Purge-count formula (×1 until the 1 PP bonus is bought, ×1.1 at the 1st Purge, then 1 + log10(n)); this
+// 8x, …). the separate Purge Speed Bonus grows linearly once bought; this
 // applies automatically as soon as scaleUpCount > 0.
 export const getScaleUpMultiplier = scaleUpCount =>
   SCALE_UP_MULTIPLIER_BASE ** clampNonNegative(scaleUpCount)
@@ -2505,12 +2550,13 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // here, by definition of this branch — so it always fires as soon as the budget crosses 1.
     // purgeGame's own reset zeroes the budget back out; no need to pass the incremented value
     // in, it would just be discarded.
-    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops))
+    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops, elapsedSeconds))
     return tickStorage({ ...stateAfterFlops, autoPurgeAttemptBudget: nextBudget })
   }
 
   // Passive Purge-count production-speed bonus (1 until the speed bonus is bought — see getPrestigeProductionMultiplier).
-  const multiplier = getPrestigeProductionMultiplier(stateAfterFlops.purge.count, Boolean(stateAfterFlops.prestigeSpeedBonusUnlocked)) * getPlaytimeProductionMultiplier(stateAfterFlops) * getAchievementProductionMultiplier(stateAfterFlops) * getDailyStreakMultiplier(stateAfterFlops)
+  const purgeBonusCount = stateAfterFlops.prestigeSpeedBonusUnlocked ? clampNonNegative(stateAfterFlops.purge.count) : 0
+  const multiplier = getPlaytimeProductionMultiplier(stateAfterFlops) * getAchievementProductionMultiplier(stateAfterFlops) * getDailyStreakMultiplier(stateAfterFlops)
   // Scale Up's per-tier multipliers, unlike the Purge-count bonus above, need no unlock
   // threshold — each applies as soon as that tier has a positive scaleUpTierCounts entry
   // (see scaleUpGame).
@@ -2622,7 +2668,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
 
     // Floored so owned/resources stay integer-valued: owned and ticksElapsed are integers, but the
     // other factors can be fractional (tierMultiplier once Level power achievements raise the base,
-    // the Purge-count production multiplier e.g. 316 Purges → ×3.5, the Flops boost, a challenge's
+    // the Purge-count production multiplier, e.g. 23 Purges → ×3.3, the Flops boost, a challenge's
     // production lever / Half Duplex, a scaleUpPower lever), so the whole product is floored — and a
     // factor below 1 (challenge production) can floor a small credit to 0. Neither tickspeed multiplier appears in this
     // formula at all anymore — they've already done their work by shrinking tickSpeed above, which
@@ -2635,7 +2681,15 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     const computeBoostMultiplier = getFactoryTierBoostMultiplier(stateAfterAutobuyers.intro, TIER_INDEX_BY_ID[tier.id] + 1)
     const flopsBoostMultiplier = getComputeFlopsTierProductionMultiplier(stateAfterAutobuyers, tier.id)
     const scaleUpMultiplier = getTierScaleUpMultiplier(stateAfterAutobuyers, tier.id)
-    const production = Math.floor((stateAfterAutobuyers.owned[tier.id] ?? 0) * ticksElapsed * multiplier * scaleUpMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier)
+    const baseProduction = (stateAfterAutobuyers.owned[tier.id] ?? 0) * ticksElapsed * multiplier * scaleUpMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier
+    // Apply the additive bonus before flooring. Multiplying an integer batch by 1.4
+    // directly can produce 62.999… for an exact 63 (45 × 1.4).
+    const bonusNumerator = baseProduction * purgeBonusCount
+    const purgeExtra = purgeBonusCount === 0 ? 0
+      : Number.isFinite(bonusNumerator)
+        ? bonusNumerator / (1 / PRESTIGE_SPEED_BONUS_PER_PURGE)
+        : baseProduction * (purgeBonusCount * PRESTIGE_SPEED_BONUS_PER_PURGE)
+    const production = Math.floor(baseProduction + purgeExtra)
 
     // Bytes and Bits are ONE pool (MONEY_ID): tier01 produces whole Bytes (the tier row's "+N B"),
     // credited as production × BITS_PER_BYTE Bits. There is no separate Bytes balance.
@@ -2712,7 +2766,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   ) {
     const budget = tickState.autoPurgeAttemptBudget ?? 0
     if (budget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(tickState)) {
-      tickState = purgeGame(tickState)
+      tickState = purgeGame(tickState, elapsedSeconds)
     }
   }
 
@@ -2825,7 +2879,7 @@ const trackPurgeWait = (elapsedSeconds, before, after) => {
 export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false, isActivePlay = true, observeFoundryBuffers = false, productionPause: requestedPause = null } = {}) => initialState => {
   const productionPause = isActivePlay ? requestedPause : null
   const uncredited = observeFoundryBuffers ? initialState : clearFoundryBufferObservation(initialState)
-  const state = productionPause === 'reboot' || excludesPurgeDividend(uncredited)
+  const state = productionPause === 'reboot' || isIsolatedFactoryRun(uncredited)
     ? uncredited : tickPurgeDividend(uncredited, elapsedSeconds)
   // Only live manual presentation can hold production. Sprint and Hackathon
   // wall clocks are reconciled outside this engine step and are never held.
@@ -4693,7 +4747,12 @@ export const isIntroConversionUnlocked = state => (state.intro?.capacity ?? 0) >
 // equal to pool 1's own getPoolCapacityUnlockThresholdBits(1), so Storage and its first pool card
 // reveal at the same instant) at once. A later, more deliberate reveal than
 // isIntroConversionUnlocked's own 1000-bit gate above — see layers.js.
-export const isStorageUnlocked = state => (state.intro?.capacity ?? 0) >= INTRO_DISK_UNLOCK_CAPACITY
+const hasStoragePoolCapacity = state => (state.intro?.capacity ?? 0) >= INTRO_DISK_UNLOCK_CAPACITY
+
+export const isStorageUnlocked = state => hasStoragePoolCapacity(state)
+  && (!ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, STORAGE_POOLS_ACHIEVEMENT_ID)
+    // A legacy or imported snapshot may reach the milestone before its earned map is reconciled.
+    || isAchievementConditionMet(state, ACHIEVEMENT_BY_ID[STORAGE_POOLS_ACHIEVEMENT_ID].condition))
 
 // Byte-scale (SI) unit ladder — B/KB/MB/… scaling by 1000 each step, reusing TIER_DEFINITIONS' own
 // tier symbols. Storage (Disk sizes — see formatDiskSize below) stays on this SI scale; Memory
@@ -4905,7 +4964,12 @@ export const convertIntroBitsToKilobytes = state => {
 export const latchMainGameUnlocked = state => {
   if (state.intro?.mainGameUnlocked) return state
   if (!isStorageUnlocked(state)) return state
-  return { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
+  const unlocked = { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
+  if (!ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, STORAGE_POOLS_ACHIEVEMENT_ID)) return unlocked
+  // Award the Storage reward on the same state transition, even for a direct Capacity claim.
+  // Do not move any other achievement's detection earlier in the production tick.
+  const achievements = state.achievements ?? { counters: { pings: 0 } }
+  return { ...unlocked, achievements: { ...achievements, earned: { ...achievements.earned, [STORAGE_POOLS_ACHIEVEMENT_ID]: true } } }
 }
 
 // The Byte generator accrues continuously, but only whole bits are spendable below
@@ -8371,13 +8435,13 @@ const purgeGameCore = state => {
   if (clampNonNegative(state.resources[MONEY_ID]) < getPurgeGoalBits(state)) return state
 
   const challenge = getActiveChallenge(state)
-  if (!challenge) return applyCacheWarm(resetFactoryCycle(state, true))
+  if (!challenge) return startFactoryLadder(resetFactoryCycle(state, true), state)
 
   const alreadyCompleted = isChallengeCompleted(state, challenge.id)
   const elapsed = clampNonNegative(state.challenges.activeSeconds)
   const previousBest = state.challenges.bestSeconds?.[challenge.id]
   const reset = resetFactoryCycle(state, !alreadyCompleted)
-  return applyCacheWarm({
+  return startFactoryLadder({
     ...reset,
     challenges: {
       ...state.challenges,
@@ -8390,7 +8454,7 @@ const purgeGameCore = state => {
         [challenge.id]: previousBest === undefined ? elapsed : Math.min(previousBest, elapsed),
       },
     },
-  })
+  }, state)
 }
 
 // Start a challenge: same Factory-cycle reset as a Purge but no PP and no Purge count. Same state
@@ -8407,10 +8471,10 @@ export const enterChallenge = id => state => {
 // Leave the active challenge: restarts the Factory cycle with no reward.
 export const exitChallenge = state => {
   if (!getActiveChallenge(state)) return state
-  return applyCacheWarm({
+  return startFactoryLadder({
     ...resetFactoryCycle(state, false),
     challenges: { ...state.challenges, active: null, activeSeconds: 0, exitedCount: state.challenges.exitedCount + 1, run: createChallengeRun() },
-  })
+  }, state)
 }
 
 // Settings → Danger zone: restart the current Purge from scratch — the Factory-cycle reset with no PP, no Purge
@@ -8418,7 +8482,7 @@ export const exitChallenge = state => {
 // reference before the main game is unlocked or while production is frozen (Purge instead).
 export const restartPurge = state => {
   if (!state.intro?.mainGameUnlocked || isProductionFrozen(state)) return state
-  const reset = clearPurgeWait(applyCacheWarm(resetFactoryCycle(state, false)))
+  const reset = clearPurgeWait(startFactoryLadder(resetFactoryCycle(state, false), state))
   if (!getActiveChallenge(state)) return reset
   return { ...reset, challenges: { ...state.challenges, activeSeconds: 0, run: createChallengeRun() } }
 }
@@ -8620,15 +8684,15 @@ const resetFactoryCycle = (state, awardPurge) => {
     buyMaxUnlocked: state.buyMaxUnlocked ?? initial.buyMaxUnlocked,
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
+    scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
     autoGlobalTickspeed: state.autoGlobalTickspeed ?? initial.autoGlobalTickspeed,
     autoGlobalTickspeedEnabled: state.autoGlobalTickspeedEnabled ?? initial.autoGlobalTickspeedEnabled,
     // scaleUpCount/scaleUpTierCounts are NOT carried over here — both reset through ...initial, so
-    // Scale Up's aggregate count and per-tier production multipliers don't survive a real Prestige. autoScaleUp (the automation toggle) is unaffected by this — it
-    // still carries over permanently above, so a player who already bought Auto Scale Up doesn't
-    // need to re-buy it; it simply starts re-accumulating scaleUpCount from 0 on the next cycle.
+    // The next run separately starts at the purchased head-start level, if any. autoScaleUp is unaffected — it
+    // still carries over permanently above, so it can pick up from the new starting point.
     // overclockLastClaimCompletedLevels (the Overclock level) is likewise NOT carried over — same
     // reasoning as scaleUpCount above, one reset tier higher: a real Prestige is bigger than
     // Overclock too, so it is rebuilt from scratch each Prestige cycle.
@@ -8741,8 +8805,29 @@ export const scaleUpGame = state => restartBitRotGrace(state, withCacheWarm(stat
 export const overclockGame = state => {
   const core = overclockGameCore(state)
   if (core === state) return restartBitRotGrace(state, withCacheWarm(state, core))
-  const next = restartBitRotGrace(state, withCacheWarm(state, core))
+  const next = restartBitRotGrace(state, startFactoryLadder(core, state))
   return detectAchievements(recordOverclockAchievementCounters(state, next))
+}
+
+// Shared by actual claims and the paid head start. Only advance ladder progress:
+// the head start must not simulate purchases, trigger resets or earn achievements.
+const advanceScaleUpProgress = state => {
+  const targetTierIndex = getClampedScaleUpTargetTierIndex(state)
+  const targetTier = TIER_DEFINITIONS[targetTierIndex]
+  const successor = TIER_DEFINITIONS[targetTierIndex + 1]
+  return {
+    scaleUpCount: (state.scaleUpCount ?? 0) + 1,
+    scaleUpTargetTierIndex: clampNonNegative(state.scaleUpTargetTierIndex ?? 0) + 1,
+    scaleUpTierCounts: Object.fromEntries(TIER_DEFINITIONS.map((tier, index) => [
+      tier.id, (state.scaleUpTierCounts?.[tier.id] ?? 0) + (index <= targetTierIndex ? 1 : 0),
+    ])),
+    everUnlockedTierIds: {
+      [TIER_DEFINITIONS[0].id]: true,
+      ...state.everUnlockedTierIds,
+      [targetTier.id]: true,
+      ...(successor && targetTierIndex + 1 < getEffectiveTierCount(state) ? { [successor.id]: true } : {}),
+    },
+  }
 }
 
 const scaleUpGameCore = state => {
@@ -8752,18 +8837,6 @@ const scaleUpGameCore = state => {
   if (targetTierCompletedLevels < getScaleUpRequirement(state)) return state
 
   const initial = createInitialGameState()
-  const targetTierIndex = getClampedScaleUpTargetTierIndex(state)
-  const scaleUpTierCounts = Object.fromEntries(TIER_DEFINITIONS.map((tier, index) => [
-    tier.id,
-    (state.scaleUpTierCounts?.[tier.id] ?? 0) + (index <= targetTierIndex ? 1 : 0),
-  ]))
-  const everUnlockedTierIds = {
-    ...(state.everUnlockedTierIds ?? initial.everUnlockedTierIds),
-    [targetTier.id]: true,
-    ...(TIER_DEFINITIONS[targetTierIndex + 1] && targetTierIndex + 1 < getEffectiveTierCount(state)
-      ? { [TIER_DEFINITIONS[targetTierIndex + 1].id]: true }
-      : {}),
-  }
   return {
     ...initial,
     // Unlike purgeGame (which keeps the Data Stream balance and the
@@ -8796,6 +8869,7 @@ const scaleUpGameCore = state => {
     buyMaxUnlocked: state.buyMaxUnlocked ?? initial.buyMaxUnlocked,
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
+    scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -8803,8 +8877,7 @@ const scaleUpGameCore = state => {
     autoGlobalTickspeedEnabled: state.autoGlobalTickspeedEnabled ?? initial.autoGlobalTickspeedEnabled,
     // lastTierXpConsumed is NOT carried over — it resets to 0 (initial.lastTierXpConsumed) along
     // with purge.xp below.
-    // Preserve prior records and add the target/successor earned by this successful claim.
-    everUnlockedTierIds,
+    ...advanceScaleUpProgress(state),
     // Museum is permanent per save — Scale Up must not wipe prestige history/pins.
     prestigeMuseum: state.prestigeMuseum ?? initial.prestigeMuseum,
     // Era ascension progress (era count, banked Eons, purchased hyperscalers, Eon upgrade levels)
@@ -8834,11 +8907,6 @@ const scaleUpGameCore = state => {
     daily: state.daily ?? initial.daily,
     hackathon: state.hackathon ?? initial.hackathon,
     purge: { ...state.purge, xp: initial.purge.xp, highestMilestone: initial.purge.highestMilestone, remindMeLaterWait: null },
-    scaleUpCount: (state.scaleUpCount ?? 0) + 1,
-    scaleUpTierCounts,
-    // Unconditional +1 — see this function's own comment above and scaleUpTargetTierIndex's own
-    // comment in createInitialGameState for why no separate phase check is needed here.
-    scaleUpTargetTierIndex: clampNonNegative(state.scaleUpTargetTierIndex ?? 0) + 1,
     // overclockLastClaimCompletedLevels (the Overclock level: the completed-level count the previous
     // Overclock was taken at) is carried over unchanged — an ordinary Scale Up is a smaller reset
     // than Overclock and must not touch its bonus or where the next Overclock gate stands; only
@@ -8923,6 +8991,7 @@ const overclockGameCore = state => {
     buyMaxUnlocked: state.buyMaxUnlocked ?? initial.buyMaxUnlocked,
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
+    scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -9077,9 +9146,23 @@ const consumeXpForLastTierTickspeedCore = (amount, allowEmptyLastTier) => state 
 
 // A Purge that awarded a Purge (not a repeat challenge completion) bumps the lifetime Purge count, which survives
 // Reboot; a Purge in a cycle with no manual tier purchase earns 'Look ma, no hands'.
-export const purgeGame = state => {
+export const purgeGame = (state, finalTickSeconds = 0) => {
   let next = purgeGameCore(state)
-  if (next !== state && next.purge.count > state.purge.count && !excludesPurgeDividend(state)) {
+  if (next !== state && next.purge.count > state.purge.count) {
+    // The regular cycle clock increments after a tick. Auto-Purge completes inside
+    // that tick and resets the clock, so include the finishing segment in history only.
+    // Challenge time also includes earlier segments when a tick crosses a rule boundary.
+    const cycle = getActiveChallenge(state) ? state.challenges.activeSeconds : state.purge?.cycleSeconds
+    next = {
+      ...next,
+      era: {
+        ...next.era,
+        recentPrestiges: recordPrestige(state, 'purge', getLifetimePurges(state) + 1,
+          validRunSeconds(cycle) ? cycle + finalTickSeconds : null),
+      },
+    }
+  }
+  if (next !== state && next.purge.count > state.purge.count && !isIsolatedFactoryRun(state)) {
     const seconds = state.purge.dividend?.cycleSeconds
     const award = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel, isOverflowModeUnlocked(state))
     next = {

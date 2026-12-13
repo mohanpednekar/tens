@@ -3,7 +3,7 @@ import {
   getIntroProductionRate, getAchievementProductionMultiplier, getAchievementStars,
   getAchievementGroupStars,
   getAchievementProgress,
-  getAchievementReward,
+  getAchievementReward, isStorageUnlocked, upgradePoolCapacity,
   withManualLinkOpened,
   withEasterEggCounter,
   isAchievementConditionMet,
@@ -20,7 +20,7 @@ import {
   activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_TEAR_ONE_LEAKS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_DECAY_ACHIEVEMENT_RATES, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_TEAR_ONE_LEAKS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_OF_DEATH_DECAY_RATE, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -61,6 +61,44 @@ describe('achievements registry', () => {
     expect(new Set(ACHIEVEMENT_DEFINITIONS.map(d => d.id)).size).toBe(ACHIEVEMENT_DEFINITIONS.length)
     const groups = new Set(ACHIEVEMENT_GROUPS.map(g => g.id))
     expect(ACHIEVEMENT_DEFINITIONS.every(d => groups.has(d.group))).toBe(true)
+  })
+})
+
+describe('Kibi, not Kilo', () => {
+  const badge = ACHIEVEMENT_DEFINITIONS.find(def => def.id === 'kibiNotKilo')
+  const start = () => {
+    const base = createInitialGameState()
+    return { ...base, intro: { ...base.intro, byteCreated: true, capacity: 4096, bits: 4096 } }
+  }
+
+  it('awards Storage Pools on the same Capacity upgrade that reaches 1 KiB', () => {
+    const before = start()
+    expect(isStorageUnlocked(before)).toBe(false)
+    expect(isAchievementEarned(detectAchievements(before), badge.id)).toBe(false)
+    const next = upgradePoolCapacity(before)
+    expect(next.intro.capacity).toBe(8192)
+    expect(isAchievementEarned(next, badge.id)).toBe(true)
+    expect(isStorageUnlocked(next)).toBe(true)
+    expect(getAchievementReward(badge)).toBe('Unlocks Storage Pools')
+  })
+
+  it('honors legacy saves and keeps the earned badge without bypassing Reformat capacity', () => {
+    const before = start()
+    const legacy = { ...before, intro: { ...before.intro, capacity: 8192, mainGameUnlocked: true } }
+    expect(isStorageUnlocked(legacy)).toBe(true)
+    const earned = detectAchievements(legacy)
+    expect(isAchievementEarned(earned, badge.id)).toBe(true)
+    const reformatted = resetByteFoundry(earned)
+    expect(isAchievementEarned(reformatted, badge.id)).toBe(true)
+    expect(isStorageUnlocked(reformatted)).toBe(false)
+  })
+
+  it('does not block normal progression when achievements are disabled', () => {
+    ACHIEVEMENTS_FEATURE.enabled = false
+    const next = upgradePoolCapacity(start())
+    expect(isStorageUnlocked(next)).toBe(true)
+    expect(next.intro.mainGameUnlocked).toBe(true)
+    expect(isAchievementEarned(next, badge.id)).toBe(false)
   })
 })
 
@@ -555,8 +593,8 @@ describe('achievement reward effects (getAchievementEffect)', () => {
   const withEarned = (ids, extra = {}) => ({ ...createInitialGameState(), ...extra, achievements: { counters: {}, earned: Object.fromEntries(ids.map(id => [id, true])) } })
   test.each([
     ['pingDecay', [], FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND],
-    ['pingDecay', ['helloWorld'], PING_DECAY_ACHIEVEMENT_RATES[0]],
-    ['pingDecay', ['helloWorld', 'pingOfDeath'], PING_DECAY_ACHIEVEMENT_RATES[1]],
+    ['pingDecay', ['helloWorld'], FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND],
+    ['pingDecay', ['helloWorld', 'pingOfDeath'], PING_OF_DEATH_DECAY_RATE],
     ['pingTap', [], FILL_MULTIPLIER_TAP_BONUS_PERCENT],
     ['pingTap', ['pressAnyKey'], PING_ACHIEVEMENT_TAP_BONUS_PERCENT],
   ])('%s with %j earned is %d', (kind, ids, expected) => {
@@ -581,8 +619,8 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     const rewarded = tapPoolBuffer(1)({ ...pooled, achievements: { counters: {}, earned: { pressAnyKey: true, pingOfDeath: true } } })
     expect(base.intro.poolTapBonusPercents[1]).toBe(FILL_MULTIPLIER_TAP_BONUS_PERCENT)
     expect(rewarded.intro.poolTapBonusPercents[1]).toBe(PING_ACHIEVEMENT_TAP_BONUS_PERCENT)
-    expect(tickFillMultiplierDecay(2)(rewarded).intro.poolTapBonusPercents[1]).toBeCloseTo(PING_ACHIEVEMENT_TAP_BONUS_PERCENT - 2 * PING_DECAY_ACHIEVEMENT_RATES[1])
-    expect(tickFillMultiplierDecay(2)(base).intro.poolTapBonusPercents[1]).toBeCloseTo(FILL_MULTIPLIER_TAP_BONUS_PERCENT - 2 * PING_DECAY_ACHIEVEMENT_RATES[0])
+    expect(tickFillMultiplierDecay(2)(rewarded).intro.poolTapBonusPercents[1]).toBeCloseTo(PING_ACHIEVEMENT_TAP_BONUS_PERCENT - 2 * PING_OF_DEATH_DECAY_RATE)
+    expect(tickFillMultiplierDecay(2)(base).intro.poolTapBonusPercents[1]).toBeCloseTo(FILL_MULTIPLIER_TAP_BONUS_PERCENT - 2 * FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND)
   })
 })
 

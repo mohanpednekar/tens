@@ -138,6 +138,14 @@ const FirstPingResult = styled.div`
   inset-block-end: calc(100% + 1rem);
   text-align: center;
 
+  small {
+    display: block;
+    margin-top: 0.25rem;
+    color: ${props => props.theme.color.textMuted};
+    font-size: ${props => props.theme.type.scale.sm.size};
+    font-weight: 500;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     &:not(:empty) { animation: first-ping-signal 220ms ease-out both; }
     @keyframes first-ping-signal {
@@ -727,7 +735,7 @@ function RunningGame({ iCloudStartupProof }) {
         ) : showingFirstPing ? (
           <FirstPingStage>
             <FirstPingControls>
-              <FirstPingResult role="status">{revealingFirstPing ? '0 → 1 bit' : null}</FirstPingResult>
+              <FirstPingResult role="status">{revealingFirstPing ? <><span>0 → 1 bit</span><small>Now fill it.</small></> : null}</FirstPingResult>
               <IntroPingButton ref={pingButton} aria-label="ping to generate a bit" aria-disabled={revealingFirstPing} type="button" onClick={firstPing}>
                 👆 Ping
               </IntroPingButton>

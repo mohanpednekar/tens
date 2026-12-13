@@ -127,13 +127,14 @@ test('a single prelude precedes Ping and the first toast stays in front of play'
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   fireEvent.click(ping)
   expect(screen.getByText('0 → 1 bit')).toBeVisible()
+  expect(screen.getByText('Now fill it.')).toBeVisible()
   expect(ping).toHaveAttribute('aria-disabled', 'true')
   fireEvent.click(ping)
   expect(loadGameState().intro.bits).toBe(1)
-  expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
+  expect(screen.getByText('Byte Generator unlocked.')).toBeVisible()
   act(() => { vi.advanceTimersByTime(1100) })
   expect(screen.getByRole('heading', { name: 'Collect 8 bits' })).toBeVisible()
-  expect(screen.getByText('Now you’re qualified to play')).toBeVisible()
+  expect(screen.getByText('Byte Generator unlocked.')).toBeVisible()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
@@ -2737,7 +2738,7 @@ test('purge points and the production speed bonus are shown once the first Purge
   render(<App />)
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('50 PP')
-  expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('3x production speed')
+  expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('11x production speed')
 })
 
 test('Firmware introduces Purge Points, then the first 1 PP can buy the permanent Speed bonus', async () => {
@@ -3316,7 +3317,7 @@ test('clicking the money balance expands a breakdown of every global production 
 
   expect(moneyDisplay).toHaveAttribute('aria-expanded', 'true')
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
-  expect(breakdown).toHaveTextContent(/prestige speed bonus: 3x production speed from 100 purges/i)
+  expect(breakdown).toHaveTextContent(/prestige speed bonus: 11x production speed from 100 purges/i)
   expect(breakdown).toHaveTextContent(/scale up: 2 activations; multiplier varies by tier/i)
   expect(breakdown).toHaveTextContent(/accelerate: \+[\d.]+% faster ticks on every tier(?! \(lv)/i)
 

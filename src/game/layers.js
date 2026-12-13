@@ -246,6 +246,8 @@ export const OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL = 12
 export const LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 // The per-level multiplier with the starter and every Level power achievement earned (rounded to avoid float drift).
 export const LEVEL_POWER_MAX_MULTIPLIER = Math.round((PURCHASE_MILESTONE_MULTIPLIER_BASE + STARTER_LEVEL_MULTIPLIER_BONUS + LEVEL_POWER_ACHIEVEMENT_BONUS * LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS.length) * 1e6) / 1e6
+export const STORAGE_POOLS_ACHIEVEMENT_ID = 'kibiNotKilo'
+
 // Groups in display order; `boostArea` is unused until the bonus slice (#1052).
 // Reveals must LATCH (never flip back after a Purge/Reformat): per-cycle facts are OR-ed with the earned achievement
 // that records them (`anyOf` + `achievementEarned`).
@@ -323,7 +325,7 @@ export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
 export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
 // Achievement rewards (#1349 PR 1). Hello, World → Ping of Death replace the fade rate;
 // Press any key (Ping ×PRESS_ANY_KEY_PINGS) raises the per-Ping bonus.
-export const PING_DECAY_ACHIEVEMENT_RATES = [0.9, 0.5]
+export const PING_OF_DEATH_DECAY_RATE = 0.5
 export const PING_ACHIEVEMENT_TAP_BONUS_PERCENT = 10
 export const PRESS_ANY_KEY_PINGS = 1024
 // Broadband: lifetime Foundry Reformats (its reward lands with #1349 PR 5).
@@ -346,9 +348,9 @@ export const SECRET_PAYMENT_REQUIRED_TAPS = 10
 export const SECRET_ONION_LAYERS = 10
 export const SECRET_TEAR_ONE_LEAKS = 3
 export const ACHIEVEMENT_DEFINITIONS = [
-  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', unlockFlavor: 'Now you’re qualified to play', toastRewardInDetails: true, trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Ping bonus fades 10% slower', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[0] }, condition: { kind: 'counter', key: 'pings', min: 1 } },
-  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Permanent Byte generator', condition: { kind: 'byteCreated' } },
-  { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', shortBonus: 'Ping bonus lasts 2× as long', bonus: `Ping bonus fades ${PING_DECAY_ACHIEVEMENT_RATES[1]}%/s (was ${PING_DECAY_ACHIEVEMENT_RATES[0]}%/s)`, rewardReplaces: 'pingDecay', effect: { kind: 'pingDecay', value: PING_DECAY_ACHIEVEMENT_RATES[1] }, condition: { kind: 'counter', key: 'pings', min: 256 } },
+  { id: 'helloWorld', name: 'Hello, World', group: 'firstSession', trigger: 'Ping for the first time', short: 'Ping', shortBonus: 'Byte Generator unlocked.', condition: { kind: 'counter', key: 'pings', min: 1 } },
+  { id: 'itCompiles', name: 'It compiles, ship it', group: 'firstSession', trigger: 'Compile for the first time', short: 'Compile', shortBonus: 'Starts automatic bit production', condition: { kind: 'byteCreated' } },
+  { id: 'pingOfDeath', details: 'Counts every Ping you have ever made, across Purges and Reboots.', name: 'Ping of Death', group: 'firstSession', trigger: 'Ping 256 times', short: 'Ping ×256', shortBonus: 'Ping bonus lasts 2× as long', bonus: `Ping bonus fades ${PING_OF_DEATH_DECAY_RATE}%/s (was ${FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND}%/s)`, effect: { kind: 'pingDecay', value: PING_OF_DEATH_DECAY_RATE }, condition: { kind: 'counter', key: 'pings', min: 256 } },
   { id: 'pressAnyKey', name: 'Press any key', group: 'firstSession', trigger: `Ping ${PRESS_ANY_KEY_PINGS} times`, short: `Ping ×${PRESS_ANY_KEY_PINGS}`, shortBonus: `Each Ping +${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}%`, bonus: `Each Ping adds ${PING_ACHIEVEMENT_TAP_BONUS_PERCENT}% bonus (was ${FILL_MULTIPLIER_TAP_BONUS_PERCENT}%)`, effect: { kind: 'pingTap', value: PING_ACHIEVEMENT_TAP_BONUS_PERCENT }, condition: { kind: 'counter', key: 'pings', min: PRESS_ANY_KEY_PINGS } },
   ...BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.map((bits, i) => ({
     id: `bitrateGain${i + 1}`,
@@ -361,7 +363,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     ...(i === 2 ? { details: 'Full pace: Bitrate = √Capacity in B/s.' } : {}),
     condition: { kind: 'introCapacity', minBits: bits },
   })),
-  { id: 'kibiNotKilo', name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Capacity', short: '1 KiB Capacity', condition: { kind: 'storageUnlocked' } },
+  { id: STORAGE_POOLS_ACHIEVEMENT_ID, name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Data Stream capacity', short: '1 KiB Capacity', shortBonus: 'Unlocks Storage Pools', condition: { kind: 'storagePoolMilestone' } },
   ...[
     ['foundrySprint', 'Sprint and Spend', 'Max speed from 10% to 25%, then fund a disk', 'Sprint to 25%, then fund a disk', '1 hour',
       'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.'],
@@ -1025,13 +1027,10 @@ export const BUY_MAX_ITERATION_CAP = 1024
 // make up one level.
 export const PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE = 10
 
-// Passive production-speed bonus, uniformly across every tier (see engine.js's
-// getPrestigeProductionMultiplier): a one-time PP purchase on Firmware → Prestige (the player's first
-// lesson in spending Purge Points), then ×(1 + log10(Purge count)) from the 2nd Purge (×2 at 10, ×3 at 100, ×4 at 1,000 …).
+// Permanent Speed Bonus in Firmware → Prestige, applied uniformly to Factory tiers.
+export const SCALE_UP_HEAD_START_BASE_COST = 30
 export const PRESTIGE_SPEED_BONUS_UNLOCK_COST = 1
-// 1 + log10(1) would be ×1, so the very first Purge gets a hardcoded ×1.1 — deliberately well below the 2nd
-// Purge's 1 + log10(2) ≈ ×1.301 so each early Purge is a visible step (×1.3 here was nearly identical to the 2nd Purge).
-export const PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER = 1.1
+export const PRESTIGE_SPEED_BONUS_PER_PURGE = 0.1
 // One-time PP unlock for the playtime bonus: +1% production per hour of ACTIVE play (visible live
 // ticks only — simulated offline/background catch-up and hidden-tab ticks never count). See
 // engine.js's getPlaytimeProductionMultiplier/buyPlaytimeBonus.

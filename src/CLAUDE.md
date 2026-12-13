@@ -212,7 +212,7 @@ Overflow mode; `PRESTIGE_POWERS_PER_PP_BASE` 64 → 100/64 = 1 PP, 100/32 = 3 af
 upgrades (`prestigeDoublePpLevel` — each halves powers-per-PP until 1, then doubles PP-per-power; cost
 `10^(level+1)` PP). Production speed bonus (`getPrestigeProductionMultiplier`) is a one-time 1 PP purchase
 (`buyPrestigeSpeedBonus`/`prestigeSpeedBonusUnlocked`; introduced in the Firmware guide) giving
-×1.1 for the 1st Purge (hardcoded `PRESTIGE_SPEED_BONUS_FIRST_PURGE_MULTIPLIER`), then ×`1 + log10(count)` (×2 at 10, ×3 at 100, ×4 at 1,000…); see `docs/ECONOMY_REFERENCE.md`. `GOOGOL` (1e100) is still exported and used by the exponent-based formulas
+×`(1 + 0.1 × Purge count)` (×1.1 at 1, ×2 at 10, ×11 at 100, ×101 at 1,000); see `docs/ECONOMY_REFERENCE.md`. `GOOGOL` (1e100) is still exported and used by the exponent-based formulas
 (`getMoneyExponent`/`getPurgePercent`) — only the live freeze/Prestige trigger moved to
 `PURGE_THRESHOLD`; see `docs/DESIGN_HISTORY.md` for why. MainPage's headline balance (`MoneyHero`) switches from Bits to whole Bytes once the balance reaches
 8000 Bits (`formatMoneyBalance`, `MONEY_BYTES_DISPLAY_THRESHOLD`); a small Bits subline then shows
@@ -316,6 +316,8 @@ new file per run** onto the stable orphan branch `ideal-run-strategy` via
 `publish-strategy.sh` (`runs/<UTC-stamp>-<sha>.md` + `README.md` index) — never merge that branch
 into `main`, and do not rename it with an agent/session suffix.
 
+**Scale Up Head Start** (Firmware → Prestige, 30 PP, ×10 per level, up to 30 billion PP, ten levels): `scaleUpHeadStartLevel` preserves the purchase across resets and reloads. Starts the next normal Factory ladder with that many Scale Ups already complete, advancing bonuses, tier records and the next target without simulated purchases. Applies after Purge, Overclock, Restart, Reboot and return from challenges; never inside challenges or isolated runs. See `docs/ECONOMY_REFERENCE.md`.
+
 **Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/challenge exit/Restart current Purge/Reboot (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
 **Jump the Queue** gates zero-owned tier autobuyer priority. Autobuyers start in KB → QB order.
 Three distinct manual tier starts qualify when the chosen tier owns zero units and has an unlocked
@@ -352,6 +354,8 @@ game/
                           never import engine.js; engine.js re-exports their public names, so importers don't change
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
+  purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)
+  iCloudSyncCheckpoint.js ← device-local, per-slot iCloud sync opt-in checkpoint (`tens_icloud_sync_v1_<slot>`); never in exports (docs/ICLOUD_BACKUP.md)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")
   manualAssistant.js    ← Ask AI harness: reviewed Manual excerpt catalog, reveal-gated selection, bounded answers (docs/MANUAL_ASSISTANT.md)
@@ -410,7 +414,8 @@ services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP
                           preloaded at init and after each show, refreshed past 55 min — `revenueCatAdapter`; composed by
                           `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — via `SITE_URL` through CapacitorHttp on supported native apps for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
                           `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization),
-                          themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`)
+                          themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`);
+                          iCloudBackup.js/useICloudSync.js/reconcileICloudSync.js/startupICloudSync.js (iOS iCloud backup and sync; docs/ICLOUD_BACKUP.md)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                           switches pages via local `page` useState (Firmware/Arena/Manual/Settings/Milestones/Stats/Achievements/Challenges are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
                           `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.

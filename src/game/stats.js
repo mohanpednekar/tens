@@ -25,8 +25,11 @@ import {
   getVisibleStoragePoolCount,
   isAchievementEarned,
   isOverflowModeUnlocked,
+  isStorageUnlocked,
 } from './engine.js'
 import { ACHIEVEMENT_DEFINITIONS, COMPUTE_FLOPS_TIER_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS } from './layers'
+
+import { getRecentPrestiges, validRunSeconds } from './prestigeHistory.js'
 
 const num = value => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0)
 const count = value => formatAmount(Math.floor(num(value)))
@@ -113,12 +116,13 @@ export const getStatsSections = state => {
     })
   }
 
+  const poolsLive = isStorageUnlocked(state) ? getVisibleStoragePoolCount(state) : 0
   sections.push({
     id: 'foundry', name: 'Foundry', icon: '🔧', tone: 'good',
     stats: [
       { id: 'pings', label: 'Pings', value: count(counters.pings) },
       { id: 'capacity', label: 'Capacity', value: formatMemoryAmount(num(state.intro?.capacity), getMemoryUnit(num(state.intro?.capacity), Boolean(state.intro?.byteCreated))) },
-      { id: 'pools', label: 'Pools live', value: `${getVisibleStoragePoolCount(state)}/${getStoragePoolCount()}`, progress: ratio(getVisibleStoragePoolCount(state), getStoragePoolCount()) },
+      { id: 'pools', label: 'Pools live', value: `${poolsLive}/${getStoragePoolCount()}`, progress: ratio(poolsLive, getStoragePoolCount()) },
       { id: 'flushed', label: 'Pools flushed', value: `${getCompactedPoolCount(state)}/${getStoragePoolCount()}`, progress: ratio(getCompactedPoolCount(state), getStoragePoolCount()) },
       { id: 'reformats', label: 'Reformats', value: count(counters.reformats) },
     ],
@@ -137,6 +141,20 @@ export const getStatsSections = state => {
         { id: 'overflow', label: 'Overflow mode', value: isOverflowModeUnlocked(state) ? 'On' : 'Locked' },
         ...(num(counters.handsFreePurges) > 0 ? [{ id: 'handsFree', label: 'Hands-free Purges', value: count(counters.handsFreePurges) }] : []),
       ],
+    })
+  }
+
+  const recent = getRecentPrestiges(state)
+  if (recent.length > 0) {
+    sections.push({
+      id: 'recentPrestiges', name: 'Recent Prestiges', icon: '⏱️', tone: 'warn', collapsedByDefault: true,
+      note: recent.some(run => run?.kind === 'reboot') ? 'Purge: game time. Reboot: active play.' : 'Game time',
+      stats: recent.map((run, index) => ({
+        id: `prestige-${index}`,
+        label: `${run?.kind === 'reboot' ? 'Reboot' : 'Purge'}${run?.number > 0 ? ` #${count(run.number)}` : ''}`,
+        value: validRunSeconds(run?.seconds) ? formatOfflineDuration(run.seconds) : 'Not recorded',
+        wide: true,
+      })),
     })
   }
 

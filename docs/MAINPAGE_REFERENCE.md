@@ -1157,7 +1157,10 @@ label-left / value-right line (Bonus multiplier). Visibility: Time, Foundry, Bon
 `intro.mainGameUnlocked` (its Accelerate / Scale Ups / Overclock rows only once each is reached; To Googol reads
 To goal inside a challenge, via `getPurgeGoalBits`); Purge and Challenges after the first Purge (the Challenges card also holds Sprint stats); Compute once `computeFlops.pageUnlocked`; Reboot
 after the first Reboot. Optional rows (This Purge, Challenge run, Last award, Hands-free Purges, Purge/Playtime bonus)
-appear only when meaningful.
+appear only when meaningful. Recent Prestiges is collapsed by default and shows up to 10 completed Purges and
+Reboots together, newest first. Purge durations use the current Factory cycle clock, including credited offline game time;
+Reboot durations use active play since the previous Reboot (or since starting the first save). Legacy Purge records
+without a duration display “Not recorded.” Restarts, challenge repeats without a Purge award, and soft resets are not entries.
 
 ### Foundry open pool (#1142)
 
