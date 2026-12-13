@@ -1160,7 +1160,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>}
             <li>
               Your first Purge Point buys the Purge speed bonus ({PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP on Firmware → Prestige):
-              production speed grows with your Purge count, forever: ×1.1 after your first Purge, ×2 at 10 Purges, ×3 at 100, ×4 at 1,000, and so on (×(1 + log₁₀ Purges)).
+              each completed Purge adds 10% of base Factory production: ×1.1 after one Purge, ×2 after ten, and ×11 after 100.
             </li>
             <li>
               Cache Warm ({CACHE_WARM_UNLOCK_COST} PP on Firmware → Prestige) starts every Purge, Scale Up and Overclock with
