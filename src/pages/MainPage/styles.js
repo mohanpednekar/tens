@@ -318,8 +318,15 @@ export const CenteredCard = styled(StatCard)`
 
 // Expand/collapse trigger for the global-multipliers breakdown: just the balance figure, not the
 // whole card (app-wide convention: only the name/label of a disclosure toggles it).
-export const MoneyHeroToggle = styled.div`
+export const MoneyHeroToggle = styled.button.attrs({ type: 'button' })`
+  background: transparent;
+  border: 0;
+  color: inherit;
   cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 0;
+  width: 100%;
   border-radius: ${props => props.theme.radius.sm};
 
   &:hover {

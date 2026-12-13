@@ -40,7 +40,9 @@ test('Sprint objective bar opens accessible controls without displacing Factory 
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   await expect(panel.getByRole('heading', { name: 'Daily Sprint controls' })).toBeFocused()
   await expect(panel).toBeInViewport({ ratio: 0.99 })
-  expect(await balance.boundingBox()).toEqual(collapsedBalance)
+  const openBalance = await balance.boundingBox()
+  expect(openBalance.y).toBeCloseTo(collapsedBalance.y)
+  expect(openBalance.height).toBeCloseTo(collapsedBalance.height)
   const paneBox = await panel.boundingBox()
   expect(paneBox.y + paneBox.height).toBeLessThan(triggerBox.y)
   const buy = panel.getByRole('group', { name: 'Auto-buy switches' })
@@ -54,6 +56,9 @@ test('Sprint objective bar opens accessible controls without displacing Factory 
   await expect(global.getByRole('button', { name: 'Auto Scale Up: unavailable in this Sprint' })).toBeDisabled()
   await expect(buy.getByRole('button', { name: 'Auto-buy QB: on' })).toBeEnabled()
   const auto = panel.getByRole('button', { name: 'Auto-buy KB: on' })
+  const target = await auto.boundingBox()
+  expect(target.height).toBeGreaterThanOrEqual(44)
+  expect(target.width).toBeGreaterThanOrEqual(44)
   await auto.click()
   await expect(panel.getByRole('button', { name: 'Auto-buy KB: paused' })).toHaveAttribute('aria-pressed', 'false')
   const initial = await trigger.textContent()
@@ -66,8 +71,10 @@ test('Sprint objective bar opens accessible controls without displacing Factory 
   await expect(panel).toHaveCount(0)
   await expect(trigger).toBeFocused()
   await trigger.click()
-  await balance.click()
+  // The sheet sits below the page title; an unrelated achievement toast can cover the Factory balance.
+  await page.getByRole('heading', { name: 'Sprints', level: 1 }).click()
   await expect(panel).toHaveCount(0)
+  const beforeScrolling = await balance.boundingBox()
   await trigger.click()
   // At 320 px the full control list scrolls inside the popover, not the Factory.
   const detailsButton = panel.getByRole('button', { name: 'sprint 10m details' })
@@ -75,15 +82,17 @@ test('Sprint objective bar opens accessible controls without displacing Factory 
   await detailsButton.scrollIntoViewIfNeeded()
   await expect(detailsButton).toBeInViewport()
   expect(await panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
-  // The live balance can get wider after ticking but should never move down or up.
-  expect((await balance.boundingBox()).y).toBeCloseTo(collapsedBalance.y)
+  // Opening and scrolling the popover must not change the Factory's vertical position.
+  expect((await balance.boundingBox()).y).toBeCloseTo(beforeScrolling.y)
   await detailsButton.click()
   const details = page.getByRole('dialog', { name: 'Daily Sprint', exact: true })
   await expect(details).toBeVisible()
   await expect(panel).toHaveCount(0)
   await details.getByRole('button', { name: 'Close Sprint details' }).click()
   await expect(trigger).toBeFocused()
-  await page.getByRole('button', { name: 'back to sprints' }).click()
+  const back = page.getByRole('button', { name: 'back to sprints' })
+  expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44)
+  await back.click()
   await expect(page.getByRole('button', { name: 'continue sprint 10m' })).toBeVisible()
 })
 
@@ -133,6 +142,8 @@ test('Sprint overview shows true teaser and applies five-per-row setup only at S
   await page.getByRole('button', { name: 'open arena', exact: true }).click()
   const streak = page.getByRole('list', { name: 'Last 10 Daily Sprints' })
   await expect(streak.getByRole('listitem')).toHaveCount(10)
+  const open = page.getByRole('button', { name: 'open sprint 10m' })
+  expect((await open.boundingBox()).height).toBeGreaterThanOrEqual(44)
   const symbolTops = await streak.getByRole('listitem').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top))
   expect(new Set(symbolTops).size).toBe(1)
   const weekly = page.getByLabel('sprint 1h', { exact: true })
@@ -244,3 +255,39 @@ test('A full row of Daily wins shows its Checkpoint and the different Monthly re
   if (capture) await page.screenshot({ path: `${capture}-clean.png`, animations: 'disabled',
     style: '[data-achievement-toast], [data-daily-thought] { visibility:hidden !important; }' })
 })
+
+for (const width of [320, 1133]) {
+  test(`Factory challenge tiles and selection stay usable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 744 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const state = SEEDS.s3()
+    state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+    await page.addInitScript(snapshot => localStorage.setItem('tens_game_state', JSON.stringify(snapshot)), state)
+    await page.goto('')
+    if (width === 320) {
+      await page.getByRole('button', { name: 'open arena', exact: true }).click()
+      const challenges = page.getByRole('heading', { name: 'Factory Challenges', level: 1 })
+      const shortcut = page.getByRole('button', { name: /screen: Factory Challenges/ })
+      await expect(challenges.or(shortcut)).toBeVisible()
+      if (await shortcut.isVisible()) await shortcut.click()
+    } else {
+      await page.getByRole('button', { name: 'open challenges', exact: true }).click()
+    }
+    const grid = page.getByRole('group', { name: 'factory challenge tiles' })
+    const first = grid.getByRole('button').first()
+    const next = grid.getByRole('button').nth(1)
+    await expect(first).toBeVisible()
+    const { width: targetWidth, height } = await first.boundingBox()
+    expect(height).toBeGreaterThanOrEqual(44)
+    expect(targetWidth).toBeGreaterThanOrEqual(44)
+    await next.focus()
+    await next.press('Enter')
+    await expect(next).toHaveAttribute('aria-pressed', 'true')
+    await expect(next).toBeFocused()
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+    const enlarged = await grid.boundingBox()
+    expect(enlarged.x + enlarged.width).toBeLessThanOrEqual(width)
+    expect(await grid.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(await grid.evaluate(el => el.clientWidth) + 1)
+    await expect(next).toHaveAttribute('aria-pressed', 'true')
+  })
+}

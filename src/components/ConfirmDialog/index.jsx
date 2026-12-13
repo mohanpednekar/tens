@@ -1,9 +1,10 @@
 import Button from 'components/Button'
 import { useInSidePanelLayout } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
-import { useEffect, useId, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import styled from 'styled-components'
+import { useModalFocus } from './useModalFocus'
 
 // Every cancelled confirmation (this dialog, or a native `window.confirm` answered No — see `trackNativeConfirm`)
 // fires this window event; App records it for the "Are you sure? [y/N]" secret achievement.
@@ -36,6 +37,8 @@ const Overlay = styled.div`
   display: flex;
   justify-content: center;
   left: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: calc(1.5rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right))
     calc(1.5rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
   position: fixed;
@@ -49,7 +52,10 @@ const Card = styled(StatCard)`
   display: flex;
   flex-direction: column;
   gap: ${props => props.theme.space.md};
+  max-height: 100%;
   max-width: 26rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: center;
   width: 100%;
 `
@@ -58,7 +64,9 @@ const Title = styled.h2`
   color: ${props => props.theme.color.text};
   font-family: ${props => props.theme.font.display};
   font-size: ${props => props.theme.type.scale.lg.size};
+  flex: 0 0 auto;
   margin: 0;
+  overflow-wrap: anywhere;
 `
 
 const Body = styled.div`
@@ -67,7 +75,16 @@ const Body = styled.div`
   flex-direction: column;
   gap: ${props => props.theme.space.sm};
   margin: 0;
+  min-height: 0;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: left;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
 
   p {
     margin: 0;
@@ -76,6 +93,7 @@ const Body = styled.div`
 
 const Actions = styled.div`
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   gap: ${props => props.theme.space.sm};
   justify-content: center;
@@ -83,9 +101,12 @@ const Actions = styled.div`
 
   > button {
     flex: 1 1 8rem;
-    min-width: 0;
+    min-width: 44px;
+    min-height: 44px;
+    white-space: normal;
   }
 `
+
 
 /**
  * In-game confirm dialog (theme StatCard + Buttons). Replaces native `window.confirm` for
@@ -104,37 +125,45 @@ const ConfirmDialog = ({
   ariaLabel,
 }) => {
   const cancelRef = useRef(null)
+  const overlayRef = useRef(null)
+  const bodyRef = useRef(null)
   const titleId = useId()
   const inSidePanelLayout = useInSidePanelLayout()
   // Once an open confirm portals it stays portalled until it closes, so a layout turning off under it
   // (a window shrinking to compact) never remounts it and drops focus or typed text. A layout turning
   // on still moves it to <body> (one remount), so it never ends up inside the sticky panel.
   const portalled = useRef(false)
-  portalled.current = open && (portalled.current || inSidePanelLayout)
+  const inPortal = open && (portalled.current || inSidePanelLayout)
+  portalled.current = inPortal
 
-  // Latest onCancel without re-running the open effect: callers often pass an inline arrow, and
-  // re-running would steal focus back to Cancel on every parent render (e.g. while typing into an
-  // input rendered inside the dialog).
-  const onCancelRef = useRef(onCancel)
-  onCancelRef.current = onCancel
-
-  useEffect(() => {
-    if (!open) return undefined
-    cancelRef.current?.focus()
-    const onKeyDown = event => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        cancelConfirm(onCancelRef.current)
-      }
+  useLayoutEffect(() => {
+    if (!open || !bodyRef.current) return undefined
+    const body = bodyRef.current
+    const updateScrollStop = () => {
+      // Let keyboard users scroll text that cannot fit, without adding a
+      // needless Tab stop to an ordinary, short confirmation.
+      body.tabIndex = body.scrollHeight > body.clientHeight ? 0 : -1
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open])
+    updateScrollStop()
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateScrollStop)
+    resize?.observe(body)
+    return () => resize?.disconnect()
+  }, [open, inPortal])
+
+  useModalFocus({
+    active: open,
+    modalRef: overlayRef,
+    initialFocusRef: cancelRef,
+    remountKey: inPortal,
+    onEscape: () => cancelConfirm(onCancel),
+  })
 
   if (!open) return null
 
   const overlay = (
     <Overlay
+      ref={overlayRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -145,7 +174,7 @@ const ConfirmDialog = ({
     >
       <Card $raised>
         <Title id={titleId}>{title}</Title>
-        <Body>{children}</Body>
+        <Body ref={bodyRef} tabIndex={-1} aria-label="Confirmation details">{children}</Body>
         <Actions>
           <Button
             ref={cancelRef}
@@ -173,7 +202,7 @@ const ConfirmDialog = ({
   // under the nav rail, so on a page that uses the side panel layout it goes to <body>, wide or not.
   // Everywhere else it renders in place, so a confirm inside a modal <dialog> (the Settings sheet,
   // where the layout is off) stays in that dialog's top layer.
-  return portalled.current ? createPortal(overlay, document.body) : overlay
+  return inPortal ? createPortal(overlay, document.body) : overlay
 }
 
 export default ConfirmDialog

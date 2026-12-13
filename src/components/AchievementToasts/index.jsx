@@ -20,7 +20,7 @@ const Stack = styled.div`
   position: fixed;
   right: 0;
   top: 0;
-  z-index: 1010;
+  z-index: 940;
 `
 
 const Toast = styled.div`
@@ -291,19 +291,46 @@ const createScheduler = onChange => {
   }
 }
 
+// Higher layers own the controls while a modal is open. Park notifications in
+// their existing scheduler rather than spending their visible time behind the modal.
+const MODAL_SELECTOR = 'dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
+const useBlockingModal = () => {
+  const [blocking, setBlocking] = useState(false)
+  useLayoutEffect(() => {
+    const refresh = () => setBlocking(Array.from(document.querySelectorAll(MODAL_SELECTOR))
+      .some(modal => !modal.closest('[hidden], [inert]') &&
+        getComputedStyle(modal).display !== 'none' && getComputedStyle(modal).visibility !== 'hidden'))
+    refresh()
+    if (typeof MutationObserver === 'undefined') return undefined
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.type === 'attributes' ||
+        [...record.addedNodes, ...record.removedNodes].some(node =>
+          node instanceof Element && (node.matches(MODAL_SELECTOR) || node.querySelector(MODAL_SELECTOR))))) refresh()
+    })
+    observer.observe(document.body, {
+      subtree: true, childList: true, attributes: true,
+      attributeFilter: ['open', 'role', 'aria-modal', 'hidden', 'inert'],
+    })
+    return () => observer.disconnect()
+  }, [])
+  return blocking
+}
+
 // Toasts every newly earned achievement. `baseline` = { epoch, earned }: the earned map of the loaded save
 // BEFORE its offline catch-up, so away-time unlocks are announced; a new `epoch` (slot switch, import,
 // reset, Dev Mode) rebaselines explicitly and drops still-queued toasts of the older save.
 function AchievementToasts({ state, baseline, paused = false, durationSeconds = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS, gestures = DEFAULT_ACHIEVEMENT_GESTURES }) {
   const [visible, setVisible] = useState([])
+  const modalBlocking = useBlockingModal()
+  const notificationsPaused = paused || modalBlocking
   const seen = useRef(null)
   const seenEpoch = useRef(null)
   const scheduler = useRef(null)
   if (scheduler.current === null) scheduler.current = createScheduler(setVisible)
 
   useLayoutEffect(() => {
-    scheduler.current.pause(paused, seenEpoch.current !== null && seenEpoch.current !== baseline.epoch)
-  }, [paused, baseline.epoch])
+    scheduler.current.pause(notificationsPaused, seenEpoch.current !== null && seenEpoch.current !== baseline.epoch)
+  }, [notificationsPaused, baseline.epoch])
   useEffect(() => { scheduler.current.setDuration(durationSeconds) }, [durationSeconds])
   useEffect(() => {
     if (!gestures.tapExpand) scheduler.current.setExpanded(null)
@@ -333,7 +360,7 @@ function AchievementToasts({ state, baseline, paused = false, durationSeconds = 
   // One persistent live region (announces reliably); toasts are appended inside it, announced one by one.
   return (
     <Stack aria-atomic="false" aria-label="achievement notifications" aria-live="polite" aria-relevant="additions" role="status">
-      {!paused && visible.map(({ key, id, expanded }) => (
+      {!notificationsPaused && visible.map(({ key, id, expanded }) => (
         <AchievementToast key={key} def={ACHIEVEMENT_BY_ID[id]} gestures={gestures} expanded={expanded}
           toggleDetails={() => scheduler.current.setExpanded(expanded ? null : key)} dismiss={() => scheduler.current.dismiss(key)} />
       ))}

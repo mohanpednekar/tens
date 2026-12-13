@@ -1,8 +1,9 @@
 import Button, { VisuallyHidden } from 'components/Button'
 import StatCard from 'components/StatCard'
+import { useModalFocus } from 'components/ConfirmDialog/useModalFocus'
 import { formatOfflineDuration, getOfflineRewardBonusSeconds } from 'game/engine'
 import { OFFLINE_PROGRESS_SPEED_MULTIPLIER } from 'game/layers'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getMonetizationService } from 'services/monetization'
 import styled, { useTheme } from 'styled-components'
 
@@ -37,14 +38,15 @@ const OfflineNoticeOverlay = styled.div`
 
 // $fading drives the overlay's opacity transition, not a remount, so the fade is visible before the
 // notice is actually removed from the DOM by dismissOfflineProgress.
-const OfflineNoticeCard = styled(StatCard).attrs({
-  role: 'status',
-  'aria-live': 'polite',
-  $raised: true,
-})`
+const OfflineNoticeCard = styled(StatCard).attrs({ $raised: true })`
   align-items: stretch;
   gap: ${props => props.theme.space.md};
-  max-width: 24rem;
+  max-block-size: 100%;
+  max-inline-size: 24rem;
+  min-block-size: 0;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: center;
   width: 100%;
 `
@@ -61,7 +63,7 @@ const NoticeTitle = styled.h2`
 const NoticeStats = styled.dl`
   display: grid;
   gap: ${props => props.theme.space.sm};
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
 `
 
@@ -196,6 +198,15 @@ const OfflineProgressNotice = ({
   const [consentBlocked, setConsentBlocked] = useState(false)
   const [videoMessage, setVideoMessage] = useState(null)
   const adPending = pendingAction !== null
+  const modalRef = useRef(null)
+  const titleRef = useRef(null)
+
+  useModalFocus({
+    active: Boolean(offlineProgress),
+    modalRef,
+    initialFocusRef: titleRef,
+    onEscape: () => { if (!adPending) dismissOfflineProgress() },
+  })
 
   const bonusSeconds = offlineProgress
     ? getOfflineRewardBonusSeconds(offlineProgress.elapsedRealSeconds, offlineProgress.capSeconds)
@@ -285,15 +296,6 @@ const OfflineProgressNotice = ({
     return () => clearTimeout(timeout)
   }, [offlineNoticeFading, adPending, dismissOfflineProgress])
 
-  useEffect(() => {
-    if (!offlineProgress || adPending) return undefined
-    const onKeyDown = event => {
-      if (event.key === 'Escape') dismissOfflineProgress()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [offlineProgress, adPending, dismissOfflineProgress])
-
   if (!offlineProgress) return null
 
   const { elapsedRealSeconds, effectiveSeconds, capSeconds, rewardClaimed } = offlineProgress
@@ -360,8 +362,8 @@ const OfflineProgressNotice = ({
 
   return (
     <OfflineNoticeOverlay data-nav-overlay $fading={offlineNoticeFading} onClick={dismissFromBackdrop}>
-      <OfflineNoticeCard aria-label="offline progress notice">
-        <NoticeTitle>💤 Resumed from sleep</NoticeTitle>
+      <OfflineNoticeCard ref={modalRef} role="dialog" aria-modal="true" aria-label="offline progress notice" tabIndex={-1}>
+        <NoticeTitle ref={titleRef} tabIndex={-1}>💤 Resumed from sleep</NoticeTitle>
         <NoticeStats>
           <NoticeStat>
             <dt>Away</dt>

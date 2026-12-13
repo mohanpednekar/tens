@@ -175,7 +175,7 @@ const CellGrid = styled.div`
   gap: 0.4rem;
   /* $narrow: tier/Flops cells show only the symbol (KB, MF…), so three fit a 320px phone; named
      (global) cells need a full row on a phone and go two-up on wider screens. */
-  grid-template-columns: repeat(auto-fill, minmax(${props => (props.$narrow ? '4.75rem' : '18.5rem')}, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, ${props => (props.$narrow ? '4.75rem' : '18.5rem')}), 1fr));
 `
 
 // A tier's compact label: visible symbol, full name for assistive tech and the tooltip.
@@ -196,11 +196,11 @@ const Cell = styled.div`
   min-width: 0;
   font-size: ${props => (props.$narrow ? '0.88em' : '1em')};
 
-  /* Narrow (symbol-only) cells: a slightly smaller Switch so even "MB" + Switch fit three-up at 320px. */
+  /* Narrow cells use a shorter track, not a scaled-down touch target. */
   ${props => props.$narrow && `
     & button[aria-pressed] {
       flex-shrink: 0;
-      zoom: 0.85;
+      width: 2.2rem;
     }
   `}
   padding: ${props => (props.$bare ? '0' : '0.35rem 0.3rem 0.35rem 0.4rem')};
@@ -254,6 +254,12 @@ const TileGrid = styled.div`
   display: grid;
   gap: 6px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+
+  @container game-pane (max-width: 28rem) {
+    grid-template-columns: ${props => props.$paired
+      ? 'repeat(auto-fill, minmax(min(100%, 4rem), 1fr))'
+      : 'repeat(5, minmax(0, 1fr))'};
+  }
 `
 
 const Tile = styled.div`
@@ -296,7 +302,9 @@ const TileToggle = styled.button`
   font: inherit;
   font-size: 0.72rem;
   gap: 2px;
-  min-height: 1.4rem;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 28px;
   padding: 0 2px;
 
   &::after {
@@ -347,6 +355,13 @@ const CellHead = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    ${props => props.$wrap && !props.$narrow && `
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    `}
   }
 `
 
@@ -401,7 +416,7 @@ const InlineAction = styled.span`
       white-space: nowrap;
       width: 100%;
       font-size: 0.78rem;
-      min-height: 1.6rem;
+      min-height: 28px;
       min-width: 0;
       padding: 0.15em 0.45em;
     }
@@ -468,6 +483,9 @@ const NameButton = styled.button`
   color: inherit;
   cursor: pointer;
   font: inherit;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  overflow-wrap: anywhere;
   padding: 0;
   text-align: left;
 
@@ -506,6 +524,7 @@ const SubText = styled.span`
 const PpButton = styled(Button)`
   font-size: 0.85em;
   gap: 0.35rem;
+  min-height: 44px;
   min-width: 5.5rem;
   padding: 0.45em 0.7em;
   white-space: nowrap;
@@ -584,6 +603,16 @@ const PpPurchaseButton = ({ ariaLabel, color, cost, points, disabled, onClick, t
   </PpButton>
 )
 
+// Raise the touchable track above the platform minimum without zooming down its hit area.
+const AutomationSwitch = styled(Switch)`
+  height: 28px;
+
+  &::after {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+`
+
 // One automation's whole lifecycle in a single compact cell (see CellGrid).
 // Head: label + (Switch once owned and pausable | `ownedBadge` | 🔒 `lockedBadge` milestone).
 // `subText` (compact interval, e.g. `2.9s` / `×8`) sits inline in the head. Below the head, only while
@@ -613,7 +642,7 @@ const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction =
         {/* Action (challenge / upgrade) sits left of the permanent Switch, which stays flush right. */}
         {inlineAction && (action || (!narrow && owned && onToggle)) && <InlineAction $narrow={narrow}>{action}</InlineAction>}
         {owned && onToggle && (
-          <Switch
+          <AutomationSwitch
             $on={enabled}
             aria-label={toggleLabel}
             aria-pressed={enabled}
@@ -647,8 +676,8 @@ const StepperValue = styled.span`
   font-size: 0.9rem;
 `
 const StepperButton = styled(Button)`
-  min-width: 32px;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
 `
 
@@ -726,7 +755,7 @@ export function KernelUpgrades({ game }) {
         value={autoUnlocked ? null : 'Buys hyperscalers for you'}
       >
         {autoUnlocked ? (
-          <Switch
+          <AutomationSwitch
             $on={autoEnabled}
             aria-label="Auto Hyperscaler"
             aria-pressed={autoEnabled}
@@ -1047,7 +1076,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
       <Category aria-label="tier autobuyers category">
         <CategoryHeading>Tier Autobuyers</CategoryHeading>
         {tierAutomationFullyUpgraded ? (
-          <TileGrid aria-label="tier autobuyer tiles" role="group">
+          <TileGrid $paired aria-label="tier autobuyer tiles" role="group">
             {TIER_DEFINITIONS.map((tier, tierIndex) => {
               const enabled = state.autobuyersEnabled?.[tier.id] ?? true
               const tickEnabled = state.tierTickspeedAutobuyerEnabled?.[tier.id] ?? true

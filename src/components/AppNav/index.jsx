@@ -105,10 +105,12 @@ const NavItem = styled.button`
   letter-spacing: 0.01em;
   max-width: 5.5rem;
   min-width: max-content;
+  padding: 0.35rem 0.25rem;
 
   [data-grouped] & {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: max(44px, 3.45rem);
+    padding-inline: 0.125rem;
 
     ${props => props.$longLabel && css`
       @media (max-width: 360px) {
@@ -117,8 +119,7 @@ const NavItem = styled.button`
       }
     `}
   }
-  min-height: 2.75rem;
-  padding: 0.35rem 0.25rem;
+  min-height: max(44px, 2.75rem);
   position: relative;
   transition:
     color ${props => props.theme.motion.duration.base} ${props => props.theme.motion.easing.standard},
@@ -176,6 +177,12 @@ const Label = styled.span`
   text-overflow: ellipsis;
   white-space: nowrap;
   width: 100%;
+
+  [data-grouped] & {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 
   [data-rail='icons'] & {
     display: none;

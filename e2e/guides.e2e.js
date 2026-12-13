@@ -44,6 +44,7 @@ test('one Prologue precedes Ping, then missions teach Compile with both toasts v
   await ping.evaluate(button => button.click())
   const mission = page.getByRole('region', { name: 'Current mission' })
   await expect(mission).toContainText('Collect 8 bits')
+  await expect(ping).toBeFocused()
   await expect(page.getByText('Byte Generator unlocked.')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(1)
@@ -87,13 +88,13 @@ test('the first Factory guide waits for Sleep progress and gates Factory control
     },
     tens_last_save_timestamp: Date.now() - 11 * 60 * 1000,
   })
-  const notice = page.getByRole('status', { name: 'offline progress notice' })
+  const notice = page.getByRole('dialog', { name: 'offline progress notice' })
   const guide = factoryGuide(page)
   await expect(notice).toBeVisible()
   await expect(guide).toHaveCount(0)
   await expect(page.getByText('Intro first, then you can get started.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Current mission' })).toHaveCount(0)
-  await notice.getByRole('button', { name: 'Dismiss offline progress notice' }).click()
+  await notice.getByRole('button', { name: 'Continue: dismiss offline progress notice' }).click()
   const kiloToast = page.getByRole('button', { name: 'Dismiss Kilo-what?' })
   await expect(kiloToast).toBeVisible()
   await expect(guide).toHaveCount(0)

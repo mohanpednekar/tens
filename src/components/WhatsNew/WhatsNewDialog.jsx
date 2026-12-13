@@ -1,5 +1,6 @@
 import Button from 'components/Button'
 import StatCard from 'components/StatCard'
+import { useModalFocus } from 'components/ConfirmDialog/useModalFocus'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styled from 'styled-components'
@@ -26,11 +27,15 @@ const Card = styled(StatCard)`
   max-block-size: 100%;
   max-inline-size: 28rem;
   min-block-size: 0;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   width: 100%;
 `
 
 const Header = styled.header`
   display: grid;
+  flex: none;
   gap: ${p => p.theme.space.xs};
   text-align: center;
 `
@@ -54,9 +59,11 @@ const Title = styled.h2`
 const Body = styled.div`
   display: grid;
   gap: ${p => p.theme.space.lg};
-  min-block-size: 0;
+  min-block-size: min(4.5rem, 25dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
+
+  &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: -2px; }
 `
 
 const Release = styled.section`
@@ -125,6 +132,7 @@ const Note = styled.p`
 
 const Actions = styled.div`
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   gap: ${p => p.theme.space.sm};
 
@@ -204,32 +212,26 @@ const FullChangelog = ({ loader }) => {
 const WhatsNewDialog = ({ version, entries = [], more = 0, initialView = 'recent', onClose, loader = loadChangelog }) => {
   const [view, setView] = useState(initialView)
   const titleId = useId()
-  const primaryRef = useRef(null)
+  const modalRef = useRef(null)
+  const titleRef = useRef(null)
   const bodyRef = useRef(null)
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  useModalFocus({ active: true, modalRef, initialFocusRef: titleRef, onEscape: onClose })
 
   useEffect(() => {
-    primaryRef.current?.focus()
+    // The detail view swaps out its own links and buttons. Announce the new heading
+    // and do not scroll past the release notes to the Close control.
+    titleRef.current?.focus({ preventScroll: true })
     bodyRef.current?.scrollTo?.(0, 0)
   }, [view])
-
-  useEffect(() => {
-    const onKeyDown = event => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      onCloseRef.current?.()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
 
   const full = view === 'full'
   const single = entries.length === 1
 
   return createPortal(
     <Overlay
+      ref={modalRef}
       role="dialog"
+      tabIndex={-1}
       aria-modal="true"
       aria-labelledby={titleId}
       data-whats-new
@@ -238,9 +240,9 @@ const WhatsNewDialog = ({ version, entries = [], more = 0, initialView = 'recent
       <Card $raised>
         <Header>
           <Eyebrow>{full ? 'Changelog' : 'What’s new'}</Eyebrow>
-          <Title id={titleId}>{full ? 'Every update to Tens' : `Version ${version}`}</Title>
+          <Title id={titleId} ref={titleRef} tabIndex={-1}>{full ? 'Every update to Tens' : `Version ${version}`}</Title>
         </Header>
-        <Body ref={bodyRef} tabIndex={-1}>
+        <Body ref={bodyRef} role="region" aria-label="Release notes" tabIndex={0}>
           {full
             ? <FullChangelog loader={loader} />
             : entries.map(entry => <ReleaseNotes entry={entry} key={entry.version} showHeading={!single || entry.version !== version} />)}
@@ -252,12 +254,12 @@ const WhatsNewDialog = ({ version, entries = [], more = 0, initialView = 'recent
               {initialView !== 'full' && (
                 <Button type="button" variant="neutral" onClick={() => setView('recent')}>Back</Button>
               )}
-              <Button ref={primaryRef} type="button" variant="primary" onClick={() => onClose?.()}>Close</Button>
+              <Button type="button" variant="primary" onClick={() => onClose?.()}>Close</Button>
             </>
           ) : (
             <>
               <Button type="button" variant="neutral" onClick={() => setView('full')}>See full changelog</Button>
-              <Button ref={primaryRef} type="button" variant="primary" onClick={() => onClose?.()}>Got it</Button>
+              <Button type="button" variant="primary" onClick={() => onClose?.()}>Got it</Button>
             </>
           )}
         </Actions>

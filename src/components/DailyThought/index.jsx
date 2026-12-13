@@ -60,8 +60,8 @@ const Close = styled.button`
   cursor: pointer;
   flex: none;
   font: inherit;
-  min-block-size: 2.75rem;
-  min-inline-size: 2.75rem;
+  min-block-size: max(44px, 2.75rem);
+  min-inline-size: max(44px, 2.75rem);
   pointer-events: auto;
 
   &:hover { background: ${p => p.theme.color.surfaceSunken}; }
@@ -74,13 +74,17 @@ const DailyThought = ({ eligible, bottomClearance, rail, reserveMeter }) => {
   const [sessionDay, setSessionDay] = useState(visibleSessionDay)
   const [message, setMessage] = useState(null)
   const [handledDay, setHandledDay] = useState(null)
+  const [dismissFocused, setDismissFocused] = useState(false)
   const awaitingQuiet = eligible && sessionDay !== null && handledDay !== sessionDay && message === null
   const blocked = useGuideBlocker(awaitingQuiet || Boolean(message))
 
   useEffect(() => {
     const updateSession = () => {
       setSessionDay(visibleSessionDay())
-      if (document.visibilityState !== 'visible') setMessage(null)
+      if (document.visibilityState !== 'visible') {
+        setMessage(null)
+        setDismissFocused(false)
+      }
     }
     document.addEventListener('visibilitychange', updateSession)
     window.addEventListener('pageshow', updateSession)
@@ -120,11 +124,15 @@ const DailyThought = ({ eligible, bottomClearance, rail, reserveMeter }) => {
     if (!message) return undefined
     if (!eligible || blocked) {
       setMessage(null)
+      setDismissFocused(false)
       return undefined
     }
+    // Let a keyboard user finish with a focused dismiss control instead of
+    // tearing it out from under them. The usual timer resumes on blur.
+    if (dismissFocused) return undefined
     const timeout = window.setTimeout(() => setMessage(null), THOUGHT_DISPLAY_MS)
     return () => window.clearTimeout(timeout)
-  }, [message, eligible, blocked])
+  }, [message, eligible, blocked, dismissFocused])
 
   const displaying = Boolean(message && eligible && !blocked)
 
@@ -139,7 +147,13 @@ const DailyThought = ({ eligible, bottomClearance, rail, reserveMeter }) => {
             <Label>Thought for the day</Label>
             <Thought>{message}</Thought>
           </Copy>
-          <Close aria-label="Dismiss thought for the day" onClick={() => setMessage(null)} type="button">×</Close>
+          <Close
+            aria-label="Dismiss thought for the day"
+            onFocus={() => setDismissFocused(true)}
+            onBlur={() => setDismissFocused(false)}
+            onClick={() => { setDismissFocused(false); setMessage(null) }}
+            type="button"
+          >×</Close>
         </Card>
       )}
     </>

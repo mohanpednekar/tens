@@ -109,7 +109,7 @@ const MilestonesPage = ({ game, onNavigate }) => {
       />
       <Category aria-label="milestones page">
         {!shown.length && <span>No completed milestones yet.</span>}
-        <Timeline aria-label="milestones category">
+        {shown.length > 0 && <Timeline aria-label="milestones category" role="list">
           {shown.map(milestone => (
             <Event
               aria-label={`${milestone.label} milestone reached`}
@@ -118,7 +118,7 @@ const MilestonesPage = ({ game, onNavigate }) => {
               {milestone.label}
             </Event>
           ))}
-        </Timeline>
+        </Timeline>}
         {rebootRevealed && (
         <RebootLine aria-label="reboot status">
           <span aria-hidden="true">⏻</span>
