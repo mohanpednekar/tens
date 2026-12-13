@@ -12644,6 +12644,23 @@ describe('Auto-provisioning of smaller sizes after a Foundry reset', () => {
     expect(tickAutoProvisionLowerDiskSizes(diskSeconds)(boosted).intro.disks[FIRST_DISK_SIZE]).toBe(1)
   })
 
+  it.each(['manual Purge', 'Auto-Purge'])('keeps paid disk reprovisioning progress across %s', mode => {
+    const base = funded(afterReset(), 2)
+    const halfTime = getLowerRebuildDiskSeconds(base, FIRST_DISK_SIZE) / 2
+    const half = withMoney(tickAutoProvisionLowerDiskSizes(halfTime)(base), PURGE_THRESHOLD)
+    expect(half.intro.lowerRebuild).toEqual({ size: FIRST_DISK_SIZE, progress: 0.5 })
+    const purged = mode === 'manual Purge' ? purgeGame(half)
+      : tickGame(0)(withAutoPurgeBudget(withAutoPurge(half), 1))
+    expect(purged.purge.count).toBe(1)
+    expect(purged.intro.lowerRebuild).toEqual(half.intro.lowerRebuild)
+    expect(purged.intro.poolBuffers).toEqual(half.intro.poolBuffers)
+
+    const rebuilt = tickAutoProvisionLowerDiskSizes(halfTime)(purged)
+    expect(rebuilt.intro.disks[FIRST_DISK_SIZE]).toBe(1)
+    expect(rebuilt.intro.lowerRebuild).toBeNull()
+    expect(rebuilt.intro.poolBuffers[1]).toBeCloseTo(base.intro.poolBuffers[1] - FIRST_DISK_SIZE, 6)
+  })
+
   it('holds the Data Lake drain off its pool while the rebuild is pending, so the lake cannot take its funding', () => {
     // One smallest disk built and full, so the lake is ready and every other drain condition holds.
     const oneDisk = { disksBuiltTotal: { [FIRST_DISK_SIZE]: 1 }, disks: { [FIRST_DISK_SIZE]: 1 } }

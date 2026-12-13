@@ -1163,6 +1163,12 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               each completed Purge adds 10% of base Factory production: ×1.1 after one Purge, ×2 after ten, and ×11 after 100.
             </li>
             <li>
+              <strong>Scale Up Head Start</strong> (Firmware → Prestige) starts the next normal Factory run
+              with the first Scale Ups already completed, including their production bonuses. The current
+              run is unchanged. Costs 30, 300, 3,000 PP and so on, for up to ten Scale Ups.
+              It does not apply in Challenges or Sprints.
+            </li>
+            <li>
               Cache Warm ({CACHE_WARM_UNLOCK_COST} PP on Firmware → Prestige) starts every Purge, Scale Up and Overclock with
               level 1 already complete for the tier of your highest unlocked Storage pool, with or without disks.
             </li>
@@ -1205,12 +1211,12 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               Each Reboot awards 1 Kernel, ×{EON_AMPLIFIER_AWARD_BASE} per Kernel Amplifier level.
-              Spend Kernels on Firmware → ⏻ Kernels: hyperscalers (a Flops boost that builds up every
+              Spend Kernels in Hyperscale: hyperscalers (a Flops boost that builds up every
               second on every tier, until the next Purge, Scale Up or Overclock), Hyperscaler efficiency, Kernel amplifier and Auto
               Hyperscaler.
             </li>
             <li>
-              Reboot from Settings → Reboot (asks for confirmation). Progress → Milestones
+              Reboot from Systems → Hyperscale (asks for confirmation). Progress → Milestones
               shows your Reboots, Kernels and eligibility.
             </li>
             <li>

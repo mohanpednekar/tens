@@ -1,6 +1,6 @@
 import { test, expect } from './player-test.js'
 
-test('Settings Reboot remembers the Foundry ladder without carrying live disks or skipping Capacity upgrades', async ({ page }) => {
+test('Hyperscale Reboot remembers the Foundry ladder without carrying live disks or skipping Capacity upgrades', async ({ page }) => {
   const now = Date.now()
   await page.clock.install({ time: now })
   await page.addInitScript(() => {
@@ -18,15 +18,18 @@ test('Settings Reboot remembers the Foundry ladder without carrying live disks o
       era: { count: 0 },
     }))
   })
+  await page.setViewportSize({ width: 430, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('')
-  await page.getByRole('button', { name: /open settings/i }).click()
-  await page.getByRole('button', { name: /^reboot settings$/i }).click()
+  await page.getByRole('button', { name: '⏻ Reboot', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hyperscale' })).toBeVisible()
   await page.getByRole('button', { name: /reboot — open confirmation/i }).click()
+  const dialog = page.getByRole('dialog', { name: 'Reboot?', exact: true })
+  await expect(dialog.getByText(/Foundry upgrades that rebuild automatically/)).toBeVisible()
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 400))
-  await page.getByRole('button', { name: /^reboot$/i }).click()
+  await dialog.getByRole('button', { name: 'Reboot', exact: true }).click()
   await page.clock.runFor(760)
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-  await expect(settings.locator('[data-manual-feedback="reboot"]')).toContainText('New era online')
+  await expect(page.getByLabel('Hyperscale balances')).toHaveText('Era 2 · 1 Kernel held')
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')))
   const after = await getSave()
   expect(after.era.count).toBe(1)
@@ -39,8 +42,7 @@ test('Settings Reboot remembers the Foundry ladder without carrying live disks o
   expect(after.intro.foundryResetCaps).toMatchObject({
     capacity: 131072, speedCapacity: 65536, disksBuiltTotal: { 8000: 9, 80000: 2 }, diskProvisionPasses: { 80000: 2 },
   })
-  await settings.getByRole('button', { name: 'Close', exact: true }).click()
-  await page.getByRole('button', { name: /open byte foundry/i }).click()
+  await page.getByRole('button', { name: 'open data', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeVisible()
   await page.clock.runFor(20000)
   expect((await getSave()).intro.capacity).toBeGreaterThan(8)

@@ -2,7 +2,7 @@ import { isAchievementConditionMet, latchAccelerateReveal } from './engine.js'
 import {
   ACHIEVEMENTS_FEATURE, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_MERGE_RATIO,
   INTRO_BYTE_COMBINE_COST, OFFLINE_PROGRESS_SPEED_MULTIPLIER,
-  PRESTIGE_SPEED_BONUS_UNLOCK_COST, SCALE_UP_MULTIPLIER_BASE,
+  PRESTIGE_SPEED_BONUS_UNLOCK_COST, SCALE_UP_MULTIPLIER_BASE, SCALE_UP_HEAD_START_BASE_COST,
 } from './layers.js'
 import { MANUAL_SECTION_REVEALS } from './manualReveals.js'
 
@@ -170,6 +170,14 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Firmware & Purge Points', `Spend Purge Points on lasting upgrades in Firmware → Prestige. The Speed bonus costs ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP and grows with your Purge count.`, '🔧')],
   },
   {
+    id: 'scaleUpHeadStart', introducedIn: 'next', updatedIn: 'next',
+    page: 'perks', manualSection: 'prestige section', priority: 96,
+    trigger: firstPurge,
+    eligible: state => !state.challenges?.active
+      && ((state.purge?.points ?? 0) >= SCALE_UP_HEAD_START_BASE_COST || (state.scaleUpHeadStartLevel ?? 0) > 0),
+    steps: [step('Scale Up Head Start', 'Start your next normal Factory run with Scale Ups already done and their production bonuses active. The first costs 30 PP; each further level costs ten times as much. Challenges and Sprints start as usual.', '⏩')],
+  },
+  {
     id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: '0.59.0',
     page: 'perks', manualSection: 'prestige section', priority: 95,
     trigger: firstPurge,
@@ -217,7 +225,7 @@ export const GUIDE_DEFINITIONS = [
   },
   {
     id: 'reboot', milestone: 'First Reboot', milestoneTrigger: { kind: 'eraCount', min: 1 }, presentation: 'full', introducedIn: '0.14.0', updatedIn: '0.43.0',
-    page: 'settings', manualSection: 'reboot section', priority: 90,
+    page: 'hyperscale', manualSection: 'reboot section', priority: 90,
     steps: [step('Reboot & Kernels', 'The machine is ready to start a new era. This time, it knows what to carry forward. A Reboot awards Kernels for upgrades that last across Reboots. You decide when to begin; the guide does not start a Reboot.', '⏻')],
   },
   {

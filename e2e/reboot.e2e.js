@@ -1,48 +1,58 @@
 import { test, expect } from './player-test.js'
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 
-test.beforeEach(async ({ page }) => {
-  const now = Date.now()
-  await page.clock.install({ time: now })
-  await page.addInitScript(() => {
-    localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
-    if (sessionStorage.getItem('reboot-test-seeded')) return
-    sessionStorage.setItem('reboot-test-seeded', 'yes')
-    localStorage.setItem('tens_game_state', JSON.stringify({
-      intro: { mainGameUnlocked: true, byteCreated: true },
-      purge: { xp: 0, points: 1e100, count: 5, highestMilestone: 1 },
-      era: { count: 0 },
-      eons: { balance: 0 },
-    }))
+for (const theme of ['light', 'dark']) {
+  test(`Hyperscale opens from Factory and keeps Reboot and upgrades on one screen (${theme})`, async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.setViewportSize({ width: 430, height: 844 })
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    const seen = Object.fromEntries(GUIDE_DEFINITIONS.filter(guide => guide.id !== 'reboot').map(guide => [guide.id, getGuideVersionMark(guide)]))
+    await page.addInitScript(({ theme, guides }) => {
+      window.CapacitorCustomPlatform = { name: 'ios' }
+      localStorage.setItem('tens_theme_preference', theme)
+      localStorage.setItem('tens_achievement_notification_seconds', '3')
+      localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+      if (sessionStorage.getItem('reboot-test-seeded')) return
+      sessionStorage.setItem('reboot-test-seeded', 'yes')
+      localStorage.setItem('tens_game_state', JSON.stringify({
+        intro: { mainGameUnlocked: true, byteCreated: true },
+        purge: { points: 1e100, count: 5 },
+        era: { count: 0 },
+        eons: { balance: 0 },
+        guides,
+      }))
+    }, { theme, guides: { catalog: GUIDE_CATALOG, seen } })
+    await page.goto('')
+    const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')))
+    const shortcut = page.getByRole('button', { name: '⏻ Reboot', exact: true })
+    if (theme === 'light') {
+      await shortcut.click()
+    } else {
+      await page.getByRole('button', { name: 'open progress', exact: true }).click()
+      await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).click()
+      await page.getByRole('button', { name: 'Go to Hyperscale', exact: true }).click()
+    }
+    const panel = page.getByLabel('Reboot', { exact: true })
+    await expect(page.getByRole('heading', { level: 1, name: 'Hyperscale' })).toBeVisible()
+    await expect(panel.getByText('Ready. Next Reboot awards 1 Kernel.')).toBeVisible()
+    await page.getByRole('button', { name: 'Got it', exact: true }).click()
+    if (process.env.CAPTURE_PRESTIGE === '1') await page.screenshot({ path: `/tmp/tens-hyperscale-before-${theme}.png` })
+    await panel.getByRole('button', { name: 'Reboot — open confirmation', exact: true }).click()
+    const confirm = page.getByRole('dialog', { name: 'Reboot?', exact: true })
+    await expect(confirm.getByText('Start a new era and gain 1 Kernel.')).toBeVisible()
+    await confirm.getByRole('button', { name: 'Reboot', exact: true }).click()
+    await expect(page.getByLabel('Hyperscale balances')).toHaveText('Era 2 · 1 Kernel held')
+    await expect(panel.getByRole('button', { name: /requires 1 Googol unspent/ })).toBeDisabled()
+    await expect.poll(async () => (await read()).era.count).toBe(1)
+    const saved = await read()
+    expect(saved.eons.balance).toBe(1)
+    expect(saved.intro.mainGameUnlocked).toBe(true)
+    expect(saved.intro.capacity).toBe(8)
+    expect(saved.purge.points).toBe(0)
+    if (process.env.CAPTURE_PRESTIGE === '1') await page.screenshot({ path: `/tmp/tens-hyperscale-after-${theme}.png` })
+    await page.getByRole('button', { name: 'Buy hyperscaler for 1 Kernels', exact: true }).click()
+    await expect(page.getByLabel('Hyperscaler value', { exact: true })).toContainText('1 owned')
+    await expect(page.getByLabel('Hyperscale balances')).toHaveText('Era 2 · 0 Kernels held')
+    expect((await read()).hyperscalerCount).toBe(1)
   })
-  await page.goto('')
-})
-
-test('rebooting from Settings awards Kernels and resets Foundry Capacity, but keeps the gate permanently unlocked', async ({ page }) => {
-  await page.getByRole('button', { name: /open settings/i }).click()
-  // Settings is a grouped list (#1143): expand the Reboot entry first.
-  await page.getByRole('button', { name: /^reboot settings$/i }).click()
-  await page.getByRole('button', { name: /reboot — open confirmation/i }).click()
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 400))
-  await page.getByRole('button', { name: /^reboot$/i }).click()
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-  const feedback = settings.locator('[data-manual-feedback="reboot"]')
-  await expect(feedback).toContainText('Restarting the system')
-  const [panel, cue] = await Promise.all([settings.boundingBox(), feedback.getByRole('status').boundingBox()])
-  expect(cue.x).toBeGreaterThanOrEqual(panel.x)
-  expect(cue.x + cue.width).toBeLessThanOrEqual(panel.x + panel.width)
-  await page.clock.runFor(760)
-  await expect(feedback).toContainText('New era online')
-
-  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('tens_game_state')))
-  expect(saved.era.count).toBe(1)
-  expect(saved.eons.balance).toBeGreaterThanOrEqual(1)
-  // intro.mainGameUnlocked is now a permanent, one-time-ever latch (see engine.js's
-  // latchMainGameUnlocked/buildEraIntroReset) — Reboot resets the rest of the Foundry but
-  // carries this flag forward once it's ever been set.
-  expect(saved.intro.mainGameUnlocked).toBe(true)
-  expect(saved.intro.capacity).toBe(8)
-
-  await page.getByRole('dialog', { name: 'Settings', exact: true }).getByRole('button', { name: 'Close', exact: true }).click()
-  await page.getByRole('button', { name: /open byte foundry/i }).click()
-  await expect(page.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeVisible()
-})
+}
