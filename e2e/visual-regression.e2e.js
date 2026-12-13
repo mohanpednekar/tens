@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './player-test.js'
 
 // Visual-regression coverage (Part of #593): baseline screenshots for the two highest-traffic
 // pages in both themes. Baselines are generated on Linux — the CI platform (ubuntu-latest) — so

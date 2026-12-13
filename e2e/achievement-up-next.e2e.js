@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 
 test.use({ viewport: { width: 320, height: 740 }, hasTouch: true, reducedMotion: 'reduce' })
 

@@ -1,5 +1,5 @@
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const guidesAcknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
@@ -79,15 +79,17 @@ test('the primary scroll position survives folding and unfolding', async ({ page
   await page.getByRole('button', { name: 'open tools' }).click()
   await page.getByRole('button', { name: 'byte foundry topic' }).click()
   await page.getByRole('button', { name: 'storage topic' }).click()
-  await page.evaluate(() => window.scrollTo(0, 76))
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(76)
+  await page.mouse.move(220, 350)
+  await page.mouse.wheel(0, 76)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  const scroll = await page.evaluate(() => window.scrollY)
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)))
 
   await page.setViewportSize({ width: 951, height: 585 })
   const primary = page.getByRole('region', { name: 'Primary: Manual' })
-  await expect.poll(() => primary.evaluate(pane => pane.scrollTop)).toBe(76)
+  await expect.poll(() => primary.evaluate(pane => pane.scrollTop)).toBe(scroll)
   await page.setViewportSize({ width: 466, height: 678 })
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(76)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll)
 })
 
 test('a player can choose Split in a near-square viewport that defaults to Single', async ({ page }) => {
@@ -225,6 +227,7 @@ test('Auto-pause also holds a visible Sprint behind Settings or while the app is
 
   const setVisibility = value => page.evaluate(next => {
     Object.defineProperty(document, 'visibilityState', { value: next, configurable: true })
+    // e2e:allow-synthetic Mocked page lifecycle or device sensor, not a control activation.
     document.dispatchEvent(new Event('visibilitychange'))
   }, value)
   await setVisibility('hidden')
@@ -265,7 +268,7 @@ test('Foundry balances stay centered independently when Ping activates', async (
   await expect(page.getByRole('button', { name: 'ping to generate a bit', exact: true })).toHaveCount(0)
   await expectCentered(summaries[0], false)
   await expectCentered(summaries[1], false)
-  await page.getByRole('button', { name: 'ping pool 1 staging', exact: true }).evaluate(button => button.click())
+  await page.getByRole('button', { name: 'ping pool 1 staging', exact: true }).click()
   await expect(page.getByRole('progressbar', { name: 'pool 1 fill-based bandwidth multiplier ping bonus' })).toBeVisible()
   await expectCentered(summaries[1], true)
 })
@@ -496,10 +499,11 @@ test('grouped phone titles use one content gap on Foundry, Power and Dark web wi
 const trailerURL = 'https://www.mohanpednekar.com/projects/tens/just-one-more-upgrade.mp4'
 
 const openAbout = async (page, platform) => {
-  await page.addInitScript(platform => {
+  await page.addInitScript(({ platform, guidesAcknowledged }) => {
     if (platform === 'ios') window.CapacitorCustomPlatform = { name: 'ios' }
-    localStorage.setItem('tens_game_state', JSON.stringify({ intro: { byteCreated: false } }))
-  }, platform)
+    localStorage.setItem('tens_game_state', JSON.stringify({ intro: { byteCreated: false }, guides: guidesAcknowledged }))
+    localStorage.setItem('tens_whats_new_seen', '999.0.0')
+  }, { platform, guidesAcknowledged })
   await page.goto('')
   const tools = page.getByRole('button', { name: 'open tools', exact: true })
   const about = page.getByRole('button', { name: 'About settings', exact: true })

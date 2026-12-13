@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 import { detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
@@ -17,6 +17,7 @@ const seed = async (page, device = 'desktop', stage = 's2', split = false) => {
     Object.defineProperty(screen, 'orientation', { value: screenOrientation })
     window.setFactoryDisplay = value => {
       screenOrientation.type = value
+      // e2e:allow-synthetic Mocked page lifecycle or device sensor, not a control activation.
       screenOrientation.dispatchEvent(new Event('change'))
     }
     if (sessionStorage.factoryInversionSeeded) return
@@ -36,6 +37,7 @@ const seed = async (page, device = 'desktop', stage = 's2', split = false) => {
   await expect(page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })).toBeVisible()
 }
 const pose = (page, beta) => page.evaluate(value => {
+  // e2e:allow-synthetic Mocked page lifecycle or device sensor, not a control activation.
   window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: value, gamma: 0 }))
 }, beta)
 const invertedMatrix = 'matrix(-1, 0, 0, -1, 0, 0)'
@@ -113,8 +115,10 @@ test('a flipped Factory companion keeps the Purge meter inside its own pane whil
   await side.getByRole('button', { name: 'Flip Factory display' }).click()
   const meter = side.locator('[aria-label="purge progress"]')
   await expect(meter).toHaveCSS('position', 'sticky')
-  await side.evaluate(pane => { pane.scrollTop = 200 })
-  expect(await side.evaluate(pane => pane.scrollTop)).toBeGreaterThan(0)
+  const scrollBox = await side.boundingBox()
+  await page.mouse.move(scrollBox.x + scrollBox.width / 2, scrollBox.y + scrollBox.height / 2)
+  await page.mouse.wheel(0, 200)
+  await expect.poll(() => side.evaluate(pane => pane.scrollTop)).toBeGreaterThan(0)
   const paneBox = await side.boundingBox()
   const meterBox = await meter.boundingBox()
   expect(meterBox.x).toBeGreaterThanOrEqual(paneBox.x - 1)
