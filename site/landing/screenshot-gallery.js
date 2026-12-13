@@ -1,9 +1,9 @@
 'use strict';
 
-const screenshotTrack = document.querySelector('#screenshot-track');
-const screenshotControls = document.querySelector('[data-screenshot-controls]');
-
-if (screenshotTrack && screenshotControls) {
+for (const screenshotControls of document.querySelectorAll('[data-screenshot-controls]')) {
+  const id = screenshotControls.querySelector('[data-screenshot-prev]')?.getAttribute('aria-controls');
+  const screenshotTrack = id && document.getElementById(id);
+  if (!screenshotTrack) continue;
   const previous = screenshotControls.querySelector('[data-screenshot-prev]');
   const next = screenshotControls.querySelector('[data-screenshot-next]');
   const cards = Array.from(screenshotTrack.children);
@@ -57,3 +57,4 @@ if (screenshotTrack && screenshotControls) {
   else window.addEventListener('resize', update, {passive: true});
   update();
 }
+
