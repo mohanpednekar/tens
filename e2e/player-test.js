@@ -11,12 +11,33 @@ const userCanSee = async (target, timeout) => {
   if (typeof target.first === 'function') await expect(target).toBeVisible({ timeout })
   else if (!await target.isVisible()) throw new Error('Player action requires a visible control')
   await expect.poll(() => target.evaluate(element => {
+    const offsets = (text, length) => {
+      const value = Number.parseFloat(text)
+      return text.endsWith('%') ? value * length / 100 : value
+    }
+    const fullyClipped = (node, style) => {
+      // Common visually-hidden (screen-reader-only) styles still have a
+      // bounding box, but none of that box can be seen by a player.
+      const inset = /^inset\(([^()]*)\)$/.exec(style.clipPath)?.[1].split(/\s+round\s+/)[0]
+      if (inset) {
+        const [top, right = top, bottom = top, left = right] = inset.trim().split(/\s+/)
+        const { width, height } = node.getBoundingClientRect()
+        if (width > 0 && offsets(left, width) + offsets(right, width) >= width ||
+            height > 0 && offsets(top, height) + offsets(bottom, height) >= height) return true
+      }
+      const rect = /^rect\(([^()]*)\)$/.exec(style.clip)?.[1]
+      if (rect && ['absolute', 'fixed'].includes(style.position)) {
+        const [top, right, bottom, left] = rect.split(/,\s*/).map(Number.parseFloat)
+        if (right <= left || bottom <= top) return true
+      }
+      return false
+    }
     for (let node = element; node; node = node.parentElement ?? node.getRootNode()?.host) {
       const style = getComputedStyle(node)
-      if (Number(style.opacity) === 0 || style.contentVisibility === 'hidden' || node.inert) return false
+      if (Number(style.opacity) === 0 || style.contentVisibility === 'hidden' || node.inert || fullyClipped(node, style)) return false
     }
     return true
-  }), { timeout, message: 'Player action requires a visible, non-transparent, non-inert control' }).toBe(true)
+  }), { timeout, message: 'Player action requires a visible, non-transparent, non-inert, unclipped control' }).toBe(true)
 }
 
 const guard = value => {

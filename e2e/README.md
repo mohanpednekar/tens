@@ -45,7 +45,7 @@ fix the regression rather than regenerating baselines.
 Import `test` and `expect` from `./player-test.js`. Prefer named roles and labels,
 and use real Playwright clicks, taps, focus and keyboard input; wait for the
 visible UI and never force an action. The shared fixture rejects hidden,
-fully transparent and inert targets, including for keyboard actions. A concealed
+fully transparent, fully clipped and inert targets, including for keyboard actions. A concealed
 file input must be reached by clicking the visible file-picker button and
 using its resulting `filechooser` event.
 

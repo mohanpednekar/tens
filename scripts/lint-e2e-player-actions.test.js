@@ -34,3 +34,21 @@ test('allows state setup, DOM assertions, real gestures and documented lifecycle
   `
   expect(findPlayerActionBypasses(source, 'e2e/example.e2e.js')).toEqual([])
 })
+
+
+test('finds browser actions in named, hoisted, aliased and recursive callbacks', () => {
+  const source = `
+    const activate = el => el.click()
+    const alias = activate
+    await locator.evaluate(alias)
+    await page.$eval('input', setValue)
+    function setValue(input) {
+      if (!input) return setValue()
+      input.value = 'hello'
+    }
+  `
+  const issues = findPlayerActionBypasses(source, 'e2e/example.e2e.js')
+  expect(issues).toHaveLength(2)
+  expect(issues.join('\n')).toMatch(/browser-script click/)
+  expect(issues.join('\n')).toMatch(/mutating a DOM control/)
+})
