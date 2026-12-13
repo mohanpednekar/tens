@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
 ### Changed
+
+- The game icon now uses the trailer’s wavy Rising Ten mark across web and native launchers.
 - Prestige upgrades are sorted by the cost of their next purchase.
 - The Purge Speed Bonus now adds 10% of base Factory production per completed Purge. The one-time unlock still costs 1 PP.
 - Hello, World unlocks the Byte Generator on the first Ping. The story prompts you to fill it before compiling.
