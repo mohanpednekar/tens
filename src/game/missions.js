@@ -23,7 +23,7 @@ const remainingCapacitySteps = capacity => Math.max(0, Math.ceil(
 const capacitySteps = remainingCapacitySteps(INTRO_STARTING_CAPACITY)
 const capacityProgress = capacity => progress(capacitySteps - remainingCapacitySteps(capacity), capacitySteps, 'steps to 1 KiB')
 const openFactoryMission = () => mission('openFactory', factoryPage, {
-  title: 'Open the Factory', hint: 'Your Data Stream reached 1 KiB.',
+  title: 'Open the Factory', hint: 'Your Data Stream reached 1 KiB and unlocked Storage Pools.',
   action: 'Open the Factory', progress: capacityProgress(INTRO_DISK_UNLOCK_CAPACITY),
 })
 
@@ -44,7 +44,7 @@ const foundryMission = state => {
     progress: capacityProgress(capacity),
   }, doubling === INTRO_DISK_UNLOCK_CAPACITY
     ? { title: 'Open the Factory' }
-    : { title: 'Reach 1 KiB to unlock the Factory', value: `${capacityLabel(capacity)} / 1 KiB` })
+    : { title: 'Reach 1 KiB to unlock Storage Pools and the Factory', value: `${capacityLabel(capacity)} / 1 KiB` })
 }
 
 const REBOOT_MISSION = 'reboot'

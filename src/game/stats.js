@@ -25,6 +25,7 @@ import {
   getVisibleStoragePoolCount,
   isAchievementEarned,
   isOverflowModeUnlocked,
+  isStorageUnlocked,
 } from './engine.js'
 import { ACHIEVEMENT_DEFINITIONS, COMPUTE_FLOPS_TIER_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
@@ -115,12 +116,13 @@ export const getStatsSections = state => {
     })
   }
 
+  const poolsLive = isStorageUnlocked(state) ? getVisibleStoragePoolCount(state) : 0
   sections.push({
     id: 'foundry', name: 'Foundry', icon: '🔧', tone: 'good',
     stats: [
       { id: 'pings', label: 'Pings', value: count(counters.pings) },
       { id: 'capacity', label: 'Capacity', value: formatMemoryAmount(num(state.intro?.capacity), getMemoryUnit(num(state.intro?.capacity), Boolean(state.intro?.byteCreated))) },
-      { id: 'pools', label: 'Pools live', value: `${getVisibleStoragePoolCount(state)}/${getStoragePoolCount()}`, progress: ratio(getVisibleStoragePoolCount(state), getStoragePoolCount()) },
+      { id: 'pools', label: 'Pools live', value: `${poolsLive}/${getStoragePoolCount()}`, progress: ratio(poolsLive, getStoragePoolCount()) },
       { id: 'flushed', label: 'Pools flushed', value: `${getCompactedPoolCount(state)}/${getStoragePoolCount()}`, progress: ratio(getCompactedPoolCount(state), getStoragePoolCount()) },
       { id: 'reformats', label: 'Reformats', value: count(counters.reformats) },
     ],

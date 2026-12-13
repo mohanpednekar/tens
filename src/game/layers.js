@@ -246,6 +246,8 @@ export const OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL = 12
 export const LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 // The per-level multiplier with the starter and every Level power achievement earned (rounded to avoid float drift).
 export const LEVEL_POWER_MAX_MULTIPLIER = Math.round((PURCHASE_MILESTONE_MULTIPLIER_BASE + STARTER_LEVEL_MULTIPLIER_BONUS + LEVEL_POWER_ACHIEVEMENT_BONUS * LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS.length) * 1e6) / 1e6
+export const STORAGE_POOLS_ACHIEVEMENT_ID = 'kibiNotKilo'
+
 // Groups in display order; `boostArea` is unused until the bonus slice (#1052).
 // Reveals must LATCH (never flip back after a Purge/Reformat): per-cycle facts are OR-ed with the earned achievement
 // that records them (`anyOf` + `achievementEarned`).
@@ -361,7 +363,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     ...(i === 2 ? { details: 'Full pace: Bitrate = √Capacity in B/s.' } : {}),
     condition: { kind: 'introCapacity', minBits: bits },
   })),
-  { id: 'kibiNotKilo', name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Capacity', short: '1 KiB Capacity', condition: { kind: 'storageUnlocked' } },
+  { id: STORAGE_POOLS_ACHIEVEMENT_ID, name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Data Stream capacity', short: '1 KiB Capacity', bonus: 'Unlocks Storage Pools', condition: { kind: 'storagePoolMilestone' } },
   ...[
     ['foundrySprint', 'Sprint and Spend', 'Max speed from 10% to 25%, then fund a disk', 'Sprint to 25%, then fund a disk', '1 hour',
       'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.'],

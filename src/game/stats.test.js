@@ -8,6 +8,7 @@ const stat = (state, sectionId, statId) => getStatsSections(state).find(s => s.i
 describe('getStatsSections', () => {
   it('shows only Time, Foundry and Bonuses on a fresh save', () => {
     expect(ids(createInitialGameState())).toEqual(['time', 'foundry', 'bonuses'])
+    expect(stat(createInitialGameState(), 'foundry', 'pools').value).toBe('0/10')
   })
 
   it('reveals each layer once it has been reached', () => {

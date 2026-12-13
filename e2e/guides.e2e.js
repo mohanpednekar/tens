@@ -237,10 +237,12 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
     guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0' } },
-    achievements: { earned: { kibiNotKilo: true, itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
+    achievements: { earned: { itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
   } })
   await expect(page.getByRole('dialog', { name: 'Foundry feeds the Factory' })).toHaveCount(0)
   await openFoundry(page)
+  const pool = page.locator('[data-foundry-pool="1"]')
+  await expect(pool).toHaveCount(0)
   const foundryMission = page.getByRole('region', { name: 'Current mission' })
   await expect(foundryMission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '9 / 10 steps to 1 KiB')
   await page.getByRole('button', { name: 'upgrade data stream capacity', exact: true }).click()
@@ -249,6 +251,8 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await page.clock.runFor(60_000)
   const open = foundryMission.getByRole('button', { name: 'Open the Factory', exact: true })
   await expect(open).toBeVisible({ timeout: 25000 })
+  await expect(pool).toBeVisible()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).achievements.earned.kibiNotKilo, saveKey)).toBe(true)
   await open.press('Enter')
   await factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true }).press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()

@@ -33,7 +33,7 @@ describe('progression missions', () => {
     const steps = current => ({ current, target: 10, unit: 'steps to 1 KiB' })
     expect(getProgressionMission(first)).toMatchObject({
       page: 'foundry', now: { title: 'Grow the Data Stream to 2 B', progress: steps(0) },
-      next: { title: 'Reach 1 KiB to unlock the Factory' },
+      next: { title: 'Reach 1 KiB to unlock Storage Pools and the Factory' },
     })
     const queued = queueIntroCapacityUpgrade(first)
     expect(getProgressionMission(queued).now.hint).toBe('Capacity upgrade running.')

@@ -3,7 +3,7 @@ import {
   getIntroProductionRate, getAchievementProductionMultiplier, getAchievementStars,
   getAchievementGroupStars,
   getAchievementProgress,
-  getAchievementReward,
+  getAchievementReward, isStorageUnlocked, upgradePoolCapacity,
   withManualLinkOpened,
   withEasterEggCounter,
   isAchievementConditionMet,
@@ -61,6 +61,44 @@ describe('achievements registry', () => {
     expect(new Set(ACHIEVEMENT_DEFINITIONS.map(d => d.id)).size).toBe(ACHIEVEMENT_DEFINITIONS.length)
     const groups = new Set(ACHIEVEMENT_GROUPS.map(g => g.id))
     expect(ACHIEVEMENT_DEFINITIONS.every(d => groups.has(d.group))).toBe(true)
+  })
+})
+
+describe('Kibi, not Kilo', () => {
+  const badge = ACHIEVEMENT_DEFINITIONS.find(def => def.id === 'kibiNotKilo')
+  const start = () => {
+    const base = createInitialGameState()
+    return { ...base, intro: { ...base.intro, byteCreated: true, capacity: 4096, bits: 4096 } }
+  }
+
+  it('awards Storage Pools on the same Capacity upgrade that reaches 1 KiB', () => {
+    const before = start()
+    expect(isStorageUnlocked(before)).toBe(false)
+    expect(isAchievementEarned(detectAchievements(before), badge.id)).toBe(false)
+    const next = upgradePoolCapacity(before)
+    expect(next.intro.capacity).toBe(8192)
+    expect(isAchievementEarned(next, badge.id)).toBe(true)
+    expect(isStorageUnlocked(next)).toBe(true)
+    expect(getAchievementReward(badge)).toBe('Unlocks Storage Pools')
+  })
+
+  it('honors legacy saves and keeps the earned badge without bypassing Reformat capacity', () => {
+    const before = start()
+    const legacy = { ...before, intro: { ...before.intro, capacity: 8192, mainGameUnlocked: true } }
+    expect(isStorageUnlocked(legacy)).toBe(true)
+    const earned = detectAchievements(legacy)
+    expect(isAchievementEarned(earned, badge.id)).toBe(true)
+    const reformatted = resetByteFoundry(earned)
+    expect(isAchievementEarned(reformatted, badge.id)).toBe(true)
+    expect(isStorageUnlocked(reformatted)).toBe(false)
+  })
+
+  it('does not block normal progression when achievements are disabled', () => {
+    ACHIEVEMENTS_FEATURE.enabled = false
+    const next = upgradePoolCapacity(start())
+    expect(isStorageUnlocked(next)).toBe(true)
+    expect(next.intro.mainGameUnlocked).toBe(true)
+    expect(isAchievementEarned(next, badge.id)).toBe(false)
   })
 })
 
