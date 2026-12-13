@@ -10,7 +10,7 @@ wrapped with Capacitor (#70): `yarn build:capacitor` (`CAPACITOR=1`) rebuilds `d
 and **without** `VitePWA`, so a Workbox SW is not injected into the native shell, and `cap sync` copies
 it into the committed `android/`/`ios/` projects. Ordinary `yarn build` (Pages + PWA) is unchanged.
 `yarn gen-pwa-icons` also overwrites the native launcher icons (Android mipmaps incl. adaptive
-foreground, monochrome themed layer, and `ic_launcher_background` color, iOS `AppIcon-512@2x.png` flattened — iOS rejects alpha)
+foreground, monochrome themed layer, and `ic_launcher_background` color, iOS layered `AppIcon.icon`, with the system handling tinted and Clear appearances)
 and splash screens at their template dimensions, from the same ten bars from the official trailer’s title reveal (00:22.433).
 
 The app is installable as a Progressive Web App on both Android Chrome and iOS Safari — home-screen

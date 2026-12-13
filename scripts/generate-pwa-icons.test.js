@@ -10,13 +10,11 @@ test('install and browser icons have the declared sizes and opaque colors', asyn
   const icons = [
     ['public/pwa-192x192.png', 192], ['public/pwa-512x512.png', 512],
     ['public/pwa-maskable-512x512.png', 512], ['public/apple-touch-icon.png', 180],
-    ['ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024],
   ]
   for (const [file, size] of icons) {
     const icon = sharp(read(file))
     expect(await icon.metadata()).toMatchObject({ width: size, height: size })
-    if (size === 1024) expect((await icon.metadata()).hasAlpha).toBe(false)
-    else expect((await icon.ensureAlpha().stats()).channels[3].min).toBe(255)
+    expect((await icon.ensureAlpha().stats()).channels[3].min).toBe(255)
   }
   const ico = read('public/favicon.ico')
   expect(ico.readUInt16LE(4)).toBe(3)
@@ -60,9 +58,28 @@ test('maskable and Android adaptive artwork fits inside the safe area', async ()
   }
 })
 
+test('the Xcode icon uses a separate transparent layer and a single backdrop', async () => {
+  const bundle = 'ios/App/App/AppIcon.icon'
+  const composition = JSON.parse(read(`${bundle}/icon.json`))
+  expect(Object.keys(composition.fill)).toEqual(['solid'])
+  expect(composition['supported-platforms']).toEqual({ squares: 'shared' })
+  const [group] = composition.groups
+  const [layer] = group.layers
+  expect(layer['fill-specializations']).toEqual([
+    { appearance: 'tinted', value: { solid: 'extended-gray:1.00000,1.00000' } },
+  ])
+  const image = sharp(read(`${bundle}/Assets/${layer['image-name']}`))
+  expect(await image.metadata()).toMatchObject({ width: 1024, height: 1024, hasAlpha: true })
+  const alpha = (await image.stats()).channels[3]
+  expect([alpha.min, alpha.max]).toEqual([0, 255])
+  const project = read('ios/App/App.xcodeproj/project.pbxproj').toString()
+  expect(project).toContain('lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon;')
+  expect(project).toContain('ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;')
+})
+
 test('the ten bars match the trailer title frame in a single default-theme ink', async () => {
-  const { data, info } = await sharp(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'))
-    .removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { data, info } = await sharp(read('ios/App/App/AppIcon.icon/Assets/Signal.png'))
+    .flatten({ background: themes.dark.color.page }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
   const pixel = (x, y) => {
     const i = (y * info.width + x) * 3
     return data.subarray(i, i + 3).toString('hex')

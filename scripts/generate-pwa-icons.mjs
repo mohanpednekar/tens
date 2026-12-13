@@ -1,5 +1,5 @@
 import sharp from 'sharp'
-import { existsSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { themes } from '../src/theme/tokens.js'
 
 // Official THIS IS TENS reveal, frame 673 (00:22.433 at 30 fps) in the
@@ -147,10 +147,36 @@ if (existsSync(ANDROID_RES)) {
 
 const IOS_ASSETS = 'ios/App/App/Assets.xcassets'
 if (existsSync(IOS_ASSETS)) {
-  // iOS rejects app icons with an alpha channel, hence flatten().
-  await overwrite(`${IOS_ASSETS}/AppIcon.appiconset/AppIcon-512@2x.png`, async ({ width }) =>
-    sharp(await renderSquare(risingTen(), width)).flatten({ background: BG }).png().toBuffer()
-  )
+  // Icon Composer derives system appearances from the transparent silhouette.
+  // Convert the flat sRGB page token to the document's Display P3 encoding.
+  const linear = BG.slice(1).match(/../g).map(pair => {
+    const channel = parseInt(pair, 16) / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  const toDisplayP3 = [
+    [0.822462, 0.177538, 0],
+    [0.033194, 0.966806, 0],
+    [0.017083, 0.072397, 0.910520],
+  ]
+  const encoded = toDisplayP3.map(row => {
+    const v = row.reduce((sum, multiplier, i) => sum + multiplier * linear[i], 0)
+    return (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055).toFixed(5)
+  })
+  const composerPath = 'ios/App/App/AppIcon.icon'
+  mkdirSync(`${composerPath}/Assets`, { recursive: true })
+  writeFileSync(`${composerPath}/Assets/Signal.png`, await renderSquare(risingTen({ field: false }), 1024))
+  const composition = {
+    fill: { solid: `display-p3:${encoded.join(',')},1.00000` },
+    groups: [{
+      layers: [{
+        'fill-specializations': [{ appearance: 'tinted', value: { solid: 'extended-gray:1.00000,1.00000' } }],
+        'image-name': 'Signal.png',
+        name: 'Title Reveal Signal',
+      }],
+    }],
+    'supported-platforms': { squares: 'shared' },
+  }
+  writeFileSync(`${composerPath}/icon.json`, JSON.stringify(composition, null, 2) + '\n')
   for (const file of readdirSync(`${IOS_ASSETS}/Splash.imageset`).filter(f => f.endsWith('.png'))) {
     await overwrite(`${IOS_ASSETS}/Splash.imageset/${file}`, renderSplash)
   }
