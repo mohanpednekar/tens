@@ -167,6 +167,43 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
   })
 }
 
+for (const [width, theme] of [[320, 'light'], [430, 'light'], [430, 'dark']]) {
+  test(`each Foundry title toggles only its section at ${width}px (${theme})`, async ({ page }) => {
+    test.setTimeout(60_000)
+    // The seeded save can earn several achievements on boot. Use Settings' shortest
+    // supported toast duration so those notices don't block the phone controls.
+    await page.addInitScript(() => localStorage.setItem('tens_achievement_notification_seconds', '3'))
+    await boot(page, { width, theme, nativeNav: false })
+    await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+    const tier = page.locator('[data-tier-stack="1"]')
+    const titles = ['KB Pool', 'KB Lake', 'KB Power'].map(name =>
+      tier.getByRole('button', { name, exact: true }))
+    for (const title of titles) {
+      if (await title.getAttribute('aria-expanded') === 'false') await title.click()
+      await expect(title).toHaveAttribute('aria-expanded', 'true')
+    }
+    if (process.env.FOUNDRY_TOGGLE_CAPTURE && width === 430) {
+      await expect(page.locator('[data-achievement-toast]')).toHaveCount(0, { timeout: 15_000 })
+      await tier.screenshot({ path: `/tmp/tens-foundry-toggle-${theme}-open.png` })
+    }
+    for (const title of titles) {
+      await title.click()
+      await expect(title).toHaveAttribute('aria-expanded', 'false')
+      await expect(title).toBeFocused()
+      for (const sibling of titles.filter(item => item !== title)) {
+        await expect(sibling).toHaveAttribute('aria-expanded', 'true')
+      }
+      await title.press('Enter')
+      await expect(title).toHaveAttribute('aria-expanded', 'true')
+    }
+    await page.locator('[data-tier-stack="2"]').getByRole('button', { name: 'MB Pool', exact: true }).click()
+    for (const title of titles) await expect(title).toHaveAttribute('aria-expanded', 'false')
+    if (process.env.FOUNDRY_TOGGLE_CAPTURE && width === 430) {
+      await tier.screenshot({ path: `/tmp/tens-foundry-toggle-${theme}-closed.png` })
+    }
+  })
+}
+
 test('higher Power tiers use their own emoji without overflowing a 320px phone', async ({ page }) => {
   await boot(page, { width: 320, automated: true, nativeNav: false, configureSave: state => ({
     ...state,

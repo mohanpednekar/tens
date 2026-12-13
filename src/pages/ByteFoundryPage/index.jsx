@@ -1695,10 +1695,11 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           const lanes = getComputeBoostLanes(intro)
           const inlineTierPower = inlinePower && showPower &&
             (isDataLakePoolReady(state, poolIndex) || highestPowerTier >= poolIndex)
-          const open = (kind, event) => {
+          const toggleSection = (kind, event) => {
             if (pool.wide) { if (!detail) pool.show(event); return }
             setOpenCards(previous => previous.tier === poolIndex
-              ? {...previous,[kind]:kind === 'power' && !iPadLayout ? !previous.power : true} : {tier:poolIndex,[kind]:true})
+              ? { ...previous, [kind]: iPadLayout || !previous[kind] }
+              : { tier: poolIndex, [kind]: true })
           }
           const isExpanded = inlinePower ? isOpen('pool') : pool.open
           const lakeOpen = isOpen('lake')
@@ -1746,7 +1747,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
                       aria-expanded={isExpanded}
                       aria-controls={pool.wide ? pool.controls : isExpanded && canAdjustFoundrySpeed ? poolSpeedId : undefined}
                       aria-label={inlinePower ? `${poolSymbol} Pool` : pool.wide ? `pool ${poolIndex} details` : `${isExpanded ? 'collapse' : 'expand'} pool ${poolIndex}`}
-                      onClick={inlinePower ? event=>open('pool',event) : pool.toggle}
+                      onClick={inlinePower ? event => toggleSection('pool', event) : pool.toggle}
                     >
                       <PoolTitleSymbol aria-hidden="true"><LeadIcon>💧</LeadIcon>{poolSymbol}</PoolTitleSymbol>
                       <span>Pool</span>
@@ -1809,11 +1810,11 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
             {inlinePower ? isExpanded && body : pool.render(body)}
           </PoolCard>
           {inlinePower && <TierSection aria-label={`${poolSymbol} Lake card`}>
-            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onToggle={event=>open('lake',event)} />
+            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onToggle={event => toggleSection('lake', event)} />
           </TierSection>}
           {inlineTierPower && <TierSection $power aria-label={`${poolSymbol} Power card`}>
             <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
-              collapsed={!powerOpen} onOpen={detail ? undefined : event=>open('power',event)} phoneToggle={!pool.wide && !iPadLayout}
+              collapsed={!powerOpen} onOpen={detail ? undefined : event => toggleSection('power', event)} phoneToggle={!pool.wide && !iPadLayout}
               boostStatus={status} tierLabel={poolSymbol} />
           </TierSection>}
           </>)

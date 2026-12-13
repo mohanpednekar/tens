@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
-- Expanded Power shows live merge slots beside the tier heading, without shrinking the held-unit meter. Tap the Power title again on iPhone to collapse it.
+- Expanded Power shows live merge slots beside the tier heading, without shrinking the held-unit meter. On iPhone, tap Pool, Lake or Cells again to collapse just that section.
 
 - The TENS homepage showcases the game, official trailer, and screenshots. The playable web app is at `/web/` on the same domain, so browser progress carries over. Existing installed shortcuts continue to open the game.
 
