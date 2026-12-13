@@ -3,8 +3,7 @@ import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
 import { Children, memo, useCallback, useEffect, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
-import ConfirmDialog from 'components/ConfirmDialog'
-import { formatAmount, formatCurrency, formatMoneyBalance, getEonsAwarded, isAchievementConditionMet, isEraEligible, isProductionFrozen } from 'game/engine'
+import { formatCurrency, formatMoneyBalance, isAchievementConditionMet, isProductionFrozen } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
 import { FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE as UNLOCK_CODE, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage } from 'game/storage'
 import styled, { css, useTheme } from 'styled-components'
@@ -521,7 +520,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, rebootIntroPending = false, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
+const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
   const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
@@ -531,7 +530,6 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
   const [code, setCode] = useState('')
   const [codeStatus, setCodeStatus] = useState(null)
   const [dummyPurchaseFailed, setDummyPurchaseFailed] = useState(false)
-  const [eraConfirmOpen, setEraConfirmOpen] = useState(false)
   // Stable so the memoized StylePicker only re-renders when ownership changes.
   const styleLocked = useCallback(id => !isThemeStyleUnlocked(id, themeEntitlements, themesForSale), [themeEntitlements, themesForSale])
   const themePrices = useThemePrices(themesForSale && Boolean(onThemeStyleChange))
@@ -540,14 +538,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
   // A live preview of a locked style ends when Settings closes.
   useEffect(() => () => onThemePreviewChange?.(null), [onThemePreviewChange])
 
-  const eraCount = game.state.era?.count ?? 0
-  const eonsBalance = game.state.eons?.balance ?? 0
-  const eraEligible = isEraEligible(game.state)
-  const eonsAwarded = getEonsAwarded(game.state)
-  const unspentPp = game.state.purge?.points ?? 0
-  const eonWord = count => (count === 1 ? 'Kernel' : 'Kernels')
-  // Progressive reveal: rows for layers the save hasn't reached stay hidden (no spoilers).
-  const rebootRevealed = isAchievementConditionMet(game.state, { kind: 'rebootReached' })
+  // Progressive reveal: sections stay hidden until their mechanics are reached.
   const systemLogRevealed = isAchievementConditionMet(game.state, { kind: 'googolReached' })
   const taskManagerRevealed = isAchievementConditionMet(game.state, { kind: 'storageUnlocked' })
 
@@ -587,12 +578,6 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
     if (frozen || devModeActive) return
     if (!window.confirm(buildEraseAllSavesConfirmMessage())) return
     if (game.eraseAllSaveProgress()?.reason === 'storage_error') window.alert('Could not disconnect local sync. Progress was not erased.')
-  }
-
-  const confirmEraAscend = () => {
-    if (!isEraEligible(game.state)) return
-    game.actions.eraAscend()
-    setEraConfirmOpen(false)
   }
 
   const [purchaseRevision, setPurchaseRevision] = useState(0)
@@ -743,43 +728,6 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             ))}
           </Section>
         </SettingsItem>}
-        {rebootRevealed && (
-          <SettingsItem icon="⏻" label="Reboot" value={`${eonsBalance} ${eonWord(eonsBalance)}`}>
-            <Section aria-label="reboot section">
-              <h2>Reboot</h2>
-              <p>
-                Voluntary meta-prestige when you hold enough unspent Purge Points — no production
-                freeze. Awards Kernels for future upgrades.
-              </p>
-              <Row>
-                <span>Reboots</span>
-                <strong>{eraCount}</strong>
-              </Row>
-              <Row>
-                <span>Kernels</span>
-                <strong>{eonsBalance} {eonWord(eonsBalance)}</strong>
-              </Row>
-              <p>
-                {eraEligible
-                  ? `Ready — next Reboot awards ${eonsAwarded} ${eonWord(eonsAwarded)}.`
-                  : `Requires 1 Googol PP unspent (you have ${formatAmount(unspentPp)} PP).`}
-              </p>
-              <Button
-                aria-label={
-                  rebootIntroPending ? 'Reboot — introduction pending'
-                    : eraEligible ? 'Reboot — open confirmation'
-                      : 'Reboot — requires 1 Googol unspent Purge Points'
-                }
-                disabled={!eraEligible || rebootIntroPending}
-                onClick={() => setEraConfirmOpen(true)}
-                type="button"
-                variant="prestige"
-              >
-                <ButtonContent>⏻ Reboot…</ButtonContent>
-              </Button>
-            </Section>
-          </SettingsItem>
-        )}
         {systemLogRevealed && (
           <SettingsItem icon="📜" label="System log" value={supporter ? `${history.length}` : '🔒'}>
             <Section aria-label="system log section">
@@ -1134,29 +1082,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         </SettingsItem>
       </SettingsGroup>
 
-      <ConfirmDialog
-        cancelLabel="Cancel"
-        confirmLabel="Reboot"
-        confirmVariant="prestige"
-        onCancel={() => setEraConfirmOpen(false)}
-        onConfirm={confirmEraAscend}
-        open={eraConfirmOpen}
-        title="Reboot?"
-      >
-        <p>
-          Awards {eonsAwarded} {eonWord(eonsAwarded)} and resets the Byte Foundry for a deep reset —
-          Factory itself stays permanently reachable, no gate to tap back through.
-        </p>
-        <p>
-          <strong>Resets:</strong> Foundry generator upgrades, Data Stream Capacity, Disks, Compute entities,
-          Byte Factory tiers and resources, unspent PP and Purge count, Compression level, and Compute
-          owned units.
-        </p>
-        <p>
-          <strong>Keeps:</strong> automation unlocks and pause flags, Overflow mode latch,
-          System log, Compute page reveal, Flops autobuyer unlocks, Kernels (+ award), and hyperscalers.
-        </p>
-      </ConfirmDialog>
+
     </RootDiv>
     </SidePanelLayout>
   )

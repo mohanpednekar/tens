@@ -602,7 +602,8 @@ describe('weighted manual attention', () => {
     const ready = { ...state, purge: { ...state.purge, count: 1, points: ERA_ELIGIBILITY_PP } }
     expect(getNavAttentionDetails(state).settings).toEqual({ level: false, weight: 0 })
     expect(getNavAttentionDetails(ready)).toMatchObject({
-      settings: { level: 'normal', weight: 1 },
+      hyperscale: { level: 'normal', weight: 1 },
+      settings: { level: false, weight: 0 },
       perks: { level: 'normal', weight: 4 },
     })
   })
