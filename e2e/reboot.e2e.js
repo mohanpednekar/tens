@@ -25,7 +25,13 @@ for (const theme of ['light', 'dark']) {
     await page.goto('')
     const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')))
     const shortcut = page.getByRole('button', { name: '⏻ Reboot', exact: true })
-    await shortcut.click()
+    if (theme === 'light') {
+      await shortcut.click()
+    } else {
+      await page.getByRole('button', { name: 'open progress', exact: true }).click()
+      await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).click()
+      await page.getByRole('button', { name: 'Go to Hyperscale', exact: true }).click()
+    }
     const panel = page.getByLabel('Reboot', { exact: true })
     await expect(page.getByRole('heading', { level: 1, name: 'Hyperscale' })).toBeVisible()
     await expect(panel.getByText('Ready. Next Reboot awards 1 Kernel.')).toBeVisible()

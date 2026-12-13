@@ -14,6 +14,9 @@ import {
   formatAmount,
   formatOfflineDuration,
   canBuyPurgeDividend,
+  canBuyScaleUpHeadStart,
+  getScaleUpHeadStartCost,
+  getScaleUpHeadStartLevel,
   getAutobuyerIntervalMaxLevel,
   getAutobuyerSpeedUpgradeMaxLevel,
   getAutobuyerBulkLevels,
@@ -834,6 +837,8 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   const sleepCapStepLabel = formatHours(SLEEP_MODE_CAP_STEP_SECONDS)
   const canBuyCacheWarm = !state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST
   const cacheWarmTier = getCacheWarmTier(state)
+  const headStartLevel = getScaleUpHeadStartLevel(state)
+  const headStartCost = getScaleUpHeadStartCost(state)
   const dividendLevel = purge.dividend?.level ?? 0
   const dividendNextCost = getPurgeDividendNextCost(purge.dividend)
   const dividendNextLevel = dividendNextCost === null ? dividendLevel : dividendLevel + 1
@@ -1258,146 +1263,186 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
       {hasPurged && (
       <Category aria-label="purge points category">
         <CategoryHeading>Purge Points</CategoryHeading>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="speed bonus upgrade"
-          details="Adds 10% of base Factory production per completed Purge: ×1.1 after one, ×2 after ten, ×11 after 100. One-time purchase."
-          icon="🚀"
-          name="Speed bonus"
-          value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}
-        >
-          {state.prestigeSpeedBonusUnlocked ? (
-            <UnlockedBadge icon="🚀" name="Speed bonus" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Unlock speed bonus for ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} Purge Points`}
-              color="#38bdf8"
-              cost={PRESTIGE_SPEED_BONUS_UNLOCK_COST}
-              disabled={!canBuySpeedBonus}
-              icon="🔓"
-              label={`${formatAmount(PRESTIGE_SPEED_BONUS_UNLOCK_COST)} PP`}
-              onClick={actions.buyPrestigeSpeedBonus}
-              points={points}
-              progressLabel="Speed bonus unlock PP progress"
-            />
-          )}
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="sleep mode upgrade"
-          details={`Longest time away simulated when you come back (at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed past ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min). Each level adds ${sleepCapStepLabel}: ${SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP, up to ${formatHours(MAX_OFFLINE_SECONDS)}.`}
-          icon="😴"
-          name="Sleep mode"
-          value={sleepCapCost === null ? `Time away: up to ${sleepCapLabel}` : `Time away: up to ${sleepCapLabel} → ${sleepCapNextLabel}`}
-        >
-          {sleepCapCost === null ? (
-            <UnlockedBadge icon="😴" name="Sleep mode" title="Sleep mode at its maximum" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Buy Sleep mode level ${sleepCapLevel + 1} for ${formatAmount(sleepCapCost)} Purge Points — +${sleepCapStepLabel} of time away`}
-              color="#a78bfa"
-              cost={sleepCapCost}
-              disabled={points < sleepCapCost}
-              icon="⏫"
-              label={`${formatAmount(sleepCapCost)} PP`}
-              onClick={actions.buySleepModeCapUpgrade}
-              points={points}
-              progressLabel="Sleep mode upgrade PP progress"
-            />
-          )}
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="compression upgrade"
-          details={`Past 1 Googol Bytes, each extra digit of your balance earns more Purge Points. Each level halves the digits needed per PP until 1, then doubles PP per digit. Costs 10, 100, 1,000… PP.`}
-          icon="✦"
-          name="Compression"
-          value={compressionStep(doublePpLevel)}
-        >
-          <PpPurchaseButton
-            ariaLabel={`Buy Compression level ${doublePpLevel + 1} for ${formatAmount(doublePpCost)} Purge Points — ${doublePpLevel < 6 ? 'halves powers needed per PP' : 'doubles PP per power'}`}
-            color="#fbbf24"
-            cost={doublePpCost}
-            disabled={!canBuyDoublePp}
-            icon="⏫"
-            label={`${formatAmount(doublePpCost)} PP`}
-            onClick={actions.buyPrestigeDoublePp}
-            points={points}
-            progressLabel="Compression upgrade PP progress"
-          />
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="purge dividend upgrade"
-          details="Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
-          icon="📈"
-          name="Purge Dividend"
-          value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}
-        >
-          {dividendNextCost === null ? (
-            <UnlockedBadge icon="📈" name="Purge Dividend" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Buy Purge Dividend ${percentFor(dividendNextLevel)}% for ${formatAmount(dividendNextCost)} Purge Points`}
-              color="#22c55e"
-              cost={dividendNextCost}
-              disabled={!canBuyPurgeDividend(state)}
-              icon="🔓"
-              label={`${formatAmount(dividendNextCost)} PP`}
-              onClick={actions.buyPurgeDividend}
-              points={points}
-              progressLabel="Purge Dividend unlock PP progress"
-            />
-          )}
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="cache warm upgrade"
-          details={`Every Purge, Scale Up, Overclock, challenge exit and Reboot starts with level 1 already complete, free, for the tier of your highest unlocked Storage pool, disks or not (now ${cacheWarmTier.name}). One-time purchase, permanent. Not applied inside challenges.`}
-          icon="🔥"
-          name="Cache Warm"
-          value={state.cacheWarmUnlocked ? `Runs start with ${cacheWarmTier.symbol} level 1 done` : `Start runs with ${cacheWarmTier.symbol} level 1 done`}
-        >
-          {state.cacheWarmUnlocked ? (
-            <UnlockedBadge icon="🔥" name="Cache Warm" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Unlock Cache Warm for ${CACHE_WARM_UNLOCK_COST} Purge Points`}
-              color="#f97316"
-              cost={CACHE_WARM_UNLOCK_COST}
-              disabled={!canBuyCacheWarm}
-              icon="🔓"
-              label={`${formatAmount(CACHE_WARM_UNLOCK_COST)} PP`}
-              onClick={actions.buyCacheWarm}
-              points={points}
-              progressLabel="Cache Warm unlock PP progress"
-            />
-          )}
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="playtime bonus upgrade"
-          details={`+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour of active play. Offline, hidden-tab and background time don't count. One-time purchase, permanent.`}
-          icon="⏱"
-          name="Playtime bonus"
-          value={state.playtimeBonusUnlocked ? `Production ×${formatMultiplier(playtimeMultiplierIfOwned)}` : `+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour played`}
-        >
-          {state.playtimeBonusUnlocked ? (
-            <UnlockedBadge icon="⏱" name="Playtime bonus" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Unlock playtime bonus for ${PLAYTIME_BONUS_UNLOCK_COST} Purge Points`}
-              color="#38bdf8"
-              cost={PLAYTIME_BONUS_UNLOCK_COST}
-              disabled={!canBuyPlaytimeBonus}
-              icon="🔓"
-              label={`${formatAmount(PLAYTIME_BONUS_UNLOCK_COST)} PP`}
-              onClick={actions.buyPlaytimeBonus}
-              points={points}
-              progressLabel="Playtime bonus unlock PP progress"
-            />
-          )}
-        </UpgradeRow>
+        {[
+          [state.prestigeSpeedBonusUnlocked ? null : PRESTIGE_SPEED_BONUS_UNLOCK_COST, (
+            <UpgradeRow key="speed"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="speed bonus upgrade"
+              details="Adds 10% of base Factory production per completed Purge: ×1.1 after one, ×2 after ten, ×11 after 100. One-time purchase."
+              icon="🚀"
+              name="Speed bonus"
+              value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}
+            >
+              {state.prestigeSpeedBonusUnlocked ? (
+                <UnlockedBadge icon="🚀" name="Speed bonus" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock speed bonus for ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} Purge Points`}
+                  color="#38bdf8"
+                  cost={PRESTIGE_SPEED_BONUS_UNLOCK_COST}
+                  disabled={!canBuySpeedBonus}
+                  icon="🔓"
+                  label={`${formatAmount(PRESTIGE_SPEED_BONUS_UNLOCK_COST)} PP`}
+                  onClick={actions.buyPrestigeSpeedBonus}
+                  points={points}
+                  progressLabel="Speed bonus unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [sleepCapCost, (
+            <UpgradeRow key="sleep"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="sleep mode upgrade"
+              details={`Longest time away simulated when you come back (at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed past ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min). Each level adds ${sleepCapStepLabel}: ${SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP, up to ${formatHours(MAX_OFFLINE_SECONDS)}.`}
+              icon="😴"
+              name="Sleep mode"
+              value={sleepCapCost === null ? `Time away: up to ${sleepCapLabel}` : `Time away: up to ${sleepCapLabel} → ${sleepCapNextLabel}`}
+            >
+              {sleepCapCost === null ? (
+                <UnlockedBadge icon="😴" name="Sleep mode" title="Sleep mode at its maximum" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Buy Sleep mode level ${sleepCapLevel + 1} for ${formatAmount(sleepCapCost)} Purge Points — +${sleepCapStepLabel} of time away`}
+                  color="#a78bfa"
+                  cost={sleepCapCost}
+                  disabled={points < sleepCapCost}
+                  icon="⏫"
+                  label={`${formatAmount(sleepCapCost)} PP`}
+                  onClick={actions.buySleepModeCapUpgrade}
+                  points={points}
+                  progressLabel="Sleep mode upgrade PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [doublePpCost, (
+            <UpgradeRow key="compression"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="compression upgrade"
+              details={`Past 1 Googol Bytes, each extra digit of your balance earns more Purge Points. Each level halves the digits needed per PP until 1, then doubles PP per digit. Costs 10, 100, 1,000… PP.`}
+              icon="✦"
+              name="Compression"
+              value={compressionStep(doublePpLevel)}
+            >
+              <PpPurchaseButton
+                ariaLabel={`Buy Compression level ${doublePpLevel + 1} for ${formatAmount(doublePpCost)} Purge Points — ${doublePpLevel < 6 ? 'halves powers needed per PP' : 'doubles PP per power'}`}
+                color="#fbbf24"
+                cost={doublePpCost}
+                disabled={!canBuyDoublePp}
+                icon="⏫"
+                label={`${formatAmount(doublePpCost)} PP`}
+                onClick={actions.buyPrestigeDoublePp}
+                points={points}
+                progressLabel="Compression upgrade PP progress"
+              />
+            </UpgradeRow>
+          )],
+          [headStartCost, (
+            <UpgradeRow key="head-start"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="scale up head start upgrade"
+              details="Start the next normal Factory run with your first Scale Ups already completed, including their production bonuses. Applies after Purge, Restart, Overclock or Reboot. Does not apply inside challenges or Sprints. Each level adds one, up to ten."
+              icon="⏩"
+              name="Scale Up Head Start"
+              value={headStartLevel ? `${headStartLevel} completed at start` : 'Skip the first Scale Up'}
+            >
+              {headStartCost === null ? (
+                <UnlockedBadge icon="⏩" name="Scale Up Head Start" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Buy Scale Up Head Start level ${headStartLevel + 1} for ${formatAmount(headStartCost)} Purge Points`}
+                  color={theme.mode === 'dark' ? '#a78bfa' : '#6d28d9'}
+                  cost={headStartCost}
+                  disabled={!canBuyScaleUpHeadStart(state)}
+                  icon="⏩"
+                  label={`${formatAmount(headStartCost)} PP`}
+                  onClick={actions.buyScaleUpHeadStart}
+                  points={points}
+                  progressLabel="Scale Up Head Start PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [dividendNextCost, (
+            <UpgradeRow key="dividend"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="purge dividend upgrade"
+              details="Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
+              icon="📈"
+              name="Purge Dividend"
+              value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}
+            >
+              {dividendNextCost === null ? (
+                <UnlockedBadge icon="📈" name="Purge Dividend" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Buy Purge Dividend ${percentFor(dividendNextLevel)}% for ${formatAmount(dividendNextCost)} Purge Points`}
+                  color="#22c55e"
+                  cost={dividendNextCost}
+                  disabled={!canBuyPurgeDividend(state)}
+                  icon="🔓"
+                  label={`${formatAmount(dividendNextCost)} PP`}
+                  onClick={actions.buyPurgeDividend}
+                  points={points}
+                  progressLabel="Purge Dividend unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [state.cacheWarmUnlocked ? null : CACHE_WARM_UNLOCK_COST, (
+            <UpgradeRow key="cache"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="cache warm upgrade"
+              details={`Every Purge, Scale Up, Overclock, challenge exit and Reboot starts with level 1 already complete, free, for the tier of your highest unlocked Storage pool, disks or not (now ${cacheWarmTier.name}). One-time purchase, permanent. Not applied inside challenges.`}
+              icon="🔥"
+              name="Cache Warm"
+              value={state.cacheWarmUnlocked ? `Runs start with ${cacheWarmTier.symbol} level 1 done` : `Start runs with ${cacheWarmTier.symbol} level 1 done`}
+            >
+              {state.cacheWarmUnlocked ? (
+                <UnlockedBadge icon="🔥" name="Cache Warm" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock Cache Warm for ${CACHE_WARM_UNLOCK_COST} Purge Points`}
+                  color="#f97316"
+                  cost={CACHE_WARM_UNLOCK_COST}
+                  disabled={!canBuyCacheWarm}
+                  icon="🔓"
+                  label={`${formatAmount(CACHE_WARM_UNLOCK_COST)} PP`}
+                  onClick={actions.buyCacheWarm}
+                  points={points}
+                  progressLabel="Cache Warm unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [state.playtimeBonusUnlocked ? null : PLAYTIME_BONUS_UNLOCK_COST, (
+            <UpgradeRow key="playtime"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="playtime bonus upgrade"
+              details={`+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour of active play. Offline, hidden-tab and background time don't count. One-time purchase, permanent.`}
+              icon="⏱"
+              name="Playtime bonus"
+              value={state.playtimeBonusUnlocked ? `Production ×${formatMultiplier(playtimeMultiplierIfOwned)}` : `+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour played`}
+            >
+              {state.playtimeBonusUnlocked ? (
+                <UnlockedBadge icon="⏱" name="Playtime bonus" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock playtime bonus for ${PLAYTIME_BONUS_UNLOCK_COST} Purge Points`}
+                  color="#38bdf8"
+                  cost={PLAYTIME_BONUS_UNLOCK_COST}
+                  disabled={!canBuyPlaytimeBonus}
+                  icon="🔓"
+                  label={`${formatAmount(PLAYTIME_BONUS_UNLOCK_COST)} PP`}
+                  onClick={actions.buyPlaytimeBonus}
+                  points={points}
+                  progressLabel="Playtime bonus unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+        ].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity)).map(([, row]) => row)}
         {(state.autoPurge != null || isOverflowModeUnlocked(state)) && (
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
