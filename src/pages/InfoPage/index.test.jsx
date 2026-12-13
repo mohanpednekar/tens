@@ -46,7 +46,7 @@ describe('InfoPage (Manual) progressive reveal', () => {
     fireEvent.click(topic('Overview'))
     const overview = screen.getByLabelText('overview section')
     fireEvent.click(within(overview).getByRole('button', { name: 'Troubleshooting subtopic' }))
-    expect(overview).toHaveTextContent('Settings → Game slots')
+    expect(overview).toHaveTextContent('Settings → Saved Progress → Game slots')
     expect(overview).toHaveTextContent('Settings → Back up progress → Download file')
     expect(overview).not.toHaveTextContent(/\bsaves?\b/i)
   })

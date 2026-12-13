@@ -114,7 +114,7 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
       {!backend && !status && <p>Connecting…</p>}
       {backend && !user && (
         <>
-          <p>Sign in to keep a copy of your progress in the cloud and continue on another device.</p>
+          <p>Sign in to back up your progress. To restore it on another device, use the same account in a compatible build with Cloud backup.</p>
           <CodeForm onSubmit={handleSignIn}>
             <CodeInput
               aria-label="cloud backup email"
@@ -192,7 +192,7 @@ const CloudSaveSection = ({ game, enabled = CLOUD_SAVE_ENABLED, loadBackend = lo
       >
         <p>
           Permanently deletes your cloud backup account ({user?.email}) and its backup.
-          This cannot be undone. Progress on this device stays until you erase it in the Danger zone.
+          This cannot be undone. Progress on this device stays until you erase it under Reset & erase.
         </p>
         <CodeInput
           aria-label="confirm password to delete account"

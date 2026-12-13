@@ -1,7 +1,7 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
 import { LAYOUT_MODES } from 'components/AppLayout/panes'
-import { Children, memo, useCallback, useEffect, useState } from 'react'
+import { Children, memo, useCallback, useEffect, useId, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import { formatCurrency, formatMoneyBalance, isAchievementConditionMet, isProductionFrozen } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, MUSEUM_PIN_CAP } from 'game/layers'
@@ -107,13 +107,15 @@ const LockedNote = styled.p`
 // Compact segmented Auto/Light/Dark control, inline on the Theme row.
 const ThemeOptionRow = styled.div`
   display: flex;
-  flex-shrink: 0;
+  flex-wrap: wrap;
   gap: 0.25rem;
+  margin-inline-start: auto;
+  max-width: 100%;
 
   & > button {
     font-size: 0.78rem;
-    min-height: 1.9rem;
-    padding: 0.2em 0.6em;
+    min-height: 2.75rem;
+    padding: 0.2em 0.5em;
   }
 `
 
@@ -271,7 +273,7 @@ const buildSparklinePath = (samples, key) => {
 // may instead carry an inline control (`inline`) and never expand.
 
 const Caption = styled.h2`
-  color: ${props => (props.$danger ? props.theme.color.danger : props.theme.color.textMuted)};
+  color: ${props => props.theme.color.textMuted};
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -287,12 +289,13 @@ const Group = styled.div`
   ${gamePanel}
 `
 
-// A group with nothing to show (the Game group in Sandbox, say) is left out, not drawn as an empty frame.
-const SettingsGroup = ({ label, danger = false, landmark = false, children }) => (
+// Hide unsupported groups rather than leaving empty cards and headings.
+const SettingsGroup = ({ label, landmark = false, footer, children }) => (
   Children.toArray(children).length === 0 ? null : (
     <div role={landmark ? 'region' : undefined} aria-label={landmark ? label : undefined}>
-      <Caption $danger={danger}>{label}</Caption>
+      {label && <Caption>{label}</Caption>}
       <Group>{children}</Group>
+      {footer}
     </div>
   )
 )
@@ -307,21 +310,15 @@ const PortabilityNote = styled.p`
   color: ${props => props.theme.color.textMuted};
   font-size: ${props => props.theme.type.scale.sm.size};
   line-height: 1.4;
-  margin: 0;
-  padding: 0.65rem 0.75rem;
+  margin: 0.45rem 0.2rem 0;
 `
 
-export const ProgressPortabilityNote = ({ cloudAvailable, iCloudAvailable, iCloudPending, iCloudSyncEnabled }) => (
-  <Item>
-    <PortabilityNote>
-      {iCloudAvailable ? 'Progress does not transfer automatically between web and apps. ' : 'Progress doesn’t transfer automatically between devices or between web and apps. '}
-      {cloudAvailable && 'Back it up first, then restore using the same account on a build with compatible Cloud backup. '}
-      {iCloudAvailable && 'On Apple devices, iCloud backup uses the same Apple Account. Automatic iCloud sync is optional and stays within Apple devices. '}
-      {iCloudSyncEnabled && 'Automatic iCloud sync is enabled for this slot. '}
-      {!cloudAvailable && !iCloudAvailable && !iCloudPending && 'Cloud backup isn’t available in this build, so your main progress stays local. '}
-      File and paste restores are for Sandbox with Lab Access.
-    </PortabilityNote>
-  </Item>
+export const ProgressPortabilityNote = ({ cloudAvailable, iCloudAvailable, iCloudPending }) => (
+  <PortabilityNote>
+    {iCloudAvailable ? 'No automatic transfer between web and apps.'
+      : (cloudAvailable || iCloudPending) ? 'No automatic transfer between devices or platforms.'
+        : 'Progress stays on this device.'}
+  </PortabilityNote>
 )
 
 const headRow = css`
@@ -353,6 +350,8 @@ const HeadButton = styled.button`
 
 const HeadStatic = styled.div`
   ${headRow}
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
 `
 
 const NotificationOption = styled.div`
@@ -361,6 +360,14 @@ const NotificationOption = styled.div`
   justify-content: space-between;
   gap: 0.65rem;
   min-height: 2.75rem;
+
+  /* Keep the compact switch track, but make the whole 44px row-height
+     around the control respond to touch without changing keyboard semantics. */
+  & > button[role="switch"]::before {
+    content: "";
+    position: absolute;
+    inset: -0.625rem -0.1rem;
+  }
 
   & + & {
     border-top: 1px solid ${props => props.theme.color.border};
@@ -383,9 +390,7 @@ const Name = styled.span`
   flex: 1 1 auto;
   font-weight: 500;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 `
 
 const Value = styled.span`
@@ -393,9 +398,8 @@ const Value = styled.span`
   flex-shrink: 0;
   font-size: 0.85rem;
   max-width: 45%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: end;
 `
 
 const Chevron = styled.span`
@@ -403,6 +407,8 @@ const Chevron = styled.span`
   flex-shrink: 0;
   transform: rotate(${props => (props.$open ? '90deg' : '0deg')});
   transition: transform 120ms ease;
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
 `
 
 // The expanded section renders flat inside the group (no nested card chrome); its own h2 stays in
@@ -460,6 +466,8 @@ const SettingsItem = ({ icon, label, value, danger = false, inline, onOpen, chil
 // Opens in place, or in the side panel on a wide single-screen iPad (components/SidePanel).
 const ExpandingSettingsItem = ({ icon, label, value, danger, onOpen, children }) => {
   const { open, wide, toggle, render, controls } = useSidePanelItem(label, { title: label })
+  const valueId = useId()
+  const hasValue = value != null && value !== ''
   return (
     <Item>
       <HeadButton
@@ -467,6 +475,7 @@ const ExpandingSettingsItem = ({ icon, label, value, danger, onOpen, children })
         $selected={wide && open}
         aria-controls={controls}
         aria-expanded={open}
+        aria-describedby={hasValue ? valueId : undefined}
         aria-label={`${label} settings`}
         onClick={event => {
           if (!open) onOpen?.()
@@ -476,7 +485,7 @@ const ExpandingSettingsItem = ({ icon, label, value, danger, onOpen, children })
       >
         <IconTile aria-hidden="true">{icon}</IconTile>
         <Name>{label}</Name>
-        {value != null && value !== '' && <Value>{value}</Value>}
+        {hasValue && <Value id={valueId}>{value}</Value>}
         <Chevron $open={open && !wide} aria-hidden="true">›</Chevron>
       </HeadButton>
       {render(<ItemBody $panel={wide}>{children}</ItemBody>)}
@@ -592,75 +601,16 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
     <RootDiv>
       <PageHeader title="Settings" />
 
-      <SettingsGroup label="Game">
-        {sandboxActive && (
-          <SettingsItem icon="🧪" label="Tens Labs">
-            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={IS_NATIVE_BUILD || supporter} />
-          </SettingsItem>
+      <SettingsGroup
+        label="Saved Progress"
+        footer={!sandboxActive && !devModeActive && (
+          <ProgressPortabilityNote
+            cloudAvailable={CLOUD_SAVE_ENABLED}
+            iCloudAvailable={Boolean(iCloudBackup)}
+            iCloudPending={Boolean(iCloudSync && iCloudSync.backend === undefined)}
+          />
         )}
-        {!sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
-          <SettingsItem icon="🧪" label="Tens Labs">
-            <SandboxSection
-              changeSandbox={game.changeSandbox}
-              key={game.savesMeta?.activeSlotId}
-              onOpened={onSandboxOpened}
-              purchaseRevision={purchaseRevision}
-              slotId={game.savesMeta?.activeSlotId ?? '0'}
-            />
-          </SettingsItem>
-        )}
-        {import.meta.env.DEV && devModeActive && (
-          <SettingsItem icon="💛" label="Test Supporter" value={supporter ? 'Unlocked' : null}>
-            <Section aria-label="test supporter section">
-              <h2>Test Supporter</h2>
-              {supporter ? (
-                <StatusText>Unlocked in Dev Mode.</StatusText>
-              ) : (
-                <Button
-                  aria-label="dummy supporter checkout"
-                  onClick={() => setDummyPurchaseFailed(!game.purchaseSupporterDummy().ok)}
-                  type="button"
-                  variant="neutral"
-                >
-                  <ButtonContent>Dummy checkout (free)</ButtonContent>
-                </Button>
-              )}
-              {dummyPurchaseFailed && (
-                <StatusText $error role="alert">Couldn’t apply the test unlock. Try again.</StatusText>
-              )}
-            </Section>
-          </SettingsItem>
-        )}
-        {canRedeemSupporterCode && (
-          <SettingsItem icon="💛" label="Supporter" value={supporter ? 'Unlocked' : 'Free'}>
-            <Section aria-label="supporter pack section">
-              <h2>Supporter pack</h2>
-              <p>Optional extras for game slots, the System log, Task Manager, and Lab Access in Sandbox.</p>
-              {supporter ? (
-                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} game slots · System log · Task Manager · Lab Access.</StatusText>
-              ) : (
-                <>
-                  <LockedNote>
-                    Free: {FREE_SLOT_COUNT} game slot. Unlock code (placeholder): <code>{UNLOCK_CODE}</code>
-                  </LockedNote>
-                  <CodeForm onSubmit={handleRedeem}>
-                    <CodeInput
-                      aria-label="supporter unlock code"
-                      autoComplete="off"
-                      onChange={event => setCode(event.target.value)}
-                      placeholder="Enter unlock code"
-                      value={code}
-                    />
-                    <Button aria-label="redeem supporter unlock code" type="submit" variant="primary">
-                      <ButtonContent>Redeem code</ButtonContent>
-                    </Button>
-                  </CodeForm>
-                </>
-              )}
-              {codeStatus && <StatusText $error={codeStatus.error}>{codeStatus.text}</StatusText>}
-            </Section>
-          </SettingsItem>
-        )}
+      >
         {!sandboxActive && <SettingsItem icon="💾" label="Game slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
           <Section aria-label="game slots section">
             <h2>Game slots</h2>
@@ -730,8 +680,168 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             ))}
           </Section>
         </SettingsItem>}
+        {CLOUD_SAVE_ENABLED && !sandboxActive && !devModeActive && (
+          <SettingsItem icon="☁" label="Cloud backup">
+            <CloudSaveSection game={game} />
+          </SettingsItem>
+        )}
+        {iCloudBackup && !sandboxActive && !devModeActive && (
+          <SettingsItem icon="☁" label="iCloud backup" key={game.savesMeta?.activeSlotId}>
+            <ICloudBackupSection backend={iCloudBackup} game={game} sync={iCloudSync} slotId={game.savesMeta?.activeSlotId ?? '0'} />
+          </SettingsItem>
+        )}
+        {!sandboxActive && !devModeActive && (
+          <SettingsItem icon="🗄" label="Back up progress">
+            <ManualSaveSection game={game} />
+          </SettingsItem>
+        )}
+      </SettingsGroup>
+
+      <SettingsGroup label="Display">
+        <SettingsItem
+          icon="🎨"
+          inline={(
+              <ThemeOptionRow role="group" aria-label="theme preference">
+              {[
+                { id: 'system', label: 'System' },
+                { id: 'light', label: 'Light' },
+                { id: 'dark', label: 'Dark' },
+              ].map(({ id, label }) => (
+                <Button
+                  key={id}
+                  aria-label={`use ${id} theme`}
+                  aria-pressed={themePreference === id}
+                  onClick={() => onThemePreferenceChange?.(id)}
+                  type="button"
+                  variant={themePreference === id ? 'primary' : 'neutral'}
+                >
+                  <ButtonContent>{label}</ButtonContent>
+                </Button>
+              ))}
+            </ThemeOptionRow>
+          )}
+          label="Theme"
+        />
+        {onThemeStyleChange && (
+          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[shownStyle]?.label ?? THEME_STYLES[DEFAULT_THEME_STYLE].label}>
+            <Section aria-label="style settings">
+              <VisuallyHidden as="h2">Style</VisuallyHidden>
+              <StylePicker
+                value={shownStyle}
+                previewing={themePreview}
+                isLocked={styleLocked}
+                prices={themePrices}
+                onChange={onThemeStyleChange}
+                onPreview={onThemePreviewChange}
+              />
+              {previewingLocked && (
+                <ThemeShopPanel
+                  style={themePreview}
+                  prices={themePrices}
+                  onBought={onThemeStyleChange}
+                  onStop={() => onThemePreviewChange?.(null)}
+                />
+              )}
+              {themesForSale && !previewingLocked && themeEntitlements && !themeEntitlements.themeBundle && (
+                <AllThemesOffer price={themePrices.themeBundle} />
+              )}
+              <StyleHint>
+                Each style has a light and a dark version, picked by Theme above.
+                {themesForSale && (themeEntitlements?.themeBundle ? ' All themes is yours, so every style is unlocked.' : ' Tap a locked style to try it on.')}
+              </StyleHint>
+            </Section>
+          </SettingsItem>
+        )}
+        {appIcon && (
+          <SettingsItem icon="◈" label="App Icon" value={appIcon.label} onOpen={appIcon.refresh}>
+            <AppIconSettings setting={appIcon} />
+          </SettingsItem>
+        )}
+        {onLayoutModeChange && (
+          <SettingsItem
+            icon="◫"
+            label="Layout"
+            inline={(
+              <ThemeOptionRow role="group" aria-label="layout preference">
+                {LAYOUT_MODES.map(mode => (
+                  <Button
+                    key={mode}
+                    aria-label={`use ${mode} layout`}
+                    aria-pressed={layoutMode === mode}
+                    onClick={() => onLayoutModeChange(mode)}
+                    type="button"
+                    variant={layoutMode === mode ? 'primary' : 'neutral'}
+                  >
+                    <ButtonContent>{mode[0].toUpperCase() + mode.slice(1)}</ButtonContent>
+                  </Button>
+                ))}
+              </ThemeOptionRow>
+            )}
+          />
+        )}
+      </SettingsGroup>
+
+      <SettingsGroup label="Feedback">
+        {gameHaptics?.supported && (
+          <SettingsItem icon="◈" label="Haptics">
+            <Section aria-label="haptic feedback">
+              <h2>Haptics</h2>
+              <NotificationOption>
+                <span>Taps</span>
+                <Switch type="button" $on={gameHaptics.taps} role="switch" aria-label="Tap haptics" aria-checked={gameHaptics.taps} onClick={() => gameHaptics.change('taps', !gameHaptics.taps)} />
+              </NotificationOption>
+              <NotificationOption>
+                <span>Game events</span>
+                <Switch type="button" $on={gameHaptics.events} role="switch" aria-label="Game event haptics" aria-checked={gameHaptics.events} onClick={() => gameHaptics.change('events', !gameHaptics.events)} />
+              </NotificationOption>
+            </Section>
+          </SettingsItem>
+        )}
+        {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
+          <SettingsItem icon="🏆" label="Achievement notifications" value={`${achievementNotificationSeconds} s`}>
+            <Section aria-label="achievement notification settings">
+              <h2>Achievement notifications</h2>
+              <p>How long each achievement notification stays on screen.</p>
+              <NotificationDurationSlider
+                seconds={achievementNotificationSeconds}
+                onCommit={onAchievementNotificationSecondsChange}
+              />
+              {onAchievementGestureChange && (
+                <>
+                  <NotificationOption>
+                    <span>Swipe to dismiss</span>
+                    <Switch type="button" $on={achievementGestures.swipeDismiss} role="switch" aria-label="Swipe to dismiss" aria-checked={achievementGestures.swipeDismiss} onClick={() => onAchievementGestureChange('swipeDismiss', !achievementGestures.swipeDismiss)} />
+                  </NotificationOption>
+                  <NotificationOption>
+                    <span>Tap to expand</span>
+                    <Switch type="button" $on={achievementGestures.tapExpand} role="switch" aria-label="Tap to expand" aria-checked={achievementGestures.tapExpand} onClick={() => onAchievementGestureChange('tapExpand', !achievementGestures.tapExpand)} />
+                  </NotificationOption>
+                </>
+              )}
+            </Section>
+          </SettingsItem>
+        )}
+      </SettingsGroup>
+
+      <SettingsGroup label="Game Tools">
+        {sandboxActive && (
+          <SettingsItem icon="🧪" label="Tens Labs">
+            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={IS_NATIVE_BUILD || supporter} />
+          </SettingsItem>
+        )}
+        {!sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
+          <SettingsItem icon="🧪" label="Tens Labs">
+            <SandboxSection
+              changeSandbox={game.changeSandbox}
+              key={game.savesMeta?.activeSlotId}
+              onOpened={onSandboxOpened}
+              purchaseRevision={purchaseRevision}
+              slotId={game.savesMeta?.activeSlotId ?? '0'}
+            />
+          </SettingsItem>
+        )}
         {systemLogRevealed && (
-          <SettingsItem icon="📜" label="System log" value={supporter ? `${history.length}` : '🔒'}>
+          <SettingsItem icon="📜" label="System log" value={supporter ? `${history.length}` : 'Locked'}>
             <Section aria-label="system log section">
               <h2>System log</h2>
               {!supporter ? (
@@ -811,7 +921,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
           </SettingsItem>
         )}
         {taskManagerRevealed && (
-          <SettingsItem icon="📈" label="Task Manager" onOpen={() => game.actions.recordEasterEgg?.('taskManagerOpened')} value={supporter ? null : '🔒'}>
+          <SettingsItem icon="📈" label="Task Manager" onOpen={() => game.actions.recordEasterEgg?.('taskManagerOpened')} value={supporter ? null : 'Locked'}>
             <Section aria-label="task manager section">
               <h2>Task Manager</h2>
               {!supporter ? (
@@ -834,176 +944,82 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         )}
       </SettingsGroup>
 
-      <SettingsGroup label="Data">
-        {!sandboxActive && !devModeActive && (
-          <ProgressPortabilityNote
-            cloudAvailable={CLOUD_SAVE_ENABLED}
-            iCloudAvailable={Boolean(iCloudBackup)}
-            iCloudPending={Boolean(iCloudSync && iCloudSync.backend === undefined)}
-            iCloudSyncEnabled={Boolean(iCloudSync?.linked)}
-          />
-        )}
-        {CLOUD_SAVE_ENABLED && !sandboxActive && !devModeActive && (
-          <SettingsItem icon="☁" label="Cloud backup">
-            <CloudSaveSection game={game} />
+      <SettingsGroup label="Purchases" landmark>
+        {import.meta.env.DEV && devModeActive && (
+          <SettingsItem icon="💛" label="Test Supporter" value={supporter ? 'Unlocked' : null}>
+            <Section aria-label="test supporter section">
+              <h2>Test Supporter</h2>
+              {supporter ? (
+                <StatusText>Unlocked in Dev Mode.</StatusText>
+              ) : (
+                <Button
+                  aria-label="dummy supporter checkout"
+                  onClick={() => setDummyPurchaseFailed(!game.purchaseSupporterDummy().ok)}
+                  type="button"
+                  variant="neutral"
+                >
+                  <ButtonContent>Dummy checkout (free)</ButtonContent>
+                </Button>
+              )}
+              {dummyPurchaseFailed && (
+                <StatusText $error role="alert">Couldn’t apply the test unlock. Try again.</StatusText>
+              )}
+            </Section>
           </SettingsItem>
         )}
-        {iCloudBackup && !sandboxActive && !devModeActive && (
-          <SettingsItem icon="☁" label="iCloud backup" key={game.savesMeta?.activeSlotId}>
-            <ICloudBackupSection backend={iCloudBackup} game={game} sync={iCloudSync} slotId={game.savesMeta?.activeSlotId ?? '0'} />
+        {canRedeemSupporterCode && (
+          <SettingsItem icon="💛" label="Supporter" value={supporter ? 'Unlocked' : 'Free'}>
+            <Section aria-label="supporter pack section">
+              <h2>Supporter pack</h2>
+              <p>Optional extras for game slots, the System log, Task Manager, and Lab Access in Sandbox.</p>
+              {supporter ? (
+                <StatusText>Unlocked. {SUPPORTER_SLOT_COUNT} game slots · System log · Task Manager · Lab Access.</StatusText>
+              ) : (
+                <>
+                  <LockedNote>
+                    Free: {FREE_SLOT_COUNT} game slot. Unlock code (placeholder): <code>{UNLOCK_CODE}</code>
+                  </LockedNote>
+                  <CodeForm onSubmit={handleRedeem}>
+                    <CodeInput
+                      aria-label="supporter unlock code"
+                      autoComplete="off"
+                      onChange={event => setCode(event.target.value)}
+                      placeholder="Enter unlock code"
+                      value={code}
+                    />
+                    <Button aria-label="redeem supporter unlock code" type="submit" variant="primary">
+                      <ButtonContent>Redeem code</ButtonContent>
+                    </Button>
+                  </CodeForm>
+                </>
+              )}
+              {codeStatus && <StatusText $error={codeStatus.error}>{codeStatus.text}</StatusText>}
+            </Section>
           </SettingsItem>
         )}
-        {!sandboxActive && !devModeActive && (
-          <SettingsItem icon="🗄" label="Back up progress">
-            <ManualSaveSection game={game} />
-          </SettingsItem>
-        )}
-        <SettingsItem icon="ℹ" label="About">
-          <AboutSection />
-        </SettingsItem>
-        <SettingsItem icon="⚖" label="Legal">
-          <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
-        </SettingsItem>
-      </SettingsGroup>
-
-      {storeAvailable && (
-        <SettingsGroup label="Purchases" landmark>
+        {storeAvailable && (
           <Item>
             <PurchaseRowBody>
               <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
             </PurchaseRowBody>
           </Item>
-        </SettingsGroup>
-      )}
-
-      <SettingsGroup label="Display">
-        {appIcon && (
-          <SettingsItem icon="◈" label="App Icon" value={appIcon.label} onOpen={appIcon.refresh}>
-            <AppIconSettings setting={appIcon} />
-          </SettingsItem>
-        )}
-        <DailyThoughtItem />
-        {gameHaptics?.supported && (
-          <SettingsItem icon="◈" label="Haptics">
-            <Section aria-label="haptic feedback">
-              <h2>Haptics</h2>
-              <NotificationOption>
-                <span>Taps</span>
-                <Switch type="button" $on={gameHaptics.taps} role="switch" aria-label="Tap haptics" aria-checked={gameHaptics.taps} onClick={() => gameHaptics.change('taps', !gameHaptics.taps)} />
-              </NotificationOption>
-              <NotificationOption>
-                <span>Game events</span>
-                <Switch type="button" $on={gameHaptics.events} role="switch" aria-label="Game event haptics" aria-checked={gameHaptics.events} onClick={() => gameHaptics.change('events', !gameHaptics.events)} />
-              </NotificationOption>
-            </Section>
-          </SettingsItem>
-        )}
-        {ACHIEVEMENTS_FEATURE.enabled && onAchievementNotificationSecondsChange && (
-          <SettingsItem icon="🏆" label="Achievements" value={`${achievementNotificationSeconds} s`}>
-            <Section aria-label="achievement notification settings">
-              <h2>Achievements</h2>
-              <p>How long each achievement notification stays on screen.</p>
-              <NotificationDurationSlider
-                seconds={achievementNotificationSeconds}
-                onCommit={onAchievementNotificationSecondsChange}
-              />
-              {onAchievementGestureChange && (
-                <>
-                  <NotificationOption>
-                    <span>Swipe to dismiss</span>
-                    <Switch type="button" $on={achievementGestures.swipeDismiss} role="switch" aria-label="Swipe to dismiss" aria-checked={achievementGestures.swipeDismiss} onClick={() => onAchievementGestureChange('swipeDismiss', !achievementGestures.swipeDismiss)} />
-                  </NotificationOption>
-                  <NotificationOption>
-                    <span>Tap to expand</span>
-                    <Switch type="button" $on={achievementGestures.tapExpand} role="switch" aria-label="Tap to expand" aria-checked={achievementGestures.tapExpand} onClick={() => onAchievementGestureChange('tapExpand', !achievementGestures.tapExpand)} />
-                  </NotificationOption>
-                </>
-              )}
-            </Section>
-          </SettingsItem>
-        )}
-        <SettingsItem
-          icon="🎨"
-          inline={(
-              <ThemeOptionRow role="group" aria-label="theme preference">
-              {[
-                { id: 'system', label: 'System' },
-                { id: 'light', label: 'Light' },
-                { id: 'dark', label: 'Dark' },
-              ].map(({ id, label }) => (
-                <Button
-                  key={id}
-                  aria-label={`use ${id} theme`}
-                  aria-pressed={themePreference === id}
-                  onClick={() => onThemePreferenceChange?.(id)}
-                  type="button"
-                  variant={themePreference === id ? 'primary' : 'neutral'}
-                >
-                  <ButtonContent>{label}</ButtonContent>
-                </Button>
-              ))}
-            </ThemeOptionRow>
-          )}
-          label="Theme"
-        />
-        {onThemeStyleChange && (
-          <SettingsItem icon="✦" label="Style" value={THEME_STYLES[shownStyle]?.label ?? THEME_STYLES[DEFAULT_THEME_STYLE].label}>
-            <Section aria-label="style settings">
-              <VisuallyHidden as="h2">Style</VisuallyHidden>
-              <StylePicker
-                value={shownStyle}
-                previewing={themePreview}
-                isLocked={styleLocked}
-                prices={themePrices}
-                onChange={onThemeStyleChange}
-                onPreview={onThemePreviewChange}
-              />
-              {previewingLocked && (
-                <ThemeShopPanel
-                  style={themePreview}
-                  prices={themePrices}
-                  onBought={onThemeStyleChange}
-                  onStop={() => onThemePreviewChange?.(null)}
-                />
-              )}
-              {themesForSale && !previewingLocked && themeEntitlements && !themeEntitlements.themeBundle && (
-                <AllThemesOffer price={themePrices.themeBundle} />
-              )}
-              <StyleHint>
-                Each style has a light and a dark version, picked by Theme above.
-                {themesForSale && (themeEntitlements?.themeBundle ? ' All themes is yours, so every style is unlocked.' : ' Tap a locked style to try it on.')}
-              </StyleHint>
-            </Section>
-          </SettingsItem>
-        )}
-        {onLayoutModeChange && (
-          <SettingsItem
-            icon="◫"
-            label="Layout"
-            inline={(
-              <ThemeOptionRow role="group" aria-label="layout preference">
-                {LAYOUT_MODES.map(mode => (
-                  <Button
-                    key={mode}
-                    aria-label={`use ${mode} layout`}
-                    aria-pressed={layoutMode === mode}
-                    onClick={() => onLayoutModeChange(mode)}
-                    type="button"
-                    variant={layoutMode === mode ? 'primary' : 'neutral'}
-                  >
-                    <ButtonContent>{mode[0].toUpperCase() + mode.slice(1)}</ButtonContent>
-                  </Button>
-                ))}
-              </ThemeOptionRow>
-            )}
-          />
         )}
       </SettingsGroup>
 
-      <SettingsGroup danger label="Danger zone">
-        <SettingsItem danger icon="⚠" label={sandboxActive ? "Reset, Restart, Reformat…" : "Reset, Restart, Reformat, Erase…"}>
+      <SettingsGroup label="About">
+        <SettingsItem icon="ℹ" label="About TENS">
+          <AboutSection />
+        </SettingsItem>
+        <SettingsItem icon="⚖" label="Legal">
+          <LegalSection onTermsSkimmed={() => game.actions.recordEasterEgg?.('termsSkimmed')} />
+        </SettingsItem>
+        <DailyThoughtItem />
+      </SettingsGroup>
+
+      <SettingsGroup>
+        <SettingsItem danger icon="⚠" label={sandboxActive ? "Reset Sandbox…" : "Reset & erase…"}>
           <Section aria-label="danger zone">
-            <h2>Danger zone</h2>
+            <h2>{sandboxActive ? "Reset Sandbox" : "Reset & erase"}</h2>
             <p>
               {sandboxActive
                 ? 'Reset Sandbox progress and start from the Byte Foundry.'

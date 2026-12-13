@@ -114,7 +114,7 @@ for (const { disabled, expected } of [
     const controls = async () => {
       const tools = page.getByRole('button', { name: 'open tools', exact: true })
       const haptics = page.getByRole('button', { name: 'Haptics settings', exact: true })
-      const about = page.getByRole('button', { name: 'About settings', exact: true })
+      const about = page.getByRole('button', { name: 'About TENS settings', exact: true })
       await expect(tools).toBeVisible()
       if (!await about.isVisible()) await tools.click()
       await expect(about).toBeVisible()

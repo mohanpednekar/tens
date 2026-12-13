@@ -683,7 +683,7 @@ live inside the selected tier):
 PP-spending control. Its sticky Money/PP balances stay; the speed-bonus breakdown points at "Firmware →
 Prestige" while the bonus is locked. Every PP purchase, every free autobuyer milestone, Buy max, and every
 automation pause toggle live on the separate **Firmware** page (below). Milestones / Reboot status live on
-`MilestonesPage` (AppNav → Progress). Full-save Reset lives only under Settings → Danger zone.
+`MilestonesPage` (AppNav → Progress). Full-save Reset lives only under Settings → Reset & erase.
 
 **Firmware page (`pages/PerksPage`).** Its own AppNav destination (page id `'perks'`, item `open upgrades`, 🔧,
 between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
@@ -1130,12 +1130,11 @@ Two stacked `SpeedCardsRow` groups of full-width rows: `global accelerate panel`
 
 ### Settings + Milestones (#1143)
 
-**Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Game · Data · Purchases · Display ·
-Danger zone) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
-icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, Reboot = Kernels, System
-log / Task Manager `🔒` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
-`game slots section`, `reboot section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
-backup appears in Data when configured. Restore purchases is a plain button in the dedicated Purchases group (only when store actions are available). Theme is an inline System / Light / Dark control
+**Settings** is a grouped list (`SettingsGroup`/`SettingsItem` in `SettingsPage/index.jsx`): uppercase captions (Saved Progress · Display · Feedback · Game Tools · Purchases · About, then Reset & erase) over inset groups. Each `SettingsItem` is a one-line `button` (`"<name> settings"`, `aria-expanded`):
+icon tile · name · key value (Supporter `Free`/`Unlocked`, Game slots = active slot name, System
+log / Task Manager `Locked` until Supporter) · `›`. Tapping expands the existing section (`supporter pack section`,
+`game slots section`, …, `danger zone`) in place; the section's own h2 is visually hidden. Cloud
+backup appears under Saved Progress when configured. Restore purchases is a plain button in the dedicated Purchases group (only when store actions are available). Theme is an inline System / Light / Dark control
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a

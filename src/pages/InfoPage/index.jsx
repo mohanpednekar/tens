@@ -596,7 +596,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               </li>
               {!game?.sandboxActive && (
                 <li>
-                  <strong>Progress looks different?</strong> Check Settings → Game slots before resetting.
+                  <strong>Progress looks different?</strong> Check Settings → Saved Progress → Game slots before resetting.
                   Each game slot keeps its own progress. Use Settings → Back up progress → Download file
                   to keep a copy of your current progress.
                 </li>

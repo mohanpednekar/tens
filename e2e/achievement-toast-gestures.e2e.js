@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 const openSettings = async page => {
   const tools = page.getByRole('button', { name: 'open tools', exact: true })
-  const achievements = page.getByRole('button', { name: 'Achievements settings', exact: true })
+  const achievements = page.getByRole('button', { name: 'Achievement notifications settings', exact: true })
   for (let i = 0; i < 3 && !await achievements.isVisible(); ++i) {
     await tools.tap()
     // Settings is a lazy route; let it mount before cycling past it.

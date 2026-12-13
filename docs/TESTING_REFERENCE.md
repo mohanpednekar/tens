@@ -22,7 +22,7 @@ version — read it before writing or restructuring tests, or touching `e2e/` / 
   full descriptive sentence (independent of their compact icon-based visible text), so
   `getByRole('button', { name: … })` still matches despite the nested labeled node.
 - Tests that seed `localStorage` directly must clear it in `beforeEach` (see `App.test.jsx`). Tests for
-  the Reset (Settings → Danger zone) `window.confirm` guard mock it via `vi.spyOn(window, 'confirm')` and
+  the Reset (Settings → Reset & erase) `window.confirm` guard mock it via `vi.spyOn(window, 'confirm')` and
   restore it in `afterEach`. If a test ever needs to observe behavior across real tick boundaries (none
   currently does), use `vi.useFakeTimers()` + `act(() => vi.advanceTimersByTime(TICK_RATE_MS))` **once
   per tick** (not one large jump per assertion — more than one tick fires the live `setInterval` several

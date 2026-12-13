@@ -130,7 +130,7 @@ export const SandboxRestoreSection = ({ restoreBackup, unlocked }) => {
           </Row>
           {status && <StatusText $error={status.error} role="status">{status.text}</StatusText>}
         </>
-      ) : <p>Lab Access is included with Supporter. Exit Sandbox and open Settings → Supporter to unlock it.</p>}
+      ) : <p>Lab Access is included with Supporter. Exit Sandbox and open Settings → Purchases → Supporter to unlock it.</p>}
     </Section>
   )
 }
