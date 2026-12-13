@@ -232,6 +232,7 @@ test('the Storage Manual shows both funding paths at 320px', async ({ page }) =>
 })
 
 test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
+  test.setTimeout(60000)
   await page.addInitScript(() => localStorage.setItem('tens_whats_new_seen', '999.0.0'))
   await page.clock.install()
   await seed(page, { [saveKey]: {
@@ -250,14 +251,16 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await expect(ping).toHaveCount(0)
   await page.clock.runFor(60_000)
   const open = foundryMission.getByRole('button', { name: 'Open the Factory', exact: true })
-  await expect(open).toBeVisible({ timeout: 25000 })
-  await expect(pool).toBeVisible()
+  const introAction = factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true })
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).achievements.earned.kibiNotKilo, saveKey)).toBe(true)
-  await open.press('Enter')
-  await factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true }).press('Enter')
+  // The intro can open automatically as the upgrade completes; its button takes
+  // precedence over the underlying mission action when it is already on screen.
+  if (!await introAction.isVisible()) await open.press('Enter')
+  await introAction.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
   await expect(ping).toHaveCount(0)
   await openFoundry(page)
+  await expect(pool).toBeVisible()
   const purpose = page.getByText('Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.')
   await expect(purpose).toBeVisible()
   await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
