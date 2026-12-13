@@ -1611,13 +1611,18 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
             <SidePanelItem id={`pool-${poolIndex}`} key={poolIndex} title={`${tierLabel} Power`}
               onOpenChange={(next, { byPlayer } = {}) => { if (next && byPlayer) setPickedPoolIndex(poolIndex) }}>
               {pool => {
-                const open = event => pool.wide ? pool.show(event) : setOpenCards({ tier: poolIndex, power: true })
+                const open = event => {
+                  if (pool.wide) { pool.show(event); return }
+                  setOpenCards(previous => previous.tier === poolIndex
+                    ? { ...previous, power: iPadLayout || !previous.power }
+                    : { tier: poolIndex, power: true })
+                }
                 const renderPower = (detail = false) => (
                   <JoinedTierCard $selected={pool.wide && !detail && pool.open} data-tier-stack={poolIndex} data-tier-detail={detail || undefined}>
                     <TierSection $power aria-label={`${tierLabel} Power card`}>
                       <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
                         collapsed={!detail && (pool.wide || !(iPadLayout || (openCards.tier === poolIndex && openCards.power)))}
-                        onOpen={detail ? undefined : open}
+                        onOpen={detail ? undefined : open} phoneToggle={!pool.wide && !iPadLayout}
                         boostStatus={getInlinePowerStatus(getComputeBoostLanes(intro), poolIndex)} tierLabel={tierLabel} />
                     </TierSection>
                   </JoinedTierCard>
@@ -1693,7 +1698,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           const open = (kind, event) => {
             if (pool.wide) { if (!detail) pool.show(event); return }
             setOpenCards(previous => previous.tier === poolIndex
-              ? {...previous,[kind]:true} : {tier:poolIndex,[kind]:true})
+              ? {...previous,[kind]:kind === 'power' && !iPadLayout ? !previous.power : true} : {tier:poolIndex,[kind]:true})
           }
           const isExpanded = inlinePower ? isOpen('pool') : pool.open
           const lakeOpen = isOpen('lake')
@@ -1808,7 +1813,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           </TierSection>}
           {inlineTierPower && <TierSection $power aria-label={`${poolSymbol} Power card`}>
             <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
-              collapsed={!powerOpen} onOpen={detail ? undefined : event=>open('power',event)}
+              collapsed={!powerOpen} onOpen={detail ? undefined : event=>open('power',event)} phoneToggle={!pool.wide && !iPadLayout}
               boostStatus={status} tierLabel={poolSymbol} />
           </TierSection>}
           </>)

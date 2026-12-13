@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Expanded Power shows live merge slots beside the tier heading, without shrinking the held-unit meter. Tap the Power title again on iPhone to collapse it.
 
 - The TENS homepage showcases the game, official trailer, and screenshots. The playable web app is at `/web/` on the same domain, so browser progress carries over. Existing installed shortcuts continue to open the game.
 
@@ -111,6 +112,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - First-use Factory, Power, Purge, and Reboot introductions come before their controls are available. Existing production and higher-priority notices are unaffected. Achievements earned while a guide is open show after it closes.
 
 ### What to Test
+- Open an expanded Foundry Power tier with Auto-charge unlocked. Its header shows merge slots, a countdown while merging, and a paused or full-destination indication when applicable. The held-unit meter below stays wide.
 - Check that iCloud controls stay hidden in default builds and compatible Cloud backup still works.
 - On a fresh load with Firmware unlocked, open Upgrades, switch between Automation and Prestige, then leave and reopen it. The controls should work after the initial load.
 - Flush a ready pool. The pool shows the active disk fill and a count of restored disks. Empty shells do not advance the count, and Factory consumption does not move it backward.

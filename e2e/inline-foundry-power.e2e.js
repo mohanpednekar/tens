@@ -1,5 +1,6 @@
 import { expect, test } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { POWER_ENTITY_ICONS } from '../src/components/icons.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
@@ -25,13 +26,14 @@ const save = (automated = false, emptyThirdTier = false, queued = false, earlyBa
   }
 }
 
-const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false, motion = false }) => {
+const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false, motion = false, configureSave = state => state, theme = null, nativeNav = true }) => {
   await page.setViewportSize({ width, height: iPad ? 744 : 844 })
   await page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' })
-  await page.addInitScript(({ state, iPad }) => {
+  await page.addInitScript(({ state, iPad, theme, nativeNav }) => {
+    if (theme) localStorage.setItem('tens_theme_preference', theme)
     window.CapacitorCustomPlatform = { name: 'ios' }
     if (iPad) Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X)', configurable: true })
-    else window.Capacitor = {
+    else if (nativeNav) window.Capacitor = {
       PluginHeaders: [{
         name: 'NativeAppNav',
         methods: ['render', 'hide', 'hidePageIndicator', 'showPageIndicator'].map(name => ({ name, rtype: 'promise' })),
@@ -43,7 +45,7 @@ const boot = async (page, { width, iPad = false, automated = false, emptyThirdTi
     }
     localStorage.setItem('tens_game_state', JSON.stringify(state))
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
-  }, { state: save(automated, emptyThirdTier, queued, earlyBattery, manualBatteries), iPad })
+  }, { state: configureSave(save(automated, emptyThirdTier, queued, earlyBattery, manualBatteries)), iPad, theme, nativeNav })
   await page.goto('')
 }
 
@@ -96,6 +98,59 @@ for (const width of [320, 430]) {
     await expect(page.getByRole('heading', { name: 'Automation', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Prestige', exact: true })).toBeVisible()
+  })
+}
+
+for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
+  { width: 320, phase: 'collecting', cores: 14, text: '4/8 merge slots filled · Collecting for auto-charge' },
+  { width: 320, phase: 'ready', cores: 18, text: '8/8 merge slots filled · Ready to auto-charge' },
+  { width: 430, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
+  { width: 430, phase: 'paused', cores: 18, paused: true, text: '8/8 merge slots filled · Auto-charge paused' },
+  { width: 1133, iPad: true, phase: 'capped', cores: 18, nodes: 10, text: '8/8 merge slots filled · Battery storage full' },
+]) {
+  test(`embedded merge slots show ${phase} at ${width}px without narrowing the main meter`, async ({ page }) => {
+    const start = new Date('2026-12-13T12:00:00Z')
+    await page.clock.install({ time: start })
+    await page.clock.pauseAt(new Date(+start + 1000))
+    await boot(page, { width, iPad, automated: true, theme: 'light', nativeNav: false, configureSave: state => ({
+      ...state, computeAutoChargeEnabled: !paused,
+      intro: { ...state.intro, computeCores: cores, computeNodes: nodes ?? 0, computeCoresMergeRemainingSeconds: timer ?? 0,
+        computeBoosts: { sustain: { queue: [1], remainingSeconds: 100 } } },
+    }) })
+    if (iPad) await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
+    else await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+    const stack = page.locator('[data-tier-stack="1"]:not([data-tier-detail])')
+    await stack.getByRole('button', { name: 'KB Power', exact: true }).click()
+    const scope = iPad ? page.getByRole('group', { name: 'Tier details' }) : stack
+    const power = scope.getByRole('region', { name: 'KB Power card' })
+    const status = power.locator('[data-inline-merge-status]')
+    await expect(status).toHaveAttribute('title', new RegExp(text))
+    await expect(status.locator('[data-inline-merge-route]')).toHaveText(`${POWER_ENTITY_ICONS[0]} → ${POWER_ENTITY_ICONS[1]}`)
+    await expect(power.locator('[data-cell-meter] > i')).toHaveCount(10)
+    const [meter, badge, title] = await Promise.all([
+      power.locator('[data-cell-meter]').boundingBox(), status.boundingBox(), power.locator('[data-inline-tier-title]').boundingBox(),
+    ])
+    expect(meter.y).toBeGreaterThanOrEqual(badge.y + badge.height)
+    expect(Math.abs(meter.x + meter.width - (badge.x + badge.width))).toBeLessThanOrEqual(3)
+    expect(badge.y - title.y).toBeLessThanOrEqual(8)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if (process.env.MERGE_SLOT_CAPTURE) await power.screenshot({ path: `/tmp/tens-merge-slots-${phase}-${width}.png` })
+    if (!iPad) {
+      const titleButton = power.getByRole('button', { name: 'KB Power', exact: true })
+      await expect(titleButton).toHaveAttribute('aria-expanded', 'true')
+      await expect(titleButton).toHaveAccessibleDescription(new RegExp(text))
+      const lake = stack.getByRole('button', { name: 'KB Lake', exact: true })
+      await lake.click()
+      await expect(lake).toHaveAttribute('aria-expanded', 'true')
+      await titleButton.click()
+      await expect(titleButton).toHaveAttribute('aria-expanded', 'false')
+      await expect(lake).toHaveAttribute('aria-expanded', 'true')
+      await expect(power.getByRole('group', { name: 'compute boost' })).toHaveCount(0)
+      await expect(titleButton).toBeFocused()
+      await titleButton.press('Enter')
+      await expect(titleButton).toHaveAttribute('aria-expanded', 'true')
+      await expect(titleButton).toBeFocused()
+    }
   })
 }
 
@@ -178,7 +233,7 @@ test('the manually charged Batteries meter fits the left column', async ({ page 
     }
     const power = page.getByRole('region', { name: 'MB Power card' })
     await power.getByRole('button', { name: 'MB Power', exact: true }).click()
-    const left = power.getByRole('button', { name: /^MB Power, Batteries/ })
+    const left = power.getByRole('button', { name: 'MB Power', exact: true })
     const meter = left.locator('[data-cell-meter]')
     const charger = power.getByRole('button', { name: /^charge up 8 batteries/i })
     const [leftBox, meterBox, chargeBox] = await Promise.all([left.boundingBox(), meter.boundingBox(), charger.boundingBox()])
