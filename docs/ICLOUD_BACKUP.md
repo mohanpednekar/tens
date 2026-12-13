@@ -75,35 +75,30 @@ A device-local checkpoint holds the verified CloudKit change tag, an opaque Appl
 token, and a SHA-256 fingerprint of the actual canonical gameplay snapshot. The sync
 preference is not in the backup and is never transferred between devices. The app checks
 at launch/return (and periodically while open and online); it does not schedule background
-uploads, and never inspects Sandbox/Dev Mode progress. It uploads only when the device is
-the only side that moved and CloudKit still accepts the expected version.
+uploads, and never inspects Sandbox/Dev Mode progress. Every upload still requires the expected
+CloudKit version.
 
-A cold launch of an already paired slot checks for a remote-only update before starting the
-engine or simulating offline production, for at most 2.5 seconds. It rechecks the same local
-progress, Apple account and remote tag before committing. The engine then handles ordinary
-offline progression from the accepted CloudKit snapshot's server modification date. On timeout
-or network failure it starts from the untouched local progress and never applies the late reply.
-A running game only uploads after its ancestry was verified from a matching startup baseline
-or a confirmed manual pairing. If local data is missing, corrupted, or already differs before
-that proof, a reviewed backup can pair it again; an old link does not make a fresh local slot
-a new cloud backup. Nothing automatically replaces the running game; a check while playing can suggest reopening
-or manually restoring instead. An interrupted or mismatching operation cannot update the common
-checkpoint.
+A cold launch of an already paired slot checks for a remote update before starting the engine
+or simulating offline production, for at most 2.5 seconds. The same local progress, Apple account
+and remote tag must still match before committing. The engine handles ordinary offline progression
+from the accepted CloudKit snapshot's server modification date. On timeout or network failure it
+starts from the untouched local progress and never applies a late reply.
 
-If both copies advanced, if a previously linked cloud copy is missing, or if the Apple
-account or version changed during a request, automatic sync pauses for review. Neither
-version is overwritten automatically in a conflict. Back up local progress separately if
-you want to keep it, then choose the existing confirmed Back up to iCloud (keep this device)
-or Restore from iCloud (use the reviewed remote copy) to re-establish the same-account
-baseline. Stopping sync changes only this device’s preference, not either copy; already sent
-requests may finish under their original account/version. Erasing or replacing local progress
-through another backup provider disconnects the old automatic link. A cross-account manual
+When both devices changed the shared copy, matching gameplay snapshots re-link without a rewrite.
+A snapshot with only greater production, balances or in-game elapsed progress can win automatically
+when every other saved choice and milestone agrees and none of the compared quantities went backwards.
+The cloud copy can be applied on cold launch; if the local copy is ahead, it stays local and sync can
+upload it after launch. A newer device timestamp alone never wins: autosaves, time away, clock changes
+and a prestige reset can make it misleading. A running game does not swap to remote progress mid-play.
+CloudKit's server time is used for offline catch-up only, after selecting and validating the snapshot.
+
+If both copies have distinct purchases, unlocks, resets, challenge results, options, or other incomparable
+progress, sync pauses without replacing either branch. Missing or unreadable backups and account
+changes also pause safely. Use the confirmed Back up to iCloud or Restore from iCloud after reviewing
+the copies and, if desired, exporting local progress. Stopping sync changes only this device’s
+preference; already sent requests may finish under their original account/version. Erasing or
+replacing progress through another backup provider disconnects the old link. A cross-account manual
 restore never rebinds an existing link to the new account.
-
-Previously earned or simulated local progress counts as a change. If it and the other device
-both advanced since the last agreed version, automatic sync pauses rather than discarding
-either branch. Cold-start checking does not mistake newly calculated offline progress for a
-change because the engine has not run yet.
 
 ## Additional sync device QA
 

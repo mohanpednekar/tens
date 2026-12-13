@@ -16,6 +16,7 @@ export const describeICloudSync = status => ({
   idle: 'Automatic sync is on. The game checks while open and when you return.',
   uploaded: 'Changes backed up to iCloud.',
   downloaded: 'Newer iCloud progress loaded.',
+  aligned: 'Progress matches iCloud.',
   local_unproven: 'This device’s progress could not be verified from the last shared copy. Review Back up to iCloud to continue with this device.',
   remote_ready: 'A newer iCloud copy is available. Reopen TENS to check it before play, or review Restore from iCloud now.',
   conflict: 'Progress changed here and in iCloud. Sync is paused; neither copy was replaced. Keep a separate backup before choosing which copy to continue.',
@@ -110,7 +111,7 @@ export const useICloudSync = (game, startupProof = null) => {
       return
     }
     if (result.status === 'unchanged') trusted.current.set(id, checkpoint.raw)
-    if (result.status === 'uploaded') {
+    if (result.status === 'uploaded' || result.status === 'aligned') {
       const written = loadICloudSyncCheckpoint(id)
       if (written) trusted.current.set(id, written.raw)
     }
