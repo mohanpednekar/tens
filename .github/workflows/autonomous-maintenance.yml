@@ -380,13 +380,16 @@ jobs:
           # Phase 0 check: open PRs with a failing check, excluding claude/auto-* (already
           # owned by the daily PR babysitter (a Claude Code scheduled routine, not a workflow)) and fork PRs (never
           # ours to touch). In practice this mostly surfaces Dependabot PRs that have gone
-          # stale against main and nothing currently re-syncs them.
+          # stale against main and nothing currently re-syncs them. A Dependabot entry whose
+          # thread already carries an `@dependabot rebase` comment is annotated, so Phase 0(b)'s
+          # "skip if already requested" check needs no per-run comment fetch (informational
+          # only: the entry stays listed and the prompt's rule is unchanged).
           failing_prs=$(gh pr list --state open --limit 100 \
-            --json number,headRefName,title,isCrossRepository,statusCheckRollup \
+            --json number,headRefName,title,isCrossRepository,statusCheckRollup,comments \
             --jq '[.[] | select(.isCrossRepository == false)
                         | select(.headRefName | startswith("claude/auto-") | not)
                         | select([.statusCheckRollup[]?.conclusion] | any(. == "FAILURE"))]
-                  | .[] | "- #\(.number) (\(.headRefName)): \(.title)"')
+                  | .[] | "- #\(.number) (\(.headRefName)): \(.title)\(if (.headRefName | startswith("dependabot/")) and ([.comments[]?.body | ltrimstr(" ") | startswith("@dependabot rebase")] | any) then " [@dependabot rebase already requested - Phase 0(b): skip]" else "" end)"')
           {
             echo "failing_prs<<FAIL_EOF"
             cap_lines 15 "$failing_prs"

@@ -315,7 +315,7 @@ Phase A/B and is the one case allowed to bypass the 5-PR ceiling below (an issue
 reads the failing run's logs, fixes the regression on a branch named `claude/heal-main-<short-slug>`,
 confirms `yarn test`/`yarn build` are green, and opens a PR (merged by the PR babysitter routine). Otherwise, for a stale Dependabot PR confirmed behind `main`
 (failing only because its branch predates a source change, not the dependency bump), Claude comments
-`@dependabot rebase` — checking existing comments first, and never pushing its own commits to a
+`@dependabot rebase` — checking existing comments first (the feed tags a Dependabot entry that already has one), and never pushing its own commits to a
 `dependabot/*` branch. Any other failure without an obviously safe fix is left for a human.
 
 Otherwise — 0(c) — the guard step also fetches every open Dependabot *security alert* (not just PRs)
