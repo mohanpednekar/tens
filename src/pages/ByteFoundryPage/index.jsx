@@ -97,7 +97,7 @@ const BalanceText = styled.p`
   }
 `
 
-// The standalone Ping starts the intro. The Data Stream tile takes over once Factory is reached.
+// Before Compile, the standalone Ping supplies one bit per tap, including after Reformat.
 export const IntroPingButton = styled.button`
   position: relative;
   width: 100%;
@@ -586,13 +586,8 @@ const SpeedButton = styled(SpeedText).attrs({ as: 'button', type: 'button' })`
 // than introducing a second, differently-styled meter convention. Deliberately a plain div, not
 // `styled(StatCard)` — it renders inside DataStreamCard, which supplies the outer border/shadow/
 // background.
-// Once intro.mainGameUnlocked, the Data Stream's tile (DataStreamTile) carries a stretched
-// PoolTapButton behind its readouts, replacing the standalone TapArea button below (which only
-// renders pre-unlock); pre-unlock it is a plain <section>. Each pool's own local Memory buffer
-// block reuses this component as PoolTile the same way (tapPoolBuffer in game/engine) — tapping
-// either boosts that specific Data Stream/pool's own
-// fill-based multiplier bonus (see FILL_MULTIPLIER_* in game/layers), it never credits bits
-// directly. The fill sits behind the title, balance and speed row and the capacity and bonus row.
+// A pool's Staging readout can carry a stretched PoolTapButton for its fill multiplier.
+// The Data Stream is a readout; only the standalone Ping below it credits bits, before Compile.
 const FillableStatCard = styled.div.attrs(withProgressVars)`
   width: 100%;
   display: flex;
@@ -1594,6 +1589,17 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
         )}
       </DataStreamCard>
 
+      {/* Reformat keeps the Factory unlocked but clears the Byte; Ping must return until Compile. */}
+      {!intro.byteCreated && (
+        <IntroPingButton
+          aria-label="ping to generate a bit"
+          disabled={isFull}
+          onClick={actions.tapIntroBit}
+          type="button"
+        >
+          👆 Ping
+        </IntroPingButton>
+      )}
       {(!inlinePower || !sidePanelWide) && diskWork}
       </SidePanelTop>
 
@@ -1813,17 +1819,6 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           </SidePanelItem>
         )
       })}
-
-      {!intro.mainGameUnlocked && !intro.byteCreated && (
-        <IntroPingButton
-          aria-label="ping to generate a bit"
-          disabled={isFull}
-          onClick={actions.tapIntroBit}
-          type="button"
-        >
-          👆 Ping
-        </IntroPingButton>
-      )}
     </RootDiv>
   )
 }
