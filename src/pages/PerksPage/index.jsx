@@ -86,7 +86,7 @@ import {
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
 import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/navAttention'
-import { useImperativeHandle, useState } from 'react'
+import { useEffect, useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageNeighborContext, PageSubtitle, PageTabs } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
@@ -809,7 +809,7 @@ const GLOBAL_AUTOMATIONS = [
   { key: 'purge', name: 'Auto Purge', icon: '✦', owned: s => (s.autoPurge ?? null) !== null, enabled: s => s.autoPurgeEnabled ?? true, setEnabled: 'setAutoPurgeEnabled' },
 ]
 
-const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false }) => {
+const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScreens = false }) => {
   const { state, actions } = game
   const theme = useTheme()
   const { purge } = state
@@ -875,6 +875,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
     ...PERKS_TABS.filter(item => (item.id === 'automation' ? hasPurged || isAnyAutoChargeUnlocked : hasPurged || buyMaxOwned)),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
+  useEffect(() => { onTabChange?.(tab); return () => onTabChange?.(null) }, [onTabChange, tab])
   const swipe = useSwipeViews(tabs, tab, setTab, { inner: true, dark: theme.mode === 'dark' })
   useImperativeHandle(ref, () => ({
     cycleTab() {

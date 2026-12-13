@@ -1227,7 +1227,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <li>
               <strong>Keeps:</strong> automation unlocks and pause settings, Overflow mode, the main-game
               unlock, the System log, the Compute screen, Flops autobuyer unlocks, Kernels and
-              hyperscalers. Reboot <em>N</em> also unlocks the <em>N</em>th Compute tier’s autobuyer for
+              hyperscalers. The Foundry remembers unlocked disk sizes and automatically rebuilds to its earlier upgrades, as after Reformat. Reboot <em>N</em> also unlocks the <em>N</em>th Compute tier’s autobuyer for
               free.
             </li>
           </ul>

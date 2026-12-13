@@ -34,9 +34,19 @@ Dev builds show a small **🧪 Dev** button above the bar on every screen except
 (`pages/DevModePage/DevDock.jsx`, exported as `DevDock` from `virtual:tens-dev-page` beside the page, so a
 store build bundles neither; `generateBundle` still fails a build whose bundle disagrees with
 `DEV_MODE_ENABLED`). Tapping it opens a panel with a **Dev save** switch (`aria-label="dev save"`,
-`game.toggleDevMode()`) and, while the dev save is on, the shared `DevControls` buttons. The Dev Mode
-page shows the same buttons in its Controls card under the header switch (`aria-label="dev mode"`).
-Every button's accessible name starts with `dev ` so it never collides with the real control it mirrors.
+`game.toggleDevMode()`). With the dev save on, **Quick dev** names the current screen and offers up
+to four one-tap actions. On split layouts that means the primary pane, or the utility sheet if one
+is on top. The list also follows the save: Foundry starts with Compile, then the first disk, then
+boost and disk seeds based on the current unlocked size; it does not bypass an ongoing disk build
+or pool rebuild. Factory offers Bits and the Purge goal until the goal is met. Time shortcuts grow
+with progress and the save's offline cap. During a Factory challenge, the panel only stages that challenge's finish
+and never completes it automatically. The Challenges screen stages the active challenge or the next
+unfinished one. Firmware follows the visible tab and Automation seeds the next missing
+Purge-count unlock; read-only screens and Sprints show no quick
+presets. Applying a Foundry seed keeps that screen open, even when it unlocks the Factory. Time skip is local to the main
+dev save and does not advance Sprint timers. **All dev tools** opens the full Controls, seeds,
+estimator, Guides, Variables and JSON under Tools → Dev Mode. Every action has a `dev `-prefixed
+accessible name to distinguish it from the real game control.
 
 Wherever the real game has a control, `DevControls` presses it rather than writing state:
 - **Do now** — *Purge now* tops Bits up to `getPurgeGoalBits(state)` (so a live challenge goal counts)
@@ -124,3 +134,46 @@ save rather than no-op-ing against a refused call.
 With Dev Mode active, open **Guides**, select a card, and choose **Preview guide**.
 Every registry entry is available regardless of progression or device capability. Dismissing
 a preview does not change the save’s acknowledgments.
+
+### Reboot estimator
+
+Open **Tools → Dev Mode → Reboot estimator** on an internal build. It can copy the currently
+loaded player or dev save without enabling the dev game, or start from a fresh save. Pick a strategy
+and a runtime budget, or compare all three. Stop cancels the worker without writing to any save.
+Finish or exit an active Challenge/Sprint first if using that save.
+
+The simulation drives the real game engine with one action pass per simulated second, including the active-play clock. It
+preserves held achievements and earns those triggered by its strategy (it does not synthesize
+Challenge or Sprint wins). The policies either Purge immediately, wait up to 30 seconds with
+no higher PP award after Overflow, or prioritize Auto Purge interval upgrades to unlock
+Overflow before applying that same wait rule. Purge timing is controlled by the strategy;
+the actual save's Auto Purge setting is unchanged.
+
+Results give game time, new Purges, unspent and pending PP, Compression, first Purge and
+Overflow milestones. The phone run stops at 90 game days or its runtime budget per strategy.
+A stopped run is a measured checkpoint, not an extrapolation; 10¹⁰⁰ **unspent** PP must
+actually be reached for an ETA. This is an active-player model, not calendar time, and its
+play policies are not guaranteed optimal. For very distant starts, the tool also reports
+an optimistic lower bound on Purges. It assumes the highest finite pre-goal payout on
+every Purge and no further spending; it is neither a rate nor a prediction. On the current
+rules, a fresh save has a floor of about 3.29 × 10⁶⁹ Purges. Floating-point precision
+makes normal progression stall even before that target, so this does not imply Reboot
+is attainable without changes to the economy.
+
+For longer runs or a detached save, use:
+```sh
+node scripts/estimate-reboot.mjs --save exported.json --strategy all --days 365 --seconds 180
+```
+Omit `--save` to start fresh. The CLI prints machine-readable JSON to stdout and never modifies input or writes another save.
+
+### One-tap seeds
+
+- **Progression:** Compile ready, a full 1 KB disk, First Boost ready, or Reboot ready.
+  These prepare the isolated save without performing the action.
+- **Challenges:** pick a Factory challenge by name, such as **Half Duplex (F1)**.
+  **Stage at goal** prepares the Purge button as a separate synthetic test.
+  **Run bot** starts fresh with the current Dev save’s upgrades and plays on a copy.
+  It discards staged Bits and the previous attempt timer. It reports elapsed game time, not
+  how long the tool took to run. **Record bot win** writes the measured time to the Dev save;
+  first wins receive the usual reward and repeats keep the faster best time without another
+  payout. Cancellation and limits record nothing. Neither action replaces a different active challenge.

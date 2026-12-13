@@ -2,6 +2,7 @@ import { useState } from 'react'
 import styled from 'styled-components'
 import Button, { ButtonContent } from 'components/Button'
 import Switch from 'components/Switch'
+import DevSeedControls from './DevSeedControls'
 import { applyAutobuyerMilestones, formatAmount, formatCurrency, formatOfflineDuration, getPurgeGoalBits } from 'game/engine'
 import {
   COMPUTE_FLOPS_REVEAL_PP,
@@ -10,7 +11,7 @@ import {
   MONEY_ID,
 } from 'game/layers'
 
-// One-tap Dev Mode controls shared by the floating dock (every game screen) and the Dev Mode page
+// Full Controls on the Dev Mode page; the contextual dock reuses selected actions and presets
 // (see docs/DEVMODE_REFERENCE.md). Wherever the real game has a control for something, these press
 // it: "Purge now" / "Reboot now" top up the requirement and then run the same `game.actions.purge` /
 // `game.actions.eraAscend` the real buttons call (feedback, achievements and all), and "Skip time"
@@ -213,7 +214,10 @@ const DevControls = ({ game, onChanged, onReset }) => {
         </Row>
       </Group>
       {onReset && (
-        <Row>{button('reset', 'Reset dev game', onReset, 'danger')}</Row>
+        <>
+          <DevSeedControls game={game} write={write} />
+          <Row>{button('reset', 'Reset dev game', onReset, 'danger')}</Row>
+        </>
       )}
       <Status aria-live="polite" role="status">{status}</Status>
     </>

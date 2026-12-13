@@ -1,12 +1,9 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import styled from 'styled-components'
-import Button, { ButtonContent } from 'components/Button'
-import DevControls, { DevSaveToggle } from 'pages/DevModePage/DevControls'
-
-// Floating Dev Mode controls over every game screen (dev builds only: exported through
-// virtual:tens-dev-page like DevModePage, so a store build never bundles it). Collapsed it is one
-// small "🧪 Dev" button; open, it turns the dev save on or off and offers DevControls' one-tap
-// buttons, so a tester stays on the real screen instead of going back and forth to the Dev Mode page.
+import Button, { ButtonContent, ButtonLabel } from 'components/Button'
+import { formatOfflineDuration } from 'game/engine'
+import { DevSaveToggle } from './DevControls'
+import { getDevDockContext } from './dockContext'
 
 const Dock = styled.div`
   inset-block-end: calc(${p => p.$bottomClearance ?? 'env(safe-area-inset-bottom)'} + 0.65rem);
@@ -16,16 +13,16 @@ const Dock = styled.div`
 `
 
 const Panel = styled.div`
-  background: ${props => props.theme.color.surface};
-  border: 1px solid ${props => props.theme.color.border};
-  border-radius: ${props => props.theme.radius.md ?? '0.75rem'};
+  background: ${p => p.theme.color.surface};
+  border: 1px solid ${p => p.theme.color.border};
+  border-radius: ${p => p.theme.radius.md ?? '0.75rem'};
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 0.55rem;
-  max-block-size: min(70vh, 34rem);
+  max-block-size: min(68vh, 28rem);
   overflow-y: auto;
-  padding: 0.7rem;
+  overscroll-behavior: contain;
+  padding: 0.75rem;
   width: min(20rem, calc(100vw - 1.3rem));
 `
 
@@ -34,59 +31,126 @@ const Header = styled.div`
   display: flex;
   gap: 0.4rem;
   justify-content: space-between;
+  min-width: 0;
+`
 
-  strong {
-    color: ${props => props.theme.color.text};
-    font-size: 0.9rem;
-  }
+const HeaderText = styled.div`
+  display: grid;
+  gap: 0.12rem;
+  strong { color: ${p => p.theme.color.text}; font-size: 1rem; }
+`
+
+const Eyebrow = styled.span`
+  color: ${p => p.theme.color.textMuted};
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+`
+
+const SeedGrid = styled.div`
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  & > :only-child { grid-column: 1 / -1; }
+`
+
+const SeedButton = styled(Button)`
+  min-block-size: 44px;
+  min-inline-size: 0;
+  white-space: normal;
+`
+
+const SeedLabel = styled(ButtonLabel)`
+  display: grid;
+  gap: 0.12rem;
+  justify-items: center;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  small { font-size: .69rem; font-weight: 400; }
+`
+
+const Caption = styled.p`
+  color: ${p => p.theme.color.textMuted};
+  font-size: 0.76rem;
+  margin: 0;
 `
 
 const Footer = styled.div`
+  border-top: 1px solid ${p => p.theme.color.border};
   display: flex;
-  gap: 0.35rem;
   justify-content: flex-end;
+  padding-top: 0.45rem;
 `
 
-const DevDock = ({ game, bottomClearance, onOpenDevPage }) => {
-  const [open, setOpen] = useState(false)
-
-  if (!open) {
-    return (
-      <Dock $bottomClearance={bottomClearance}>
-        <Button aria-expanded={false} aria-label="open dev controls" onClick={() => setOpen(true)} type="button" variant={game.devModeActive ? 'primary' : 'neutral'}>
-          <ButtonContent>{game.devModeActive ? '🧪 Dev save' : '🧪 Dev'}</ButtonContent>
-        </Button>
-      </Dock>
-    )
+const QuickSeeds = ({ game, actions, message, onBeforeSeed }) => {
+  const [status, setStatus] = useState('')
+  if (!game.devModeActive) return <Caption>Turn on the isolated save to use presets.</Caption>
+  const run = item => {
+    onBeforeSeed?.()
+    if (item.seconds) {
+      const result = game.skipDevTime(item.seconds)
+      setStatus(result?.ok
+        ? `Slept ${item.label.replace('Skip ', '')}: ${formatOfflineDuration(result.effectiveSeconds)} of progress.`
+        : 'Nothing to catch up.')
+      return
+    }
+    game.setDevState(state => item.done?.(state) ? state : item.apply(state))
+    setStatus(item.success ?? `${item.label} · applied`)
   }
+  const firstEnabled = actions.find(item => !item.done?.(game.state))?.id
+  return (
+    <>
+      {actions.length > 0 && <SeedGrid role="group" aria-label="Quick presets">
+        {actions.map(item => {
+          const done = Boolean(item.done?.(game.state))
+          return <SeedButton key={item.id} type="button" aria-label={`dev ${item.label.toLowerCase()}`}
+            disabled={done} variant={item.id === firstEnabled ? 'primary' : 'neutral'} onClick={() => run(item)}>
+            <SeedLabel>{item.label}{done ? <small>Ready ✓</small> : item.hint ? <small>{item.hint}</small> : null}</SeedLabel>
+          </SeedButton>
+        })}
+      </SeedGrid>}
+      <Caption role="status">{message ?? (status || (!actions.length ? 'No quick presets for this screen.' : ''))}</Caption>
+    </>
+  )
+}
+
+const DevDock = ({ game, bottomClearance, page, firmwareTab, onBeforeSeed, onOpenDevPage }) => {
+  const [open, setOpen] = useState(false)
+  const returnFocus = useRef(false)
+  const context = getDevDockContext(page, firmwareTab, game.state)
+  const close = () => { returnFocus.current = true; setOpen(false) }
+  const bindOpener = useCallback(node => {
+    if (node && returnFocus.current) { returnFocus.current = false; node.focus() }
+  }, [])
+  const bindCloseButton = useCallback(node => { node?.focus() }, [])
 
   return (
     <Dock $bottomClearance={bottomClearance}>
-      <Panel aria-label="dev controls" role="region">
-        <Header>
-          <strong>🧪 Dev controls</strong>
-          <Button aria-expanded aria-label="close dev controls" onClick={() => setOpen(false)} type="button" variant="neutral">
-            <ButtonContent>✕</ButtonContent>
-          </Button>
-        </Header>
-        <DevSaveToggle game={game} label="dev save" />
-        <DevControls game={game} />
-        {onOpenDevPage && (
-          <Footer>
-            <Button
-              aria-label="open all dev tools"
-              onClick={() => {
-                setOpen(false)
-                onOpenDevPage()
-              }}
-              type="button"
-              variant="neutral"
-            >
-              <ButtonContent>All dev tools ›</ButtonContent>
+      {!open ? (
+        <Button ref={bindOpener} aria-expanded={false} aria-label="open dev controls" onClick={() => setOpen(true)} type="button" variant={game.devModeActive ? 'primary' : 'neutral'}>
+          <ButtonContent>{game.devModeActive ? '🧪 Dev save' : '🧪 Dev'}</ButtonContent>
+        </Button>
+      ) : (
+        <Panel aria-label="dev controls" role="region" onKeyDown={event => {
+          if (event.key === 'Escape' && !event.defaultPrevented) { event.stopPropagation(); close() }
+        }}>
+          <Header>
+            <HeaderText><Eyebrow>🧪 Quick dev</Eyebrow><strong>{context.title}</strong></HeaderText>
+            <Button ref={bindCloseButton} aria-label="close dev controls" onClick={close} type="button" variant="neutral">
+              <ButtonContent>✕</ButtonContent>
             </Button>
-          </Footer>
-        )}
-      </Panel>
+          </Header>
+          <DevSaveToggle game={game} label="dev save" />
+          <QuickSeeds key={`${context.topic}:${game.devModeActive}`} game={game} actions={context.actions} message={context.message} onBeforeSeed={onBeforeSeed} />
+          {onOpenDevPage && (
+            <Footer><Button aria-label="open all dev tools" onClick={() => { setOpen(false); onOpenDevPage() }} type="button" variant="neutral">
+              <ButtonContent>All dev tools ›</ButtonContent>
+            </Button></Footer>
+          )}
+        </Panel>
+      )}
     </Dock>
   )
 }
