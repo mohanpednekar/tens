@@ -1,6 +1,6 @@
 import {
   COMPUTE_BOOST_PRESETS, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_MERGE_RATIO, INTRO_BYTE_COMBINE_COST,
-  OFFLINE_PROGRESS_SPEED_MULTIPLIER, PRESTIGE_SPEED_BONUS_UNLOCK_COST, SCALE_UP_MULTIPLIER_BASE,
+  OFFLINE_PROGRESS_SPEED_MULTIPLIER, PRESTIGE_SPEED_BONUS_UNLOCK_COST, SCALE_UP_MULTIPLIER_BASE, SCALE_UP_HEAD_START_BASE_COST,
 } from 'game/layers'
 import { COST_ICON, POWER_ENTITY_ICONS } from 'components/icons'
 import { COMPUTE_BOOST_DISPLAY, formatPresetDuration } from 'components/BoostTimerBar'
@@ -82,6 +82,13 @@ export const MECHANIC_VISUALS = {
   ],
   firmware: [
     guide(path(node('✦', `${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP`), node('🔧', 'Firmware → Prestige'), node('⚡', 'Speed bonus', 'Grows with Purges', 0.85))),
+  ],
+  scaleUpHeadStart: [
+    guide(path(
+      node('✦', `${SCALE_UP_HEAD_START_BASE_COST} PP`, 'First upgrade'),
+      node('↻', 'Next Factory run', 'Current run unchanged'),
+      node('⏩', '1 Scale Up done', 'Production bonus included'),
+    )),
   ],
   purgeDividend: [
     guide(

@@ -1,12 +1,12 @@
 # Graph Report - tens-pr1603  (2026-12-13)
 
 ## Corpus Check
-- 460 files · ~872,794 words
+- 460 files · ~872,820 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 36 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
 ## Summary
-- 6058 nodes · 17807 edges · 319 communities (248 shown, 71 thin omitted)
+- 6058 nodes · 17808 edges · 319 communities (248 shown, 71 thin omitted)
 - Extraction: 86% EXTRACTED · 14% INFERRED · 0% AMBIGUOUS · INFERRED: 2578 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
@@ -327,15 +327,15 @@
 10. `tickGame()` - 100 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Build the signed AAB` --references--> `versionCode()`  [INFERRED]
-  docs/RELEASE_ANDROID.md → scripts/store-release-notes.mjs
+- `Compute Boost: tier funds breadth, not strength (reverses the 4× power / 2× duration scaling)` --references--> `getComputeBoostCoveredTierCount()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Compute Boost lanes (parallel multipliers + same-multiplier queue)` --references--> `getComputeBoostLanes()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
 - `2. Assets` --references--> `isPlayerFacing()`  [INFERRED]
   .claude/skills/store-release/SKILL.md → scripts/store-release-notes.mjs
-- `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
-  docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
-- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
+- `Build the signed AAB` --references--> `versionCode()`  [INFERRED]
+  docs/RELEASE_ANDROID.md → scripts/store-release-notes.mjs
+- `Changed` --references--> `normalizePoolMemoryCapacity()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
 
 ## Import Cycles
@@ -1336,7 +1336,7 @@ Cohesion: 0.10
 Nodes (17): react-dom@^19.3.1, react-dom, Heading, Note, Panel, Rows, SpeedDetailsPopover(), errorReporter (+9 more)
 
 ## Knowledge Gaps
-- **32 isolated node(s):** `PATH`, `CoreHaptics`, `CloudKit`, `CryptoKit`, `unavailable` (+27 more)
+- **32 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+27 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1894 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **71 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1347,12 +1347,12 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.096) - this node is a cross-community bridge._
 - **Are the 281 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 281 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `PATH`, `CoreHaptics`, `CloudKit` to the rest of the system?**
+- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _32 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `jobs` connect `ios` to `env`, `ios`?**
-  _High betweenness centrality (0.058) - this node is a cross-community bridge._
+- **Why does `vitest` connect `loadGameState` to `engine.test.js`, `engine.js`, `dailyChallenges.test.js`, `react`, `useFactoryInversion.js`, `PerksPage/index.jsx`, `useIncrementalGame.js`, `getTierCost`, `bot.mjs`, `Button`, `createInitialGameState`, `useSwipeViews`, `ref_node_fs`, `storage.js`, `adaptSaveForCurrentSchema`, `saveGameState`, `manualAssistant.js`, `capacitorConfig.test.js`, `manualFeedback.test.js`, `OfflineProgressNotice/index.jsx`, `engine.achievements.test.js`, `asc-iap-products.mjs`, `ref_node_fs`, `package.json`, `ref_node_path`, `sentryAdapter.js`, `getMonetizationService`, `AppNav/index.jsx`, `SprintsTab.jsx`, `AppLayout/index.jsx`, `AppNav/index.test.jsx`, `hackathon.js`, `formatAmount`, `InfoPage/index.jsx`, `haptics.js`, `gameServices/index.js`, `testflight-cadence.mjs`, `guides.js`, `vitest`, `sandboxStorage.js`, `purgeGame`, `lint-e2e-player-actions.mjs`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Are the 49 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 49 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
