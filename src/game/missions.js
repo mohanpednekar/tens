@@ -77,10 +77,10 @@ const deriveMission = state => {
     return foundryMission(state)
   }
   if (isEraEligible(state)) {
-    return mission(REBOOT_MISSION, 'settings', {
+    return mission(REBOOT_MISSION, 'hyperscale', {
       title: (state.era?.count ?? 0) > 0 ? 'Reboot again' : 'Make your first Reboot',
-      hint: 'Open Settings → Reboot to review what carries over before you decide.',
-      action: 'Go to Settings',
+      hint: 'Open Hyperscale to review what carries over before you Reboot.',
+      action: 'Go to Hyperscale',
     })
   }
   if (!isProductionFrozen(state) && !isGuideSeen(state, 'factory') && !getLifetimePurges(state) && !(state.era?.count > 0)) {

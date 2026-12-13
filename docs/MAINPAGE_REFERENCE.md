@@ -518,16 +518,12 @@ live inside the selected tier):
   `BalancesSentinel` (falls back to always-expanded when IntersectionObserver is unavailable, e.g.
   jsdom); the stick position drops below `TopPurgeBar` when it's showing, by that bar's own
   live-measured height (`topPurgeBarHeight`, see below) rather than a guessed constant, to avoid
-  underlap. **Notch shoulders:** in the native app (status bar hidden), a phone whose top safe-area
-  inset is at least `NOTCH_MIN_INSET_PX` (20px; `pages/MainPage/balancesLayout.js` `useNotchShoulders`, measured
-  with an `env(safe-area-inset-top)` probe and re-measured on resize/rotation) has a notch, Dynamic Island or
-  cutout, in portrait on a phone-sized screen (the screen's short side at most `SHOULDERS_MAX_SCREEN_PX`, 500, so an iPad window never qualifies). While pinned there (not on the
-  first run, which has no PP balance, and not under `TopPurgeBar`), `StickyBalances` gets
-  `$shoulders = { height, gap }` (`data-layout="shoulders"`; otherwise `cards`/`full`): it rises to `top: 0`,
-  spans the full screen width at the inset's height, drops the two card boxes, and centres Money in the left
-  shoulder and PP (without the speed bonus; still the one-tap Purge button when `canPurge`) in the right one, keeping `gap`
-  clear for the cutout (`ISLAND_GAP_PX` 140 for insets ≥ `ISLAND_MIN_INSET_PX` 51, else `NOTCH_GAP_PX` 215).
-  The web/PWA, landscape and plain screens keep the two side-by-side cards. **Default scroll position:**
+  underlap. **Notch shoulders:** the app shell renders a separate read-only currency strip everywhere
+  once Factory unlocks. It uses the existing native, portrait phone and top-safe-area gate from
+  `pages/MainPage/balancesLayout.js`; it never occupies web/PWA status bars, iPad or landscape.
+  Factory Bytes start on the left; PP appears on the right after the first Purge. After Kernels
+  unlock, PP and Kernels fill the left and right shoulders respectively, even at zero balance.
+  Factory keeps its own interactive cards and Purge control below the safe area. **Default scroll position:**
   from `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled so the bar sits flush at its pinned
   top and the sentinel is off screen (`scrollPastBalances`, mount-only, window or the page's own scrolling
   pane), compressing the balances first (`flushSync`, skipping the observer's debounce) so they open

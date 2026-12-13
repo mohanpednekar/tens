@@ -15,6 +15,7 @@ import {
   canBuyAutoHyperscaler,
   canBuyComputeFlopsTier,
   canBuyPurgeDividend,
+  canBuyScaleUpHeadStart,
   canBuyEonUpgrade,
   canBuyHyperscaler,
   getAutobuyerIntervalUpgradeCost,
@@ -215,6 +216,7 @@ const affordablePrestigePerks = state => {
     !state.prestigeSpeedBonusUnlocked && points >= PRESTIGE_SPEED_BONUS_UNLOCK_COST,
     !state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST,
     canBuyPurgeDividend(state),
+    canBuyScaleUpHeadStart(state),
     sleepCost !== null && points >= sleepCost,
     !state.playtimeBonusUnlocked && points >= PLAYTIME_BONUS_UNLOCK_COST,
   ].filter(Boolean).length
@@ -267,7 +269,6 @@ export const getLakeAttentionDetails = state => tally(
 export const getFirmwareAttentionDetails = state => ({
   automation: tally(normalActions(affordableAutomationPerks(state))),
   prestige: tally(normalActions(affordablePrestigePerks(state))),
-  kernels: tally(normalActions(affordableKernelPerks(state))),
 })
 
 /** Page id → severity and bounded count; distinct pages are combined by AppNav. */
@@ -276,9 +277,10 @@ export const getNavAttentionDetails = (state, nowMs = Date.now()) => ({
   foundry: tally(foundryActions(state)),
   boosters: tally(powerActions(state)),
   compute: tally(normalActions(affordableFlops(state).length)),
-  perks: tally(normalActions(affordableAutomationPerks(state) + affordablePrestigePerks(state) + affordableKernelPerks(state))),
+  hyperscale: tally([...normalActions(affordableKernelPerks(state)), ...(isEraEligible(state) ? [ATTENTION_NORMAL] : [])]),
+  perks: tally(normalActions(affordableAutomationPerks(state) + affordablePrestigePerks(state))),
   arena: tally(normalActions(getDailyAttentionCount(state, nowMs))),
-  settings: tally(isEraEligible(state) ? [ATTENTION_NORMAL] : []),
+  settings: tally([]),
 })
 
 /** Simple severity projection kept for existing callers and diagnostics. */

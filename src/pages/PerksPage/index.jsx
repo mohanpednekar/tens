@@ -14,6 +14,9 @@ import {
   formatAmount,
   formatOfflineDuration,
   canBuyPurgeDividend,
+  canBuyScaleUpHeadStart,
+  getScaleUpHeadStartCost,
+  getScaleUpHeadStartLevel,
   getAutobuyerIntervalMaxLevel,
   getAutobuyerSpeedUpgradeMaxLevel,
   getAutobuyerBulkLevels,
@@ -82,7 +85,7 @@ import {
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
-import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordableKernelPerk, hasAffordablePrestigePerk } from 'game/navAttention'
+import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/navAttention'
 import { useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageNeighborContext, PageSubtitle, PageTabs } from 'components/PageHeader'
@@ -649,7 +652,92 @@ const StepperButton = styled(Button)`
   padding: 0;
 `
 
-export const KERNELS_TAB = { id: 'kernels', icon: '⏻', label: 'Kernels', ariaLabel: 'open kernels', title: 'Kernels — spend Kernels earned by Rebooting' }
+// The Hyperscale page uses the same upgrade rows as Firmware.
+export function KernelUpgrades({ game }) {
+  const { state, actions } = game
+  const theme = useTheme()
+  const kernelBalance = state.eons?.balance ?? 0
+  const kernelCostButton = ({ ariaLabel, cost, disabled, onClick, progressLabel }) => (
+    <PpPurchaseButton
+      ariaLabel={ariaLabel}
+      color={theme.mode === 'dark' ? '#a78bfa' : '#6d28d9'}
+      cost={cost}
+      disabled={disabled}
+      icon="🏷️"
+      label={`${formatAmount(cost)} ${cost === 1 ? 'Kernel' : 'Kernels'}`}
+      onClick={onClick}
+      points={kernelBalance}
+      progressLabel={progressLabel}
+    />
+  )
+
+  const pctPerSecond = rate => `${formatAmount(rate * 100)}%/s`
+  const hyperscalers = state.hyperscalerCount ?? 0
+  const efficiencyLevel = getEonUpgradeLevel(state, 'hyperscalerEfficiency')
+  const efficiencyMaxed = isEonUpgradeMaxed(state, 'hyperscalerEfficiency')
+  const baseRate = COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC
+  const rateAt = level => baseRate + level * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL
+  const efficiencyCost = getEonUpgradeCost('hyperscalerEfficiency', efficiencyLevel)
+  const amplifierLevel = getEonUpgradeLevel(state, 'eonAmplifier')
+  const amplifierMaxed = isEonUpgradeMaxed(state, 'eonAmplifier')
+  const amplifierCost = getEonUpgradeCost('eonAmplifier', amplifierLevel)
+  const autoUnlocked = Boolean(state.eonsUpgrades?.autoHyperscalerUnlocked)
+  const autoEnabled = state.eonsUpgrades?.autoHyperscalerEnabled ?? true
+  const hyperscalerCost = getHyperscalerEonCost(hyperscalers)
+  return (
+    <Category aria-label="kernels category">
+      <CategoryHeading>Kernel upgrades</CategoryHeading>
+      <UpgradeRow
+        onOpen={actions?.recordTitleDescriptionOpened}
+        ariaLabel="hyperscaler upgrade"
+        details={`Each hyperscaler adds ${pctPerSecond(rateAt(efficiencyLevel))} per second to every Factory tier's Flops boost until the next Purge, Scale Up or Overclock. Hyperscalers are permanent and survive Purge and Reboot; the boost they have built resets with it.`}
+        icon="☁"
+        name="Hyperscaler"
+        value={`${hyperscalers} owned · +${pctPerSecond(rateAt(efficiencyLevel))} each`}
+      >
+        {kernelCostButton({ ariaLabel: `Buy hyperscaler for ${formatAmount(hyperscalerCost)} Kernels`, cost: hyperscalerCost, disabled: !canBuyHyperscaler(state), onClick: actions.buyHyperscaler, progressLabel: 'Hyperscaler Kernel progress' })}
+      </UpgradeRow>
+      <UpgradeRow
+        onOpen={actions?.recordTitleDescriptionOpened}
+        ariaLabel="hyperscaler efficiency upgrade"
+        details={`Each level adds ${pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL)} per second to every hyperscaler. Level ${efficiencyLevel} of ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}.`}
+        icon="⚙"
+        name="Hyperscaler efficiency"
+        value={efficiencyMaxed ? `Level ${efficiencyLevel} (max)` : `+${pctPerSecond(rateAt(efficiencyLevel))} → +${pctPerSecond(rateAt(efficiencyLevel + 1))} each`}
+      >
+        {efficiencyMaxed ? <UnlockedBadge icon="⚙" name="Hyperscaler efficiency" /> : kernelCostButton({ ariaLabel: `Buy hyperscaler efficiency for ${formatAmount(efficiencyCost)} Kernels`, cost: efficiencyCost, disabled: !canBuyEonUpgrade(state, 'hyperscalerEfficiency'), onClick: () => actions.buyEonUpgrade('hyperscalerEfficiency'), progressLabel: 'Hyperscaler efficiency Kernel progress' })}
+      </UpgradeRow>
+      <UpgradeRow
+        onOpen={actions?.recordTitleDescriptionOpened}
+        ariaLabel="kernel amplifier upgrade"
+        details={`Each level multiplies the Kernels a Reboot awards by 10. Level ${amplifierLevel} of ${EON_UPGRADE_BY_ID.eonAmplifier.maxLevel}.`}
+        icon="🔆"
+        name="Kernel amplifier"
+        value={amplifierMaxed ? `${formatAmount(getEonsAwarded(state))} Kernels per Reboot (max)` : `${formatAmount(getEonsAwarded(state))} → ${formatAmount(getEonsAwarded({ ...state, eonsUpgrades: { ...state.eonsUpgrades, eonAmplifierLevel: amplifierLevel + 1 } }))} Kernels per Reboot`}
+      >
+        {amplifierMaxed ? <UnlockedBadge icon="🔆" name="Kernel amplifier" /> : kernelCostButton({ ariaLabel: `Buy kernel amplifier for ${formatAmount(amplifierCost)} Kernels`, cost: amplifierCost, disabled: !canBuyEonUpgrade(state, 'eonAmplifier'), onClick: () => actions.buyEonUpgrade('eonAmplifier'), progressLabel: 'Kernel amplifier Kernel progress' })}
+      </UpgradeRow>
+      <UpgradeRow
+        onOpen={actions?.recordTitleDescriptionOpened}
+        ariaLabel="auto hyperscaler upgrade"
+        details="Buys a hyperscaler automatically whenever you can afford one. Pause it to keep Kernels for other upgrades. One-time purchase, permanent."
+        icon="🤖"
+        name="Auto Hyperscaler"
+        value={autoUnlocked ? null : 'Buys hyperscalers for you'}
+      >
+        {autoUnlocked ? (
+          <Switch
+            $on={autoEnabled}
+            aria-label="Auto Hyperscaler"
+            aria-pressed={autoEnabled}
+            onClick={() => actions.setAutoHyperscalerEnabled(!autoEnabled)}
+            title={`${autoEnabled ? 'Pause' : 'Resume'} Auto Hyperscaler`}
+          />
+        ) : kernelCostButton({ ariaLabel: `Unlock Auto Hyperscaler for ${AUTO_HYPERSCALER_EON_COST} Kernels`, cost: AUTO_HYPERSCALER_EON_COST, disabled: !canBuyAutoHyperscaler(state), onClick: actions.buyAutoHyperscaler, progressLabel: 'Auto Hyperscaler Kernel progress' })}
+      </UpgradeRow>
+    </Category>
+  )
+}
 
 const formatInterval = ms => (ms >= 1000 ? `${Math.round(ms) / 1000} s` : `${Math.round(ms * 10) / 10} ms`)
 // Terse inline form for cell heads: `64s`, `2.9s`, `212ms`.
@@ -749,6 +837,8 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   const sleepCapStepLabel = formatHours(SLEEP_MODE_CAP_STEP_SECONDS)
   const canBuyCacheWarm = !state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST
   const cacheWarmTier = getCacheWarmTier(state)
+  const headStartLevel = getScaleUpHeadStartLevel(state)
+  const headStartCost = getScaleUpHeadStartCost(state)
   const dividendLevel = purge.dividend?.level ?? 0
   const dividendNextCost = getPurgeDividendNextCost(purge.dividend)
   const dividendNextLevel = dividendNextCost === null ? dividendLevel : dividendLevel + 1
@@ -766,8 +856,6 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   const autoChargeEnabled = state.computeAutoChargeEnabled ?? true
   const autoBoostEnabled = state.intro?.computeAutoBoostEnabled ?? true
 
-  const kernelBalance = state.eons?.balance ?? 0
-
   // Progressive reveal: owned automations plus the next one to unlock (lists are in prerequisite order);
   // later locked rows stay hidden.
   const revealUpToNext = (items, isOwned) => {
@@ -779,18 +867,15 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
     TIER_DEFINITIONS,
     tier => (state.autobuyers?.[tier.id] ?? null) !== null || Boolean(state.tierTickspeedAutobuyer?.[tier.id]),
   )
-  const showKernels = eraCount >= 1 || kernelBalance > 0
   // Each tab shows only once it holds something usable: Automation after the first Purge (or with a Power automation),
   // Prestige after the first Purge (or with an unlocked Buy max). The chosen tab falls back to the first visible one.
   const hasPurged = purgeCount >= 1 || eraCount >= 1
   const buyMaxOwned = isBuyMaxUnlocked(state)
   const tabs = [
     ...PERKS_TABS.filter(item => (item.id === 'automation' ? hasPurged || isAnyAutoChargeUnlocked : hasPurged || buyMaxOwned)),
-    ...(showKernels ? [KERNELS_TAB] : []),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
   const swipe = useSwipeViews(tabs, tab, setTab, { inner: true, dark: theme.mode === 'dark' })
-  const kernelsAffordable = hasAffordableKernelPerk(state)
   useImperativeHandle(ref, () => ({
     cycleTab() {
       if (tabs.length < 2) return
@@ -802,7 +887,6 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   }))
 
   const tabDots = {
-    kernels: showKernels && kernelsAffordable && 'kernel upgrade available',
     automation: hasAffordableAutomationPerk(state) && 'automation perk available',
     prestige: hasAffordablePrestigePerk(state) && 'prestige perk available',
   }
@@ -1179,146 +1263,186 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
       {hasPurged && (
       <Category aria-label="purge points category">
         <CategoryHeading>Purge Points</CategoryHeading>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="speed bonus upgrade"
-          details="Adds 10% of base Factory production per completed Purge: ×1.1 after one, ×2 after ten, ×11 after 100. One-time purchase."
-          icon="🚀"
-          name="Speed bonus"
-          value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}
-        >
-          {state.prestigeSpeedBonusUnlocked ? (
-            <UnlockedBadge icon="🚀" name="Speed bonus" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Unlock speed bonus for ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} Purge Points`}
-              color="#38bdf8"
-              cost={PRESTIGE_SPEED_BONUS_UNLOCK_COST}
-              disabled={!canBuySpeedBonus}
-              icon="🔓"
-              label={`${formatAmount(PRESTIGE_SPEED_BONUS_UNLOCK_COST)} PP`}
-              onClick={actions.buyPrestigeSpeedBonus}
-              points={points}
-              progressLabel="Speed bonus unlock PP progress"
-            />
-          )}
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="sleep mode upgrade"
-          details={`Longest time away simulated when you come back (at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed past ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min). Each level adds ${sleepCapStepLabel}: ${SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP, up to ${formatHours(MAX_OFFLINE_SECONDS)}.`}
-          icon="😴"
-          name="Sleep mode"
-          value={sleepCapCost === null ? `Time away: up to ${sleepCapLabel}` : `Time away: up to ${sleepCapLabel} → ${sleepCapNextLabel}`}
-        >
-          {sleepCapCost === null ? (
-            <UnlockedBadge icon="😴" name="Sleep mode" title="Sleep mode at its maximum" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Buy Sleep mode level ${sleepCapLevel + 1} for ${formatAmount(sleepCapCost)} Purge Points — +${sleepCapStepLabel} of time away`}
-              color="#a78bfa"
-              cost={sleepCapCost}
-              disabled={points < sleepCapCost}
-              icon="⏫"
-              label={`${formatAmount(sleepCapCost)} PP`}
-              onClick={actions.buySleepModeCapUpgrade}
-              points={points}
-              progressLabel="Sleep mode upgrade PP progress"
-            />
-          )}
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="compression upgrade"
-          details={`Past 1 Googol Bytes, each extra digit of your balance earns more Purge Points. Each level halves the digits needed per PP until 1, then doubles PP per digit. Costs 10, 100, 1,000… PP.`}
-          icon="✦"
-          name="Compression"
-          value={compressionStep(doublePpLevel)}
-        >
-          <PpPurchaseButton
-            ariaLabel={`Buy Compression level ${doublePpLevel + 1} for ${formatAmount(doublePpCost)} Purge Points — ${doublePpLevel < 6 ? 'halves powers needed per PP' : 'doubles PP per power'}`}
-            color="#fbbf24"
-            cost={doublePpCost}
-            disabled={!canBuyDoublePp}
-            icon="⏫"
-            label={`${formatAmount(doublePpCost)} PP`}
-            onClick={actions.buyPrestigeDoublePp}
-            points={points}
-            progressLabel="Compression upgrade PP progress"
-          />
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="purge dividend upgrade"
-          details="Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
-          icon="📈"
-          name="Purge Dividend"
-          value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}
-        >
-          {dividendNextCost === null ? (
-            <UnlockedBadge icon="📈" name="Purge Dividend" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Buy Purge Dividend ${percentFor(dividendNextLevel)}% for ${formatAmount(dividendNextCost)} Purge Points`}
-              color="#22c55e"
-              cost={dividendNextCost}
-              disabled={!canBuyPurgeDividend(state)}
-              icon="🔓"
-              label={`${formatAmount(dividendNextCost)} PP`}
-              onClick={actions.buyPurgeDividend}
-              points={points}
-              progressLabel="Purge Dividend unlock PP progress"
-            />
-          )}
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="cache warm upgrade"
-          details={`Every Purge, Scale Up, Overclock, challenge exit and Reboot starts with level 1 already complete, free, for the tier of your highest unlocked Storage pool, disks or not (now ${cacheWarmTier.name}). One-time purchase, permanent. Not applied inside challenges.`}
-          icon="🔥"
-          name="Cache Warm"
-          value={state.cacheWarmUnlocked ? `Runs start with ${cacheWarmTier.symbol} level 1 done` : `Start runs with ${cacheWarmTier.symbol} level 1 done`}
-        >
-          {state.cacheWarmUnlocked ? (
-            <UnlockedBadge icon="🔥" name="Cache Warm" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Unlock Cache Warm for ${CACHE_WARM_UNLOCK_COST} Purge Points`}
-              color="#f97316"
-              cost={CACHE_WARM_UNLOCK_COST}
-              disabled={!canBuyCacheWarm}
-              icon="🔓"
-              label={`${formatAmount(CACHE_WARM_UNLOCK_COST)} PP`}
-              onClick={actions.buyCacheWarm}
-              points={points}
-              progressLabel="Cache Warm unlock PP progress"
-            />
-          )}
-        </UpgradeRow>
-        <UpgradeRow
-          onOpen={actions?.recordTitleDescriptionOpened}
-          ariaLabel="playtime bonus upgrade"
-          details={`+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour of active play. Offline, hidden-tab and background time don't count. One-time purchase, permanent.`}
-          icon="⏱"
-          name="Playtime bonus"
-          value={state.playtimeBonusUnlocked ? `Production ×${formatMultiplier(playtimeMultiplierIfOwned)}` : `+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour played`}
-        >
-          {state.playtimeBonusUnlocked ? (
-            <UnlockedBadge icon="⏱" name="Playtime bonus" />
-          ) : (
-            <PpPurchaseButton
-              ariaLabel={`Unlock playtime bonus for ${PLAYTIME_BONUS_UNLOCK_COST} Purge Points`}
-              color="#38bdf8"
-              cost={PLAYTIME_BONUS_UNLOCK_COST}
-              disabled={!canBuyPlaytimeBonus}
-              icon="🔓"
-              label={`${formatAmount(PLAYTIME_BONUS_UNLOCK_COST)} PP`}
-              onClick={actions.buyPlaytimeBonus}
-              points={points}
-              progressLabel="Playtime bonus unlock PP progress"
-            />
-          )}
-        </UpgradeRow>
+        {[
+          [state.prestigeSpeedBonusUnlocked ? null : PRESTIGE_SPEED_BONUS_UNLOCK_COST, (
+            <UpgradeRow key="speed"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="speed bonus upgrade"
+              details="Adds 10% of base Factory production per completed Purge: ×1.1 after one, ×2 after ten, ×11 after 100. One-time purchase."
+              icon="🚀"
+              name="Speed bonus"
+              value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}
+            >
+              {state.prestigeSpeedBonusUnlocked ? (
+                <UnlockedBadge icon="🚀" name="Speed bonus" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock speed bonus for ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} Purge Points`}
+                  color="#38bdf8"
+                  cost={PRESTIGE_SPEED_BONUS_UNLOCK_COST}
+                  disabled={!canBuySpeedBonus}
+                  icon="🔓"
+                  label={`${formatAmount(PRESTIGE_SPEED_BONUS_UNLOCK_COST)} PP`}
+                  onClick={actions.buyPrestigeSpeedBonus}
+                  points={points}
+                  progressLabel="Speed bonus unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [sleepCapCost, (
+            <UpgradeRow key="sleep"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="sleep mode upgrade"
+              details={`Longest time away simulated when you come back (at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed past ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min). Each level adds ${sleepCapStepLabel}: ${SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP, up to ${formatHours(MAX_OFFLINE_SECONDS)}.`}
+              icon="😴"
+              name="Sleep mode"
+              value={sleepCapCost === null ? `Time away: up to ${sleepCapLabel}` : `Time away: up to ${sleepCapLabel} → ${sleepCapNextLabel}`}
+            >
+              {sleepCapCost === null ? (
+                <UnlockedBadge icon="😴" name="Sleep mode" title="Sleep mode at its maximum" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Buy Sleep mode level ${sleepCapLevel + 1} for ${formatAmount(sleepCapCost)} Purge Points — +${sleepCapStepLabel} of time away`}
+                  color="#a78bfa"
+                  cost={sleepCapCost}
+                  disabled={points < sleepCapCost}
+                  icon="⏫"
+                  label={`${formatAmount(sleepCapCost)} PP`}
+                  onClick={actions.buySleepModeCapUpgrade}
+                  points={points}
+                  progressLabel="Sleep mode upgrade PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [doublePpCost, (
+            <UpgradeRow key="compression"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="compression upgrade"
+              details={`Past 1 Googol Bytes, each extra digit of your balance earns more Purge Points. Each level halves the digits needed per PP until 1, then doubles PP per digit. Costs 10, 100, 1,000… PP.`}
+              icon="✦"
+              name="Compression"
+              value={compressionStep(doublePpLevel)}
+            >
+              <PpPurchaseButton
+                ariaLabel={`Buy Compression level ${doublePpLevel + 1} for ${formatAmount(doublePpCost)} Purge Points — ${doublePpLevel < 6 ? 'halves powers needed per PP' : 'doubles PP per power'}`}
+                color="#fbbf24"
+                cost={doublePpCost}
+                disabled={!canBuyDoublePp}
+                icon="⏫"
+                label={`${formatAmount(doublePpCost)} PP`}
+                onClick={actions.buyPrestigeDoublePp}
+                points={points}
+                progressLabel="Compression upgrade PP progress"
+              />
+            </UpgradeRow>
+          )],
+          [headStartCost, (
+            <UpgradeRow key="head-start"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="scale up head start upgrade"
+              details="Start the next normal Factory run with your first Scale Ups already completed, including their production bonuses. Applies after Purge, Restart, Overclock or Reboot. Does not apply inside challenges or Sprints. Each level adds one, up to ten."
+              icon="⏩"
+              name="Scale Up Head Start"
+              value={headStartLevel ? `${headStartLevel} completed at start` : 'Skip the first Scale Up'}
+            >
+              {headStartCost === null ? (
+                <UnlockedBadge icon="⏩" name="Scale Up Head Start" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Buy Scale Up Head Start level ${headStartLevel + 1} for ${formatAmount(headStartCost)} Purge Points`}
+                  color={theme.mode === 'dark' ? '#a78bfa' : '#6d28d9'}
+                  cost={headStartCost}
+                  disabled={!canBuyScaleUpHeadStart(state)}
+                  icon="⏩"
+                  label={`${formatAmount(headStartCost)} PP`}
+                  onClick={actions.buyScaleUpHeadStart}
+                  points={points}
+                  progressLabel="Scale Up Head Start PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [dividendNextCost, (
+            <UpgradeRow key="dividend"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="purge dividend upgrade"
+              details="Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
+              icon="📈"
+              name="Purge Dividend"
+              value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}
+            >
+              {dividendNextCost === null ? (
+                <UnlockedBadge icon="📈" name="Purge Dividend" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Buy Purge Dividend ${percentFor(dividendNextLevel)}% for ${formatAmount(dividendNextCost)} Purge Points`}
+                  color="#22c55e"
+                  cost={dividendNextCost}
+                  disabled={!canBuyPurgeDividend(state)}
+                  icon="🔓"
+                  label={`${formatAmount(dividendNextCost)} PP`}
+                  onClick={actions.buyPurgeDividend}
+                  points={points}
+                  progressLabel="Purge Dividend unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [state.cacheWarmUnlocked ? null : CACHE_WARM_UNLOCK_COST, (
+            <UpgradeRow key="cache"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="cache warm upgrade"
+              details={`Every Purge, Scale Up, Overclock, challenge exit and Reboot starts with level 1 already complete, free, for the tier of your highest unlocked Storage pool, disks or not (now ${cacheWarmTier.name}). One-time purchase, permanent. Not applied inside challenges.`}
+              icon="🔥"
+              name="Cache Warm"
+              value={state.cacheWarmUnlocked ? `Runs start with ${cacheWarmTier.symbol} level 1 done` : `Start runs with ${cacheWarmTier.symbol} level 1 done`}
+            >
+              {state.cacheWarmUnlocked ? (
+                <UnlockedBadge icon="🔥" name="Cache Warm" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock Cache Warm for ${CACHE_WARM_UNLOCK_COST} Purge Points`}
+                  color="#f97316"
+                  cost={CACHE_WARM_UNLOCK_COST}
+                  disabled={!canBuyCacheWarm}
+                  icon="🔓"
+                  label={`${formatAmount(CACHE_WARM_UNLOCK_COST)} PP`}
+                  onClick={actions.buyCacheWarm}
+                  points={points}
+                  progressLabel="Cache Warm unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [state.playtimeBonusUnlocked ? null : PLAYTIME_BONUS_UNLOCK_COST, (
+            <UpgradeRow key="playtime"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="playtime bonus upgrade"
+              details={`+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour of active play. Offline, hidden-tab and background time don't count. One-time purchase, permanent.`}
+              icon="⏱"
+              name="Playtime bonus"
+              value={state.playtimeBonusUnlocked ? `Production ×${formatMultiplier(playtimeMultiplierIfOwned)}` : `+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour played`}
+            >
+              {state.playtimeBonusUnlocked ? (
+                <UnlockedBadge icon="⏱" name="Playtime bonus" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock playtime bonus for ${PLAYTIME_BONUS_UNLOCK_COST} Purge Points`}
+                  color="#38bdf8"
+                  cost={PLAYTIME_BONUS_UNLOCK_COST}
+                  disabled={!canBuyPlaytimeBonus}
+                  icon="🔓"
+                  label={`${formatAmount(PLAYTIME_BONUS_UNLOCK_COST)} PP`}
+                  onClick={actions.buyPlaytimeBonus}
+                  points={points}
+                  progressLabel="Playtime bonus unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+        ].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity)).map(([, row]) => row)}
         {(state.autoPurge != null || isOverflowModeUnlocked(state)) && (
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
@@ -1380,91 +1504,6 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
     </List>
   )
 
-  const kernelCostButton = ({ ariaLabel, cost, disabled, onClick, progressLabel }) => (
-    <PpPurchaseButton
-      ariaLabel={ariaLabel}
-      color="#a78bfa"
-      cost={cost}
-      disabled={disabled}
-      icon="🏷️"
-      label={`${formatAmount(cost)} ${cost === 1 ? 'Kernel' : 'Kernels'}`}
-      onClick={onClick}
-      points={kernelBalance}
-      progressLabel={progressLabel}
-    />
-  )
-
-  const pctPerSecond = rate => `${formatAmount(rate * 100)}%/s`
-  const renderKernels = () => {
-    const hyperscalers = state.hyperscalerCount ?? 0
-    const efficiencyLevel = getEonUpgradeLevel(state, 'hyperscalerEfficiency')
-    const efficiencyMaxed = isEonUpgradeMaxed(state, 'hyperscalerEfficiency')
-    const baseRate = COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC
-    const rateAt = level => baseRate + level * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL
-    const efficiencyCost = getEonUpgradeCost('hyperscalerEfficiency', efficiencyLevel)
-    const amplifierLevel = getEonUpgradeLevel(state, 'eonAmplifier')
-    const amplifierMaxed = isEonUpgradeMaxed(state, 'eonAmplifier')
-    const amplifierCost = getEonUpgradeCost('eonAmplifier', amplifierLevel)
-    const autoUnlocked = Boolean(state.eonsUpgrades?.autoHyperscalerUnlocked)
-    const autoEnabled = state.eonsUpgrades?.autoHyperscalerEnabled ?? true
-    const hyperscalerCost = getHyperscalerEonCost(hyperscalers)
-    return (
-      <List>
-        <Category aria-label="kernels category">
-          <CategoryHeading>Kernels</CategoryHeading>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="hyperscaler upgrade"
-            details={`Each hyperscaler adds ${pctPerSecond(rateAt(efficiencyLevel))} per second to every Factory tier's Flops boost until the next Purge, Scale Up or Overclock. Hyperscalers are permanent and survive Purge and Reboot; the boost they have built resets with it.`}
-            icon="☁"
-            name="Hyperscaler"
-            value={`${hyperscalers} owned · +${pctPerSecond(rateAt(efficiencyLevel))} each`}
-          >
-            {kernelCostButton({ ariaLabel: `Buy hyperscaler for ${formatAmount(hyperscalerCost)} Kernels`, cost: hyperscalerCost, disabled: !canBuyHyperscaler(state), onClick: actions.buyHyperscaler, progressLabel: 'Hyperscaler Kernel progress' })}
-          </UpgradeRow>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="hyperscaler efficiency upgrade"
-            details={`Each level adds ${pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL)} per second to every hyperscaler. Level ${efficiencyLevel} of ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}.`}
-            icon="⚙"
-            name="Hyperscaler efficiency"
-            value={efficiencyMaxed ? `Level ${efficiencyLevel} (max)` : `+${pctPerSecond(rateAt(efficiencyLevel))} → +${pctPerSecond(rateAt(efficiencyLevel + 1))} each`}
-          >
-            {efficiencyMaxed ? <UnlockedBadge icon="⚙" name="Hyperscaler efficiency" /> : kernelCostButton({ ariaLabel: `Buy hyperscaler efficiency for ${formatAmount(efficiencyCost)} Kernels`, cost: efficiencyCost, disabled: !canBuyEonUpgrade(state, 'hyperscalerEfficiency'), onClick: () => actions.buyEonUpgrade('hyperscalerEfficiency'), progressLabel: 'Hyperscaler efficiency Kernel progress' })}
-          </UpgradeRow>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="kernel amplifier upgrade"
-            details={`Each level multiplies the Kernels a Reboot awards by 10. Level ${amplifierLevel} of ${EON_UPGRADE_BY_ID.eonAmplifier.maxLevel}.`}
-            icon="🔆"
-            name="Kernel amplifier"
-            value={amplifierMaxed ? `${formatAmount(getEonsAwarded(state))} Kernels per Reboot (max)` : `${formatAmount(getEonsAwarded(state))} → ${formatAmount(getEonsAwarded({ ...state, eonsUpgrades: { ...state.eonsUpgrades, eonAmplifierLevel: amplifierLevel + 1 } }))} Kernels per Reboot`}
-          >
-            {amplifierMaxed ? <UnlockedBadge icon="🔆" name="Kernel amplifier" /> : kernelCostButton({ ariaLabel: `Buy kernel amplifier for ${formatAmount(amplifierCost)} Kernels`, cost: amplifierCost, disabled: !canBuyEonUpgrade(state, 'eonAmplifier'), onClick: () => actions.buyEonUpgrade('eonAmplifier'), progressLabel: 'Kernel amplifier Kernel progress' })}
-          </UpgradeRow>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="auto hyperscaler upgrade"
-            details="Buys a hyperscaler automatically whenever you can afford one. Pause it to keep Kernels for other upgrades. One-time purchase, permanent."
-            icon="🤖"
-            name="Auto Hyperscaler"
-            value={autoUnlocked ? null : 'Buys hyperscalers for you'}
-          >
-            {autoUnlocked ? (
-              <Switch
-                $on={autoEnabled}
-                aria-label="Auto Hyperscaler"
-                aria-pressed={autoEnabled}
-                onClick={() => actions.setAutoHyperscalerEnabled(!autoEnabled)}
-                title={`${autoEnabled ? 'Pause' : 'Resume'} Auto Hyperscaler`}
-              />
-            ) : kernelCostButton({ ariaLabel: `Unlock Auto Hyperscaler for ${AUTO_HYPERSCALER_EON_COST} Kernels`, cost: AUTO_HYPERSCALER_EON_COST, disabled: !canBuyAutoHyperscaler(state), onClick: actions.buyAutoHyperscaler, progressLabel: 'Auto Hyperscaler Kernel progress' })}
-          </UpgradeRow>
-        </Category>
-      </List>
-    )
-  }
-
   // The side panel only shows on tabs made of upgrade rows. Automation stays full width for its cell grid
   // and tier table (its few Auto Purge condition rows open in place). Turning it off keeps the page mounted.
   const tabHasDetails = tab !== 'automation'
@@ -1472,7 +1511,6 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
   const renderTab = view => ({
     automation: renderAutomation,
     prestige: renderPrestige,
-    kernels: renderKernels,
   }[view]?.())
 
   const firmwareAttention = fullScreens ? getFirmwareAttentionDetails(state) : null
@@ -1497,9 +1535,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
     return (
       <PageNeighborContext.Provider value={neighbors}><div data-firmware-screen>
         <PageHeader title={screen.label} icon={screen.icon}>
-          {view === 'kernels'
-            ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
-            : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+          {hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
         </PageHeader>
         {renderTab(view)}
         {preview && <span hidden data-swipe-preview-ready />}
@@ -1514,9 +1550,7 @@ const PerksPage = ({ game, ref, tabletSinglePage = false, fullScreens = false })
           <SwipeStage swipe={swipe} renderPreview={view => renderScreen(view, true)}>{renderScreen(tab)}</SwipeStage>
         ) : <>
         <PageHeader title="Firmware Upgrades">
-          {tab === 'kernels' && showKernels
-            ? <PageSubtitle aria-label="kernels display">⏻ {formatAmount(kernelBalance)} {kernelBalance === 1 ? 'Kernel' : 'Kernels'}</PageSubtitle>
-            : hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
+          {hasPurged && <PageSubtitle aria-label="purge points display">✦ {formatAmount(points)} PP</PageSubtitle>}
         </PageHeader>
         <PageTabs
           label="firmware view"

@@ -4,12 +4,11 @@ import { createInitialGameState, getPurgeGoalBits } from 'game/engine'
 import { MONEY_ID } from 'game/layers'
 import { buildTheme } from 'theme/tokens'
 
-const shoulders = vi.hoisted(() => ({ value: null }))
 const scrollPast = vi.hoisted(() => ({ spy: null }))
 vi.mock('pages/MainPage/balancesLayout', async importOriginal => {
   const original = await importOriginal()
   scrollPast.spy = vi.fn(original.scrollPastBalances)
-  return { ...original, scrollPastBalances: (...args) => scrollPast.spy(...args), useNotchShoulders: () => shoulders.value }
+  return { ...original, scrollPastBalances: (...args) => scrollPast.spy(...args) }
 })
 
 const { default: MainPage } = await import('pages/MainPage')
@@ -28,7 +27,6 @@ beforeEach(() => {
   }
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => { callback(0); return 1 })
   scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-  shoulders.value = null
   scrollPast.spy.mockClear()
 })
 
@@ -74,15 +72,13 @@ describe('default scroll position', () => {
     expect(scrollTo).toHaveBeenCalledTimes(scrolled ? 1 : 0)
   })
 
-  test('opens already compact, flush at the top of the notch shoulders', () => {
-    shoulders.value = { height: 59, gap: 140 }
+  test('opens with compact cards below the reserved safe area', () => {
     renderPage(stateWith(10))
-    expect(balancesBar()).toHaveAttribute('data-layout', 'shoulders')
+    expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
     expect(scrollPast.spy.mock.calls[0][2]).toBe(0)
   })
 
   test('pins below the purge reminder bar when production is frozen', () => {
-    shoulders.value = { height: 59, gap: 140 }
     renderPage(withMoneyAtGoal(stateWith(10)))
     expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
     expect(scrollPast.spy.mock.calls[0][2]).toBe(60)
@@ -99,35 +95,26 @@ describe('default scroll position', () => {
   })
 })
 
-describe('notch shoulders', () => {
-  test('pinned balances use the shoulders and drop the speed text', () => {
-    shoulders.value = { height: 59, gap: 140 }
+describe('pinned Factory cards', () => {
+  test('pinned balances retain the speed bonus text', () => {
     const state = { ...stateWith(3), prestigeSpeedBonusUnlocked: true }
     renderPage(state)
     expect(balancesBar()).toHaveAttribute('data-layout', 'full')
     expect(screen.getByLabelText('purge points display')).toHaveTextContent(/production speed/)
     pin()
-    expect(balancesBar()).toHaveAttribute('data-layout', 'shoulders')
-    expect(screen.getByLabelText('purge points display')).not.toHaveTextContent(/production speed/)
+    expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
+    expect(screen.getByLabelText('purge points display')).toHaveTextContent(/production speed/)
   })
 
-  test('PP still works as the Purge button in the shoulders', () => {
-    shoulders.value = { height: 59, gap: 140 }
+  test('PP still works as the Purge button in the compact cards', () => {
     const initial = stateWith(3)
     renderPage(withMoneyAtGoal({ ...initial, purge: { ...initial.purge, unboundedUnlocked: true } }))
     pin()
-    expect(balancesBar()).toHaveAttribute('data-layout', 'shoulders')
+    expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
     expect(screen.getByRole('button', { name: 'purge points display' })).toBeInTheDocument()
   })
 
-  test('plain screens keep the two cards', () => {
-    renderPage(stateWith(3))
-    pin()
-    expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
-  })
-
   test('the first run, with no PP balance yet, keeps the card', () => {
-    shoulders.value = { height: 59, gap: 140 }
     renderPage(stateWith(0))
     pin()
     expect(balancesBar()).toHaveAttribute('data-layout', 'cards')

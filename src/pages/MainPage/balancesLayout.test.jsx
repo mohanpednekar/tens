@@ -1,6 +1,4 @@
-import { act, render, renderHook } from '@testing-library/react'
-import { StyleSheetManager } from 'styled-components'
-import { ThemeProvider } from 'theme'
+import { act, renderHook } from '@testing-library/react'
 import {
   getNotchShoulders,
   ISLAND_GAP_PX,
@@ -9,7 +7,6 @@ import {
   scrollPastBalances,
   useNotchShoulders,
 } from 'pages/MainPage/balancesLayout'
-import { CenteredCard, StickyBalances } from 'pages/MainPage/styles'
 
 describe('getNotchShoulders', () => {
   test.each([
@@ -104,37 +101,5 @@ describe('scrollPastBalances', () => {
     scrollPastBalances(sentinel)
     expect(pane.scrollTo).toHaveBeenCalledWith({ top: 231, behavior: 'instant' })
     pane.remove()
-  })
-})
-
-describe('StickyBalances shoulders', () => {
-  const cssFor = element => {
-    const cssText = [...document.querySelectorAll('style')].map(node => node.textContent).join('\n')
-    return [...element.classList]
-      .flatMap(cls => cssText.match(new RegExp(`\\.${cls}[^{]*\\{[^}]*\\}`, 'g')) ?? [])
-      .join('\n')
-  }
-  const renderBar = props => render(
-    <StyleSheetManager disableCSSOMInjection>
-      <ThemeProvider mode="dark">
-        <StickyBalances data-testid="bar" {...props}><CenteredCard>money</CenteredCard></StickyBalances>
-      </ThemeProvider>
-    </StyleSheetManager>,
-  )
-
-  test('rises into the notch with the cutout kept clear, and drops the card boxes', () => {
-    const { getByTestId } = renderBar({ $compressed: true, $shoulders: { height: 59, gap: 140 } })
-    const css = cssFor(getByTestId('bar'))
-    expect(css).toMatch(/height:\s*59px/)
-    expect(css).toMatch(/gap:\s*140px/)
-    expect(css).toMatch(/top:\s*0/)
-    expect(css).toMatch(/background:\s*transparent/)
-  })
-
-  test('plain screens keep the two side-by-side cards', () => {
-    const { getByTestId } = renderBar({ $compressed: true, $shoulders: null })
-    const css = cssFor(getByTestId('bar'))
-    expect(css).not.toMatch(/height:\s*\d+px/)
-    expect(css).not.toMatch(/background:\s*transparent/)
   })
 })

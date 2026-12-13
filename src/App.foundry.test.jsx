@@ -2645,7 +2645,7 @@ test('Compute autobuyer milestones list Era unlocks once Compute is revealed', a
   expect(screen.getByLabelText(/^Chips · MFlops autobuyer$/i)).toHaveTextContent('🔒 R2')
 })
 
-test('Settings Reboot confirms, resets Foundry assets, and keeps automation', async () => {
+test('Hyperscale Reboot confirms, resets Foundry assets, and keeps automation', async () => {
   // Only setInterval is faked: the live tick loop never fires, while setTimeout stays real so
   // userEvent / Testing Library's async wrappers still resolve.
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
@@ -2664,14 +2664,14 @@ test('Settings Reboot confirms, resets Foundry assets, and keeps automation', as
     autobuyers: { [tier0]: 1 },
   })
   render(<App />)
-  await openSettings(user)
+  await user.click(screen.getByRole('button', { name: 'open hyperscale' }))
+  await screen.findByRole('heading', { name: 'Hyperscale', level: 1 })
 
-  expect(await screen.findByLabelText(/^reboot section$/i)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /reboot — open confirmation/i }))
   await user.click(screen.getByRole('button', { name: /^reboot$/i }))
 
-  expect(screen.getByLabelText(/^reboot section$/i)).toHaveTextContent('1 Kernel')
-  expect(screen.getByLabelText(/^reboot section$/i)).toHaveTextContent('Reboots')
+  expect(screen.getByLabelText('Hyperscale balances')).toHaveTextContent('1 Kernel')
+  expect(screen.getByLabelText('Hyperscale balances')).toHaveTextContent('Era 2')
 
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.autobuyers[tier0]).toBe(1)
@@ -2740,18 +2740,16 @@ test('Reboot survives a page reload', async () => {
     intro: { mainGameUnlocked: true, byteCreated: true },
   })
   const { unmount } = render(<App />)
-  await openSettings(user)
+  await user.click(screen.getByRole('button', { name: 'open hyperscale' }))
+  await screen.findByRole('heading', { name: 'Hyperscale', level: 1 })
   await user.click(screen.getByRole('button', { name: /reboot — open confirmation/i }))
   await user.click(screen.getByRole('button', { name: /^reboot$/i }))
   unmount()
 
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /open settings/i }))
-  // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
-  // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
-  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
-  expandSettingsSections()
-  expect(screen.getByLabelText(/^reboot section$/i)).toHaveTextContent('1 Kernel')
+  await user.click(screen.getByRole('button', { name: 'open hyperscale' }))
+  await screen.findByRole('heading', { name: 'Hyperscale', level: 1 })
+  expect(screen.getByLabelText('Hyperscale balances')).toHaveTextContent('1 Kernel')
 })
 
 describe('Compute (Flops) screen', () => {

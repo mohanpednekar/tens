@@ -19,6 +19,14 @@ const foundry = (capacity = 8) => {
 const factory = () => seen(latchMainGameUnlocked(foundry(INTRO_DISK_UNLOCK_CAPACITY)), 'factory')
 
 describe('progression missions', () => {
+  test('routes an eligible Reboot mission to Hyperscale', () => {
+    const state = factory()
+    const ready = { ...state, purge: { ...state.purge, points: 1e100 } }
+    expect(getProgressionMission(ready)).toMatchObject({
+      page: 'hyperscale', now: { title: 'Make your first Reboot', action: 'Go to Hyperscale' },
+    })
+  })
+
   test('starts after Ping and advances from bit collection directly through Compile', () => {
     expect(getProgressionMission(fresh())).toBeNull()
     const state = seen(fresh(), OPENING_GUIDE_ID)

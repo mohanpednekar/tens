@@ -20,7 +20,7 @@ describe('compact navigation', () => {
     const available = new Set([...NAV_GROUPS.flatMap(group => group.pages.map(page => page.id))])
     const groups = visibleNavGroups(available, IOS_NAV_GROUPS)
     expect(groups.map(g => g.label)).toEqual(['Systems', 'Firmware', 'Arena', 'Progress', 'Tools'])
-    expect(groups[0].pages.map(page => page.id)).toEqual(['foundry', 'game', 'compute'])
+    expect(groups[0].pages.map(page => page.id)).toEqual(['foundry', 'game', 'compute', 'hyperscale'])
     expect(groupForPage('boosters', groups)).toBeUndefined()
     expect(nextGroupPage(groups[0], 'settings')).toBe('foundry')
   })
