@@ -1,4 +1,4 @@
-import{$r as e,Nt as t}from"./index-7h3RIz91.js";var n=e.button.attrs({type:`button`})`
+import{Nt as e,ni as t}from"./index-B2YjfRmW.js";var n=t.button.attrs({type:`button`})`
   background: ${e=>e.$on?e.theme.color.good:e.theme.color.textMuted};
   border: none;
   border-radius: 999px;
@@ -24,7 +24,7 @@ import{$r as e,Nt as t}from"./index-7h3RIz91.js";var n=e.button.attrs({type:`but
     width: 1.1rem;
   }
 
-  ${t`
+  ${e`
     box-shadow: inset 0 2px 3px ${e=>e.theme.game.bevelLow}, 0 0 0 1.5px color-mix(in srgb, ${e=>e.theme.game.frame} 50%, transparent);
 
     &::after {
