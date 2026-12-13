@@ -20,6 +20,7 @@ import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
+import NotchCurrencies from 'components/NotchCurrencies'
 import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
@@ -740,6 +741,11 @@ function RunningGame({ iCloudStartupProof }) {
             </FirstPingControls>
           </FirstPingStage>
         ) : <>
+        {mainGameUnlocked && (
+          <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
+            <NotchCurrencies state={game.state} />
+          </ScopedThemeProvider>
+        )}
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
           rail={rail}

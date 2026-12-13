@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
+
 ### Added
 - Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
