@@ -17,7 +17,7 @@ Play free [on the web](https://tens.mohanpednekar.com/web/), or visit the [iOS b
 - `yarn test:watch` — run Vitest in watch mode on `127.0.0.1`.
 - `yarn test:e2e` — run the Playwright end-to-end suite (Chromium, against `yarn dev`).
 - `yarn audit` — run Yarn Classic’s dependency audit.
-- `yarn gen-pwa-icons` — regenerate PWA icon PNGs from `scripts/generate-pwa-icons.mjs`.
+- `yarn gen-pwa-icons` — regenerate web/PWA and native icons and splashes from `scripts/generate-pwa-icons.mjs`.
 
 ## Game design
 

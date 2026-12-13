@@ -10,8 +10,8 @@ wrapped with Capacitor (#70): `yarn build:capacitor` (`CAPACITOR=1`) rebuilds `d
 and **without** `VitePWA`, so a Workbox SW is not injected into the native shell, and `cap sync` copies
 it into the committed `android/`/`ios/` projects. Ordinary `yarn build` (Pages + PWA) is unchanged.
 `yarn gen-pwa-icons` also overwrites the native launcher icons (Android mipmaps incl. adaptive
-foreground + `ic_launcher_background` color, iOS `AppIcon-512@2x.png` flattened — iOS rejects alpha)
-and splash screens at their template dimensions, from the same byte-grid design.
+foreground, monochrome themed layer, and `ic_launcher_background` color, iOS layered `AppIcon.icon`, with the system handling tinted and Clear appearances)
+and splash screens at their template dimensions, from the same ten bars from the official trailer’s title reveal (00:22.433).
 
 The app is installable as a Progressive Web App on both Android Chrome and iOS Safari — home-screen
 icon, standalone display with no browser chrome, offline-capable after a first visit — via
@@ -33,12 +33,11 @@ icon, standalone display with no browser chrome, offline-capable after a first v
   doesn't fully respect the manifest icons list), plus `public/favicon.ico` (browser-tab icon,
   served from the implicit `/favicon.ico` convention — no explicit `<link rel="icon">` in
   `index.html`). All five are generated — see `scripts/generate-pwa-icons.mjs` — rasterized via
-  `sharp` from a small inline SVG source: an 8-cell "byte" grid (4 columns × 2 rows of rounded
-  squares, each filled with a diagonal gradient sweeping through the dark theme's `accent` →
-  `violet` → `good` tokens, `#7c9bff` → `#b39bff` → `#57d98a`, on the `page` background, `#0c0d11`)
-  — replacing an earlier plain serif "10" text glyph; see `docs/DESIGN_HISTORY.md` for the redesign
-  and why `favicon.ico`'s three embedded frames (16/32/48px) use a simplified 2×2/4-cell version of
-  the same grid instead of the full 8-cell one (illegible at a true 16×16 render). `favicon.ico` is
+  `sharp` from one small vector source: ten rounded bars climb without dipping, with a changing
+  slope that echoes the animated title card. They use the default Tens dark theme’s indigo
+  accent on its plain page ground. The 16px favicon uses six heavier
+  bars to preserve the silhouette; 32px and 48px retain the full mark. The 1024px iOS asset is
+  opaque and square, with system masking and appearance. `favicon.ico` is
   hand-assembled by the same script (a minimal ICO container embedding modern-format PNG frames
   directly — no extra dependency beyond `sharp`, already required for the PNG rasterization).
 - **`index.html`** carries the iOS-specific meta tags `vite-plugin-pwa` doesn't inject on its own:

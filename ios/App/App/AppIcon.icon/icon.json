@@ -1,0 +1,26 @@
+{
+  "fill": {
+    "solid": "display-p3:0.04777,0.05085,0.06532,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-gray:1.00000,1.00000"
+              }
+            }
+          ],
+          "image-name": "Signal.png",
+          "name": "Title Reveal Signal"
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

@@ -1,64 +1,43 @@
 import sharp from 'sharp'
-import { existsSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { themes } from '../src/theme/tokens.js'
 
-// App icon: an 8-cell "byte" grid (4 columns x 2 rows) on the app's dark page background, each
-// cell a rounded square filled with a diagonal gradient sweeping from the brand accent (indigo)
-// through violet to the "good"/affordable green — the same semantic hues already used throughout
-// the app's own token palette (src/theme/tokens.js). Directly evokes the game's own first, most
-// universal mechanic (tapping bits, combining exactly 8 of them into 1 Byte in the Byte Foundry)
-// rather than a generic "10" text glyph, while the gradient also reads as growth/energy — apt for
-// an incremental game themed entirely around powers of ten. Replaces an earlier plain serif "10"
-// glyph — see docs/DESIGN_HISTORY.md for the icon redesign.
-const BG = '#0c0d11'
-const GRADIENT_STOPS = [
-  { offset: '0%', color: '#7c9bff' }, // accent (indigo)
-  { offset: '55%', color: '#b39bff' }, // violet
-  { offset: '100%', color: '#57d98a' }, // good (green)
+// Official THIS IS TENS reveal, frame 673 (00:22.433 at 30 fps) in the
+// published /projects/tens/official-trailer.mp4?v=3. The trailer has 27 px
+// bars on 45 px centers, a 5 px corner radius, and a common baseline at 477.
+// These heights are sampled at the same instant from pose() + signature_wave()
+// in the trailer renderer. Replace the trailer's lighting with one flat ink.
+const PALETTE = themes.dark.color
+const BG = PALETTE.page
+const HEIGHTS = [
+  18.6858, 37.9663, 59.8018, 80.0223, 95.5350,
+  106.3060, 116.0425, 130.8094, 156.0487, 193.5901,
 ]
+const MARK_SCALE = 676 / 432
+const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${body}</svg>`
 
-// `scale` shrinks the grid around the canvas center — used by the maskable variant so nothing
-// important sits outside the ~80% "safe zone" circle an OS mask shape might clip to. At scale 1
-// the grid's own corners sit right at the safe-zone edge; 0.82 keeps a comfortable margin inside
-// it (verified against the maskable.app safe-zone guideline). `cols`/`rows` default to the full
-// 4x2/8-cell "byte" grid; the favicon frames below use a simplified 2x2/4-cell version instead —
-// at a true 16x16 rendered size, 8 thin cells blur into an illegible plaid, while 4 bigger cells
-// still read clearly as a grid (checked by rendering both at 16x16 before settling on this split).
-const gridSvg = (scale = 1, cols = 4, rows = 2, background = BG) => {
-  const cell = 84 * scale * (4 / cols)
-  const gap = 20 * scale * (4 / cols)
-  const width = cols * cell + (cols - 1) * gap
-  const height = rows * cell + (rows - 1) * gap
-  const left = 256 - width / 2
-  const top = 256 - height / 2
-  const rx = cell * 0.19
-
-  const cells = []
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      const x = left + col * (cell + gap)
-      const y = top + row * (cell + gap)
-      cells.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="${rx}" fill="url(#byteGradient)"/>`)
-    }
-  }
-
-  return `
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="byteGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      ${GRADIENT_STOPS.map(({ offset, color }) => `<stop offset="${offset}" stop-color="${color}"/>`).join('\n      ')}
-    </linearGradient>
-  </defs>
-  ${background ? `<rect width="512" height="512" fill="${background}"/>` : ''}
-  ${cells.join('\n  ')}
-</svg>
-`
+const risingTen = ({ scale = 1, field = true, monochrome = false, tiny = false } = {}) => {
+  // Browser chrome at 16 px can't resolve all ten gaps. Sample six heights
+  // from the same frame at that size only; every other asset keeps the mark.
+  const heights = tiny ? [0, 2, 4, 5, 7, 9].map(index => HEIGHTS[index]) : HEIGHTS
+  const width = tiny ? 60 : 27
+  const stride = tiny ? 80 : 45
+  const left = -(stride * (heights.length - 1) + width) / 2
+  const baseline = HEIGHTS.at(-1) / 2
+  const fill = monochrome ? '#fff' : PALETTE.accent
+  const bars = heights.map((height, index) =>
+    `<rect x="${left + index * stride}" y="${baseline - height}" width="${width}" height="${height}" rx="${tiny ? 10 : 5}" fill="${fill}"/>`
+  ).join('')
+  return svg(`
+    ${field ? `<rect width="1024" height="1024" fill="${BG}"/>` : ''}
+    <g transform="translate(512 512) scale(${scale * MARK_SCALE})">${bars}</g>`)
 }
 
 const targets = [
-  { svg: gridSvg(1), size: 192, out: 'public/pwa-192x192.png' },
-  { svg: gridSvg(1), size: 512, out: 'public/pwa-512x512.png' },
-  { svg: gridSvg(0.82), size: 512, out: 'public/pwa-maskable-512x512.png' },
-  { svg: gridSvg(1), size: 180, out: 'public/apple-touch-icon.png' },
+  { svg: risingTen(), size: 192, out: 'public/pwa-192x192.png' },
+  { svg: risingTen(), size: 512, out: 'public/pwa-512x512.png' },
+  { svg: risingTen({ scale: 0.9 }), size: 512, out: 'public/pwa-maskable-512x512.png' },
+  { svg: risingTen(), size: 180, out: 'public/apple-touch-icon.png' },
 ]
 
 for (const { svg, size, out } of targets) {
@@ -101,11 +80,10 @@ const buildIco = frames => {
 }
 
 const faviconSizes = [16, 32, 48]
-const faviconSvg = gridSvg(1, 2, 2)
 const faviconFrames = await Promise.all(
   faviconSizes.map(async size => ({
     size,
-    buffer: await sharp(Buffer.from(faviconSvg)).resize(size, size).png().toBuffer(),
+    buffer: await sharp(Buffer.from(risingTen({ tiny: size === 16 }))).resize(size, size).png().toBuffer(),
   }))
 )
 writeFileSync('public/favicon.ico', buildIco(faviconFrames))
@@ -121,12 +99,12 @@ const pngSize = async file => {
 
 const renderSquare = (svg, size) => sharp(Buffer.from(svg)).resize(size, size).png().toBuffer()
 
-// Splash: the transparent grid centered on the page background, sized to 40% of the short edge.
+// Splash: the transparent signal centered on the brand background, sized to 40% of the short edge.
 const renderSplash = async ({ width, height }) => {
-  const gridSize = Math.round(Math.min(width, height) * 0.4)
-  const grid = await renderSquare(gridSvg(1, 4, 2, null), gridSize)
+  const markSize = Math.round(Math.min(width, height) * 0.4)
+  const mark = await renderSquare(risingTen({ field: false }), markSize)
   return sharp({ create: { width, height, channels: 4, background: BG } })
-    .composite([{ input: grid, gravity: 'center' }])
+    .composite([{ input: mark, gravity: 'center' }])
     .png()
     .toBuffer()
 }
@@ -142,15 +120,18 @@ if (existsSync(ANDROID_RES)) {
   for (const dir of readdirSync(ANDROID_RES)) {
     const base = `${ANDROID_RES}/${dir}`
     if (dir.startsWith('mipmap-') && existsSync(`${base}/ic_launcher.png`)) {
-      await overwrite(`${base}/ic_launcher.png`, ({ width }) => renderSquare(gridSvg(1), width))
+      await overwrite(`${base}/ic_launcher.png`, ({ width }) => renderSquare(risingTen(), width))
       // Legacy (non-adaptive) round icon: never shown at minSdk 34 — the mipmap-anydpi-v26 adaptive
       // icon always wins — but kept on-brand since the template ships the file.
-      await overwrite(`${base}/ic_launcher_round.png`, ({ width }) => renderSquare(gridSvg(0.82), width))
+      await overwrite(`${base}/ic_launcher_round.png`, ({ width }) => renderSquare(risingTen({ scale: 0.9 }), width))
       // Adaptive-icon foreground: transparent, inside the 66/108 safe zone; the background layer is
       // the `ic_launcher_background` color resource (set to BG below).
-      await overwrite(`${base}/ic_launcher_foreground.png`, ({ width }) =>
-        renderSquare(gridSvg(0.6, 4, 2, null), width)
-      )
+      const adaptiveSize = (await pngSize(`${base}/ic_launcher_foreground.png`)).width
+      for (const [suffix, monochrome] of [['foreground', false], ['monochrome', true]]) {
+        const file = `${base}/ic_launcher_${suffix}.png`
+        writeFileSync(file, await renderSquare(risingTen({ scale: 0.72, field: false, monochrome }), adaptiveSize))
+        console.log(`wrote ${file}`)
+      }
     }
     if (dir.startsWith('drawable') && existsSync(`${base}/splash.png`)) {
       await overwrite(`${base}/splash.png`, renderSplash)
@@ -166,10 +147,36 @@ if (existsSync(ANDROID_RES)) {
 
 const IOS_ASSETS = 'ios/App/App/Assets.xcassets'
 if (existsSync(IOS_ASSETS)) {
-  // iOS rejects app icons with an alpha channel, hence flatten().
-  await overwrite(`${IOS_ASSETS}/AppIcon.appiconset/AppIcon-512@2x.png`, async ({ width }) =>
-    sharp(await renderSquare(gridSvg(1), width)).flatten({ background: BG }).png().toBuffer()
-  )
+  // Icon Composer derives system appearances from the transparent silhouette.
+  // Convert the flat sRGB page token to the document's Display P3 encoding.
+  const linear = BG.slice(1).match(/../g).map(pair => {
+    const channel = parseInt(pair, 16) / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  const toDisplayP3 = [
+    [0.822462, 0.177538, 0],
+    [0.033194, 0.966806, 0],
+    [0.017083, 0.072397, 0.910520],
+  ]
+  const encoded = toDisplayP3.map(row => {
+    const v = row.reduce((sum, multiplier, i) => sum + multiplier * linear[i], 0)
+    return (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055).toFixed(5)
+  })
+  const composerPath = 'ios/App/App/AppIcon.icon'
+  mkdirSync(`${composerPath}/Assets`, { recursive: true })
+  writeFileSync(`${composerPath}/Assets/Signal.png`, await renderSquare(risingTen({ field: false }), 1024))
+  const composition = {
+    fill: { solid: `display-p3:${encoded.join(',')},1.00000` },
+    groups: [{
+      layers: [{
+        'fill-specializations': [{ appearance: 'tinted', value: { solid: 'extended-gray:1.00000,1.00000' } }],
+        'image-name': 'Signal.png',
+        name: 'Title Reveal Signal',
+      }],
+    }],
+    'supported-platforms': { squares: 'shared' },
+  }
+  writeFileSync(`${composerPath}/icon.json`, JSON.stringify(composition, null, 2) + '\n')
   for (const file of readdirSync(`${IOS_ASSETS}/Splash.imageset`).filter(f => f.endsWith('.png'))) {
     await overwrite(`${IOS_ASSETS}/Splash.imageset/${file}`, renderSplash)
   }
