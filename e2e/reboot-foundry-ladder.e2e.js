@@ -1,0 +1,50 @@
+import { test, expect } from './player-test.js'
+
+test('Settings Reboot remembers the Foundry ladder without carrying live disks or skipping Capacity upgrades', async ({ page }) => {
+  const now = Date.now()
+  await page.clock.install({ time: now })
+  await page.addInitScript(() => {
+    localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+    if (sessionStorage.getItem('reboot-foundry-ladder-seeded')) return
+    sessionStorage.setItem('reboot-foundry-ladder-seeded', 'yes')
+    localStorage.setItem('tens_game_state', JSON.stringify({
+      intro: {
+        mainGameUnlocked: true, byteCreated: true, unlockedDiskSteps: 2,
+        capacity: 131072, speedCapacity: 65536, bits: 2800,
+        disks: { 8000: 3 }, disksBuiltTotal: { 8000: 9 },
+        diskProvisionPasses: { 80000: 2 },
+      },
+      purge: { xp: 0, points: 1e100, count: 5, highestMilestone: 1 },
+      era: { count: 0 },
+    }))
+  })
+  await page.goto('')
+  await page.getByRole('button', { name: /open settings/i }).click()
+  await page.getByRole('button', { name: /^reboot settings$/i }).click()
+  await page.getByRole('button', { name: /reboot — open confirmation/i }).click()
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 400))
+  await page.getByRole('button', { name: /^reboot$/i }).click()
+  await page.clock.runFor(760)
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+  await expect(settings.locator('[data-manual-feedback="reboot"]')).toContainText('New era online')
+  const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')))
+  const after = await getSave()
+  expect(after.era.count).toBe(1)
+  expect(after.eons.balance).toBeGreaterThanOrEqual(1)
+  expect(after.purge.points).toBe(0)
+  expect(after.intro.capacity).toBe(8)
+  expect(after.intro.disks).toEqual({})
+  expect(after.intro.disksBuiltTotal).toEqual({})
+  expect(after.intro.unlockedDiskSteps).toBe(2)
+  expect(after.intro.foundryResetCaps).toMatchObject({
+    capacity: 131072, speedCapacity: 65536, disksBuiltTotal: { 8000: 9 }, diskProvisionPasses: { 80000: 2 },
+  })
+  await settings.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: /open byte foundry/i }).click()
+  await expect(page.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeVisible()
+  await page.clock.runFor(20000)
+  expect((await getSave()).intro.capacity).toBeGreaterThan(8)
+  await page.reload()
+  expect((await getSave()).intro.unlockedDiskSteps).toBe(2)
+  expect((await getSave()).intro.foundryResetCaps).toEqual(after.intro.foundryResetCaps)
+})

@@ -10260,13 +10260,50 @@ describe('eraGame', () => {
     expect(isIntroConversionUnlocked(after)).toBe(false)
     expect(after.intro.computeCores).toBe(0)
     expect(after.intro.disks).toEqual({})
-    expect(after.intro.foundryResetCaps).toEqual({})
+    expect(after.intro.foundryResetCaps.byteCreated).toBe(true)
     expect(after.autobuyers[TIER_DEFINITIONS[0].id]).toBe(1)
     // Unlike a real Prestige (which now carries these through, see purgeGame), Era ascension is
     // its own, deliberately much bigger full-Foundry reset — diskWriteCache/diskReadCacheFlush wipe
     // along with everything else above.
     expect(after.intro.diskWriteCache).toEqual({})
     expect(after.intro.diskReadCacheFlush).toEqual({})
+  })
+
+  it('remembered Reformat targets survive an interrupted rebuild without carrying live assets into Reboot', () => {
+    const size = FIRST_DISK_SIZE
+    const state = withIntro(eraEligibleState(), {
+      unlockedDiskSteps: 2,
+      capacity: 2 ** 14, speedCapacity: 2 ** 13, bits: 800,
+      disks: { [size]: 1 }, disksBuiltTotal: { [size]: 1 },
+      diskBuild: { size, remainingSeconds: 5, totalSeconds: 10 },
+      computeCores: 4,
+      poolBuffers: { 1: 500 }, lowerRebuild: { size, progress: 0.7 },
+      dataLakes: { 1: { capacityLevel: 2, purchased: 5, bufferBits: 400 } },
+      // A pre-Bitrate-split replay remembers more Capacity than the current partially rebuilt value.
+      foundryResetCaps: { capacity: 2 ** 16, byteCreated: true, disksBuiltTotal: { [size]: 3 }, diskProvisionPasses: { [size]: 2 } },
+    })
+    const reboot = eraGame(state)
+    expect(reboot.intro.foundryResetCaps).toEqual({
+      byteCreated: true, capacity: 2 ** 16, speedCapacity: 2 ** 16,
+      disksBuiltTotal: { [size]: 3 }, diskProvisionPasses: { [size]: 2 },
+      lakes: { 1: { capacityLevel: 2, purchased: 5 } },
+    })
+    const clean = createInitialGameState().intro
+    for (const key of ['bits', 'capacity', 'speedCapacity', 'disks', 'disksBuiltTotal', 'diskBuild', 'diskProvisionPasses', 'poolBuffers', 'dataLakes', 'lowerRebuild', 'computeCores']) {
+      expect(reboot.intro[key], key).toEqual(clean[key])
+    }
+    expect(reboot.intro.unlockedDiskSteps).toBe(2)
+    expect(reboot.purge.points).toBe(0)
+  })
+
+  it('rebuilds Capacity and Bitrate on normal ticks but not past the recorded targets', () => {
+    const state = withIntro(eraEligibleState(), { capacity: 32, speedCapacity: 16 })
+    let reboot = eraGame(state)
+    for (let tick = 0; tick < 300; tick += 1) reboot = tickGame(1)(reboot)
+    expect(reboot.intro.capacity).toBe(32)
+    expect(reboot.intro.speedCapacity).toBe(16)
+    expect(reboot.intro.capacityUpgradeQueued).toBe(false)
+    expect(reboot.intro.speedUpgradeQueued).toBe(false)
   })
 
   it('resets computeFlops owned and cumulativeBoost but keeps pageUnlocked', () => {
@@ -10354,7 +10391,6 @@ describe('eraGame carry/reset matrix (#407)', () => {
     ['owned tier0', s => s.owned[tier0], 0],
     ['computeFlops owned', s => s.computeFlops.owned[flop0], 0],
     ['intro.computeCores', s => s.intro.computeCores, 0],
-    ['intro.foundryResetCaps', s => s.intro.foundryResetCaps, {}],
   ])('resets %s on Era ascension', (_label, pick, expected) => {
     const after = eraGame(richState())
     expect(pick(after)).toEqual(expected)
@@ -12054,9 +12090,9 @@ describe('Data Lakes', () => {
       expect(reformatted.intro.poolExponentBonuses).toEqual(expected)
       const rebooted = eraGame({ ...awarded, purge: { ...awarded.purge, points: ERA_ELIGIBILITY_PP } })
       expect(rebooted.intro.poolExponentBonuses).toEqual(expected)
-      expect(rebooted.intro.unlockedDiskSteps).toBe(1)
+      expect(rebooted.intro.unlockedDiskSteps).toBe(14)
       expect(rebooted.achievements.earned).toMatchObject(awarded.achievements.earned)
-      expect(getDataStreamSpeedExponent({ ...rebooted.intro, unlockedDiskSteps: 14 })).toBeCloseTo(
+      expect(getDataStreamSpeedExponent(rebooted.intro)).toBeCloseTo(
         getDataStreamSpeedExponent(awarded.intro), 12
       )
     })
@@ -12462,12 +12498,12 @@ describe('Foundry-reset disk-size unlocks (rising Data Stream Speed exponent)', 
     expect(getDiskSize(after)).toBe(FIRST_DISK_SIZE) // the next size is offered only once the replay refills the 1 KB array
   })
 
-  it('unlocked steps survive Prestige and Reset Byte Foundry but reset on Era ascension', () => {
+  it('unlocked disk steps survive Prestige, Reformat, and Reboot', () => {
     const state = withIntro(createInitialGameState(), { byteCreated: true, unlockedDiskSteps: 5 })
     expect(getUnlockedDiskSteps(purgeGame(withMoney(state, PURGE_THRESHOLD)).intro)).toBe(5)
     expect(getUnlockedDiskSteps(resetByteFoundry(state).intro)).toBe(5)
     const era = eraGame({ ...state, purge: { ...state.purge, points: ERA_ELIGIBILITY_PP } })
-    expect(getUnlockedDiskSteps(era.intro)).toBe(1)
+    expect(getUnlockedDiskSteps(era.intro)).toBe(5)
   })
 
   it('normalizePoolMemoryCapacity grandfathers sizes already built in an older save', () => {

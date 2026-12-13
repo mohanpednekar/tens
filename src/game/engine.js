@@ -1424,7 +1424,8 @@ const tickComputeFlopsAutobuyers = elapsedSeconds => state => {
 }
 
 const buildEraIntroReset = (state, initial) => {
-  const byteCreated = Boolean(state.intro?.byteCreated)
+  const prev = state.intro ?? {}
+  const byteCreated = Boolean(prev.byteCreated)
   return {
     ...initial.intro,
     byteCreated,
@@ -1440,7 +1441,10 @@ const buildEraIntroReset = (state, initial) => {
     poolExponentBonuses: { ...(state.intro?.poolExponentBonuses ?? {}) },
     // Earned Bitrate gain survives every reset (a missing value keeps meaning full pace).
     bitrateGainLevel: state.intro?.bitrateGainLevel,
-    foundryResetCaps: {},
+    // Like Reformat, remember the unlocked ladder and the best replay targets, even
+    // if Reboot interrupts a previous replay. Only targets survive, not live assets.
+    unlockedDiskSteps: getUnlockedDiskSteps(prev),
+    foundryResetCaps: mergeFoundryUpgradeCaps(prev.foundryResetCaps, captureFoundryUpgradeCaps(prev)),
     chargerUnlockProgress: { ...(state.intro?.chargerUnlockProgress ?? {}) },
     autoMergeCoresIntoNode: state.intro?.autoMergeCoresIntoNode ?? initial.intro.autoMergeCoresIntoNode,
     autoMergeNodesIntoCluster: state.intro?.autoMergeNodesIntoCluster ?? initial.intro.autoMergeNodesIntoCluster,
@@ -8120,8 +8124,8 @@ export const buyGlobalTickspeedMultiplier = state => {
 // this flag exists only to stop consumeXpForLastTierTickspeed's narrower reset from relocking
 // tiers, not to change what Prestige/Scale Up themselves do.
 
-// Snapshot of Foundry upgrade progress used as a high-water cap for resetByteFoundry's
-// convenience auto-replay (see tickFoundryResetConvenience) — Upgrade Data Stream + Provision Disk + Combine.
+// Snapshot of Foundry upgrade progress used as a high-water cap after Reformat or Reboot
+// (see tickFoundryResetConvenience) — Upgrade Data Stream + Provision Disk + Combine.
 export const captureFoundryUpgradeCaps = intro => {
   const disksBuiltTotal = intro?.disksBuiltTotal ?? {}
   const diskCaps = {}
@@ -8209,7 +8213,8 @@ export const mergeFoundryUpgradeCaps = (a, b) => {
     disksBuiltTotal: diskCaps,
     diskProvisionPasses: diskProvisionPassCaps,
     capacity: Math.max(left.capacity ?? INTRO_STARTING_CAPACITY, right.capacity ?? INTRO_STARTING_CAPACITY),
-    speedCapacity: Math.max(left.speedCapacity ?? INTRO_STARTING_CAPACITY, right.speedCapacity ?? INTRO_STARTING_CAPACITY),
+    // Before the split, one capacity cap covered both Capacity and Bitrate.
+    speedCapacity: Math.max(left.speedCapacity ?? left.capacity ?? INTRO_STARTING_CAPACITY, right.speedCapacity ?? right.capacity ?? INTRO_STARTING_CAPACITY),
   }
 }
 
@@ -8258,7 +8263,7 @@ const getDiskReplayPassAllowance = (state, size) => {
   return Math.max(0, passesCap - passesCollected)
 }
 
-// Convenience auto-clicker after resetByteFoundry: while foundryResetCaps is set, press Combine,
+// Convenience auto-clicker after Reformat or Reboot: while foundryResetCaps is set, press Combine,
 // Provision Disk, and Upgrade Data Stream whenever their normal turn gates allow — capped at the
 // pre-reset highs. Same-reference no-op when
 // caps are inactive or nothing is eligible. Called from tickGame after Disk auto-fill.

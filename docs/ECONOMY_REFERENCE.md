@@ -1682,12 +1682,14 @@ State `achievements` (`earned`, lifetime `counters.pings`) survives every reset 
 **Award:** `getEonsAwarded(state)` returns `EON_AMPLIFIER_AWARD_BASE ** eonAmplifierLevel` (10^L: 1, 10, … 1e9).
 
 **On `eraGame` — resets:** full Foundry (generator upgrades, Data Stream balance, Disks, Data Lakes,
-compute ladder entities, `intro.foundryResetCaps`), ordinary Factory cycle (same fields as `purgeGame`),
+compute ladder entities), ordinary Factory cycle (same fields as `purgeGame`),
 `purge.points`/`count`/`prestigeDoublePpLevel` → 0, `computeFlops.owned` → 0,
 `computeFlops.cumulativeBoost` fresh. Keeps `intro.byteCreated` if already combined, but resets
 `intro.capacity` to `INTRO_STARTING_CAPACITY` with the rest of the Foundry wipe; the Capacity ×2
 ladder remains available up to the FINAL pool's own end bound (`isMemoryCapacityAtCap`), same as any
-other cycle — not any one pool's own. Does NOT reset
+other cycle — not any one pool's own. Like Reformat, Reboot keeps unlocked disk sizes and merges
+pre-reset highs into `intro.foundryResetCaps` so Capacity, Bitrate, disks and Lake upgrades rebuild
+through existing buffer-funded replay. It carries no live disks, balances, or in-flight rebuild work. Does NOT reset
 `intro.mainGameUnlocked` (the gate — see `latchMainGameUnlocked` above) — a much bigger reset than an
 ordinary Prestige, but still never re-gates the main game once it's ever been revealed.
 
