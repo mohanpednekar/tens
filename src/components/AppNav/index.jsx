@@ -271,6 +271,7 @@ const AppNav = ({
   showTiers = true,
   showBoosters = false,
   showComputeFlops = false,
+  showHyperscale = false,
   showPerks = false,
   showChallenges = false,
   showArena = false,
@@ -286,6 +287,7 @@ const AppNav = ({
     showBoosters && { id: 'boosters', ariaLabel: 'open power', icon: '⚡', label: 'Power', title: 'Power — Cells, charge chain, Boost' },
     showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
     showTiers && { id: 'game', ariaLabel: 'open byte factory', icon: '🏭', label: 'Factory', title: 'Byte Factory — buy and produce' },
+    showHyperscale && { id: 'hyperscale', ariaLabel: 'open hyperscale', icon: '☁', label: 'Hyperscale' },
     showPerks && { id: 'perks', ariaLabel: 'open upgrades', icon: '🔧', label: 'Upgrades', title: 'Firmware Upgrades — automation and prestige upgrades' },
     showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Factory challenges' },
     showArena && { id: 'arena', ariaLabel: 'open arena', icon: '🏟️', label: 'Arena', title: 'Arena — Daily, Weekly and Monthly Sprints' },
@@ -374,7 +376,7 @@ const AppNav = ({
     const observer = new ResizeObserver(revealItem)
     observer.observe(frame)
     return () => observer.disconnect()
-  }, [currentPage, showBoosters, showComputeFlops, showTiers, showPerks, showChallenges, showArena, showDev, rail])
+  }, [currentPage, showBoosters, showComputeFlops, showHyperscale, showTiers, showPerks, showChallenges, showArena, showDev, rail])
 
   return (
     <Bar

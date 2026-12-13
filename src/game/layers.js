@@ -1028,6 +1028,7 @@ export const BUY_MAX_ITERATION_CAP = 1024
 export const PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE = 10
 
 // Permanent Speed Bonus in Firmware → Prestige, applied uniformly to Factory tiers.
+export const SCALE_UP_HEAD_START_BASE_COST = 30
 export const PRESTIGE_SPEED_BONUS_UNLOCK_COST = 1
 export const PRESTIGE_SPEED_BONUS_PER_PURGE = 0.1
 // One-time PP unlock for the playtime bonus: +1% production per hour of ACTIVE play (visible live
