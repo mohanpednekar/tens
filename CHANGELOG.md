@@ -7,17 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- Settings go from saved progress and display choices to feedback, game tools, purchases and about; reset and erase stay separate.
-
-- Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
-
 ### Added
+- Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
 - On iPhone and iPad, choose the optional 10ⁿ Home Screen icon in Settings → Display → App Icon, or switch back to the default trailer bars.
 - Hyperscale is a dedicated Systems screen for Reboot and Hyperscalers. Reboot opens from Factory, and your Kernels and upgrades are on that same screen.
 - Scale Up Head Start starts future Factory runs with up to ten Scale Ups already complete. The first costs 30 PP, and each level costs ten times as much.
 - Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
 ### Changed
+- Settings go from saved progress and display choices to feedback, game tools, purchases and about; reset and erase stay separate.
 - iCloud Sync can reconcile matching or clearly ahead progress automatically. It keeps both copies when their gameplay choices differ. <!-- internal -->
 - iCloud Sync uses an on/off switch in Settings. First-time setup still reviews which copy to use.
 - Reboot remembers the Foundry’s unlocked disk sizes and automatically rebuilds toward its previous upgrades, like Reformat.
