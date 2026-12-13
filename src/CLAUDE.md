@@ -352,6 +352,8 @@ game/
                           never import engine.js; engine.js re-exports their public names, so importers don't change
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
+  purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)
+  iCloudSyncCheckpoint.js ← device-local, per-slot iCloud sync opt-in checkpoint (`tens_icloud_sync_v1_<slot>`); never in exports (docs/ICLOUD_BACKUP.md)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")
   manualAssistant.js    ← Ask AI harness: reviewed Manual excerpt catalog, reveal-gated selection, bounded answers (docs/MANUAL_ASSISTANT.md)
@@ -410,7 +412,8 @@ services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP
                           preloaded at init and after each show, refreshed past 55 min — `revenueCatAdapter`; composed by
                           `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — via `SITE_URL` through CapacitorHttp on supported native apps for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
                           `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization),
-                          themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`)
+                          themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`);
+                          iCloudBackup.js/useICloudSync.js/reconcileICloudSync.js/startupICloudSync.js (iOS iCloud backup and sync; docs/ICLOUD_BACKUP.md)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                           switches pages via local `page` useState (Firmware/Arena/Manual/Settings/Milestones/Stats/Achievements/Challenges are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
                           `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.
