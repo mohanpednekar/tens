@@ -261,6 +261,33 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
 })
 
+test('Reformat restores Ping until the Foundry recompiles the Byte', async ({ page }) => {
+  await page.clock.install()
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0', factory: '0.41.0', dataLakes: '0.36.0', power: '0.51.0', boosts: '0.59.0' } },
+    achievements: { earned: { helloWorld: true, itCompiles: true, kibiNotKilo: true } },
+  } })
+  await openFoundry(page)
+  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await expect(ping).toHaveCount(0)
+
+  await openSettings(page)
+  await page.getByRole('button', { name: /^Reset, Restart, Reformat.*settings$/ }).click()
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: 'Reformat Byte Foundry', exact: true }).click()
+  await openFoundry(page)
+  await expect(ping).toBeEnabled()
+  const balance = page.getByRole('progressbar', { name: 'data stream bit balance' })
+  await expect(balance).toHaveAttribute('aria-valuenow', '0')
+  await ping.click()
+  await expect(balance).toHaveAttribute('aria-valuenow', '1')
+  for (let i = 1; i < 8; i++) await ping.click()
+  await page.clock.runFor(2000)
+  await expect(ping).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^data stream bitrate / })).toBeVisible()
+})
+
 test('Factory mission does not advance until the next tier is visible', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 })
   await seed(page, { [saveKey]: {

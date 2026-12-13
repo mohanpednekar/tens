@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Ping returns to the Data Stream after Reformat. Tap to generate your first eight bits, then automatic Compile takes over.
+
 ### Security
 
 
