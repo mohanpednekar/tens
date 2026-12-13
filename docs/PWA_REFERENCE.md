@@ -20,10 +20,8 @@ icon, standalone display with no browser chrome, offline-capable after a first v
 - **`vite.config.js`** registers `VitePWA({ registerType: 'autoUpdate', includeAssets: [...], manifest:
   {...} })` alongside the existing `react()` plugin, using the plugin's default `generateSW` strategy
   (appropriate for this fully static, no-backend SPA — no custom runtime caching rules are configured).
-  `start_url`/`scope` are **not** set explicitly in the manifest config — `vite-plugin-pwa` derives both
-  from the top-level `base: '/tens/'` config automatically, confirmed by inspecting
-  `dist/manifest.webmanifest` after `yarn build` (both resolve to `/tens/`, matching the GitHub Pages
-  project-page subpath).
+  For GitHub Pages, the plugin derives `start_url` and `scope` from `base: '/tens/'`. The custom
+  site's manifest explicitly uses `/web/` for both; see the migration notes below.
 - **Manifest fields:** `name`/`short_name: 'Tens'`, `display: 'fullscreen'` with `display_override: ['fullscreen', 'standalone']` (an installed PWA hides the status and navigation bars where supported, e.g. Android Chrome; iOS Safari falls back to standalone, where `black-translucent` draws under the status bar), `categories: ['games', 'entertainment']`, `orientation: 'any'` (tablets/foldables must rotate, epic #1152; phones can't be locked on the web — native phone locking is #1164), and `theme_color`/
   `background_color` both set to `#0c0d11` — the dark theme's `color.page` token value (see
   `docs/THEMING_REFERENCE.md`) — so the OS install/splash chrome matches the app's own dark ground
@@ -65,24 +63,29 @@ icon, standalone display with no browser chrome, offline-capable after a first v
   `ci.yml` itself is one of the protected workflow files `autonomous-maintenance.yml` can't edit anyway
   (see `docs/AUTOMATION.md`).
 
-## Parallel public routes on the custom domain
+## Custom domain routing and installed-app migration
 
-Cloudflare Pages builds with `CF_PAGES=1 yarn build` and publishes `dist/`. During the staged launch,
-the root stays the existing playable site and PWA start URL. A `/web/` alias launches the same game
-and uses the same same-origin save, bundles, and root-scoped service worker. The existing manifest
-identity, root shortcut, policy pages, and `/tens` redirects are unchanged. GitHub Pages stays at
-`/tens/`, and Capacitor builds do not package any new website routes.
+Cloudflare Pages still builds with `CF_PAGES=1 yarn build` and publishes `dist/`. Vite builds the
+game at `/web/`; the final assembly places it in `dist/web/` and copies the landing pages from
+`site/` to `dist/`. The beta, privacy, terms, support and legacy redirects stay at the domain root.
+GitHub Pages remains at `/tens/`; Capacitor still builds with relative links and no service worker
+or marketing pages. No origin, save key, cookie, workflow, or DNS change is needed.
 
-Static `/ios/` and `/android/` platform pages come from `site/`; the root service worker leaves their
-navigation to the network, just like the policy pages. Existing cached installs may need to open
-the game once online so their older worker can update before those links behave as expected.
-The staged marketing homepage is not deployed by this build.
+The manifest keeps the original implicit app identity (`id: '/'`), with a new `start_url` and
+`scope` of `/web/`. Both old and new manifest URLs remain available. The game registers only a
+`/web/` worker; on update, existing root registrations become a small compatibility worker.
+It never serves the old game shell or intercepts other routes; on an offline launch at the old
+root it offers a path to the cached game. The landing sends old home-screen shortcuts to
+`/web/` only in installed display mode, while ordinary visits stay on the landing. An existing
+shortcut may show the prior game until its old worker updates; reopen once online to install the
+new worker before relying on offline play. No caches or real saves are deleted.
 
-`node scripts/test-web-route.mjs` checks the migration between two web builds on Chromium (set
-`PW_CHROMIUM_PATH` if using an externally installed browser).
+`node scripts/test-web-route.mjs` exercises two production builds on the same local origin using
+Chromium (optionally set `PW_CHROMIUM_PATH`). It verifies a real-schema saved game across the
+root-worker transition, ordinary and installed launches, and offline play after the new worker is
+ready. A real iOS home-screen test is still useful because Chromium only simulates Safari's
+installed display mode.
 
 ## Dev build exclusion
-
-Cloudflare Pages builds with `CF_PAGES=1` and serves from `/`; the GitHub Pages build stays at `/tens/`. Cloudflare redirects the old game and document paths to the new paths without changing the origin or browser saves. On that host, the root worker leaves the old prefix to the network.
 
 The production `VitePWA` `workbox.navigateFallbackDenylist` includes `DEV_BUILD_PATH_PATTERN` (`viteConfigFactory.js`), so the production worker never answers navigations under `/tens/dev` (with or without the slash). The separate web Dev build is retired.

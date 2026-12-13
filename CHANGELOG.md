@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The TENS homepage showcases the game, official trailer, and screenshots. The playable web app is at `/web/` on the same domain, so browser progress carries over. Existing installed shortcuts continue to open the game.
+
 ### Deprecated
 
 ### Removed

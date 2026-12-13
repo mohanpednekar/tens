@@ -59,15 +59,12 @@ try {
     }))
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const origin = `http://127.0.0.1:${server.address().port}`
-  const manifest = await readFile(path.join(current, 'manifest.webmanifest'), 'utf8')
-  assert.equal(manifest, await readFile(path.join(legacy, 'manifest.webmanifest'), 'utf8'))
-  assert.equal(JSON.parse(manifest).start_url, '/')
-  assert.equal(JSON.parse(manifest).scope, '/')
-  assert.equal(await readFile(path.join(current, 'index.html'), 'utf8'), await readFile(path.join(legacy, 'index.html'), 'utf8'))
-  const alias = await readFile(path.join(current, 'web/index.html'), 'utf8')
-  assert.match(alias, /src="\/assets\//)
-  assert.match(alias, /href="\/manifest.webmanifest"/)
-  assert.equal(await isFile(path.join(current, 'web/sw.js')), false)
+  const manifest = JSON.parse(await readFile(path.join(current, 'manifest.webmanifest'), 'utf8'))
+  assert.equal(manifest.id, '/')
+  assert.equal(manifest.start_url, '/web/')
+  assert.equal(manifest.scope, '/web/')
+  assert.deepEqual(manifest, JSON.parse(await readFile(path.join(current, 'web/manifest.webmanifest'), 'utf8')))
+  for (const { src } of manifest.icons) assert.equal(await isFile(path.join(current, src)), true)
 
   browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {})
   const context = await browser.newContext()
@@ -110,48 +107,41 @@ try {
     await changed
   })
   await page.reload()
-  await expect(page).toHaveURL(`${origin}/`)
-  await expectGame(page)
-  assert.match(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL), /\/sw\.js$/)
+  await expect(page.getByRole('link', { name: /play/i }).first()).toHaveAttribute('href', '/web/')
+  await expect(page.locator('#root')).toHaveCount(0)
+  await expect(page.locator('#official-trailers')).toBeVisible()
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://tens.mohanpednekar.com/')
 
-  // Old bookmarks stay at root; the alias hosts the exact same app and preserves its own URL.
-  const legacyEntry = await context.request.get(`${origin}/tens`)
-  assert.equal(legacyEntry.url(), `${origin}/`)
-  const aliasEntry = await context.request.get(`${origin}/web`)
-  assert.equal(aliasEntry.url(), `${origin}/web/`)
-  assert.match(await aliasEntry.text(), /href="\/apple-touch-icon.png"/)
-
-  for (const route of ['/beta', '/privacy', '/terms', '/support']) {
-    await page.goto(`${origin}${route}`)
-    await expect(page.getByRole('navigation', { name: 'main navigation' })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: /^Play (Tens|on the web)/i })).toHaveAttribute('href', 'https://tens.mohanpednekar.com/web/')
-  }
-  for (const [route, title] of [['/ios/', 'TENS for iPhone and iPad'], ['/android/', 'TENS for Android']]) {
-    await page.goto(`${origin}${route}`)
-    await expect(page.getByRole('heading', { name: title })).toBeVisible()
-    await expect(page.locator('#root')).toHaveCount(0)
-    await expect(page.getByRole('link', { name: /play on the web/i }).first()).toHaveAttribute('href', '/web/')
-    if (route === '/android/') {
-      await expect(page.getByText('Add to Home screen', { exact: true })).toBeVisible()
-      await expect(page.locator('a[href="/#install-android"]')).toHaveCount(0)
-    }
-  }
-  await page.goto(`${origin}/web/`)
-  await expect(page).toHaveURL(`${origin}/web/`)
-  await expectGame(page)
-
-  // Simulate an already-installed Home Screen shortcut and ensure it never leaves root; both
-  // root and the parallel /web/ entry are still usable with no network.
+  // Mimic an old iOS home screen shortcut retaining /. It forwards only when standalone.
   const installed = await context.newPage()
   await installed.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }))
-  await context.setOffline(true)
-  await installed.goto(origin)
-  await expect(installed).toHaveURL(`${origin}/`)
+  await installed.goto(`${origin}/?legacy=1#entry`)
+  await expect(installed).toHaveURL(`${origin}/web/?legacy=1#entry`)
   await expectGame(installed)
-  await page.reload()
-  await expect(page).toHaveURL(`${origin}/web/`)
-  await expectGame(page)
-  console.log('Root PWA unchanged; same-origin /web, platform pages, and legacy offline saves verified.')
+  const legacyEntry = await context.request.get(`${origin}/tens`)
+  assert.equal(legacyEntry.url(), `${origin}/web/`)
+  assert.equal((await context.request.get(origin + '/web')).url(), origin + '/web/')
+  for (const [route, title] of [['/ios/', 'TENS for iPhone and iPad'], ['/android/', 'TENS for Android']]) {
+    const result = await context.request.get(origin + route)
+    assert.equal(result.status(), 200)
+    assert.ok((await result.text()).includes('<title>' + title + '</title>'))
+  }
+  for (const route of ['/beta', '/privacy', '/terms', '/support']) {
+    const result = await context.request.get(`${origin}${route}`)
+    assert.equal(result.status(), 200)
+    const body = await result.text()
+    assert.doesNotMatch(body, /id="root"/)
+    if (/Play (?:Tens|on the web)</.test(body)) assert.match(body, /href="(?:https:\/\/tens\.mohanpednekar\.com)?\/web\/"(?=>Play)/)
+  }
+  await installed.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/web/sw.js'))
+  await context.setOffline(true)
+  await installed.reload()
+  await expectGame(installed)
+  // The compatibility worker only supplies a small offline entry for the old launch URL.
+  await installed.goto(origin)
+  await expect(installed).toHaveURL(`${origin}/web/`)
+  await expectGame(installed)
+  console.log('Old cached PWA → landing and standalone /web/ → offline reload and shortcut: save preserved.')
 } finally {
   if (browser) await browser.close()
   if (server.listening) await new Promise(resolve => server.close(resolve))

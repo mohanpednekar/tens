@@ -43,8 +43,27 @@
       track.addEventListener(type, () => { destination = undefined }, {passive: true})
     }
     window.addEventListener('resize', () => { destination = undefined; updateBrowse() })
+    section.closest('details')?.addEventListener('toggle', updateBrowse)
     updateBrowse()
   }
+
+
+  // Preserve links to individual reels and previously shared section anchors.
+  function revealHash() {
+    let key
+    try { key = decodeURIComponent(location.hash.slice(1)) } catch { return }
+    const target = document.getElementById(key)
+    if (!target) return
+    const disclosure = target.closest('details') ?? (key === 'install' ? target.querySelector('details') : null)
+    if (!disclosure || disclosure.open) return
+    disclosure.open = true
+    requestAnimationFrame(() => target.scrollIntoView({block: 'start', behavior: 'instant'}))
+  }
+  window.addEventListener('hashchange', revealHash)
+  document.querySelector('.tens-jump')?.addEventListener('click', event => {
+    if (event.target.closest('a')?.hash === location.hash) revealHash()
+  })
+  revealHash()
 
   const dialog = document.querySelector('#reel-player')
   if (typeof dialog?.showModal !== 'function') return
@@ -72,7 +91,7 @@
       name: card.querySelector('figcaption strong').textContent.trim(),
       meta: card.querySelector('figcaption span').textContent.trim(),
       summary: card.dataset.reelSummary,
-      poster: card.querySelector('video').poster
+      poster: card.querySelector('video')?.poster ?? card.querySelector('.trailer-frame img')?.src ?? ''
     }
   }
   let items = []

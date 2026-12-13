@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const portfolio = 'https://www.mohanpednekar.com'
 const projectPath = '/projects/tens/'
 const project = portfolio + projectPath
-const files = ['style.css', 'trailer-gallery.css', 'video-reels.js', 'screenshot-gallery.css', 'screenshot-gallery.js']
+const files = ['style.css', 'project-media.css', 'trailer-gallery.css', 'video-reels.js', 'screenshot-gallery.css', 'screenshot-gallery.js']
 const version = contents => createHash('sha256').update(contents).digest('hex').slice(0, 12)
 
 const platformPages = {
@@ -77,8 +77,8 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
       webGameLinks += 1
       return `${name}="/web/"`
     }
-    if (/^https:\/\/tens\.mohanpednekar\.com\/(beta|privacy|terms|support)\/?$/.test(value)) {
-      return `${name}="${new URL(value).pathname.replace(/\/$/, '')}"`
+    if (/^https:\/\/tens\.mohanpednekar\.com\/(ios|android|beta|privacy|terms|support)\/?$/.test(value)) {
+      return `${name}="${new URL(value).pathname.replace(/\/$/, '') + (/\/(ios|android)\/?$/.test(value) ? '/' : '')}"`
     }
     if (value === '/favicon.svg') return `${name}="/favicon.ico"`
     if (value === '/' || value.startsWith('/#')) return `${name}="${portfolio}${value}"`
@@ -97,24 +97,22 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
   if (webGameLinks < 2 || installedAssets.size !== assets.size) {
     throw new Error('The project page layout changed; review the play links and asset mapping before syncing')
   }
-  const expected = ['about-tens', 'screenshots', 'teasers', 'trailers', 'install', 'reel-player']
+  const expected = ['about-tens', 'screenshots', 'official-trailers', 'teasers', 'trailers', 'install', 'reel-player']
   for (const id of expected) if (!html.includes(`id="${id}"`)) throw new Error('Missing project section: ' + id)
   html = html
     .replace('<title>TENS | Mohan Pednekar</title>', '<title>TENS | The Exponential Number Sequence</title>')
+    .replace('<link rel="canonical" href="' + project + '">', '<link rel="canonical" href="https://tens.mohanpednekar.com/">')
     .replace(/ type="image\/svg\+xml"(?=><link rel="stylesheet")/, '')
     .replace(/  <header>[\s\S]*?<\/header>/, `  <header>
     <a class="wordmark" href="/">TENS</a>
     <nav aria-label="Main navigation">
-      <a href="#about-tens">How it plays</a><a href="#teasers">Teasers</a><a href="/ios/">iOS</a><a href="/android/">Android</a>
+      <a href="#official-trailers">Trailers</a><a href="#screenshots">Screenshots</a><a href="/ios/">iOS</a><a href="/android/">Android</a>
     </nav>
   </header>`)
     .replace(/        <p class="project-back">.*<\/p>\n/, '')
-    .replace('<a class="primary" href="#install">Install the web app</a>', '<a class="primary" href="/web/">Play on the web</a>')
-    .replace('<p><a href="/web/">Play on the web</a> · ', '<p><a href="#install">Install the web app</a> · ')
-    .replace('<a class="primary" href="/beta">iPhone and iPad beta</a>', '<a class="primary" href="/ios/">iPhone and iPad beta</a>')
     .replace('or this project page', 'or this landing page')
     .replace(/  <footer>[\s\S]*?<\/footer>/, `  <footer><p>TENS by <a href="${project}">Mohan Pednekar</a></p><p class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></p></footer>`)
-  if (!html.includes('class="primary" href="/web/"') || !html.includes('class="primary" href="/ios/"') || !html.includes('href="/android/"')) {
+  if (!html.includes('class="primary" href="/web/"') || !html.includes('class="button" href="/ios/"') || !html.includes('href="/android/"')) {
     throw new Error('Could not preserve the primary web and TestFlight routes')
   }
   html = html.replace('<!doctype html>', `<!doctype html>\n<!-- Generated from the TENS project page at portfolio commit ${revision}. Do not edit this copy. -->`)
