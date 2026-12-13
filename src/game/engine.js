@@ -9090,8 +9090,9 @@ export const purgeGame = (state, finalTickSeconds = 0) => {
   let next = purgeGameCore(state)
   if (next !== state && next.purge.count > state.purge.count) {
     // The regular cycle clock increments after a tick. Auto-Purge completes inside
-    // that tick and resets the clock, so include the finishing tick in history only.
-    const cycle = state.purge?.cycleSeconds
+    // that tick and resets the clock, so include the finishing segment in history only.
+    // Challenge time also includes earlier segments when a tick crosses a rule boundary.
+    const cycle = getActiveChallenge(state) ? state.challenges.activeSeconds : state.purge?.cycleSeconds
     next = {
       ...next,
       era: {

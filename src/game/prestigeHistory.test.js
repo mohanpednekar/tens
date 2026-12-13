@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyOfflineProgress, createInitialGameState, enterChallenge, eraGame, getPurgeGoalBits, purgeGame, restartPurge, tickGame } from './engine'
-import { ERA_ELIGIBILITY_PP, MONEY_ID, PURGE_THRESHOLD } from './layers'
+import { applyOfflineProgress, createInitialGameState, enterChallenge, eraGame, getAutoPurgeAttemptRate, getPurgeGoalBits, purgeGame, restartPurge, tickGame } from './engine'
+import { ERA_ELIGIBILITY_PP, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD } from './layers'
 import { getRecentPrestiges } from './prestigeHistory'
 import { getStatsSections } from './stats'
 import { loadGameState, saveGameState } from './storage'
@@ -56,6 +56,25 @@ describe('recent Prestige durations', () => {
     expect(next.purge.cycleSeconds).toBe(0)
   })
 
+  it('includes earlier segments when Auto-Purge wins a challenge across a tick boundary', () => {
+    const fresh = createInitialGameState()
+    const beforeBoundary = HARD_REFRESH_INTERVAL_SECONDS - 0.2
+    const state = {
+      ...fresh,
+      intro: { ...fresh.intro, mainGameUnlocked: true },
+      autoPurge: 1,
+      purge: { ...fresh.purge, count: 30, cycleSeconds: beforeBoundary },
+      challenges: { ...fresh.challenges, active: 'F5', activeSeconds: beforeBoundary },
+    }
+    state.resources[MONEY_ID] = getPurgeGoalBits(state)
+    state.autoPurgeAttemptBudget = 1 - getAutoPurgeAttemptRate(state) * 0.6
+    const after = tickGame(1)(state)
+    expect(after.challenges.active).toBeNull()
+    expect(getRecentPrestiges(after)[0]).toMatchObject({ kind: 'purge', number: 31 })
+    expect(getRecentPrestiges(after)[0].seconds).toBeCloseTo(beforeBoundary + 1)
+    expect(getRecentPrestiges(after)[0].seconds).toBe(after.challenges.bestSeconds.F5)
+  })
+
   it('keeps legacy entries without inventing durations and only logs awarded challenge runs', () => {
     const fresh = createInitialGameState()
     expect(recentSection(fresh)).toBeUndefined()
@@ -70,7 +89,7 @@ describe('recent Prestige durations', () => {
     const challenge = enterChallenge('F1')(legacy)
     expect(challenge.challenges.active).toBe('F1')
     expect(getRecentPrestiges(restartPurge(challenge))).toEqual(getRecentPrestiges(legacy))
-    const firstWin = purge(challenge, 321)
+    const firstWin = purge({ ...challenge, challenges: { ...challenge.challenges, activeSeconds: 321 } }, 321)
     expect(getRecentPrestiges(firstWin)[0]).toEqual({ kind: 'purge', number: 31, seconds: 321 })
     expect(getRecentPrestiges(purge(enterChallenge('F1')(firstWin), 500))).toEqual(getRecentPrestiges(firstWin))
     expect(firstWin.prestigeMuseum.pinnedIds).toContain('legacy')
