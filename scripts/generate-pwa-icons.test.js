@@ -59,7 +59,7 @@ test('maskable and Android adaptive artwork fits inside the safe area', async ()
   }
 })
 
-test('the ten visible bar tips rise monotonically with a changing cadence', async () => {
+test('the ten visible bar tips rise monotonically and steepen from the eighth bar', async () => {
   const { data, info } = await sharp(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'))
     .removeAlpha().raw().toBuffer({ resolveWithObject: true })
   const tops = Array.from({ length: 10 }, (_, index) => {
@@ -73,5 +73,6 @@ test('the ten visible bar tips rise monotonically with a changing cadence', asyn
   const steps = tops.slice(1).map((top, index) => tops[index] - top)
   expect(Math.min(...steps)).toBeGreaterThan(0)
   expect(steps[4]).toBeLessThan(steps[1])
-  expect(steps.at(-1)).toBeGreaterThan(1.35 * Math.max(...steps.slice(0, -1)))
+  expect(steps.at(-2)).toBeGreaterThan(1.1 * Math.max(...steps.slice(0, -2)))
+  expect(steps.at(-1)).toBeGreaterThan(1.3 * steps.at(-2))
 })
