@@ -1,9 +1,9 @@
-# Graph Report - tens-linear-1602  (2026-12-13)
+# Graph Report - tens-purge-held  (2026-12-13)
 
 ## Corpus Check
-- 458 files · ~871,317 words
+- 458 files · ~871,393 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 36 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
+- Unclassified: 37 file(s) not represented in the graph (top: (none) 14, .xml 9, .properties 2)
 
 ## Summary
 - 6043 nodes · 17726 edges · 314 communities (247 shown, 67 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `874dd370`
+- Built from commit: `251e9580`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

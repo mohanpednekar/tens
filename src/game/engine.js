@@ -8544,6 +8544,8 @@ const resetFactoryCycle = (state, awardPurge) => {
       speedUpgradeQueued: state.intro?.speedUpgradeQueued ?? initial.intro.speedUpgradeQueued,
       speedUpgradeProgress: state.intro?.speedUpgradeProgress ?? initial.intro.speedUpgradeProgress,
       poolBuffers: state.intro?.poolBuffers ?? initial.intro.poolBuffers,
+      // Lower-size disk reprovisioning has already spent these bits from Staging.
+      lowerRebuild: state.intro?.lowerRebuild ?? initial.intro.lowerRebuild,
       // In-flight cache transfers are just as permanent as the Disks/build state they operate on
       // above (diskBuild already was) — a real Prestige must never affect the Byte Foundry beyond
       // resetting tier01 progress themselves (see docs/DESIGN_HISTORY.md). These two used to
