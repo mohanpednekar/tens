@@ -1,14 +1,14 @@
 # TENS domain landing
 
-The current Cloudflare Pages build keeps the playable app at the domain root and makes it also
-available at `/web/`. It publishes the two platform pages from `site/`; the generated promo
-homepage stays in source and is **not** served at the root in this phase. A later root switch
-requires a separate decision and PWA-migration verification. The original portfolio project page
-stays online in both phases. Native and GitHub Pages builds do not copy these files. The platform URLs
+Cloudflare Pages serves the static promo homepage at the domain root, and the playable app at
+`/web/`. These routes share an origin, so no browser save needs to be copied. Existing installed
+shortcuts still reach the game; see [PWA migration](PWA_REFERENCE.md#custom-domain-routing-and-installed-app-migration).
+The original portfolio project page stays live. Native and GitHub Pages builds do not copy these
+pages. The platform URLs
 `/ios/` and `/android/` are durable independently of store status. The iOS route uses the
 existing TestFlight invite; the Android route offers the web app until there is a public native listing.
 
-The portfolio project page is the editorial source for the screenshots, teasers, feature ads and
+The portfolio project page is the editorial source for the screenshots, official trailers, teasers, feature ads and
 install instructions. Refresh the generated pages from a checkout of that site:
 
 ```sh

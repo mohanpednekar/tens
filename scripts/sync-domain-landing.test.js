@@ -19,23 +19,25 @@ const source = async extra => {
   await mkdir(project, { recursive: true })
   await Promise.all([
     writeFile(resolve(sourcePublic, 'style.css'), ':root {}'),
-    ...['trailer-gallery.css', 'video-reels.js', 'screenshot-gallery.css', 'screenshot-gallery.js']
+    ...['project-media.css', 'trailer-gallery.css', 'video-reels.js', 'screenshot-gallery.css', 'screenshot-gallery.js']
       .map(file => writeFile(resolve(project, file), '/* project asset */')),
     writeFile(resolve(project, 'index.html'), `<!doctype html>
 <head>
 <title>TENS | Mohan Pednekar</title>
+<link rel="canonical" href="https://www.mohanpednekar.com/projects/tens/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css?v=source">
-<link href="./trailer-gallery.css?v=old"><link href="./screenshot-gallery.css?v=old">
+<link href="./project-media.css?v=old"><link href="./trailer-gallery.css?v=old"><link href="./screenshot-gallery.css?v=old">
 <script src="./video-reels.js?v=old"></script><script src="./screenshot-gallery.js"></script>
 </head><body>
   <header>original nav</header>
   <main>
-    <a class="primary" href="#install">Install the web app</a>
-    <a class="primary" href="https://tens.mohanpednekar.com/beta">iPhone and iPad beta</a>
+    <a class="primary" href="https://tens.mohanpednekar.com/web/">Play on the web</a>
+    <a class="button" href="https://tens.mohanpednekar.com/ios/">iPhone and iPad beta</a>
     <p><a href="https://tens.mohanpednekar.com/">Play on the web</a> · <a href="#teasers">Teasers</a></p>
     <p><a href="https://tens.mohanpednekar.com/web/">The playable game</a></p>
     <section id="about-tens"></section>
     <section id="screenshots"><img src="./screenshots/factory.webp"></section>
+    <section id="official-trailers"><video poster="./official-trailer-poster.jpg?v=2"><source src="./official-trailer.mp4?v=3"></video></section>
     <section id="teasers"><video poster="./bigger-than-before-poster.jpg?v=3"><source src="./bigger-than-before.mp4?v=3"></video></section>
     <section id="trailers"></section><section id="install"></section><dialog id="reel-player"></dialog>
     ${extra ?? ''}
@@ -53,7 +55,9 @@ test('copies versioned site code and keeps live portfolio media, while routing P
   expect(page).toContain(revision)
   expect(page).toMatch(/href="\/landing\/style\.css\?v=[a-f0-9]{12}"/)
   expect(page).toContain('class="primary" href="/web/"')
-  expect(page).toContain('class="primary" href="/ios/"')
+  expect(page).toContain('class="button" href="/ios/"')
+  expect(page).toContain('<link rel="canonical" href="https://tens.mohanpednekar.com/">')
+  expect(page).toContain('https://www.mohanpednekar.com/projects/tens/official-trailer.mp4?v=3')
   expect(page).toContain('href="/android/"')
   expect(page).toContain('https://www.mohanpednekar.com/projects/tens/bigger-than-before.mp4?v=3')
   expect(page).toContain('https://www.mohanpednekar.com/projects/tens/screenshots/factory.webp')
