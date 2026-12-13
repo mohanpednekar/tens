@@ -38,3 +38,20 @@ non-Linux machine the rest of the e2e suite still runs; only the screenshot spec
 
 If a screenshot test fails and the diff is *not* an intended change, that's the check working —
 fix the regression rather than regenerating baselines.
+
+
+## Interact as a player
+
+Import `test` and `expect` from `./player-test.js`. Prefer named roles and labels,
+and use real Playwright clicks, taps, focus and keyboard input; wait for the
+visible UI and never force an action. The shared fixture rejects hidden,
+fully transparent and inert targets, including for keyboard actions. A concealed
+file input must be reached by clicking the visible file-picker button and
+using its resulting `filechooser` event.
+
+The CI suite checks browser specs for actionability bypasses. Save setup, device
+simulation, read-only DOM assertions and genuine pointer/touch or keyboard
+gestures are still allowed. A browser-script input event needs a nearby
+`// e2e:allow-synthetic <reason>` and must be a lifecycle/bridge fixture, gesture
+edge simulation or explicit negative probe, not a way to play past the UI.
+Engine and component-unit tests are unaffected.

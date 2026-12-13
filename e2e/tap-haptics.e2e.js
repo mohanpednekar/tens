@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, TICK_RATE_MS } from '../src/game/layers.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
@@ -16,6 +16,7 @@ const openFoundry = async (page, { enabled = true, state = { intro: { byteCreate
       )
     }
     if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
+    localStorage.setItem('tens_whats_new_seen', '999.0.0')
     localStorage.setItem('tens_game_haptics', enabled ? 'on' : 'off')
     if (!taps) localStorage.setItem('tens_game_haptics_taps', 'off')
     if (!events) localStorage.setItem('tens_game_haptics_events', 'off')
@@ -38,11 +39,21 @@ const openFoundry = async (page, { enabled = true, state = { intro: { byteCreate
   return page.getByRole('button', { name: 'ping to generate a bit' })
 }
 
+const returnToFoundry = async page => {
+  const edge = page.getByRole('button', { name: 'Previous screen: Byte Foundry', exact: true })
+  if (await edge.isVisible()) {
+    await edge.click()
+    return
+  }
+  await page.getByRole('button', { name: 'open systems', exact: true }).click()
+  if (await edge.isVisible()) await edge.click()
+}
+
 const pulses = page => page.evaluate(() => window.tensTestPulses)
 
 test('accepted Ping taps tick; synthetic, blocked and background taps do not; Compile retains its own pulse', async ({ page }) => {
   const ping = await openFoundry(page)
-  // This invokes game logic but is not a player activation.
+  // e2e:allow-synthetic Explicit negative control: script-click must not emit haptics.
   await ping.evaluate(button => button.click())
   for (let i = 0; i < 7; i++) await ping.tap()
   await expect(ping).toBeDisabled()
@@ -77,21 +88,21 @@ test('a capped pool Ping stays silent until its bonus decays', async ({ page }) 
       guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
     },
   })
-  await page.getByRole('button', { name: 'open data' }).evaluate(button => button.click())
+  await returnToFoundry(page)
   const poolPing = page.getByRole('button', { name: 'ping pool 1 staging' })
   const bonus = page.getByRole('progressbar', { name: 'pool 1 fill-based bandwidth multiplier ping bonus' })
-  await page.getByRole('button', { name: /^(expand|collapse) pool 1$/ }).tap()
-  // Ensure the native bridge and click listener are ready before testing a silent action.
-  await expect.poll(() => pulses(page)).toEqual(['tap'])
+  await page.getByRole('button', { name: 'KB Pool', exact: true }).tap()
+  // Account for haptics from the actual route and disclosure, not just the Ping.
+  const baseline = await pulses(page)
   await expect(bonus).toHaveAttribute('aria-valuenow', String(cap))
   await poolPing.tap()
   await page.evaluate(() => new Promise(resolve => window.setTimeout(resolve, 0)))
-  expect(await pulses(page)).toEqual(['tap'])
+  expect(await pulses(page)).toEqual(baseline)
   // Enable decay so that the next tap is accepted; the tally detects any extra capped tick.
   await page.evaluate(() => { window.tensAllowTicks = true })
   await expect(bonus).not.toHaveAttribute('aria-valuenow', String(cap))
   await poolPing.tap()
-  await expect.poll(() => pulses(page)).toEqual(['tap', 'tap'])
+  await expect.poll(() => pulses(page)).toEqual([...baseline, 'tap'])
 })
 
 for (const { disabled, expected } of [
@@ -105,12 +116,12 @@ for (const { disabled, expected } of [
       const haptics = page.getByRole('button', { name: 'Haptics settings', exact: true })
       const about = page.getByRole('button', { name: 'About settings', exact: true })
       await expect(tools).toBeVisible()
-      if (!await about.isVisible()) await tools.evaluate(button => button.click())
+      if (!await about.isVisible()) await tools.click()
       await expect(about).toBeVisible()
       await expect(haptics).toHaveAttribute('aria-expanded', 'false')
       const displaySwitch = page.getByRole('switch', { name: disabled, exact: true })
       await expect(displaySwitch).toHaveCount(0)
-      await haptics.evaluate(button => button.click())
+      await haptics.click()
       await expect(haptics).toHaveAttribute('aria-expanded', 'true')
       return displaySwitch
     }
@@ -122,12 +133,13 @@ for (const { disabled, expected } of [
     await expect(await controls()).toHaveAttribute('aria-checked', 'false')
     const other = disabled === 'Tap haptics' ? 'Game event haptics' : 'Tap haptics'
     await expect(page.getByRole('switch', { name: other, exact: true })).toHaveAttribute('aria-checked', 'true')
-    await page.getByRole('button', { name: 'open data', exact: true }).evaluate(button => button.click())
+    await returnToFoundry(page)
+    const baseline = await pulses(page)
     for (let i = 0; i < 8; i++) await ping.tap()
     await page.getByRole('button', { name: 'compile 8 bits into a Byte' }).tap()
     await expect(page.locator('[data-manual-feedback="compile"]')).toBeVisible()
     await expect(page.locator('[data-manual-feedback="compile"]')).toHaveCount(0)
-    expect(await pulses(page)).toEqual(expected)
+    expect((await pulses(page)).slice(baseline.length)).toEqual(expected)
   })
 }
 
@@ -158,6 +170,7 @@ for (const { events, hidden, expected } of [
     if (hidden) {
       await page.evaluate(() => {
         window.tensVisible = true
+        // e2e:allow-synthetic Mocked page lifecycle or device sensor, not a control activation.
         document.dispatchEvent(new Event('visibilitychange'))
       })
     }

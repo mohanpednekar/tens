@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
@@ -48,6 +48,7 @@ const boot = async (page, { width, iPad = false, automated = false, emptyThirdTi
 }
 
 const select = (page, id) => page.evaluate(id => {
+  // e2e:allow-synthetic Bridge simulation or deterministic touch-gesture regression, not a shortcut to a control.
   window.dispatchEvent(Object.assign(new Event('tensNativeNavSelect'), { id }))
 }, id)
 
@@ -212,6 +213,7 @@ test('the Foundry attention dot lands with its symbol on swipe and tap, and retu
   const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2
   const at = (type, x) => factory.evaluate((target, { type, x }) => {
     const touch = new Touch({ identifier: 14, target, clientX: x, clientY: 48 })
+    // e2e:allow-synthetic Bridge simulation or deterministic touch-gesture regression, not a shortcut to a control.
     target.dispatchEvent(new TouchEvent(type, {
       bubbles: true, cancelable: true, changedTouches: [touch],
       touches: type === 'touchstart' || type === 'touchmove' ? [touch] : [],
