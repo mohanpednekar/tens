@@ -1163,6 +1163,12 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               each completed Purge adds 10% of base Factory production: ×1.1 after one Purge, ×2 after ten, and ×11 after 100.
             </li>
             <li>
+              <strong>Scale Up Head Start</strong> (Firmware → Prestige) starts the next normal Factory run
+              with the first Scale Ups already completed, including their production bonuses. The current
+              run is unchanged. Costs 30, 300, 3,000 PP and so on, for up to ten Scale Ups.
+              It does not apply in Challenges or Sprints.
+            </li>
+            <li>
               Cache Warm ({CACHE_WARM_UNLOCK_COST} PP on Firmware → Prestige) starts every Purge, Scale Up and Overclock with
               level 1 already complete for the tier of your highest unlocked Storage pool, with or without disks.
             </li>
