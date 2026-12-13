@@ -1,24 +1,25 @@
 import { expect, test } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
-import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+import { createInitialGameState, detectAchievements } from '../src/game/engine.js'
 
 for (const theme of ['light', 'dark']) {
   test(`Scale Up Head Start purchases take effect on the next run (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 430, height: 844 })
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
-    const state = SEEDS.mid()
-    const originalScaleUps = state.scaleUpCount ?? 0
-    state.purge = { ...state.purge, count: 10, points: 90 }
-    state.autoPurgeEnabled = false
-    state.autoScaleUpEnabled = false
-    state.autoOverclockEnabled = false
-    state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+    const fresh = createInitialGameState()
+    const state = detectAchievements({
+      ...fresh,
+      intro: { ...fresh.intro, mainGameUnlocked: true },
+      purge: { ...fresh.purge, count: 10, points: 90 },
+      guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
+    })
     await page.addInitScript(({ state, theme }) => {
+      window.CapacitorCustomPlatform = { name: 'ios' }
       localStorage.setItem('tens_theme_preference', theme)
+      localStorage.setItem('tens_achievement_notification_seconds', '3')
       localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
       if (sessionStorage.getItem('head-start-seeded')) return
       sessionStorage.setItem('head-start-seeded', 'yes')
-      window.CapacitorCustomPlatform = { name: 'ios' }
       localStorage.setItem('tens_game_state', JSON.stringify(state))
     }, { state, theme })
     await page.goto('')
@@ -29,9 +30,9 @@ for (const theme of ['light', 'dark']) {
     await expect(page.getByRole('button', { name: 'Buy Scale Up Head Start level 3 for 120 Purge Points', exact: true })).toBeDisabled()
     const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')))
     await expect.poll(async () => (await read()).scaleUpHeadStartLevel).toBe(2)
-    expect((await read()).scaleUpCount).toBe(originalScaleUps)
+    expect((await read()).scaleUpCount).toBe(0)
 
-    await page.getByRole('button', { name: 'open settings', exact: true }).click()
+    await page.getByRole('button', { name: 'open tools', exact: true }).click()
     await page.getByRole('button', { name: /Reset, Restart, Reformat/ }).click()
     page.once('dialog', dialog => dialog.accept())
     await page.getByRole('button', { name: 'Restart current Purge', exact: true }).click()
