@@ -15,15 +15,15 @@ const money = (state, bits) => ({ ...state, resources: { ...state.resources, [MO
 const level = (state, id, raw) => ({ ...state, purchaseLevels: { ...state.purchaseLevels, [id]: raw } })
 
 describe('Scale Up Head Start', () => {
-  it('buys each level in order, doubles the price, and caps at ten', () => {
+  it('buys each level in order, multiplies the price by ten, and caps at ten', () => {
     expect(buyScaleUpHeadStart(ready(29)).scaleUpHeadStartLevel).toBe(0)
-    let state = ready(30690)
+    let state = ready(33_333_333_330)
     for (let n = 0; n < 10; n++) {
-      expect(getScaleUpHeadStartCost(state)).toBe(30 * 2 ** n)
+      expect(getScaleUpHeadStartCost(state)).toBe(30 * 10 ** n)
       const prev = state
       state = buyScaleUpHeadStart(state)
       expect(state.scaleUpHeadStartLevel).toBe(n + 1)
-      expect(state.purge.points).toBe(prev.purge.points - 30 * 2 ** n)
+      expect(state.purge.points).toBe(prev.purge.points - 30 * 10 ** n)
       expect(state.scaleUpCount).toBe(0)
       expect(state.owned).toBe(prev.owned)
     }

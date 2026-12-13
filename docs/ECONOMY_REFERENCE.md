@@ -3055,7 +3055,7 @@ Two Byte Foundry upgrades replace the single "Upgrade Data Stream"; only one run
 
 ### Scale Up Head Start
 
-Firmware → Prestige. Each of the ten levels costs `30 × 2^n` PP, where `n` is the level already bought (30, 60, 120 … 15,360 PP; 30,690 PP total). A purchase does not change the current run. A normal fresh Factory ladder after Purge, Overclock, Restart, Reboot, or returning from a Factory challenge applies the first `n` Scale Up claims' tier records, production multipliers and next requirement. Resources and purchases follow the normal reset rules; the head start does not award PP, XP or completed purchase levels. Tiers still reappear as their predecessors reach two completed levels, as after ordinary Scale Ups. It does not reapply on Scale Up or affect Factory challenges, Sprints or events. Ownership survives gameplay resets and defaults to zero on old saves.
+Firmware → Prestige. Each of the ten levels costs `30 × 10^n` PP, where `n` is the level already bought (30, 300, 3,000 … 30,000,000,000 PP; 33,333,333,330 PP total). A purchase does not change the current run. A normal fresh Factory ladder after Purge, Overclock, Restart, Reboot, or returning from a Factory challenge applies the first `n` Scale Up claims' tier records, production multipliers and next requirement. Resources and purchases follow the normal reset rules; the head start does not award PP, XP or completed purchase levels. Tiers still reappear as their predecessors reach two completed levels, as after ordinary Scale Ups. It does not reapply on Scale Up or affect Factory challenges, Sprints or events. Ownership survives gameplay resets and defaults to zero on old saves.
 
 ### Purge Dividend
 
