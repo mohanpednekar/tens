@@ -16,6 +16,7 @@ import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
 import PurchaseAction from './PurchaseAction'
 import AboutSection from './AboutSection'
+import AppIconSettings, { useAppIcon } from './AppIconSettings'
 import { AllThemesOffer, ThemeShopPanel, useThemePrices } from './ThemeShop'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
@@ -530,6 +531,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
   const [code, setCode] = useState('')
   const [codeStatus, setCodeStatus] = useState(null)
   const [dummyPurchaseFailed, setDummyPurchaseFailed] = useState(false)
+  const appIcon = useAppIcon()
   // Stable so the memoized StylePicker only re-renders when ownership changes.
   const styleLocked = useCallback(id => !isThemeStyleUnlocked(id, themeEntitlements, themesForSale), [themeEntitlements, themesForSale])
   const themePrices = useThemePrices(themesForSale && Boolean(onThemeStyleChange))
@@ -875,6 +877,11 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
       )}
 
       <SettingsGroup label="Display">
+        {appIcon && (
+          <SettingsItem icon="◈" label="App Icon" value={appIcon.label} onOpen={appIcon.refresh}>
+            <AppIconSettings setting={appIcon} />
+          </SettingsItem>
+        )}
         <DailyThoughtItem />
         {gameHaptics?.supported && (
           <SettingsItem icon="◈" label="Haptics">
