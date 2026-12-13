@@ -70,7 +70,7 @@ const openingPrelude = {
   page: 'foundry', manualSection: 'overview section', priority: 1000,
   trigger: always, firstRunOnly: true, previewOnly: true, presentation: 'full', finishLabel: 'Start',
   steps: [
-    step('One bit left', 'The Factory has gone quiet, but the Foundry console still responds.\n\nSend a Ping. One bit is enough to get started.', '📟'),
+    step('One bit left', 'The Factory has gone quiet, but the Foundry console still responds.\n\nSend a Ping. See what still answers.', '📟'),
   ],
 }
 

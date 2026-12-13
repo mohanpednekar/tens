@@ -1,3 +1,4 @@
+import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
 import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
@@ -1541,6 +1542,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'dailyChallengesUnlocked': return isDailyChallengesAvailable(state)
     case 'buyMaxUnlocked': return isBuyMaxUnlocked(state)
     case 'foundrySpeedUnlocked': return getFoundrySpeedMaximum(state.intro) >= condition.min
+    case 'storagePoolMilestone': return Boolean(state.intro?.mainGameUnlocked) || hasStoragePoolCapacity(state)
     case 'storageUnlocked': return Boolean(state.intro?.mainGameUnlocked) || isStorageUnlocked(state)
     case 'scaleUpRevealed': return isScaleUpRevealed(state)
     case 'tierPurchased': return (state.purchased?.[condition.tierId] ?? 0) > 0 || (state.purchaseLevels?.[condition.tierId] ?? 1) > 1
@@ -1604,7 +1606,8 @@ export const getAchievementProgress = (state, condition) => {
     case 'tierLevel': return { current: Math.max(0, (state.purchaseLevels?.[condition.tierId] ?? 1) - 1), target: condition.min - 1 }
     case 'poolsCompacted': return { current: getCompactedPoolCount(state), target: condition.min }
     case 'queueJumpTiers': return { current: getQueueJumpTierCount(state), target: condition.min }
-    case 'storageUnlocked': {
+    case 'storageUnlocked':
+    case 'storagePoolMilestone': {
       const doublings = capacity => Math.log2(Math.max(capacity, INTRO_STARTING_CAPACITY) / INTRO_STARTING_CAPACITY)
       return { current: Math.floor(doublings(state.intro?.capacity ?? 0)), target: doublings(INTRO_DISK_UNLOCK_CAPACITY) }
     }
@@ -4702,7 +4705,12 @@ export const isIntroConversionUnlocked = state => (state.intro?.capacity ?? 0) >
 // equal to pool 1's own getPoolCapacityUnlockThresholdBits(1), so Storage and its first pool card
 // reveal at the same instant) at once. A later, more deliberate reveal than
 // isIntroConversionUnlocked's own 1000-bit gate above — see layers.js.
-export const isStorageUnlocked = state => (state.intro?.capacity ?? 0) >= INTRO_DISK_UNLOCK_CAPACITY
+const hasStoragePoolCapacity = state => (state.intro?.capacity ?? 0) >= INTRO_DISK_UNLOCK_CAPACITY
+
+export const isStorageUnlocked = state => hasStoragePoolCapacity(state)
+  && (!ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, STORAGE_POOLS_ACHIEVEMENT_ID)
+    // A legacy or imported snapshot may reach the milestone before its earned map is reconciled.
+    || isAchievementConditionMet(state, ACHIEVEMENT_BY_ID[STORAGE_POOLS_ACHIEVEMENT_ID].condition))
 
 // Byte-scale (SI) unit ladder — B/KB/MB/… scaling by 1000 each step, reusing TIER_DEFINITIONS' own
 // tier symbols. Storage (Disk sizes — see formatDiskSize below) stays on this SI scale; Memory
@@ -4914,7 +4922,12 @@ export const convertIntroBitsToKilobytes = state => {
 export const latchMainGameUnlocked = state => {
   if (state.intro?.mainGameUnlocked) return state
   if (!isStorageUnlocked(state)) return state
-  return { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
+  const unlocked = { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
+  if (!ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, STORAGE_POOLS_ACHIEVEMENT_ID)) return unlocked
+  // Award the Storage reward on the same state transition, even for a direct Capacity claim.
+  // Do not move any other achievement's detection earlier in the production tick.
+  const achievements = state.achievements ?? { counters: { pings: 0 } }
+  return { ...unlocked, achievements: { ...achievements, earned: { ...achievements.earned, [STORAGE_POOLS_ACHIEVEMENT_ID]: true } } }
 }
 
 // The Byte generator accrues continuously, but only whole bits are spendable below

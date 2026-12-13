@@ -38,12 +38,13 @@ test('one Prologue precedes Ping, then missions teach Compile with both toasts v
   await expect(ping).toBeVisible()
   await ping.click()
   await expect(page.getByText('0 → 1 bit')).toBeVisible()
+  await expect(page.getByText('Now fill it.')).toBeVisible()
   await expect(ping).toHaveAttribute('aria-disabled', 'true')
   // e2e:allow-synthetic Negative control: the visible, busy Ping must ignore a scripted activation.
   await ping.evaluate(button => button.click())
   const mission = page.getByRole('region', { name: 'Current mission' })
   await expect(mission).toContainText('Collect 8 bits')
-  await expect(page.getByText('Now you’re qualified to play')).toBeVisible()
+  await expect(page.getByText('Byte Generator unlocked.')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(1)
   for (let i = 1; i < 8; i++) await ping.click()
@@ -232,15 +233,18 @@ test('the Storage Manual shows both funding paths at 320px', async ({ page }) =>
 })
 
 test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
+  test.setTimeout(60000)
   await page.addInitScript(() => localStorage.setItem('tens_whats_new_seen', '999.0.0'))
   await page.clock.install()
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
     guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0' } },
-    achievements: { earned: { kibiNotKilo: true, itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
+    achievements: { earned: { itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
   } })
   await expect(page.getByRole('dialog', { name: 'Foundry feeds the Factory' })).toHaveCount(0)
   await openFoundry(page)
+  const pool = page.locator('[data-foundry-pool="1"]')
+  await expect(pool).toHaveCount(0)
   const foundryMission = page.getByRole('region', { name: 'Current mission' })
   await expect(foundryMission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '9 / 10 steps to 1 KiB')
   await page.getByRole('button', { name: 'upgrade data stream capacity', exact: true }).click()
@@ -248,12 +252,16 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   await expect(ping).toHaveCount(0)
   await page.clock.runFor(60_000)
   const open = foundryMission.getByRole('button', { name: 'Open the Factory', exact: true })
-  await expect(open).toBeVisible({ timeout: 25000 })
-  await open.press('Enter')
-  await factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true }).press('Enter')
+  const introAction = factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true })
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).achievements.earned.kibiNotKilo, saveKey)).toBe(true)
+  // The intro can open automatically as the upgrade completes; its button takes
+  // precedence over the underlying mission action when it is already on screen.
+  if (!await introAction.isVisible()) await open.press('Enter')
+  await introAction.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
   await expect(ping).toHaveCount(0)
   await openFoundry(page)
+  await expect(pool).toBeVisible()
   const purpose = page.getByText('Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.')
   await expect(purpose).toBeVisible()
   await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
