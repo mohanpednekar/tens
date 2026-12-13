@@ -1172,7 +1172,7 @@ its thin bar when expanded). Headers, collapsed pools, Data Stream, Provision Di
 Expanded Foundry Power displays its automatic Charger status at the right of the tier heading:
 eight input symbols (empty slots greyed out), an arrow to the output symbol, a countdown during the merge, `⏸` for paused and `⊘` when the
 destination is full. Its ten held-unit segments remain full-width and are not merge slots. On iPhone the
-Power title toggles only that card; iPad’s selected tier still shows its expanded details.
+Pool, Lake and Cells titles each toggle only their own section. Opening another tier closes the previous tier’s sections. iPad’s selected tier still shows all three sections expanded.
 
 See the "Once unlocked" bullet under **Power page**: nodes with held-count dots and their Charger on the
 header line, 8→1 / ⚡ Charge on a dashed connector to the next tier, presets only on the selected node.
