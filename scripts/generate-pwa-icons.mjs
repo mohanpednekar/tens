@@ -4,14 +4,14 @@ import { themes } from '../src/theme/tokens.js'
 
 // The official trailer's ten rounded signal bars, in the default Tens theme.
 // Each bar is taller than the last. Changing the rate of that rise creates the
-// wave: the silhouette rounds off in the middle, then steepens toward the end.
+// wave: the silhouette rises smoothly with a gentle change in cadence.
 const PALETTE = themes.dark.color
 const BG = PALETTE.page
 const rgb = hex => hex.match(/[0-9a-f]{2}/gi).map(channel => Number.parseInt(channel, 16))
 const INDIGO = rgb(PALETTE.accent)
 const VIOLET = rgb(PALETTE.violet)
 const GREEN = rgb(PALETTE.good)
-const HEIGHTS = [44, 88, 143, 194, 224, 239, 248, 262, 325, 411]
+const HEIGHTS = [44, 79, 119, 163, 205, 242, 273, 303, 337, 374]
 const mix = (a, b, fraction) => a.map((channel, index) => Math.round(channel + (b[index] - channel) * fraction))
 const color = channels => '#' + channels.map(channel => channel.toString(16).padStart(2, '0')).join('')
 
@@ -20,7 +20,7 @@ const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height
 const risingTen = ({ scale = 1, field = true, monochrome = false, tiny = false } = {}) => {
   // At 16 px a literal ten 0.75px bars blur. Use six heavier bars that
   // keep the same rising, rounded silhouette. All other sizes retain ten.
-  const heights = tiny ? [52, 121, 165, 196, 273, 411] : HEIGHTS
+  const heights = tiny ? [52, 116, 187, 252, 311, 374] : HEIGHTS
   const width = tiny ? 96 : 48
   const gap = tiny ? 31 : 24
   const left = (1024 - heights.length * width - (heights.length - 1) * gap) / 2
