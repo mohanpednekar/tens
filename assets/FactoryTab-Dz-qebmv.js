@@ -1,6 +1,7 @@
-import{Dt as e,Jn as t,Pt as n,Vr as r,Zr as i,a,ar as o,ci as s,ei as c,i as l,n as u,nr as d,o as f,pr as p,r as m,si as h,ti as g,un as _,v,xr as y,y as b}from"./index-l1o7O9Ox.js";var x=s(h(),1),S=n(),C=g.p`
+import{Dt as e,Jn as t,Pt as n,Vr as r,Zr as i,a,ar as o,ci as s,ei as c,i as l,n as u,nr as d,o as f,pr as p,r as m,si as h,ti as g,un as _,v,xr as y,y as b}from"./index-BynDUeBN.js";var x=s(h(),1),S=n(),C=g.p`
   color: ${e=>e.theme.color.textMuted};
   display: flex;
+  flex-wrap: wrap;
   font-size: ${e=>e.theme.type.scale.xs.size};
   gap: ${e=>e.theme.space.md};
   justify-content: center;
@@ -8,7 +9,9 @@ import{Dt as e,Jn as t,Pt as n,Vr as r,Zr as i,a,ar as o,ci as s,ei as c,i as l,
 `,w=g.div`
   display: grid;
   gap: 6px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Five at ordinary sizes; fewer only when larger type needs a wider tile. */
+  grid-template-columns: repeat(auto-fit,
+    minmax(min(100%, max(44px, 2.35rem, calc((100% - 24px) / 5))), 1fr));
 `,T={completed:c`
     background: color-mix(in srgb, ${e=>e.theme.color.good} 14%, ${e=>e.theme.color.surface});
     border-color: ${e=>e.theme.color.good};
@@ -30,7 +33,9 @@ import{Dt as e,Jn as t,Pt as n,Vr as r,Zr as i,a,ar as o,ci as s,ei as c,i as l,
   flex-direction: column;
   font: inherit;
   gap: 1px;
+  inline-size: 100%;
   justify-content: center;
+  min-block-size: 2.75rem;
   min-width: 0;
   padding: 2px;
   ${e=>T[e.$status]}
