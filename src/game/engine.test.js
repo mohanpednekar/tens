@@ -8800,7 +8800,7 @@ describe('purgeGame', () => {
       computeFlopsAutobuyerAttemptBudgets: { [flopId]: 0.5 },
     }
     const after = purgeGame(state)
-    expect(after.era).toEqual({ count: 2 })
+    expect(after.era.count).toBe(2)
     expect(after.eons).toEqual({ balance: 7 })
     expect(after.hyperscalerCount).toBe(4)
     expect(after.eonsUpgrades).toEqual({ someUpgrade: 3 })

@@ -1,3 +1,4 @@
+import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
 import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
 import {
@@ -1734,6 +1735,10 @@ const eraGameCore = state => {
   const initial = createInitialGameState()
   const eonsAwarded = getEonsAwarded(state)
   const nextEraCount = clampNonNegative(state.era?.count ?? 0) + 1
+  const activeSeconds = clampNonNegative(state.activePlaySeconds ?? 0)
+  const priorReboot = state.era?.startedAtActiveSeconds ?? state.achievements?.counters?.lastRebootPlaySeconds
+  const rebootStart = nextEraCount === 1 ? 0 : priorReboot
+  const rebootSeconds = validRunSeconds(rebootStart) && activeSeconds >= rebootStart ? activeSeconds - rebootStart : null
   const unboundedUnlocked = isOverflowModeUnlocked(state)
 
   const base = {
@@ -1781,7 +1786,11 @@ const eraGameCore = state => {
     guides: latchAccelerateReveal(state).guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
     hackathon: state.hackathon ?? initial.hackathon,
-    era: { count: nextEraCount },
+    era: {
+      count: nextEraCount,
+      startedAtActiveSeconds: activeSeconds,
+      recentPrestiges: recordPrestige(state, 'reboot', nextEraCount, rebootSeconds),
+    },
     eons: { balance: clampNonNegative(state.eons?.balance ?? 0) + eonsAwarded },
     hyperscalerCount: clampNonNegative(state.hyperscalerCount ?? 0),
     eonsUpgrades: state.eonsUpgrades ?? initial.eonsUpgrades,
@@ -2505,7 +2514,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // here, by definition of this branch — so it always fires as soon as the budget crosses 1.
     // purgeGame's own reset zeroes the budget back out; no need to pass the incremented value
     // in, it would just be discarded.
-    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops))
+    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops, elapsedSeconds))
     return tickStorage({ ...stateAfterFlops, autoPurgeAttemptBudget: nextBudget })
   }
 
@@ -2712,7 +2721,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   ) {
     const budget = tickState.autoPurgeAttemptBudget ?? 0
     if (budget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(tickState)) {
-      tickState = purgeGame(tickState)
+      tickState = purgeGame(tickState, elapsedSeconds)
     }
   }
 
@@ -9077,8 +9086,21 @@ const consumeXpForLastTierTickspeedCore = (amount, allowEmptyLastTier) => state 
 
 // A Purge that awarded a Purge (not a repeat challenge completion) bumps the lifetime Purge count, which survives
 // Reboot; a Purge in a cycle with no manual tier purchase earns 'Look ma, no hands'.
-export const purgeGame = state => {
+export const purgeGame = (state, finalTickSeconds = 0) => {
   let next = purgeGameCore(state)
+  if (next !== state && next.purge.count > state.purge.count) {
+    // The regular cycle clock increments after a tick. Auto-Purge completes inside
+    // that tick and resets the clock, so include the finishing tick in history only.
+    const cycle = state.purge?.cycleSeconds
+    next = {
+      ...next,
+      era: {
+        ...next.era,
+        recentPrestiges: recordPrestige(state, 'purge', getLifetimePurges(state) + 1,
+          validRunSeconds(cycle) ? cycle + finalTickSeconds : null),
+      },
+    }
+  }
   if (next !== state && next.purge.count > state.purge.count && !excludesPurgeDividend(state)) {
     const seconds = state.purge.dividend?.cycleSeconds
     const award = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel, isOverflowModeUnlocked(state))

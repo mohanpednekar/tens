@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
 ### Changed
 - Expanded Power shows live merge slots beside the tier heading, without shrinking the held-unit meter. On iPhone, tap Pool, Lake or Cells again to collapse just that section.
