@@ -86,7 +86,7 @@ test('the first Factory guide waits for Sleep progress and gates Factory control
   await seed(page, {
     [saveKey]: {
       intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
-      guides: { catalog: 2, seen: { scaleUp: '0.56.0' } },
+      guides: { catalog: 2, seen: { scaleUp: '0.56.0', accelerate: '0.57.0' } },
       achievements: { earned: { itCompiles: true, kibiNotKilo: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
     },
     tens_last_save_timestamp: Date.now() - 11 * 60 * 1000,
