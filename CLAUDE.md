@@ -404,7 +404,7 @@ docs/                        ← DESIGN_HISTORY.md (the "why": superseded formul
                                lake engine code), MAINPAGE_REFERENCE.md (incl. ComputePage), COMPONENTS_REFERENCE.md
                                (component props/styling), TESTING_REFERENCE.md, THEMING_REFERENCE.md, PWA_REFERENCE.md,
                                NATIVE_APPS_REFERENCE.md, DEVMODE_REFERENCE.md, RELEASE_ANDROID/IOS.md, STORE_LISTING.md,
-                               STORE_RELEASE.md (automated store pipeline), REPO_META_REFERENCE.md (Funding/License rationale)
+                               STORE_RELEASE.md (automated store pipeline), ICLOUD_BACKUP.md (iCloud backup/sync), REPO_META_REFERENCE.md (Funding/License rationale)
 src/                      ← per-file roles: src/CLAUDE.md "Source layout"
   game/                   ← layers.js (TIER_DEFINITIONS + all game constants — single source of truth), engine.js
                             (pure state functions; leaf modules in engine/*.js), useIncrementalGame.js (the hook),
@@ -413,7 +413,7 @@ src/                      ← per-file roles: src/CLAUDE.md "Source layout"
   pages/                  ← one directory per screen, `<Page>/index.jsx` (roles: src/CLAUDE.md; layout: MAINPAGE_REFERENCE). Page ids:
                             'foundry' (also holds Storage), 'boosters' (Power), 'compute' (Flops), 'game' (Factory),
                             'perks' (Firmware), 'challenges' (Factory challenges), 'arena' (Sprints), 'milestones', 'stats', 'achievements', 'darkweb', 'info', 'settings', 'dev'
-  theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/native shell/errorReporting
+  theme/, services/       ← design tokens + layout classes (THEMING_REFERENCE); monetization/cloudSave/iCloud backup/native shell/errorReporting
   App.jsx                 ← root: single `useIncrementalGame()` call, `page` useState switch (not a router), Foundry gate;
                             `AppLayout` renders the optional companion page
 capacitor.config.js, android/, ios/ ← Capacitor wrap ("Native apps")
