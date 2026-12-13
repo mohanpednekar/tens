@@ -413,7 +413,7 @@ services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP
                           `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — via `SITE_URL` through CapacitorHttp on supported native apps for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
                           `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization),
                           themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`);
-                          iCloudBackup.js/useICloudSync.js/reconcileICloudSync.js (iOS iCloud backup and sync; docs/ICLOUD_BACKUP.md)
+                          iCloudBackup.js/useICloudSync.js/reconcileICloudSync.js/startupICloudSync.js (iOS iCloud backup and sync; docs/ICLOUD_BACKUP.md)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                           switches pages via local `page` useState (Firmware/Arena/Manual/Settings/Milestones/Stats/Achievements/Challenges are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
                           `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.

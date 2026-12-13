@@ -404,7 +404,8 @@ docs/                        ← DESIGN_HISTORY.md (the "why": superseded formul
                                lake engine code), MAINPAGE_REFERENCE.md (incl. ComputePage), COMPONENTS_REFERENCE.md
                                (component props/styling), TESTING_REFERENCE.md, THEMING_REFERENCE.md, PWA_REFERENCE.md,
                                NATIVE_APPS_REFERENCE.md, DEVMODE_REFERENCE.md, RELEASE_ANDROID/IOS.md, STORE_LISTING.md,
-                               STORE_RELEASE.md (automated store pipeline), ICLOUD_BACKUP.md (iCloud backup/sync), REPO_META_REFERENCE.md (Funding/License rationale)
+                               STORE_RELEASE.md (automated store pipeline),
+                               ICLOUD_BACKUP.md (iCloud backup/sync), REPO_META_REFERENCE.md (Funding/License rationale)
 src/                      ← per-file roles: src/CLAUDE.md "Source layout"
   game/                   ← layers.js (TIER_DEFINITIONS + all game constants — single source of truth), engine.js
                             (pure state functions; leaf modules in engine/*.js), useIncrementalGame.js (the hook),
