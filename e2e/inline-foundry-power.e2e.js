@@ -105,6 +105,7 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
   { width: 320, phase: 'collecting', cores: 14, text: '4/8 merge slots filled · Collecting for auto-charge' },
   { width: 320, phase: 'ready', cores: 18, text: '8/8 merge slots filled · Ready to auto-charge' },
   { width: 320, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
+  { width: 1133, iPad: true, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
   { width: 430, phase: 'running', cores: 10, timer: 48, text: '8/8 merge slots filled · Auto-charge running' },
   { width: 430, phase: 'paused', cores: 18, paused: true, text: '8/8 merge slots filled · Auto-charge paused' },
   { width: 1133, iPad: true, phase: 'capped', cores: 18, nodes: 10, text: '8/8 merge slots filled · Battery storage full' },
@@ -127,9 +128,17 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
     const status = power.locator('[data-inline-merge-status]')
     await expect(status).toHaveAttribute('title', new RegExp(text))
     if (phase === 'running') {
-      await expect(status.getByText('8/8 · ⏳ 48s', { exact: true })).toBeVisible()
+      await expect(status.getByText('⏳ 48s', { exact: true })).toBeVisible()
     }
-    await expect(status.locator('[data-inline-merge-route]')).toHaveText(`${POWER_ENTITY_ICONS[0]} → ${POWER_ENTITY_ICONS[1]}`)
+    const inputs = status.locator('[data-inline-merge-inputs] > span')
+    await expect(inputs).toHaveText(Array(8).fill(POWER_ENTITY_ICONS[0]))
+    await expect(status.locator('[data-inline-merge-inputs] > [data-full]')).toHaveCount(phase === 'collecting' ? 4 : 8)
+    if (phase === 'collecting') {
+      await expect(inputs.nth(3)).toHaveCSS('opacity', '1')
+      await expect(inputs.nth(4)).toHaveCSS('filter', 'grayscale(1)')
+      await expect(inputs.nth(4)).toHaveCSS('opacity', '0.34')
+    }
+    await expect(status.locator('[data-inline-merge-output]')).toHaveText(`→ ${POWER_ENTITY_ICONS[1]}`)
     await expect(power.locator('[data-cell-meter] > i')).toHaveCount(10)
     const [meter, badge, title] = await Promise.all([
       power.locator('[data-cell-meter]').boundingBox(), status.boundingBox(), power.locator('[data-inline-tier-title]').boundingBox(),
@@ -157,6 +166,29 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
     }
   })
 }
+
+test('higher Power tiers use their own emoji without overflowing a 320px phone', async ({ page }) => {
+  await boot(page, { width: 320, automated: true, nativeNav: false, configureSave: state => ({
+    ...state,
+    intro: { ...state.intro, computeNodes: 10, autoMergeNodesIntoCluster: true,
+      computeNodesMergeRemainingSeconds: 48 },
+  }) })
+  await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+  const power = page.getByRole('region', { name: 'MB Power card' })
+  await power.getByRole('button', { name: 'MB Power', exact: true }).click()
+  const status = power.locator('[data-inline-merge-status]')
+  await expect(status.locator('[data-inline-merge-inputs] > [data-full]')).toHaveText(Array(8).fill(POWER_ENTITY_ICONS[1]))
+  await expect(status.locator('[data-inline-merge-output]')).toHaveText(`→ ${POWER_ENTITY_ICONS[2]}`)
+  await expect(power.getByRole('button', { name: 'MB Power', exact: true })).toHaveAccessibleDescription(/8\/8 merge slots filled · Auto-charge running/)
+  const [meter, badge, title] = await Promise.all([
+    power.locator('[data-cell-meter]').boundingBox(), status.boundingBox(),
+    power.locator('[data-inline-tier-title]').boundingBox(),
+  ])
+  expect(badge.x + badge.width).toBeLessThanOrEqual(meter.x + meter.width + 1)
+  expect(badge.y - title.y).toBeLessThanOrEqual(8)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  if (process.env.MERGE_SLOT_CAPTURE) await power.screenshot({ path: '/tmp/tens-merge-slots-battery-320.png' })
+})
 
 test('iPad selects a tier on the left and keeps disk work above all three expanded sections', async ({ page }) => {
   await boot(page, { width: 1133, iPad: true })

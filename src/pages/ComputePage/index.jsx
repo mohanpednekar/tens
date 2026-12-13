@@ -138,7 +138,7 @@ const TierSelectButton = styled.button`
   font: inherit;
   text-align: left;
   ${p=>p.$inline ? '--tier-icon-width:1.15rem; --tier-label-gap:4px; min-width:0; gap:var(--tier-label-gap); min-height:44px; padding:0; align-items:flex-start;' : ''}
-  ${p=>p.$inline ? '[data-inline-tier-title] {flex-wrap:wrap;gap:2px 4px;} [data-inline-tier-body] {gap:4px;} [data-inline-tier-symbol] {line-height:1.15;} [data-inline-tier-symbol] {width:var(--tier-icon-width);} [role=group] {gap:2px;} [role=group] > span {width:.54rem;height:.54rem;}' : ''}
+  ${p=>p.$inline ? '[data-inline-tier-title] {flex-wrap:wrap;gap:2px 4px;} [data-inline-tier-title][data-inline-merge-shown] {flex-wrap:nowrap;} [data-inline-tier-body] {gap:4px;min-width:0;} [data-inline-tier-symbol] {line-height:1.15;} [data-inline-tier-symbol] {width:var(--tier-icon-width);} [role=group] {gap:2px;} [role=group] > span {width:.54rem;height:.54rem;}' : ''}
 
   &:hover {
     filter: brightness(1.15);
@@ -172,6 +172,13 @@ const NodeTitle = styled.span`
   min-width: 0;
 `
 
+const InlineMergeCoverage = styled(BoostsHint)`
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
 const InlineMergeStatus = styled.span`
   display: inline-flex;
   align-items: baseline;
@@ -184,6 +191,19 @@ const InlineMergeStatus = styled.span`
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   white-space: nowrap;
+`
+
+const InlineMergeInputs = styled.span`
+  display: inline-grid;
+  grid-template-columns: repeat(${COMPUTE_MERGE_RESERVE_CAP}, 1em);
+  align-items: center;
+  font-size: 0.58rem;
+  text-align: center;
+  color: ${p => p.theme.color.text};
+  & > :not([data-full]) {
+    filter: grayscale(1);
+    opacity: 0.34;
+  }
 `
 
 // A fixed width (rather than the symbol's own natural glyph width) keeps every tier's label
@@ -736,8 +756,8 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
                 }[inlineMergePhase]}`
                 : undefined
               const inlineMergeText = inlineMergePhase === 'running'
-                ? `${inlineMergeCount} · ⏳ ${formatPresetDuration(Math.ceil(remainingSeconds))}`
-                : `${{ paused: '⏸ ', capped: '⊘ ', waiting: '… ' }[inlineMergePhase] ?? ''}${inlineMergeCount}`
+                ? `⏳ ${formatPresetDuration(Math.ceil(remainingSeconds))}`
+                : { paused: '⏸', capped: '⊘', waiting: '…' }[inlineMergePhase]
               const showDetail = hasMergeRow && (
                 !autoEnabled || armedTierIndex === tierIndex || merging || reserveHeld > 0
               )
@@ -831,17 +851,22 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
                     >
                       <TierSymbol data-inline-tier-symbol aria-hidden="true">{row.symbol}</TierSymbol>
                       <NodeText data-inline-tier-body>
-                        <NodeTitle data-inline-tier-title>
+                        <NodeTitle data-inline-tier-title data-inline-merge-shown={inlineMergePhase ? '' : undefined}>
                           <TierLabel>
                             {row.label}
                             <VisuallyHidden>{` ${formatAmount(primaryHeld)}/${COMPUTE_ENTITY_CAP}`}</VisuallyHidden>
                           </TierLabel>
-                          <BoostsHint aria-hidden="true">→ {describeCoveredTiers(tierIndex)}</BoostsHint>
+                          <InlineMergeCoverage aria-hidden="true">→ {describeCoveredTiers(tierIndex)}</InlineMergeCoverage>
                           {inlineMergePhase && (
                             <InlineMergeStatus title={inlineMergeLabel}
                               $phase={inlineMergePhase} data-inline-merge-status>
-                              <span aria-hidden="true" data-inline-merge-route>{row.symbol} → {nextSymbol}</span>
-                              <span aria-hidden="true">{inlineMergeText}</span>
+                              <InlineMergeInputs aria-hidden="true" data-inline-merge-inputs>
+                                {Array.from({ length: COMPUTE_MERGE_RESERVE_CAP }, (_, slot) => (
+                                  <span key={slot} data-full={slot < reserveHeld ? '' : undefined}>{row.symbol}</span>
+                                ))}
+                              </InlineMergeInputs>
+                              <span aria-hidden="true" data-inline-merge-output>→ {nextSymbol}</span>
+                              {inlineMergeText && <span aria-hidden="true">{inlineMergeText}</span>}
                               <VisuallyHidden id={inlineMergeStatusId}>{row.label}, {formatAmount(primaryHeld)} ready; {row.label} into {row.mergeOutputLabel}; {inlineMergeLabel}</VisuallyHidden>
                             </InlineMergeStatus>
                           )}
