@@ -1,6 +1,6 @@
 import {
   applyAutobuyerMilestones, enterChallenge, getChallengeUnlockPurges, getDiskLadderSizeBits,
-  getPurgeGoalBits, isChallengeCompleted, isChallengeUnlocked, purgeGame,
+  getPurgeGoalBits, isChallengeCompleted, isChallengeUnlocked,
 } from 'game/engine'
 import {
   CHALLENGE_DEFINITIONS, ERA_ELIGIBILITY_PP, INTRO_BYTE_COMBINE_COST,
@@ -93,16 +93,4 @@ export const stageDevChallengeFinish = (state, id) => {
   const ready = withBits(staged, getPurgeGoalBits(staged))
   // Preserve automation on repeat seeds; only a first-win seed pauses Auto-Purge.
   return isChallengeCompleted(state, id) ? ready : { ...ready, autoPurgeEnabled: false }
-}
-
-// Run the ordinary first-win purge in the isolated slot. Seed a known test time only for a new
-// run; never overwrite a previous best or modify a different challenge already underway.
-export const earnDevChallengeCompletion = (state, id) => {
-  if (isChallengeCompleted(state, id)) return state
-  const staged = stageDevChallengeFinish(state, id)
-  if (staged === state) return state
-  const timed = state.challenges?.active === id ? staged : {
-    ...staged, challenges: { ...staged.challenges, activeSeconds: 60 },
-  }
-  return purgeGame(timed)
 }

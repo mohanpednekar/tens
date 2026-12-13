@@ -3,7 +3,7 @@ import {
   getPurgeGoalBits, isAchievementEarned, isComputeBoostTurnAvailable, isEraEligible, isStorageUnlocked, purgeGame,
 } from 'game/engine'
 import { INTRO_BYTE_COMBINE_COST } from 'game/layers'
-import { applyDevCheckpoint, DEV_CHALLENGES, earnDevChallengeCompletion, stageDevChallengeFinish } from './seedPresets'
+import { applyDevCheckpoint, DEV_CHALLENGES, stageDevChallengeFinish } from './seedPresets'
 
 describe('dev progression checkpoints', () => {
   it('fills only the Compile requirement and never reverts a compiled save', () => {
@@ -30,6 +30,10 @@ describe('dev progression checkpoints', () => {
   })
 })
 
+import { createDevChallengeBot, recordDevBotChallengeWin } from './challengeBot'
+
+const win = (id, seconds = 734) => ({ id, status: 'won', seconds })
+
 describe('dev challenge checkpoints', () => {
   it.each(DEV_CHALLENGES)('stages and awards $id through the actual engine; a repeat never awards additional PP', ({ id }) => {
     const original = createInitialGameState()
@@ -39,12 +43,11 @@ describe('dev challenge checkpoints', () => {
     expect(staged.autoPurgeEnabled).toBe(false)
     expect(staged.challenges.completed[id]).toBeUndefined()
 
-    const earned = earnDevChallengeCompletion(original, id)
+    const earned = recordDevBotChallengeWin(staged, win(id))
     expect(earned.challenges.completed[id]).toBe(true)
-    expect(earned.challenges.bestSeconds[id]).toBe(60)
+    expect(earned.challenges.bestSeconds[id]).toBe(734)
     expect(earned.purge.points).toBeGreaterThan(0)
     expect(earned.challenges.active).toBeNull()
-    expect(earnDevChallengeCompletion(earned, id)).toBe(earned)
     const repeatStage = stageDevChallengeFinish(earned, id)
     const repeated = purgeGame(repeatStage)
     expect(repeated.purge.points).toBe(earned.purge.points)
@@ -54,7 +57,7 @@ describe('dev challenge checkpoints', () => {
   })
 
   it('stages an earned repeat after Reboot without recreating the previous era’s Purges or automation', () => {
-    const earned = earnDevChallengeCompletion(createInitialGameState(), 'F25')
+    const earned = recordDevBotChallengeWin(stageDevChallengeFinish(createInitialGameState(), 'F25'), win('F25'))
     const wonTwice = detectAchievements(purgeGame(stageDevChallengeFinish(earned, 'F25')))
     const rebooted = eraGame(applyDevCheckpoint({ ...wonTwice, autoPurgeEnabled: true }, 'reboot-ready'))
     expect(rebooted.era.count).toBe(1)
@@ -82,7 +85,43 @@ describe('dev challenge checkpoints', () => {
   it('does not overwrite a different active challenge or accept an unknown id', () => {
     const stage = stageDevChallengeFinish(createInitialGameState(), 'F1')
     expect(stageDevChallengeFinish(stage, 'F2')).toBe(stage)
-    expect(earnDevChallengeCompletion(stage, 'F2')).toBe(stage)
-    expect(earnDevChallengeCompletion(stage, 'unknown')).toBe(stage)
+    expect(recordDevBotChallengeWin(stage, win('F2'))).toBe(stage)
+    expect(recordDevBotChallengeWin(stage, win('unknown'))).toBe(stage)
+  })
+})
+
+describe('challenge bot', () => {
+  it('ignores staged Bits and an existing run timer, without changing the source save', () => {
+    const staged = stageDevChallengeFinish(createInitialGameState(), 'F1')
+    const before = { ...staged, challenges: { ...staged.challenges, activeSeconds: 600 } }
+    const original = structuredClone(before)
+    const result = createDevChallengeBot(before, 'F1', { maxGameSeconds: 2 }).advance(3)
+    expect(result).toEqual({ id: 'F1', status: 'game-limit', seconds: 2 })
+    expect(before).toEqual(original)
+    expect(recordDevBotChallengeWin(before, result)).toBe(before)
+  })
+
+  it('reports a wall-time limit, locked challenges, and invalid result times', () => {
+    const fresh = createInitialGameState()
+    const staged = stageDevChallengeFinish(fresh, 'F1')
+    let now = 0
+    const bot = createDevChallengeBot(staged, 'F1', { now: () => now, wallLimitMs: 1 })
+    now = 2
+    expect(bot.advance()).toMatchObject({ status: 'runtime-limit', seconds: 0 })
+    expect(createDevChallengeBot(fresh, 'F1').advance()).toMatchObject({ status: 'unavailable' })
+    expect(recordDevBotChallengeWin(staged, win('F1', Infinity))).toBe(staged)
+    expect(recordDevBotChallengeWin(staged, win('F1', 0))).toBe(staged)
+  })
+
+  it('records the measured first win and keeps only faster repeats, with no repeat payout', () => {
+    const seed = stageDevChallengeFinish(createInitialGameState(), 'F1')
+    const first = recordDevBotChallengeWin(seed, win('F1', 4321))
+    const slower = recordDevBotChallengeWin(first, win('F1', 4322))
+    const faster = recordDevBotChallengeWin(slower, win('F1', 4288))
+    expect(first.challenges.bestSeconds.F1).toBe(4321)
+    expect(slower.challenges.bestSeconds.F1).toBe(4321)
+    expect(faster.challenges.bestSeconds.F1).toBe(4288)
+    expect(faster.purge.points).toBe(first.purge.points)
+    expect(faster.purge.count).toBe(first.purge.count)
   })
 })

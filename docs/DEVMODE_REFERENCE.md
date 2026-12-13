@@ -170,8 +170,10 @@ Omit `--save` to start fresh. The CLI prints machine-readable JSON to stdout and
 
 - **Progression:** Compile ready, a full 1 KB disk, First Boost ready, or Reboot ready.
   These prepare the isolated save without performing the action.
-- **Challenges:** choose a live Factory challenge. **Stage at goal** prepares a real run at
-  its Purge target; Auto-Purge pauses only on a first run. **Earn first win** uses the normal completion path,
-  with a one-minute sample time for a newly seeded run, and cannot award the same win twice.
-  **Stage repeat finish** keeps the current Purge count and automation, even after Reboot.
-  Winning the repeat gives no additional PP or Purge count. These presets do not replace a different challenge in progress.
+- **Challenges:** pick a Factory challenge by name, such as **Half Duplex (F1)**.
+  **Stage at goal** prepares the Purge button as a separate synthetic test.
+  **Run bot** starts fresh with the current Dev save’s upgrades and plays on a copy.
+  It discards staged Bits and the previous attempt timer. It reports elapsed game time, not
+  how long the tool took to run. **Record bot win** writes the measured time to the Dev save;
+  first wins receive the usual reward and repeats keep the faster best time without another
+  payout. Cancellation and limits record nothing. Neither action replaces a different active challenge.
