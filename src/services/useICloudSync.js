@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SAVE_SCHEMA_VERSION } from 'game/storage'
-import { clearICloudSyncCheckpoint, loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { clearICloudSyncCheckpoint, loadICloudSyncCheckpoint, reconciliationStamp, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { isICloudBackupPlatform, loadICloudBackup } from 'services/iCloudBackup'
 import { hashICloudProgress, reconcileICloudSync } from 'services/reconcileICloudSync'
 
@@ -9,7 +9,7 @@ import { ICLOUD_BEFORE_RELEASE, ICLOUD_FOREGROUND_CHANGED, ownsICloudForeground 
 const CHECK_INTERVAL = 10_000
 const requiresReview = new Set([
   'account_changed', 'backup_changed', 'conflict', 'incompatible_backup', 'incompatible_save',
-  'invalid_backup', 'invalid_json', 'invalid_state', 'local_unproven', 'remote_missing',
+  'invalid_backup', 'invalid_json', 'invalid_state', 'local_unproven', 'remote_missing', 'forced_remote_ready',
 ])
 const activeSlot = game => game.savesMeta?.activeSlotId ?? '0'
 const inPlayerProgress = game => !game.sandboxActive && !game.devModeActive
@@ -20,6 +20,7 @@ export const describeICloudSync = status => ({
   downloaded: 'Newer iCloud progress loaded.',
   aligned: 'Progress matches iCloud.',
   local_unproven: 'This copy couldn’t be matched to the last shared save. Reopen TENS to check again before play.',
+  forced_remote_ready: 'Another device chose the shared progress. Reopen TENS to load it.',
   remote_ready: 'A newer iCloud copy is available. Reopen TENS to check it before play.',
   conflict: 'Both devices changed progress. Reopen TENS to resolve it safely before play.',
   backup_changed: 'The iCloud copy changed during a check. Review both copies before continuing.',
@@ -127,6 +128,11 @@ export const useICloudSync = (game, startupProof = null) => {
         .catch(() => {}) // Optional roster metadata must never pause progress syncing.
     }
     updateDisplay(id, checkpoint, result.status === 'unchanged' ? 'idle' : result.status)
+    if (result.status === 'forced_remote_ready' && document.visibilityState !== 'hidden' && current(id)) {
+      // Stop the live engine before its stale branch can keep playing. If the
+      // startup fetch cannot finish, the paused checkpoint still blocks writes.
+      window.location.reload()
+    }
   }
 
   useEffect(() => {
@@ -177,7 +183,7 @@ export const useICloudSync = (game, startupProof = null) => {
     return true
   }
 
-  const completeManual = async ({ accountToken, version, payload, pair }) => {
+  const completeManual = async ({ accountToken, version, payload, pair, reconciliationGeneration }) => {
     const prior = loadICloudSyncCheckpoint(slotId)
     if (!pair && !prior) return 'ignored'
     if (!current(slotId) || (!pair && prior.base.accountToken !== accountToken)) return 'account_changed'
@@ -189,7 +195,7 @@ export const useICloudSync = (game, startupProof = null) => {
     try {
       const localHash = await hashICloudProgress(payload, backend)
       if (!current(slotId) || stillProgress() == null) return 'save_changed'
-      const base = { accountToken, version, localHash }
+      const base = { accountToken, version, localHash, ...reconciliationStamp({ reconciliationGeneration }) }
       if (!saveICloudSyncCheckpoint(slotId, base, prior?.raw ?? null)) return 'storage_error'
       pausedAfterStorageError.current.delete(slotId)
       const written = loadICloudSyncCheckpoint(slotId)

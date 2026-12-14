@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import styled from 'styled-components'
 import Switch from 'components/Switch'
-import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { getReconciliationGeneration, loadICloudSyncCheckpoint, reconciliationStamp } from 'game/iCloudSyncCheckpoint'
 import { parseImportedGame, SAVE_SCHEMA_VERSION } from 'game/storage'
 import { describeICloudBackupError } from 'services/iCloudBackup'
 import Button from 'components/Button'
@@ -80,7 +80,7 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
       const restore = game.prepareICloudRestore()
       if (!local || !restore) throw tagged('save_changed')
       const remote = await backend.inspect({ slotId })
-      const snapshot = { slotId, accountToken: remote.accountToken }
+      const snapshot = { slotId, accountToken: remote.accountToken, ...reconciliationStamp(remote) }
       if (!remote.accountToken) throw tagged('no_account')
       if (remote.version) snapshot.version = remote.version
       if (remote.schemaVersion > SAVE_SCHEMA_VERSION) throw tagged('incompatible_backup')
@@ -99,7 +99,18 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
         const cloudSave = parseImportedGame(cloud)
         if (!deviceSave.ok || !cloudSave.ok) throw tagged('invalid_backup')
         const choice = compareICloudSnapshots(payload, cloud, SAVE_SCHEMA_VERSION)
-        if (choice !== 'same') {
+        if (getReconciliationGeneration(remote) > 0 && choice !== 'same') {
+          // A device that unlinked or missed a forced reconciliation has no
+          // proof its progress descends from that choice. Pair from iCloud.
+          if (!window.confirm('A reconciled iCloud save already exists for this slot. Use it and replace this device’s current progress? Your timed snapshots will be kept.')) return
+          const rechecked = await backend.inspect({ slotId })
+          if (rechecked?.accountToken !== remote.accountToken || rechecked.version !== version ||
+              getReconciliationGeneration(rechecked) !== getReconciliationGeneration(remote) || local() == null) {
+            throw tagged('save_changed')
+          }
+          if (!restore(cloud).ok) throw tagged('save_changed')
+          payload = game.exportSaveJson()
+        } else if (choice !== 'same') {
           const protectedCopies = await backend.protectConflict({
             ...snapshot, payload, schemaVersion: SAVE_SCHEMA_VERSION,
           })

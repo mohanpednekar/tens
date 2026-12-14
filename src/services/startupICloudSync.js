@@ -1,6 +1,6 @@
 import { getActiveSlotId, importICloudSaveJson, isDevModeActive, loadGameState, parseImportedGame, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { readSandboxSession } from 'game/sandboxStorage'
-import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { getReconciliationGeneration, loadICloudSyncCheckpoint, reconciliationStamp, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { isICloudBackupPlatform, loadICloudBackup } from 'services/iCloudBackup'
 import { chooseICloudProgress } from 'services/iCloudRecovery'
 import { compareICloudSnapshots, hashICloudProgress, planICloudSync } from 'services/reconcileICloudSync'
@@ -13,7 +13,7 @@ export const startupICloudCandidate = () => {
   if (!isICloudBackupPlatform() || !availableLocal()) return null
   const slotId = getActiveSlotId()
   const checkpoint = loadICloudSyncCheckpoint(slotId)
-  if (!checkpoint || (checkpoint.base.paused && !['conflict', 'local_unproven', 'backup_changed'].includes(checkpoint.base.paused))) return null
+  if (!checkpoint) return null
   return { slotId, checkpoint }
 }
 
@@ -32,14 +32,17 @@ export const syncBeforeSimulation = async ({
   const cloud = await backend.inspect({ slotId })
   if (!canApply() || read() !== local) return 'canceled'
   const plan = planICloudSync({ base: checkpoint.base, remote: cloud, localHash, schemaVersion })
-  if (!['download', 'conflict', 'upload'].includes(plan)) return plan
+  if (checkpoint.base.paused && !['conflict', 'local_unproven', 'backup_changed', 'forced_remote_ready'].includes(checkpoint.base.paused) &&
+      plan !== 'force_download') return checkpoint.base.paused
+  if (!['download', 'force_download', 'conflict', 'upload'].includes(plan)) return plan
+  if (plan === 'force_download') onResolving('force_download')
   const downloaded = await backend.restore({ slotId, accountToken: cloud.accountToken, version: cloud.version })
   if (!canApply() || read() !== local) return 'canceled'
   if (typeof downloaded?.payload !== 'string') return 'invalid_backup'
   const normalized = normalize(downloaded.payload)
   if (!normalized.ok) return normalized.reason ?? 'invalid_backup'
 
-  let choice = plan === 'download' ? 'cloud_ahead'
+  let choice = ['download', 'force_download'].includes(plan) ? 'cloud_ahead'
     : compareICloudSnapshots(local, downloaded.payload, schemaVersion)
   const needsRecovery = choice === 'conflict' || (plan === 'upload' && choice === 'cloud_ahead')
   if (needsRecovery) {
@@ -64,16 +67,16 @@ export const syncBeforeSimulation = async ({
   const confirmed = await backend.inspect({ slotId })
   if (!canApply() || read() !== local) return 'canceled'
   if (confirmed.accountToken !== cloud.accountToken) return 'account_changed'
-  if (confirmed.version !== cloud.version) return 'backup_changed'
+  if (confirmed.version !== cloud.version || getReconciliationGeneration(confirmed) !== getReconciliationGeneration(cloud)) return 'backup_changed'
   if (choice !== 'cloud_ahead') {
-    return persist({ accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash })
+    return persist({ accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash, ...reconciliationStamp(cloud) })
       ? needsRecovery ? 'resolved_local' : choice === 'same' ? 'aligned' : 'local_ahead'
       : 'storage_error'
   }
   const result = commit(downloaded.payload, Date.parse(confirmed.savedAt))
   if (!result.ok) return result.reason
   return persist({
-    accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash,
+    accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash, ...reconciliationStamp(cloud),
   }) ? needsRecovery ? 'resolved_cloud' : 'downloaded' : 'storage_error'
 }
 

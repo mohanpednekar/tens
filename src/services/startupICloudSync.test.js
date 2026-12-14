@@ -103,6 +103,27 @@ describe('pre-simulation iCloud boundary', () => {
     expect(f.persist).toHaveBeenCalledWith({ accountToken: 'A', version: 'v2', localHash: 'different' })
   })
 
+  it('honors an explicit reconciliation even if offline progress is much further along', async () => {
+    const f = setup()
+    f.live.state = f.progress(900_000, { era: { count: 4 }, activePlaySeconds: 9000 })
+    f.backend.inspect.mockResolvedValue({ ...remote, reconciliationGeneration: 2 })
+    f.backend.protectConflict = vi.fn()
+    expect(await f.start()).toBe('downloaded')
+    expect(f.commit).toHaveBeenCalledWith(f.after, Date.parse(remoteDate))
+    expect(f.persist).toHaveBeenCalledWith({ accountToken: 'A', version: 'v2', localHash: 'different', reconciliationGeneration: 2 })
+    expect(f.backend.protectConflict).not.toHaveBeenCalled()
+    expect(f.backend.backup).not.toHaveBeenCalled()
+  })
+
+  it('never applies a force result after another generation or version replaced it', async () => {
+    const f = setup()
+    f.backend.inspect.mockResolvedValueOnce({ ...remote, reconciliationGeneration: 1 })
+      .mockResolvedValueOnce({ ...remote, version: 'v3', reconciliationGeneration: 2 })
+    expect(await f.start()).toBe('backup_changed')
+    expect(f.commit).not.toHaveBeenCalled()
+    expect(f.persist).not.toHaveBeenCalled()
+  })
+
   it('rechecks that the same Apple account and tag are still valid before committing', async () => {
     const f = setup()
     f.backend.inspect.mockResolvedValueOnce(remote).mockResolvedValueOnce({ ...remote, accountToken: 'B' })

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- iCloud Snapshots can explicitly replace progress across linked devices and clear competing copies without removing timed backups.
 
 ### Changed
 - iCloud snapshot rows show basic game stats alongside relative age and the exact save time; tap for the full comparison.

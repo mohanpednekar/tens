@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const startup = vi.hoisted(() => {
@@ -137,6 +137,52 @@ describe('pre-simulation iCloud launch', () => {
     const unavailable = screen.getByRole('button', { name: /Stats unavailable.*1 hr 10 min ago/i })
     await act(async () => { fireEvent.click(unavailable) })
     expect(screen.getByRole('heading', { name: 'Selected snapshot' })).toBeVisible()
+    expect(startup.backup.backup).not.toHaveBeenCalled()
+  })
+
+  it('uses a selected timed snapshot everywhere only after the dangerous confirmation', async () => {
+    const snapshot = createInitialGameState()
+    const local = { ...snapshot, purge: { ...snapshot.purge, points: 25 } }
+    importICloudSaveJson(serializeSaveForExport(local), '0')
+    saveICloudSyncCheckpoint('0', { accountToken: 'account', version: 'latest', localHash: 'a'.repeat(64) })
+    sessionStorage.setItem('tens_review_icloud_recovery', '0')
+    const savedAt = new Date(Date.now() - 70 * 60_000).toISOString()
+    startup.backup = {
+      inspect: vi.fn().mockResolvedValue({ accountToken: 'account', version: 'latest' }),
+      recoveryList: vi.fn().mockResolvedValue({ entries: [
+        { key: '1-1', savedAt, version: 'timed', schemaVersion: SAVE_SCHEMA_VERSION },
+        { key: 'previous-device', savedAt, version: 'fork', schemaVersion: SAVE_SCHEMA_VERSION },
+      ] }),
+      recoveryRead: vi.fn().mockResolvedValue({ payload: serializeSaveForExport(snapshot) }),
+      foreground: vi.fn().mockResolvedValue({ otherActive: false }),
+      fingerprint: vi.fn().mockResolvedValue({ hash: 'b'.repeat(64) }),
+      forceReconcile: vi.fn().mockResolvedValue({ version: 'new-shared', reconciliationGeneration: 1 }),
+      backup: vi.fn(),
+      protectConflict: vi.fn(),
+    }
+    startup.start.mockResolvedValue('unchanged')
+    render(<App />)
+    await act(async () => {})
+    const timed = screen.getAllByRole('button', { name: /Stream capacity.*1 hr 10 min ago/i })
+      .find(button => !button.textContent.includes('Previous device copy'))
+    expect(timed).toBeVisible()
+    await act(async () => { fireEvent.click(timed) })
+    fireEvent.click(screen.getByRole('button', { name: /use this snapshot on all devices/i }))
+    const warning = screen.getByRole('region', { name: 'Replace shared progress?' })
+    expect(warning).toHaveTextContent('Timed snapshots are kept.')
+    expect(warning).toHaveTextContent('including play while offline')
+    expect(startup.backup.forceReconcile).not.toHaveBeenCalled()
+    fireEvent.click(within(warning).getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('heading', { name: 'Use this snapshot?' })).toBeVisible()
+    expect(startup.backup.forceReconcile).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /use this snapshot on all devices/i }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Replace progress on all devices' })) })
+    expect(startup.backup.forceReconcile).toHaveBeenCalledOnce()
+    expect(startup.backup.forceReconcile).toHaveBeenCalledWith({
+      slotId: '0', accountToken: 'account', version: 'latest',
+      payload: expect.any(String), schemaVersion: SAVE_SCHEMA_VERSION,
+    })
+    expect(startup.backup.protectConflict).not.toHaveBeenCalled()
     expect(startup.backup.backup).not.toHaveBeenCalled()
   })
 
