@@ -107,6 +107,13 @@ export const hashICloudProgress = async (json, backend) => {
 export const reconcileICloudSync = async ({
   backend, slotId, base, readLocal, isCurrent, schemaVersion, fingerprint = hashICloudProgress, allowUpload = true, requiresForeground = false,
 }) => {
+  if (base?.paused) {
+    if (!isCurrent()) return { status: 'canceled' }
+    const remote = await backend.inspect({ slotId })
+    if (!isCurrent()) return { status: 'canceled' }
+    const plan = planICloudSync({ base, remote, localHash: base.localHash, schemaVersion })
+    return plan === 'force_download' ? { status: 'forced_remote_ready', remote } : { status: 'still_paused' }
+  }
   const payload = readLocal()
   if (payload == null || !isCurrent()) return { status: 'canceled' }
   const localHash = await fingerprint(payload)

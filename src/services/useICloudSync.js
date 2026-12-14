@@ -53,6 +53,7 @@ export const useICloudSync = (game, startupProof = null) => {
   const [display, setDisplay] = useState(null)
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
+  const mountedAt = useRef(Date.now())
   const manual = useRef(null)
   // A persisted checkpoint can outlive damaged/missing local progress. Only a
   // matching startup snapshot or a confirmed manual operation is evidence
@@ -77,7 +78,7 @@ export const useICloudSync = (game, startupProof = null) => {
   const check = async (id, beforeRelease = false) => {
     if (!current(id) || !latest.current.autoEligible) return
     const checkpoint = loadICloudSyncCheckpoint(id)
-    if (!checkpoint || checkpoint.base.paused) {
+    if (!checkpoint) {
       updateDisplay(id, checkpoint)
       return
     }
@@ -88,13 +89,14 @@ export const useICloudSync = (game, startupProof = null) => {
     const owns = () => !backend.foreground || ownsICloudForeground(id, checkpoint.base.accountToken)
     const visible = () => beforeRelease || document.visibilityState !== 'hidden'
     if (!owns() || manual.current || running.current || !visible()) return
-    const readLocal = latest.current.game.prepareCloudUpload()
-    if (!readLocal) return
+    const paused = checkpoint.base.paused
+    const readLocal = paused ? null : latest.current.game.prepareCloudUpload()
+    if (!paused && !readLocal) return
     const isCurrent = () => current(id) && latest.current.autoEligible && owns() && visible() &&
       loadICloudSyncCheckpoint(id)?.raw === checkpoint.raw
 
     running.current = true
-    setBusy(true)
+    if (!paused) setBusy(true)
     let result
     try {
       result = await reconcileICloudSync({
@@ -111,6 +113,10 @@ export const useICloudSync = (game, startupProof = null) => {
       if (alive.current) setBusy(false)
     }
     if (!isCurrent() || result.status === 'canceled') return
+    if (paused && result.status !== 'forced_remote_ready') return
+    // When startup could not load a confirmed override, permit a later retry
+    // without immediately looping reloads in a fresh WebView.
+    if (paused === 'forced_remote_ready' && Date.now() - mountedAt.current < CHECK_INTERVAL) return
     const next = result.next ?? (requiresReview.has(result.status) ? { ...checkpoint.base, paused: result.status } : null)
     if (next && !saveICloudSyncCheckpoint(id, next, checkpoint.raw)) {
       pausedAfterStorageError.current.add(id)
