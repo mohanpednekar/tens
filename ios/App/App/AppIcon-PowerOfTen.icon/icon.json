@@ -1,12 +1,31 @@
 {
-  "fill": {
-    "solid": "display-p3:0.04777,0.05085,0.06532,1.00000"
-  },
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "display-p3:0.91261,0.92498,0.94669,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "display-p3:0.04777,0.05085,0.06532,1.00000"
+      }
+    }
+  ],
   "groups": [
     {
       "layers": [
         {
           "fill-specializations": [
+            {
+              "value": {
+                "solid": "display-p3:0.22895,0.31463,0.75259,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": "automatic"
+            },
             {
               "appearance": "tinted",
               "value": {
