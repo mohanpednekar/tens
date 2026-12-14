@@ -67,6 +67,12 @@ export const MECHANIC_VISUALS = {
       path(node('💾', 'First pool disk'), node('💧', 'Data Lake', 'Small disks combine', 0.75), node(COST_ICON, 'Tap price', 'Stored data → Power', 1)),
     ),
   ],
+  tapeDrives: [
+    guide(
+      path(node('▥', '350 staged', '1,000-unit bar', 0.35), node(COST_ICON, 'Booster costs 345'), node('▥', '5 stays staged')),
+      path(node('📼', 'Tape Drives'), node('✓', 'Still whole', 'Separate from staging')),
+    ),
+  ],
   googol: [
     guide(path(node('10¹⁰⁰', 'Googol', 'Reach the target', 1), node('💿', 'Purge opens'), node('🏁', 'Milestones', 'See the next goal'))),
   ],
