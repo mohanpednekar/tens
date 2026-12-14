@@ -836,8 +836,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               lake disks and consolidates into bigger ones. Filling toward a Cell only waits for Staging to be
               full to <em>start</em>; after that it no longer waits for Staging to refill — it only needs every built
               disk in that pool full, nothing being provisioned there, and Staging holding more than the read
-              cache’s share — until the Cell is bought. A Cell is paid with whole disks that add up
-              to exactly its cost; disks are never broken. Tap the 🏷️ cost control to buy one immediately
+              cache’s share — until the Cell is bought. Before Tape Drives unlock, whole disks and a full buffer
+              must add up to the exact price. Tap the 🏷️ cost control to buy one immediately
               if the lake already has exact change. Otherwise it fills until it can pay, buys one, then stops.
               Once all of the pool’s disks are built, its overflow also pours into the lake.
             </li>
@@ -846,6 +846,13 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               {DATA_LAKE_SUB_SIZE_DISK_CAPS.join('/')} disks of ×1/×10/×100 its unit. The last unit of
               each capacity level sits in the lake’s own buffer instead of a square, just as a Storage
               array’s Cache stands in for a 10th disk.
+            </li>
+            <li>
+              Tape Drives unlock at 1, 10 and 100 Flushes of the same pool, in sizes ×1,000, ×10,000 and
+              ×100,000. At the first unlock, the smaller disks and buffer share a 1,000-unit staging bar.
+              Cells can spend the exact cost from this bar without waiting for it to fill: 350 pays 345
+              and leaves 5. Tape Drives consolidate automatically and can only be spent whole. Data in
+              transit cannot pay for a Cell.
             </li>
             <li>
               Lake capacity starts at 1 unit and can be raised ×10 per level (
