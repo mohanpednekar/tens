@@ -16,7 +16,8 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "recoveryList", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recoveryRead", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "protectConflict", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "foreground", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "foreground", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "acknowledgeSnapshot", returnType: CAPPluginReturnPromise)
     ]
 
     private let containerID = "iCloud.com.mohanpednekar.tens"
@@ -208,7 +209,19 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                             "schemaVersion": schema.intValue]
                 }
                 let local = (try? rescues(slotID: slot, account: account)) ?? []
-                call.resolve(["entries": entries + local.map { entry in entry.filter { $0.key != "payload" } }])
+                let rosterID = recoveryID(slotID: slot, account: account, key: "snapshot-peers")
+                let roster = try? peers(try await record(in: cloud.privateCloudDatabase, id: rosterID, includeAsset: true))
+                try await requireAccount(account, in: cloud)
+                var reply: [String: Any] = ["entries": entries + local.map { entry in entry.filter { $0.key != "payload" } }]
+                if let roster {
+                    reply["devices"] = roster.values.map { peer -> [String: Any] in
+                        var data: [String: Any] = ["lastSeen": peer.lastSeen * 1000]
+                        if let version = peer.version { data["version"] = version }
+                        if let since = peer.agreedSince { data["agreedSince"] = since * 1000 }
+                        return data
+                    }
+                }
+                call.resolve(reply)
             } catch { reject(call, error) }
         }
     }
@@ -294,6 +307,91 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // Each slot has a private roster in the existing asset schema. A recent
+    // device can be present without agreeing. Only a verified local checkpoint
+    // can acknowledge the current version. This ledger never deletes a save.
+    private struct SnapshotPeer: Codable {
+        var lastSeen: Double
+        var version: String?
+        var agreedSince: Double?
+    }
+
+    private func peers(_ item: CKRecord?) throws -> [String: SnapshotPeer] {
+        guard item != nil else { return [:] }
+        return try JSONDecoder().decode([String: SnapshotPeer].self, from: Data(snapshotData(item).utf8))
+    }
+
+    private func updateSnapshotPeer(slotID: String, account: String, cloud: CKContainer,
+                                    agreedVersion: String?) async throws {
+        let database = cloud.privateCloudDatabase
+        let id = recoveryID(slotID: slotID, account: account, key: "snapshot-peers")
+        let device = deviceIdentity
+        let now = Date().timeIntervalSince1970
+        let stampKey = "TensSnapshotPeer-\(account)-\(slotID)"
+        let versionKey = stampKey + "-version"
+        let cached = UserDefaults.standard.double(forKey: stampKey)
+        let cachedVersion = UserDefaults.standard.string(forKey: versionKey)
+        if now >= cached, now - cached < 1800, agreedVersion == nil || cachedVersion == agreedVersion { return }
+        if now >= cached, now - cached < 300, cachedVersion != nil { return }
+        for _ in 0..<2 {
+            try await requireAccount(account, in: cloud)
+            if let agreedVersion {
+                let save = try await record(in: database, id: recordID(slotID: slotID, account: account), includeAsset: false)
+                guard save?.recordChangeTag == agreedVersion else { return }
+            }
+            let recordEntry = try await record(in: database, id: id, includeAsset: true)
+            var roster = try peers(recordEntry)
+            // Age out bookkeeping only; actual snapshots and local branches
+            // are never modified by roster cleanup.
+            roster = roster.filter { $0.value.lastSeen > now - 90 * 86400 }
+            var entry = roster[device] ?? SnapshotPeer(lastSeen: now, version: nil, agreedSince: nil)
+            if now < entry.lastSeen {
+                entry.version = nil
+                entry.agreedSince = nil
+            }
+            entry.lastSeen = now
+            if let agreedVersion, entry.version != agreedVersion || entry.agreedSince == nil {
+                entry.version = agreedVersion
+                entry.agreedSince = now
+            }
+            roster[device] = entry
+            let file = FileManager.default.temporaryDirectory
+                .appendingPathComponent("Tens-snapshot-peers-\(UUID().uuidString).json")
+            defer { try? FileManager.default.removeItem(at: file) }
+            try JSONEncoder().encode(roster).write(to: file, options: [.atomic, .completeFileProtection])
+            let item = recordEntry ?? CKRecord(recordType: recordType, recordID: id)
+            item["progress"] = CKAsset(fileURL: file)
+            item["schemaVersion"] = NSNumber(value: 1)
+            try await requireAccount(account, in: cloud)
+            do {
+                let result = try await database.modifyRecords(saving: [item], deleting: [],
+                                                              savePolicy: .ifServerRecordUnchanged, atomically: true)
+                guard let saved = result.saveResults[id] else { throw BackupError.server }
+                _ = try saved.get()
+                UserDefaults.standard.set(now, forKey: stampKey)
+                if let agreedVersion { UserDefaults.standard.set(agreedVersion, forKey: versionKey) }
+                else if entry.version == nil { UserDefaults.standard.removeObject(forKey: versionKey) }
+                return
+            } catch {
+                if (singleRecordFailure(error) as? CKError)?.code != .serverRecordChanged { throw error }
+            }
+        }
+    }
+
+    @objc func acknowledgeSnapshot(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                let cloud = try container()
+                let account = try await accountToken(in: cloud)
+                guard account == call.getString("accountToken"),
+                      let version = call.getString("version") else { throw BackupError.accountChanged }
+                try await updateSnapshotPeer(slotID: slot, account: account, cloud: cloud, agreedVersion: version)
+                call.resolve()
+            } catch { reject(call, error) }
+        }
+    }
+
     // A private, per-slot short lease rather than a claim that iOS can
     // terminate the other copy. The server modification date expires an app
     // that was force-quit or lost its network before it could release.
@@ -315,6 +413,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                         ((existing?.modificationDate).map { Date().timeIntervalSince($0) < 90 } ?? false)
                     if active && otherIsActive {
                         call.resolve(["otherActive": true])
+                        try? await updateSnapshotPeer(slotID: slot, account: account, cloud: cloud, agreedVersion: nil)
                         return
                     }
                     if !active && owner != device {
@@ -335,6 +434,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                         guard let saved = result.saveResults[id] else { throw BackupError.server }
                         _ = try saved.get()
                         call.resolve(["otherActive": false])
+                        if active { try? await updateSnapshotPeer(slotID: slot, account: account, cloud: cloud, agreedVersion: nil) }
                         return
                     } catch {
                         if (singleRecordFailure(error) as? CKError)?.code != .serverRecordChanged { throw error }

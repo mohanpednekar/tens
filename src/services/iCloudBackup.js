@@ -24,6 +24,7 @@ export const loadICloudBackup = async () => {
       recoveryRead: request => bridge.recoveryRead(request),
       protectConflict: request => bridge.protectConflict(request),
       foreground: request => bridge.foreground(request),
+      acknowledgeSnapshot: request => bridge.acknowledgeSnapshot(request),
     }
   } catch {
     return null

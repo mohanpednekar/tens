@@ -91,12 +91,33 @@ export const summarizeICloudProgress = save => ({
   problems: Object.keys(problemScores(save ?? {})).length,
 })
 
-export const iCloudRecoveryOptions = (entries, schema, now = Date.now()) => {
+const SYNC_WEEK = 168 * HOUR
+
+export const iCloudSnapshotAgreement = (roster, sharedVersion, now = Date.now(), sharedSavedAt = null) => {
+  if (!Array.isArray(roster) || !sharedVersion) return { activeCount: null, settled: false }
+  // An offline device is assumed to agree only for presentation after one
+  // week. If it returns with changes, regular conflict handling still applies.
+  const active = roster.filter(device => Number.isFinite(device?.lastSeen) && device.lastSeen >= now - SYNC_WEEK)
+  const agreesForWeek = device => device.version === sharedVersion &&
+    Number.isFinite(device.agreedSince) && device.agreedSince < now - SYNC_WEEK &&
+    device.agreedSince <= device.lastSeen && device.lastSeen <= now + HOUR
+  return {
+    activeCount: active.length,
+    settled: active.length
+      ? active.every(agreesForWeek)
+      : roster.some(device => device && agreesForWeek(device)) && Date.parse(sharedSavedAt) < now - SYNC_WEEK,
+  }
+}
+
+export const iCloudRecoveryOptions = (entries, schema, now = Date.now(), agreement = null) => {
   const valid = (Array.isArray(entries) ? entries : []).filter(entry =>
     entry && typeof entry.key === 'string' && typeof entry.version === 'string' &&
     Number.isInteger(entry.schemaVersion) && entry.schemaVersion > 0 && entry.schemaVersion <= schema &&
     Number.isFinite(Date.parse(entry.savedAt)))
-  const history = recoveryAges.map(([age, stride, label]) => {
+  // Only hide settled week-old history. Keep recent historical snapshots
+  // and both protected fork copies even when every active device agrees.
+  const ages = agreement?.settled ? recoveryAges.filter(([age]) => age < 168) : recoveryAges
+  const history = ages.map(([age, stride, label]) => {
     const cutoff = now - age * HOUR
     const copy = valid.filter(entry => entry.key.startsWith(age + '-') &&
         Date.parse(entry.savedAt) <= cutoff && Date.parse(entry.savedAt) > cutoff - 2 * stride * HOUR)

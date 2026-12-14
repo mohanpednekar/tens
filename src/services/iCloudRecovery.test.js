@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseICloudProgress, iCloudRecoveryOptions, summarizeICloudProgress } from './iCloudRecovery'
+import { chooseICloudProgress, iCloudRecoveryOptions, iCloudSnapshotAgreement, summarizeICloudProgress } from './iCloudRecovery'
 
 describe('iCloud progression decisions', () => {
   it('keeps a Reboot even with less PP, less data, and less foreground time', () => {
@@ -39,6 +39,28 @@ describe('iCloud progression decisions', () => {
   })
   it('never favors a newer-looking clock or a larger spendable balance', () => {
     expect(chooseICloudProgress({ savedAt: 9000, purge: { points: 100 } }, { savedAt: 1000 })).toBe('cloud_ahead')
+  })
+  it('assumes devices offline for more than a week agree without treating a returning device as settled', () => {
+    const now = Date.UTC(2026, 11, 14, 12)
+    const day = 86400000
+    const verified = { version: 'same', agreedSince: now - 8 * day, lastSeen: now - day }
+    const offline = { version: 'different', agreedSince: now - 8 * day, lastSeen: now - 7 * day - 1 }
+    expect(iCloudSnapshotAgreement([verified, offline], 'same', now)).toEqual({ activeCount: 1, settled: true })
+    expect(iCloudSnapshotAgreement([verified, { ...offline, lastSeen: now }], 'same', now)).toEqual({
+      activeCount: 2, settled: false,
+    })
+    expect(iCloudSnapshotAgreement([{ ...verified, lastSeen: now - 7.5 * day }], 'same', now,
+      new Date(now - 8 * day).toISOString())).toEqual({ activeCount: 0, settled: true })
+    expect(iCloudSnapshotAgreement(null, 'same', now).settled).toBe(false)
+  })
+  it('hides only the week-old regular slot after agreement, retaining protected forks', () => {
+    const now = Date.UTC(2026, 11, 14, 12)
+    const [fork, week] = ['previous-device', '168-0'].map(key => ({
+      key, savedAt: new Date(now - 169 * 3_600_000).toISOString(), schemaVersion: 4, version: key,
+    }))
+    const entries = iCloudRecoveryOptions([fork, week], 4, now, { settled: true })
+    expect(entries.map(row => row.id)).toEqual([1, 4, 12, 24, 'previous-device'])
+    expect(entries.at(-1).copy).toEqual(fork)
   })
   it('uses only real, compatible checkpoints old enough for the requested time', () => {
     const now = Date.UTC(2026, 11, 14, 12)

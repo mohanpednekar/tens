@@ -125,3 +125,5 @@ permission, direct Wi-Fi pairing, or silent push. Verify signed iPhone/iPad hand
 and reconnect using disposable slots before enabling publicly.
 
 Settings opens the Snapshots list directly; no separate backup or restore menu entries are required. In Snapshots, selecting a dated copy first displays its progress against the current device save: balances, Purges, Reboots, Achievements and cleared/scored tasks. Reviewing never writes a save. Settings displays the cloud snapshot date when it can verify the same account.
+
+Snapshot cleanup is presentation-only. With more than a week of verified agreement, the week-old ordinary entry hides; protected divergent copies stay visible. Devices not seen for over a week are left out and assumed to agree for this display only. Returning devices still reconcile any unsynced local progress. If roster metadata is missing, regular history stays visible.

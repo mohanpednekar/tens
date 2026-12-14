@@ -121,6 +121,11 @@ export const useICloudSync = (game, startupProof = null) => {
       const written = loadICloudSyncCheckpoint(id)
       if (written) trusted.current.set(id, written.raw)
     }
+    if (['unchanged', 'uploaded', 'aligned'].includes(result.status) && backend.acknowledgeSnapshot) {
+      const version = result.next?.version ?? checkpoint.base.version
+      void backend.acknowledgeSnapshot({ slotId: id, accountToken: checkpoint.base.accountToken, version })
+        .catch(() => {}) // Optional roster metadata must never pause progress syncing.
+    }
     updateDisplay(id, checkpoint, result.status === 'unchanged' ? 'idle' : result.status)
   }
 

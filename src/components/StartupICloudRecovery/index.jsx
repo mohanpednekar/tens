@@ -4,7 +4,7 @@ import { getActiveSlotId, importICloudSaveJson, loadGameState, parseImportedGame
 import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { describeICloudBackupError, loadICloudBackup } from 'services/iCloudBackup'
 import { formatAmount, formatMoneyBalance } from 'game/engine/format'
-import { iCloudRecoveryOptions, summarizeICloudProgress } from 'services/iCloudRecovery'
+import { iCloudRecoveryOptions, iCloudSnapshotAgreement, summarizeICloudProgress } from 'services/iCloudRecovery'
 import { hashICloudProgress } from 'services/reconcileICloudSync'
 
 const Page = styled.main`
@@ -84,8 +84,11 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     const remote = await backend.inspect({ slotId })
     if (remote.accountToken !== checkpoint.base.accountToken) throw failure('account_changed')
     if (!remote.version) throw failure('backup_changed')
-    const { entries } = await backend.recoveryList({ slotId, accountToken: remote.accountToken })
-    setOptions({ backend, checkpoint, remote, rows: iCloudRecoveryOptions(entries, SAVE_SCHEMA_VERSION) })
+    const { entries, devices } = await backend.recoveryList({ slotId, accountToken: remote.accountToken })
+    const now = Date.now()
+    const agreement = iCloudSnapshotAgreement(devices, remote.version, now, remote.savedAt)
+    setOptions({ backend, checkpoint, remote, agreement,
+      rows: iCloudRecoveryOptions(entries, SAVE_SCHEMA_VERSION, now, agreement) })
   })
 
   const autoOpened = useRef(false)
@@ -166,6 +169,8 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
           : <p>TENS continued with the progress {resolution === 'resolved_local' ? 'on this device' : 'from iCloud'}. Both previous copies were kept in Snapshots.</p>}
         <p>You can review them now or later in Settings → iCloud Sync → Snapshots.</p>
       </>}
+      {options && !selected && options.agreement.activeCount > 1 &&
+        <p>{options.agreement.activeCount} devices seen this week</p>}
       {options && !selected && <ul>{options.rows.map(({ id, label, copy }) => <li key={id}>
         <button type="button" disabled={!copy || busy} onClick={() => review(label, copy)}>
           {label}<small>{copy ? new Date(copy.savedAt).toLocaleString() : 'Not available yet'}</small>
