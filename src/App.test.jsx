@@ -219,7 +219,7 @@ test('Purge 5 announces the first Factory Challenge without starting it', async 
   })
   render(<App />)
   expect(screen.queryByRole('button', { name: 'View Challenges' })).toBeNull()
-  await user.click(screen.getByRole('button', { name: /purge now/i }))
+  await user.click(screen.getByRole('button', { name: /^purge \(requires/i }))
   const view = await screen.findByRole('button', { name: 'View Challenges' }, { timeout: 8000 })
   expect(view).toBeVisible()
   expect(screen.getByText('Half Duplex', { exact: true })).toBeVisible()

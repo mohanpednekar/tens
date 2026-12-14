@@ -956,6 +956,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           state: fork,
           offlineProgress,
           baselineEarned: fork.achievements?.earned,
+          baselineChallengeIds: getAvailableFactoryChallengeIds(fork),
           lastWriteAt: Date.now(),
           ...currentBuyPreferences(),
         } : null
@@ -987,6 +988,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           state: originalState,
           offlineProgress,
           baselineEarned: originalState.achievements?.earned,
+          baselineChallengeIds: getAvailableFactoryChallengeIds(originalState),
           ...currentBuyPreferences(),
         }
         saveGameState(originalState, savesMeta.activeSlotId)

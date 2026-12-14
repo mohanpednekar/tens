@@ -64,17 +64,19 @@ describe('Scale Up Head Start', () => {
     }
   })
 
-  it('does not change challenge starts or restarts; restores the head start on return', () => {
+  it('starts challenges from baseline and restores the live Scale Ups, not a new head start, on return', () => {
     const id = CHALLENGE_DEFINITIONS[0].id
     const base = ready()
-    const state = { ...base, scaleUpHeadStartLevel: 2, challenges: { ...base.challenges, completed: { [id]: true } } }
+    const state = { ...base, scaleUpHeadStartLevel: 2, scaleUpCount: 3, scaleUpTargetTierIndex: 3,
+      challenges: { ...base.challenges, completed: { [id]: true } } }
     const run = enterChallenge(id)(state)
     expect(run.challenges.active).toBe(id)
     expect(run.scaleUpCount).toBe(0)
     expect(restartPurge(run).scaleUpCount).toBe(0)
     expect(buyScaleUpHeadStart(run)).toBe(run)
-    expect(exitChallenge(run).scaleUpCount).toBe(2)
-    expect(purgeGame(money(run, PURGE_THRESHOLD)).scaleUpCount).toBe(2)
+    expect(exitChallenge(run).scaleUpCount).toBe(3)
+    expect(exitChallenge(run).scaleUpTargetTierIndex).toBe(3)
+    expect(purgeGame(money(run, PURGE_THRESHOLD)).scaleUpCount).toBe(3)
   })
 
   it('defaults older saves and clamps saved levels without reapplying on reload', () => {
