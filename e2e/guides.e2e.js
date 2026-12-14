@@ -236,8 +236,8 @@ test('the Storage Manual shows both funding paths at 320px', async ({ page }) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
-test('Storage opens at 1 KiB; provisioning the first disk reveals Factory', async ({ page }) => {
-  test.setTimeout(120_000)
+test('Storage and its guide open at 1 KiB before Factory', async ({ page }) => {
+  test.setTimeout(60_000)
   await page.addInitScript(() => localStorage.setItem('tens_whats_new_seen', '999.0.0'))
   await page.clock.install()
   await seed(page, { [saveKey]: {
@@ -258,6 +258,7 @@ test('Storage opens at 1 KiB; provisioning the first disk reveals Factory', asyn
   await expect(pool).toBeVisible()
   await expect(foundryMission.getByText('Build your first disk', { exact: true })).toBeVisible()
   await expect(factoryGuide(page)).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Data Lakes', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toHaveCount(0)
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).achievements.earned.kibiNotKilo, saveKey)).toBe(true)
 
@@ -265,17 +266,34 @@ test('Storage opens at 1 KiB; provisioning the first disk reveals Factory', asyn
   await expect(storageGuide.getByText('First disk', { exact: true })).toBeVisible()
   await storageGuide.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('dialog', { name: 'Move data sooner', exact: true }).getByRole('button', { name: 'Got it', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
+})
+
+test('a completed first disk reveals Factory and its funding story', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.clock.install()
+  // A first-time player who let Staging and its read cache fill before provisioning.
+  await seed(page, { [saveKey]: {
+    intro: {
+      byteCreated: true, mainGameUnlocked: false, capacity: 8192, bits: 8192, speedCapacity: 8192,
+      poolBuffers: { 1: 8000 }, diskCache: { 8000: 8000 },
+    },
+    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0', dataLakes: '0.36.0' } },
+    achievements: { earned: { kibiNotKilo: true, itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
+  } })
+  await openFoundry(page)
+  await expect(factoryGuide(page)).toHaveCount(0)
   const provision = page.getByRole('button', { name: 'provision disk', exact: true })
   await expect(provision).toBeVisible()
   await provision.click()
   await expect(factoryGuide(page)).toHaveCount(0)
-  await page.clock.runFor(150_000)
+  await page.clock.runFor(45_000)
 
   const introAction = factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true })
   await expect(introAction).toBeVisible()
   await introAction.click()
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
-  await expect(ping).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'ping to generate a bit' })).toHaveCount(0)
 })
 
 test('Reformat restores Ping until the Foundry recompiles the Byte', async ({ page }) => {
