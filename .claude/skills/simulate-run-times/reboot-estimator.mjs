@@ -2,7 +2,7 @@
 import {
   addActivePlaySeconds, buyAutomationIntervalUpgrade, buyCacheWarm, buyComputeFlopsTier, buyPlaytimeBonus,
   buyPrestigeDoublePp, createInitialGameState, getActiveChallenge, getAutomationIntervalSeconds,
-  getPrestigeDoublePpUpgradeCost, getPrestigePointsAwarded, isEraEligible,
+  getPrestigeDoublePpUpgradeCost, getPrestigePointsAwarded, getPurgePayout, isEraEligible,
   isOverflowModeUnlocked, isProductionFrozen, purgeGame, setAutoPurgeEnabled, tickGame,
 } from '../../../src/game/engine.js'
 import {
@@ -54,7 +54,7 @@ function spend(state, strategy) {
 
 const snapshot = s => ({
   pp: s.purge?.points ?? 0,
-  pendingPp: getPrestigePointsAwarded(s.resources?.[MONEY_ID], s.prestigeDoublePpLevel ?? 0, isOverflowModeUnlocked(s)),
+  pendingPp: getPurgePayout(s),
   purges: s.purge?.count ?? 0,
   compression: s.prestigeDoublePpLevel ?? 0,
   overflow: isOverflowModeUnlocked(s),
@@ -126,7 +126,7 @@ export function createRebootEstimate({
         const overflow = isOverflowModeUnlocked(s)
         if (overflow && overflowAt == null) overflowAt = elapsed
         if (isEraEligible(s)) { reason = 'reached'; break }
-        const pending = getPrestigePointsAwarded(s.resources?.[MONEY_ID], s.prestigeDoublePpLevel ?? 0, overflow)
+        const pending = getPurgePayout(s)
         if (pending <= 0) continue
         if (pending > previousAward) plateauStarted = elapsed
         previousAward = pending

@@ -3051,6 +3051,10 @@ Two Byte Foundry upgrades replace the single "Upgrade Data Stream"; only one run
 
 Firmware → Prestige. Each of the ten levels costs `30 × 10^n` PP, where `n` is the level already bought (30, 300, 3,000 … 30,000,000,000 PP; 33,333,333,330 PP total). A purchase does not change the current run. A normal fresh Factory ladder after Purge, Overclock, Restart, Reboot, or returning from a Factory challenge applies the first `n` Scale Up claims' tier records, production multipliers and next requirement. Resources and purchases follow the normal reset rules; the head start does not award PP, XP or completed purchase levels. Tiers still reappear as their predecessors reach two completed levels, as after ordinary Scale Ups. It does not reapply on Scale Up or affect Factory challenges, Sprints or events. Ownership survives gameplay resets and defaults to zero on old saves.
 
+### 0x10: Purge 16
+
+Starting with lifetime Purge 16, each regular Purge grants a flat **+1 PP** after Compression and Overflow calculate the base payout. Manual and Auto-Purge use the same total. The lifetime count survives Reboot; older saves already past the milestone receive the bonus on future claims, not retroactively. Factory Challenges and isolated Sprint runs keep their existing payout. The bonus counts as part of an eligible Purge’s actual payout for Purge Dividend records.
+
 ### Purge Dividend
 
 Ten Prestige Firmware levels. Level 1 grants **10% for 100 PP**; each additional level adds 10 percentage

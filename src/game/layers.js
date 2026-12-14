@@ -328,6 +328,8 @@ export const FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND = 1
 export const PING_OF_DEATH_DECAY_RATE = 0.5
 export const PING_ACHIEVEMENT_TAP_BONUS_PERCENT = 10
 export const PRESS_ANY_KEY_PINGS = 1024
+export const HEX10_PURGE_MILESTONE = 16
+export const HEX10_PURGE_BONUS_PP = 1
 // Broadband: lifetime Foundry Reformats (its reward lands with #1349 PR 5).
 export const BROADBAND_REFORMATS = 5
 // Each effect kind: its base value and how earned values combine ('min' / 'max' keep the best; replacing series
@@ -443,7 +445,10 @@ export const ACHIEVEMENT_DEFINITIONS = [
     bonus: 'Autobuyers fill empty tiers first',
     condition: { kind: 'queueJumpTiers', min: 3 },
   },
-  { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16', condition: { kind: 'lifetimePurges', min: 16 } },
+  { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16',
+    shortBonus: `+${HEX10_PURGE_BONUS_PP} PP per Purge`, bonus: `+${HEX10_PURGE_BONUS_PP} PP on every regular Purge, starting with your 16th.`,
+    details: 'Applies to manual and Auto-Purges, including after Reboot. Challenge and Sprint payouts stay the same.',
+    condition: { kind: 'lifetimePurges', min: HEX10_PURGE_MILESTONE } },
   { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', condition: { kind: 'autobuyers', mode: 'all' } },
   { id: 'noHands', name: 'Look ma, no hands', group: 'secrets', secret: true, trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', shortBonus: "A round of applause. No hands involved.", condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
   { id: 'stillClicker', name: "Oh, it's still a clicker game!", group: 'secrets', secret: true, trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: "A mouse click, signed by the mouse", condition: { kind: 'counter', key: 'automatedPings', min: 1 } },

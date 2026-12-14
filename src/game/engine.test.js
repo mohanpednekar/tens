@@ -195,6 +195,7 @@ import {
   getOverclockRequirement,
   getPrestigeDoublePpUpgradeCost,
   getPrestigePointsAwarded,
+  getPurgePayout,
   getPrestigePowersPerPp,
   getPrestigePpPerPower,
   getPrestigeProductionMultiplier,
@@ -6335,6 +6336,39 @@ describe('getPrestigeProductionMultiplier', () => {
 })
 
 // ─── getPrestigePointsAwarded ─────────────────────────────────────────────────
+
+describe('0x10 Purge reward', () => {
+  const ready = (count, lifetime = count) => {
+    const initial = createInitialGameState()
+    return { ...initial, resources: { ...initial.resources, [MONEY_ID]: PURGE_THRESHOLD },
+      purge: { ...initial.purge, count, points: 7 },
+      achievements: { ...initial.achievements, counters: { ...initial.achievements.counters, purges: lifetime } } }
+  }
+
+  it('adds +1 starting on lifetime Purge 16, including already-earned progress after Reboot', () => {
+    for (const [state, payout] of [[ready(14), 1], [ready(15), 2], [ready(16), 2], [ready(1, 16), 2]]) {
+      expect(getPurgePayout(state)).toBe(payout)
+      const next = purgeGame(state)
+      expect(next.purge.points - state.purge.points).toBe(payout)
+      expect(next.prestigeMuseum.history[0].pointsAwarded).toBe(payout)
+    }
+  })
+
+  it('credits the same amount when Auto-Purge finishes the 16th run', () => {
+    const state = { ...ready(15), autoPurge: 1, autoPurgeAttemptBudget: 1 }
+    const next = tickGame(1)(state)
+    expect(next.purge.count).toBe(16)
+    expect(next.purge.points - state.purge.points).toBe(2)
+  })
+
+  it('does not change isolated payouts or pay before eligibility or multiply the bonus with Compression', () => {
+    const state = ready(16)
+    expect(getPurgePayout(state, PURGE_THRESHOLD / 2)).toBe(0)
+    expect(getPurgePayout({ ...state, runLevers: {} })).toBe(1)
+    expect(getPurgePayout({ ...state, challenges: { ...state.challenges, active: 'F1' } })).toBe(1)
+    expect(getPurgePayout({ ...state, prestigeDoublePpLevel: 1 })).toBe(4)
+  })
+})
 
 describe('getPrestigePointsAwarded', () => {
   it('awards floor(100 / 64) = 1 point at exactly PURGE_THRESHOLD', () => {

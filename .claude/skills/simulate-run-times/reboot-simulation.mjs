@@ -24,7 +24,7 @@ const bot = await import('./bot.mjs')
 
 const {
   buyAutomationIntervalUpgrade, buyCacheWarm, buyComputeFlopsTier, buyPlaytimeBonus,
-  buyPrestigeDoublePp, getPrestigePointsAwarded, isEraEligible, purgeGame, tickGame,
+  buyPrestigeDoublePp, getPurgePayout, isEraEligible, purgeGame, tickGame,
 } = engine
 const { AUTOMATION_INTERVAL_CONFIG, COMPUTE_FLOPS_TIER_DEFINITIONS, MONEY_ID, PURGE_THRESHOLD } = layers
 const { actPlayer, BUY_QUANTITY, seedState } = bot
@@ -110,7 +110,7 @@ while (purges < maxPurges) {
 
   state = actSpendPP(actPlayer(state))
   const countBefore = state.purge.count
-  const pendingBefore = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel ?? 0, engine.isOverflowModeUnlocked(state))
+  const pendingBefore = getPurgePayout(state)
   state = tickGame(1, BUY_QUANTITY)(state)
   totalTicks += 1
   cycleTicks += 1
@@ -119,7 +119,7 @@ while (purges < maxPurges) {
   if (purged) { lastAwarded = pendingBefore; recent.length = 0 }
   if (!purged && state.resources[MONEY_ID] >= PURGE_THRESHOLD) {
     const money = state.resources[MONEY_ID]
-    const pp = getPrestigePointsAwarded(money, state.prestigeDoublePpLevel ?? 0, engine.isOverflowModeUnlocked(state))
+    const pp = getPurgePayout(state, money)
     recent.push(pp)
     if (recent.length > 31) recent.shift()
     const marginal = recent.length > 1 ? (pp - recent[0]) / (recent.length - 1) : Infinity
