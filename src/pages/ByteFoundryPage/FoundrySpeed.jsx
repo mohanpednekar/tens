@@ -42,6 +42,7 @@ export default function FoundrySpeed({
   const remaining = getFoundrySpeedRemainingSeconds(state, now)
   const sliderId = `${id}-slider`
   const cooldownId = `${id}-cooldown`
+  const speedHintId = `${id}-speed-hint`
   const sliderValue = selection ?? Math.round(speed)
   const pending = selection != null && selection !== speed
   const locked = remaining > 0
@@ -62,13 +63,16 @@ export default function FoundrySpeed({
         <span>{followsDataStream ? 'Data Stream ·' : 'Active'} {pair(speed)}</span>
       </SettingRow>
       <input id={sliderId} type="range" min={1} max={maximum} step={1} value={sliderValue}
-        aria-valuetext={pair(sliderValue)} aria-describedby={locked ? cooldownId : undefined}
+        aria-valuetext={pair(sliderValue)} aria-describedby={locked ? `${speedHintId} ${cooldownId}` : speedHintId}
         disabled={locked}
         onClick={previewRoundedSpeed}
         onKeyUp={event => {
           if (rangeKeys.includes(event.key)) previewRoundedSpeed(event)
         }}
         onChange={event => setSelection(Number(event.target.value))} />
+      <span id={speedHintId}>{(selection ?? speed) === 1
+        ? 'Fills steadily and reaches full sooner.'
+        : 'Fills faster when empty, slower near full.'}</span>
       {pending && (
         <SettingRow>
           <span>Pending {pair(selection)}</span>

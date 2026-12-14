@@ -349,12 +349,12 @@ describe('Progress achievements subtab', () => {
   it('a requirement sits under the name in its short form; tapping the name shows the full text', () => {
     const initial = createInitialGameState()
     renderOpen(<AchievementsPage game={gameWith({}, { intro: { ...initial.intro, mainGameUnlocked: true, capacity: 8 * 1024 * 1024 } })} />)
-    const summary = screen.getByLabelText('Sprint and Spend requirement')
-    expect(summary.textContent).toBe('◎Sprint to 25%, then fund a disk')
+    const summary = screen.getByLabelText('Steady Does It requirement')
+    expect(summary.textContent).toBe('◎Fill Staging at 1×')
     // Same column as the name.
-    expect(summary.parentElement.textContent).toMatch(/^Sprint and Spend/)
-    fireEvent.click(screen.getByLabelText('Sprint and Spend details'))
-    expect(screen.getByText(/^Max speed from 10% to 25%, then fund a disk$/)).toBeTruthy()
+    expect(summary.parentElement.textContent).toMatch(/^Steady Does It/)
+    fireEvent.click(screen.getByLabelText('Steady Does It details'))
+    expect(screen.getByText(/^Apply 1× and let a Storage Pool fill$/)).toBeTruthy()
   })
 
   it('every row uses the same anatomy: requirement before completion, reward after, a lock while not revealed', () => {

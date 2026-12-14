@@ -729,6 +729,9 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
                 Pool overrides keep their chosen speed as new pools unlock.
                 Applying a Data Stream or pool speed starts the same cooldown, initially 10 hours. Foundry speed achievements shorten it to
                 1 hour, 10 minutes, then 1 minute.</p>
+              <p>Try 1× and let a pool fill, then try a faster setting and watch Staging reach a quarter.
+                Later, set a TB or larger pool to a different speed from the Data Stream and let it
+                reach the mark for that speed. No stopwatch or separate run is needed.</p>
             </ManualSub>
           )}
 

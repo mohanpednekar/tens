@@ -625,6 +625,8 @@ const mergeState = rawSaved => {
     computeMergeDurationUpgrades: _legacyComputeMergeDurationUpgrades,
     foundrySpeedTrial: _removedFoundryTrial,
     foundrySpeedBenchmark: _removedFoundryTrialBenchmark,
+    foundrySpeedFills: _removedFoundryFills,
+    foundrySpeedFillTimes: _removedFoundryTimes,
     ...savedIntroClean
   } = saved.intro ?? {}
 
@@ -760,8 +762,9 @@ const mergeState = rawSaved => {
         ? validCarry(savedIntroClean.byteCreditRemainder, BITS_PER_BYTE) : 0,
       // Only brand-new saves start at the slow Bitrate gain; any save written before the field existed keeps full pace.
       bitrateGainLevel: savedIntroClean.bitrateGainLevel ?? BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.length,
-      // Keep completed comparisons, but reloads start timing the next ordinary fill.
-      foundrySpeedFills: {},
+      foundrySpeedPracticeScope: Number.isInteger(savedIntroClean.foundrySpeedPracticeScope) &&
+        savedIntroClean.foundrySpeedPracticeScope >= 0 && savedIntroClean.foundrySpeedPracticeScope <= 10
+        ? savedIntroClean.foundrySpeedPracticeScope : null,
       dataLakes,
     }, pendingComputeGrants),
     computeFlops: {

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Foundry speed achievements now reward applying a speed and seeing the pool reach a useful fill, without hidden timing comparisons.
 
 ### Deprecated
 

@@ -157,23 +157,19 @@ to finish an uninterrupted fill. Pings after KB still speed consumers, independe
 
 `intro.foundrySpeedSelection` is null for the current maximum, including on older saves, or a fixed
 numeric choice. Opening a new pool advances an active maximum. Save records
-`intro.foundrySpeedSavedAtMs`. Purge keeps the preference, cooldown, and completed comparison. Reformat and Reboot
+`intro.foundrySpeedSavedAtMs`. Purge keeps the preference, cooldown, and last speed adjustment. Reformat and Reboot
 keep the preference and cooldown, and temporarily
 clamp the effective setting to the live maximum. Full Reset clears both. Only a manual changed
 selection restarts the cooldown. Achievement rewards shorten it immediately from the last save.
 
-The cooldown achievements observe normal Staging fills without a pool Ping bonus, so the slider-speed benchmarks compare the same conditions. Purge preserves in-progress measurements
-alongside Staging. Reloads clear those measurements.
-No achievement changes Staging, modifies its consumers, or starts a separate run.
+The cooldown achievements reward a visible benefit after applying a speed. There are no timing
+comparisons or countdowns to manage beyond the ordinary shared slider cooldown. Earned stars
+and cooldown rewards carry forward, including those earned under the old rules.
 
-- **Sprint and Spend** (1 hour). At maximum speed, beat the 1× time from 10% to 25% Staging and
-  fund a manually queued real disk before Staging reaches half full.
-- **Slow Wins** (10 minutes). After Sprint and Spend, beat a full fill starting from 10% at maximum at 1×
-  with the same pool, capacity, and rate. Completed comparison times survive Reformat and Purge.
-- **Perfect Handoff** (1 minute). After Slow Wins, cross 10% in an ordinary TB-or-larger pool fill at the current
-  maximum. Reach 25% within 10% of the pool’s nominal Capacity ÷ Bandwidth time, switch to 1× at
-  40–60%, and reach full in at most 87% of that nominal time from the 10% mark. Even a lossless
-  fixed fill spends at least 90% of the nominal time from 10% to full.
+- **Steady Does It** (1 hour): apply 1× and let an affected Storage Pool fill.
+- **Quick Start** (10 minutes): apply a faster speed to a pool, or to the Data Stream for a following pool, and let Staging reach 25%.
+- **Local Control** (1 minute): apply a speed different from the Data Stream in a TB-or-larger pool;
+  let its Staging fill at 1× or reach 25% at a faster speed.
 
 Once Power is available, either the collapsed or expanded Data Lake title opens Power and preselects that Lake’s funding tier if its Power row is available; the price and other Lake controls keep their own actions. A collapsed pool card also shows its Data Lake title/action row (`DataLakePanel section="header"`; an
 expanded pool renders the full lake). Tap-bonus headroom clamping: `docs/ECONOMY_REFERENCE.md`, `docs/MAINPAGE_REFERENCE.md`.

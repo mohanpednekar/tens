@@ -365,12 +365,12 @@ export const ACHIEVEMENT_DEFINITIONS = [
   })),
   { id: STORAGE_POOLS_ACHIEVEMENT_ID, name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Data Stream capacity', short: '1 KiB Capacity', shortBonus: 'Unlocks Storage Pools', condition: { kind: 'storagePoolMilestone' } },
   ...[
-    ['foundrySprint', 'Sprint and Spend', 'Max speed from 10% to 25%, then fund a disk', 'Sprint to 25%, then fund a disk', '1 hour',
-      'In live staging, fill from 10% to 25% at maximum faster than at 1×, then fund a manually queued disk before staging reaches half full.'],
-    ['foundrySlowWins', 'Slow Wins', 'Beat a max-speed fill at 1× in one pool', 'Beat max speed at 1×', '10 minutes',
-      'After Sprint and Spend, beat a maximum-speed fill from 10% to full at 1× in the same pool, with matching capacity and fill rate.'],
-    ['foundryHandoff', 'Perfect Handoff', 'Max to 25%, then 1× to full in a TB+ pool', 'Max to 1× handoff in a TB+ pool', '1 minute',
-      'After Slow Wins, cross 10% at maximum in a TB or larger pool, reach 25% quickly, then apply 1× near halfway and beat any fixed speed to full. Apply 1× at 40–60% staging. From the 10% mark, reach 25% within 10% of the pool’s base fill time and finish within 87%. Base fill time is capacity divided by the unscaled fill rate.'],
+    ['foundrySprint', 'Steady Does It', 'Apply 1× and let a Storage Pool fill', 'Fill Staging at 1×', '1 hour',
+      'Apply 1× on a pool or the Data Stream and wait for an affected pool’s Staging to fill. No benchmark needed.'],
+    ['foundrySlowWins', 'Quick Start', 'Apply a faster speed and reach 25% Staging', 'Reach 25% at a faster speed', '10 minutes',
+      'After Steady Does It, apply a speed above 1× while Staging is below a quarter. Let an affected pool reach 25%.'],
+    ['foundryHandoff', 'Local Control', 'Try a different speed in a TB+ pool', 'Use a different speed in a TB+ pool', '1 minute',
+      'After Quick Start, apply a speed different from the Data Stream in a TB or larger pool. Let it reach full at 1× or 25% at a faster speed.'],
   ].map(([id, name, trigger, short, duration, details]) => ({
     id, name, trigger, short, details, group: 'foundrySpeed', shortBonus: `Speed cooldown ${duration}`, bonus: `Foundry speed cooldown: ${duration}`,
     condition: { kind: 'counter', key: id, min: 1 },
