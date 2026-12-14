@@ -1,3 +1,4 @@
+import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
 import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
@@ -294,6 +295,7 @@ export const createInitialGameState = () => ({
   // Permanent: the 20 PP Cache Warm unlock (buyCacheWarm; see applyCacheWarm).
   cacheWarmUnlocked: false,
   scaleUpHeadStartLevel: 0,
+  factoryTuning: { scaleUp: 0, overclock: 0 },
   // Permanent flag: the one-time PP unlock of the Purge-count production speed bonus (buyPrestigeSpeedBonus).
   prestigeSpeedBonusUnlocked: false,
   // Legacy stamp from the removed speed-bonus grandfathering; inert, kept so old/new saves share one shape.
@@ -944,9 +946,9 @@ export const latchAccelerateReveal = state =>
 
 // The speed multiplier every tier gets from Speed Up. Every level compounds the same base
 // production step, scaled by the permanent Overclock multiplier.
-export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0) => {
+export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0, tuning = 0) => {
   const lvl = clampNonNegative(level ?? 0)
-  const step = GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel)
+  const step = GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel, tuning)
   return (1 + step) ** lvl
 }
 
@@ -1030,6 +1032,30 @@ export const buyCacheWarm = state => {
 }
 
 const isIsolatedFactoryRun = state => Boolean(getActiveChallenge(state) || state.runLevers || state.runPeaks)
+
+const effectiveFactoryTuning = (state, key) => isIsolatedFactoryRun(state) ? 0 : getFactoryTuningLevel(state, key)
+
+export const canBuyFactoryTuning = (state, key) => {
+  const cost = getFactoryTuningCost(state, key)
+  return cost !== null && !isIsolatedFactoryRun(state)
+    && (clampNonNegative(state.purge?.count) > 0 || clampNonNegative(state.era?.count) > 0)
+    && clampNonNegative(state.purge?.points) >= cost
+}
+
+export const buyFactoryTuning = key => state => {
+  if (!canBuyFactoryTuning(state, key)) return state
+  const next = latchComputeFlopsPageUnlocked(state)
+  return {
+    ...next,
+    purge: { ...next.purge, points: next.purge.points - getFactoryTuningCost(state, key) },
+    factoryTuning: { ...normalizeFactoryTuning(state), [key]: getFactoryTuningLevel(state, key) + 1 },
+  }
+}
+
+export const getScaleUpTunedBase = level => SCALE_UP_MULTIPLIER_BASE + 0.5 * normalizeFactoryTuningLevel('scaleUp', level)
+// Price steps add 1% to the bonus each time. Integer hundredths keep the purchased cap exact.
+export const getOverclockTunedBase = level =>
+  (Math.round((1 + OVERCLOCK_MULTIPLIER_STEP) * 100) + normalizeFactoryTuningLevel('overclock', level)) / 100
 
 export const SCALE_UP_HEAD_START_MAX = 10
 export const getScaleUpHeadStartLevel = state =>
@@ -1807,6 +1833,7 @@ const eraGameCore = state => {
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
+    factoryTuning: normalizeFactoryTuning(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -1894,13 +1921,13 @@ export const getPurchaseMilestoneMultiplier = (level, base = PURCHASE_MILESTONE_
 // SCALE_UP_MULTIPLIER_BASE raised to scaleUpCount, so each activation doubles it (1x, 2x, 4x,
 // 8x, …). the separate Purge Speed Bonus grows linearly once bought; this
 // applies automatically as soon as scaleUpCount > 0.
-export const getScaleUpMultiplier = scaleUpCount =>
-  SCALE_UP_MULTIPLIER_BASE ** clampNonNegative(scaleUpCount)
+export const getScaleUpMultiplier = (scaleUpCount, tuning = 0) =>
+  getScaleUpTunedBase(tuning) ** clampNonNegative(scaleUpCount)
 
 export const getTierScaleUpMultiplier = (state, tierId) =>
   hasChallengeEffect(state, 'scaleUpNoDoubling') || getChallengeEffectTier(state, 'singleInstance') === tierId
     ? 1
-    : getScaleUpMultiplier(state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0) ** getChallengeLever(state, 'scaleUpPower', 1)
+    : getScaleUpMultiplier(state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0, effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1)
 
 // The index (see state.scaleUpTargetTierIndex) clamped into TIER_DEFINITIONS' actual bounds —
 // scaleUpTargetTierIndex itself is deliberately allowed to climb past the last tier (see its own
@@ -1958,8 +1985,8 @@ export const getOverclockLevel = state => {
 // (Money-funded) global tickspeed multiplier's single per-level step, so Overclock
 // still has zero effect while that track itself is at level 0/not yet bought (there's no level for
 // the boosted step to compound over yet), same as before Overclock existed.
-export const getOverclockMultiplier = overclockLevel =>
-  (1 + OVERCLOCK_MULTIPLIER_STEP) ** clampNonNegative(overclockLevel)
+export const getOverclockMultiplier = (overclockLevel, tuning = 0) =>
+  getOverclockTunedBase(tuning) ** clampNonNegative(overclockLevel)
 
 // One-time PP unlock cost of a global automation (speedUp / scaleUp / overclock / purge) — the
 // same amount as its first interval-upgrade level (AUTOMATION_INTERVAL_CONFIG[key].baseCost).
@@ -2264,18 +2291,18 @@ export const getCostScaledBytePowerFraction = (moneyBits, costBits) => {
 // `clockSpeedPower` lever: raised to that power). Shared by tier periods and MainPage's Accelerate card.
 export const getChallengeClockSpeedMultiplier = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 1
-  : getGlobalTickspeedProductionMultiplier(state.globalTickspeedMultiplier ?? null, getOverclockLevel(state) ?? 0) ** getChallengeLever(state, 'clockSpeedPower', 1)
+  : getGlobalTickspeedProductionMultiplier(state.globalTickspeedMultiplier ?? null, getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock')) ** getChallengeLever(state, 'clockSpeedPower', 1)
 
 // The Accelerate bonus one level currently adds, as a fraction (0.01 = +1%/level): the base step scaled by the Overclock
 // level, then the `clockSpeedPower` lever; 0 under F21 Base Clock. What MainPage's Accelerate card shows.
 export const getChallengeClockSpeedStep = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 0
-  : (1 + GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(getOverclockLevel(state) ?? 0)) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
+  : (1 + GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'))) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
 
 // What one Scale Up claim multiplies a tier's production by right now (2 normally; `scaleUpPower` lever: 2^power;
 // F22 Scale Out: 1). Used by MainPage's Scale Up card and button; getTierScaleUpMultiplier applies the same power per claim.
 export const getScaleUpStepMultiplier = state =>
-  hasChallengeEffect(state, 'scaleUpNoDoubling') ? 1 : SCALE_UP_MULTIPLIER_BASE ** getChallengeLever(state, 'scaleUpPower', 1)
+  hasChallengeEffect(state, 'scaleUpNoDoubling') ? 1 : getScaleUpTunedBase(effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1)
 
 // A tier's actual production period after both tickspeed multipliers shrink it (see "Tier
 // production tickspeed" in CLAUDE.md) — the per-tier tickspeed level and the global tickspeed
@@ -8692,6 +8719,7 @@ const resetFactoryCycle = (state, awardPurge) => {
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
+    factoryTuning: normalizeFactoryTuning(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -8877,6 +8905,7 @@ const scaleUpGameCore = state => {
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
+    factoryTuning: normalizeFactoryTuning(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -8999,6 +9028,7 @@ const overclockGameCore = state => {
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
+    factoryTuning: normalizeFactoryTuning(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,

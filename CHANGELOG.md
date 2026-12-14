@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Add optional Scale Up and Overclock Tuning to Prestige Firmware, purchasable with PP.
 
 ### Changed
 
