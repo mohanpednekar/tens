@@ -1,4 +1,4 @@
-import{Mt as e,oi as t}from"./index-BzAOuSbv.js";var n=t.button.attrs({type:`button`})`
+import{Mt as e,oi as t}from"./index-B6pU5hPg.js";var n=t.button.attrs({type:`button`})`
   background: ${e=>e.$on?e.theme.color.good:e.theme.color.textMuted};
   border: none;
   border-radius: 999px;
