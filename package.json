@@ -1,7 +1,7 @@
 {
   "name": "tens",
-  "version": "0.61.2",
-  "versionCode": 263481606,
+  "version": "0.62.0",
+  "versionCode": 263481718,
   "private": true,
   "type": "module",
   "packageManager": "yarn@1.22.22",

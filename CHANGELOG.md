@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.62.0] - 2026-12-14
+
+### Added
 - iCloud Snapshots can explicitly replace progress across linked devices and clear competing copies without removing timed backups.
 - Factory Challenges announce newly unlocked runs without interrupting play.
 
@@ -17,15 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Factory Challenges pause your current Purge and resume it when you finish or leave.
 - Active Power boosts keep their remaining time and queued boosts through a Purge.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 - Factory Challenges show the challenge name first and list the affected automation separately.
-
-### Security
-
 
 ## [0.61.2] - 2026-12-14
 
