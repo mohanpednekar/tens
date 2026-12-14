@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseICloudProgress, iCloudRecoveryOptions } from './iCloudRecovery'
+import { chooseICloudProgress, iCloudRecoveryOptions, summarizeICloudProgress } from './iCloudRecovery'
 
 describe('iCloud progression decisions', () => {
   it('keeps a Reboot even with less PP, less data, and less foreground time', () => {
@@ -29,6 +29,13 @@ describe('iCloud progression decisions', () => {
       { daily: { results: { week: { one: { won: false, attempts: 7 } } } } },
       { daily: { results: { week: { one: { won: true, attempts: 1 } } } } },
     )).toBe('cloud_ahead')
+  })
+  it('describes achieved progress without counting unsuccessful attempts or rank', () => {
+    expect(summarizeICloudProgress({
+      purge: { count: 3, points: 20 }, era: { count: 1 },
+      challenges: { completed: { one: true, two: false } },
+      hackathon: { problems: { solved: { bestPoints: 15 }, attempted: { attempts: 7 } }, rank: 1 },
+    })).toMatchObject({ purges: 3, purgePoints: 20, reboots: 1, challenges: 1, problems: 1, sprints: 0 })
   })
   it('never favors a newer-looking clock or a larger spendable balance', () => {
     expect(chooseICloudProgress({ savedAt: 9000, purge: { points: 100 } }, { savedAt: 1000 })).toBe('cloud_ahead')

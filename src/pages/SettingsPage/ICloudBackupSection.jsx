@@ -1,6 +1,7 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import styled from 'styled-components'
 import Switch from 'components/Switch'
+import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { parseImportedGame, SAVE_SCHEMA_VERSION } from 'game/storage'
 import { describeICloudBackupError } from 'services/iCloudBackup'
 import Button from 'components/Button'
@@ -49,6 +50,19 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
   const label = useId()
   const description = useId()
   const linked = Boolean(sync?.linked)
+  const syncStatus = sync?.status
+  const [cloudSnapshot, setCloudSnapshot] = useState(null)
+  useEffect(() => {
+    if (!linked) return undefined
+    let current = true
+    const account = loadICloudSyncCheckpoint(slotId)?.base.accountToken
+    if (account) void backend.inspect({ slotId }).then(remote => {
+      if (!current) return
+      const date = remote?.accountToken === account && Date.parse(remote.savedAt)
+      setCloudSnapshot(Number.isFinite(date) && date > 0 ? { slotId, date } : null)
+    }, () => { if (current) setCloudSnapshot(null) })
+    return () => { current = false }
+  }, [backend, linked, slotId, syncStatus])
 
   const toggle = async () => {
     if (!sync || pending.current || sync.busy) return
@@ -123,11 +137,15 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
         $on={linked} onClick={toggle} />
     </SyncRow>
     <StatusText id={description} $error={status?.error} role="status">{switchStatus}</StatusText>
+    {linked && <p>
+      {cloudSnapshot?.slotId === slotId && <>Latest iCloud snapshot: {new Date(cloudSnapshot.date).toLocaleString()}. </>}
+      Compare progress in Snapshots before picking a copy.
+    </p>}
     {linked && <Button type="button" variant="ghost" disabled={busy || sync.busy}
       onClick={() => {
         try { openICloudRecoveryAtLaunch(slotId) }
         catch { setStatus({ error: true, message: describeICloudSync('storage_error') }) }
-      }}>Recovery copies</Button>}
+      }}>Snapshots</Button>}
   </Section>
 }
 

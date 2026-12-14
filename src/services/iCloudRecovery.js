@@ -73,6 +73,24 @@ export const chooseICloudProgress = (local, cloud) => {
   return number(local.activePlaySeconds) > number(cloud.activePlaySeconds) ? 'local_ahead' : 'cloud_ahead'
 }
 
+// A compact, truthful view of a single save; never infer scores from attempts
+// or count the leaderboard for a device-local snapshot.
+export const summarizeICloudProgress = save => ({
+  factoryUnlocked: Boolean(save?.intro?.mainGameUnlocked),
+  streamBits: number(save?.intro?.bits),
+  streamCapacity: capacityReached(save ?? {}),
+  diskSteps: number(save?.intro?.unlockedDiskSteps),
+  factoryBits: number(save?.resources?.base),
+  purgePoints: number(save?.purge?.points),
+  purges: resetCount(save ?? {}),
+  reboots: number(save?.era?.count),
+  kernels: number(save?.eons?.balance),
+  achievements: Object.values(save?.achievements?.earned ?? {}).filter(hasFlag).length,
+  challenges: Object.values(save?.challenges?.completed ?? {}).filter(hasFlag).length,
+  sprints: Object.keys(sprintWins(save ?? {})).length,
+  problems: Object.keys(problemScores(save ?? {})).length,
+})
+
 export const iCloudRecoveryOptions = (entries, schema, now = Date.now()) => {
   const valid = (Array.isArray(entries) ? entries : []).filter(entry =>
     entry && typeof entry.key === 'string' && typeof entry.version === 'string' &&

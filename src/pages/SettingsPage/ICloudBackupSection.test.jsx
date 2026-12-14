@@ -76,7 +76,7 @@ describe('Apple iCloud Sync switch', () => {
   })
   it('turns off only this device and shows optional recovery while linked', async () => {
     const { sync, backend } = setup({}, { linked: true })
-    expect(screen.getByRole('button', { name: 'Recovery copies' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Snapshots' })).toBeVisible()
     await userEvent.click(switchControl())
     expect(sync.stop).toHaveBeenCalledOnce()
     expect(backend.inspect).not.toHaveBeenCalled()

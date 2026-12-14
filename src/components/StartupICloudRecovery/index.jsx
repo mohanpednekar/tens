@@ -3,7 +3,8 @@ import styled from 'styled-components'
 import { getActiveSlotId, importICloudSaveJson, loadGameState, parseImportedGame, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { describeICloudBackupError, loadICloudBackup } from 'services/iCloudBackup'
-import { iCloudRecoveryOptions } from 'services/iCloudRecovery'
+import { formatAmount, formatMoneyBalance } from 'game/engine/format'
+import { iCloudRecoveryOptions, summarizeICloudProgress } from 'services/iCloudRecovery'
 import { hashICloudProgress } from 'services/reconcileICloudSync'
 
 const Page = styled.main`
@@ -25,9 +26,38 @@ const Page = styled.main`
   button:disabled { opacity: 0.65; }
   button:focus-visible { outline: 2px solid #b9caff; outline-offset: 2px; }
   small { display: block; }
+  .comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
+  .comparison section { width: 100%; border-top: 1px solid #7484a6; }
+  .comparison h2 { font-size: 1rem; }
+  .comparison dl { margin: 0; }
+  .comparison dl div { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.18rem 0; }
+  .comparison dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
 `
 
 const failure = code => Object.assign(new Error(code), { code })
+
+const ProgressSummary = ({ title, state }) => {
+  if (!state) return <section><h2>{title}</h2><p>Progress is unavailable.</p></section>
+  const summary = summarizeICloudProgress(state)
+  const rows = [
+    [summary.factoryUnlocked ? 'Factory balance' : 'Data Stream',
+      formatMoneyBalance(summary.factoryUnlocked ? summary.factoryBits : summary.streamBits)],
+    ['Stream capacity', formatMoneyBalance(summary.streamCapacity)],
+    ['Purges', formatAmount(summary.purges)],
+    ['PP', formatAmount(summary.purgePoints)],
+    ['Reboots', formatAmount(summary.reboots)],
+    ...(summary.reboots ? [['Kernels', formatAmount(summary.kernels)]] : []),
+    ['Achievements', summary.achievements],
+    ['Challenges cleared', summary.challenges],
+    ['Sprints won', summary.sprints],
+    ['Problems scored', summary.problems],
+  ]
+  return <section>
+    <h2>{title}</h2>
+    <dl>{rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+  </section>
+}
 
 const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
   const [options, setOptions] = useState(null)
@@ -56,6 +86,21 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     if (!remote.version) throw failure('backup_changed')
     const { entries } = await backend.recoveryList({ slotId, accountToken: remote.accountToken })
     setOptions({ backend, checkpoint, remote, rows: iCloudRecoveryOptions(entries, SAVE_SCHEMA_VERSION) })
+  })
+
+  const review = (label, copy) => run(async () => {
+    if (!options || !copy) return
+    const { backend, checkpoint, remote } = options
+    const stillCurrent = () => getActiveSlotId() === slotId &&
+      loadICloudSyncCheckpoint(slotId)?.raw === checkpoint.raw
+    if (!stillCurrent()) throw failure('save_changed')
+    const { payload } = await backend.recoveryRead({
+      slotId, accountToken: remote.accountToken, key: copy.key, version: copy.version,
+    })
+    if (!stillCurrent()) throw failure('save_changed')
+    const parsed = parseImportedGame(payload)
+    if (!parsed.ok) throw failure(parsed.reason)
+    setSelected({ label, copy, snapshotState: parsed.state, currentState: loadGameState() })
   })
 
   const restore = () => run(async () => {
@@ -103,27 +148,34 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
 
   return <Page>
     <section aria-labelledby="icloud-recovery-title">
-      <h1 id="icloud-recovery-title">{selected ? 'Restore this copy?' : options || resolution === 'requested' ? 'iCloud recovery' : 'Different progress on your devices'}</h1>
+      <h1 id="icloud-recovery-title">{selected ? 'Use this snapshot?' : options || resolution === 'requested' ? 'Snapshots' : 'Different progress on your devices'}</h1>
       {!options && resolution !== 'requested' && <>
         {resolution === 'unresolved'
           ? <p>Both devices made progress. Neither copy has been replaced.</p>
-          : <p>TENS continued with the progress {resolution === 'resolved_local' ? 'on this device' : 'from iCloud'}. Both previous copies were saved for recovery.</p>}
-        <p>You can review them now or later in Settings → iCloud Sync → Recovery copies.</p>
+          : <p>TENS continued with the progress {resolution === 'resolved_local' ? 'on this device' : 'from iCloud'}. Both previous copies were kept in Snapshots.</p>}
+        <p>You can review them now or later in Settings → iCloud Sync → Snapshots.</p>
       </>}
       {options && !selected && <ul>{options.rows.map(({ id, label, copy }) => <li key={id}>
-        <button type="button" disabled={!copy || busy} onClick={() => setSelected({ label, copy })}>
+        <button type="button" disabled={!copy || busy} onClick={() => review(label, copy)}>
           {label}<small>{copy ? new Date(copy.savedAt).toLocaleString() : 'Not available yet'}</small>
         </button>
       </li>)}</ul>}
-      {selected && <p>{selected.label}: {new Date(selected.copy.savedAt).toLocaleString()}. This replaces the current shared progress. Your current copies will be kept for recovery.</p>}
+      {selected && <>
+        <p>{selected.label}: {new Date(selected.copy.savedAt).toLocaleString()}.</p>
+        <div className="comparison">
+          <ProgressSummary title="On this device" state={selected.currentState} />
+          <ProgressSummary title="Selected snapshot" state={selected.snapshotState} />
+        </div>
+        <p>Using this snapshot replaces the current shared progress. Your current copies will still be available in Snapshots.</p>
+      </>}
       {busy && <p role="status">Working with iCloud…</p>}
       {error && <p role="alert">{error}</p>}
       {selected ? <>
-        <button type="button" disabled={busy} onClick={restore}>Restore this copy</button>
+        <button type="button" disabled={busy} onClick={restore}>Use this snapshot</button>
         <button type="button" disabled={busy} onClick={() => { setSelected(null); setError(null) }}>Cancel</button>
       </> : <>
         <button type="button" disabled={busy} onClick={() => onContinue(null)}>Continue playing</button>
-        {!options && <button type="button" disabled={busy} onClick={loadOptions}>Review recovery copies</button>}
+        {!options && <button type="button" disabled={busy} onClick={loadOptions}>Review snapshots</button>}
       </>}
     </section>
   </Page>

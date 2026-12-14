@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const startup = vi.hoisted(() => {
   const candidate = { slotId: '0', checkpoint: { raw: 'pair' } }
-  return { candidate, start: vi.fn(), choose: vi.fn(), retry: vi.fn(), blocked: false }
+  return { candidate, start: vi.fn(), choose: vi.fn(), retry: vi.fn(), blocked: false, backup: null }
 })
 vi.mock('services/startupICloudSync', () => ({
   STARTUP_ICLOUD_WAIT_MS: 2500,
@@ -15,12 +15,21 @@ vi.mock('services/useICloudPresence', () => ({
   useICloudPresence: () => ({ blocked: startup.blocked, ready: true, retry: startup.retry }),
 }))
 
+vi.mock('services/iCloudBackup', async importOriginal => ({
+  ...await importOriginal(),
+  loadICloudBackup: async () => startup.backup,
+}))
+
+import { createInitialGameState } from 'game/engine'
+import { importICloudSaveJson, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
+import { saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import App from './App'
 
 beforeEach(() => {
   localStorage.clear()
   startup.choose.mockReturnValue(startup.candidate)
   startup.blocked = false
+  startup.backup = null
   vi.useFakeTimers()
 })
 afterEach(() => { vi.useRealTimers(); vi.resetAllMocks() })
@@ -56,10 +65,39 @@ describe('pre-simulation iCloud launch', () => {
     await act(async () => {})
     expect(screen.getByRole('heading', { name: 'Different progress on your devices' })).toBeVisible()
     expect(screen.getByText(/continued with the progress from iCloud/i)).toBeVisible()
-    expect(screen.getByText(/later in Settings.*Recovery copies/i)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Review recovery copies' })).toBeVisible()
+    expect(screen.getByText(/later in Settings.*Snapshots/i)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Review snapshots' })).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Continue playing' }))
     expect(screen.queryByRole('heading', { name: 'Different progress on your devices' })).not.toBeInTheDocument()
+  })
+
+  it('compares current progress with a selected snapshot before any write', async () => {
+    const cloud = createInitialGameState()
+    const local = { ...cloud, purge: { ...cloud.purge, count: 5, points: 25 } }
+    importICloudSaveJson(serializeSaveForExport(local), '0')
+    saveICloudSyncCheckpoint('0', { accountToken: 'account', version: 'latest', localHash: 'a'.repeat(64) })
+    const savedAt = new Date(Date.now() - 70 * 60_000).toISOString()
+    startup.backup = {
+      inspect: vi.fn().mockResolvedValue({ accountToken: 'account', version: 'latest' }),
+      recoveryList: vi.fn().mockResolvedValue({ entries: [
+        { key: '1-1', savedAt, version: 'snapshot', schemaVersion: SAVE_SCHEMA_VERSION },
+      ] }),
+      recoveryRead: vi.fn().mockResolvedValue({ payload: serializeSaveForExport(cloud) }),
+      backup: vi.fn(),
+      protectConflict: vi.fn(),
+    }
+    startup.start.mockResolvedValue('resolved_local')
+    render(<App />)
+    await act(async () => {})
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Review snapshots' })) })
+    expect(screen.getByRole('heading', { name: 'Snapshots' })).toBeVisible()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^1 hour/ })) })
+    expect(screen.getByRole('heading', { name: 'On this device' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Selected snapshot' })).toBeVisible()
+    expect(screen.getByText('25')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Use this snapshot' })).toBeVisible()
+    expect(startup.backup.backup).not.toHaveBeenCalled()
+    expect(startup.backup.protectConflict).not.toHaveBeenCalled()
   })
 
   it('starts local play after a bounded wait and makes an overdue result ineligible', async () => {

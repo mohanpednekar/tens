@@ -880,7 +880,7 @@ function RunningGame({ iCloudStartupProof }) {
           open={iCloudSync.status === 'conflict' && dismissedICloudSlot !== iCloudSlot &&
             !visibleGuide && !preludePending && !game.incompatibleSaveReason}
           title="Different progress on your devices"
-          confirmLabel="Review copies"
+          confirmLabel="Review snapshots"
           cancelLabel="Not now"
           onCancel={() => setDismissedICloudSlot(iCloudSlot)}
           onConfirm={() => {
@@ -889,7 +889,7 @@ function RunningGame({ iCloudStartupProof }) {
           }}
         >
           <p>Both devices made progress. Neither copy has been replaced.</p>
-          <p>You can review them now or later in Settings → iCloud Sync → Recovery copies.</p>
+          <p>You can review them now or later in Settings → iCloud Sync → Snapshots.</p>
         </ConfirmDialog>
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
