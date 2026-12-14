@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createInitialGameState, eraGame, getUnlockedStoragePoolCount } from './engine'
+import { createInitialGameState, enterChallenge, eraGame, exitChallenge, getUnlockedStoragePoolCount } from './engine'
 import { BYTES_ID, ERA_ELIGIBILITY_PP, INTRO_CAPACITY_CAP_BITS, MONEY_ID, MONEY_STARTING_AMOUNT, COMPUTE_FLOPS_TIER_DEFINITIONS, TIER_DEFINITIONS } from './layers'
-import { adaptSaveForLoad, applyDevGameStateJson, importSaveJson, serializeSaveForExport, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, loadThemePreference, loadThemeStyle, saveThemeStyle, THEME_STYLE_KEY, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, saveThemePreference, setActiveSaveSlot, setDevModeActive, SAVE_SCHEMA_VERSION, THEME_PREFERENCE_KEY, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage, buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE } from './storage'
+import { adaptSaveForLoad, applyDevGameStateJson, importSaveJson, parseImportedGame, serializeSaveForExport, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, loadThemePreference, loadThemeStyle, saveThemeStyle, THEME_STYLE_KEY, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, saveThemePreference, setActiveSaveSlot, setDevModeActive, SAVE_SCHEMA_VERSION, THEME_PREFERENCE_KEY, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage, buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE } from './storage'
 
 const tensTier = TIER_DEFINITIONS[0]
 
@@ -24,6 +24,65 @@ it('loads eligible older saves with the free Dividend, without paying or replaci
   expect(rewarded.purge.dividend.pending).toBe(0)
   saveGameState({ ...state, purge: { ...state.purge, dividend: { ...fresh.purge.dividend, level: 4 } } })
   expect(loadGameState().purge.dividend.level).toBe(4)
+})
+
+it('persists and resumes the ordinary Factory after reloading during a Challenge', () => {
+  const initial = createInitialGameState()
+  const main = {
+    ...initial, resources: { ...initial.resources, [MONEY_ID]: 50_000 },
+    autoGlobalTickspeed: true,
+    purge: { ...initial.purge, count: 40, xp: 12, cycleSeconds: 27 },
+    intro: { ...initial.intro, computeBoosts: { sustain: { queue: [1, 2], remainingSeconds: 17 } } },
+  }
+  const active = enterChallenge('F21')(main)
+  expect(active.challenges.active).toBe('F21')
+  saveGameState(active)
+  const restored = exitChallenge(loadGameState())
+  expect(restored.resources).toEqual(main.resources)
+  expect(restored.purge).toMatchObject({ count: 40, xp: 12, cycleSeconds: 27 })
+  expect(restored.intro.computeBoosts).toEqual(main.intro.computeBoosts)
+  expect(restored.challenges.active).toBeNull()
+
+  // This same serialize/parse pair is used for a selected iCloud save.
+  const cloud = parseImportedGame(serializeSaveForExport(active))
+  expect(cloud.ok).toBe(true)
+  expect(exitChallenge(cloud.state).resources).toEqual(main.resources)
+  expect(exitChallenge(cloud.state).intro.computeBoosts).toEqual(main.intro.computeBoosts)
+})
+
+it('keeps a legacy unknown Dividend clock through Challenge entry, save, and exit', () => {
+  const initial = createInitialGameState()
+  const ordinary = {
+    ...initial, autoGlobalTickspeed: true,
+    purge: { ...initial.purge, count: 40, dividend: { ...initial.purge.dividend, cycleSeconds: null } },
+  }
+  const active = enterChallenge('F21')(ordinary)
+  expect(active.challenges.active).toBe('F21')
+  expect(active.challenges.pausedFactory.dividendCycleSeconds).toBeNull()
+  saveGameState(active)
+  expect(exitChallenge(loadGameState()).purge.dividend.cycleSeconds).toBeNull()
+  const cloud = parseImportedGame(serializeSaveForExport(active))
+  expect(cloud.ok).toBe(true)
+  expect(exitChallenge(cloud.state).purge.dividend.cycleSeconds).toBeNull()
+})
+
+it('does not resume stale, corrupt, or inactive imported Factory checkpoints', () => {
+  const main = createInitialGameState()
+  const active = enterChallenge('F21')({
+    ...main, autoGlobalTickspeed: true, purge: { ...main.purge, count: 40 },
+  })
+  const paused = active.challenges.pausedFactory
+  expect(paused.challengeId).toBe('F21')
+  const corrupt = { ...paused, factory: { ...paused.factory, resources: { [MONEY_ID]: '20000' } } }
+  for (const challenges of [
+    { ...active.challenges, pausedFactory: { ...paused, challengeId: 'F22' } },
+    { ...active.challenges, pausedFactory: corrupt },
+    { ...active.challenges, active: null },
+  ]) {
+    const cloud = parseImportedGame(serializeSaveForExport({ ...active, challenges }))
+    expect(cloud.ok).toBe(true)
+    expect(cloud.state.challenges.pausedFactory).toBeNull()
+  }
 })
 
 describe('loadGameState', () => {

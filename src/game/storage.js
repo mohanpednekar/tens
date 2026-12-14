@@ -1,7 +1,7 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
 import { sanitizePurgeDividend } from './purgeDividend.js'
 import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
-import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizePoolMemoryCapacity } from './engine.js'
+import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
@@ -699,6 +699,7 @@ const mergeState = rawSaved => {
       completed: { ...(saved.challenges?.completed ?? {}) },
       run: { ...fresh.challenges.run, ...(saved.challenges?.run ?? {}) },
       bestSeconds: { ...(saved.challenges?.bestSeconds ?? {}) },
+      pausedFactory: normalizePausedFactory(saved.challenges?.pausedFactory, saved.challenges?.active),
     },
     achievements: {
       earned: { ...(saved.achievements?.earned ?? {}) },

@@ -8,8 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Factory Challenges announce newly unlocked runs without interrupting play.
 
 ### Changed
+- Factory Challenges pause your current Purge and resume it when you finish or leave.
+- Active Power boosts keep their remaining time and queued boosts through a Purge.
 
 ### Deprecated
 

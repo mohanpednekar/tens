@@ -1,3 +1,4 @@
+import { getAvailableFactoryChallengeIds } from './challengeUi.js'
 import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
@@ -89,9 +90,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const [opsSamples, setOpsSamples] = useState([])
     // AchievementToasts baseline: `earned` before any catch-up for the loaded save; `epoch` bumps on every
     // wholesale state replacement (slot switch, import, reset, Dev Mode) so the toasts rebaseline explicitly.
-    const [achievementBaseline, setAchievementBaseline] = useState(() => ({ epoch: 0, earned: initial.baselineEarned }))
-    const rebaseAchievements = useCallback(loadedState => {
-      setAchievementBaseline(b => ({ epoch: b.epoch + 1, earned: loadedState?.achievements?.earned ?? {} }))
+    const [achievementBaseline, setAchievementBaseline] = useState(() => ({ epoch: 0, earned: initial.baselineEarned, challengeIds: initial.baselineChallengeIds }))
+    const rebaseAchievements = useCallback((loadedState, baseline = null) => {
+      setAchievementBaseline(b => ({ epoch: b.epoch + 1, earned: baseline?.baselineEarned ?? loadedState?.achievements?.earned ?? {},
+        challengeIds: baseline?.baselineChallengeIds ?? getAvailableFactoryChallengeIds(loadedState) }))
     }, [])
 
     // Mirrors `state` for the tick-loop effect below to read without depending on `state` itself —
@@ -954,6 +956,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           state: fork,
           offlineProgress,
           baselineEarned: fork.achievements?.earned,
+          baselineChallengeIds: getAvailableFactoryChallengeIds(fork),
           lastWriteAt: Date.now(),
           ...currentBuyPreferences(),
         } : null
@@ -985,6 +988,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           state: originalState,
           offlineProgress,
           baselineEarned: originalState.achievements?.earned,
+          baselineChallengeIds: getAvailableFactoryChallengeIds(originalState),
           ...currentBuyPreferences(),
         }
         saveGameState(originalState, savesMeta.activeSlotId)
@@ -1003,7 +1007,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       setBuyUnitModeState(next.buyUnitMode)
       rapidClicksRef.current = resetRapidClicks()
       setSandboxId(nextId)
-      rebaseAchievements({ achievements: { earned: next.baselineEarned ?? next.state.achievements?.earned } })
+      rebaseAchievements(next.state, next)
       replaceState(next.state)
       setOfflineProgress(next.offlineProgress ?? null)
       setIncompatibleSaveReason(next.incompatibleSaveReason ?? null)

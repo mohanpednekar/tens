@@ -1063,8 +1063,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           </ul>
         </ManualSection>
           <ManualSection {...section('factory challenges section', 'Factory Challenges', '🎯', 'challenge')}>
-          <p>Start a Factory challenge from Challenges. Each run restarts the Factory under
-            a special rule. Reaching its goal unlocks speed upgrades for the related automation.</p>
+          <p>Start a Factory challenge from Challenges. Your current Purge pauses while you play a separate run under
+            a special rule. Your Purge resumes when you finish or exit. The first win unlocks speed upgrades for the related automation.</p>
         </ManualSection>
         </ManualGroup>
 

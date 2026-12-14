@@ -60,10 +60,11 @@ const ChallengeBanner = ({ state, onExit, children }) => {
         </Title>
         <Rule>{challenge.rule}</Rule>
         <Rule aria-label={`challenge elapsed time ${elapsed}`}>⏱ {elapsed} · goal {formatChallengeGoal(challenge.goal)}</Rule>
+        {state.challenges.pausedFactory && <Rule>Your main Purge is paused.</Rule>}
         {getChallengeReadouts(state).map(line => <Rule key={line} aria-label={`challenge status: ${line}`}>{line}</Rule>)}
         {children}
       </Text>
-      {expanded && <ChallengeExitButton challenge={challenge} onExit={onExit} />}
+      {expanded && <ChallengeExitButton challenge={challenge} hasPausedPurge={Boolean(state.challenges.pausedFactory)} onExit={onExit} />}
     </Banner>
   )
 }

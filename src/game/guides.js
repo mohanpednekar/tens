@@ -204,9 +204,10 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Buy max', 'Turn on Buy max in Firmware → Prestige → Purchasing to buy all affordable levels at once. In Bits mode, Buy still buys one unit.', '🛒')],
   },
   {
-    id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: '0.46.0',
+    id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: 'next',
+    whatsNew: { next: 'Factory Challenges now pause your current Purge. Exit or finish to pick up where you left off.' },
     page: 'challenges', manualSection: 'factory challenges section', priority: 85,
-    steps: [step('Factory challenges', 'Start a Factory challenge to restart your Factory under a special rule. Beat the goal to unlock speed upgrades for its automation.', '🏁')],
+    steps: [step('Factory challenges', 'Factory Challenges run under special rules while your current Purge waits. Beat the goal to unlock speed upgrades for that automation, or exit any time to resume your Purge.', '🏁')],
   },
   {
     id: 'trials', introducedIn: '0.35.0', updatedIn: '0.50.0', whatsNew: { '0.49.0': 'Trial wins now pay rewards and build a streak that speeds up your Factory.', '0.50.0': 'Trials are now Sprints, in the new Arena. Auto-pause is now set per Sprint, in its details.' },

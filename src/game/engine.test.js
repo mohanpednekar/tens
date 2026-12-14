@@ -5465,7 +5465,7 @@ describe('tickGame Compute Boost integration', () => {
     expect(after.intro.computeBoosts.sustain.remainingSeconds).toBe(4)
   })
 
-  it('carries the boost through a real Prestige as run-scoped state — resets, unlike computeCores/computeNodes', () => {
+  it('carries the paid boost and its funding inventory through a real Purge', () => {
     const state = withMoney(
       withIntro(createInitialGameState(), {
         computeCores: 5, computeNodes: 2,
@@ -5476,7 +5476,22 @@ describe('tickGame Compute Boost integration', () => {
     const after = purgeGame(state)
     expect(after.intro.computeCores).toBe(5) // permanent, carried over
     expect(after.intro.computeNodes).toBe(2) // permanent, carried over
-    expect(after.intro.computeBoosts).toEqual({}) // run-scoped, reset
+    expect(after.intro.computeBoosts).toEqual(state.intro.computeBoosts) // paid queue keeps the same remaining time
+  })
+
+  it('preserves every running and queued Power lane across manual and Auto-Purge', () => {
+    const fresh = createInitialGameState()
+    const computeBoosts = {
+      burst: { queue: [1, 3], remainingSeconds: 8 },
+      standard: { queue: [2, 1], remainingSeconds: 17 },
+      sustain: { queue: [5, 1, 2], remainingSeconds: 71 },
+    }
+    const state = withMoney(withIntro(fresh, { computeBoosts }), PURGE_THRESHOLD)
+    expect(purgeGame(state).intro.computeBoosts).toEqual(computeBoosts)
+    const automatic = tickGame(1)({ ...state, autoPurge: 1, autoPurgeAttemptBudget: 100 })
+    expect(automatic.purge.count).toBe(1)
+    expect(automatic.intro.computeBoosts).toEqual(Object.fromEntries(Object.entries(computeBoosts)
+      .map(([type, lane]) => [type, { ...lane, remainingSeconds: lane.remainingSeconds - 1 }])))
   })
 
   it('carries the boost through Scale Up/Overclock untouched — an intra-cycle soft reset, not a new cycle', () => {
