@@ -1605,6 +1605,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'buyMaxUnlocked': return isBuyMaxUnlocked(state)
     case 'foundrySpeedUnlocked': return getFoundrySpeedMaximum(state.intro) >= condition.min
     case 'storagePoolMilestone': return Boolean(state.intro?.mainGameUnlocked) || hasStoragePoolCapacity(state)
+    case 'tapeDrivesUnlocked': return Object.keys(state.intro?.dataLakes ?? {}).some(tier => (getDataLakeDiskSlotCounts(state, Number(tier))[DATA_LAKE_THOUSAND_SIZE] ?? 0) > 0)
     case 'storageUnlocked': return Boolean(state.intro?.mainGameUnlocked) || isStorageUnlocked(state)
     case 'scaleUpRevealed': return isScaleUpRevealed(state)
     case 'tierPurchased': return (state.purchased?.[condition.tierId] ?? 0) > 0 || (state.purchaseLevels?.[condition.tierId] ?? 1) > 1
