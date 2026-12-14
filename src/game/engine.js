@@ -271,7 +271,7 @@ export const createInitialGameState = () => ({
   // Challenge mode (epic #1037). `active` = challenge id or null; `activeSeconds` = elapsed time of the
   // active run (incl. time away). `completed`/`bestSeconds` and the lifetime enteredCount/exitedCount
   // survive Purge/Reboot (cleared only by a full Reset); Reboot clears `active`.
-  challenges: { active: null, activeSeconds: 0, completed: {}, bestSeconds: {}, enteredCount: 0, exitedCount: 0, bitRotLosses: 0, run: createChallengeRun() },
+  challenges: { active: null, activeSeconds: 0, completed: {}, bestSeconds: {}, enteredCount: 0, exitedCount: 0, bitRotLosses: 0, run: createChallengeRun(), pausedFactory: null },
   // Achievements (epic #1046): `earned` id → true and lifetime `counters` (Pings). Survive every reset
   // (Purge, Scale Up, Overclock, Reboot, Reformat, Flush); only a full Reset clears them.
   achievements: { earned: {}, counters: { pings: 0 } },
@@ -1850,7 +1850,7 @@ const eraGameCore = state => {
     computeFlopsAutobuyersEnabled: state.computeFlopsAutobuyersEnabled ?? initial.computeFlopsAutobuyersEnabled,
     computeFlopsAutobuyerAttemptBudgets: initial.computeFlopsAutobuyerAttemptBudgets,
     // Reboot ends an active challenge without completing it; completions/best times/lifetime counts stay.
-    challenges: { ...initial.challenges, ...state.challenges, active: null, activeSeconds: 0, run: createChallengeRun() },
+    challenges: { ...initial.challenges, ...state.challenges, active: null, activeSeconds: 0, run: createChallengeRun(), pausedFactory: null },
     achievements: state.achievements ?? initial.achievements,
     guides: latchAccelerateReveal(state).guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
@@ -2183,6 +2183,7 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAu
   let remaining = elapsedSeconds
   for (let guard = 0; remaining > 1e-12 && guard < 20000; guard++) {
     const challenge = getActiveChallenge(current)
+    if (!challenge && state.challenges.pausedFactory) return current
     if (!challenge) return tickGameCore(remaining, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(current)
     const boundary = CHALLENGE_BOUNDARIES[challenge.effect]
     const t = clampNonNegative(current.challenges.activeSeconds)
@@ -2583,7 +2584,11 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // here, by definition of this branch — so it always fires as soon as the budget crosses 1.
     // purgeGame's own reset zeroes the budget back out; no need to pass the incremented value
     // in, it would just be discarded.
-    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops, elapsedSeconds))
+    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) {
+      const purged = purgeGame(stateAfterFlops, elapsedSeconds)
+      // Do not add this Challenge tick's storage pull to the just-resumed ordinary run.
+      return getActiveChallenge(stateAfterFlops) && stateAfterFlops.challenges.pausedFactory ? purged : tickStorage(purged)
+    }
     return tickStorage({ ...stateAfterFlops, autoPurgeAttemptBudget: nextBudget })
   }
 
@@ -2799,7 +2804,9 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   ) {
     const budget = tickState.autoPurgeAttemptBudget ?? 0
     if (budget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(tickState)) {
+      const resumingFactory = getActiveChallenge(tickState) && tickState.challenges.pausedFactory
       tickState = purgeGame(tickState, elapsedSeconds)
+      if (resumingFactory && !getActiveChallenge(tickState)) return tickState
     }
   }
 
@@ -2920,6 +2927,8 @@ export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAuto
   const stepped = getActiveChallenge(state) && elapsedSeconds > 0
     ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority, observeFoundryBuffers)
     : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause)(state)
+  // The completion tick was Challenge time, not time spent in the resumed Factory.
+  if (state.challenges?.pausedFactory && getActiveChallenge(state) && !getActiveChallenge(stepped)) return detectAchievements(stepped)
   const next = detectAchievements(isActivePlay ? trackPurgeWait(elapsedSeconds, state, stepped) : clearPurgeWait(stepped))
   // Auto-Purge's cycle clock only advances when the game step runs production or automation.
   // Achievement tracking can advance independently while the Factory is frozen.
@@ -8405,6 +8414,80 @@ const resetByteFoundryCore = state => {
   }
 }
 
+// Only cycle-local state is paused. Career rewards, settings and shared Foundry
+// inventory stay live, so restoring cannot undo a purchase or a Challenge win.
+const PAUSED_FACTORY_FIELDS = [
+  'resources', 'owned', 'purchased', 'purchaseLevels', 'purchaseLevelProgress',
+  'tickspeedLevels', 'tierProductionAccumulators', 'autobuyerAttemptBudgets',
+  'automationAttemptBudgets', 'tierTickspeedAttemptBudgets', 'autoPurgeAttemptBudget', 'computeFlopsAutobuyerAttemptBudgets',
+  'lastTierLevelCreditTimer', 'accelerateBoughtThisCycle', 'scaledAfterOverclockAvailable',
+  'manualPurchaseThisCycle', 'globalTickspeedMultiplier', 'scaleUpCount', 'scaleUpTierCounts',
+  'scaleUpTargetTierIndex', 'overclockLastClaimCompletedLevels', 'lastTierXpConsumed', 'everUnlockedTierIds',
+]
+const PAUSED_PURGE_FIELDS = ['xp', 'highestMilestone', 'cycleSeconds', 'remindMeLaterWait']
+const pickFactoryFields = (source, fields) => Object.fromEntries(fields
+  .filter(key => Object.hasOwn(source ?? {}, key)).map(key => [key, source[key]]))
+const snapshotComputeBoosts = intro => Object.fromEntries(getComputeBoostLanes(intro)
+  .map(({ type, queue, remainingSeconds }) => [type, { queue, remainingSeconds }]))
+const capturePausedFactory = (state, challengeId) => ({
+  challengeId,
+  factory: pickFactoryFields(state, PAUSED_FACTORY_FIELDS),
+  purge: pickFactoryFields(state.purge, PAUSED_PURGE_FIELDS),
+  dividendCycleSeconds: state.purge.dividend?.cycleSeconds ?? 0,
+  cumulativeBoost: state.computeFlops?.cumulativeBoost ?? {},
+  computeBoosts: snapshotComputeBoosts(state.intro),
+})
+
+export const normalizePausedFactory = (paused, challengeId) => {
+  const isRecord = value => value && typeof value === 'object' && !Array.isArray(value)
+  const validNumber = value => Number.isFinite(value) && value >= 0
+  if (!isChallengeLive(challengeId) || paused?.challengeId !== challengeId ||
+      !isRecord(paused.factory?.resources) || !validNumber(paused.factory.resources[MONEY_ID]) ||
+      !isRecord(paused.factory.owned) || !isRecord(paused.purge)) return null
+  const defaults = createInitialGameState()
+  const readField = (value, fallback) => {
+    if (typeof fallback === 'boolean') return typeof value === 'boolean' ? value : fallback
+    if (fallback === null) return validNumber(value) ? value : null
+    if (typeof fallback === 'number') return validNumber(value) ? value : fallback
+    return Object.fromEntries(Object.entries(fallback).map(([key, item]) => [key, readField(value?.[key], item)]))
+  }
+  return {
+    challengeId,
+    factory: Object.fromEntries(PAUSED_FACTORY_FIELDS.map(key => [key, readField(paused.factory[key], defaults[key])])),
+    purge: {
+      xp: readField(paused.purge.xp, defaults.purge.xp),
+      highestMilestone: readField(paused.purge.highestMilestone, defaults.purge.highestMilestone),
+      cycleSeconds: readField(paused.purge.cycleSeconds, defaults.purge.cycleSeconds),
+      remindMeLaterWait: null, // A continuous wait never resumes across app launches.
+    },
+    dividendCycleSeconds: readField(paused.dividendCycleSeconds, 0),
+    cumulativeBoost: readField(paused.cumulativeBoost, defaults.computeFlops.cumulativeBoost),
+    computeBoosts: Object.fromEntries(getComputeBoostLanes({ computeBoosts: paused.computeBoosts })
+      .filter(({ queue, remainingSeconds }) => queue.length <= COMPUTE_BOOST_MAX_STACKS
+        && queue.every(isValidComputeBoostTier) && validNumber(remainingSeconds))
+      .map(({ type, queue, remainingSeconds }) => [type, { queue, remainingSeconds }])),
+  }
+}
+
+const resumePausedFactory = (state, result) => {
+  const paused = state.challenges.pausedFactory
+  // An earlier release could have entered a Challenge before checkpoints existed.
+  if (!paused) return startFactoryLadder(result, state)
+  return {
+    ...result,
+    ...paused.factory,
+    purge: {
+      ...result.purge, ...paused.purge,
+      dividend: { ...result.purge.dividend, cycleSeconds: paused.dividendCycleSeconds },
+    },
+    computeFlops: { ...result.computeFlops, cumulativeBoost: paused.cumulativeBoost },
+    intro: {
+      ...result.intro,
+      computeBoosts: paused.computeBoosts,
+    },
+  }
+}
+
 // Purge goal reached: an ordinary Purge, except that a challenge run (epic #1037) records its completion
 // and best time and clears the active challenge — and a REPEAT completion resets the Factory cycle
 // without awarding PP or counting as a Purge.
@@ -8418,11 +8501,12 @@ const purgeGameCore = state => {
   const elapsed = clampNonNegative(state.challenges.activeSeconds)
   const previousBest = state.challenges.bestSeconds?.[challenge.id]
   const reset = resetFactoryCycle(state, !alreadyCompleted)
-  return startFactoryLadder({
+  return resumePausedFactory(state, {
     ...reset,
     challenges: {
       ...state.challenges,
       active: null,
+      pausedFactory: null,
       activeSeconds: 0,
       run: createChallengeRun(),
       completed: { ...state.challenges.completed, [challenge.id]: true },
@@ -8431,27 +8515,26 @@ const purgeGameCore = state => {
         [challenge.id]: previousBest === undefined ? elapsed : Math.min(previousBest, elapsed),
       },
     },
-  }, state)
+  })
 }
 
-// Start a challenge: same Factory-cycle reset as a Purge but no PP and no Purge count. Same state
-// reference when not live, already inside a challenge, or its automation is still locked.
+// Start an independent Factory cycle while freezing the interrupted Purge.
 export const enterChallenge = id => state => {
   if (!isChallengeLive(id) || getActiveChallenge(state) || !isChallengeUnlocked(state, id)) return state
   const challenges = { ...createInitialGameState().challenges, ...state.challenges }
   return {
     ...resetFactoryCycle(state, false),
-    challenges: { ...challenges, active: id, activeSeconds: 0, enteredCount: challenges.enteredCount + 1, run: createChallengeRun() },
+    challenges: { ...challenges, active: id, activeSeconds: 0, enteredCount: challenges.enteredCount + 1, run: createChallengeRun(), pausedFactory: capturePausedFactory(state, id) },
   }
 }
 
-// Leave the active challenge: restarts the Factory cycle with no reward.
+// Leaving discards only the Challenge cycle; the ordinary Factory resumes without a reward.
 export const exitChallenge = state => {
   if (!getActiveChallenge(state)) return state
-  return startFactoryLadder({
+  return resumePausedFactory(state, {
     ...resetFactoryCycle(state, false),
-    challenges: { ...state.challenges, active: null, activeSeconds: 0, exitedCount: state.challenges.exitedCount + 1, run: createChallengeRun() },
-  }, state)
+    challenges: { ...state.challenges, active: null, activeSeconds: 0, exitedCount: state.challenges.exitedCount + 1, run: createChallengeRun(), pausedFactory: null },
+  })
 }
 
 // Settings → Danger zone: restart the current Purge from scratch — the Factory-cycle reset with no PP, no Purge
@@ -8616,9 +8699,8 @@ const resetFactoryCycle = (state, awardPurge) => {
       computeAutoBoostEnabled: state.intro?.computeAutoBoostEnabled ?? initial.intro.computeAutoBoostEnabled,
       // Any reserve merge already in flight when Prestige fires (see issue #321) represents tokens
       // already committed/spent out of the normal slots — carried through PERMANENT, same as the
-      // compute-ladder entities/auto-merge flags above, so it just keeps counting down seamlessly
-      // across the cycle boundary instead of losing the committed tokens. Deliberately NOT
-      // run-scoped like computeBoosts below.
+      // compute-ladder entities/auto-merge flags above, so it keeps counting down across the
+      // cycle boundary instead of losing the committed tokens.
       computeCoresMergeRemainingSeconds: state.intro?.computeCoresMergeRemainingSeconds ?? initial.intro.computeCoresMergeRemainingSeconds,
       computeNodesMergeRemainingSeconds: state.intro?.computeNodesMergeRemainingSeconds ?? initial.intro.computeNodesMergeRemainingSeconds,
       computeClustersMergeRemainingSeconds: state.intro?.computeClustersMergeRemainingSeconds ?? initial.intro.computeClustersMergeRemainingSeconds,
@@ -8628,9 +8710,9 @@ const resetFactoryCycle = (state, awardPurge) => {
       computeCloudsMergeRemainingSeconds: state.intro?.computeCloudsMergeRemainingSeconds ?? initial.intro.computeCloudsMergeRemainingSeconds,
       computeDatacentersMergeRemainingSeconds: state.intro?.computeDatacentersMergeRemainingSeconds ?? initial.intro.computeDatacentersMergeRemainingSeconds,
       computeSupercomputersMergeRemainingSeconds: state.intro?.computeSupercomputersMergeRemainingSeconds ?? initial.intro.computeSupercomputersMergeRemainingSeconds,
-      // computeBoosts is deliberately NOT listed here — it falls through to initial.intro's fresh
-      // {} default above, since active boosts are run-scoped and reset every real Prestige, unlike
-      // the Cores/Nodes/etc. they're spent from.
+      // Paid lanes and queued entries continue through ordinary manual or automatic Purges.
+      // A Challenge uses its own lanes and cannot overwrite the paused Factory queue.
+      computeBoosts: awardPurge && !isIsolatedFactoryRun(state) ? snapshotComputeBoosts(state.intro) : {},
     },
     autobuyers: state.autobuyers ?? initial.autobuyers,
     // Same permanence as the four global automations' own "enabled" flags below — a paused

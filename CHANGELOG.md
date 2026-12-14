@@ -8,8 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Factory Challenges announce newly unlocked runs without interrupting play.
 
 ### Changed
+- Factory Challenges pause your current Purge and resume it when you finish or leave.
+- Active Power boosts keep their remaining time and queued boosts through a Purge.
 - iCloud snapshot rows show basic game stats alongside relative age and the exact save time; tap for the full comparison.
 - The default TENS bars and alternate 10ⁿ icons now use the TENS Light palette in Light Home Screen appearance on iPhone and iPad.
 - iCloud Sync uses one switch, mirrors progress when another device is playing, hands off automatically, and selects conflicting saves by durable progress and foreground activity while keeping recovery copies.

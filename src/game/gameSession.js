@@ -1,3 +1,4 @@
+import { getAvailableFactoryChallengeIds } from './challengeUi.js'
 import { createInitialGameState, getMaxOfflineSeconds, getOfflineEffectiveSeconds, applyOfflineProgress, applyLoginAutoBoost, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
 import { isAnyTrialAutoPauseOn, syncDailyViewing } from './dailyChallenges'
 import { OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS } from './layers'
@@ -72,6 +73,7 @@ export const computeInitialGame = () => {
       offlineProgress: null,
       incompatibleSaveReason,
       baselineEarned: {},
+      baselineChallengeIds: [],
     }
   }
 
@@ -86,6 +88,7 @@ export const computeInitialGame = () => {
     incompatibleSaveReason: null,
     // Earned map before offline catch-up, so AchievementToasts announces away-time unlocks.
     baselineEarned: loaded.achievements?.earned ?? {},
+    baselineChallengeIds: getAvailableFactoryChallengeIds(loaded),
   }
 }
 
@@ -97,6 +100,7 @@ export const computeSandboxCatchUp = record => {
     state: caughtUp?.state ?? prepareLoadedTrialClock(record.state),
     offlineProgress: caughtUp?.offlineProgress,
     baselineEarned: record.state.achievements?.earned,
+    baselineChallengeIds: getAvailableFactoryChallengeIds(record.state),
     buyMaxMode: record.buyMaxMode,
     buyUnitMode: record.buyUnitMode,
   }

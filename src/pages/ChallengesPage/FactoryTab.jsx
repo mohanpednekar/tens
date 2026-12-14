@@ -145,7 +145,7 @@ export const ChallengeStartDialog = ({ def, state, onCancel, onConfirm }) => {
     >
       <p>{def.rule}</p>
       <p>Goal: {formatChallengeGoal(def.goal)}, then Purge.</p>
-      <p>Your current Factory cycle is lost and awards no PP.{repeat ? ' Repeats award no PP.' : ''}</p>
+      <p>Your current Purge pauses while you play and resumes when the challenge ends.{repeat ? ' Repeats award no PP.' : ''}</p>
       {canEarnBrokenPencil && <p>Win the repeat to earn Broken Pencil.</p>}
     </ConfirmDialog>
   )
@@ -210,7 +210,7 @@ const ChallengesTab = ({ state, onStart, onExit }) => {
               {selected.unlocked ? <Meta>{selected.def.rule}</Meta> : <Meta>🔒 {getChallengeUnlockCondition(selected.def)}</Meta>}
             </span>
             {selected.unlocked && selected.status === 'active' && onExit && (
-              <ChallengeExitButton challenge={selected.def} onExit={onExit} />
+              <ChallengeExitButton challenge={selected.def} hasPausedPurge={Boolean(state.challenges?.pausedFactory)} onExit={onExit} />
             )}
             {selected.unlocked && selected.status !== 'active' && (
               <Button
