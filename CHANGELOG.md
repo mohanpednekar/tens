@@ -8,21 +8,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A hidden achievement in the Manual.
 
 ### Changed
-- Overclock Fast allows up to ten Scale Ups per Overclock and before the final Purge.
-- The TENS startup splash echoes the trailer with a wave of bouncing bars, shows iCloud status, and respects Reduce Motion.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Prevent false iCloud conflicts when handing off a save between devices.
 
 ### Security
 
+
+## [0.63.0] - 2026-12-14
+
+### Added
+- A hidden achievement in the Manual.
+
+### Changed
+- Overclock Fast allows up to ten Scale Ups per Overclock and before the final Purge.
+- The TENS startup splash echoes the trailer with a wave of bouncing bars, shows iCloud status, and respects Reduce Motion.
+
+### Fixed
+- Prevent false iCloud conflicts when handing off a save between devices.
 
 ## [0.62.0] - 2026-12-14
 
