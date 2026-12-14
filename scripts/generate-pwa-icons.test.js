@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { expect, test } from 'vitest'
 import { themes } from '../src/theme/tokens.js'
+import { buildIOSIconComposition, iosComposerIcons } from './ios-icon-composer.mjs'
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url))
 
@@ -58,20 +59,28 @@ test('maskable and Android adaptive artwork fits inside the safe area', async ()
   }
 })
 
-test('the Xcode icon uses a separate transparent layer and a single backdrop', async () => {
-  const bundle = 'ios/App/App/AppIcon.icon'
-  const composition = JSON.parse(read(`${bundle}/icon.json`))
-  expect(Object.keys(composition.fill)).toEqual(['solid'])
-  expect(composition['supported-platforms']).toEqual({ squares: 'shared' })
-  const [group] = composition.groups
-  const [layer] = group.layers
-  expect(layer['fill-specializations']).toEqual([
-    { appearance: 'tinted', value: { solid: 'extended-gray:1.00000,1.00000' } },
-  ])
-  const image = sharp(read(`${bundle}/Assets/${layer['image-name']}`))
-  expect(await image.metadata()).toMatchObject({ width: 1024, height: 1024, hasAlpha: true })
-  const alpha = (await image.stats()).channels[3]
-  expect([alpha.min, alpha.max]).toEqual([0, 255])
+test('both Xcode icons keep a transparent mark, distinct flat light/dark modes, and the mono layer', async () => {
+  for (const spec of iosComposerIcons) {
+    const bundle = `ios/App/App/${spec.bundle}.icon`
+    const composition = JSON.parse(read(`${bundle}/icon.json`))
+    expect(composition).toEqual(buildIOSIconComposition(spec))
+    const [light, dark] = composition['fill-specializations']
+    expect(light.appearance).toBeUndefined()
+    expect(dark.appearance).toBe('dark')
+    expect(light.value.solid).not.toBe(dark.value.solid)
+    expect(Object.keys(light.value)).toEqual(['solid'])
+    expect(Object.keys(dark.value)).toEqual(['solid'])
+    expect(composition['supported-platforms']).toEqual({ squares: 'shared' })
+    const [layer] = composition.groups[0].layers
+    const [lightInk, darkInk, monoInk] = layer['fill-specializations']
+    expect(lightInk.value.solid).not.toBe(light.value.solid)
+    expect(darkInk).toEqual({ appearance: 'dark', value: 'automatic' })
+    expect(monoInk).toEqual({ appearance: 'tinted', value: { solid: 'extended-gray:1.00000,1.00000' } })
+    const image = sharp(read(`${bundle}/Assets/${layer['image-name']}`))
+    expect(await image.metadata()).toMatchObject({ width: 1024, height: 1024, hasAlpha: true })
+    const alpha = (await image.stats()).channels[3]
+    expect([alpha.min, alpha.max]).toEqual([0, 255])
+  }
   const project = read('ios/App/App.xcodeproj/project.pbxproj').toString()
   expect(project).toContain('lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon;')
   expect(project).toContain('ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;')
