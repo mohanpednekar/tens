@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- The animated TENS splash shows a small iCloud status during startup and respects Reduce Motion.
 
 ### Deprecated
 

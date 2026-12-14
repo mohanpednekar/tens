@@ -53,6 +53,7 @@ describe('pre-simulation iCloud launch', () => {
     let finish
     startup.start.mockImplementation(() => new Promise(resolve => { finish = resolve }))
     render(<App />)
+    expect(screen.getByRole('heading', { name: 'TENS' })).toBeVisible()
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Checking iCloud progress')
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(startup.start.mock.calls[0][1]()).toBe(true)
