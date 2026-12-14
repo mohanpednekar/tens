@@ -11,17 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Foundry speed achievements now reward applying a speed and seeing the pool reach a useful fill, without hidden timing comparisons.
-- Overclock Fast now rewards finishing a Purge without Scaling Up after Overclock becomes available. Earlier Scale Ups and Accelerate are allowed.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Display exact Buy max level prices without losing precision against large balances.
 
 ### Security
 
+
+## [0.61.1] - 2026-12-14
+
+### Changed
+- Overclock Fast now rewards finishing a Purge without Scaling Up after Overclock becomes available. Earlier Scale Ups and Accelerate are allowed.
+
+### Fixed
+- Display exact Buy max level prices without losing precision against large balances.
 
 ## [0.61.0] - 2026-12-14
 
