@@ -466,8 +466,7 @@ export const createInitialGameState = () => ({
     foundrySpeedSelection: null, // null follows the maximum as new pools go live
     poolFoundrySpeedSelections: {}, // absent entries follow the Data Stream
     foundrySpeedSavedAtMs: null,
-    foundrySpeedFills: {},
-    foundrySpeedFillTimes: {},
+    foundrySpeedPracticeScope: null, // 0: Data Stream; 1–10: the pool last adjusted
     byteCreated: false,        // PERMANENT — one persistent Byte generator, a flag not a counter
     // Set by resetByteFoundry: high-water marks for Convenience auto-replay (Combine, Provision
     // Disk, Capacity) after a Foundry wipe. null when inactive. Survives Prestige like other
@@ -1499,6 +1498,7 @@ const buildEraIntroReset = (state, initial) => {
     foundrySpeedSelection: state.intro?.foundrySpeedSelection ?? null,
     poolFoundrySpeedSelections: state.intro?.poolFoundrySpeedSelections ?? {},
     foundrySpeedSavedAtMs: state.intro?.foundrySpeedSavedAtMs ?? null,
+    foundrySpeedPracticeScope: state.intro?.foundrySpeedPracticeScope ?? null,
     bits: 0,
     // PERMANENT, like computeMergePageUnlocked below — once the main game has ever been revealed,
     // Era ascension (a much bigger reset than an ordinary Prestige) still never re-gates it. See
@@ -3616,29 +3616,15 @@ const canSaveFoundrySpeed = (state, nowMs, maximum) =>
 const isSelectableFoundrySpeed = (speed, maximum) =>
   Number.isInteger(speed) && speed >= 1 && speed <= maximum
 
-const applyFoundrySpeedSelection = (state, intro, nowMs, maximum) => {
-  const foundrySpeedFills = {}
-  const canTrackHandoff = isAchievementEarned(state, 'foundrySlowWins')
-  for (const [pool, fill] of Object.entries(state.intro.foundrySpeedFills ?? {})) {
-    const previous = getPoolFoundrySpeed(state.intro, pool, maximum)
-    const next = getPoolFoundrySpeed(intro, pool, maximum)
-    if (previous === next) {
-      foundrySpeedFills[pool] = fill
-    } else if (canTrackHandoff && next === 1 && previous === maximum &&
-      Number(pool) >= 4 && fill.speed === maximum && fill.early) {
-      const fraction = getPoolBufferFillFraction(state, Number(pool))
-      if (fraction >= 0.4 && fraction <= 0.6) foundrySpeedFills[pool] = { ...fill, switched: true }
-    }
-  }
-  return { ...state, intro: { ...intro, foundrySpeedSavedAtMs: nowMs, foundrySpeedFills } }
-}
+const applyFoundrySpeedSelection = (state, intro, nowMs, poolIndex = 0) =>
+  ({ ...state, intro: { ...intro, foundrySpeedSavedAtMs: nowMs, foundrySpeedPracticeScope: poolIndex } })
 
 export const saveFoundrySpeed = (speed, nowMs) => state => {
   const maximum = getFoundrySpeedMaximum(state.intro)
   if (!canSaveFoundrySpeed(state, nowMs, maximum) || !isSelectableFoundrySpeed(speed, maximum) ||
     speed === getFoundrySpeed(state.intro, maximum)) return state
   const intro = { ...state.intro, foundrySpeedSelection: speed === maximum ? null : speed }
-  return applyFoundrySpeedSelection(state, intro, nowMs, maximum)
+  return applyFoundrySpeedSelection(state, intro, nowMs)
 }
 
 export const savePoolFoundrySpeed = (poolIndex, speed, nowMs) => state => {
@@ -3653,55 +3639,27 @@ export const savePoolFoundrySpeed = (poolIndex, speed, nowMs) => state => {
   const poolFoundrySpeedSelections = { ...state.intro.poolFoundrySpeedSelections }
   if (speed === null) delete poolFoundrySpeedSelections[poolIndex]
   else poolFoundrySpeedSelections[poolIndex] = speed
-  return applyFoundrySpeedSelection(state, { ...state.intro, poolFoundrySpeedSelections }, nowMs, maximum)
+  return applyFoundrySpeedSelection(state, { ...state.intro, poolFoundrySpeedSelections }, nowMs, poolIndex)
 }
 
-// Observe ordinary staging between fixed marks. Time includes live delays and
-// consumers, even when they briefly reduce staging. Nothing here moves game resources.
-const FOUNDRY_FILL_START = 0.1
-const FOUNDRY_FILL_EARLY = 0.25
-const FOUNDRY_HANDOFF_SPLIT_LIMIT = 0.1
-const FOUNDRY_HANDOFF_TOTAL_LIMIT = 0.87
+// One visible fill milestone, not a stopwatch: at 1× the benefit is a
+// complete fill; above 1× it is getting the first quarter of staging sooner.
+const rewardFoundrySpeedPractice = (state, poolIndex, from, to, capacity, speed, maximum) => {
+  if (!ACHIEVEMENTS_FEATURE.enabled || maximum < 2 || isAchievementEarned(state, 'foundryHandoff')) return state
+  const override = getPoolFoundrySpeedOverride(state.intro, poolIndex)
+  const scope = state.intro.foundrySpeedPracticeScope
+  if (scope !== poolIndex && !(scope === 0 && override === null)) return state
+  const mark = speed === 1 ? capacity : capacity / 4
+  if (!(mark > 0 && from < mark && to >= mark)) return state
 
-const observeFoundryFill = (previous, capacity, rate, before, after, elapsed, speed, maximum) => {
-  const firstMark = capacity * FOUNDRY_FILL_START
-  if (!(capacity > 0 && rate > 0 && elapsed > 0) || after < firstMark) return null
-
-  const starts = before < firstMark && (speed === maximum || speed === 1)
-  const startDelay = starts ? getFillCurveSeconds(before, firstMark, capacity, rate, speed) : 0
-  const fill = starts
-    ? { capacity, rate, speed, seconds: 0, splitSeconds: null, early: false, switched: false }
-    : previous
-  if (!fill || fill.capacity !== capacity || fill.rate !== rate ||
-    (fill.switched ? speed !== 1 : speed !== fill.speed)) return null
-
-  const full = after >= capacity
-  const untilFull = full ? getFillCurveSeconds(before, capacity, capacity, rate, speed) : elapsed
-  const seconds = fill.seconds + Math.max(0, (untilFull ?? elapsed) - startDelay)
-  const splitBits = capacity * FOUNDRY_FILL_EARLY
-  const splitSeconds = fill.splitSeconds ?? (before < splitBits && after >= splitBits
-    ? fill.seconds + getFillCurveSeconds(before, splitBits, capacity, rate, speed) - startDelay
-    : null)
-  const early = splitSeconds != null && splitSeconds <= FOUNDRY_HANDOFF_SPLIT_LIMIT * capacity / rate
-  return { ...fill, seconds, splitSeconds, early, full, reachedHalf: fill.reachedHalf || after >= capacity / 2 }
-}
-
-const settleObservedFoundryFill = (state, pool, fill, maximum) => {
-  if (fill.switched && fill.seconds <= FOUNDRY_HANDOFF_TOTAL_LIMIT * fill.capacity / fill.rate) {
+  if (!isAchievementEarned(state, 'foundrySprint')) {
+    return speed === 1 ? bumpAchievementCounter(state, 'foundrySprint', 1, 'max') : state
+  }
+  if (!isAchievementEarned(state, 'foundrySlowWins')) {
+    return speed > 1 ? bumpAchievementCounter(state, 'foundrySlowWins', 1, 'max') : state
+  }
+  if (poolIndex >= 4 && scope === poolIndex && override !== null && speed !== getFoundrySpeed(state.intro, maximum)) {
     return bumpAchievementCounter(state, 'foundryHandoff', 1, 'max')
-  }
-  if (isAchievementEarned(state, 'foundrySlowWins')) return state
-  const fillTimes = state.intro.foundrySpeedFillTimes ?? {}
-  const benchmark = fillTimes[pool]
-  if (!fill.switched && fill.speed === maximum) {
-    // Keep the best observed fill for these conditions.
-    if (benchmark?.capacity === fill.capacity && benchmark.rate === fill.rate && benchmark.seconds <= fill.seconds) return state
-    const next = { capacity: fill.capacity, rate: fill.rate, seconds: fill.seconds }
-    return { ...state, intro: { ...state.intro, foundrySpeedFillTimes: { ...fillTimes, [pool]: next } } }
-  }
-  if (fill.speed === 1 && isAchievementEarned(state, 'foundrySprint') &&
-    benchmark?.capacity === fill.capacity && benchmark.rate === fill.rate && fill.seconds < benchmark.seconds) {
-    return bumpAchievementCounter(state, 'foundrySlowWins', 1, 'max')
   }
   return state
 }
@@ -4051,14 +4009,11 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
   const poolBuffers = { ...(state.intro.poolBuffers ?? {}) }
   const dataLakes = { ...state.intro.dataLakes }
   let changed = false
-  const observe = ACHIEVEMENTS_FEATURE.enabled && unlockedCount >= 2 && !isAchievementEarned(state, 'foundryHandoff')
-  const previousFills = state.intro.foundrySpeedFills
-  const fills = observe ? {} : previousFills
   let earned = state
 
   for (let poolIndex = 1; poolIndex <= unlockedCount; poolIndex += 1) {
     const fillRate = getPoolAvailableFillRate(state, poolIndex)
-    if (fillRate <= 0 || (bits <= 0 && !previousFills?.[poolIndex])) continue
+    if (fillRate <= 0 || bits <= 0) continue
 
     const speed = getPoolFoundrySpeed(state.intro, poolIndex, unlockedCount)
     const current = poolBuffers[poolIndex] ?? 0
@@ -4086,15 +4041,7 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
         poolBuffers[poolIndex] = current + transfer
         changed = true
       }
-      // The buffer didn't actually reach full capacity this tick (either `rawTransfer` itself
-      // fell short of `room`, or `bits` ran out first) — nothing left to overflow either way.
-      // A decaying Ping would make these slider-speed benchmarks incomparable.
-      if (observe && getPoolTapBonusPercent(state, poolIndex) === 0) {
-        const fill = observeFoundryFill(previousFills?.[poolIndex], bufferCap,
-          unmultipliedRate, current, current + transfer, elapsedSeconds, speed, unlockedCount)
-        if (fill?.full) earned = settleObservedFoundryFill(earned, poolIndex, fill, unlockedCount)
-        else if (fill) fills[poolIndex] = fill
-      }
+      if (transfer > 0) earned = rewardFoundrySpeedPractice(earned, poolIndex, current, current + transfer, bufferCap, speed, unlockedCount)
       if (transfer < room || bits <= 0) continue
       // Time along the fill curve to actually fill the remaining room, so the overflow formula
       // below — deliberately UNmultiplied, see this function's own doc comment above — applies to
@@ -4136,9 +4083,8 @@ export const tickPoolBufferFill = elapsedSeconds => state => {
     changed = true
   }
 
-  const observedChange = observe && (Object.keys(fills).length > 0 || Object.keys(previousFills ?? {}).length > 0)
-  if (!changed && !observedChange && earned === state) return state
-  return { ...earned, intro: { ...earned.intro, bits, poolBuffers, dataLakes, foundrySpeedFills: fills } }
+  if (!changed) return state
+  return { ...earned, intro: { ...earned.intro, bits, poolBuffers, dataLakes } }
 }
 
 // Clears a queued-Capacity-upgrade flag that can never fire on save load and sanitizes a missing/negative
@@ -5390,14 +5336,6 @@ export const tickQueuedDiskBuild = (elapsedSeconds = 0) => state => {
   const headroomPasses = Math.max(0, Math.min(required - collected, allowance))
   const drawBits = stale ? 0 : Math.min(Math.max(0, elapsedSeconds) * bandwidth, spendable, headroomPasses * size)
   if (!stale && !(drawBits > 0)) return state
-  const fill = state.intro.foundrySpeedFills?.[poolIndex]
-  const maximum = getFoundrySpeedMaximum(state.intro)
-  if (drawBits > 0 && !replayOwned && !isAchievementEarned(state, 'foundrySprint') &&
-    fill?.splitSeconds != null && fill.speed === maximum && !fill.switched && !fill.reachedHalf &&
-    bufferBits >= fill.capacity * FOUNDRY_FILL_EARLY && bufferBits < fill.capacity / 2 &&
-    fill.splitSeconds < (FOUNDRY_FILL_EARLY - FOUNDRY_FILL_START) * fill.capacity / fill.rate) {
-    state = bumpAchievementCounter(state, 'foundrySprint', 1, 'max')
-  }
   const next = collected + drawBits / size
   const poolBuffers = { ...state.intro.poolBuffers, [poolIndex]: bufferBits - drawBits }
   if (stale || next >= required - TICK_ACCUMULATION_EPSILON) {
@@ -8458,7 +8396,7 @@ const resetByteFoundryCore = state => {
       foundrySpeedSelection: prev.foundrySpeedSelection ?? null,
       poolFoundrySpeedSelections: prev.poolFoundrySpeedSelections ?? {},
       foundrySpeedSavedAtMs: prev.foundrySpeedSavedAtMs ?? null,
-      foundrySpeedFillTimes: prev.foundrySpeedFillTimes ?? {},
+      foundrySpeedPracticeScope: prev.foundrySpeedPracticeScope ?? null,
       // Unlocked disk sizes (and so the speed exponent) survive a Foundry reset.
       unlockedDiskSteps: getUnlockedDiskSteps(prev),
       poolExponentBonuses: { ...(prev.poolExponentBonuses ?? {}) },
@@ -8579,12 +8517,11 @@ const resetFactoryCycle = (state, awardPurge) => {
       mainGameUnlocked: state.intro?.mainGameUnlocked ?? initial.intro.mainGameUnlocked,
       capacity: state.intro?.capacity ?? initial.intro.capacity,
       byteCreated: state.intro?.byteCreated ?? initial.intro.byteCreated,
-      // Factory resets preserve the live Staging buffers and their fill measurements.
+      // Factory resets preserve Staging and the last speed adjustment.
       foundrySpeedSelection: state.intro?.foundrySpeedSelection ?? null,
       poolFoundrySpeedSelections: state.intro?.poolFoundrySpeedSelections ?? {},
       foundrySpeedSavedAtMs: state.intro?.foundrySpeedSavedAtMs ?? null,
-      foundrySpeedFills: state.intro?.foundrySpeedFills ?? {},
-      foundrySpeedFillTimes: state.intro?.foundrySpeedFillTimes ?? {},
+      foundrySpeedPracticeScope: state.intro?.foundrySpeedPracticeScope ?? null,
       // The Data Stream balance survives a Factory-cycle reset (Purge / challenge enter/exit) — Prestige never empties it.
       bits: state.intro?.bits ?? initial.intro.bits,
       bitsRemainder: state.intro?.bitsRemainder ?? 0,

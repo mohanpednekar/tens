@@ -3,8 +3,8 @@ import { loadGameState, saveGameState } from './storage.js'
 import {
   combineIntroByte, createInitialGameState, getRunningUpgradeDraw, getFillCurveDelta, getFillCurveSeconds, getFoundrySpeed,
   getFoundrySpeedCooldownSeconds, getFoundrySpeedRemainingSeconds, getPoolAvailableFillRate,
-  getPoolBaseMultiplierPercent, getPoolBufferCapacity, getPoolCapacityUnlockThresholdBits, getPoolFoundrySpeed, provisionDisk, purgeGame, resetByteFoundry,
-  queueIntroCapacityUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tapPoolBuffer, tickGame, tickPoolBufferFill, tickQueuedDiskBuild,
+  getPoolBaseMultiplierPercent, getPoolBufferCapacity, getPoolCapacityUnlockThresholdBits, getPoolFoundrySpeed, purgeGame, resetByteFoundry,
+  queueIntroCapacityUpgrade, saveFoundrySpeed, savePoolFoundrySpeed, tapIntroBit, tickGame, tickPoolBufferFill,
 } from './engine.js'
 
 const SECOND = 1000
@@ -87,41 +87,42 @@ describe('Foundry speed progression', () => {
     expect(maximum.intro.foundrySpeedSavedAtMs).toBe(3600 * SECOND)
   })
 
-  it('keeps the saved speed, cooldown, and comparison benchmark through a Purge', () => {
+  it('keeps the applied speed and practice selection through a Purge', () => {
     const initial = withEarned(atPool(2), 'foundrySprint')
-    const benchmark = fillPool(initial, 1, 1)
-    const selected = saveFoundrySpeed(1, 123)(benchmark)
+    const selected = saveFoundrySpeed(1, 123)(initial)
     const purged = purgeGame({ ...selected, resources: { ...selected.resources, base: PURGE_THRESHOLD } })
     expect(purged.purge.count).toBe(1)
     expect(getFoundrySpeed(purged.intro)).toBe(1)
     expect(purged.intro.foundrySpeedSavedAtMs).toBe(123)
-    expect(benchmark.intro.foundrySpeedFillTimes[1]).toBeDefined()
-    expect(purged.intro.foundrySpeedFillTimes).toEqual(benchmark.intro.foundrySpeedFillTimes)
+    expect(purged.intro.foundrySpeedPracticeScope).toBe(0)
   })
 
-  it('loads old saves at the current maximum and keeps a chosen speed, cooldown, and completed benchmark', () => {
+  it('drops obsolete timers without losing the chosen speed, cooldown, or earned star', () => {
     const oldIntro = { byteCreated: true, capacity: getPoolCapacityUnlockThresholdBits(2) }
     localStorage.setItem('tens_game_state', JSON.stringify({ intro: oldIntro }))
     try {
       expect(getFoundrySpeed(loadGameState().intro)).toBe(2)
       const initial = withEarned(atPool(2), 'foundrySprint')
-      const benchmark = fillPool(initial, 1, 1)
       saveGameState({
-        ...benchmark,
+        ...initial,
         intro: {
-          ...benchmark.intro,
+          ...initial.intro,
           foundrySpeedSelection: 1.5,
           foundrySpeedSavedAtMs: 0,
           foundrySpeedTrial: { kind: 'sprint' },
           foundrySpeedBenchmark: { seconds: 30 },
+          foundrySpeedFills: { 1: { seconds: 12 } },
+          foundrySpeedFillTimes: { 1: { seconds: 30 } },
         },
       })
       const loaded = loadGameState()
       expect(getFoundrySpeed(loaded.intro)).toBe(1.5)
       expect(getFoundrySpeed(saveFoundrySpeed(1, 3_600_000)(loaded).intro)).toBe(1)
       expect(getFoundrySpeedRemainingSeconds(loaded, 30_000)).toBe(3570)
-      expect(loaded.intro.foundrySpeedFillTimes).toEqual(benchmark.intro.foundrySpeedFillTimes)
-      expect(loaded.intro.foundrySpeedFills).toEqual({})
+      expect(loaded.achievements.earned.foundrySprint).toBe(true)
+      expect(loaded.intro.foundrySpeedPracticeScope).toBeNull()
+      expect(loaded.intro).not.toHaveProperty('foundrySpeedFillTimes')
+      expect(loaded.intro).not.toHaveProperty('foundrySpeedFills')
       expect(loaded.intro.foundrySpeedTrial).toBeUndefined()
       expect(loaded.intro.foundrySpeedBenchmark).toBeUndefined()
     } finally {
@@ -149,21 +150,9 @@ describe('Foundry speed progression', () => {
 
     const refilled = fillPool(selected, 1, 0.3)
     expect(refilled.intro.poolBuffers[1] / getPoolBufferCapacity(refilled, 1)).toBeCloseTo(0.3, 2)
-    expect(refilled.intro.foundrySpeedFills[1]?.speed).toBe(1)
-    const other = fillPool(selected, 2, 0.3)
-    const livePoolTwoFill = other.intro.foundrySpeedFills[2]
-    expect(livePoolTwoFill?.speed).toBe(3)
-    const observed = {
-      ...refilled,
-      intro: {
-        ...refilled.intro,
-        foundrySpeedFills: { ...refilled.intro.foundrySpeedFills, 2: livePoolTwoFill },
-      },
-    }
-    const restored = savePoolFoundrySpeed(1, null, 36_000 * SECOND)(observed)
+    expect(refilled.intro.foundrySpeedPracticeScope).toBe(1)
+    const restored = savePoolFoundrySpeed(1, null, 36_000 * SECOND)(refilled)
     expect(getPoolFoundrySpeed(restored.intro, 1)).toBe(3)
-    expect(restored.intro.foundrySpeedFills[1]).toBeUndefined()
-    expect(restored.intro.foundrySpeedFills[2]).toBe(livePoolTwoFill)
   })
 
   it('preserves a pool override through save, Purge and Foundry Reformat', () => {
@@ -201,57 +190,39 @@ const fillPool = (state, pool, target, speed = getPoolFoundrySpeed(state.intro, 
 }
 
 describe('Foundry speed achievements in live staging', () => {
-  it('recognizes a faster partial fill only after an ordinary manual Provision Disk draw', () => {
-    const filled = fillPool(atPool(2), 1, 0.3)
-    expect(filled.achievements.earned.foundrySprint).toBeUndefined()
-    expect(filled.intro.foundrySpeedFills[1].splitSeconds).toBeGreaterThan(0)
-    const armed = provisionDisk(filled)
-    const next = tickQueuedDiskBuild(0.1)(armed)
-    expect(next.intro.poolBuffers[1]).toBeLessThan(filled.intro.poolBuffers[1])
-    expect(next.achievements.earned.foundrySprint).toBe(true)
-  })
-
-  it('does not record a Ping-assisted fill as a Foundry speed benchmark', () => {
+  it('rewards a real full fill after applying 1×, not the click or a partial fill', () => {
     const initial = atPool(2)
-    const partial = fillPool(initial, 1, 0.3)
-    expect(partial.intro.foundrySpeedFills[1]).toBeDefined()
-    const assisted = fillPool(tapPoolBuffer(1)(partial), 1, 1)
-    expect(assisted.intro.poolBuffers[1]).toBe(getPoolBufferCapacity(assisted, 1))
-    expect(assisted.intro.foundrySpeedFills[1]).toBeUndefined()
-    expect(assisted.intro.foundrySpeedFillTimes[1]).toBeUndefined()
-    const clean = fillPool(initial, 1, 1)
-    expect(clean.intro.foundrySpeedFillTimes[1]).toBeDefined()
+    const selected = saveFoundrySpeed(1, 0)(initial)
+    expect(selected.achievements.earned.foundrySprint).toBeUndefined()
+    const partial = fillPool(selected, 1, 0.9)
+    expect(partial.achievements.earned.foundrySprint).toBeUndefined()
+    const full = fillPool(partial, 1, 1)
+    expect(full.achievements.earned.foundrySprint).toBe(true)
+    expect(getFoundrySpeedCooldownSeconds(full)).toBe(3600)
   })
 
-  it('beats an earlier maximum fill with a live 1× fill in the same pool', () => {
+  it('rewards trying a faster speed after the first star and watching staging reach one quarter', () => {
     const initial = withEarned(atPool(2), 'foundrySprint')
-    const recorded = fillPool(initial, 1, 1)
-    expect(recorded.intro.foundrySpeedFillTimes[1].seconds).toBeGreaterThan(0)
-    const saved = saveFoundrySpeed(1, 0)(recorded)
-    const refill = { ...saved, intro: { ...saved.intro, poolBuffers: {} } }
-    const won = fillPool(refill, 1, 1)
-    expect(won.achievements.earned.foundrySlowWins).toBe(true)
-    expect(getFoundrySpeedCooldownSeconds(won)).toBe(600)
+    expect(fillPool(initial, 1, 0.25).achievements.earned.foundrySlowWins).toBeUndefined()
+    const steady = saveFoundrySpeed(1, 0)(initial)
+    const faster = saveFoundrySpeed(2, 3600 * SECOND)(steady)
+    expect(faster.achievements.earned.foundrySlowWins).toBeUndefined()
+    const partial = fillPool(faster, 1, 0.2)
+    expect(partial.achievements.earned.foundrySlowWins).toBeUndefined()
+    const useful = fillPool(partial, 1, 0.25)
+    expect(useful.achievements.earned.foundrySlowWins).toBe(true)
+    expect(getFoundrySpeedCooldownSeconds(useful)).toBe(600)
   })
 
-  it.each([
-    ['Data Stream', saveFoundrySpeed(1, 12_300)],
-    ['pool', savePoolFoundrySpeed(4, 1, 12_300)],
-  ])('records a real maximum-to-1× handoff from the %s and rejects fixed settings', (_, switchSpeed) => {
+  it.each([[1, 1], [2, 0.25]])('rewards the revealed benefit of choosing %s× for a TB pool independently', (speed, mark) => {
     const initial = withEarned(atPool(4), 'foundrySprint', 'foundrySlowWins')
-    for (let tenth = 10; tenth <= 100; tenth += 1) {
-      expect(getFillCurveSeconds(0.1, 1, 1, 1, tenth / 10)).toBeGreaterThanOrEqual(0.9)
-    }
-    const fixed = fillPool(initial, 4, 1)
-    expect(fixed.achievements.earned.foundryHandoff).toBeUndefined()
-    const halfway = fillPool(initial, 4, 0.5)
-    expect(halfway.intro.foundrySpeedFills[4]?.early).toBe(true)
-    const switched = switchSpeed(halfway)
-    expect(switched.intro.foundrySpeedFills[4]?.switched).toBe(true)
-    const purged = purgeGame({ ...switched, resources: { ...switched.resources, base: PURGE_THRESHOLD } })
-    expect(purged.intro.foundrySpeedFills[4]?.switched).toBe(true)
-    const won = fillPool(purged, 4, 1)
-    expect(won.achievements.earned.foundryHandoff).toBe(true)
-    expect(getFoundrySpeedCooldownSeconds(won)).toBe(60)
+    const selected = savePoolFoundrySpeed(4, speed, 0)(initial)
+    expect(selected.achievements.earned.foundryHandoff).toBeUndefined()
+    expect(fillPool(savePoolFoundrySpeed(3, speed, 0)(initial), 4, mark).achievements.earned.foundryHandoff).toBeUndefined()
+    // Earlier pools may take part of the first delivery; the next ordinary fill tops up the rest.
+    const firstDelivery = fillPool(selected, 4, mark)
+    const useful = firstDelivery.achievements.earned.foundryHandoff ? firstDelivery : fillPool(firstDelivery, 4, mark)
+    expect(useful.achievements.earned.foundryHandoff).toBe(true)
+    expect(getFoundrySpeedCooldownSeconds(useful)).toBe(60)
   })
 })
