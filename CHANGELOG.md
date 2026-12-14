@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- A hidden achievement in the Manual.
 
 ### Changed
 - Overclock Fast allows up to ten Scale Ups per Overclock and before the final Purge.

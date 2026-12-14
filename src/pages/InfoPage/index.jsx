@@ -428,7 +428,10 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const assistant = useManualAssistant(game)
   const { aiMode, reply } = assistant
   const designPlatform = manualPlatform()
-  const matches = (title, keywords) => (title + ' ' + keywords).toLowerCase().includes(query.trim().toLowerCase())
+  // The secret shortcut still searches the same unlocked, ordered topic list.
+  const luckyQuery = /^\s*i['’]?m\s+feeling\s+wacky\s*:\s*(\S.*)$/i.exec(query)?.[1].trim()
+  const searchText = (luckyQuery ?? query).trim().toLowerCase()
+  const matches = (title, keywords) => (title + ' ' + keywords).toLowerCase().includes(searchText)
   const [triedCheatCodes, setTriedCheatCodes] = useState(false)
   // Opened from an achievement's ⓘ: that topic starts open and scrolls to the entry.
   const [openSections, setOpenSections] = useState(() => (focus ? { [focus.section]: true } : {}))
@@ -501,12 +504,23 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const firstTierName = TIER_DEFINITIONS[0].name
 
   const openAnswerTopic = label => {
-    if (!Object.hasOwn(MANUAL_SECTION_REVEALS, label) || !isManualSectionRevealed(state, label)) return
+    if (!Object.hasOwn(MANUAL_SECTION_REVEALS, label) || !isManualSectionRevealed(state, label)) return false
     assistant.switchMode('search')
     setQuery('')
     openFromLink(label)
     const fallback = topicAnchor(label)
     setPendingFocus({ id: `${fallback}-content`, fallback })
+    return true
+  }
+
+  const submitQuery = event => {
+    event.preventDefault()
+    if (aiMode) {
+      void assistant.ask()
+    } else if (luckyQuery) {
+      const first = listedTopics.values().next().value
+      if (first && openAnswerTopic(first)) game?.actions?.recordEasterEgg?.('manualLuckySearch')
+    }
   }
 
   return (
@@ -517,7 +531,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
         <PageSubtitle as="span">v{version}</PageSubtitle>
       </PageHeader>
 
-      <QueryBar onSubmit={event => { event.preventDefault(); if (aiMode) void assistant.ask() }}>
+      <QueryBar onSubmit={submitQuery}>
         <Search
           ref={inputRef}
           aria-label={aiMode ? 'Ask about Tens' : 'Search unlocked topics'}
@@ -529,6 +543,11 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
         />
         {aiMode && (
           <AskSubmit type="submit" aria-label="Submit question" disabled={assistant.asking || !assistant.question.trim()}>
+            <ModeIcon platform={designPlatform} icon={2} />
+          </AskSubmit>
+        )}
+        {!aiMode && luckyQuery && (
+          <AskSubmit type="submit" aria-label="Open first search result">
             <ModeIcon platform={designPlatform} icon={2} />
           </AskSubmit>
         )}
