@@ -610,7 +610,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <ul>
               <li>
                 <strong>Factory still locked?</strong> In Byte Foundry, use Upgrade Capacity until
-                the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)}. Factory appears automatically.
+                the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} and opens Storage Pools. Then use Provision Disk. The first completed disk unlocks Factory.
               </li>
               <li>
                 <strong>Can’t start another upgrade?</strong>{' '}
@@ -711,9 +711,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               <strong>Auto-convert</strong> turns Data Stream bits into free {firstTierName} at their
-              current per-unit cost, automatically, every cycle. The main game itself unlocks
-              (permanently) once Upgrade Capacity raises Capacity to Storage’s{' '}
-              {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} threshold.
+              current per-unit cost, automatically, once Factory is unlocked. Complete your first disk in a Storage Pool to unlock Factory permanently.
             </li>
           </ul>
 

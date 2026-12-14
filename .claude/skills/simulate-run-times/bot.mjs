@@ -31,6 +31,7 @@ import {
   isDataLakeManualFillAvailable,
   isProductionFrozen,
   isSpeedUpgradeArmable,
+  isStorageUnlocked,
   isTierUnlocked,
   overclockGame,
   purgeGame,
@@ -124,32 +125,14 @@ export function actFoundry(state, { capacityCapBits = null } = {}) {
   const canGrowCapacity =
     capacityCapBits == null || (s.intro?.capacity ?? 0) < capacityCapBits
 
-  // Byte Foundry funds Byte Factory pull-based and fully automatically now (tickDiskPull /
-  // tickDiskLevelOneCachePull, run unconditionally inside tickGame every tick — issue #571): a
-  // full permanent Disk carried across Prestige, sitting at tier01's fresh level-1 cost with zero
-  // purchase-level progress, gets pulled the very next tick regardless of anything this bot does —
-  // there is no autobuyer gate left to pause, and no manual redeem call left to make or defer. The
-  // convert-before-pull ordering that used to matter for avoiding a Foundry-gate softlock (tier01's
-  // level racing ahead of Memory capacity before convertIntroBitsToKilobytes ever flips
-  // mainGameUnlocked) is now an engine-level fact (tickDiskPull runs at the very end of tickGame's
-  // own pipeline, after tickIntroAutoInvest), not something bot strategy can influence either way.
+  // A new save must reach Storage, then use its visible Provision Disk control.
+  // The first completed disk unlocks Factory; there is no manual transfer to bypass it.
   if (!s.intro?.mainGameUnlocked) {
-    for (let i = 0; i < 64; i += 1) {
-      const next = convertIntroBitsToKilobytes(s)
-      if (next === s) break
-      s = next
-    }
-    // Going straight to 4 B beats the first Bitrate purchase. Then invest in Bitrate before
-    // expanding again so the longer Capacity jobs can draw from a faster stream.
-    s = canGrowCapacity && s.intro.capacity > 2 * INTRO_STARTING_CAPACITY && isSpeedUpgradeArmable(s)
+    if (isStorageUnlocked(s)) return provisionDisk(s)
+    // Go straight to 4 B, then invest in Bitrate to fund later Capacity jobs faster.
+    return canGrowCapacity && s.intro.capacity > 2 * INTRO_STARTING_CAPACITY && isSpeedUpgradeArmable(s)
       ? queueIntroSpeedUpgrade(s)
       : actCapacityUpgrade(s, canGrowCapacity)
-    for (let i = 0; i < 64; i += 1) {
-      const next = convertIntroBitsToKilobytes(s)
-      if (next === s) break
-      s = next
-    }
-    return s
   }
 
   s = provisionDisk(s)

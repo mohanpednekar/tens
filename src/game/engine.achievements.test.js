@@ -77,6 +77,7 @@ describe('Kibi, not Kilo', () => {
     expect(isAchievementEarned(detectAchievements(before), badge.id)).toBe(false)
     const next = upgradePoolCapacity(before)
     expect(next.intro.capacity).toBe(8192)
+    expect(next.intro.mainGameUnlocked).toBe(false)
     expect(isAchievementEarned(next, badge.id)).toBe(true)
     expect(isStorageUnlocked(next)).toBe(true)
     expect(getAchievementReward(badge)).toBe('Unlocks Storage Pools')
@@ -97,7 +98,7 @@ describe('Kibi, not Kilo', () => {
     ACHIEVEMENTS_FEATURE.enabled = false
     const next = upgradePoolCapacity(start())
     expect(isStorageUnlocked(next)).toBe(true)
-    expect(next.intro.mainGameUnlocked).toBe(true)
+    expect(next.intro.mainGameUnlocked).toBe(false)
     expect(isAchievementEarned(next, badge.id)).toBe(false)
   })
 })

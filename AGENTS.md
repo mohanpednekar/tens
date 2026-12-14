@@ -95,7 +95,7 @@ direct rail), with `ByteFoundryPage` forced onto screen — overriding `page`, e
 utility pages (`'info'`/`'boosters'`/`'compute'`/`'milestones'`/`'settings'`/`'dev'`) — whenever
 `intro.mainGameUnlocked` is false. That flag is PERMANENT (`latchMainGameUnlocked` in `engine.js`;
 never reset by Purge or Reboot), so the gate is one-time-ever, on a save's very first cycle. Factory
-stays hidden during the gate; Progress, Stats, Manual and Settings stay reachable.
+stays hidden until the first Storage Pool disk is complete. Progress, Stats, Manual and Settings stay reachable.
 
 There are 10 tiers, ids `tier01`–`tier10` (`Kilobytes`–`Quettabytes`). Every tier is bought with the
 base currency (`MONEY_ID = 'base'`, "Bits") and produces the tier below it; `tier01` produces whole
