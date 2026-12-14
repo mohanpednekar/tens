@@ -12,7 +12,11 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "inspect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "backup", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "fingerprint", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "fingerprint", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recoveryList", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recoveryRead", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "protectConflict", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "foreground", returnType: CAPPluginReturnPromise)
     ]
 
     private let containerID = "iCloud.com.mohanpednekar.tens"
@@ -102,6 +106,233 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         call.reject("iCloud backup request could not finish", code.rawValue)
     }
 
+    // Staggered fixed-size rings bound private CloudKit records per slot. All
+    // snapshots use the existing Asset schema; no public database is involved.
+    private let recoveryBands: [(age: Int, stride: Int, count: Int)] = [
+        (1, 1, 3), (4, 2, 4), (12, 6, 4), (24, 12, 4), (168, 24, 10)
+    ]
+
+    private func recoveryID(slotID: String, account: String, key: String) -> CKRecord.ID {
+        CKRecord.ID(recordName: "\(recordID(slotID: slotID, account: account).recordName)-recovery-\(key)")
+    }
+
+    private func recoveryKeys() -> [String] {
+        recoveryBands.flatMap { band in (0..<band.count).map { "\(band.age)-\($0)" } }
+    }
+
+    private func rescueFile(slotID: String, account: String) throws -> URL {
+        let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                              appropriateFor: nil, create: true)
+            .appendingPathComponent("TensSaveRecovery", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var folder = dir
+        var resource = URLResourceValues()
+        resource.isExcludedFromBackup = true
+        try folder.setResourceValues(resource)
+        return dir.appendingPathComponent("\(account)-\(slotID).json")
+    }
+
+    private func rescues(slotID: String, account: String) throws -> [[String: Any]] {
+        let file = try rescueFile(slotID: slotID, account: account)
+        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
+        guard let list = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]] else {
+            throw BackupError.invalid
+        }
+        return list
+    }
+
+    private func snapshotData(_ record: CKRecord?) throws -> String {
+        guard let asset = record?["progress"] as? CKAsset, let file = asset.fileURL else { throw BackupError.invalid }
+        let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        guard size > 0 else { throw BackupError.invalid }
+        guard size <= maxBackupBytes else { throw BackupError.tooLarge }
+        return try String(contentsOf: file, encoding: .utf8)
+    }
+
+    // Called only after a version-checked normal upload. Skip buckets that
+    // already have a sample in this time window; a failed history write never
+    // changes the result of the completed canonical save.
+    private func archive(_ payload: String, schema: Int, slotID: String, account: String,
+                         cloud: CKContainer, date: Date) async throws {
+        let hour = Int(date.timeIntervalSince1970 / 3600)
+        let database = cloud.privateCloudDatabase
+        let targets = recoveryBands.map { band in
+            let bucket = hour / band.stride
+            return (recoveryID(slotID: slotID, account: account, key: "\(band.age)-\(bucket % band.count)"),
+                    Double(bucket * band.stride * 3600))
+        }
+        try await requireAccount(account, in: cloud)
+        let existing = try await database.records(for: targets.map { $0.0 }, desiredKeys: ["schemaVersion"])
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tens-history-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let selected = try targets.compactMap { id, lowerBound -> CKRecord? in
+            guard let result = existing[id] else { throw BackupError.server }
+            let old: CKRecord?
+            switch result {
+            case .success(let item): old = item
+            case .failure(let error):
+                if (singleRecordFailure(error) as? CKError)?.code != .unknownItem { throw error }
+                old = nil
+            }
+            if (old?.modificationDate?.timeIntervalSince1970 ?? 0) >= lowerBound { return nil }
+            let item = old ?? CKRecord(recordType: recordType, recordID: id)
+            item["progress"] = CKAsset(fileURL: file)
+            item["schemaVersion"] = NSNumber(value: schema)
+            return item
+        }
+        guard !selected.isEmpty else { return }
+        try Data(payload.utf8).write(to: file, options: [.atomic, .completeFileProtection])
+        try await requireAccount(account, in: cloud)
+        _ = try await database.modifyRecords(saving: selected, deleting: [],
+                                             savePolicy: .ifServerRecordUnchanged, atomically: false)
+    }
+
+    @objc func recoveryList(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                let cloud = try container()
+                let account = try await accountToken(in: cloud)
+                guard account == call.getString("accountToken") else { throw BackupError.accountChanged }
+                let keys = recoveryKeys()
+                let ids = keys.map { recoveryID(slotID: slot, account: account, key: $0) }
+                let results = try await cloud.privateCloudDatabase.records(for: ids, desiredKeys: ["schemaVersion"])
+                try await requireAccount(account, in: cloud)
+                let formatter = ISO8601DateFormatter()
+                let entries: [[String: Any]] = zip(keys, ids).compactMap { key, id in
+                    guard let result = results[id], let item = try? result.get(),
+                          let version = item.recordChangeTag, let date = item.modificationDate,
+                          let schema = item["schemaVersion"] as? NSNumber else { return nil }
+                    return ["key": key, "version": version, "savedAt": formatter.string(from: date),
+                            "schemaVersion": schema.intValue]
+                }
+                let local = (try? rescues(slotID: slot, account: account)) ?? []
+                call.resolve(["entries": entries + local.map { entry in entry.filter { $0.key != "payload" } }])
+            } catch { reject(call, error) }
+        }
+    }
+
+    @objc func recoveryRead(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                guard let account = call.getString("accountToken"), let version = call.getString("version"),
+                      let key = call.getString("key") else { throw BackupError.invalid }
+                let cloud = try container()
+                try await requireAccount(account, in: cloud)
+                if key == "previous-device" || key == "previous-cloud" {
+                    guard let copy = try rescues(slotID: slot, account: account).first(where: {
+                        $0["key"] as? String == key && $0["version"] as? String == version
+                    }), let payload = copy["payload"] as? String else { throw BackupError.backupChanged }
+                    call.resolve(["payload": payload])
+                    return
+                }
+                guard recoveryKeys().contains(key) else { throw BackupError.invalid }
+                let id = recoveryID(slotID: slot, account: account, key: key)
+                let item = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true)
+                guard item?.recordChangeTag == version else { throw BackupError.backupChanged }
+                let payload = try snapshotData(item)
+                try await requireAccount(account, in: cloud)
+                call.resolve(["payload": payload])
+            } catch { reject(call, error) }
+        }
+    }
+
+    @objc func protectConflict(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                guard let account = call.getString("accountToken"), let expected = call.getString("version"),
+                      let local = call.getString("payload"), !local.isEmpty,
+                      let schema = call.getInt("schemaVersion"), schema > 0 else { throw BackupError.invalid }
+                guard local.utf8.count <= maxBackupBytes else { throw BackupError.tooLarge }
+                let cloud = try container()
+                try await requireAccount(account, in: cloud)
+                let database = cloud.privateCloudDatabase
+                let mainID = recordID(slotID: slot, account: account)
+                let live = try await record(in: database, id: mainID, includeAsset: true)
+                guard live?.recordChangeTag == expected else { throw BackupError.backupChanged }
+                guard let remoteSchema = live?["schemaVersion"] as? NSNumber,
+                      remoteSchema.intValue <= schema else { throw BackupError.incompatible }
+                let remote = try snapshotData(live)
+                try await requireAccount(account, in: cloud)
+                let confirmed = try await record(in: database, id: mainID, includeAsset: false)
+                guard confirmed?.recordChangeTag == expected else { throw BackupError.backupChanged }
+                let now = ISO8601DateFormatter().string(from: Date())
+                let version = UUID().uuidString
+                let copies: [[String: Any]] = [
+                    ["key": "previous-device", "version": version, "savedAt": now,
+                     "schemaVersion": schema, "payload": local],
+                    ["key": "previous-cloud", "version": version,
+                     "savedAt": (live?.modificationDate).map { ISO8601DateFormatter().string(from: $0) } ?? now,
+                     "schemaVersion": remoteSchema.intValue, "payload": remote]
+                ]
+                // Preserve BOTH branches atomically on this device first. Cloud
+                // writes on another device cannot replace this rescue file.
+                try JSONSerialization.data(withJSONObject: copies).write(
+                    to: rescueFile(slotID: slot, account: account), options: [.atomic, .completeFileProtection])
+                call.resolve(["protected": true])
+            } catch { reject(call, error) }
+        }
+    }
+
+    // A private, per-slot short lease rather than a claim that iOS can
+    // terminate the other copy. The server modification date expires an app
+    // that was force-quit or lost its network before it could release.
+    @objc func foreground(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                let cloud = try container()
+                let account = try await accountToken(in: cloud)
+                guard account == call.getString("accountToken") else { throw BackupError.accountChanged }
+                let device: String
+                if let stored = UserDefaults.standard.string(forKey: "TensCloudDevice") {
+                    device = stored
+                } else {
+                    device = UUID().uuidString
+                    UserDefaults.standard.set(device, forKey: "TensCloudDevice")
+                }
+                let active = call.getBool("active") ?? false
+                let database = cloud.privateCloudDatabase
+                let id = recoveryID(slotID: slot, account: account, key: "foreground")
+                for _ in 0..<2 {
+                    let existing = try await record(in: database, id: id, includeAsset: true)
+                    let owner = try? snapshotData(existing)
+                    let otherIsActive = owner != nil && owner != "-" && owner != device &&
+                        ((existing?.modificationDate).map { Date().timeIntervalSince($0) < 90 } ?? false)
+                    if active && otherIsActive {
+                        call.resolve(["otherActive": true])
+                        return
+                    }
+                    if !active && owner != device {
+                        call.resolve(["otherActive": false])
+                        return
+                    }
+                    let file = FileManager.default.temporaryDirectory
+                        .appendingPathComponent("Tens-foreground-\(UUID().uuidString).txt")
+                    defer { try? FileManager.default.removeItem(at: file) }
+                    try Data((active ? device : "-").utf8).write(to: file, options: [.atomic, .completeFileProtection])
+                    let item = existing ?? CKRecord(recordType: recordType, recordID: id)
+                    item["progress"] = CKAsset(fileURL: file)
+                    item["schemaVersion"] = NSNumber(value: 1)
+                    try await requireAccount(account, in: cloud)
+                    do {
+                        let result = try await database.modifyRecords(saving: [item], deleting: [],
+                                                                      savePolicy: .ifServerRecordUnchanged, atomically: true)
+                        guard let saved = result.saveResults[id] else { throw BackupError.server }
+                        _ = try saved.get()
+                        call.resolve(["otherActive": false])
+                        return
+                    } catch {
+                        if (singleRecordFailure(error) as? CKError)?.code != .serverRecordChanged { throw error }
+                    }
+                }
+                throw BackupError.backupChanged
+            } catch { reject(call, error) }
+        }
+    }
+
     @objc func status(_ call: CAPPluginCall) {
         // No CloudKit or account access until a player opens a backup action.
         call.resolve(["configured": configured])
@@ -178,11 +409,15 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let result = try await database.modifyRecords(saving: [backup], deleting: [],
                                                               savePolicy: .ifServerRecordUnchanged, atomically: true)
                 guard let saved = result.saveResults[id] else { throw BackupError.server }
-                guard let version = try saved.get().recordChangeTag else { throw BackupError.server }
+                let committed = try saved.get()
+                guard let version = committed.recordChangeTag else { throw BackupError.server }
                 // Do not announce success for the newly selected account if
                 // the Apple identity changed as the upload was finishing.
                 try await requireAccount(account, in: cloud)
                 call.resolve(["version": version])
+                if let date = committed.modificationDate {
+                    try? await archive(data, schema: schema, slotID: slotID, account: account, cloud: cloud, date: date)
+                }
             } catch { reject(call, error) }
         }
     }

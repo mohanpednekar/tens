@@ -1,8 +1,9 @@
 # iCloud progress backup (iOS and iPadOS)
 
-Manual backup and optional automatic sync are **off in default builds** until signed iCloud setup.
-When enabled on a signed device, Settings → iCloud backup always offers explicit backup and
-restore. The signed Internal Only TestFlight lane enables this for device testing; public builds remain off. Automatic syncing is separate and off until paired. Other Apple devices signed into the same iCloud account can restore that slot.
+iCloud Sync is **off in default builds** until signed iCloud setup. When enabled on a signed device,
+Settings offers one Sync switch and optional Recovery copies. The signed Internal Only TestFlight
+lane enables this for device testing; public builds remain off. Apple devices signed into the
+same iCloud account can sync that slot.
 No TENS/Firebase login, developer backend, public database, cross-platform migration,
 sandbox/dev progress, or device preferences are used. Firebase and manual file/clipboard backups
 remain independent. Save import uses the same schema checks and active-save identity guard as
@@ -64,12 +65,8 @@ Use the same Apple Account on the owner's iPhone and iPad. First export each dev
 
 ## Optional automatic sync
 
-Open Settings → iCloud backup and use the iCloud Sync switch, then explicitly confirm a
-backup or restore. The switch remains off until that first choice succeeds. To unlink this slot,
-turn the switch off; the manual backup and restore controls remain available. This establishes a common version for this particular numbered slot,
-Apple account and device. Repeat on the other device, using the reviewed iCloud copy to
-establish a shared version if that’s the progress you want to continue. No auto-sync occurs
-before the first confirmed pairing.
+Open Settings and turn on iCloud Sync. The switch remains off until pairing succeeds. Turning it
+off unlinks only this device. Turn it on separately on each device that should share the numbered slot.
 
 A device-local checkpoint holds the verified CloudKit change tag, an opaque Apple account
 token, and a SHA-256 fingerprint of the actual canonical gameplay snapshot. The sync
@@ -79,7 +76,7 @@ uploads, and never inspects Sandbox/Dev Mode progress. Every upload still requir
 CloudKit version.
 
 A cold launch of an already paired slot checks for a remote update before starting the engine
-or simulating offline production, for at most 2.5 seconds. The same local progress, Apple account
+or simulating offline production. Normal lookup is bounded to 2.5 seconds; after a verified conflict, protecting both copies gets up to 12 additional seconds. The same local progress, Apple account
 and remote tag must still match before committing. The engine handles ordinary offline progression
 from the accepted CloudKit snapshot's server modification date. On timeout or network failure it
 starts from the untouched local progress and never applies a late reply.
@@ -92,13 +89,10 @@ upload it after launch. A newer device timestamp alone never wins: autosaves, ti
 and a prestige reset can make it misleading. A running game does not swap to remote progress mid-play.
 CloudKit's server time is used for offline catch-up only, after selecting and validating the snapshot.
 
-If both copies have distinct purchases, unlocks, resets, challenge results, options, or other incomparable
-progress, sync pauses without replacing either branch. Missing or unreadable backups and account
-changes also pause safely. Use the confirmed Back up to iCloud or Restore from iCloud after reviewing
-the copies and, if desired, exporting local progress. Stopping sync changes only this device’s
-preference; already sent requests may finish under their original account/version. Erasing or
-replacing progress through another backup provider disconnects the old link. A cross-account manual
-restore never rebinds an existing link to the new account.
+If both copies have distinct purchases, unlocks, resets, results, or other incomparable progress, the
+startup resolver uses the rules below after protecting both candidates. Missing or unreadable backups
+and account changes still pause safely. Erasing or replacing progress through another backup provider
+disconnects the old link. An operation for one account never rebinds to another account.
 
 ## Additional sync device QA
 
@@ -111,3 +105,11 @@ local save quota failures, a native bridge without WebCrypto, and Device A with 
 client that writes a newer version while Device B is downloading. Verify a paused conflict
 preserves both copies until explicit review and that Sandbox/Dev plus Firebase remain
 independent. TestFlight and physical signed checks are not replaced by web or mock tests.
+
+## Startup recovery and foreground handoff
+
+The iCloud Sync switch pairs the active numbered slot in either direction. It does not require players to choose a separate backup or restore operation. For competing valid copies, an accepted Reboot outranks a smaller local balance, then durable progress is compared across Purges, Foundry, upgrades, Achievements, Challenges, Sprint wins, and scored Problems. If each copy has separate accomplishments, foreground play breaks the tie; equal activity keeps the shared copy. Offline catch-up, clock changes, and spendable balances do not decide a real conflict. Before an automatic choice can replace progress, both versions must be written to a private, device-local rescue file. Version/account/read failures do not authorize overwrite.
+
+The player may review recovery copies from Settings or the startup result. iCloud snapshots are kept in bounded per-slot rings in the existing private CloudKit record type. The list targets 1 hour, 4 hours, 12 hours, 1 day and 1 week ago, shows the actual save times, and disables missing or incompatible points. It takes use on a supported build to accumulate history; there is no retroactive history. A deliberate restore requires confirmation and starts the offline clock at the restore, not the historical date.
+
+Paired devices use a private, short per-slot foreground lease. TENS asks the player to leave the other copy if it confirms the other device is playing. Leaving the app or locking the screen releases the lease when iOS allows a final call; crash, suspend or failure to send release expires it within 90 seconds of the last check-in. Detection is best-effort offline. Verify signed iPhone/iPad handoff, sleep, force-quit, and reconnection using disposable slots before enabling publicly.

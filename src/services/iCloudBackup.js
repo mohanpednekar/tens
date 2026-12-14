@@ -20,6 +20,10 @@ export const loadICloudBackup = async () => {
       backup: request => bridge.backup(request),
       restore: request => bridge.restore(request),
       fingerprint: request => bridge.fingerprint(request),
+      recoveryList: request => bridge.recoveryList(request),
+      recoveryRead: request => bridge.recoveryRead(request),
+      protectConflict: request => bridge.protectConflict(request),
+      foreground: request => bridge.foreground(request),
     }
   } catch {
     return null

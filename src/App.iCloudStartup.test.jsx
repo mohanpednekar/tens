@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const startup = vi.hoisted(() => {
   const candidate = { slotId: '0', checkpoint: { raw: 'pair' } }
-  return { candidate, start: vi.fn(), choose: vi.fn() }
+  return { candidate, start: vi.fn(), choose: vi.fn(), retry: vi.fn(), blocked: false }
 })
 vi.mock('services/startupICloudSync', () => ({
   STARTUP_ICLOUD_WAIT_MS: 2500,
@@ -11,16 +11,34 @@ vi.mock('services/startupICloudSync', () => ({
   prepareStartupICloudSync: startup.start,
 }))
 
+vi.mock('services/useICloudPresence', () => ({
+  useICloudPresence: () => ({ blocked: startup.blocked, ready: true, retry: startup.retry }),
+}))
+
 import App from './App'
 
 beforeEach(() => {
   localStorage.clear()
   startup.choose.mockReturnValue(startup.candidate)
+  startup.blocked = false
   vi.useFakeTimers()
 })
 afterEach(() => { vi.useRealTimers(); vi.resetAllMocks() })
 
 describe('pre-simulation iCloud launch', () => {
+  it('blocks before running the game or sync while a peer is confirmed active', () => {
+    startup.blocked = true
+    const ui = render(<App />)
+    expect(screen.getByRole('heading', { name: 'TENS is open on another device' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeVisible()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(startup.start).not.toHaveBeenCalled()
+    startup.blocked = false
+    startup.start.mockImplementation(() => new Promise(() => {}))
+    ui.rerender(<App />)
+    expect(startup.start).toHaveBeenCalledOnce()
+  })
+
   it('does not start the game while a paired startup check can still commit', async () => {
     let finish
     startup.start.mockImplementation(() => new Promise(resolve => { finish = resolve }))

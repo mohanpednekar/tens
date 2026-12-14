@@ -2,6 +2,7 @@ import { getActiveSlotId, importICloudSaveJson, isDevModeActive, loadGameState, 
 import { readSandboxSession } from 'game/sandboxStorage'
 import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { isICloudBackupPlatform, loadICloudBackup } from 'services/iCloudBackup'
+import { chooseICloudProgress } from 'services/iCloudRecovery'
 import { compareICloudSnapshots, hashICloudProgress, planICloudSync } from 'services/reconcileICloudSync'
 
 export const STARTUP_ICLOUD_WAIT_MS = 2500
@@ -12,7 +13,7 @@ export const startupICloudCandidate = () => {
   if (!isICloudBackupPlatform() || !availableLocal()) return null
   const slotId = getActiveSlotId()
   const checkpoint = loadICloudSyncCheckpoint(slotId)
-  if (!checkpoint || (checkpoint.base.paused && checkpoint.base.paused !== 'conflict')) return null
+  if (!checkpoint || (checkpoint.base.paused && !['conflict', 'local_unproven', 'backup_changed'].includes(checkpoint.base.paused))) return null
   return { slotId, checkpoint }
 }
 
@@ -21,7 +22,7 @@ export const startupICloudCandidate = () => {
 // from the accepted snapshot's time, or the untouched local save on timeout.
 export const syncBeforeSimulation = async ({
   backend, slotId, checkpoint, canApply, read, commit, persist, fingerprint = hashICloudProgress,
-  schemaVersion = SAVE_SCHEMA_VERSION, normalize = parseImportedGame,
+  schemaVersion = SAVE_SCHEMA_VERSION, normalize = parseImportedGame, onResolving = () => {},
 }) => {
   if (!backend || !canApply()) return 'canceled'
   const local = read()
@@ -38,10 +39,20 @@ export const syncBeforeSimulation = async ({
   const normalized = normalize(downloaded.payload)
   if (!normalized.ok) return normalized.reason ?? 'invalid_backup'
 
-  const choice = plan === 'download' ? 'cloud_ahead'
+  let choice = plan === 'download' ? 'cloud_ahead'
     : compareICloudSnapshots(local, downloaded.payload, schemaVersion)
-  if (choice === 'conflict' || (plan === 'upload' && choice === 'cloud_ahead')) {
-    return plan === 'upload' ? 'local_unproven' : 'conflict'
+  const needsRecovery = choice === 'conflict' || (plan === 'upload' && choice === 'cloud_ahead')
+  if (needsRecovery) {
+    if (!backend.protectConflict) return 'conflict'
+    const localState = normalize(local)
+    if (!localState.ok) return localState.reason
+    choice = chooseICloudProgress(localState.state, normalized.state)
+    onResolving()
+    const protectedCopies = await backend.protectConflict({
+      slotId, accountToken: cloud.accountToken, version: cloud.version, payload: local, schemaVersion,
+    })
+    if (!canApply() || read() !== local) return 'canceled'
+    if (!protectedCopies?.protected) return 'conflict'
   }
 
   // Work out fingerprints before any write, while timeout can still cancel.
@@ -56,23 +67,23 @@ export const syncBeforeSimulation = async ({
   if (confirmed.version !== cloud.version) return 'backup_changed'
   if (choice !== 'cloud_ahead') {
     return persist({ accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash })
-      ? choice === 'same' ? 'aligned' : 'local_ahead'
+      ? needsRecovery ? 'resolved_local' : choice === 'same' ? 'aligned' : 'local_ahead'
       : 'storage_error'
   }
   const result = commit(downloaded.payload, Date.parse(confirmed.savedAt))
   if (!result.ok) return result.reason
   return persist({
     accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash,
-  }) ? 'downloaded' : 'storage_error'
+  }) ? needsRecovery ? 'resolved_cloud' : 'downloaded' : 'storage_error'
 }
 
-export const prepareStartupICloudSync = async ({ slotId, checkpoint }, live) => {
+export const prepareStartupICloudSync = async ({ slotId, checkpoint }, live, onResolving) => {
   const canApply = () => live() && availableLocal() && getActiveSlotId() === slotId &&
     loadICloudSyncCheckpoint(slotId)?.raw === checkpoint.raw
   if (!canApply()) return 'canceled'
   const backend = await loadICloudBackup()
   return syncBeforeSimulation({
-    backend, slotId, checkpoint, canApply,
+    backend, slotId, checkpoint, canApply, onResolving,
     read: () => {
       const state = loadGameState()
       return state ? serializeSaveForExport(state) : null

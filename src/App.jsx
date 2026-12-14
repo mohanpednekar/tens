@@ -8,8 +8,11 @@ import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningP
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
 import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
+import { clearICloudRecoveryRequest, hasICloudRecoveryRequest } from 'services/iCloudRecovery'
+import { useICloudPresence } from 'services/useICloudPresence'
 import { useICloudSync } from 'services/useICloudSync'
 import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
+import StartupICloudRecovery from 'components/StartupICloudRecovery'
 import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
@@ -887,11 +890,25 @@ const SyncBeforeStart = styled.div`
 `
 
 function App() {
+  const [initialCandidate] = useState(startupICloudCandidate)
+  const presence = useICloudPresence(Boolean(initialCandidate))
+  if (presence.blocked) return <SyncBeforeStart as="main">
+    <h1>TENS is open on another device</h1>
+    <p>Leave TENS or lock the screen there to continue playing here.</p>
+    <p><button type="button" onClick={presence.retry}>Check again</button></p>
+  </SyncBeforeStart>
+  if (!presence.ready) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
+  return <ICloudStartupGame />
+}
+
+function ICloudStartupGame() {
   // No engine/offline timer mounts until the already-paired Apple slot is
   // checked, or a short bounded delay hands control back to local play.
   const [candidate] = useState(startupICloudCandidate)
   const [waiting, setWaiting] = useState(Boolean(candidate))
   const [iCloudStartupProof, setICloudStartupProof] = useState(null)
+  const [resolution, setResolution] = useState(() => candidate && hasICloudRecoveryRequest(candidate.slotId) ? 'requested' : null)
+  const [resolving, setResolving] = useState(false)
   useEffect(() => {
     if (!candidate) return undefined
     let current = true
@@ -899,19 +916,35 @@ function App() {
       if (!current) return
       current = false
       const accepted = status === 'unchanged' ? candidate.checkpoint
-        : ['downloaded', 'aligned', 'local_ahead'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
+        : ['downloaded', 'aligned', 'local_ahead', 'resolved_local', 'resolved_cloud'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
       if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
+      if (status === 'resolved_local' || status === 'resolved_cloud') setResolution(status)
       setWaiting(false)
     }
     const began = Date.now()
-    const timeout = window.setTimeout(finish, STARTUP_ICLOUD_WAIT_MS)
+    let deadline = began + STARTUP_ICLOUD_WAIT_MS
+    let timeout = window.setTimeout(finish, STARTUP_ICLOUD_WAIT_MS)
     void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden' &&
-      Date.now() - began < STARTUP_ICLOUD_WAIT_MS)
+      Date.now() < deadline, () => {
+      if (!current || Date.now() >= deadline) return
+      // Give the native bridge time to protect both copies before switching.
+      const recoveryWait = 12_000
+      deadline = Date.now() + recoveryWait
+      window.clearTimeout(timeout)
+      timeout = window.setTimeout(finish, recoveryWait)
+      setResolving(true)
+    })
       .then(finish, () => finish()) // Network/account failures must never stop local play.
       .finally(() => window.clearTimeout(timeout))
     return () => { current = false; window.clearTimeout(timeout) }
   }, [candidate])
-  if (waiting) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
+  if (waiting) return <SyncBeforeStart role="status">{resolving ? 'Keeping both saves safe…' : 'Checking iCloud progress…'}</SyncBeforeStart>
+  if (resolution) return <StartupICloudRecovery slotId={candidate.slotId} resolution={resolution}
+    onContinue={proof => {
+      clearICloudRecoveryRequest()
+      if (proof) setICloudStartupProof(proof)
+      setResolution(null)
+    }} />
   return <RunningGame iCloudStartupProof={iCloudStartupProof} />
 }
 
