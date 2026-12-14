@@ -12346,6 +12346,20 @@ describe('Buy max mode', () => {
       .toEqual({ levels: 2, cost: blockCost(1) + blockCost(2), lastLevelCost: blockCost(2), partialQuantity: 7, partialCost: getTierQuantityCost(tensTier, 3, 8, 0, 7) })
   })
 
+  it('previews the actual QB level cost even when the balance is much larger', () => {
+    const initial = createInitialGameState()
+    const state = {
+      ...initial,
+      resources: { ...initial.resources, [MONEY_ID]: 4e59, tier10: 32 },
+      owned: { ...initial.owned, tier10: 32 },
+      purchaseLevels: { ...initial.purchaseLevels, tier10: 5 },
+    }
+    const preview = getTierMaxLevelsPreview(state, 'tier10')
+    expect(preview).toMatchObject({ levels: 1, cost: 8e52, lastLevelCost: 8e52, partialQuantity: 0 })
+    expect(formatCurrency(preview.lastLevelCost)).toBe('1e52 B')
+    expect(buyTierMaxLevels('tier10')(state).owned.tier10).toBe(40)
+  })
+
   it('never mixes a partial level into a full-level click: partial progress gets its own ordinary click', () => {
     const state = withPurchaseLevelProgress(withMoney(createInitialGameState(), blockCost(1) * 10), tensTier.id, 3)
     const after = buyTierMaxLevels(tensTier.id)(state)

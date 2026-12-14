@@ -3194,14 +3194,18 @@ const buyTierUpToLevels = (tierId, levels) => state => applyChallengePurchaseEff
 export const getTierMaxLevelsPreview = (state, tierId) => {
   const tier = getChallengeTier(state, tierId)
   if (isProductionFrozen(state) || !tier || !isTierUnlocked(state)(tier) || !canAffordFullTierLevel(state, tier)) return { levels: 0, cost: 0, lastLevelCost: 0, partialQuantity: 0, partialCost: 0 }
-  // Replays buyTierMaxLevels' loop to also capture the final level's own cost (display only —
-  // the button is still gated on, and a click still spends, the full `cost`).
+  // Replay Buy max for affordability, but sum the prices directly. Subtracting
+  // two nearly equal balances loses precision when a full level is relatively cheap.
   let current = state
-  let previous = state
+  let cost = 0
+  let lastLevelCost = 0
   for (let i = 0; i < BUY_MAX_ITERATION_CAP && canAffordFullTierLevel(current, tier); i++) {
     const next = buyTierQuantity(tierId, Number.MAX_SAFE_INTEGER)(current)
     if (next === current) break
-    previous = current
+    const level = current.purchaseLevels?.[tierId] ?? 1
+    const blockSize = getPurchaseBlockSize(current)
+    lastLevelCost = getTierQuantityCost(tier, level, blockSize, 0, blockSize)
+    cost += lastLevelCost
     current = next
   }
   // Leftover after the full levels: how many blocks of the NEXT level are still affordable (each
@@ -3211,8 +3215,8 @@ export const getTierMaxLevelsPreview = (state, tierId) => {
   const partialQuantity = Math.min(blockSize - 1, getTierAffordableQuantity(tier, nextLevel, blockSize, 0, getTierSpendableAmount(current, tier), blockSize))
   return {
     levels: (current.purchaseLevels?.[tierId] ?? 1) - (state.purchaseLevels?.[tierId] ?? 1),
-    cost: getTierSpendableAmount(state, tier) - getTierSpendableAmount(current, tier),
-    lastLevelCost: getTierSpendableAmount(previous, tier) - getTierSpendableAmount(current, tier),
+    cost,
+    lastLevelCost,
     partialQuantity,
     partialCost: partialQuantity > 0 ? getTierQuantityCost(tier, nextLevel, blockSize, 0, partialQuantity) : 0,
   }
