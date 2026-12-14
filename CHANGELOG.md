@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Add optional Scale Up and Overclock Tuning to Prestige Firmware, purchasable with PP.
 
 ### Changed
+- Reveal Reboot only with one Googol of unspent Purge Points; keep earned Hyperscale upgrades and Reboot history visible after a reset.
 
 ### Deprecated
 

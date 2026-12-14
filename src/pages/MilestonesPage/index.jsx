@@ -1,10 +1,8 @@
 import StatCard from 'components/StatCard'
 import {
   isEraEligible,
-  isOverflowModeUnlocked,
 } from 'game/engine'
 import { getVisibleMilestones } from 'game/milestones'
-import { ERA_ELIGIBILITY_PP } from 'game/layers'
 import styled, { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
@@ -84,7 +82,6 @@ const RebootLine = styled.p`
 
 const Badge = styled.span`
   color: ${props => props.$color ?? props.theme.color.textMuted};
-  opacity: ${props => (props.$dimmed ? 0.75 : 1)};
 `
 
 const MilestonesPage = ({ game, onNavigate }) => {
@@ -95,7 +92,7 @@ const MilestonesPage = ({ game, onNavigate }) => {
   const eraEligible = isEraEligible(state)
   const shown = getVisibleMilestones(state).filter(milestone => milestone.reached)
   const mission = getProgressionMission(state)
-  const rebootRevealed = eraCount > 0 || eraEligible || isOverflowModeUnlocked(state)
+  const rebootRevealed = eraCount > 0 || eraEligible
 
   return (
     <RootDiv>
@@ -125,18 +122,10 @@ const MilestonesPage = ({ game, onNavigate }) => {
           <span aria-label={`${eraCount} reboots`}><strong>{eraCount}</strong> Reboots</span>
           <span aria-hidden="true">·</span>
           <span aria-label={`${eonsBalance} kernels held`}><strong>{eonsBalance}</strong> Kernels</span>
-          <span aria-hidden="true">·</span>
-          {eraEligible ? (
+          {eraEligible && <>
+            <span aria-hidden="true">·</span>
             <Badge $color={theme.color.good} aria-label="reboot eligible now">✅ Eligible</Badge>
-          ) : (
-            <Badge
-              $color={theme.color.disabled}
-              $dimmed
-              aria-label={`reboot locked — requires ${ERA_ELIGIBILITY_PP.toExponential(0).replace('+', '')} unspent Purge Points`}
-            >
-              🔒 1 Googol PP
-            </Badge>
-          )}
+          </>}
         </RebootLine>
         )}
       </Category>
