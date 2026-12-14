@@ -1,17 +1,17 @@
-# Graph Report - tens-cloud-conflict  (2026-12-14)
+# Graph Report - tens1649-merge  (2026-12-14)
 
 ## Corpus Check
-- 501 files · ~895,420 words
+- 501 files · ~895,549 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 36 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
 ## Summary
-- 6312 nodes · 19072 edges · 331 communities (269 shown, 62 thin omitted)
+- 6312 nodes · 19074 edges · 331 communities (269 shown, 62 thin omitted)
 - Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 2571 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9d157d65`
+- Built from commit: `582db866`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

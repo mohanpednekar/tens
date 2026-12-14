@@ -33,6 +33,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     // `state`, not the one-shot offlineProgress summary.
     const [initial] = useState(computeInitialGame)
     const [state, setState] = useState(initial.state)
+    const pausedForICloud = useRef(false)
     const viewedTrialRef = useRef(null)
     const trialPageHiddenRef = useRef(false)
     const trialObscuredRef = useRef(false)
@@ -41,12 +42,12 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const setTrialViewing = useCallback((formatId, viewing) => {
       if (!viewing && viewedTrialRef.current !== formatId) return
       viewedTrialRef.current = viewing ? formatId : null
-      setState(syncDailyViewing(getViewedTrial(), Date.now()))
+      if (!pausedForICloud.current) setState(syncDailyViewing(getViewedTrial(), Date.now()))
     }, [getViewedTrial])
     const setTrialObscured = useCallback(obscured => {
       if (trialObscuredRef.current === obscured) return
       trialObscuredRef.current = obscured
-      setState(syncDailyViewing(getViewedTrial(), Date.now()))
+      if (!pausedForICloud.current) setState(syncDailyViewing(getViewedTrial(), Date.now()))
     }, [getViewedTrial])
     const [offlineProgress, setOfflineProgress] = useState(initial.offlineProgress)
     const [incompatibleSaveReason, setIncompatibleSaveReason] = useState(initial.incompatibleSaveReason)
@@ -161,6 +162,20 @@ const GAME_SERVICES_MAX_RETRIES = 10
       if (summary) background.offlineProgress = summary
     }, [persistBackgroundGame])
 
+    const hasICloudHandoff = useCallback(() => isICloudBackupPlatform() && !isDevModeActive() &&
+      !sandboxIdRef.current && !sandboxTransition.current && Boolean(loadICloudSyncCheckpoint(getActiveSlotId())), [])
+    const pauseForICloudHandoff = useCallback(() => {
+      if (!hasICloudHandoff()) return false
+      // Freeze both clocks so the bytes handed to iCloud remain the last saved
+      // checkpoint. The accepted save catches up Sprints from its last tick.
+      pausedForICloud.current = true
+      return true
+    }, [hasICloudHandoff])
+    const isICloudHandoffPaused = useCallback(() => {
+      if (pausedForICloud.current && !hasICloudHandoff()) pausedForICloud.current = false
+      return pausedForICloud.current || (document.visibilityState === 'hidden' && pauseForICloudHandoff())
+    }, [hasICloudHandoff, pauseForICloudHandoff])
+
     useEffect(() => {
       // Real wall-clock time of the most recently processed tick (live or catch-up), used to detect
       // a gap much larger than TICK_RATE_MS between two ticks — mobile browsers/PWA hosts routinely
@@ -171,18 +186,6 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // plain closure variable, not a ref, since it's only ever read/written from inside this same
       // effect's own callbacks.
       let lastTickRealTime = Date.now()
-      let pausedForICloud = false
-      const hasICloudHandoff = () => isICloudBackupPlatform() && !isDevModeActive() &&
-        !sandboxIdRef.current && !sandboxTransition.current && Boolean(loadICloudSyncCheckpoint(getActiveSlotId()))
-      const pauseForICloudHandoff = () => {
-        if (!hasICloudHandoff()) return false
-        // Once the single-writer save is handed off, do not produce or persist
-        // on this old engine. The startup gate chooses the shared snapshot
-        // before the new engine computes offline progress.
-        pausedForICloud = true
-        return true
-      }
-
       // Shared by the interval below and the visibilitychange listener. lastTickRealTime is stamped
       // only after the tick/catch-up work below actually finishes, not at entry — a large catch-up
       // replays applyOfflineProgress one simulated second at a time (up to MAX_OFFLINE_SECONDS worth),
@@ -196,8 +199,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // update is already queued — then a slow replay's own time can be counted once more as a
       // small extra gap; harmless, since that only happens for the short gap a queued claim implies.)
       const runTick = () => {
-        if (pausedForICloud && !hasICloudHandoff()) pausedForICloud = false
-        if (pausedForICloud || (document.visibilityState === 'hidden' && pauseForICloudHandoff())) return
+        if (isICloudHandoffPaused()) return
         const now = Date.now()
         const gapSeconds = (now - lastTickRealTime) / 1000
         if (sandboxIdRef.current && document.visibilityState === 'visible' &&
@@ -269,7 +271,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       }
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
-          if (pausedForICloud && hasICloudHandoff()) return
+          if (isICloudHandoffPaused()) return
           trialPageHiddenRef.current = false
           runTick()
           // Coming back to the game is a login, even when a hidden tab kept ticking and left no catch-up gap.
@@ -298,12 +300,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
         window.removeEventListener('pagehide', pauseViewedTrial)
         window.removeEventListener('pageshow', handlePageShow)
       }
-    }, [getViewedTrial, persistBackgroundGame, restoringSandbox, tickBackgroundGame])
+    }, [getViewedTrial, isICloudHandoffPaused, pauseForICloudHandoff, persistBackgroundGame, restoringSandbox, tickBackgroundGame])
 
     // Daily challenge runs advance by wall-clock time (their own lastTickAt), so one slow interval also
     // covers backgrounded gaps. A no-op (same state reference) while no run is active.
     useEffect(() => {
       const id = window.setInterval(() => {
+        if (isICloudHandoffPaused()) return
         const now = Date.now()
         // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints', on host time,
         // and only once this session has synced: its day and week markers never move back, so a device clock that
@@ -343,7 +346,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
         }
       }, 1000)
       return () => window.clearInterval(id)
-    }, [getViewedTrial, tickBackgroundGame])
+    }, [getViewedTrial, isICloudHandoffPaused, tickBackgroundGame])
 
     // Hackathon results on the platform’s own native board (display only; a no-op unless GAME_SERVICES_ENABLED): the current
     // week's points and the level, from a real player slot only (never Sandbox or Dev Mode), on host time.
