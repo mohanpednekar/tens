@@ -1,7 +1,7 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
 import { sanitizePurgeDividend } from './purgeDividend.js'
 import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
-import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
+import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
@@ -604,6 +604,7 @@ const mergeState = rawSaved => {
     speedUpCount: legacySpeedUpCount,
     autoSpeedUp: legacyAutoSpeedUp,
     autoSpeedUpEnabled: legacyAutoSpeedUpEnabled,
+    scaledAfterOverclockAvailable: _legacyLateScaleUp,
     ...savedClean
   } = saved
   const { dataLakes, pendingComputeGrants } = mergeDataLakes(fresh.intro.dataLakes, saved.intro?.dataLakes)
@@ -635,11 +636,11 @@ const mergeState = rawSaved => {
     ...savedClean,
     // Saves from before accelerateBoughtThisCycle existed: an Accelerate buy made earlier this cycle can't be
     // recovered, so a save already partway through a cycle (Accelerate level or Overclock level present)
-    // (Accelerate level, Scale Up count or Overclock level present) is conservatively treated as having bought Accelerate — never hand out 'Overclock fast' for free.
+    // is conservatively treated as having bought Accelerate.
     accelerateBoughtThisCycle: typeof saved.accelerateBoughtThisCycle === 'boolean'
       ? saved.accelerateBoughtThisCycle
       : saved.globalTickspeedMultiplier != null || saved.overclockLastClaimCompletedLevels != null || (saved.overclockCount ?? 0) > 0 || (saved.scaleUpCount ?? 0) > 0,
-    scaledAfterOverclockAvailable: saved.scaledAfterOverclockAvailable === true,
+    overclockFastCapExceeded: normalizeOverclockFastCap(saved),
     // Saves from before manualPurchaseThisCycle existed: any tier purchase already made can't be attributed, so a save
     // with purchases is conservatively treated as having bought manually — never hand out 'Look ma, no hands' for free.
     manualPurchaseThisCycle: typeof saved.manualPurchaseThisCycle === 'boolean'
