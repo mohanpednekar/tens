@@ -276,7 +276,7 @@ full rationale and examples):
 
 ## Funding
 
-`.github/FUNDING.yml` declares GitHub Sponsors for `mohanpednekar` (native repo "Sponsor" button).
+`.github/FUNDING.yml` declares GitHub Sponsors and Buy Me a Coffee for `mohanpednekar` (native repo "Sponsor" button).
 Enrollment on `github.com/sponsors` is a separate maintainer-only step tracked in issue #62.
 
 ## License

@@ -20,3 +20,5 @@ Media URLs retain their existing version query and canonical portfolio host, so 
 don't duplicate the media files. The app-specific platform copy is maintained in the sync script.
 New marketing asset revisions need a fresh sync when their URLs or captions change. Run the sync
 after the portfolio deployment is live, so the regenerated links already resolve.
+The "Support TENS" funding section (`id="funding"`) comes from the portfolio source too: the sync adds
+its footer link only when the source page has that section, so add it there before re-syncing or it is dropped.

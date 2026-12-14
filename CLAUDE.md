@@ -575,7 +575,7 @@ parked: its job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` 
 
 ## Funding & License
 
-`.github/FUNDING.yml` → GitHub Sponsors (enrollment is a maintainer-only step, issue #62). `LICENSE` is an
+`.github/FUNDING.yml` → GitHub Sponsors + Buy Me a Coffee (Sponsors enrollment is a maintainer-only step, issue #62). `LICENSE` is an
 explicit all-rights-reserved notice (deliberate; not OSS) — don't add an OSS license, or a
 `CODE_OF_CONDUCT`/`CONTRIBUTING` guide (deliberately absent). Rationale: `docs/REPO_META_REFERENCE.md`.
 

@@ -62,6 +62,7 @@ test('copies versioned site code and keeps live portfolio media, while routing P
   expect(page).toContain('https://www.mohanpednekar.com/projects/tens/bigger-than-before.mp4?v=3')
   expect(page).toContain('https://www.mohanpednekar.com/projects/tens/screenshots/factory.webp')
   expect(page).not.toContain('manifest.webmanifest')
+  expect(page).not.toContain('href="#funding"')
   const ios = await readFile(resolve(options.output, 'ios/index.html'), 'utf8')
   expect(ios).toContain('https://testflight.apple.com/join/RM1fENyg')
   expect(ios).toContain('href="/beta"')
@@ -69,6 +70,13 @@ test('copies versioned site code and keeps live portfolio media, while routing P
   expect(android).toContain('class="primary" href="/web/"')
   expect(android).not.toContain('play.google.com')
   expect(android).toContain('not yet available on Google Play')
+})
+
+test('links the footer to the funding section only when the source has one', async () => {
+  const options = await source('<section id="funding" aria-labelledby="funding-title"><h2 id="funding-title">Support TENS</h2></section>')
+  await syncLanding(options)
+  const page = await readFile(resolve(options.output, 'index.html'), 'utf8')
+  expect(page).toContain('<a href="#funding">Support TENS</a><a href="/privacy">')
 })
 
 test('fails closed if the source adds an unsupported relative dependency', async () => {
