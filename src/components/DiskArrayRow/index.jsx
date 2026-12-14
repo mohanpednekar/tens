@@ -355,6 +355,7 @@ const DiskArrayRow = ({ actions, size, state }) => {
             return (
               <CacheBlock
                 key={index}
+                role="img"
                 aria-label={
                   readFlushing
                     ? `${sizeLabel} cache block ${index + 1} flushing to disk`
@@ -444,7 +445,7 @@ const DiskArrayRow = ({ actions, size, state }) => {
               key={index}
               {...(isActive
                 ? { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': activePercent }
-                : null)}
+                : isClickable ? null : { role: 'img' })}
               {...(isClickable
                 ? { as: 'button', type: 'button', onClick: () => actions.expediteDiskFill(size) }
                 : null)}

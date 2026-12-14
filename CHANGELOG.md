@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Screen readers now announce Foundry disk and cache-block status correctly. (#1562)
+
 ### Security
 
 
