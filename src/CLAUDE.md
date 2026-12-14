@@ -353,7 +353,7 @@ game/
                           never import engine.js; engine.js re-exports their public names, so importers don't change
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
-  purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)
+  purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels; level 1 free at 16 lifetime Purges): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)
   iCloudSyncCheckpoint.js ← device-local, per-slot iCloud sync opt-in checkpoint (`tens_icloud_sync_v1_<slot>`); never in exports (docs/ICLOUD_BACKUP.md)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")

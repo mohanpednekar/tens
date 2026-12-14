@@ -1,4 +1,4 @@
-import { isAchievementConditionMet, latchAccelerateReveal } from './engine.js'
+import { isAchievementConditionMet, isPurgeDividendRevealed, latchAccelerateReveal } from './engine.js'
 import {
   ACHIEVEMENTS_FEATURE, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_MERGE_RATIO,
   INTRO_BYTE_COMBINE_COST, OFFLINE_PROGRESS_SPEED_MULTIPLIER,
@@ -185,11 +185,12 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Scale Up Head Start', 'Start your next normal Factory run with Scale Ups already done and their production bonuses active. The first costs 30 PP; each further level costs ten times as much. Challenges and Sprints start as usual.', '⏩')],
   },
   {
-    id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: '0.59.0',
+    id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: 'next',
+    whatsNew: { next: 'Your 16th Purge now unlocks level 1 for free. Level 2 costs 100 PP, and later levels cost 100 times more each.' },
     page: 'perks', manualSection: 'prestige section', priority: 95,
     trigger: firstPurge,
-    eligible: state => (state.purge?.points ?? 0) >= 100 || (state.purge?.dividend?.level ?? 0) > 0,
-    steps: [step('Purge Dividend', 'In Firmware → Prestige, spend 100 PP to earn 10% of your best Purge PP per second. It pays a portion every time your shortest Purge duration elapses. A shorter interval means smaller, more frequent payouts, not a higher rate.', '✦')],
+    eligible: isPurgeDividendRevealed,
+    steps: [step('Purge Dividend', 'Your 16th Purge unlocks 10% of your best Purge PP per second for free. Upgrade it in Firmware → Prestige. It pays a portion every time your shortest Purge duration elapses. A shorter interval means smaller, more frequent payouts, not a higher rate.', '✦')],
   },
   {
     id: 'tierAutobuyers', introducedIn: '0.3.0', updatedIn: '0.45.0',
