@@ -822,9 +822,8 @@ after the permanent 1 KiB unlock.
    buffer → ×100; the same nine-of-each-smaller-size rule continues into each Tape Drive. Without a larger
    free slot the data remains banked in smaller media. Starting consumes the sources at once (buffer
    → 0, lower media removed from `depositedUnits`) into the transfer, which carries exactly `target`
-   units until it lands. Tapping an empty Tape Drive can start with less: the transfer keeps `fundedBits`,
-   takes further buffer data only up to its remaining cost, and moves or counts only funded bits. Data
-   is conserved at every instant (`getDataLakeBalanceUnits` = completed media + buffer fraction + the in-flight funded amount).
+   units until it lands. Data
+   is conserved at every instant (`getDataLakeBalanceUnits` = disks + buffer fraction + in-flight `target`).
    Rates are the established Storage ones, ×pool Bandwidth ×`getPoolTapMultiplier`: buffer → ×1 at
    `DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER` (2), consolidations at `CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER`
    (5); pool → buffer stays at `getDataLakeSpeedMultiplier` (10% + 10%/Flush + 5% each at Reclamation III/IV).
@@ -834,8 +833,9 @@ after the permanent 1 KiB unlock.
    the physical slots could hold more; the last unit at full capacity stays in the buffer. Saves preserve
    banked units, buffer and in-flight transfers. Existing banks of ten or more ×1,000 drives are represented by
    equivalent larger denominations on load, without losing units. **Booster spending** (`buyBooster`) pays with WHOLE
-   disks or Tape Drives only — a full buffer counts as one more ×1 unit, in-flight data is never spendable — summing to EXACTLY the
-   cost (`findDataLakeExactPayment`). Media are never broken: with no exact combination yet the lake simply keeps
+   disks before Tape Drives unlock, or whole Tape Drives plus any exact amount from the combined staging meter
+   after unlock. A full buffer counts as one more ×1 unit; in-flight data is never spendable. If the
+   exact cost is not available the lake simply keeps
    filling until one exists (a lone ×10 disk cannot pay 3; three ×1 disks can, and the ×10 is untouched). Ones are
    spent before the buffer. Purchases are made one at a time; the buffer's partial fill and any in-flight
    transfer are untouched. The buy step runs BEFORE transfers each tick so a full buffer can pay a

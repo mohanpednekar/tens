@@ -4319,11 +4319,8 @@ export const normalizePoolMemoryCapacity = state => {
       if (lakeTransfer) {
         const target = Number(lakeTransfer.target)
         const movedBits = Number(lakeTransfer.movedBits)
-        const funded = lakeTransfer.fundedBits == null ? null : Number(lakeTransfer.fundedBits)
-        const validPartial = funded !== null && Number.isFinite(funded) && DATA_LAKE_TAPE_DRIVE_SIZES.includes(target)
-        const fundedBits = validPartial ? Math.min(Math.max(funded, 0), target * unitBits) : target * unitBits
         lakeTransfer = DATA_LAKE_CONSOLIDATION_SIZES.includes(target) && Number.isFinite(movedBits)
-          ? { target, movedBits: Math.min(Math.max(movedBits, 0), fundedBits), ...(validPartial ? { fundedBits } : {}) }
+          ? { target, movedBits: Math.min(Math.max(movedBits, 0), target * unitBits) }
           : null
       }
       const sameTransfer = JSON.stringify(lakeTransfer) === JSON.stringify(lake.lakeTransfer ?? null)
@@ -6457,7 +6454,7 @@ export const getDataLakeBufferFillFraction = (state, tierIndex) => {
 }
 export const getDataLakeCurrentDiskFillFraction = getDataLakeBufferFillFraction
 
-// In-flight transfer: target is in lake units. Optional fundedBits limits a manually started Tape Drive.
+// The lake's in-flight transfer `{ target, movedBits }` (target = destination size in units) or null.
 export const getDataLakeTransfer = (state, tierIndex) =>
   getDataLakeTier(state, tierIndex)?.lakeTransfer ?? null
 
@@ -6474,55 +6471,12 @@ export const getDataLakeSpendableUnits = (state, tierIndex) =>
   (getDataLakeTier(state, tierIndex)?.depositedUnits ?? 0) + (isDataLakeBufferFull(state, tierIndex) ? 1 : 0)
 
 // EVERYTHING the lake holds, in (fractional) units: disks + buffer fill + the full size of any
-// in-flight transfer (all committed bits, not an unfunded part of a manually started drive).
+// in-flight transfer (sources + destination are conserved at exactly the destination's size).
 export const getDataLakeBalanceUnits = (state, tierIndex) => {
   const lake = getDataLakeTier(state, tierIndex)
   const unitBits = getDataLakeUnitBits(tierIndex)
   if (!lake || !(unitBits > 0)) return 0
-  const transfer = lake.lakeTransfer
-  const committed = transfer?.fundedBits == null ? transfer?.target ?? 0 : transfer.fundedBits / unitBits
-  return (lake.depositedUnits ?? 0) + (lake.fillBits ?? 0) / unitBits + committed
-}
-
-// Like tapping an empty Storage Pool disk, tapping an empty Tape Drive can prioritize
-// filling it with whatever is already in smaller media and the buffer. Untapped drives use
-// ordinary automatic consolidation, so a passive run does not divert partial payments.
-export const isTapeDriveFillAvailable = (state, tierIndex, size) => {
-  if (!DATA_LAKE_TAPE_DRIVE_SIZES.includes(size) || !isDataLakePoolReady(state, tierIndex)) return false
-  const lake = getDataLakeTier(state, tierIndex)
-  if (!lake || lake.rebuilding || lake.lakeTransfer) return false
-  const slots = getDataLakeDiskSlotCounts(state, tierIndex)[size] ?? 0
-  const full = getDataLakeDiskCounts(state, tierIndex)[size] ?? 0
-  if (full >= slots) return false
-  const banked = lake.depositedUnits ?? 0
-  const smaller = banked % size
-  // Keep one unit of capacity for the buffer, even when a lower row has empty staging slots.
-  return banked - smaller + size < getDataLakeCapacity(state, tierIndex)
-    && (smaller > 0 || (lake.fillBits ?? 0) > 0)
-}
-
-export const startTapeDriveFill = (tierIndex, size) => state => {
-  if (!isTapeDriveFillAvailable(state, tierIndex, size)) return state
-  const lake = getDataLakeTier(state, tierIndex)
-  const banked = lake.depositedUnits ?? 0
-  const smaller = banked % size
-  const fundedBits = smaller * getDataLakeUnitBits(tierIndex) + (lake.fillBits ?? 0)
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      dataLakes: {
-        ...state.intro.dataLakes,
-        [tierIndex]: {
-          ...lake,
-          depositedUnits: banked - smaller,
-          fillBits: 0,
-          acquiring: true,
-          lakeTransfer: { target: size, movedBits: 0, fundedBits },
-        },
-      },
-    },
-  }
+  return (lake.depositedUnits ?? 0) + (lake.fillBits ?? 0) / unitBits + (lake.lakeTransfer?.target ?? 0)
 }
 
 // Collapsed-lake readout (#1087): min(100, everything the lake holds ÷ the next Booster's cost × 100),
@@ -6739,9 +6693,9 @@ export const tickComputeCharges = elapsedSeconds => state => {
   return { ...state, intro: { ...intro, computeChargeSeconds: nextCharges } }
 }
 
-// Disks are NEVER broken (#1087): a Booster is paid with whole disks (a full buffer counts as one more
-// ×1 unit) summing to EXACTLY its cost. Returns how many ×1 units (disks + buffer) the payment uses, or
-// null when no exact combination exists yet — the lake then simply keeps filling until one does.
+// Tape Drives themselves are never broken. Before tapes unlock, the smaller disks also must
+// make exact change. Once tapes unlock, the displayed staging row combines those smaller
+// denominations into one spendable amount. Returns the exact split, or null if unaffordable.
 const findDataLakeExactPayment = (state, tierIndex, cost) => {
   const lake = getDataLakeTier(state, tierIndex)
   if (!lake || !(cost > 0)) return null
@@ -6757,8 +6711,28 @@ const findDataLakeExactPayment = (state, tierIndex, cost) => {
     }
     return false
   }
+  if ((getDataLakeDiskSlotCounts(state, tierIndex)[DATA_LAKE_THOUSAND_SIZE] ?? 0) > 0) {
+    const stagedDisks = (lake.depositedUnits ?? 0) % DATA_LAKE_THOUSAND_SIZE
+    const staged = stagedDisks + (isDataLakeBufferFull(state, tierIndex) ? 1 : 0)
+    // Staging can pay any integer amount. Larger costs may add whole Tape Drives, left unchanged
+    // whenever staging alone can pay. Prefer staging when it can pay a full 1,000-unit portion.
+    const remainder = cost % DATA_LAKE_THOUSAND_SIZE
+    const maximum = Math.min(staged, cost)
+    for (let fromStaging = maximum - (maximum - remainder + DATA_LAKE_THOUSAND_SIZE) % DATA_LAKE_THOUSAND_SIZE;
+      fromStaging >= remainder; fromStaging -= DATA_LAKE_THOUSAND_SIZE) {
+      const tapeUnits = (cost - fromStaging) / DATA_LAKE_THOUSAND_SIZE
+      if (payable(DATA_LAKE_SUB_SIZES.length, tapeUnits)) {
+        const bufferUnits = Math.max(0, fromStaging - stagedDisks)
+        return { depositedUnits: cost - bufferUnits, bufferUnits }
+      }
+    }
+    return null
+  }
   for (let ones = cost % 10; ones <= Math.min(available[0], cost); ones += 10) {
-    if (payable(1, (cost - ones) / 10)) return ones
+    if (payable(1, (cost - ones) / 10)) {
+      const bufferUnits = Math.max(0, ones - (disks[1] ?? 0))
+      return { depositedUnits: cost - bufferUnits, bufferUnits }
+    }
   }
   return null
 }
@@ -6777,10 +6751,9 @@ export const isBoosterEntityAtCap = (state, tierIndex) => getComputeEntityFieldR
 // (unlike Disk Fill/Speed/Provision Disk/Compute Boost) this isn't part of the forced priority order
 // at all; it's always available the instant it's affordable.
 //
-// Spending rule (#1087): disks pay first, smallest denominations first, and only a full buffer pays
-// the last unit. Disks are never broken: no exact change means no purchase yet (the lake keeps
-// filling). The buffer's partial fill and any in-flight transfer (their data is not spendable) are
-// never touched.
+// Spending rule: before Tape Drives, disks pay in exact denominations. Once Tape Drives unlock,
+// smaller denominations act as one spendable staging balance while Tape Drives remain indivisible.
+// The buffer's partial fill and in-flight data never pay; a full buffer can contribute the last unit.
 export const buyBooster = (tierIndex, quantity = 1) => state => {
   const lake = getDataLakeTier(state, tierIndex)
   if (!lake || !isDataLakeBoosterUnlocked(state, tierIndex)) return state
@@ -6792,7 +6765,7 @@ export const buyBooster = (tierIndex, quantity = 1) => state => {
   const roomUnderEntityCap = getComputeEntityFieldRoom(state, tierIndex)
   if (roomUnderEntityCap <= 0) return state
 
-  // One Booster at a time, each paid with whole disks summing exactly to its own cost (see
+  // One Booster at a time, each paid at its exact cost (see
   // findDataLakeExactPayment); stops at the first that has no exact payment yet.
   let working = lake
   let bought = 0
@@ -6800,15 +6773,12 @@ export const buyBooster = (tierIndex, quantity = 1) => state => {
   const target = Math.min(quantity, roomUnderEntityCap)
   while (bought < target) {
     const cost = (working.purchased ?? 0) + 1
-    const onesUsed = findDataLakeExactPayment(workingState, tierIndex, cost)
-    if (onesUsed === null) break
-    const deposited = working.depositedUnits ?? 0
-    const ones = getDataLakeDiskCounts(workingState, tierIndex)[1] ?? 0
-    const fromBuffer = Math.max(0, onesUsed - ones)
+    const payment = findDataLakeExactPayment(workingState, tierIndex, cost)
+    if (payment === null) break
     working = {
       ...working,
-      depositedUnits: deposited - (cost - fromBuffer),
-      fillBits: fromBuffer > 0 ? 0 : (working.fillBits ?? 0),
+      depositedUnits: (working.depositedUnits ?? 0) - payment.depositedUnits,
+      fillBits: payment.bufferUnits > 0 ? 0 : (working.fillBits ?? 0),
       acquiring: false,
       purchased: (working.purchased ?? 0) + 1,
     }
@@ -7167,17 +7137,9 @@ const advanceDataLakeTransfers = (state, tierIndex, elapsedSeconds) => {
     const { target, movedBits } = lake.lakeTransfer
     const rate = getDataLakeTransferRate(view, tierIndex, target)
     if (!(rate > 0)) break
-    const requiredBits = target * unitBits
-    // A manual fill can begin before its whole cost is available. Subsequent buffer credits
-    // join this same transfer, up to its exact remaining cost; only funded bits can travel.
-    const previousFunding = lake.lakeTransfer.fundedBits
-    const extraFunding = previousFunding == null ? 0
-      : Math.min(Math.max(0, requiredBits - previousFunding), lake.fillBits ?? 0)
-    const fundedBits = previousFunding == null ? requiredBits : previousFunding + extraFunding
-    if (extraFunding > 0) lake = { ...lake, fillBits: lake.fillBits - extraFunding }
-    const remainingBits = Math.max(0, requiredBits - movedBits)
+    const remainingBits = Math.max(0, target * unitBits - movedBits)
     const secondsNeeded = remainingBits / rate
-    if (fundedBits >= requiredBits && secondsNeeded <= timeLeft * (1 + TICK_ACCUMULATION_EPSILON)) {
+    if (secondsNeeded <= timeLeft * (1 + TICK_ACCUMULATION_EPSILON)) {
       timeLeft = Math.max(0, timeLeft - secondsNeeded)
       lake = {
         ...lake,
@@ -7187,13 +7149,7 @@ const advanceDataLakeTransfers = (state, tierIndex, elapsedSeconds) => {
       }
       continue
     }
-    const moved = Math.min(fundedBits, movedBits + rate * timeLeft)
-    if (extraFunding > 0 || moved !== movedBits) {
-      lake = {
-        ...lake,
-        lakeTransfer: { target, movedBits: moved, ...(previousFunding == null ? {} : { fundedBits }) },
-      }
-    }
+    lake = { ...lake, lakeTransfer: { target, movedBits: movedBits + rate * timeLeft } }
     break
   }
   return lake

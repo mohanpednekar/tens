@@ -381,8 +381,6 @@ import {
   isDataLakeBufferFull,
   isDataLakeBoosterCostReachable,
   tickDataLakeTransfers,
-  isTapeDriveFillAvailable,
-  startTapeDriveFill,
   getDataLakeTier,
   getPoolBufferCapacity,
   getPoolBufferBits,
@@ -11660,41 +11658,29 @@ describe('Data Lakes', () => {
       expect(getDataLakeBalanceUnits(buyBooster(1)(full), 1)).toBe(0)
     })
 
-    it('starts a Tape Drive with 400 of 1,000 units, then adds exactly the later 600 without minting data', () => {
-      const start = lakeState({ depositedUnits: 400 })
-      expect(isTapeDriveFillAvailable(start, 1, 1000)).toBe(true)
-      const funded = startTapeDriveFill(1, 1000)(start)
-      expect(getDataLakeTransfer(funded, 1)).toEqual({ target: 1000, movedBits: 0, fundedBits: 400 * kb1 })
-      expect(getDataLakeBalanceUnits(funded, 1)).toBe(400)
-      expect(getDataLakeSpendableUnits(funded, 1)).toBe(0)
-      expect(isTapeDriveFillAvailable(funded, 1, 1000)).toBe(false)
-
-      // Real pool-buffer drain, not a direct grant to the drive. As bits arrive they can
-      // move into the same drive, without first waiting for another whole 1,000 units.
-      const loaded = normalizePoolMemoryCapacity(JSON.parse(JSON.stringify(funded)))
-      expect(getDataLakeTransfer(loaded, 1)).toEqual(getDataLakeTransfer(funded, 1))
-      let working = withIntro(loaded, { poolBuffers: { 1: 601 * kb1 } })
-      for (let step = 1; step <= 600; step += 1) {
-        working = tickDataLakeTransfers(1e6)(tickDataLakePoolDrain(1e6)(working))
-        if (step < 600) {
-          expect(getDataLakeTransfer(working, 1)?.fundedBits).toBe((400 + step) * kb1)
-          expect(getDataLakeBalanceUnits(working, 1)).toBe(400 + step)
-        }
+    it('once Tape Drives unlock, staging pays exactly 345 from 350 by manual or automatic conversion', () => {
+      const ready = lakeState({ depositedUnits: 1350, purchased: 344, fillBits: kb1 / 2 })
+      expect(getDataLakeBoosterProgressPercent(ready, 1)).toBe(100)
+      for (const buy of [startDataLakeAutoConvert(1), tickDataLakeAutoConvert]) {
+        const after = buy(ready)
+        expect(after.intro.dataLakes[1].purchased).toBe(345)
+        expect(getDataLakeDepositedUnits(1)(after)).toBe(1005)
+        expect(getDataLakeDiskCounts(after, 1)[1000]).toBe(1)
+        expect(getDataLakeFillBits(after, 1)).toBe(kb1 / 2)
       }
-      expect(getDataLakeTransfer(working, 1)).toBeNull()
-      expect(getDataLakeDiskCounts(working, 1)[1000]).toBe(1)
-      expect(getDataLakeBalanceUnits(working, 1)).toBe(1000)
-      expect(getDataLakeSpendableUnits(working, 1)).toBe(1000)
-      expect(working.intro.poolBuffers[1]).toBe(kb1)
-    })
-
-    it('an available larger Tape Drive can commit only its smaller media and the partial buffer', () => {
-      const start = lakeState({ resetCount: 11, depositedUnits: 1400, fillBits: kb1 / 4 })
-      expect(startTapeDriveFill(1, 100_000)(start)).toBe(start) // the size is not available
-      const funded = startTapeDriveFill(1, 10_000)(start)
-      expect(getDataLakeBalanceUnits(funded, 1)).toBe(1400.25)
-      expect(getDataLakeTransfer(funded, 1)).toEqual({ target: 10_000, movedBits: 0, fundedBits: 1400.25 * kb1 })
-      expect(getDataLakeSpendableUnits(funded, 1)).toBe(0)
+      const exact = lakeState({ depositedUnits: 344, purchased: 344, fillBits: kb1 })
+      expect(getDataLakeBalanceUnits(buyBooster(1)(exact), 1)).toBe(0)
+      const below = lakeState({ depositedUnits: 344, purchased: 344, fillBits: kb1 / 2 })
+      expect(buyBooster(1)(below)).toBe(below)
+      // On the exact 1,000-unit consolidation boundary an armed, affordable purchase still
+      // runs first and leaves the remaining 655 units, rather than turning them into tape.
+      const armed = lakeState({ autoConvertActive: true, depositedUnits: 999, purchased: 344, fillBits: kb1 }, { disksBuiltTotal: { [kb1]: 1 } })
+      const afterTick = tickDataLakeTransfers(0)(tickDataLakeAutoConvert(armed))
+      expect(afterTick.intro.dataLakes[1].purchased).toBe(345)
+      expect(getDataLakeBalanceUnits(afterTick, 1)).toBe(655)
+      expect(getDataLakeTransfer(afterTick, 1)?.target).not.toBe(1000)
+      const beforeTape = lakeState({ resetCount: 0, depositedUnits: 350, purchased: 344 })
+      expect(buyBooster(1)(beforeTape)).toBe(beforeTape)
     })
 
     it('keeps a saved bank, buffer, and in-flight legacy ×1,000 transfer intact', () => {

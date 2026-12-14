@@ -41,7 +41,6 @@ import {
   isDataLakeBoosterAuto,
   isStoragePoolFullyBuilt,
   isStoragePoolFlushAvailable,
-  isTapeDriveFillAvailable,
 } from 'game/engine'
 import { COMPUTE_TIER_LABELS, COMPUTE_TIER_SINGULAR_LABELS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_SUB_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_TIER_COUNT } from 'game/layers'
 import styled from 'styled-components'
@@ -438,11 +437,10 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
         const transfer = getDataLakeTransfer(state, tierIndex)
         const hasTapeDrives = (slotCounts[DATA_LAKE_THOUSAND_SIZE] ?? 0) > 0
         const isTapeTransfer = DATA_LAKE_TAPE_DRIVE_SIZES.includes(transfer?.target)
-        // Internal disk moves are still part of this meter, but data committed to a Tape Drive
-        // belongs to that drive's transfer. Completed Tape Drives never enter this meter.
+        // Show only completed staging data and the buffer: in-flight media cannot pay for a Booster.
         const tapeStagingUnits = hasTapeDrives ? Math.min(DATA_LAKE_THOUSAND_SIZE,
           DATA_LAKE_SUB_SIZES.reduce((sum, size) => sum + (diskCounts[size] ?? 0) * size, 0)
-          + getDataLakeBufferFillFraction(state, tierIndex) + (transfer && !isTapeTransfer ? transfer.target : 0),
+          + getDataLakeBufferFillFraction(state, tierIndex),
         ) : 0
         const boosterPercent = getDataLakeBoosterProgressPercent(state, tierIndex)
         const costReachable = isDataLakeBoosterCostReachable(state, tierIndex)
@@ -621,15 +619,15 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               <LakePoolTile
                 role="progressbar"
                 aria-label={`${label} storage ready for Tape Drives`}
-                aria-valuenow={Number(tapeStagingUnits.toFixed(2))}
+                aria-valuenow={Math.floor(tapeStagingUnits * 100) / 100}
                 aria-valuemin={0}
                 aria-valuemax={DATA_LAKE_THOUSAND_SIZE}
-                aria-valuetext={`${formatDiskSizeInPoolUnit(tapeStagingUnits * unitBits, tierIndex)} of ${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)}`}
-                title="The buffer and smaller disks fill together before consolidating into a Tape Drive"
+                aria-valuetext={`${formatDiskSizeInPoolUnit(Math.floor(tapeStagingUnits * 100) / 100 * unitBits, tierIndex)} of ${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)}`}
+                title="Spend the data already stored on Boosters, or let it fill before consolidating into a Tape Drive"
               >
                 <LakePoolFill $fill={tapeStagingUnits / DATA_LAKE_THOUSAND_SIZE} />
                 <LakePoolLabel>
-                  {formatDiskSizeInPoolUnit(tapeStagingUnits * unitBits, tierIndex)} / {tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)}
+                  {formatDiskSizeInPoolUnit(Math.floor(tapeStagingUnits * 100) / 100 * unitBits, tierIndex)} / {tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)}
                 </LakePoolLabel>
               </LakePoolTile>
             )}
@@ -668,20 +666,16 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               const targetLabel = isTapeDrive
                 ? `${tapeDriveSizeLabel(transfer.target, label)} Tape Drive`
                 : `${formatDiskSizeInPoolUnit(unitBits * transfer.target, tierIndex)} disk`
-              const isPartialFill = transfer.fundedBits != null
-              const percent = Math.round(transferFraction * 100)
-              const fundingLabel = isPartialFill ? `${formatDiskSizeInPoolUnit(transfer.fundedBits, tierIndex)} funded` : null
               return (
-                <div title={isPartialFill ? `Filling ${targetLabel} from available storage as it arrives` : `Moving the full buffer${transfer.target > 1 ? ' and all smaller storage' : ''} into one ${targetLabel}`}>
+                <div title={`Moving the full buffer${transfer.target > 1 ? ' and all smaller storage' : ''} into one ${targetLabel}`}>
                   <LakeCaption>
                     <span>→ {targetLabel}</span>
-                    <span>{percent}%{fundingLabel ? ` · ${fundingLabel}` : ''}</span>
+                    <span>{Math.round(transferFraction * 100)}%</span>
                   </LakeCaption>
                   <ThinProgressBar
                     role="progressbar"
                     aria-label={isTapeDrive ? `Building a ${targetLabel}` : `${label} lake transfer — building a ${targetLabel}`}
-                    aria-valuenow={percent}
-                    aria-valuetext={fundingLabel ? `${percent}% transferred; ${fundingLabel}` : undefined}
+                    aria-valuenow={Math.round(transferFraction * 100)}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     $fill={transferFraction}
@@ -703,7 +697,6 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               const isTapeDrive = DATA_LAKE_TAPE_DRIVE_SIZES.includes(subSize)
               const sizeLabel = isTapeDrive ? tapeDriveSizeLabel(subSize, label) : formatDiskSizeInPoolUnit(slotSizeBits, tierIndex)
               const mediumLabel = isTapeDrive ? `${sizeLabel} Tape Drive` : `${sizeLabel} lake disk`
-              const canFill = isTapeDrive && isTapeDriveFillAvailable(state, tierIndex, subSize)
               return (
                 <LakeLabeledRow key={subSize} $tapeDrive={isTapeDrive}>
                 {isTapeDrive
@@ -713,20 +706,13 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                   {Array.from({ length: totalSlots }, (_, index) => {
                     const isFull = index < full
                     const isFilling = !isFull && index === full && isFillingThisSize
-                    const isFillButton = canFill && index === full
                     return (
                       <LakeSquare
                         key={index}
-                        as={isFillButton ? 'button' : undefined}
-                        type={isFillButton ? 'button' : undefined}
-                        onClick={isFillButton ? () => actions.startTapeDriveFill(tierIndex, subSize) : undefined}
-                        title={isFillButton ? 'Tap to fill with the data already available' : undefined}
                         $full={isFull}
                         aria-label={
-                          isFillButton
-                            ? `Fill ${mediumLabel}`
-                            : isFull
-                              ? `full ${mediumLabel}`
+                          isFull
+                            ? `full ${mediumLabel}`
                             : isFilling
                               ? `filling ${mediumLabel}, ${Math.round(fillFraction * 100)}%`
                               : `empty ${mediumLabel}`

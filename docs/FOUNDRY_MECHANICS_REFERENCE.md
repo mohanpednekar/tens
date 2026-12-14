@@ -247,11 +247,10 @@ lake has one permanent 1-unit buffer (its pool's smallest disk size; pool input 
 ×1/×10/×100 disks. **Tape Drives** add ×1,000, ×10,000 and ×100,000 sizes. They open after 1, 10 and
 100 Flushes respectively; each Flush still adds exactly 1,000 units of capacity. Storage Pool
 disks are unchanged. Nine units of each smaller denomination plus the full buffer consolidate into
-the next size as a timed transfer. Once the first Tape Drive is unlocked, the buffer and smaller
+the next size as a timed transfer. Once the staging meter is shown, its completed ordinary data can pay
+the exact Booster cost without waiting for all 1,000 units; for example 350 pays 345 and leaves 5. Once the first Tape Drive is unlocked, the buffer and smaller
 disks share one 1,000-unit meter in the UI; Tape Drives and their transfers stay separate. The last
-unit at full capacity stays in the buffer. Tapping an available empty Tape Drive commits the smaller media and
-partial buffer already present; the transfer can continue as the buffer refills. Players who do not tap
-keep the standard full-source consolidation behavior. Booster spending uses only
+unit at full capacity stays in the buffer. Booster spending uses only
 banked disks plus a full buffer (in-flight data is untouched); the collapsed lake shows min(100, banked ÷ next cost)%.
 Disks above a pool's smallest fill directly from the pool buffer with no write-cache flush stage (expedited disks also
 take smaller disks in parallel and land as soon as funded). Boosters are paid with whole disks only, summing to the

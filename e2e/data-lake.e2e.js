@@ -35,11 +35,11 @@ const seedDataLakeSave = () => {
 }
 
 test('data lake disk display and manual Booster buy', async ({ page }) => {
-  await page.goto('/tens/')
-  await page.evaluate(save => {
+  await page.addInitScript(save => {
     localStorage.setItem('tens_game_state', JSON.stringify(save))
+    localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
   }, seedDataLakeSave())
-  await page.reload()
+  await page.goto('')
 
   await page.getByRole('button', { name: 'open byte foundry' }).click()
   // The largest unlocked pool is expanded by default, so its embedded (bare) Data Lake panel is
@@ -104,25 +104,25 @@ test('the three Tape Drive sizes keep their own names while ordinary disks stay 
   await expect(page.getByRole('group', { name: '1 KB disks', exact: true })).toBeVisible()
 })
 
-test('tapping an available Tape Drive starts with a partly full staging meter', async ({ page }) => {
+
+test('the shared staging meter can pay a 345 KB Booster before it is full', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   const now = Date.now()
   await page.clock.install({ time: now })
   await page.clock.pauseAt(now + 1000)
   const save = seedDataLakeSave()
-  save.intro.dataLakes[1] = { ...save.intro.dataLakes[1], depositedUnits: 400, capacityLevel: 3, resetCount: 1 }
+  save.intro.dataLakes[1] = { ...save.intro.dataLakes[1], depositedUnits: 1350, purchased: 344, capacityLevel: 3, resetCount: 1 }
   await page.addInitScript(snapshot => {
     localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
   }, save)
-
   await page.goto('')
   await page.getByRole('button', { name: 'open data', exact: true }).click()
   const meter = page.getByRole('progressbar', { name: 'KB storage ready for Tape Drives' })
-  await expect(meter).toHaveAttribute('aria-valuenow', '400')
-  await page.getByRole('button', { name: 'Fill 1,000 KB Tape Drive' }).click()
-  await expect(meter).toHaveAttribute('aria-valuenow', '0')
-  const transfer = page.getByRole('progressbar', { name: 'Building a 1,000 KB Tape Drive', exact: true })
-  await expect(transfer).toBeVisible()
-  await expect(transfer).toHaveAttribute('aria-valuetext', /400 KB funded/)
+  await expect(meter).toHaveAttribute('aria-valuenow', '350')
+  const buy = page.getByRole('button', { name: 'buy 1 Cell from the KB Data Lake', exact: true })
+  await expect(buy).toContainText('345 KB')
+  await buy.click()
+  await expect(meter).toHaveAttribute('aria-valuenow', '5')
+  await expect(page.getByLabel('full 1,000 KB Tape Drive')).toBeVisible()
 })
