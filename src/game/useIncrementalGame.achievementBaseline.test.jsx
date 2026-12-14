@@ -14,7 +14,7 @@ describe('useIncrementalGame achievementBaseline', () => {
   it('starts at epoch 0 with the saved earned map', () => {
     saveGameState(withEarned({ helloWorld: true }))
     const { result, unmount } = renderHook(() => useIncrementalGame())
-    expect(result.current.achievementBaseline).toEqual({ epoch: 0, earned: { helloWorld: true } })
+    expect(result.current.achievementBaseline).toEqual({ epoch: 0, earned: { helloWorld: true }, challengeIds: [] })
     unmount()
   })
 
@@ -34,7 +34,7 @@ describe('useIncrementalGame achievementBaseline', () => {
   it('applyCloudSave rebaselines to the imported earned map', () => {
     const { result, unmount } = renderHook(() => useIncrementalGame())
     act(() => { result.current.applyCloudSave(serializeSaveForExport(withEarned({ helloWorld: true }))) })
-    expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: { helloWorld: true } })
+    expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: { helloWorld: true }, challengeIds: [] })
     unmount()
   })
 
@@ -104,7 +104,7 @@ describe('useIncrementalGame achievementBaseline', () => {
       act(() => { expect(restore(foreign)).toEqual({ ok: false, reason: 'storage_error' }) })
       expect(localStorage.getItem('tens_game_state')).toBe(previous)
       expect(localStorage.getItem('tens_last_save_timestamp')).toBe(previousTime)
-      expect(result.current.achievementBaseline).toEqual({ epoch: 0, earned: { helloWorld: true } })
+      expect(result.current.achievementBaseline).toEqual({ epoch: 0, earned: { helloWorld: true }, challengeIds: [] })
       expect(result.current.state.achievements.earned.helloWorld).toBe(true)
     } finally {
       storage.mockRestore()
@@ -119,7 +119,7 @@ describe('useIncrementalGame achievementBaseline', () => {
     const foreign = serializeSaveForExport(withEarned({ pingOfDeath: true }))
     act(() => { expect(restore(foreign).ok).toBe(true) })
     expect(JSON.parse(localStorage.getItem('tens_game_state')).achievements.earned).toEqual({ pingOfDeath: true })
-    expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: { pingOfDeath: true } })
+    expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: { pingOfDeath: true }, challengeIds: [] })
     expect(stale(serializeSaveForExport(withEarned({ helloWorld: true })))).toEqual({ ok: false, reason: 'save_changed' })
   })
 
@@ -183,7 +183,7 @@ describe('useIncrementalGame achievementBaseline', () => {
     saveGameState(withEarned({ helloWorld: true }))
     const { result, unmount } = renderHook(() => useIncrementalGame())
     act(() => { result.current.resetGame() })
-    expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: {} })
+    expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: {}, challengeIds: [] })
     unmount()
   })
 })

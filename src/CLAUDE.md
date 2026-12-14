@@ -220,6 +220,10 @@ the exact `formatCurrency` amount (absolutely positioned in the existing gap —
 
 **Challenge mode (epic #1037; engine #1038 + UI #1039: Challenges page 🏁 Factory tab, inline start on Global Automation rows, `ChallengeBanner` atop Factory):** state `challenges` (`active`, `activeSeconds`, `completed`, `bestSeconds`, `enteredCount`, `exitedCount`); registry `CHALLENGE_DEFINITIONS` + the `LIVE_CHALLENGE_IDS` rollout Set (F1–F25 live; tier rules are `effect`-keyed with run-scoped `challenges.run`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits`/`autoCompleteChallenges` in `engine.js` gate the three speed-upgrade buyers on completion. A challenge unlocks at `CHALLENGE_UNLOCK_PURGE_MULTIPLIER` (5) × its automation's unlock Purge (`getChallengeUnlockPurges`); tier autobuyers unlock at Purge n, tier tickspeed autobuyers at n + 10. Definitions may also carry run-wide `levers` (`production`, `clockSpeedPower`, `scaleUpPower`, `costMultiplier`; read via `getChallengeLever`, active only inside the challenge); F9 Bit Rot's corruption also falls with unlocked Foundry disk sizes (unadvertised). Balance bands + per-challenge values: `docs/ECONOMY_REFERENCE.md` "Challenge mode"; sim: `scripts/simulate-challenges.mjs`.
 
+Factory Challenge unlock notice: compares live available IDs against the pre-catch-up baseline for the loaded save. Newly available challenges are grouped into a non-modal, dismissible notice; View Challenges opens the list, not a run. Existing unlocks do not backfill on launch.
+
+Entering a Challenge saves the ordinary Factory's cycle-local fields and active paid Power lanes in `challenges.pausedFactory`; they do not advance until exit or completion. A first win still awards PP, counts as a Purge, and unlocks the usual automation upgrades; a repeat only keeps challenge results. Foundry inventory, career achievements and global automation preferences stay shared. Reboot clears the active challenge and paused run. A regular manual or Auto-Purge keeps the current Power lanes, queue and countdown; existing Reboot/Reformat policies are unchanged.
+
 ### Byte Foundry
 
 Bytes are produced entirely by the **Byte Foundry** (`ByteFoundryPage`), a tap-to-earn screen every fresh
@@ -315,9 +319,9 @@ new file per run** onto the stable orphan branch `ideal-run-strategy` via
 `publish-strategy.sh` (`runs/<UTC-stamp>-<sha>.md` + `README.md` index) — never merge that branch
 into `main`, and do not rename it with an agent/session suffix.
 
-**Scale Up Head Start** (Firmware → Prestige, 30 PP, ×10 per level, up to 30 billion PP, ten levels): `scaleUpHeadStartLevel` preserves the purchase across resets and reloads. Starts the next normal Factory ladder with that many Scale Ups already complete, advancing bonuses, tier records and the next target without simulated purchases. Applies after Purge, Overclock, Restart, Reboot and return from challenges; never inside challenges or isolated runs. See `docs/ECONOMY_REFERENCE.md`.
+**Scale Up Head Start** (Firmware → Prestige, 30 PP, ×10 per level, up to 30 billion PP, ten levels): `scaleUpHeadStartLevel` preserves the purchase across resets and reloads. Starts the next normal Factory ladder with that many Scale Ups already complete, advancing bonuses, tier records and the next target without simulated purchases. Applies after Purge, Overclock, Restart and Reboot; never inside challenges or when resuming a paused cycle. See `docs/ECONOMY_REFERENCE.md`.
 
-**Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/challenge exit/Restart current Purge/Reboot (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
+**Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/Restart current Purge/Reboot, but not while restoring a paused Factory cycle (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
 **Jump the Queue** gates zero-owned tier autobuyer priority. Autobuyers start in KB → QB order.
 Three distinct manual tier starts qualify when the chosen tier owns zero units and has an unlocked
 autobuyer, and a lower tier owns units and has an enabled autobuyer that can afford its next
@@ -353,7 +357,7 @@ game/
                           never import engine.js; engine.js re-exports their public names, so importers don't change
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
-  purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)
+  purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels; level 1 free at 16 lifetime Purges): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)
   iCloudSyncCheckpoint.js ← device-local, per-slot iCloud sync opt-in checkpoint (`tens_icloud_sync_v1_<slot>`); never in exports (docs/ICLOUD_BACKUP.md)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")

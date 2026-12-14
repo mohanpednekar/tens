@@ -117,7 +117,7 @@ describe('enter / exit', () => {
     expect(enterChallenge('F22')(inChallenge)).toBe(inChallenge)
   })
 
-  it('exit restarts the cycle with no reward and counts the exit; exit outside a challenge is a no-op', () => {
+  it('exit resumes the paused cycle with no reward and counts the exit; exit outside a challenge is a no-op', () => {
     makeLive('F21')
     const state = withAutomations()
     expect(exitChallenge(state)).toBe(state)
@@ -132,6 +132,61 @@ describe('enter / exit', () => {
   })
 })
 
+describe('paused ordinary Factory', () => {
+  it('freezes the original cycle through play and resumes on exit, first win, and repeat win', () => {
+    makeLive('F21')
+    const fresh = withAutomations({ autoPurgeEnabled: false, autoGlobalTickspeedEnabled: false })
+    const ordinary = {
+      ...atGoal(fresh, 1e32),
+      purchased: { ...fresh.purchased, [FIRST_TIER]: 81 },
+      purchaseLevels: { ...fresh.purchaseLevels, [FIRST_TIER]: 7 },
+      scaleUpCount: 3,
+      scaleUpTierCounts: { ...fresh.scaleUpTierCounts, [FIRST_TIER]: 2 },
+      globalTickspeedMultiplier: 7,
+      overclockLastClaimCompletedLevels: 8,
+      tierProductionAccumulators: { ...fresh.tierProductionAccumulators, [FIRST_TIER]: 0.6 },
+      autoPurgeAttemptBudget: 0.75,
+      purge: { ...fresh.purge, xp: 8, cycleSeconds: 123, dividend: { ...fresh.purge.dividend, cycleSeconds: 50 } },
+      intro: { ...fresh.intro, computeBoosts: { standard: { queue: [2, 1], remainingSeconds: 9 } } },
+    }
+    const entered = enterChallenge('F21')(ordinary)
+    expect(entered.intro.computeBoosts).toEqual({})
+    const played = applyOfflineProgress(32)(entered)
+    expect(played.challenges.activeSeconds).toBe(32)
+    const exited = exitChallenge(played)
+    const first = purgeGame(atGoal(played))
+    const repeated = purgeGame(atGoal(enterChallenge('F21')(first)))
+    for (const resumed of [exited, first, repeated]) {
+      expect(resumed.resources).toEqual(ordinary.resources)
+      expect(resumed.purchased).toEqual(ordinary.purchased)
+      expect(resumed.purchaseLevels).toEqual(ordinary.purchaseLevels)
+      expect(resumed.scaleUpCount).toBe(3)
+      expect(resumed.globalTickspeedMultiplier).toBe(7)
+      expect(resumed.overclockLastClaimCompletedLevels).toBe(8)
+      expect(resumed.tierProductionAccumulators).toEqual(ordinary.tierProductionAccumulators)
+      expect(resumed.autoPurgeAttemptBudget).toBe(0.75)
+      expect(resumed.purge).toMatchObject({ xp: 8, cycleSeconds: 123, dividend: { cycleSeconds: 50 } })
+      expect(resumed.intro.computeBoosts).toEqual(ordinary.intro.computeBoosts)
+      expect(resumed.challenges.pausedFactory).toBeNull()
+    }
+    expect(first.purge.count).toBe(ordinary.purge.count + 1)
+    expect(first.challenges.bestSeconds.F21).toBe(32)
+    expect(repeated.purge.points).toBe(first.purge.points)
+    expect(repeated.purge.count).toBe(first.purge.count)
+  })
+
+  it('does not spend or advance the paused Factory on the challenge completion tick', () => {
+    makeLive('F25')
+    const base = withAutomations()
+    const ordinary = { ...atGoal(base, 1e50), purge: { ...base.purge, cycleSeconds: 31, unboundedUnlocked: true } }
+    const challenge = { ...atGoal(enterChallenge('F25')(ordinary), SCOPE_CREEP_PURGE_GOAL), autoPurgeAttemptBudget: 100 }
+    const completed = tickGame(1)(challenge)
+    expect(completed.challenges.active).toBeNull()
+    expect(completed.resources).toEqual(ordinary.resources)
+    expect(completed.purge.cycleSeconds).toBe(31)
+  })
+})
+
 describe('completion', () => {
   it('first completion is an ordinary Purge that records completion and best time', () => {
     makeLive('F21')
@@ -143,6 +198,22 @@ describe('completion', () => {
     expect(done.purge.points).toBeGreaterThan(running.purge.points)
     expect(done.prestigeMuseum.history.length).toBe(1)
     expect(done.achievements.earned.brokenPencil).toBeUndefined()
+  })
+
+  it('grants the free Dividend if a first Challenge win is lifetime Purge 16 without counting its run toward Dividend records', () => {
+    makeLive('F1')
+    const fresh = createInitialGameState()
+    const ordinary = withAutomations({
+      resources: { ...fresh.resources, [MONEY_ID]: 50_000 },
+      autobuyers: { ...fresh.autobuyers, [FIRST_TIER]: 1 },
+      purge: { ...fresh.purge, count: 15, dividend: { ...fresh.purge.dividend, cycleSeconds: 27 } },
+    })
+    const active = enterChallenge('F1')(ordinary)
+    expect(active.challenges.active).toBe('F1')
+    const won = purgeGame(atGoal({ ...active, challenges: { ...active.challenges, activeSeconds: 32 } }))
+    expect(won.purge.count).toBe(16)
+    expect(won.purge.dividend).toEqual({ ...ordinary.purge.dividend, level: 1 })
+    expect(won.resources).toEqual(ordinary.resources)
   })
 
   it('repeat completion keeps the faster best time and awards no PP and no Purge count', () => {
@@ -370,12 +441,12 @@ describe('purge progress under a raised goal', () => {
 })
 
 describe('Cache Warm and challenges', () => {
-  it('is not applied on entering a challenge, and is applied on exit', () => {
+  it('is not applied on entry or retroactively to the resumed original run', () => {
     makeLive('F21')
     const kb = TIER_DEFINITIONS[0].id
     const entered = enterChallenge('F21')({ ...withAutomations(), cacheWarmUnlocked: true })
     expect(entered.purchaseLevels[kb]).toBe(1)
-    expect(exitChallenge(entered).purchaseLevels[kb]).toBe(2)
+    expect(exitChallenge(entered).purchaseLevels[kb]).toBe(1)
   })
 })
 

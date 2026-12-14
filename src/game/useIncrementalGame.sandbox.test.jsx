@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAvailableFactoryChallengeIds } from './challengeUi'
 import { createInitialGameState } from './engine'
-import { TICK_RATE_MS } from './layers'
+import { MONEY_ID, PURGE_THRESHOLD, TICK_RATE_MS } from './layers'
 import { loadSandbox, SANDBOX_RETURN_WINDOW_MS } from './sandboxStorage'
 import { importSaveJson, loadBuyMaxPreference, loadBuyUnitPreference, loadGameState, redeemSupporterUnlockCode, saveGameState, serializeSaveForExport } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
@@ -115,6 +116,31 @@ describe('web Sandbox', () => {
       expect(hook.result.current.state.owned.tier01).toBe(0)
       expect(await switchMode(hook, 'exit')).toEqual({ ok: true })
       expect(hook.result.current.state.resources.base).toBe(background.resources.base)
+    } finally {
+      hook.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the original Challenge unlock baseline while the main Factory runs in Sandbox', async () => {
+    vi.useFakeTimers()
+    const initial = createInitialGameState()
+    saveGameState({
+      ...initial,
+      intro: { ...initial.intro, mainGameUnlocked: true },
+      resources: { ...initial.resources, [MONEY_ID]: PURGE_THRESHOLD },
+      purge: { ...initial.purge, count: 159 },
+      autoPurgeAttemptBudget: 100,
+    })
+    const hook = renderHook(useIncrementalGame)
+    try {
+      expect(getAvailableFactoryChallengeIds(hook.result.current.state)).not.toContain('F23')
+      expect(await switchMode(hook, 'fork')).toEqual({ ok: true })
+      act(() => vi.advanceTimersByTime(TICK_RATE_MS))
+      expect(loadGameState().purge.count).toBe(160)
+      expect(await switchMode(hook, 'exit')).toEqual({ ok: true })
+      expect(getAvailableFactoryChallengeIds(hook.result.current.state)).toContain('F23')
+      expect(hook.result.current.achievementBaseline.challengeIds).not.toContain('F23')
     } finally {
       hook.unmount()
       vi.useRealTimers()

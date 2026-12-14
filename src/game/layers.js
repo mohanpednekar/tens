@@ -216,6 +216,7 @@ export const STARTER_LEVEL_MULTIPLIER_BONUS = 0.1
 // starter achievement, all ten reach 1.6.
 export const LEVEL_POWER_ACHIEVEMENT_BONUS = 0.05
 // Each Achievement star adds this much to the production multiplier, additively (1 + stars × 0.01, not compounding).
+export const PURGE_DIVIDEND_UNLOCK_PURGES = 16
 export const ACHIEVEMENT_STAR_PRODUCTION_BONUS = 0.01
 
 // Trial streak (epic #1062): +1 per Daily Trial won, -DAILY_STREAK_MISS_PENALTY per missed Daily (floored at 0); a Streak
@@ -443,7 +444,9 @@ export const ACHIEVEMENT_DEFINITIONS = [
     bonus: 'Autobuyers fill empty tiers first',
     condition: { kind: 'queueJumpTiers', min: 3 },
   },
-  { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16', condition: { kind: 'lifetimePurges', min: 16 } },
+  { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16',
+    shortBonus: 'Purge Dividend level 1, free', bonus: 'Unlocks a 10% Purge Dividend',
+    condition: { kind: 'lifetimePurges', min: PURGE_DIVIDEND_UNLOCK_PURGES } },
   { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', condition: { kind: 'autobuyers', mode: 'all' } },
   { id: 'noHands', name: 'Look ma, no hands', group: 'secrets', secret: true, trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', shortBonus: "A round of applause. No hands involved.", condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
   { id: 'stillClicker', name: "Oh, it's still a clicker game!", group: 'secrets', secret: true, trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: "A mouse click, signed by the mouse", condition: { kind: 'counter', key: 'automatedPings', min: 1 } },

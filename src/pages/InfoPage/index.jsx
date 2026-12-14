@@ -8,6 +8,7 @@ import {
   formatAmount,
   isAchievementConditionMet,
   isAchievementRevealed,
+  isPurgeDividendRevealed,
   formatBitsInNearestUnit,
   formatOfflineDuration,
   getAutobuyerUnlockMilestone,
@@ -466,6 +467,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const normalSave = !game?.sandboxActive && !game?.devModeActive
   const { iapAvailable, adsAvailable } = getMonetizationService()
   const seeLatePurge = shown({ kind: 'lifetimePurges', min: 1 })
+  const seePurgeDividend = isPurgeDividendRevealed(state)
   // In the side panel, a change the player sees also forgets topics a search is hiding, so a hidden
   // topic never comes back over what they picked or closed since.
   const listedTopics = new Set()
@@ -1061,8 +1063,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           </ul>
         </ManualSection>
           <ManualSection {...section('factory challenges section', 'Factory Challenges', '🎯', 'challenge')}>
-          <p>Start a Factory challenge from Challenges. Each run restarts the Factory under
-            a special rule. Reaching its goal unlocks speed upgrades for the related automation.</p>
+          <p>Start a Factory challenge from Challenges. Your current Purge pauses while you play a separate run under
+            a special rule. Your Purge resumes when you finish or exit. The first win unlocks speed upgrades for the related automation.</p>
         </ManualSection>
         </ManualGroup>
 
@@ -1175,7 +1177,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
           </ul>
         </ManualSection>
-          <ManualSection {...section('prestige section', 'Purge', '⟳', seeLatePurge ? 'purge reset points dividend' : 'purge reset points')}>
+          <ManualSection {...section('prestige section', 'Purge', '⟳', seePurgeDividend ? 'purge reset points dividend' : 'purge reset points')}>
           <ul>
             <li>
               <strong>Prestige</strong> is the umbrella term for every reset-for-rewards: Purge,{seeReboot ? ' Reboot,' : ''}
@@ -1200,13 +1202,13 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <li>
               Spend PP on Firmware for automation and upgrades.
             </li>
-            {seeLatePurge && <li>
-              <strong>Purge Dividend</strong> (Firmware → Prestige) pays 10% of your best eligible Purge rate for 100 PP.
-              Each of its ten levels adds 10 percentage points; prices multiply by 100 each level, up to 100% for 10²⁰ PP.
+            {seePurgeDividend && <li>
+              <strong>Purge Dividend</strong> (Firmware → Prestige) unlocks at 16 lifetime Purges, starting at 10% for free.
+              Each upgrade adds 10 percentage points: level 2 costs 100 PP, level 3 costs 10,000 PP, and level 10 costs 10¹⁸ PP.
               Each payout is your best PP per second × your shortest Purge duration × your Dividend percentage.
               When only the interval shortens, you get smaller payments more often at the same rate.
               Normal manual, Auto Purge, and offline-assisted Purges count. Challenges and timed events don’t.
-              {seeReboot && ' Reboot keeps purchased levels but clears both records.'}
+              {seeReboot && ' Reboot keeps unlocked levels but clears both records.'}
             </li>}
             <li>
               Your first Purge Point buys the Purge speed bonus ({PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP on Firmware → Prestige):

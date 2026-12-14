@@ -1420,11 +1420,11 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               )}
             </UpgradeRow>
           )],
-          [dividendNextCost, (
+          [dividendNextCost, dividendLevel > 0 && (
             <UpgradeRow key="dividend"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="purge dividend upgrade"
-              details="Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
+              details="Level 1 is free at 16 lifetime Purges. Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
               icon="📈"
               name="Purge Dividend"
               value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}

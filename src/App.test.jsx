@@ -2,10 +2,12 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
+import { GUIDE_DEFINITIONS } from 'game/guides'
 import { ThemeProvider } from 'theme'
 import { themes } from 'theme/tokens'
 import { applyAutobuyerMilestones, createInitialGameState, getAutobuyerIntervalMaxLevel, getAutobuyerSpeedUpgradeMaxLevel, getAutomationIntervalMaxLevel, getTierTickspeedIntervalMaxLevel, formatBitsInNearestUnit, formatDiskSize, formatDiskSizeInPoolUnit, formatDiskSizeStable, formatOfflineDuration, expediteDiskFill, getIntroProductionRate, getPoolBufferBits, getPoolAvailableFillRate, getStoragePoolBandwidth, getTierCost } from 'game/engine'
 import {
+  ACHIEVEMENT_DEFINITIONS,
   BITS_PER_BYTE,
   COMPUTE_BOOST_MAX_STACKS,
   COMPUTE_BOOST_PRESETS,
@@ -185,6 +187,31 @@ test('a returning player who already took the shift can Ping without replaying t
   expect(loadGameState().intro.bits).toBe(1)
 })
 
+test('the 16th Purge grants the Dividend and level 2 can be bought for 100 PP', async () => {
+  const user = userEvent.setup()
+  const fresh = createInitialGameState()
+  seedMainGameState({
+    resources: { base: PURGE_THRESHOLD },
+    purge: { ...fresh.purge, points: 99, count: 15 },
+    guides: { ...fresh.guides, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(def => [def.id, version])) },
+  })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
+  const prestige = await screen.findByRole('tab', { name: /open prestige/i }, { timeout: 10000 })
+  await user.click(prestige)
+  expect(screen.queryByLabelText('purge dividend upgrade')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /^open byte factory$/i }))
+  await user.click(screen.getByRole('button', { name: /^purge \(requires/i }))
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
+  const prestigeTab = await screen.findByRole('tab', { name: /open prestige/i })
+  if (prestigeTab.getAttribute('aria-selected') !== 'true') await user.click(prestigeTab)
+  const level2 = await screen.findByRole('button', { name: 'Buy Purge Dividend 20% for 100 Purge Points' })
+  expect(level2).toBeEnabled()
+  await user.click(level2)
+  const level3 = await screen.findByRole('button', { name: 'Buy Purge Dividend 30% for 1e4 Purge Points' })
+  expect(level3).toBeDisabled()
+})
+
 test('reselecting Firmware cycles visible tabs and reentering opens the default tab', async () => {
   const user = userEvent.setup()
   seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
@@ -204,6 +231,58 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   await user.click(screen.getByRole('button', { name: /open byte factory/i }))
   await user.click(firmware)
   expect(selected()).toHaveAccessibleName(/open automation/i)
+})
+
+test('Purge 5 announces the first Factory Challenge without starting it', async () => {
+  const user = userEvent.setup()
+  const initial = createInitialGameState()
+  seedMainGameState({
+    resources: { base: PURGE_THRESHOLD },
+    purge: { ...initial.purge, count: 4 },
+    achievements: { ...initial.achievements, earned: Object.fromEntries(ACHIEVEMENT_DEFINITIONS.map(def => [def.id, 1])) },
+    guides: { ...initial.guides, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(def => [def.id, version])) },
+  })
+  render(<App />)
+  expect(screen.queryByRole('button', { name: 'View Challenges' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: /^purge \(requires/i }))
+  const view = await screen.findByRole('button', { name: 'View Challenges' }, { timeout: 8000 })
+  expect(view).toBeVisible()
+  expect(screen.getByText('Half Duplex', { exact: true })).toBeVisible()
+  expect(screen.queryByLabelText('active challenge banner')).toBeNull()
+  await user.click(view)
+  expect(await screen.findByRole('heading', { name: 'Factory Challenges' }, { timeout: 10000 })).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: /start F1/i })).toBeNull()
+})
+
+test('starting and exiting a Factory Challenge resumes the visible pre-challenge Factory balance', async () => {
+  const user = userEvent.setup()
+  const initial = createInitialGameState()
+  seedMainGameState({
+    resources: { base: 123_456 },
+    purge: { ...initial.purge, count: 5 },
+    guides: { ...initial.guides, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(def => [def.id, version])) },
+  })
+  render(<App />)
+  const factory = () => screen.getByRole('button', { name: /^open byte factory$/i })
+  const challenges = () => screen.getByRole('button', { name: /^open challenges$/i })
+  expect(screen.getByLabelText('balance in bits: 1.234e5 b')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'View Challenges' })).toBeNull()
+  await user.click(challenges())
+  const start = await screen.findByRole('button', { name: /^Start challenge F1\b/i }, { timeout: 10000 })
+  await user.click(start)
+  const startDialog = screen.getByRole('dialog', { name: /^Start F1\b/i })
+  expect(startDialog).toHaveTextContent('Your current Purge pauses')
+  await user.click(within(startDialog).getByRole('button', { name: 'Start challenge' }))
+  await user.click(factory())
+  expect(screen.getByText('Your main Purge is paused.')).toBeVisible()
+  expect(screen.queryByLabelText('balance in bits: 1.234e5 b')).toBeNull()
+  await user.click(challenges())
+  await user.click(screen.getByRole('button', { name: /Exit challenge F1 Half Duplex/i }))
+  const exitDialog = screen.getByRole('dialog', { name: 'Exit F1?' })
+  expect(exitDialog).toHaveTextContent('Your previous Purge resumes where you left off.')
+  await user.click(within(exitDialog).getByRole('button', { name: 'Exit challenge' }))
+  await user.click(factory())
+  expect(screen.getByLabelText('balance in bits: 1.234e5 b')).toBeVisible()
 })
 
 test.each([true, false])('Challenges holds Factory challenges and Arena appears with Sprints (%s)', async dailyEnabled => {

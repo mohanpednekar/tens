@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { version } from '../../package.json'
 import { MANUAL_SECTION_REVEALS } from './manualReveals.js'
-import { INTRO_DISK_UNLOCK_CAPACITY } from './layers.js'
+import { INTRO_DISK_UNLOCK_CAPACITY, PURGE_THRESHOLD } from './layers.js'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createInitialGameState, isAchievementConditionMet, purgeGame, eraGame, scaleUpGame, overclockGame, resetByteFoundry } from './engine.js'
 import {
@@ -74,13 +74,18 @@ describe('guide selectors and mutations', () => {
 
   test('Purge Dividend guides eligible players once, without re-opening after their next Purge', () => {
     const initial = createInitialGameState()
-    const state = { ...initial, purge: { ...initial.purge, count: 1, points: 100 } }
+    const before = { ...initial, resources: { ...initial.resources, base: PURGE_THRESHOLD },
+      purge: { ...initial.purge, count: 15, points: 1e4 } }
     const hasDividendGuide = save => getPendingGuides(save).some(guide => guide.id === 'purgeDividend')
-    expect(hasDividendGuide({ ...state, purge: { ...state.purge, count: 0 } })).toBe(false)
-    expect(hasDividendGuide({ ...state, purge: { ...state.purge, points: 99 } })).toBe(false)
+    expect(hasDividendGuide(initial)).toBe(false)
+    expect(hasDividendGuide(before)).toBe(false)
+    expect(hasDividendGuide({ ...before, purge: { ...before.purge, count: 1,
+      dividend: { ...before.purge.dividend, level: 1 } } })).toBe(true)
+    const state = purgeGame(before)
+    expect(state.purge.dividend.level).toBe(1)
     expect(hasDividendGuide(state)).toBe(true)
     const seen = markGuideSeen('purgeDividend')(state)
-    expect(hasDividendGuide({ ...seen, purge: { ...seen.purge, count: 2, points: 1e4 } })).toBe(false)
+    expect(hasDividendGuide(purgeGame({ ...seen, resources: before.resources }))).toBe(false)
   })
 
   test('markGuideSeen clears it and is a no-op (same ref) the second time or for unknown ids', () => {
