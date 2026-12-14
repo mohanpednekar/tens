@@ -9,24 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- iCloud Snapshots can explicitly replace progress across linked devices and clear competing copies without removing timed backups.
-- Factory Challenges announce newly unlocked runs without interrupting play.
-
 ### Changed
 - The animated TENS splash shows a small iCloud status during startup and respects Reduce Motion.
-- iCloud Snapshots uses a compact progress comparison and keeps save actions on screen while content scrolls.
-- Factory Challenges pause your current Purge and resume it when you finish or leave.
-- Active Power boosts keep their remaining time and queued boosts through a Purge.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Factory Challenges show the challenge name first and list the affected automation separately.
 
 ### Security
 
+
+## [0.62.0] - 2026-12-14
+
+### Added
+- iCloud Snapshots can explicitly replace progress across linked devices and clear competing copies without removing timed backups.
+- Factory Challenges announce newly unlocked runs without interrupting play.
+
+### Changed
+- iCloud Snapshots uses a compact progress comparison and keeps save actions on screen while content scrolls.
+- Factory Challenges pause your current Purge and resume it when you finish or leave.
+- Active Power boosts keep their remaining time and queued boosts through a Purge.
+
+### Fixed
+- Factory Challenges show the challenge name first and list the affected automation separately.
 
 ## [0.61.2] - 2026-12-14
 

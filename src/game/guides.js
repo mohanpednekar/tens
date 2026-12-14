@@ -204,8 +204,8 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Buy max', 'Turn on Buy max in Firmware → Prestige → Purchasing to buy all affordable levels at once. In Bits mode, Buy still buys one unit.', '🛒')],
   },
   {
-    id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: 'next',
-    whatsNew: { next: 'Factory Challenges now pause your current Purge. Exit or finish to pick up where you left off.' },
+    id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: '0.62.0',
+    whatsNew: { '0.62.0': 'Factory Challenges now pause your current Purge. Exit or finish to pick up where you left off.' },
     page: 'challenges', manualSection: 'factory challenges section', priority: 85,
     steps: [step('Factory challenges', 'Factory Challenges run under special rules while your current Purge waits. Beat the goal to unlock speed upgrades for that automation, or exit any time to resume your Purge.', '🏁')],
   },
