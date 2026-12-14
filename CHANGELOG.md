@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Prevent false iCloud conflicts when handing off a save between devices.
 
 ### Security
 

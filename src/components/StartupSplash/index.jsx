@@ -59,13 +59,38 @@ const Screen = styled.main`
   }
 `
 
-const StartupSplash = ({ message }) => <Screen>
+const Choices = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: center;
+  button {
+    background: ${p => p.theme.color.surfaceRaised};
+    border: 1px solid ${p => p.theme.color.accent};
+    border-radius: 0.65rem;
+    color: ${p => p.theme.color.text};
+    cursor: pointer;
+    font: 600 0.85rem/1.2 ${p => p.theme.font.body};
+    min-height: 44px;
+    padding-inline: 0.8rem;
+  }
+  button:focus-visible {
+    outline: 2px solid ${p => p.theme.color.accent};
+    outline-offset: 2px;
+  }
+`
+
+const StartupSplash = ({ message, onPlayOffline, onRetry }) => <Screen>
   <svg viewBox="0 0 676 304" fill="currentColor" aria-hidden="true" focusable="false">
     {heights.map((height, index) => <rect key={offsets[index]} x={offsets[index]} y={304 - height} width={42}
       height={height} rx={21} style={{ '--phase': `${(index - heights.length) * 70}ms` }} />)}
   </svg>
   <h1>TENS</h1>
   <p role="status">{message}</p>
+  {(onPlayOffline || onRetry) && <Choices>
+    {onRetry && <button type="button" onClick={onRetry}>Retry iCloud</button>}
+    {onPlayOffline && <button type="button" onClick={onPlayOffline}>Play offline</button>}
+  </Choices>}
 </Screen>
 
 export default StartupSplash

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const startup = vi.hoisted(() => {
   const candidate = { slotId: '0', checkpoint: { raw: 'pair' } }
-  return { candidate, start: vi.fn(), choose: vi.fn(), retry: vi.fn(), blocked: false, backup: null }
+  return { candidate, start: vi.fn(), choose: vi.fn(), retry: vi.fn(), blocked: false, resumeEpoch: 0, backup: null }
 })
 vi.mock('services/startupICloudSync', () => ({
   STARTUP_ICLOUD_WAIT_MS: 2500,
@@ -12,7 +12,7 @@ vi.mock('services/startupICloudSync', () => ({
 }))
 
 vi.mock('services/useICloudPresence', () => ({
-  useICloudPresence: () => ({ blocked: startup.blocked, ready: true, retry: startup.retry }),
+  useICloudPresence: () => ({ blocked: startup.blocked, ready: true, resumeEpoch: startup.resumeEpoch, retry: startup.retry }),
 }))
 
 vi.mock('services/iCloudBackup', async importOriginal => ({
@@ -21,7 +21,8 @@ vi.mock('services/iCloudBackup', async importOriginal => ({
 }))
 
 import { createInitialGameState } from 'game/engine'
-import { importICloudSaveJson, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
+import { computeInitialGame } from 'game/gameSession'
+import { importICloudSaveJson, loadGameState, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import App from './App'
 
@@ -30,6 +31,7 @@ beforeEach(() => {
   sessionStorage.clear()
   startup.choose.mockReturnValue(startup.candidate)
   startup.blocked = false
+  startup.resumeEpoch = 0
   startup.backup = null
   vi.useFakeTimers()
 })
@@ -204,15 +206,65 @@ describe('pre-simulation iCloud launch', () => {
     expect(screen.queryByRole('button', { name: 'Review snapshots' })).not.toBeInTheDocument()
   })
 
-  it('starts local play after a bounded wait and makes an overdue result ineligible', async () => {
+  it('keeps the engine stopped after a slow check and still accepts the latest save', async () => {
     let finish
     startup.start.mockImplementation(() => new Promise(resolve => { finish = resolve }))
     render(<App />)
     const live = startup.start.mock.calls[0][1]
     await act(async () => { await vi.advanceTimersByTimeAsync(2500) })
-    expect(screen.queryByText('Checking iCloud progress…')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('iCloud is taking longer')
+    expect(screen.getByRole('button', { name: 'Play offline' })).toBeVisible()
+    expect(live()).toBe(true)
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    await act(async () => { finish('downloaded') })
+    expect(screen.queryByRole('button', { name: 'Play offline' })).not.toBeInTheDocument()
+    expect(live()).toBe(false)
+  })
+
+  it('computes catch-up once, from the accepted iCloud save and its timestamp', async () => {
+    const fresh = createInitialGameState()
+    const state = (bits, capacity) => serializeSaveForExport({
+      ...fresh, intro: { ...fresh.intro, bits, capacity, byteCreated: true },
+    })
+    const now = Date.now()
+    importICloudSaveJson(state(8, 256), '0', now - 2 * 3600_000)
+    const stale = localStorage.getItem('tens_game_state')
+    let finish
+    startup.start.mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    render(<App />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(localStorage.getItem('tens_game_state')).toBe(stale)
+    expect(screen.getByRole('button', { name: 'Play offline' })).toBeVisible()
+    const cloudBits = 120
+    importICloudSaveJson(state(cloudBits, 512), '0', Date.now() - 5000)
+    const expected = computeInitialGame().state.intro
+    expect(expected.bits).toBeGreaterThan(cloudBits)
+    await act(async () => { finish('downloaded') })
+    expect(loadGameState().intro.capacity).toBe(512)
+    expect(loadGameState().intro.bits).toBe(expected.bits)
+  })
+
+  it('explicit offline play invalidates an outstanding iCloud result', async () => {
+    let finish
+    startup.start.mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    render(<App />)
+    const live = startup.start.mock.calls[0][1]
+    await act(async () => { await vi.advanceTimersByTimeAsync(2500) })
+    fireEvent.click(screen.getByRole('button', { name: 'Play offline' }))
     expect(live()).toBe(false)
     await act(async () => { finish('downloaded') })
-    expect(live()).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Play offline' })).not.toBeInTheDocument()
+  })
+
+  it('checks iCloud again after a handoff resume, even if loading states were batched', async () => {
+    startup.start.mockResolvedValueOnce('unchanged').mockImplementation(() => new Promise(() => {}))
+    const view = render(<App />)
+    await act(async () => {})
+    expect(startup.start).toHaveBeenCalledOnce()
+    startup.resumeEpoch += 1
+    view.rerender(<App />)
+    expect(startup.start).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Checking iCloud progress')
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 })
