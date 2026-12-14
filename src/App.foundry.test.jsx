@@ -694,7 +694,7 @@ describe('Byte Foundry Storage', () => {
     seedIntroState({ bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true })
     render(<App />)
     expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
-    expect(screen.getByText(/Disks fill with Foundry data and automatically complete matching Factory levels/)).toBeInTheDocument()
+    expect(screen.getByText(/Provisioning uses data from this Storage Pool/)).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /open storage/i })).not.toBeInTheDocument()
     // Building the next disk stays on ByteFoundryPage itself — Data Stream + Storage are continuous.
     expect(screen.getByRole('group', { name: /^1 kb disks$/i })).toBeInTheDocument()
@@ -2413,21 +2413,19 @@ test('a real Prestige from MainPage keeps Data Stream balance and keeps Factory 
   expect(saved.intro.byteCreated).toBe(true)
 })
 
-test('completing the Byte Foundry again after a Prestige navigates forward into MainPage with newly re-granted Kilobytes', () => {
+test('Factory stays open and receives Kilobytes without rebuilding a disk after Prestige', () => {
   vi.useFakeTimers()
 
-  // Simulates "just purged, now replaying the intro" — purge.count already at 1, resources/
-  // owned already at their fresh post-Prestige defaults, intro reset and one tick away from its
-  // own auto-invest threshold again.
+  // A real Purge carries the previously earned Factory latch with it.
   seedIntroState(
     {
-      bits: FRESH_CYCLE_BLOCK_BITS - 1, capacity: FRESH_CYCLE_BLOCK_BITS, byteCreated: true,
+      bits: FRESH_CYCLE_BLOCK_BITS - 1, capacity: FRESH_CYCLE_BLOCK_BITS, byteCreated: true, mainGameUnlocked: true,
     },
     { purge: { xp: 0, points: 1, count: 1, highestMilestone: 100 } }
   )
   const { unmount } = render(<App />)
 
-  expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
 
   // A few ticks, not just one: the Data Stream Buffer starts one bit shy of full, and the
   // fill-based Speed multiplier (see FILL_MULTIPLIER_* in game/layers) tapers production down

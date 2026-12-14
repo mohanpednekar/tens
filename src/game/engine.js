@@ -1,3 +1,4 @@
+import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
 import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
@@ -294,6 +295,7 @@ export const createInitialGameState = () => ({
   // Permanent: the 20 PP Cache Warm unlock (buyCacheWarm; see applyCacheWarm).
   cacheWarmUnlocked: false,
   scaleUpHeadStartLevel: 0,
+  factoryTuning: { scaleUp: 0, overclock: 0 },
   // Permanent flag: the one-time PP unlock of the Purge-count production speed bonus (buyPrestigeSpeedBonus).
   prestigeSpeedBonusUnlocked: false,
   // Legacy stamp from the removed speed-bonus grandfathering; inert, kept so old/new saves share one shape.
@@ -441,7 +443,7 @@ export const createInitialGameState = () => ({
   // Three distinct groups, per purgeGame (see there): Data Stream balance (bits)
   // is KEPT through every Factory-cycle reset (Prestige never empties it). mainGameUnlocked itself, despite living in this same object, is a
   // PERMANENT one-time-ever latch (see latchMainGameUnlocked below) — once ever set true by
-  // reaching Storage-unlock capacity, no real Prestige or Era ascension ever resets it again, so
+  // completing the first Storage Pool disk, no real Prestige or Era ascension ever resets it again, so
   // Factory stays permanently reachable from then on. The Byte generator itself and every upgrade
   // to it (byteCreated/capacity) are likewise PERMANENT, carried over unchanged exactly like an
   // unlocked autobuyer. scaleUpGame/overclockGame carry the whole object through untouched either
@@ -944,9 +946,9 @@ export const latchAccelerateReveal = state =>
 
 // The speed multiplier every tier gets from Speed Up. Every level compounds the same base
 // production step, scaled by the permanent Overclock multiplier.
-export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0) => {
+export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0, tuning = 0) => {
   const lvl = clampNonNegative(level ?? 0)
-  const step = GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel)
+  const step = GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel, tuning)
   return (1 + step) ** lvl
 }
 
@@ -1030,6 +1032,30 @@ export const buyCacheWarm = state => {
 }
 
 const isIsolatedFactoryRun = state => Boolean(getActiveChallenge(state) || state.runLevers || state.runPeaks)
+
+const effectiveFactoryTuning = (state, key) => isIsolatedFactoryRun(state) ? 0 : getFactoryTuningLevel(state, key)
+
+export const canBuyFactoryTuning = (state, key) => {
+  const cost = getFactoryTuningCost(state, key)
+  return cost !== null && !isIsolatedFactoryRun(state)
+    && (clampNonNegative(state.purge?.count) > 0 || clampNonNegative(state.era?.count) > 0)
+    && clampNonNegative(state.purge?.points) >= cost
+}
+
+export const buyFactoryTuning = key => state => {
+  if (!canBuyFactoryTuning(state, key)) return state
+  const next = latchComputeFlopsPageUnlocked(state)
+  return {
+    ...next,
+    purge: { ...next.purge, points: next.purge.points - getFactoryTuningCost(state, key) },
+    factoryTuning: { ...normalizeFactoryTuning(state), [key]: getFactoryTuningLevel(state, key) + 1 },
+  }
+}
+
+export const getScaleUpTunedBase = level => SCALE_UP_MULTIPLIER_BASE + 0.5 * normalizeFactoryTuningLevel('scaleUp', level)
+// Price steps add 1% to the bonus each time. Integer hundredths keep the purchased cap exact.
+export const getOverclockTunedBase = level =>
+  (Math.round((1 + OVERCLOCK_MULTIPLIER_STEP) * 100) + normalizeFactoryTuningLevel('overclock', level)) / 100
 
 export const SCALE_UP_HEAD_START_MAX = 10
 export const getScaleUpHeadStartLevel = state =>
@@ -1598,7 +1624,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'superCloudOwned': return (state.computeFlops?.owned?.flop10 ?? 0) >= 1
     case 'computeFlopsPageUnlocked': return isComputeFlopsPageRevealed(state)
     // Latches through the permanent Overflow-mode unlock, so spending PP below the Reboot threshold never re-hides it.
-    case 'rebootReached': return (state.era?.count ?? 0) > 0 || isEraEligible(state) || isOverflowModeUnlocked(state)
+    case 'rebootReached': return (state.era?.count ?? 0) > 0 || isEraEligible(state)
     // Display-reveal helpers: earned achievements survive every reset but a full Reset, so they latch progress.
     case 'achievementEarned': return isAchievementEarned(state, condition.id)
     case 'allGlobalAutomations': return Boolean(state.autoGlobalTickspeed && state.autoXpTickspeed && state.autoScaleUp && state.autoOverclock) && (state.autoPurge ?? null) !== null
@@ -1807,6 +1833,7 @@ const eraGameCore = state => {
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
+    factoryTuning: normalizeFactoryTuning(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -1894,13 +1921,13 @@ export const getPurchaseMilestoneMultiplier = (level, base = PURCHASE_MILESTONE_
 // SCALE_UP_MULTIPLIER_BASE raised to scaleUpCount, so each activation doubles it (1x, 2x, 4x,
 // 8x, …). the separate Purge Speed Bonus grows linearly once bought; this
 // applies automatically as soon as scaleUpCount > 0.
-export const getScaleUpMultiplier = scaleUpCount =>
-  SCALE_UP_MULTIPLIER_BASE ** clampNonNegative(scaleUpCount)
+export const getScaleUpMultiplier = (scaleUpCount, tuning = 0) =>
+  getScaleUpTunedBase(tuning) ** clampNonNegative(scaleUpCount)
 
 export const getTierScaleUpMultiplier = (state, tierId) =>
   hasChallengeEffect(state, 'scaleUpNoDoubling') || getChallengeEffectTier(state, 'singleInstance') === tierId
     ? 1
-    : getScaleUpMultiplier(state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0) ** getChallengeLever(state, 'scaleUpPower', 1)
+    : getScaleUpMultiplier(state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0, effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1)
 
 // The index (see state.scaleUpTargetTierIndex) clamped into TIER_DEFINITIONS' actual bounds —
 // scaleUpTargetTierIndex itself is deliberately allowed to climb past the last tier (see its own
@@ -1958,8 +1985,8 @@ export const getOverclockLevel = state => {
 // (Money-funded) global tickspeed multiplier's single per-level step, so Overclock
 // still has zero effect while that track itself is at level 0/not yet bought (there's no level for
 // the boosted step to compound over yet), same as before Overclock existed.
-export const getOverclockMultiplier = overclockLevel =>
-  (1 + OVERCLOCK_MULTIPLIER_STEP) ** clampNonNegative(overclockLevel)
+export const getOverclockMultiplier = (overclockLevel, tuning = 0) =>
+  getOverclockTunedBase(tuning) ** clampNonNegative(overclockLevel)
 
 // One-time PP unlock cost of a global automation (speedUp / scaleUp / overclock / purge) — the
 // same amount as its first interval-upgrade level (AUTOMATION_INTERVAL_CONFIG[key].baseCost).
@@ -2264,18 +2291,18 @@ export const getCostScaledBytePowerFraction = (moneyBits, costBits) => {
 // `clockSpeedPower` lever: raised to that power). Shared by tier periods and MainPage's Accelerate card.
 export const getChallengeClockSpeedMultiplier = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 1
-  : getGlobalTickspeedProductionMultiplier(state.globalTickspeedMultiplier ?? null, getOverclockLevel(state) ?? 0) ** getChallengeLever(state, 'clockSpeedPower', 1)
+  : getGlobalTickspeedProductionMultiplier(state.globalTickspeedMultiplier ?? null, getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock')) ** getChallengeLever(state, 'clockSpeedPower', 1)
 
 // The Accelerate bonus one level currently adds, as a fraction (0.01 = +1%/level): the base step scaled by the Overclock
 // level, then the `clockSpeedPower` lever; 0 under F21 Base Clock. What MainPage's Accelerate card shows.
 export const getChallengeClockSpeedStep = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 0
-  : (1 + GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(getOverclockLevel(state) ?? 0)) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
+  : (1 + GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'))) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
 
 // What one Scale Up claim multiplies a tier's production by right now (2 normally; `scaleUpPower` lever: 2^power;
 // F22 Scale Out: 1). Used by MainPage's Scale Up card and button; getTierScaleUpMultiplier applies the same power per claim.
 export const getScaleUpStepMultiplier = state =>
-  hasChallengeEffect(state, 'scaleUpNoDoubling') ? 1 : SCALE_UP_MULTIPLIER_BASE ** getChallengeLever(state, 'scaleUpPower', 1)
+  hasChallengeEffect(state, 'scaleUpNoDoubling') ? 1 : getScaleUpTunedBase(effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1)
 
 // A tier's actual production period after both tickspeed multipliers shrink it (see "Tier
 // production tickspeed" in CLAUDE.md) — the per-tier tickspeed level and the global tickspeed
@@ -2439,10 +2466,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // more unit (their own first-line guards); none of these ever fully freeze, matching the "return
   // the same reference so React can bail out" convention every other no-op path in this function
   // already follows.
-  // Latches mainGameUnlocked permanently true the instant Storage's own capacity threshold is
-  // crossed (see latchMainGameUnlocked) — unconditional and first, so it takes effect within one
-  // tick of capacity changing however that happened (a manual Capacity ×2 claim between ticks, a
-  // queued upgrade firing later this same tick, a save load, or a Dev Mode edit).
+  // Honor legacy latches and also reconcile saves that already contain a finished disk.
   const stateAfterMainGameLatch = latchMainGameUnlocked(state)
   // Decays any live Data Stream/pool tap bonus (see tickFillMultiplierDecay) ahead of production
   // itself, so tickIntroProduction/tickPoolBufferFill below both read this tick's already-decayed
@@ -2473,7 +2497,10 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   const stateAfterAutoMerges = tickComputeCharges(elapsedSeconds)(stateAfterAutoMergeTimers)
   // Counts an active Compute Boost's remaining duration down (Auto Boost itself fires at login, see applyLoginAutoBoost).
   const stateAfterComputeBoost = tickComputeBoost(elapsedSeconds)(stateAfterAutoMerges)
-  const stateAfterIntro = productionPause === 'factory' ? stateAfterComputeBoost : tickIntroAutoInvest(stateAfterComputeBoost)
+  const factoryWaitingForDisk = !stateAfterComputeBoost.intro.mainGameUnlocked &&
+    isStorageUnlocked(stateAfterComputeBoost) && !isIsolatedFactoryRun(stateAfterComputeBoost)
+  const factoryPaused = productionPause === 'factory' || factoryWaitingForDisk
+  const stateAfterIntro = factoryPaused ? stateAfterComputeBoost : tickIntroAutoInvest(stateAfterComputeBoost)
   // Each unlocked pool's own local buffer (see tickPoolBufferFill) tops up from whatever's left of
   // the shared Data Stream AFTER tier01's own bootstrap conversion (tickIntroAutoInvest) and Queued
   // Capacity above have already had first claim this tick — pools fill from genuine leftover
@@ -2517,7 +2544,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // built disk or cache is via a fresh, zero-progress start; a level with partial progress waits
   // for the tier's next level instead of being topped off.
   const tickStorage = beforeStorage => {
-    const afterCache = productionPause === 'factory' ? beforeStorage
+    const afterCache = factoryPaused ? beforeStorage
       : tickDiskLevelOneCachePull(tickDiskPull(beforeStorage))
     // A queued Provision Disk build (see queueDiskBuild) takes its turn here, once this tick's own
     // disk pull/cache pull have had first claim on the forced-priority state.
@@ -2527,7 +2554,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // doesn't add any newly-fillable slot itself (its size stays IO-locked until the build
     // finishes), but re-running this is harmless and keeps the same "refresh after any Storage
     // change" shape the pull branch already uses.
-    const afterStorage = afterQueuedBuild === beforeStorage ? beforeStorage : tickDiskAutoFill(0)(afterQueuedBuild)
+    const afterStorage = latchMainGameUnlocked(afterQueuedBuild === beforeStorage ? beforeStorage : tickDiskAutoFill(0)(afterQueuedBuild))
     return observeFoundryBuffers
       ? observeFoundryBufferChurn(state, stateAfterProduction, stateAfterIntro, stateAfterPoolRefill, afterStorage)
       : afterStorage
@@ -2543,8 +2570,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // pool and deliberately bypass this freeze entirely, so a player who's crossed the Prestige
   // threshold hasn't manually purged yet still gets disks pulled into fresh tier levels
   // automatically.
-  // A first manual Purge holds the Factory without stopping Foundry/Power/Flops.
-  if (productionPause === 'factory') return tickStorage(stateAfterFlops)
+  // The first disk and a manual Purge hold Factory without stopping Foundry/Power/Flops.
+  if (factoryPaused) return tickStorage(stateAfterFlops)
   if (isProductionFrozen(stateAfterFlops)) {
     if (!autoPurgeActive) return tickStorage(stateAfterFlops)
     const nextBudget = (stateAfterFlops.autoPurgeAttemptBudget ?? 0) + getAutoPurgeAttemptRate(stateAfterFlops) * elapsedSeconds
@@ -4553,7 +4580,7 @@ export const upgradePoolCapacity = state => {
   return doubleIntroCapacity({ ...state, intro: { ...state.intro, bits: 0 } })
 }
 
-// Shared capacity doubling (plus its compute wipe and main-game latch) for both the instant
+// Shared capacity doubling (plus its compute wipe and Storage badge) for both the instant
 // full-Buffer upgrade above and the progress-bar upgrade fired from tickCapacityUpgradeDrain.
 const doubleIntroCapacity = state => {
   const capacity = state.intro.capacity
@@ -4569,9 +4596,8 @@ const doubleIntroCapacity = state => {
   const speedBasis = isBitrateSyncedToCapacity(afterWipe.intro)
     ? newCapacity
     : afterWipe.intro.speedCapacity ?? afterWipe.intro.capacity
-  // latchMainGameUnlocked here (not just tickGame's own unconditional call) makes the reveal
-  // synchronous with the capacity change that triggers it — no need to wait for the next tick.
-  return latchMainGameUnlocked({
+  // Storage and its achievement reveal at the Capacity change, before Factory.
+  return awardStoragePoolMilestone({
     ...afterWipe,
     intro: {
       ...afterWipe.intro,
@@ -4954,26 +4980,21 @@ export const convertIntroBitsToKilobytes = state => {
   })
 }
 
-// The main game (Factory/MainPage) reveals the instant Storage pools do — the SAME
-// isStorageUnlocked capacity threshold (INTRO_DISK_UNLOCK_CAPACITY, "1 KiB") that already reveals
-// pool 1's card and switches the Data Stream tap into fill-multiplier-bonus mode — rather than the
-// much smaller, slightly-earlier threshold the auto-convert mechanic above happens to fire at
-// (tier01's own starting per-unit cost). Once latched (mainGameUnlocked: true), it's PERMANENT:
-// never reset by a real Prestige (see purgeGame) or an Era ascension (see buildEraIntroReset) —
-// the standalone Tap button is a one-time-ever onboarding step, not something replayed every
-// cycle. Called unconditionally every tick (see tickGame) — a no-op once already latched or before
-// the threshold — so it takes effect within one tick (TICK_RATE_MS) of capacity crossing it,
-// however that happened (a manual Capacity ×2 claim, a queued upgrade firing, a save load, or a
-// Dev Mode edit), without needing a call at every individual capacity-changing site.
-export const latchMainGameUnlocked = state => {
-  if (state.intro?.mainGameUnlocked) return state
-  if (!isStorageUnlocked(state)) return state
-  const unlocked = { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
-  if (!ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, STORAGE_POOLS_ACHIEVEMENT_ID)) return unlocked
-  // Award the Storage reward on the same state transition, even for a direct Capacity claim.
-  // Do not move any other achievement's detection earlier in the production tick.
+// Award the Storage reward synchronously even for a direct Capacity claim.
+const awardStoragePoolMilestone = state => {
+  if (!hasStoragePoolCapacity(state) || !ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, STORAGE_POOLS_ACHIEVEMENT_ID)) return state
   const achievements = state.achievements ?? { counters: { pings: 0 } }
-  return { ...unlocked, achievements: { ...achievements, earned: { ...achievements.earned, [STORAGE_POOLS_ACHIEVEMENT_ID]: true } } }
+  return { ...state, achievements: { ...achievements, earned: { ...achievements.earned, [STORAGE_POOLS_ACHIEVEMENT_ID]: true } } }
+}
+
+// A completed (even empty) Storage Pool disk opens Factory once per save. Queued
+// builds and partial passes don't count. Legacy saves that unlocked at 1 KiB
+// keep their existing latch, as do already-unlocked saves after any prestige.
+export const latchMainGameUnlocked = state => {
+  if (state.intro?.mainGameUnlocked || !isStorageUnlocked(state)) return state
+  const { disksBuiltTotal, disks } = state.intro
+  if (![disksBuiltTotal, disks].some(counts => Object.values(counts ?? {}).some(count => count > 0))) return state
+  return { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
 }
 
 // The Byte generator accrues continuously, but only whole bits are spendable below
@@ -8692,6 +8713,7 @@ const resetFactoryCycle = (state, awardPurge) => {
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
+    factoryTuning: normalizeFactoryTuning(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -8877,6 +8899,7 @@ const scaleUpGameCore = state => {
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
+    factoryTuning: normalizeFactoryTuning(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,
@@ -8999,6 +9022,7 @@ const overclockGameCore = state => {
     sleepModeCapLevel: state.sleepModeCapLevel ?? initial.sleepModeCapLevel,
     cacheWarmUnlocked: state.cacheWarmUnlocked ?? initial.cacheWarmUnlocked,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(state),
+    factoryTuning: normalizeFactoryTuning(state),
     prestigeSpeedBonusUnlocked: state.prestigeSpeedBonusUnlocked ?? initial.prestigeSpeedBonusUnlocked,
     speedBonusGrandfathered: state.speedBonusGrandfathered ?? initial.speedBonusGrandfathered,
     activePlaySeconds: state.activePlaySeconds ?? initial.activePlaySeconds,

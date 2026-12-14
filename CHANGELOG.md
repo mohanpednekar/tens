@@ -8,8 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Add optional Scale Up and Overclock Tuning to Prestige Firmware, purchasable with PP.
 
 ### Changed
+- Unlock Storage Pools at 1 KiB and reveal Factory when the first disk finishes provisioning. Existing Factory unlocks stay intact.
+- Reveal Reboot only with one Googol of unspent Purge Points; keep earned Hyperscale upgrades and Reboot history visible after a reset.
 
 ### Deprecated
 
