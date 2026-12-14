@@ -116,8 +116,13 @@ Paired devices use a private, short per-slot foreground lease. Only the foregrou
 CloudKit writes. The second device shows a read-only view of shared progress and automatically takes over
 after the lease is released, first fetching the latest save before starting the game. The owner syncs
 roughly every ten seconds while online; the mirror refreshes roughly every five. When leaving TENS or
-locking the screen, the owner attempts one last send before surrendering the lease. If iOS suspends it
-first, the lease can take up to 90 seconds from the last check-in to expire. CloudKit and network delays
+locking the screen, the owner attempts one last send before surrendering the lease. The linked game
+stops ticking while hidden; on return it checks the shared CloudKit version again before simulating
+offline time from the accepted copy. The startup check compares the persisted local save rather than
+a re-normalized copy. If the device is online but CloudKit is slow or fails, startup offers local
+play instead of silently simulating from stale data. A confirmed offline device can still use the
+local save. If the last flush is unconfirmed or iOS suspends the owner first, the lease is not released early
+and can take up to 90 seconds from its last check-in to expire. CloudKit and network delays
 still apply. Offline play remains possible, and a real fork is compared and protected at reconciliation. Only confirmed diverging progress prompts the player; the notice identifies the chosen copy and explains that Settings → iCloud Sync → Snapshots can review it later.
 
 This iteration uses foreground polling against the existing private record and does not add local-network

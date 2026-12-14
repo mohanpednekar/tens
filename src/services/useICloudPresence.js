@@ -18,6 +18,7 @@ export const useICloudPresence = (initiallyLinked = false) => {
   const [blocked, setBlocked] = useState(false)
   const [ready, setReady] = useState(!initiallyLinked)
   const [sleeping, setSleeping] = useState(false)
+  const [resumeEpoch, setResumeEpoch] = useState(0)
   const ref = useRef(null)
   const retry = useCallback(() => ref.current?.(), [])
   useEffect(() => {
@@ -30,7 +31,7 @@ export const useICloudPresence = (initiallyLinked = false) => {
     let pending = false
     let previous = null
     let blockedLast = false
-    let slept = false
+    let slept = document.visibilityState === 'hidden' && Boolean(identity())
     let resumeTimeout
     const same = (a, b) => a?.slotId === b?.slotId && a?.accountToken === b?.accountToken
     const run = async () => {
@@ -44,13 +45,15 @@ export const useICloudPresence = (initiallyLinked = false) => {
         if (disposed || !backend?.foreground) return
         if (previous && (!same(previous, current) || document.visibilityState === 'hidden')) {
           const leave = previous
-          if (same(previous, current)) await flushICloudBeforeRelease(leave.slotId)
+          const flushed = !same(previous, current) || await flushICloudBeforeRelease(leave.slotId)
           if (!same(previous, current) || document.visibilityState === 'hidden') {
             previous = null
             setICloudForeground(null)
             slept = document.visibilityState === 'hidden'
             if (slept && !disposed) setSleeping(true)
-            await backend.foreground({ ...leave, active: false }).catch(() => {})
+            // An unconfirmed flush must not hand the next device an older
+            // shared copy as if the handoff succeeded. Let the lease expire.
+            if (flushed) await backend.foreground({ ...leave, active: false }).catch(() => {})
           }
         }
         if (!current || document.visibilityState === 'hidden') return
@@ -86,14 +89,24 @@ export const useICloudPresence = (initiallyLinked = false) => {
     void run()
     const startupTimeout = window.setTimeout(() => setReady(true), 2500)
     const visibility = () => {
+      if (document.visibilityState === 'hidden' && identity()) slept = true
       if (slept && document.visibilityState !== 'hidden') {
+        slept = false
+        setResumeEpoch(epoch => epoch + 1)
+        // Mark the recheck synchronously on resume, even if iOS suspended us
+        // before the async flush or lease release could complete.
+        setSleeping(true)
         setReady(false)
         window.clearTimeout(resumeTimeout)
         resumeTimeout = window.setTimeout(() => { setSleeping(false); setReady(true) }, 2500)
       }
       void run()
     }
+    const pageHide = () => { if (identity()) slept = true }
+    const pageShow = event => { if (event.persisted) visibility() }
     document.addEventListener('visibilitychange', visibility)
+    window.addEventListener('pagehide', pageHide)
+    window.addEventListener('pageshow', pageShow)
     window.addEventListener('online', run)
     return () => {
       disposed = true
@@ -102,8 +115,10 @@ export const useICloudPresence = (initiallyLinked = false) => {
       window.clearTimeout(startupTimeout)
       window.clearTimeout(resumeTimeout)
       document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('pagehide', pageHide)
+      window.removeEventListener('pageshow', pageShow)
       window.removeEventListener('online', run)
     }
   }, [])
-  return { blocked, ready, retry, sleeping }
+  return { blocked, ready, retry, sleeping, resumeEpoch }
 }

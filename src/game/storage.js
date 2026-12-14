@@ -802,6 +802,17 @@ export const restoreStoredState = jsonText => {
   return result.ok ? mergeState(result.payload) : null
 }
 
+// Use the on-disk bytes for iCloud's version comparison. Loading the game
+// migrates or fills defaults, which is not activity on this device.
+export const readStoredICloudProgress = slotId => {
+  if (isDevModeActive() || getActiveSlotId() !== slotId) return null
+  try {
+    return localStorage.getItem(slotStateKey(slotId))
+  } catch {
+    return null
+  }
+}
+
 export const loadGameState = storage => {
   try {
     const parsed = readActiveSavePayload(storage)

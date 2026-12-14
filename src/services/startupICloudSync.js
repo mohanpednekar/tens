@@ -1,4 +1,4 @@
-import { getActiveSlotId, importICloudSaveJson, isDevModeActive, loadGameState, parseImportedGame, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
+import { getActiveSlotId, importICloudSaveJson, isDevModeActive, loadGameState, parseImportedGame, readStoredICloudProgress, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { readSandboxSession } from 'game/sandboxStorage'
 import { getReconciliationGeneration, loadICloudSyncCheckpoint, reconciliationStamp, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { isICloudBackupPlatform, loadICloudBackup } from 'services/iCloudBackup'
@@ -19,7 +19,7 @@ export const startupICloudCandidate = () => {
 
 // No upload on the startup gate. The engine has not read/simulated local
 // progress yet. Its default path still handles normal offline production
-// from the accepted snapshot's time, or the untouched local save on timeout.
+// from the accepted snapshot's time, or the untouched local save during offline play.
 export const syncBeforeSimulation = async ({
   backend, slotId, checkpoint, canApply, read, commit, persist, fingerprint = hashICloudProgress,
   schemaVersion = SAVE_SCHEMA_VERSION, normalize = parseImportedGame, onResolving = () => {},
@@ -45,17 +45,22 @@ export const syncBeforeSimulation = async ({
   let choice = ['download', 'force_download'].includes(plan) ? 'cloud_ahead'
     : compareICloudSnapshots(local, downloaded.payload, schemaVersion)
   const needsRecovery = choice === 'conflict' || (plan === 'upload' && choice === 'cloud_ahead')
+  const concurrentFork = needsRecovery && plan === 'conflict'
   if (needsRecovery) {
-    if (!backend.protectConflict) return 'conflict'
+    const unproven = concurrentFork ? 'conflict' : 'local_unproven'
+    if (!backend.protectConflict) return unproven
     const localState = normalize(local)
     if (!localState.ok) return localState.reason
-    choice = chooseICloudProgress(localState.state, normalized.state)
+    // The CloudKit change tag proves whether the other device advanced.
+    // Protect the old copy as before, but don't call an ordinary one-device
+    // purchase/reset a fork or try to reverse it by ranking balances.
+    choice = concurrentFork ? chooseICloudProgress(localState.state, normalized.state) : 'local_ahead'
     onResolving()
     const protectedCopies = await backend.protectConflict({
       slotId, accountToken: cloud.accountToken, version: cloud.version, payload: local, schemaVersion,
     })
     if (!canApply() || read() !== local) return 'canceled'
-    if (!protectedCopies?.protected) return 'conflict'
+    if (!protectedCopies?.protected) return unproven
   }
 
   // Work out fingerprints before any write, while timeout can still cancel.
@@ -70,14 +75,14 @@ export const syncBeforeSimulation = async ({
   if (confirmed.version !== cloud.version || getReconciliationGeneration(confirmed) !== getReconciliationGeneration(cloud)) return 'backup_changed'
   if (choice !== 'cloud_ahead') {
     return persist({ accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash, ...reconciliationStamp(cloud) })
-      ? needsRecovery ? 'resolved_local' : choice === 'same' ? 'aligned' : 'local_ahead'
+      ? concurrentFork ? 'resolved_local' : choice === 'same' ? 'aligned' : 'local_ahead'
       : 'storage_error'
   }
   const result = commit(downloaded.payload, Date.parse(confirmed.savedAt))
   if (!result.ok) return result.reason
   return persist({
     accountToken: cloud.accountToken, version: cloud.version, localHash: nextHash, ...reconciliationStamp(cloud),
-  }) ? needsRecovery ? 'resolved_cloud' : 'downloaded' : 'storage_error'
+  }) ? concurrentFork ? 'resolved_cloud' : 'downloaded' : 'storage_error'
 }
 
 export const prepareStartupICloudSync = async ({ slotId, checkpoint }, live, onResolving) => {
@@ -85,12 +90,12 @@ export const prepareStartupICloudSync = async ({ slotId, checkpoint }, live, onR
     loadICloudSyncCheckpoint(slotId)?.raw === checkpoint.raw
   if (!canApply()) return 'canceled'
   const backend = await loadICloudBackup()
+  if (!canApply()) return 'canceled'
+  if (!backend) return 'not_configured'
+  if (!loadGameState()) return 'missing_local'
   return syncBeforeSimulation({
     backend, slotId, checkpoint, canApply, onResolving,
-    read: () => {
-      const state = loadGameState()
-      return state ? serializeSaveForExport(state) : null
-    },
+    read: () => readStoredICloudProgress(slotId),
     commit: (payload, savedAt) => importICloudSaveJson(payload, slotId, savedAt),
     persist: base => saveICloudSyncCheckpoint(slotId, base, checkpoint.raw),
   })

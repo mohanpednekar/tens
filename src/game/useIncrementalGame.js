@@ -1,5 +1,6 @@
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
-import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { clearICloudSyncCheckpoint, loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { isICloudBackupPlatform } from 'services/iCloudBackup'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
@@ -170,6 +171,17 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // plain closure variable, not a ref, since it's only ever read/written from inside this same
       // effect's own callbacks.
       let lastTickRealTime = Date.now()
+      let pausedForICloud = false
+      const hasICloudHandoff = () => isICloudBackupPlatform() && !isDevModeActive() &&
+        !sandboxIdRef.current && !sandboxTransition.current && Boolean(loadICloudSyncCheckpoint(getActiveSlotId()))
+      const pauseForICloudHandoff = () => {
+        if (!hasICloudHandoff()) return false
+        // Once the single-writer save is handed off, do not produce or persist
+        // on this old engine. The startup gate chooses the shared snapshot
+        // before the new engine computes offline progress.
+        pausedForICloud = true
+        return true
+      }
 
       // Shared by the interval below and the visibilitychange listener. lastTickRealTime is stamped
       // only after the tick/catch-up work below actually finishes, not at entry — a large catch-up
@@ -184,6 +196,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // update is already queued — then a slow replay's own time can be counted once more as a
       // small extra gap; harmless, since that only happens for the short gap a queued claim implies.)
       const runTick = () => {
+        if (pausedForICloud && !hasICloudHandoff()) pausedForICloud = false
+        if (pausedForICloud || (document.visibilityState === 'hidden' && pauseForICloudHandoff())) return
         const now = Date.now()
         const gapSeconds = (now - lastTickRealTime) / 1000
         if (sandboxIdRef.current && document.visibilityState === 'visible' &&
@@ -248,12 +262,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // from another app) rather than waiting for the interval's own next scheduled firing, which a
       // fully suspended timer may never reach on its own until some other event wakes the page.
       const pauseViewedTrial = () => {
+        if (pauseForICloudHandoff()) return
         trialPageHiddenRef.current = true
         const stop = syncDailyViewing(null, Date.now())
         setState(prev => stop(clearTierBalanceFeedback(clearManualFeedback(prev))))
       }
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
+          if (pausedForICloud && hasICloudHandoff()) return
           trialPageHiddenRef.current = false
           runTick()
           // Coming back to the game is a login, even when a hidden tab kept ticking and left no catch-up gap.
@@ -261,6 +277,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           setState(applyLoginAutoBoost)
           setState(syncDailyViewing(getViewedTrial(), Date.now()))
         } else {
+          if (pauseForICloudHandoff()) return
           pauseViewedTrial()
           setState(clearPurgeWait)
           if (backgroundGame.current?.sandboxId && !sandboxTransition.current) {

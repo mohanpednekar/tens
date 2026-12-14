@@ -130,7 +130,7 @@ export const reconcileICloudSync = async ({
       return { status: 'aligned', next: { accountToken: base.accountToken, version: remote.version, localHash, ...reconciliationStamp(remote) } }
     }
     if (choice === 'cloud_ahead') plan = 'download'
-    if (choice === 'local_ahead' && allowUpload) plan = 'upload'
+    if (choice === 'local_ahead') plan = allowUpload ? 'upload' : 'local_unproven'
   }
   if (plan === 'download') return { status: 'remote_ready' }
   if (plan !== 'upload') return { status: plan }

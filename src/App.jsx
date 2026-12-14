@@ -913,9 +913,9 @@ function RunningGame({ iCloudStartupProof }) {
   )
 }
 
-const SyncBeforeStart = ({ children }) =>
+const SyncBeforeStart = ({ children, onPlayOffline, onRetry }) =>
   <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}>
-    <StartupSplash message={children} />
+    <StartupSplash message={children} onPlayOffline={onPlayOffline} onRetry={onRetry} />
   </ThemeProvider>
 
 function App() {
@@ -923,12 +923,12 @@ function App() {
   const presence = useICloudPresence(Boolean(initialCandidate))
   if (presence.blocked) return <ICloudLiveMirror />
   if (presence.sleeping || !presence.ready) return <SyncBeforeStart>Checking iCloud progress…</SyncBeforeStart>
-  return <ICloudStartupGame />
+  return <ICloudStartupGame key={presence.resumeEpoch} />
 }
 
 function ICloudStartupGame() {
   // No engine/offline timer mounts until the already-paired Apple slot is
-  // checked, or a short bounded delay hands control back to local play.
+  // checked, or the player explicitly chooses local play while it is unavailable.
   const [candidate] = useState(startupICloudCandidate)
   const [waiting, setWaiting] = useState(Boolean(candidate))
   const [iCloudStartupProof, setICloudStartupProof] = useState(null)
@@ -937,37 +937,66 @@ function ICloudStartupGame() {
     hasICloudRecoveryRequest(reviewSlot)))
   const [resolution, setResolution] = useState(reviewRequested ? 'requested' : null)
   const [resolving, setResolving] = useState(null)
+  const [waitReason, setWaitReason] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const cancelCheck = useRef(null)
   useEffect(() => {
     if (!candidate) return undefined
     let current = true
+    let timer
+    const stop = () => { current = false; window.clearTimeout(timer) }
+    cancelCheck.current = stop
+    const acceptedStatuses = ['unchanged', 'downloaded', 'aligned', 'local_ahead', 'resolved_local', 'resolved_cloud']
     const finish = (status = null) => {
       if (!current) return
-      current = false
+      stop()
       const accepted = status === 'unchanged' ? candidate.checkpoint
-        : ['downloaded', 'aligned', 'local_ahead', 'resolved_local', 'resolved_cloud'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
+        : acceptedStatuses.includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
       if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
       if (!reviewRequested && (status === 'resolved_local' || status === 'resolved_cloud')) setResolution(status)
       if (!reviewRequested && status === 'conflict') setResolution('unresolved')
       setWaiting(false)
     }
-    const began = Date.now()
-    let deadline = began + STARTUP_ICLOUD_WAIT_MS
-    let timeout = window.setTimeout(finish, STARTUP_ICLOUD_WAIT_MS)
-    void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden' &&
-      Date.now() < deadline, kind => {
-      if (!current || Date.now() >= deadline) return
-      // Give the native bridge time to protect both copies before switching.
-      const recoveryWait = 12_000
-      deadline = Date.now() + recoveryWait
-      window.clearTimeout(timeout)
-      timeout = window.setTimeout(finish, recoveryWait)
-      setResolving(kind === 'force_download' ? 'Loading shared progress…' : 'Keeping both saves safe…')
-    })
-      .then(finish, () => finish()) // Network/account failures must never stop local play.
-      .finally(() => window.clearTimeout(timeout))
-    return () => { current = false; window.clearTimeout(timeout) }
-  }, [candidate, reviewRequested])
-  if (waiting) return <SyncBeforeStart>{resolving ?? 'Checking iCloud progress…'}</SyncBeforeStart>
+    const unavailable = () => {
+      if (!current) return
+      if (navigator.onLine === false || reviewRequested) finish()
+      else {
+        stop()
+        setWaitReason('failed')
+      }
+    }
+    if (navigator.onLine === false) {
+      finish()
+      return stop
+    }
+    const wentOffline = () => finish()
+    window.addEventListener('offline', wentOffline)
+    // A slow request is not evidence that the latest shared save is unavailable.
+    // Keep the engine stopped but let the player deliberately choose offline play.
+    timer = window.setTimeout(() => {
+      if (navigator.onLine === false) finish()
+      else if (current) setWaitReason('slow')
+    }, STARTUP_ICLOUD_WAIT_MS)
+    void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden', kind => {
+      if (current) setResolving(kind === 'force_download' ? 'Loading shared progress…' : 'Keeping both saves safe…')
+    }).then(status => {
+      if (acceptedStatuses.includes(status) || status === 'conflict' || status === 'not_configured') finish(status)
+      else unavailable()
+    }, unavailable)
+    return () => { stop(); window.removeEventListener('offline', wentOffline) }
+  }, [candidate, reviewRequested, attempt])
+  if (waiting) return <SyncBeforeStart
+    onPlayOffline={waitReason ? () => {
+      cancelCheck.current?.()
+      setWaiting(false)
+    } : undefined}
+    onRetry={waitReason === 'failed' ? () => {
+      setWaitReason(null)
+      setResolving(null)
+      setAttempt(n => n + 1)
+    } : undefined}
+  >{waitReason === 'failed' ? 'Couldn’t check iCloud progress.'
+      : resolving ?? (waitReason === 'slow' ? 'iCloud is taking longer than usual…' : 'Checking iCloud progress…')}</SyncBeforeStart>
   if (resolution) return <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}><StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
     onContinue={proof => {
       clearICloudRecoveryRequest()
