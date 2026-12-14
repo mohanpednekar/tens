@@ -8442,7 +8442,7 @@ const capturePausedFactory = (state, challengeId) => ({
   challengeId,
   factory: pickFactoryFields(state, PAUSED_FACTORY_FIELDS),
   purge: pickFactoryFields(state.purge, PAUSED_PURGE_FIELDS),
-  dividendCycleSeconds: state.purge.dividend?.cycleSeconds ?? 0,
+  dividendCycleSeconds: state.purge.dividend?.cycleSeconds ?? null,
   cumulativeBoost: state.computeFlops?.cumulativeBoost ?? {},
   computeBoosts: snapshotComputeBoosts(state.intro),
 })
@@ -8469,7 +8469,7 @@ export const normalizePausedFactory = (paused, challengeId) => {
       cycleSeconds: readField(paused.purge.cycleSeconds, defaults.purge.cycleSeconds),
       remindMeLaterWait: null, // A continuous wait never resumes across app launches.
     },
-    dividendCycleSeconds: readField(paused.dividendCycleSeconds, 0),
+    dividendCycleSeconds: readField(paused.dividendCycleSeconds, null),
     cumulativeBoost: readField(paused.cumulativeBoost, defaults.computeFlops.cumulativeBoost),
     computeBoosts: Object.fromEntries(getComputeBoostLanes({ computeBoosts: paused.computeBoosts })
       .filter(({ queue, remainingSeconds }) => queue.length <= COMPUTE_BOOST_MAX_STACKS

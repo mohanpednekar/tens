@@ -50,6 +50,22 @@ it('persists and resumes the ordinary Factory after reloading during a Challenge
   expect(exitChallenge(cloud.state).intro.computeBoosts).toEqual(main.intro.computeBoosts)
 })
 
+it('keeps a legacy unknown Dividend clock through Challenge entry, save, and exit', () => {
+  const initial = createInitialGameState()
+  const ordinary = {
+    ...initial, autoGlobalTickspeed: true,
+    purge: { ...initial.purge, count: 40, dividend: { ...initial.purge.dividend, cycleSeconds: null } },
+  }
+  const active = enterChallenge('F21')(ordinary)
+  expect(active.challenges.active).toBe('F21')
+  expect(active.challenges.pausedFactory.dividendCycleSeconds).toBeNull()
+  saveGameState(active)
+  expect(exitChallenge(loadGameState()).purge.dividend.cycleSeconds).toBeNull()
+  const cloud = parseImportedGame(serializeSaveForExport(active))
+  expect(cloud.ok).toBe(true)
+  expect(exitChallenge(cloud.state).purge.dividend.cycleSeconds).toBeNull()
+})
+
 it('does not resume stale, corrupt, or inactive imported Factory checkpoints', () => {
   const main = createInitialGameState()
   const active = enterChallenge('F21')({

@@ -1,7 +1,7 @@
-# Graph Report - tens-1636-ci-fix  (2026-12-14)
+# Graph Report - tens-1636-clock  (2026-12-14)
 
 ## Corpus Check
-- 497 files · ~889,208 words
+- 497 files · ~889,262 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 36 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1380550a`
+- Built from commit: `e36142ca`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
