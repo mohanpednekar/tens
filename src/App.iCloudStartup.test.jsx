@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const startup = vi.hoisted(() => {
@@ -48,6 +48,18 @@ describe('pre-simulation iCloud launch', () => {
     expect(startup.start.mock.calls[0][1]()).toBe(true)
     await act(async () => { finish('unchanged') })
     expect(screen.queryByText('Checking iCloud progress…')).not.toBeInTheDocument()
+  })
+
+  it('explains the resolved offline fork and lets the player review it later in Settings', async () => {
+    startup.start.mockResolvedValue('resolved_cloud')
+    render(<App />)
+    await act(async () => {})
+    expect(screen.getByRole('heading', { name: 'Different progress on your devices' })).toBeVisible()
+    expect(screen.getByText(/continued with the progress from iCloud/i)).toBeVisible()
+    expect(screen.getByText(/later in Settings.*Recovery copies/i)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Review recovery copies' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue playing' }))
+    expect(screen.queryByRole('heading', { name: 'Different progress on your devices' })).not.toBeInTheDocument()
   })
 
   it('starts local play after a bounded wait and makes an overdue result ineligible', async () => {

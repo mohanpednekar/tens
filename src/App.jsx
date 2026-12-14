@@ -8,7 +8,7 @@ import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningP
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
 import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
-import { clearICloudRecoveryRequest, hasICloudRecoveryRequest } from 'services/iCloudRecovery'
+import { clearICloudRecoveryRequest, hasICloudRecoveryRequest, openICloudRecoveryAtLaunch } from 'services/iCloudRecovery'
 import { useICloudPresence } from 'services/useICloudPresence'
 import { useICloudSync } from 'services/useICloudSync'
 import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
@@ -22,7 +22,7 @@ import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchiev
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
-import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
+import ConfirmDialog, { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
 import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
@@ -182,6 +182,8 @@ function RunningGame({ iCloudStartupProof }) {
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
   if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
   const iCloudSync = useICloudSync(game, iCloudStartupProof)
+  const [dismissedICloudSlot, setDismissedICloudSlot] = useState(null)
+  const iCloudSlot = game.savesMeta?.activeSlotId ?? '0'
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
   const returningThoughtSession = useReturningThoughtSession(Boolean(intro.byteCreated || intro.mainGameUnlocked))
@@ -874,6 +876,21 @@ function RunningGame({ iCloudStartupProof }) {
             onBeforeSeed={!visibleUtilityPage && showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
             onOpenDevPage={() => navigate('dev')} />
         )}
+        <ConfirmDialog
+          open={iCloudSync.status === 'conflict' && dismissedICloudSlot !== iCloudSlot &&
+            !visibleGuide && !preludePending && !game.incompatibleSaveReason}
+          title="Different progress on your devices"
+          confirmLabel="Review copies"
+          cancelLabel="Not now"
+          onCancel={() => setDismissedICloudSlot(iCloudSlot)}
+          onConfirm={() => {
+            try { openICloudRecoveryAtLaunch(iCloudSlot) }
+            catch { window.location.reload() }
+          }}
+        >
+          <p>Both devices made progress. Neither copy has been replaced.</p>
+          <p>You can review them now or later in Settings → iCloud Sync → Recovery copies.</p>
+        </ConfirmDialog>
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>
@@ -916,6 +933,7 @@ function ICloudStartupGame() {
         : ['downloaded', 'aligned', 'local_ahead', 'resolved_local', 'resolved_cloud'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
       if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
       if (status === 'resolved_local' || status === 'resolved_cloud') setResolution(status)
+      if (status === 'conflict') setResolution('unresolved')
       setWaiting(false)
     }
     const began = Date.now()

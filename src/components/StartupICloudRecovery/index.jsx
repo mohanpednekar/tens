@@ -103,8 +103,13 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
 
   return <Page>
     <section aria-labelledby="icloud-recovery-title">
-      <h1 id="icloud-recovery-title">{selected ? 'Restore this copy?' : options || resolution === 'requested' ? 'iCloud recovery' : 'Progress synced'}</h1>
-      {!options && resolution !== 'requested' && <p>TENS kept the progress {resolution === 'resolved_local' ? 'on this device' : 'from iCloud'}. Both previous copies were saved for recovery.</p>}
+      <h1 id="icloud-recovery-title">{selected ? 'Restore this copy?' : options || resolution === 'requested' ? 'iCloud recovery' : 'Different progress on your devices'}</h1>
+      {!options && resolution !== 'requested' && <>
+        {resolution === 'unresolved'
+          ? <p>Both devices made progress. Neither copy has been replaced.</p>
+          : <p>TENS continued with the progress {resolution === 'resolved_local' ? 'on this device' : 'from iCloud'}. Both previous copies were saved for recovery.</p>}
+        <p>You can review them now or later in Settings → iCloud Sync → Recovery copies.</p>
+      </>}
       {options && !selected && <ul>{options.rows.map(({ id, label, copy }) => <li key={id}>
         <button type="button" disabled={!copy || busy} onClick={() => setSelected({ label, copy })}>
           {label}<small>{copy ? new Date(copy.savedAt).toLocaleString() : 'Not available yet'}</small>

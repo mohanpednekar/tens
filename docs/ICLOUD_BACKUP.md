@@ -118,7 +118,7 @@ after the lease is released, first fetching the latest save before starting the 
 roughly every ten seconds while online; the mirror refreshes roughly every five. When leaving TENS or
 locking the screen, the owner attempts one last send before surrendering the lease. If iOS suspends it
 first, the lease can take up to 90 seconds from the last check-in to expire. CloudKit and network delays
-still apply. Offline play remains possible, and a real fork is compared and protected at reconciliation.
+still apply. Offline play remains possible, and a real fork is compared and protected at reconciliation. Only confirmed diverging progress prompts the player; the notice identifies the chosen copy and explains that Settings → iCloud Sync → Recovery copies can review it later.
 
 This iteration uses foreground polling against the existing private record and does not add local-network
 permission, direct Wi-Fi pairing, or silent push. Verify signed iPhone/iPad handoff, sleep, force-quit,
