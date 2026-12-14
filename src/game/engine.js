@@ -1624,7 +1624,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'superCloudOwned': return (state.computeFlops?.owned?.flop10 ?? 0) >= 1
     case 'computeFlopsPageUnlocked': return isComputeFlopsPageRevealed(state)
     // Latches through the permanent Overflow-mode unlock, so spending PP below the Reboot threshold never re-hides it.
-    case 'rebootReached': return (state.era?.count ?? 0) > 0 || isEraEligible(state) || isOverflowModeUnlocked(state)
+    case 'rebootReached': return (state.era?.count ?? 0) > 0 || isEraEligible(state)
     // Display-reveal helpers: earned achievements survive every reset but a full Reset, so they latch progress.
     case 'achievementEarned': return isAchievementEarned(state, condition.id)
     case 'allGlobalAutomations': return Boolean(state.autoGlobalTickspeed && state.autoXpTickspeed && state.autoScaleUp && state.autoOverclock) && (state.autoPurge ?? null) !== null

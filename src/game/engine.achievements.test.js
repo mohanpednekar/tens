@@ -992,8 +992,14 @@ describe('isAchievementRevealed (spoiler gate)', () => {
     // Reformat wipes intro (Power page facts) — the earned Power user achievement keeps the group revealed.
     const afterReformat = { ...main, achievements: { earned: { powerUser: true }, counters: {} } }
     expect(isAchievementRevealed(afterReformat, def('coldFusion'))).toBe(true)
-    // Overflow mode (a permanent latch) keeps Reboot revealed after unspent PP drops below the threshold.
-    expect(isAchievementRevealed({ ...main, purge: { ...main.purge, unboundedUnlocked: true } }, def('offAndOn'))).toBe(true)
+  })
+
+  test('Reboot achievements wait for Googol PP, but an earlier Reboot keeps them visible', () => {
+    const state = fresh()
+    const overflow = { ...state, purge: { ...state.purge, points: 9.9e99, unboundedUnlocked: true } }
+    expect(isAchievementRevealed(overflow, def('offAndOn'))).toBe(false)
+    expect(isAchievementRevealed({ ...overflow, purge: { ...overflow.purge, points: 1e100 } }, def('offAndOn'))).toBe(true)
+    expect(isAchievementRevealed({ ...state, era: { ...state.era, count: 1 } }, def('offAndOn'))).toBe(true)
   })
 })
 

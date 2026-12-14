@@ -80,13 +80,13 @@ describe('MilestonesPage', () => {
     expect(screen.queryByLabelText('First Reboot milestone reached')).not.toBeInTheDocument()
   })
 
-  test('the Reboot line shows counts and the locked reason when not yet eligible', () => {
+  test('shows completed Reboot history without an ineligible Reboot prompt', () => {
     renderPage(withState({ era: { count: 2 }, eons: { balance: 5 } }))
     expect(screen.getByLabelText('First Reboot milestone reached')).toBeInTheDocument()
     expect(screen.getByLabelText('reboot status')).toBeInTheDocument()
     expect(screen.getByLabelText('2 reboots')).toBeInTheDocument()
     expect(screen.getByLabelText('5 kernels held')).toBeInTheDocument()
-    expect(screen.getByLabelText(/^reboot locked/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^reboot locked/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('reboot eligible now')).not.toBeInTheDocument()
   })
 
