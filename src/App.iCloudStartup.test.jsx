@@ -73,7 +73,9 @@ describe('pre-simulation iCloud launch', () => {
   })
 
   it('compares current progress with a selected snapshot before any write', async () => {
-    const cloud = createInitialGameState()
+    const initial = createInitialGameState()
+    const cloud = { ...initial, intro: { ...initial.intro, mainGameUnlocked: true },
+      resources: { ...initial.resources, base: 8_000 }, purge: { ...initial.purge, count: 2, points: 12 } }
     const local = { ...cloud, purge: { ...cloud.purge, count: 5, points: 25 } }
     importICloudSaveJson(serializeSaveForExport(local), '0')
     saveICloudSyncCheckpoint('0', { accountToken: 'account', version: 'latest', localHash: 'a'.repeat(64) })
@@ -92,13 +94,50 @@ describe('pre-simulation iCloud launch', () => {
     await act(async () => {})
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Review snapshots' })) })
     expect(screen.getByRole('heading', { name: 'Snapshots' })).toBeVisible()
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^1 hour/ })) })
+    const snapshot = screen.getByRole('button', { name: /1,000 B Factory.*12 PP.*2 Purges/i })
+    expect(snapshot).toHaveTextContent('1 hr 10 min ago')
+    expect(snapshot.querySelector('time')).toHaveAttribute('datetime', savedAt)
+    expect(snapshot.querySelector('time')).toHaveTextContent(new Date(savedAt).toLocaleString())
+    expect(screen.queryByRole('button', { name: 'Use this snapshot' })).not.toBeInTheDocument()
+    expect(startup.backup.recoveryRead).toHaveBeenCalledOnce()
+    await act(async () => { fireEvent.click(snapshot) })
+    expect(startup.backup.recoveryRead).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('heading', { name: 'On this device' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Selected snapshot' })).toBeVisible()
     expect(screen.getByText('25')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Use this snapshot' })).toBeVisible()
     expect(startup.backup.backup).not.toHaveBeenCalled()
     expect(startup.backup.protectConflict).not.toHaveBeenCalled()
+  })
+
+  it('keeps snapshots independently reviewable when one stats preview is slow or fails', async () => {
+    const cloud = createInitialGameState()
+    importICloudSaveJson(serializeSaveForExport(cloud), '0')
+    saveICloudSyncCheckpoint('0', { accountToken: 'account', version: 'latest', localHash: 'a'.repeat(64) })
+    sessionStorage.setItem('tens_review_icloud_recovery', '0')
+    const now = Date.now()
+    let rejectSlow
+    startup.backup = {
+      inspect: vi.fn().mockResolvedValue({ accountToken: 'account', version: 'latest' }),
+      recoveryList: vi.fn().mockResolvedValue({ entries: [
+        { key: '1-1', savedAt: new Date(now - 70 * 60_000).toISOString(), version: 'slow', schemaVersion: SAVE_SCHEMA_VERSION },
+        { key: '4-1', savedAt: new Date(now - 255 * 60_000).toISOString(), version: 'fast', schemaVersion: SAVE_SCHEMA_VERSION },
+      ] }),
+      recoveryRead: vi.fn().mockImplementationOnce(() => new Promise((_, reject) => { rejectSlow = reject }))
+        .mockResolvedValue({ payload: serializeSaveForExport(cloud) }),
+      backup: vi.fn(),
+    }
+    startup.start.mockResolvedValue('resolved_local')
+    render(<App />)
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: /Loading stats.*1 hr 10 min ago/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Stream capacity.*4 hr 15 min ago/i })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Continue playing' })).toBeEnabled()
+    await act(async () => { rejectSlow(new Error('offline')) })
+    const unavailable = screen.getByRole('button', { name: /Stats unavailable.*1 hr 10 min ago/i })
+    await act(async () => { fireEvent.click(unavailable) })
+    expect(screen.getByRole('heading', { name: 'Selected snapshot' })).toBeVisible()
+    expect(startup.backup.backup).not.toHaveBeenCalled()
   })
 
   it('opens the snapshots list directly from the Settings entry', async () => {
