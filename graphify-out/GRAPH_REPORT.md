@@ -1,7 +1,7 @@
-# Graph Report - tens-factory-rebased  (2026-12-14)
+# Graph Report - tens-1636-ci-fix  (2026-12-14)
 
 ## Corpus Check
-- 497 files · ~889,132 words
+- 497 files · ~889,208 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 36 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7e22beaa`
+- Built from commit: `1380550a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1418,7 +1418,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `vitest` connect `createInitialGameState` to `getActiveChallenge`, `sentryAdapter.js`, `engine.js`, `dailyChallenges.js`, `AchievementsPage/index.test.jsx`, `useIncrementalGame.js`, `navAttention.js`, `startupICloudSync.js`, `useFactoryInversion.js`, `manualFeedback.test.js`, `SprintsTab.test.jsx`, `engine.test.js`, `bot.mjs`, `admobAdapter.js`, `timeSync/index.js`, `ICloudBackupSection.jsx`, `engine.challengesTier.test.js`, `useSwipeViews`, `storage.js`, `adaptSaveForCurrentSchema`, `themeShop.test.js`, `clampNonNegative`, `manualAssistant.js`, `capacitorConfig.test.js`, `Button`, `asc-iap-products.mjs`, `ref_node_fs`, `package.json`, `App.test.jsx`, `generate-pwa-icons.mjs`, `purgeDividend.test.js`, `firebaseBackend.js`, `engine.achievements.test.js`, `FactoryTab.jsx`, `getGuideVersionMark`, `AppNav/index.jsx`, `tokens.js`, `ref_node_fs`, `gameServices/index.js`, `ref_node_path`, `missions.js`, `hackathon.js`, `formatAmount`, `testflight-cadence.mjs`, `config.js`, `guides.js`, `lint-e2e-player-actions.mjs`, `SwipeStage.jsx`, `haptics.js`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Are the 49 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 49 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**

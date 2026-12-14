@@ -46,7 +46,6 @@ import { isDevModeActive, loadGameState } from 'game/storage'
 import { SANDBOX_RETURN_WINDOW_MS } from 'game/sandboxStorage'
 import App, { loadWithReload, RELOAD_FLAG } from './App'
 import { trackNativeConfirm } from 'components/ConfirmDialog'
-import { GUIDE_DEFINITIONS } from 'game/guides'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
 
