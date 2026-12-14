@@ -1,0 +1,65 @@
+import styled, { keyframes } from 'styled-components'
+
+// Coordinates trace the ten bars from the shipping Rising Ten icon.
+const heights = [30, 60, 94, 126, 150, 167, 182, 205, 245, 304]
+const offsets = [0, 70, 141, 211, 281, 352, 422, 493, 563, 634]
+const pulse = keyframes`
+  0%, 65%, 100% { opacity: 0.51; }
+  28% { opacity: 1; }
+`
+
+const Screen = styled.main`
+  align-content: center;
+  background: radial-gradient(ellipse at 50% 47%,
+    color-mix(in srgb, ${p => p.theme.color.accent} 10%, ${p => p.theme.color.page}), ${p => p.theme.color.page} 68%);
+  box-sizing: border-box;
+  color: ${p => p.theme.color.text};
+  display: grid;
+  gap: 0.9rem;
+  inset: 0;
+  justify-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  position: fixed;
+  text-align: center;
+
+  svg {
+    color: ${p => p.theme.color.accent};
+    inline-size: clamp(6rem, 40vw, 11rem);
+    max-inline-size: 100%;
+    max-block-size: 20dvh;
+    overflow: visible;
+  }
+  rect {
+    animation: ${pulse} 1.55s ease-in-out infinite;
+    animation-delay: var(--start);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    rect { animation: none; }
+  }
+  h1 {
+    font: 700 clamp(2.25rem, 11vw, 4rem)/1 ${p => p.theme.font.display};
+    letter-spacing: 0.12em;
+    margin: 0;
+    padding-inline-start: 0.12em;
+  }
+  p {
+    color: ${p => p.theme.color.textMuted};
+    font: 500 0.8rem/1.35 ${p => p.theme.font.body};
+    margin: 0.2rem 0 0;
+    min-block-size: 2.7em;
+    max-inline-size: 27ch;
+    overflow-wrap: anywhere;
+  }
+`
+
+const StartupSplash = ({ message }) => <Screen>
+  <svg viewBox="0 0 676 304" fill="currentColor" aria-hidden="true" focusable="false">
+    {heights.map((height, index) => <rect key={offsets[index]} x={offsets[index]} y={304 - height} width={42}
+      height={height} rx={21} style={{ '--start': `${index * 70}ms` }} />)}
+  </svg>
+  <h1>TENS</h1>
+  <p role="status">{message}</p>
+</Screen>
+
+export default StartupSplash

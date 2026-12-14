@@ -16,6 +16,7 @@ import { useICloudSync } from 'services/useICloudSync'
 import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
 import ICloudLiveMirror from 'components/ICloudLiveMirror'
 import StartupICloudRecovery from 'components/StartupICloudRecovery'
+import StartupSplash from 'components/StartupSplash'
 import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
@@ -912,21 +913,16 @@ function RunningGame({ iCloudStartupProof }) {
   )
 }
 
-const SyncBeforeStart = styled.div`
-  align-content: center;
-  background: #101622;
-  color: #f1f5ff;
-  display: grid;
-  font: 600 1rem system-ui, sans-serif;
-  min-height: 100dvh;
-  text-align: center;
-`
+const SyncBeforeStart = ({ children }) =>
+  <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}>
+    <StartupSplash message={children} />
+  </ThemeProvider>
 
 function App() {
   const [initialCandidate] = useState(startupICloudCandidate)
   const presence = useICloudPresence(Boolean(initialCandidate))
   if (presence.blocked) return <ICloudLiveMirror />
-  if (presence.sleeping || !presence.ready) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
+  if (presence.sleeping || !presence.ready) return <SyncBeforeStart>Checking iCloud progress…</SyncBeforeStart>
   return <ICloudStartupGame />
 }
 
@@ -971,7 +967,7 @@ function ICloudStartupGame() {
       .finally(() => window.clearTimeout(timeout))
     return () => { current = false; window.clearTimeout(timeout) }
   }, [candidate, reviewRequested])
-  if (waiting) return <SyncBeforeStart role="status">{resolving ?? 'Checking iCloud progress…'}</SyncBeforeStart>
+  if (waiting) return <SyncBeforeStart>{resolving ?? 'Checking iCloud progress…'}</SyncBeforeStart>
   if (resolution) return <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}><StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
     onContinue={proof => {
       clearICloudRecoveryRequest()
