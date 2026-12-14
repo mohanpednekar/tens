@@ -173,6 +173,7 @@ describe('Manual Search and on-device selection', () => {
     expect(screen.queryByRole('button', { name: 'Ask AI' })).not.toBeInTheDocument()
     fireEvent.change(input, { target: { value: 'bitrate' } })
     expect(topic('Byte Foundry')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('1 unlocked topic found.')
     expect(screen.queryByLabelText('overview section')).not.toBeInTheDocument()
     for (const value of ['cheat codes', 'Storage']) {
       fireEvent.change(input, { target: { value } })

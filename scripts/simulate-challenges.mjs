@@ -35,7 +35,7 @@ const {
   convertIntroBitsToKilobytes, createInitialGameState, fillDataLakeManually, formatCurrency,
   getLastTierXpTickspeedMinConsumption, getPurchaseBlockSize, getTierAffordableQuantity, getTierBulkQuantity,
   getTierSpendableAmount, getVisibleStoragePoolCount, isBoosterPurchaseAvailable, isDataLakeManualFillAvailable,
-  isTierUnlocked, overclockGame, purgeGame, queueIntroCapacityUpgrade, scaleUpGame, provisionDisk, tapIntroBit,
+  isStorageUnlocked, isTierUnlocked, overclockGame, purgeGame, queueIntroCapacityUpgrade, scaleUpGame, provisionDisk, tapIntroBit,
   tapPoolBuffer, tickGame, buyPrestigeSpeedBonus, enterChallenge, getPurgeGoalBits, getActiveChallenge, isProductionFrozen,
 } = E
 const { COMPUTE_BOOST_TIER_FIELDS, DATA_LAKE_TIER_COUNT, MONEY_ID, TIER_DEFINITIONS, CHALLENGE_DEFINITIONS, PURGE_THRESHOLD } = L
@@ -84,28 +84,11 @@ function actFoundry(state, { capacityCapBits = null } = {}) {
   const canGrowCapacity =
     capacityCapBits == null || (s.intro?.capacity ?? 0) < capacityCapBits
 
-  // Byte Foundry funds Byte Factory pull-based and fully automatically now (tickDiskPull /
-  // tickDiskLevelOneCachePull, run unconditionally inside tickGame every tick — issue #571): a
-  // full permanent Disk carried across Prestige, sitting at tier01's fresh level-1 cost with zero
-  // purchase-level progress, gets pulled the very next tick regardless of anything this bot does —
-  // there is no autobuyer gate left to pause, and no manual redeem call left to make or defer. The
-  // convert-before-pull ordering that used to matter for avoiding a Foundry-gate softlock (tier01's
-  // level racing ahead of Memory capacity before convertIntroBitsToKilobytes ever flips
-  // mainGameUnlocked) is now an engine-level fact (tickDiskPull runs at the very end of tickGame's
-  // own pipeline, after tickIntroAutoInvest), not something bot strategy can influence either way.
+  // A new save must reach Storage, then use its visible Provision Disk control.
+  // The first completed disk unlocks Factory; there is no manual transfer to bypass it.
   if (!s.intro?.mainGameUnlocked) {
-    for (let i = 0; i < 64; i += 1) {
-      const next = convertIntroBitsToKilobytes(s)
-      if (next === s) break
-      s = next
-    }
-    s = actCapacityUpgrade(s, canGrowCapacity)
-    for (let i = 0; i < 64; i += 1) {
-      const next = convertIntroBitsToKilobytes(s)
-      if (next === s) break
-      s = next
-    }
-    return s
+    if (isStorageUnlocked(s)) return provisionDisk(s)
+    return actCapacityUpgrade(s, canGrowCapacity)
   }
 
   s = provisionDisk(s)

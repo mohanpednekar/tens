@@ -99,3 +99,12 @@ export const scrollPastBalances = (sentinel, bar, pinnedTop = 0) => {
   const top = Math.max(0, Math.ceil(current + Math.max(pastSentinel, barFlush) - scrollerTop))
   ;(scroller ?? window).scrollTo({ top, behavior: 'instant' })
 }
+
+
+// A pinned balance remains a disclosure. Move just its owning scroller back
+// to the full card without animating or moving keyboard focus.
+export const revealFullBalances = sentinel => {
+  if (!sentinel) return
+  const scroller = findScroller(sentinel)
+  ;(scroller ?? window).scrollTo({ top: 0, behavior: 'instant' })
+}

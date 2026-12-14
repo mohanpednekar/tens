@@ -53,7 +53,7 @@ through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
 (wide rail destinations in progression order; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
-until Storage's own capacity threshold is reached — never again after that, permanently revisitable),
+until the first Storage Pool disk is built — never again after that, permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige
 tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Sprints: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —

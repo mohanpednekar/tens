@@ -145,7 +145,7 @@ test('an existing Compile save keeps the offline notice but skips the old finale
   }))
   localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
   render(<App />)
-  expect(screen.getByLabelText('offline progress notice')).toBeVisible()
+  expect(screen.getByRole('dialog', { name: 'offline progress notice' })).toBeVisible()
   expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
   expect(screen.getByRole('heading', { name: 'Grow the Data Stream to 2 B' })).toBeVisible()
@@ -518,8 +518,9 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
   // Progress owns the visible title; the subtab's own heading stays for screen readers only (no repeat).
   expect(await screen.findByRole('heading', { level: 1, name: /^progress$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: /^milestones$/i })).toBeInTheDocument()
-  expect(screen.getByLabelText(/milestones category/i)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 2, name: /^milestones$/i })).toBeInTheDocument()
+  expect(screen.getByText('No completed milestones yet.')).toBeVisible()
+  expect(screen.queryByRole('list', { name: /milestones category/i })).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
@@ -539,8 +540,8 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   expect(screen.getByRole('button', { name: /redeem supporter unlock code/i })).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open manual/i }))
-  expect(screen.getByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
-})
+  expect(await screen.findByRole('heading', { level: 1, name: /^manual$/i }, { timeout: 10000 })).toBeInTheDocument()
+}, 15000)
 
 const secretToast = name => within(screen.getByRole('status', { name: 'achievement notifications' })).findByText(name, {}, { timeout: 5000 })
 
@@ -745,11 +746,12 @@ test('the Byte Factory screen has no second-level tabs; Firmware is its own AppN
   expect(within(tablist).getByRole('tab', { name: /open automation/i })).toHaveAttribute('aria-selected', 'true')
 })
 test('Hyperscale is hidden before its reveal and lets you buy a hyperscaler after Reboot', async () => {
-  seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 } })
+  seedMainGameState({ purge: { xp: 0, points: ERA_ELIGIBILITY_PP * 0.99, count: 1, highestMilestone: 1, unboundedUnlocked: true } })
   const { unmount } = render(<App />)
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   expect(screen.queryByRole('button', { name: /open hyperscale/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /⏻ reboot/i })).not.toBeInTheDocument()
   unmount()
   localStorage.clear()
 
@@ -759,8 +761,10 @@ test('Hyperscale is hidden before its reveal and lets you buy a hyperscaler afte
     eons: { balance: 11 },
   })
   render(<App />)
+  expect(screen.queryByRole('button', { name: '⏻ Reboot', exact: true })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'open hyperscale' }))
   await user.click(await screen.findByRole('button', { name: /buy hyperscaler for 1 kernels/i }))
+  expect(screen.queryByRole('button', { name: /^reboot/i })).not.toBeInTheDocument()
   expect(screen.getByLabelText('Hyperscaler value')).toHaveTextContent('1 owned')
   expect(screen.getByRole('button', { name: /buy hyperscaler for 10 kernels/i })).toBeEnabled()
   expect(screen.getByRole('button', { name: /unlock auto hyperscaler/i })).toBeDisabled()
@@ -3519,7 +3523,7 @@ test('Upgrade Data Stream remains visible after Combine and is uncapped by any p
   expect(balanceBar).toHaveAttribute('aria-valuemax', String(INTRO_CAPACITY_CAP_BITS))
 })
 
-test('the manual transfer-block row is gone — the always-on auto-convert is now the only path through the gate, regardless of Buffer/Storage state', () => {
+test('the manual transfer-block row is absent on both sides of the Factory gate', () => {
   // Covers every state the removed manual row used to render in (fresh/pre-Combine, past the
   // conversion-unlock threshold, past Storage's own reveal threshold, and post-unlock) — none of
   // them should ever show a "convert" button or the transfer-blocks group any more.
@@ -3538,7 +3542,7 @@ test('the manual transfer-block row is gone — the always-on auto-convert is no
   expect(screen.queryByRole('group', { name: /byte foundry kilobyte transfer blocks/i })).not.toBeInTheDocument()
 })
 
-test('auto-converts a full block once the threshold is reached — the sole remaining path through the gate now the manual row is gone', () => {
+test('auto-converts a full block after Factory has previously unlocked', () => {
   vi.useFakeTimers()
 
   // A big jump — passive production or a large offline-progress catch-up — that skips straight
@@ -3547,13 +3551,14 @@ test('auto-converts a full block once the threshold is reached — the sole rema
     bits: FRESH_CYCLE_BLOCK_BITS - 1,
     capacity: INTRO_CAPACITY_CAP_BITS,
     byteCreated: true,
+    mainGameUnlocked: true,
   }, { guides: { catalog: 2, seen: { factory: '0.56.0' } } })
   const { unmount } = render(<App />)
 
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
 
-  // Transitioned to MainPage (mainGameUnlocked flips on the bulk auto-invest) with all 8 Kilobytes
-  // granted at once, completing tier01's first level — with no manual click at all.
+  // Existing Factory saves still get all 8 Kilobytes at once as the stream fills,
+  // completing tier01's first level without a manual click.
   expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 8\b/i)
 
@@ -3739,29 +3744,19 @@ test('the Combine button shows fill progress toward INTRO_BYTE_COMBINE_COST', ()
   expect(combineProgress).toHaveAttribute('aria-valuemax', String(INTRO_BYTE_COMBINE_COST))
 })
 
-test('the intro auto-transitions into the main game once the bit balance crosses the auto-invest threshold', () => {
+test('reaching the old conversion threshold does not bypass the first disk', () => {
   vi.useFakeTimers()
-
-  // Starts one bit below the threshold. Production delivers continuously now — the fill-based
-  // multiplier (see FILL_MULTIPLIER_* in game/layers) tapers it toward FILL_MULTIPLIER_MIN_PERCENT
-  // (10%) this close to a full Buffer, so a few ticks close that last bit.
   seedIntroState({
-    bits: FRESH_CYCLE_BLOCK_BITS - 1,
+    bits: FRESH_CYCLE_BLOCK_BITS - 8,
     capacity: FRESH_CYCLE_BLOCK_BITS,
     byteCreated: true,
-  }, { guides: { catalog: 2, seen: { factory: '0.56.0' } } })
+  }, { guides: { catalog: 2, seen: { storage: '0.45.0' } } })
   const { unmount } = render(<App />)
-
+  act(() => { vi.advanceTimersByTime(TICK_RATE_MS * 10) })
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-
-  act(() => { vi.advanceTimersByTime(TICK_RATE_MS * 5) })
-
-  // Transitioned to MainPage — the Byte Foundry heading is gone, replaced by the game itself, with
-  // the auto-invest-granted Kilobytes already owned.
-  expect(screen.queryByRole('heading', { level: 1, name: /byte foundry/i })).not.toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
-  expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 8\b/i)
-
+  expect(screen.getByRole('button', { name: /^provision disk$/i })).toBeVisible()
+  expect(screen.queryByRole('heading', { level: 1, name: /^byte factory$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: /foundry feeds the factory/i })).not.toBeInTheDocument()
   unmount()
   vi.useRealTimers()
 })
@@ -4017,4 +4012,23 @@ describe('loadWithReload', () => {
     await expect(loadWithReload(fail)).rejects.toThrow('404')
     expect(reload).toHaveBeenCalledTimes(1)
   })
+})
+
+test('Factory Tuning purchases spend PP and show the new multipliers in Prestige Firmware', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({
+    resources: { base: 10 },
+    ...allTiersSmartSeed(),
+    purge: { xp: 0, points: 60, count: 1, highestMilestone: 1 },
+  })
+  render(<App />)
+  await openPerksTab(user, /open prestige/i)
+  const scale = screen.getByLabelText('Scale Up Tuning upgrade')
+  const clock = screen.getByLabelText('Overclock Tuning upgrade')
+  expect(scale).toHaveTextContent('×2 → ×2.5')
+  await user.click(within(scale).getByRole('button', { name: 'Buy Scale Up Tuning level 1 for 10 Purge Points' }))
+  expect(scale).toHaveTextContent('×2.5 → ×3')
+  await user.click(within(clock).getByRole('button', { name: 'Buy Overclock Tuning level 1 for 50 Purge Points' }))
+  expect(clock).toHaveTextContent('+11% → +12%')
+  expect(within(clock).getByRole('button', { name: 'Buy Overclock Tuning level 2 for 500 Purge Points' })).toBeDisabled()
 })

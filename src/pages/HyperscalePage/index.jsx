@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import styled from 'styled-components'
 import Button from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
@@ -26,10 +26,16 @@ const RebootCard = styled(StatCard)`
   p { color: ${p => p.theme.color.textMuted}; line-height: 1.45; }
 `
 
+const RebootButton = styled(Button)`
+  min-block-size: 44px;
+  min-inline-size: 44px;
+`
+
 const kernels = n => `${formatAmount(n)} ${n === 1 ? 'Kernel' : 'Kernels'}`
 
 export default function HyperscalePage({ game, rebootIntroPending = false, tabletSinglePage = false }) {
   const [confirming, setConfirming] = useState(false)
+  const rebootSummaryId = useId()
   const { state, actions } = game
   const balance = state.eons?.balance ?? 0
   const era = state.era?.count ?? 0
@@ -43,19 +49,17 @@ export default function HyperscalePage({ game, rebootIntroPending = false, table
         <PageHeader title="Hyperscale" icon="☁">
           <p aria-label="Hyperscale balances">Era {formatAmount(era + 1)} · {kernels(balance)} held</p>
         </PageHeader>
-        <RebootCard aria-label="Reboot">
+        {ready && <RebootCard aria-label="Reboot">
           <h2>Reboot</h2>
-          <p>{ready
-            ? `Ready. Next Reboot awards ${award}.`
-            : `${formatAmount(state.purge?.points ?? 0)} PP held of 1 Googol PP required.`}</p>
-          <Button type="button" variant="prestige" disabled={!canReboot}
-            aria-label={canReboot ? 'Reboot — open confirmation' : rebootIntroPending ? 'Reboot — introduction pending' : 'Reboot — requires 1 Googol unspent Purge Points'}
-            onClick={() => setConfirming(true)}>⏻ Reboot…</Button>
-        </RebootCard>
+          <p id={rebootSummaryId}>Ready. Next Reboot awards {award}.</p>
+          <RebootButton type="button" variant="prestige" disabled={!canReboot} aria-describedby={rebootSummaryId}
+            aria-label={canReboot ? 'Reboot — open confirmation' : 'Reboot — introduction pending'}
+            onClick={() => setConfirming(true)}>⏻ Reboot…</RebootButton>
+        </RebootCard>}
         {earnedKernels
           ? <KernelUpgrades game={game} />
           : <RebootCard><h2>Hyperscalers</h2><p>Spend Kernels from your first Reboot to buy Hyperscalers. They build your Factory’s Flops boost over time.</p></RebootCard>}
-        <ConfirmDialog open={confirming} title="Reboot?" confirmLabel="Reboot" confirmVariant="prestige"
+        <ConfirmDialog open={confirming && canReboot} title="Reboot?" confirmLabel="Reboot" confirmVariant="prestige"
           cancelLabel="Cancel" onCancel={() => setConfirming(false)}
           onConfirm={() => {
             if (canReboot) actions.eraAscend()

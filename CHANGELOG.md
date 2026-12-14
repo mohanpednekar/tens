@@ -7,17 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- Settings go from saved progress and display choices to feedback, game tools, purchases and about; reset and erase stay separate.
+### Added
+- Add optional Scale Up and Overclock Tuning to Prestige Firmware, purchasable with PP.
 
-- Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
+### Changed
+- Unlock Storage Pools at 1 KiB and reveal Factory when the first disk finishes provisioning. Existing Factory unlocks stay intact.
+- Reveal Reboot only with one Googol of unspent Purge Points; keep earned Hyperscale upgrades and Reboot history visible after a reset.
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.60.0] - 2026-12-14
 
 ### Added
+- Native portrait phones now show the top unlocked currencies in the notch shoulders across game screens.
 - On iPhone and iPad, choose the optional 10ⁿ Home Screen icon in Settings → Display → App Icon, or switch back to the default trailer bars.
 - Hyperscale is a dedicated Systems screen for Reboot and Hyperscalers. Reboot opens from Factory, and your Kernels and upgrades are on that same screen.
 - Scale Up Head Start starts future Factory runs with up to ten Scale Ups already complete. The first costs 30 PP, and each level costs ten times as much.
 - Stats shows the last 10 Purges and Reboots together, with individual run times when recorded.
 
 ### Changed
+- Settings go from saved progress and display choices to feedback, game tools, purchases and about; reset and erase stay separate.
+- iCloud Sync can reconcile matching or clearly ahead progress automatically. It keeps both copies when their gameplay choices differ. <!-- internal -->
 - iCloud Sync uses an on/off switch in Settings. First-time setup still reviews which copy to use.
 - Reboot remembers the Foundry’s unlocked disk sizes and automatically rebuilds toward its previous upgrades, like Reformat.
 - The game icon now uses the ten-bar mark from the official trailer’s title reveal in the default game colors across web and native launchers.
@@ -29,16 +46,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The TENS homepage showcases the game, official trailer, and screenshots. The playable web app is at `/web/` on the same domain, so browser progress carries over. Existing installed shortcuts continue to open the game.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
+- Factory balance cards no longer flicker between layouts during small scroll reversals.
+- Pop-ups keep keyboard focus inside them, fit at larger text sizes, and no longer have their buttons covered by achievement toasts.
+- Narrow-screen navigation, Firmware, challenges, and Progress are easier to read and operate. The Manual announces search results and puts focus on the topic you opened.
+- Keyboard focus follows the first Ping, the pinned Factory balance opens its breakdown, and Foundry speed details fit narrow screens with larger text.
 
 - Ping returns to the Data Stream after Reformat. Tap to generate your first eight bits, then automatic Compile takes over.
-
-### Security
-
 
 ## [0.59.0] - 2026-12-12
 

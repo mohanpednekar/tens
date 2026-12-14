@@ -36,7 +36,7 @@ import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
 import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
-import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
+import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
@@ -189,6 +189,13 @@ function RunningGame({ iCloudStartupProof }) {
   const preludePending = awaitingFirstPing && !isGuideSeen(game.state, OPENING_PRELUDE_ID)
   const focusPingOnReveal = useRef(false)
   const pingButton = useRef(null)
+  const passOpeningPingFocus = useRef(false)
+  const focusFoundryPing = useCallback(node => {
+    if (!node || !passOpeningPingFocus.current) return
+    passOpeningPingFocus.current = false
+    // The old Ping is gone; do not steal focus if the player moved it in the meantime.
+    if (document.activeElement === document.body) node.focus()
+  }, [])
   useLayoutEffect(() => {
     if (!preludePending && awaitingFirstPing && focusPingOnReveal.current) {
       focusPingOnReveal.current = false
@@ -205,6 +212,7 @@ function RunningGame({ iCloudStartupProof }) {
   const firstPing = () => {
     if (!awaitingFirstPing || firstPingPressed.current) return
     firstPingPressed.current = true
+    passOpeningPingFocus.current = document.activeElement === pingButton.current
     setRevealingFirstPing(true)
     game.actions.tapIntroBit()
   }
@@ -640,7 +648,7 @@ function RunningGame({ iCloudStartupProof }) {
       )
     } else switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage showMission={primary && !swipePreview} onOpenFactory={() => navigate('game')} inlinePower={inlinePower} iPadLayout={iPad} showPower={showBoosters} powerEntry={inlinePower && primary && !swipePreview ? powerEntry : undefined} onOpenPower={!inlinePower && showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <ByteFoundryPage showMission={primary && !swipePreview} onIntroPingMount={primary && !swipePreview ? focusFoundryPing : undefined} onOpenFactory={() => navigate('game')} inlinePower={inlinePower} iPadLayout={iPad} showPower={showBoosters} powerEntry={inlinePower && primary && !swipePreview ? powerEntry : undefined} onOpenPower={!inlinePower && showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
         break
       case 'info':
         content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
@@ -711,7 +719,7 @@ function RunningGame({ iCloudStartupProof }) {
         )
         break
       default:
-        content = <MainPage game={game} onOpenHyperscale={!swipePreview && showHyperscale ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <MainPage game={game} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -891,7 +899,7 @@ function App() {
       if (!current) return
       current = false
       const accepted = status === 'unchanged' ? candidate.checkpoint
-        : status === 'downloaded' ? loadICloudSyncCheckpoint(candidate.slotId) : null
+        : ['downloaded', 'aligned', 'local_ahead'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
       if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
       setWaiting(false)
     }

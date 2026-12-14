@@ -90,7 +90,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'storage', introducedIn: '0.11.0', updatedIn: '0.45.0',
     page: 'foundry', manualSection: 'storage section', priority: 90,
     steps: [
-      step('Storage & Disks', 'Build a disk to store Foundry data. A full disk completes its matching Factory level automatically if that level has no progress yet. The disk then empties and refills.', '💾'),
+      step('Storage & Disks', 'Your Data Stream can now feed a Storage Pool. Tap Provision Disk to build your first 1 KB disk.', '💾'),
       step('Move data sooner', 'Ping a pool to boost its transfers. Tap an empty disk to prioritize filling it with available data.', '⚡'),
     ],
   },
@@ -106,7 +106,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'factory', milestone: 'Byte Factory unlocked', presentation: 'full', layout: 'factoryChain', introducedIn: '0.1.0', updatedIn: '0.41.0',
     page: 'game', manualSection: 'overview section', priority: 100,
     trigger: { kind: 'factoryUnlocked' },
-    steps: [step('Foundry feeds the Factory', 'Your first production chain starts here. The two screens do different jobs.', '🏭')],
+    steps: [step('Foundry feeds the Factory', 'Your first disk brought the Factory back online. The Foundry supplies data; the Factory puts it to work.', '🏭')],
   },
   {
     id: 'accelerate', introducedIn: '0.6.0', updatedIn: '0.57.0',
@@ -146,6 +146,7 @@ export const GUIDE_DEFINITIONS = [
   {
     id: 'dataLakes', introducedIn: '0.15.1', updatedIn: '0.36.0',
     page: 'foundry', manualSection: 'storage section', priority: 70,
+    trigger: { kind: 'factoryUnlocked' },
     steps: [step('Data Lakes', 'After building the pool’s first disk, use the lake’s price button to turn stored data into Power units. Smaller lake disks consolidate into larger ones.', '💧')],
   },
   {
@@ -170,7 +171,7 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Firmware & Purge Points', `Spend Purge Points on lasting upgrades in Firmware → Prestige. The Speed bonus costs ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP and grows with your Purge count.`, '🔧')],
   },
   {
-    id: 'scaleUpHeadStart', introducedIn: 'next', updatedIn: 'next',
+    id: 'scaleUpHeadStart', introducedIn: '0.60.0', updatedIn: '0.60.0',
     page: 'perks', manualSection: 'prestige section', priority: 96,
     trigger: firstPurge,
     eligible: state => !state.challenges?.active

@@ -946,7 +946,7 @@ const ByteFoundryPage = props => {
   )
 }
 
-const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex, openCards, setOpenCards, showPower, iPadLayout, inlinePower = false, highestPowerTier = 0 }) => {
+const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProgress = true, tabletSinglePage = false, showMission = true, onIntroPingMount, onOpenFactory, onOpenPower, expandedPoolIndex, panelPool, setExpandedPoolIndex, setPickedPoolIndex, openCards, setOpenCards, showPower, iPadLayout, inlinePower = false, highestPowerTier = 0 }) => {
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const { intro } = state
   const sidePanelWide = useSidePanelWide()
@@ -1214,7 +1214,9 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
             : diskBuildQueued
               ? `Armed — draws from the pool staging at the pool's fixed bandwidth${diskBuildBlockedByPriority ? ' once Disk Fill is done' : ''} (${diskPassesCollected}/${diskPassesRequired} passes so far)`
               : canStartDiskBuild
-                ? (diskRedeemTierName
+                ? (!intro.mainGameUnlocked
+                  ? `Uses ${formatDiskSize(diskCost)} from this Storage Pool. The disk starts empty and fills on its own.`
+                  : diskRedeemTierName
                   ? `Costs ${formatDiskSize(diskCost)}, paid in ${diskPassesRequired} pass${diskPassesRequired === 1 ? '' : 'es'} of ${formatDiskSize(diskSize)} each (${diskPassesCollected}/${diskPassesRequired} collected) — creates an empty ${formatDiskSize(diskSize)} container; its cache fills it automatically, and once full it is pulled right away to complete a ${diskRedeemTierName} level`
                   : `Costs ${formatDiskSize(diskCost)}, paid in ${diskPassesRequired} pass${diskPassesRequired === 1 ? '' : 'es'} of ${formatDiskSize(diskSize)} each (${diskPassesCollected}/${diskPassesRequired} collected) — creates an empty ${formatDiskSize(diskSize)} container; its cache fills it automatically; it is pulled once its matching tier reaches the matching level`)
                 : diskBuildBlockedByPriority
@@ -1365,7 +1367,9 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           )}
           {showFirstDiskHint && (
             <FirstDiskHint>
-              Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.
+              {intro.mainGameUnlocked
+                ? 'Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.'
+                : 'Provisioning uses data from this Storage Pool. A completed disk can fill and refill.'}
             </FirstDiskHint>
           )}
         </ProvisionCard>
@@ -1592,6 +1596,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
       {/* Reformat keeps the Factory unlocked but clears the Byte; Ping must return until Compile. */}
       {!intro.byteCreated && (
         <IntroPingButton
+          ref={onIntroPingMount}
           aria-label="ping to generate a bit"
           disabled={isFull}
           onClick={actions.tapIntroBit}

@@ -57,7 +57,7 @@ describe('opt-in iCloud controller', () => {
     await waitFor(() => expect(result.current.status).toBe('conflict'))
     expect(loadICloudSyncCheckpoint('0').base.paused).toBe('conflict')
     expect(bridge.backup).not.toHaveBeenCalled()
-    expect(bridge.restore).not.toHaveBeenCalled()
+    expect(bridge.restore).toHaveBeenCalledWith({ slotId: '0', accountToken: 'A', version: 'r2' })
     act(() => window.dispatchEvent(new Event('focus')))
     expect(bridge.inspect).toHaveBeenCalledTimes(1)
     act(() => { expect(result.current.stop()).toBe(true) })

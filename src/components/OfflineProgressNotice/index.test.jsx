@@ -322,7 +322,7 @@ describe('OfflineProgressNotice layout and ad-free offer', () => {
   it('closes when the dimmed area outside the card is tapped, but not the card itself', async () => {
     const dismiss = vi.fn()
     renderNotice({ dismissOfflineProgress: dismiss })
-    const card = screen.getByRole('status', { name: 'offline progress notice' })
+    const card = screen.getByRole('dialog', { name: 'offline progress notice' })
     await userEvent.click(card)
     expect(dismiss).not.toHaveBeenCalled()
     await userEvent.click(card.parentElement)

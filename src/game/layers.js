@@ -260,7 +260,7 @@ export const ACHIEVEMENT_GROUPS = [
   { id: 'foundrySpeed', name: 'Foundry speed', boostArea: 'foundry', reveal: { kind: 'foundrySpeedUnlocked', min: 2 } },
   { id: 'power', name: 'Power', boostArea: 'power', reveal: { kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] } },
   { id: 'tierLadder', name: 'Tier ladder', boostArea: 'factory', reveal: { kind: 'storageUnlocked' } },
-  { id: 'earlyFactory', name: 'Early Factory', boostArea: 'factory', reveal: { kind: 'storageUnlocked' } },
+  { id: 'earlyFactory', name: 'Early Factory', boostArea: 'factory', reveal: { kind: 'factoryUnlocked' } },
   { id: 'levelPower', name: 'Level power', boostArea: 'factory', reveal: { kind: 'storageUnlocked' } },
   { id: 'overclockStep', name: 'Overclock step', boostArea: 'factory', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] } },
   { id: 'firstPurge', name: 'First Purge and after', boostArea: 'purgePoints', reveal: { kind: 'googolReached' } },

@@ -50,12 +50,9 @@ Reports **Foundry** time (ticks until `intro.mainGameUnlocked`) and **Main → G
   `tickDiskLevelOneCachePull`, unconditional inside `tickGame` every tick, no autobuyer gate — issue
   #571): a full permanent Disk carried across Prestige, sitting at tier01's fresh level-1 cost with
   zero purchase-level progress, gets pulled the very next tick regardless of bot strategy, so there
-  is nothing left to pause or redeem manually here. While `mainGameUnlocked` is false, convert
-  Memory → Kilobytes (and apply the same Upgrade Data Stream rule below) until the gate opens; the
-  convert-before-pull ordering that used to matter for
-  avoiding a Foundry-gate softlock is now an engine-level fact (`tickDiskPull` runs at the very end
-  of `tickGame`'s own pipeline, after `tickIntroAutoInvest`), not something bot strategy can
-  influence either way. After unlock: Disk Fill → Disk Build → **Upgrade Data Stream**: click it (`queueIntroCapacityUpgrade`) the moment it is
+  is nothing left to pause or redeem manually here. While `mainGameUnlocked` is false, grow
+  Data Stream Capacity to 1 KiB, then use Provision Disk. The finished disk opens Factory.
+  After unlock: Disk Fill → Disk Build → **Upgrade Data Stream**: click it (`queueIntroCapacityUpgrade`) the moment it is
   armable — it drains from the Buffer inside `tickGame` (`tickCapacityUpgradeDrain`), pauses nothing and sits
   outside the forced priority order (`actCapacityUpgrade`) → convert → **Data Lake manual Fill** (`fillDataLakeManually`, capped at the next Booster's cost —
   a lake's only income source until its own pool's Storage array is entirely complete; automatic
@@ -179,7 +176,7 @@ imports — leave them alone unless that resolution itself breaks.
 
 **Do not** reintroduce the old `BUY_QUANTITY = 10` hardcode or a Foundry-skipping bot: both are
 wrong against the current game (real Buy batches to the cost-block boundary;
-`mainGameUnlocked` starts false and only flips via Foundry conversion). Also don't reintroduce
+`mainGameUnlocked` starts false and only flips after the first completed disk). Also don't reintroduce
 `getScaleUpRequirement`'s old `scaleUpCount + 6` or last-tier-multiples-of-3 shapes (superseded by the 3-completed-levels target mechanic above). `actSoftResets` calls Scale Up first while moving through the
 tier ladder, then skips it at the final-tier target until Overclock fires; do not turn that branch
 back into an unconditional pair of reset calls, which would starve Overclock's level-5 gate.

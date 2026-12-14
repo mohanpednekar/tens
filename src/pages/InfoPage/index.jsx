@@ -3,7 +3,7 @@ import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
-import { Children, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Children, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   formatAmount,
   isAchievementConditionMet,
@@ -154,7 +154,8 @@ const HeadingButton = styled.button`
   color: inherit;
   cursor: pointer;
   font: inherit;
-  padding: 0;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
   text-align: left;
   width: 100%;
 
@@ -167,17 +168,18 @@ const HeadingButton = styled.button`
 // A sub-topic inside an open section, collapsed by default (heading is the only toggle).
 const ManualSub = ({ title, heading: Heading = 'h3', onOpen, children }) => {
   const [open, setOpen] = useState(false)
+  const controls = useId()
   return (
     <>
       <Heading>
-        <HeadingButton aria-expanded={open} aria-label={`${title} subtopic`} onClick={() => {
+        <HeadingButton aria-controls={controls} aria-expanded={open} aria-label={`${title} subtopic`} onClick={() => {
           if (!open) onOpen?.()
           setOpen(prev => !prev)
         }} type="button">
-          {open ? '▾' : '▸'} {title}
+          <span aria-hidden="true">{open ? '▾' : '▸'}</span> {title}
         </HeadingButton>
       </Heading>
-      {open && children}
+      <div id={controls} hidden={!open}>{open && children}</div>
     </>
   )
 }
@@ -225,6 +227,17 @@ const TopicChevron = styled.span`
   margin-left: auto;
   transform: rotate(${p => p.$open ? "90deg" : "0"});
 `
+const ManualSearchStatus = styled.p`
+  margin: 0;
+  ${p => p.$hasResults && css`
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  `}
+`
 const TopicBody = styled.div`
   border-top: 1px solid ${p => p.theme.color.border};
   padding: .85rem .95rem;
@@ -245,7 +258,7 @@ const Search = styled.input`
   flex: 1;
   min-width: 0;
   width: 0;
-  min-height: 39px;
+  min-height: 2.75rem;
   padding: .25rem .75rem;
   border: 0;
   outline: 0;
@@ -302,12 +315,14 @@ const AnswerBody = styled(TopicBody)`
 const SourceLink = styled.button`
   background: none;
   border: 0;
+  min-height: 2.75rem;
   padding: .25rem 0;
   font: inherit;
   font-size: .9rem;
   color: ${p => p.theme.color.accent};
   text-decoration: underline;
   cursor: pointer;
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 `
 
 
@@ -347,6 +362,16 @@ const ManualGroup = ({ title, children }) => {
 
 const topicAnchor = label => 'manual-topic-' + label.replaceAll(' ', '-')
 
+// A source jump can open a topic in place or move its content into the wide panel.
+const focusManualTarget = id => {
+  const target = document.getElementById(id)
+  if (!target?.getClientRects().length || target.closest('[inert]')) return false
+  target.focus({ preventScroll: true })
+  if (document.activeElement !== target) return false
+  target.scrollIntoView?.({ block: 'center' })
+  return true
+}
+
 // On a wide landscape iPad the open topic reads in the side panel; the panel's header names it.
 const ItemTopicBody = styled(TopicBody)`
   ${manualText}
@@ -356,13 +381,13 @@ const ItemTopicBody = styled(TopicBody)`
 const RevealedManualSection = ({ label, title, icon, open: openProp, onOpenChange, children }) => {
   const { open, wide, toggle, controls, render } = useSidePanelItem(label, { title, open: openProp, onOpenChange })
   return (
-    <Section aria-label={label} id={topicAnchor(label)}>
+    <Section aria-label={label} id={topicAnchor(label)} tabIndex={-1}>
       <h2>
         <TopicRow $open={open} aria-controls={controls} aria-expanded={open} aria-label={title + ' topic'} onClick={toggle} type="button">
           <TopicIcon aria-hidden="true">{icon}</TopicIcon>{title}<TopicChevron $open={open && !wide} aria-hidden="true">›</TopicChevron>
         </TopicRow>
       </h2>
-      {render(<ItemTopicBody $panel={wide}>{children}</ItemTopicBody>)}
+      {render(<ItemTopicBody $panel={wide} aria-label={title} id={`${topicAnchor(label)}-content`} role="region" tabIndex={-1}>{children}</ItemTopicBody>)}
     </Section>
   )
 }
@@ -408,6 +433,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const [openSections, setOpenSections] = useState(() => (focus ? { [focus.section]: true } : {}))
   // Opening a topic from a link: in the side panel it replaces whatever was open, including topics a
   // search or Ask AI has hidden, so it is the one that shows when the list comes back.
+  const inputRef = useRef(null)
+  const [pendingFocus, setPendingFocus] = useState(null)
   const panelWide = useRef(false)
   const openFromLink = label => setOpenSections(prev => (panelWide.current ? { [label]: true } : { ...prev, [label]: true }))
   useEffect(() => {
@@ -415,9 +442,20 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
     assistant.switchMode('search')
     setQuery('')
     openFromLink(focus.section)
-    const id = window.requestAnimationFrame(() => document.getElementById(focus.anchor)?.scrollIntoView?.({ block: 'center' }))
-    return () => window.cancelAnimationFrame(id)
+    setPendingFocus({ id: focus.anchor, fallback: topicAnchor(focus.section) })
   }, [focus])
+  useEffect(() => {
+    if (!pendingFocus) return undefined
+    const { id, fallback } = pendingFocus
+    let frame = window.requestAnimationFrame(() => {
+      if (!focusManualTarget(id)) {
+        frame = window.requestAnimationFrame(() => {
+          if (!focusManualTarget(id)) focusManualTarget(fallback)
+        })
+      }
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [pendingFocus])
   // Bullets inside an always-visible topic that mention a later mechanic wait for that mechanic too.
   const shown = condition => isAchievementConditionMet(state, condition)
   // Spoiler gates for bullets that sit in an earlier topic: later layers are never named until reached.
@@ -465,7 +503,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
     assistant.switchMode('search')
     setQuery('')
     openFromLink(label)
-    window.requestAnimationFrame(() => document.getElementById(topicAnchor(label))?.scrollIntoView?.({ block: 'start' }))
+    const fallback = topicAnchor(label)
+    setPendingFocus({ id: `${fallback}-content`, fallback })
   }
 
   return (
@@ -478,6 +517,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
 
       <QueryBar onSubmit={event => { event.preventDefault(); if (aiMode) void assistant.ask() }}>
         <Search
+          ref={inputRef}
           aria-label={aiMode ? 'Ask about Tens' : 'Search unlocked topics'}
           type={aiMode ? 'text' : 'search'}
           placeholder={aiMode ? 'Ask about Tens…' : 'Search unlocked topics'}
@@ -519,12 +559,14 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <TopicCard>
             <AnswerBody role="status">
               <p>{reply.reason === 'unavailable' ? 'Ask AI is unavailable right now.' : 'No matching tip in the unlocked Manual.'}</p>
-              <SourceLink type="button" onClick={() => assistant.switchMode('search')}>Search instead</SourceLink>
+              <SourceLink type="button" onClick={() => {
+                assistant.switchMode('search')
+                inputRef.current?.focus()
+              }}>Search instead</SourceLink>
             </AnswerBody>
           </TopicCard>
         )}
       </> : <>
-        {query.trim() && ![['overview section', 'Overview', 'help troubleshooting backup save'], ['byte foundry section', 'Byte Foundry', 'capacity bitrate ping compile'], ['storage section', 'Storage', 'pool data lake disks'], ['power section', 'Power', 'boost cells'], ['compute flops section', 'Compute', 'flops'], ['accelerate section', 'Accelerate', 'speed latency'], ['tier autobuyers section', 'Tier Autobuyers', 'autobuyers firmware'], ['factory challenges section', 'Factory Challenges', 'challenge'], ['achievements section', 'Achievements', 'stars rewards'], ['milestones section', 'Milestones', 'milestone sprint streak'], ['prestige ladder section', 'Prestige ladder', 'resets'], ['scale up section', 'Scale Up', 'tier'], ['overclock section', 'Overclock', 'clock'], ['prestige section', 'Purge', seeLatePurge ? 'purge reset points dividend' : 'purge reset points'], ['sleep mode section', 'Sleep mode', 'offline sleep'], ['reboot section', 'Reboot', 'reboot reset kernels']].some(([id, title, keywords]) => isManualSectionRevealed(state, id) && matches(title, keywords)) && <p role="status">No unlocked topics match that search.</p>}
         <ManualGroup title="Getting started">
           <ManualSection {...section('overview section', 'Overview', '📖', 'help troubleshooting backup save')}>
           <ul>
@@ -568,7 +610,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <ul>
               <li>
                 <strong>Factory still locked?</strong> In Byte Foundry, use Upgrade Capacity until
-                the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)}. Factory appears automatically.
+                the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} and opens Storage Pools. Then use Provision Disk. The first completed disk unlocks Factory.
               </li>
               <li>
                 <strong>Can’t start another upgrade?</strong>{' '}
@@ -669,9 +711,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               <strong>Auto-convert</strong> turns Data Stream bits into free {firstTierName} at their
-              current per-unit cost, automatically, every cycle. The main game itself unlocks
-              (permanently) once Upgrade Capacity raises Capacity to Storage’s{' '}
-              {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} threshold.
+              current per-unit cost, automatically, once Factory is unlocked. Complete your first disk in a Storage Pool to unlock Factory permanently.
             </li>
           </ul>
 
@@ -1029,7 +1069,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <li>Achievements survive every reset except a full Reset.</li>
             <li>The Achievements screen (Progress → Achievements) keeps requirements short. Fine print for the ones that have some is listed here, once you can see the achievement.</li>
             {ACHIEVEMENT_DEFINITIONS.filter(def => def.details && !def.secret && isAchievementRevealed(state, def)).map(def => (
-              <li id={`manual-${def.id}`} key={def.id}>
+              <li id={`manual-${def.id}`} key={def.id} tabIndex={-1}>
                 <strong>{def.name}:</strong> {def.trigger ?? def.short}. {def.details}
               </li>
             ))}
@@ -1163,6 +1203,10 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               each completed Purge adds 10% of base Factory production: ×1.1 after one Purge, ×2 after ten, and ×11 after 100.
             </li>
             <li>
+              <strong>Factory Tuning</strong> (Firmware → Prestige) strengthens Scale Up and Overclock with Purge Points.
+              Each of the six Scale Up upgrades adds ×0.5 to the multiplier, up to ×5. Each of the ten Overclock upgrades adds +1% per Overclock level, up to +20%. These upgrades don’t apply in Challenges or Sprints.
+            </li>
+            <li>
               <strong>Scale Up Head Start</strong> (Firmware → Prestige) starts the next normal Factory run
               with the first Scale Ups already completed, including their production bonuses. The current
               run is unchanged. Costs 30, 300, 3,000 PP and so on, for up to ten Scale Ups.
@@ -1233,6 +1277,11 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           </ul>
         </ManualSection>
         </ManualGroup>
+        <ManualSearchStatus role="status" $hasResults={listedTopics.size > 0}>
+          {query.trim() ? (listedTopics.size === 0
+            ? 'No unlocked topics match that search.'
+            : `${listedTopics.size} unlocked ${listedTopics.size === 1 ? 'topic' : 'topics'} found.`) : ''}
+        </ManualSearchStatus>
       </>}
     </RootDiv>
     </SidePanelLayout>

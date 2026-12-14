@@ -126,6 +126,7 @@ const TabBar = styled.div`
 
 const TabButton = styled(Button)`
   flex: 1 1 4.5rem;
+  min-block-size: 2.75rem;
   font-size: 0.8rem;
 `
 
@@ -391,6 +392,21 @@ const FieldNode = ({ path, value, onCommit }) => {
 const VARIABLE_AREA_TABS = ['foundry', 'compute', 'factory', 'perks', 'purge', 'era']
   .map(id => VARIABLE_AREAS.find(area => area.id === id))
 
+const selectKeyboardVariableArea = (event, id, setArea) => {
+  const current = VARIABLE_AREA_TABS.findIndex(item => item.id === id)
+  const last = VARIABLE_AREA_TABS.length - 1
+  const next = {
+    ArrowLeft: current === 0 ? last : current - 1,
+    ArrowRight: current === last ? 0 : current + 1,
+    Home: 0,
+    End: last,
+  }[event.key]
+  if (next === undefined) return
+  event.preventDefault()
+  setArea(VARIABLE_AREA_TABS[next].id)
+  event.currentTarget.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]')[next]?.focus()
+}
+
 const safeStringify = state => JSON.stringify(state, null, 2)
 
 const getJsonError = text => {
@@ -593,9 +609,12 @@ const DevModePage = ({ game, onGuidePreview, tabletSinglePage = false }) => {
                         aria-controls="dev-variables-panel"
                         aria-label={`show ${item.label} variables`}
                         aria-selected={area === item.id}
+                        id={`dev-variables-tab-${item.id}`}
                         key={item.id}
                         onClick={() => setArea(item.id)}
+                        onKeyDown={event => selectKeyboardVariableArea(event, item.id, setArea)}
                         role="tab"
+                        tabIndex={area === item.id ? 0 : -1}
                         type="button"
                         variant={area === item.id ? 'primary' : 'neutral'}
                       >
@@ -605,7 +624,7 @@ const DevModePage = ({ game, onGuidePreview, tabletSinglePage = false }) => {
                       </TabButton>
                     ))}
                   </TabBar>
-                  <div aria-label={`${area} variables`} id="dev-variables-panel" key={fieldsEpoch} role="tabpanel">
+                  <div aria-labelledby={`dev-variables-tab-${area}`} id="dev-variables-panel" key={fieldsEpoch} role="tabpanel">
                     {areaKeys.map(key => (
                       <FieldNode key={key} onCommit={handleCommit} path={[key]} value={state[key]} />
                     ))}
