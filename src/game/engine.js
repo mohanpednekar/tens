@@ -8948,7 +8948,7 @@ const scaleUpGameCore = state => {
 
 // Counters behind the three Overclock step achievements, recorded on each successful claim (`before` is the
 // state the claim was made from): the deepest FIRST claim of a Purge cycle, a second-or-later claim made
-// without ever buying Accelerate this cycle, and a claim at OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL+ completed
+// exactly at its current requirement, and a claim at OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL+ completed
 // last-tier levels after DeGoogol.
 const recordOverclockAchievementCounters = (before, after) => {
   // Deliberately NO challenge exclusion: using a challenge's modified rules (F6 caps the tier ladder, F21 disables
@@ -8959,7 +8959,8 @@ const recordOverclockAchievementCounters = (before, after) => {
   const next = { ...counters }
   // Each achievement only counts once the previous one is earned, so a later one is never held without the earlier.
   if (firstOfCycle) next.maxFirstOverclock = Math.max(counters.maxFirstOverclock ?? 0, completed)
-  else if (!before.accelerateBoughtThisCycle && isAchievementEarned(before, 'overclockStep1')) next.acceleratelessOverclocks = 1
+  // Retain the legacy counter key so previously earned progress stays valid.
+  else if (completed === getOverclockRequirement(before) && isAchievementEarned(before, 'overclockStep1')) next.acceleratelessOverclocks = 1
   if (isOverflowModeUnlocked(before) && completed >= OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL && isAchievementEarned(before, 'overclockStep2')) next.overflowDeepOverclock = 1
   return { ...after, achievements: { earned: {}, ...after.achievements, counters: next } }
 }

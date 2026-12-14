@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Add optional Scale Up and Overclock Tuning to Prestige Firmware, purchasable with PP.
 
 ### Changed
+- Overclock Fast now rewards a repeat Overclock right at its target in one Purge. Accelerate is allowed.
 - Unlock Storage Pools at 1 KiB and reveal Factory when the first disk finishes provisioning. Existing Factory unlocks stay intact.
 - Reveal Reboot only with one Googol of unspent Purge Points; keep earned Hyperscale upgrades and Reboot history visible after a reset.
 

@@ -359,12 +359,17 @@ describe('Overclock step achievements', () => {
     expect(isAchievementEarned(later, 'overclockStep1')).toBe(false)
   })
 
-  it('Overclock fast: a second claim earns it only if no Accelerate was bought this Purge', () => {
-    const base = { ...withLevels(fresh(), 9), overclockLastClaimCompletedLevels: 5, achievements: { counters: { pings: 0 }, earned: { overclockStep1: true } } }
-    expect(isAchievementEarned(overclockGame(base), 'overclockStep2')).toBe(true)
-    expect(isAchievementEarned(overclockGame({ ...base, accelerateBoughtThisCycle: true }), 'overclockStep2')).toBe(false)
-    // The first claim never counts, even without Accelerate.
-    expect(isAchievementEarned(overclockGame(withLevels(fresh(), 5)), 'overclockStep2')).toBe(false)
+  it('Overclock fast: a repeat must hit the exact target and can use Accelerate', () => {
+    const ready = { ...fresh(), resources: { ...fresh().resources, [MONEY_ID]: 1e12 }, purchased: { tier01: 1 }, purchaseLevels: { ...fresh().purchaseLevels, tier01: 2 } }
+    const bought = buyGlobalTickspeedMultiplier(ready)
+    expect(bought.accelerateBoughtThisCycle).toBe(true)
+    const first = overclockGame(withLevels(bought, 6))
+    expect(isAchievementEarned(first, 'overclockStep1')).toBe(true)
+    expect(isAchievementEarned(first, 'overclockStep2')).toBe(false)
+    const target = getOverclockRequirement(first)
+    expect(isAchievementEarned(overclockGame(withLevels(first, target - 1)), 'overclockStep2')).toBe(false)
+    expect(isAchievementEarned(overclockGame(withLevels(first, target + 1)), 'overclockStep2')).toBe(false)
+    expect(isAchievementEarned(overclockGame(withLevels(first, target)), 'overclockStep2')).toBe(true)
   })
 
   it('buying Accelerate sets the cycle flag; Scale Up and Overclock carry it; Purge clears it', () => {
@@ -386,13 +391,13 @@ describe('Overclock step achievements', () => {
   })
 
   it('is strictly ordered: a later achievement is never earned without the earlier one', () => {
-    // Second claim, no Accelerate, but Patient Overclock not earned -> Overclock fast does not count.
+    // Second claim at target without Patient Overclock does not count.
     const noStep1 = { ...withLevels(fresh(), 9), overclockLastClaimCompletedLevels: 5 }
     expect(isAchievementEarned(overclockGame(noStep1), 'overclockStep2')).toBe(false)
     // Post-DeGoogol deep claim with only Patient Overclock earned -> Beyond Googol does not count.
     const onlyStep1 = { ...withLevels(fresh(), 12), purge: { ...fresh().purge, unboundedUnlocked: true }, achievements: { counters: { pings: 0 }, earned: { overclockStep1: true } } }
     expect(isAchievementEarned(overclockGame(onlyStep1), 'overclockStep3')).toBe(false)
-    // And the chain works in order within one Purge: deep first claim, then an Accelerate-free second claim.
+    // The chain works in one Purge: deep first claim, then a second claim at target.
     const first = overclockGame(withLevels(fresh(), 6))
     expect(isAchievementEarned(first, 'overclockStep1')).toBe(true)
     const second = overclockGame(withLevels(first, getOverclockRequirement(first)))
@@ -420,14 +425,16 @@ describe('Overclock step achievements', () => {
     expect(isAchievementEarned(after, 'overclockStep1')).toBe(true)
   })
 
-  it('a legacy save (no accelerateBoughtThisCycle key) that is mid-cycle never gets Overclock fast for free', () => {
+  it('loads legacy Accelerate history without blocking a later on-target Overclock', () => {
     const legacy = { ...JSON.parse(JSON.stringify(createInitialGameState())), overclockLastClaimCompletedLevels: 5, globalTickspeedMultiplier: 7 }
     delete legacy.accelerateBoughtThisCycle
     localStorage.setItem('tens_game_state', JSON.stringify(legacy))
     const loaded = loadGameState()
     expect(loaded.accelerateBoughtThisCycle).toBe(true)
-    const eligible = { ...loaded, purchaseLevels: { ...loaded.purchaseLevels, [lastTierId]: 10 } }
-    expect(isAchievementEarned(overclockGame(eligible), 'overclockStep2')).toBe(false)
+    const withPatient = { ...loaded, achievements: { ...loaded.achievements, earned: { overclockStep1: true } } }
+    expect(isAchievementEarned(withPatient, 'overclockStep2')).toBe(false)
+    const eligible = withLevels(withPatient, getOverclockRequirement(withPatient))
+    expect(isAchievementEarned(overclockGame(eligible), 'overclockStep2')).toBe(true)
     // Also mid-cycle: a Scale Up already claimed (Scale Up resets the Accelerate level to null).
     const scaled = { ...JSON.parse(JSON.stringify(createInitialGameState())), scaleUpCount: 1 }
     delete scaled.accelerateBoughtThisCycle
