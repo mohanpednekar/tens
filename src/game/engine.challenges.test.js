@@ -200,6 +200,22 @@ describe('completion', () => {
     expect(done.achievements.earned.brokenPencil).toBeUndefined()
   })
 
+  it('grants the free Dividend if a first Challenge win is lifetime Purge 16 without counting its run toward Dividend records', () => {
+    makeLive('F1')
+    const fresh = createInitialGameState()
+    const ordinary = withAutomations({
+      resources: { ...fresh.resources, [MONEY_ID]: 50_000 },
+      autobuyers: { ...fresh.autobuyers, [FIRST_TIER]: 1 },
+      purge: { ...fresh.purge, count: 15, dividend: { ...fresh.purge.dividend, cycleSeconds: 27 } },
+    })
+    const active = enterChallenge('F1')(ordinary)
+    expect(active.challenges.active).toBe('F1')
+    const won = purgeGame(atGoal({ ...active, challenges: { ...active.challenges, activeSeconds: 32 } }))
+    expect(won.purge.count).toBe(16)
+    expect(won.purge.dividend).toEqual({ ...ordinary.purge.dividend, level: 1 })
+    expect(won.resources).toEqual(ordinary.resources)
+  })
+
   it('repeat completion keeps the faster best time and awards no PP and no Purge count', () => {
     makeLive('F21')
     const base = withAutomations()

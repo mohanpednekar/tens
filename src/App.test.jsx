@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
+import { GUIDE_DEFINITIONS } from 'game/guides'
 import { ThemeProvider } from 'theme'
 import { themes } from 'theme/tokens'
 import { applyAutobuyerMilestones, createInitialGameState, getAutobuyerIntervalMaxLevel, getAutobuyerSpeedUpgradeMaxLevel, getAutomationIntervalMaxLevel, getTierTickspeedIntervalMaxLevel, formatBitsInNearestUnit, formatDiskSize, formatDiskSizeInPoolUnit, formatDiskSizeStable, formatOfflineDuration, expediteDiskFill, getIntroProductionRate, getPoolBufferBits, getPoolAvailableFillRate, getStoragePoolBandwidth, getTierCost } from 'game/engine'
@@ -185,6 +186,31 @@ test('a returning player who already took the shift can Ping without replaying t
   expect(screen.queryByText('0 → 1 bit')).not.toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(loadGameState().intro.bits).toBe(1)
+})
+
+test('the 16th Purge grants the Dividend and level 2 can be bought for 100 PP', async () => {
+  const user = userEvent.setup()
+  const fresh = createInitialGameState()
+  seedMainGameState({
+    resources: { base: PURGE_THRESHOLD },
+    purge: { ...fresh.purge, points: 99, count: 15 },
+    guides: { ...fresh.guides, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(def => [def.id, version])) },
+  })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
+  const prestige = await screen.findByRole('tab', { name: /open prestige/i }, { timeout: 10000 })
+  await user.click(prestige)
+  expect(screen.queryByLabelText('purge dividend upgrade')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /^open byte factory$/i }))
+  await user.click(screen.getByRole('button', { name: /^purge \(requires/i }))
+  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
+  const prestigeTab = await screen.findByRole('tab', { name: /open prestige/i })
+  if (prestigeTab.getAttribute('aria-selected') !== 'true') await user.click(prestigeTab)
+  const level2 = await screen.findByRole('button', { name: 'Buy Purge Dividend 20% for 100 Purge Points' })
+  expect(level2).toBeEnabled()
+  await user.click(level2)
+  const level3 = await screen.findByRole('button', { name: 'Buy Purge Dividend 30% for 1e4 Purge Points' })
+  expect(level3).toBeDisabled()
 })
 
 test('reselecting Firmware cycles visible tabs and reentering opens the default tab', async () => {

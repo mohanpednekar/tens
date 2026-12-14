@@ -45,7 +45,7 @@ export const recordPurgeDividendRun = (value, award, seconds) => {
 
 export const getPurgeDividendNextCost = dividend => {
   const level = boundedLevel(dividend?.level)
-  return level >= PURGE_DIVIDEND_MAX_LEVEL ? null : PURGE_DIVIDEND_COST_BASE ** (level + 1)
+  return level === 0 || level >= PURGE_DIVIDEND_MAX_LEVEL ? null : PURGE_DIVIDEND_COST_BASE ** level
 }
 
 export const getPurgeDividendTerms = (dividend, level = dividend?.level) => {
