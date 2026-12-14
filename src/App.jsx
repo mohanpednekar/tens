@@ -8,8 +8,12 @@ import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningP
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
 import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
+import { clearICloudRecoveryRequest, hasICloudRecoveryRequest, openICloudRecoveryAtLaunch } from 'services/iCloudRecovery'
+import { useICloudPresence } from 'services/useICloudPresence'
 import { useICloudSync } from 'services/useICloudSync'
 import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
+import ICloudLiveMirror from 'components/ICloudLiveMirror'
+import StartupICloudRecovery from 'components/StartupICloudRecovery'
 import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
@@ -18,7 +22,7 @@ import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchiev
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
-import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
+import ConfirmDialog, { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
 import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
@@ -39,7 +43,7 @@ import MainPage from 'pages/MainPage'
 import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
+import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, getActiveSlotId, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
 import { withDarkWebColors } from 'theme/darkWeb'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -178,6 +182,8 @@ function RunningGame({ iCloudStartupProof }) {
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
   if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
   const iCloudSync = useICloudSync(game, iCloudStartupProof)
+  const [dismissedICloudSlot, setDismissedICloudSlot] = useState(null)
+  const iCloudSlot = game.savesMeta?.activeSlotId ?? '0'
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
   const returningThoughtSession = useReturningThoughtSession(Boolean(intro.byteCreated || intro.mainGameUnlocked))
@@ -870,6 +876,21 @@ function RunningGame({ iCloudStartupProof }) {
             onBeforeSeed={!visibleUtilityPage && showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
             onOpenDevPage={() => navigate('dev')} />
         )}
+        <ConfirmDialog
+          open={iCloudSync.status === 'conflict' && dismissedICloudSlot !== iCloudSlot &&
+            !visibleGuide && !preludePending && !game.incompatibleSaveReason}
+          title="Different progress on your devices"
+          confirmLabel="Review snapshots"
+          cancelLabel="Not now"
+          onCancel={() => setDismissedICloudSlot(iCloudSlot)}
+          onConfirm={() => {
+            try { openICloudRecoveryAtLaunch(iCloudSlot) }
+            catch { window.location.reload() }
+          }}
+        >
+          <p>Both devices made progress. Neither copy has been replaced.</p>
+          <p>You can review them now or later in Settings → iCloud Sync → Snapshots.</p>
+        </ConfirmDialog>
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>
@@ -887,11 +908,24 @@ const SyncBeforeStart = styled.div`
 `
 
 function App() {
+  const [initialCandidate] = useState(startupICloudCandidate)
+  const presence = useICloudPresence(Boolean(initialCandidate))
+  if (presence.blocked) return <ICloudLiveMirror />
+  if (presence.sleeping || !presence.ready) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
+  return <ICloudStartupGame />
+}
+
+function ICloudStartupGame() {
   // No engine/offline timer mounts until the already-paired Apple slot is
   // checked, or a short bounded delay hands control back to local play.
   const [candidate] = useState(startupICloudCandidate)
   const [waiting, setWaiting] = useState(Boolean(candidate))
   const [iCloudStartupProof, setICloudStartupProof] = useState(null)
+  const [reviewSlot] = useState(() => getActiveSlotId())
+  const [reviewRequested] = useState(() => Boolean(loadICloudSyncCheckpoint(reviewSlot) &&
+    hasICloudRecoveryRequest(reviewSlot)))
+  const [resolution, setResolution] = useState(reviewRequested ? 'requested' : null)
+  const [resolving, setResolving] = useState(false)
   useEffect(() => {
     if (!candidate) return undefined
     let current = true
@@ -899,19 +933,36 @@ function App() {
       if (!current) return
       current = false
       const accepted = status === 'unchanged' ? candidate.checkpoint
-        : ['downloaded', 'aligned', 'local_ahead'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
+        : ['downloaded', 'aligned', 'local_ahead', 'resolved_local', 'resolved_cloud'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
       if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
+      if (!reviewRequested && (status === 'resolved_local' || status === 'resolved_cloud')) setResolution(status)
+      if (!reviewRequested && status === 'conflict') setResolution('unresolved')
       setWaiting(false)
     }
     const began = Date.now()
-    const timeout = window.setTimeout(finish, STARTUP_ICLOUD_WAIT_MS)
+    let deadline = began + STARTUP_ICLOUD_WAIT_MS
+    let timeout = window.setTimeout(finish, STARTUP_ICLOUD_WAIT_MS)
     void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden' &&
-      Date.now() - began < STARTUP_ICLOUD_WAIT_MS)
+      Date.now() < deadline, () => {
+      if (!current || Date.now() >= deadline) return
+      // Give the native bridge time to protect both copies before switching.
+      const recoveryWait = 12_000
+      deadline = Date.now() + recoveryWait
+      window.clearTimeout(timeout)
+      timeout = window.setTimeout(finish, recoveryWait)
+      setResolving(true)
+    })
       .then(finish, () => finish()) // Network/account failures must never stop local play.
       .finally(() => window.clearTimeout(timeout))
     return () => { current = false; window.clearTimeout(timeout) }
-  }, [candidate])
-  if (waiting) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
+  }, [candidate, reviewRequested])
+  if (waiting) return <SyncBeforeStart role="status">{resolving ? 'Keeping both saves safe…' : 'Checking iCloud progress…'}</SyncBeforeStart>
+  if (resolution) return <StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
+    onContinue={proof => {
+      clearICloudRecoveryRequest()
+      if (proof) setICloudStartupProof(proof)
+      setResolution(null)
+    }} />
   return <RunningGame iCloudStartupProof={iCloudStartupProof} />
 }
 

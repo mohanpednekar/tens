@@ -20,6 +20,11 @@ export const loadICloudBackup = async () => {
       backup: request => bridge.backup(request),
       restore: request => bridge.restore(request),
       fingerprint: request => bridge.fingerprint(request),
+      recoveryList: request => bridge.recoveryList(request),
+      recoveryRead: request => bridge.recoveryRead(request),
+      protectConflict: request => bridge.protectConflict(request),
+      foreground: request => bridge.foreground(request),
+      acknowledgeSnapshot: request => bridge.acknowledgeSnapshot(request),
     }
   } catch {
     return null
@@ -33,6 +38,7 @@ export const describeICloudBackupError = code => ({
   backup_changed: 'The iCloud backup changed. Refresh and review the latest version before trying again.',
   invalid_backup: 'This iCloud backup could not be read.',
   incompatible_backup: 'This backup needs a newer version of TENS. Update the app before replacing or restoring it.',
+  another_device_active: 'This save is being played on another device. Try again when it’s available.',
   save_changed: 'The active progress changed while you were reviewing this backup. Nothing was replaced.',
   storage_error: 'Could not save the backup on this device. Current progress was not switched. Check available storage and try again.',
   too_large: 'There isn’t enough iCloud space or this backup is too large. You can still use Back up progress.',

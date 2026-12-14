@@ -56,6 +56,29 @@ describe('pre-simulation iCloud boundary', () => {
     expect(f.persist).not.toHaveBeenCalled()
   })
 
+  it('backs up both branches before selecting the one with the higher Reboot count', async () => {
+    const f = setup()
+    f.live.state = f.progress(100000, { activePlaySeconds: 800, era: { count: 0 } })
+    const cloud = f.progress(1, { activePlaySeconds: 400, era: { count: 1 } })
+    f.backend.restore.mockResolvedValue({ payload: cloud })
+    f.backend.protectConflict = vi.fn().mockResolvedValue({ protected: true })
+    expect(await f.start()).toBe('resolved_cloud')
+    expect(f.backend.protectConflict).toHaveBeenCalledWith({
+      slotId: '0', accountToken: 'A', version: 'v2', payload: f.live.state, schemaVersion: SAVE_SCHEMA_VERSION,
+    })
+    expect(f.commit).toHaveBeenCalledWith(cloud, Date.parse(remoteDate))
+    expect(f.backend.protectConflict.mock.invocationCallOrder[0]).toBeLessThan(f.commit.mock.invocationCallOrder[0])
+  })
+
+  it('does not switch saves when the protective copy failed', async () => {
+    const f = setup()
+    f.live.state = f.progress(100000, { era: { count: 1 } })
+    f.backend.protectConflict = vi.fn().mockResolvedValue({ protected: false })
+    expect(await f.start()).toBe('conflict')
+    expect(f.commit).not.toHaveBeenCalled()
+    expect(f.persist).not.toHaveBeenCalled()
+  })
+
   it('automatically loads the cloud copy when it is clearly further along', async () => {
     const f = setup()
     f.live.state = f.progress(10)

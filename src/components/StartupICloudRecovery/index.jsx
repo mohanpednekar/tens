@@ -1,0 +1,201 @@
+import { useEffect, useRef, useState } from 'react'
+import styled from 'styled-components'
+import { getActiveSlotId, importICloudSaveJson, loadGameState, parseImportedGame, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
+import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { describeICloudBackupError, loadICloudBackup } from 'services/iCloudBackup'
+import { formatAmount, formatMoneyBalance } from 'game/engine/format'
+import { iCloudRecoveryOptions, iCloudSnapshotAgreement, summarizeICloudProgress } from 'services/iCloudRecovery'
+import { hashICloudProgress } from 'services/reconcileICloudSync'
+
+const Page = styled.main`
+  display: grid;
+  place-items: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  min-height: 100dvh;
+  background: #101622;
+  color: #f1f5ff;
+  font: 1rem/1.45 system-ui, sans-serif;
+  &, * { box-sizing: border-box; }
+  section { width: min(100%, 32rem); }
+  ul { display: grid; gap: 0.4rem; padding: 0; list-style: none; }
+  button {
+    display: block; width: 100%; min-height: 44px; margin-top: 0.5rem; padding: 0.6rem;
+    color: inherit; background: #222e47; border: 1px solid #7484a6; border-radius: 0.55rem;
+    text-align: left; font: inherit;
+  }
+  button:disabled { opacity: 0.65; }
+  button:focus-visible { outline: 2px solid #b9caff; outline-offset: 2px; }
+  small { display: block; }
+  .comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
+  .comparison section { width: 100%; border-top: 1px solid #7484a6; }
+  .comparison h2 { font-size: 1rem; }
+  .comparison dl { margin: 0; }
+  .comparison dl div { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.18rem 0; }
+  .comparison dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+`
+
+const failure = code => Object.assign(new Error(code), { code })
+
+const ProgressSummary = ({ title, state }) => {
+  if (!state) return <section><h2>{title}</h2><p>Progress is unavailable.</p></section>
+  const summary = summarizeICloudProgress(state)
+  const rows = [
+    [summary.factoryUnlocked ? 'Factory balance' : 'Data Stream',
+      formatMoneyBalance(summary.factoryUnlocked ? summary.factoryBits : summary.streamBits)],
+    ['Stream capacity', formatMoneyBalance(summary.streamCapacity)],
+    ['Purges', formatAmount(summary.purges)],
+    ['PP', formatAmount(summary.purgePoints)],
+    ['Reboots', formatAmount(summary.reboots)],
+    ...(summary.reboots ? [['Kernels', formatAmount(summary.kernels)]] : []),
+    ['Achievements', summary.achievements],
+    ['Challenges cleared', summary.challenges],
+    ['Sprints won', summary.sprints],
+    ['Problems scored', summary.problems],
+  ]
+  return <section>
+    <h2>{title}</h2>
+    <dl>{rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+  </section>
+}
+
+const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
+  const [options, setOptions] = useState(null)
+  const [selected, setSelected] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const request = useRef(null)
+  const run = async action => {
+    if (request.current) return
+    request.current = true
+    setError(null)
+    setBusy(true)
+    try { await action() } catch (reason) { setError(describeICloudBackupError(reason?.code)) }
+    finally {
+      request.current = null
+      setBusy(false)
+    }
+  }
+
+  const loadOptions = () => run(async () => {
+    const backend = await loadICloudBackup()
+    const checkpoint = loadICloudSyncCheckpoint(slotId)
+    if (!backend || !checkpoint || getActiveSlotId() !== slotId) throw failure('save_changed')
+    const remote = await backend.inspect({ slotId })
+    if (remote.accountToken !== checkpoint.base.accountToken) throw failure('account_changed')
+    if (!remote.version) throw failure('backup_changed')
+    const { entries, devices } = await backend.recoveryList({ slotId, accountToken: remote.accountToken })
+    const now = Date.now()
+    const agreement = iCloudSnapshotAgreement(devices, remote.version, now, remote.savedAt)
+    setOptions({ backend, checkpoint, remote, agreement,
+      rows: iCloudRecoveryOptions(entries, SAVE_SCHEMA_VERSION, now, agreement) })
+  })
+
+  const autoOpened = useRef(false)
+  useEffect(() => {
+    if (resolution !== 'requested' || autoOpened.current) return
+    autoOpened.current = true
+    void loadOptions()
+  }, [resolution])
+
+  const review = (label, copy) => run(async () => {
+    if (!options || !copy) return
+    const { backend, checkpoint, remote } = options
+    const stillCurrent = () => getActiveSlotId() === slotId &&
+      loadICloudSyncCheckpoint(slotId)?.raw === checkpoint.raw
+    if (!stillCurrent()) throw failure('save_changed')
+    const { payload } = await backend.recoveryRead({
+      slotId, accountToken: remote.accountToken, key: copy.key, version: copy.version,
+    })
+    if (!stillCurrent()) throw failure('save_changed')
+    const parsed = parseImportedGame(payload)
+    if (!parsed.ok) throw failure(parsed.reason)
+    setSelected({ label, copy, snapshotState: parsed.state, currentState: loadGameState() })
+  })
+
+  const restore = () => run(async () => {
+    if (!options || !selected) return
+    const { backend, checkpoint, remote } = options
+    const stillCurrent = () => getActiveSlotId() === slotId &&
+      loadICloudSyncCheckpoint(slotId)?.raw === checkpoint.raw
+    if (!stillCurrent()) throw failure('save_changed')
+    const address = { slotId, accountToken: remote.accountToken }
+    const owner = await backend.foreground?.({ ...address, active: true })
+    if (owner?.otherActive || (backend.foreground && !owner)) throw failure('another_device_active')
+    if (!stillCurrent()) throw failure('save_changed')
+    const { payload } = await backend.recoveryRead({ ...address, key: selected.copy.key, version: selected.copy.version })
+    const parsed = parseImportedGame(payload)
+    const local = loadGameState()
+    if (!parsed.ok || !local) throw failure('invalid_backup')
+    const before = serializeSaveForExport(local)
+    if (!stillCurrent()) throw failure('save_changed')
+    const saved = await backend.protectConflict({ ...address, version: remote.version,
+      payload: before, schemaVersion: SAVE_SCHEMA_VERSION })
+    if (!saved?.protected || !stillCurrent()) throw failure('save_changed')
+    const replacement = serializeSaveForExport(parsed.state)
+    const hash = await hashICloudProgress(replacement, backend)
+    if (!stillCurrent()) throw failure('save_changed')
+    // First commit locally. A failed upload leaves the pre-restore copy in
+    // native recovery. On success a new shared version prevents the other
+    // device from silently preferring newer-looking abandoned progress.
+    const result = importICloudSaveJson(replacement, slotId)
+    if (!result.ok) throw failure(result.reason)
+    let uploaded
+    try {
+      uploaded = await backend.backup({ ...address, version: remote.version,
+        payload: replacement, schemaVersion: SAVE_SCHEMA_VERSION,
+        ...(backend.foreground ? { requiresForeground: true } : {}) })
+    } catch (reason) {
+      importICloudSaveJson(before, slotId)
+      throw reason
+    }
+    if (!uploaded?.version || !stillCurrent()) {
+      if (stillCurrent()) importICloudSaveJson(before, slotId)
+      throw failure('save_changed')
+    }
+    if (!saveICloudSyncCheckpoint(slotId, {
+      accountToken: remote.accountToken, version: uploaded.version, localHash: hash,
+    }, checkpoint.raw)) throw failure('storage_error')
+    const written = loadICloudSyncCheckpoint(slotId)
+    onContinue(written ? { slotId, raw: written.raw } : null)
+  })
+
+  return <Page>
+    <section aria-labelledby="icloud-recovery-title">
+      <h1 id="icloud-recovery-title">{selected ? 'Use this snapshot?' : options || resolution === 'requested' ? 'Snapshots' : 'Different progress on your devices'}</h1>
+      {!options && resolution !== 'requested' && <>
+        {resolution === 'unresolved'
+          ? <p>Both devices made progress. Neither copy has been replaced.</p>
+          : <p>TENS continued with the progress {resolution === 'resolved_local' ? 'on this device' : 'from iCloud'}. Both previous copies were kept in Snapshots.</p>}
+        <p>You can review them now or later in Settings → iCloud Sync → Snapshots.</p>
+      </>}
+      {options && !selected && options.agreement.activeCount > 1 &&
+        <p>{options.agreement.activeCount} devices seen this week</p>}
+      {options && !selected && <ul>{options.rows.map(({ id, label, copy }) => <li key={id}>
+        <button type="button" disabled={!copy || busy} onClick={() => review(label, copy)}>
+          {label}<small>{copy ? new Date(copy.savedAt).toLocaleString() : 'Not available yet'}</small>
+        </button>
+      </li>)}</ul>}
+      {selected && <>
+        <p>{selected.label}: {new Date(selected.copy.savedAt).toLocaleString()}.</p>
+        <div className="comparison">
+          <ProgressSummary title="On this device" state={selected.currentState} />
+          <ProgressSummary title="Selected snapshot" state={selected.snapshotState} />
+        </div>
+        <p>Using this snapshot replaces the current shared progress. Your current copies will still be available in Snapshots.</p>
+      </>}
+      {busy && <p role="status">Working with iCloud…</p>}
+      {error && <p role="alert">{error}</p>}
+      {selected ? <>
+        <button type="button" disabled={busy} onClick={restore}>Use this snapshot</button>
+        <button type="button" disabled={busy} onClick={() => { setSelected(null); setError(null) }}>Cancel</button>
+      </> : <>
+        <button type="button" disabled={busy} onClick={() => onContinue(null)}>Continue playing</button>
+        {!options && (resolution !== 'requested' || error) && <button type="button" disabled={busy}
+          onClick={loadOptions}>{resolution === 'requested' ? 'Try again' : 'Review snapshots'}</button>}
+      </>}
+    </section>
+  </Page>
+}
+
+export default StartupICloudRecovery

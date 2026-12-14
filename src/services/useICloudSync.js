@@ -4,7 +4,9 @@ import { clearICloudSyncCheckpoint, loadICloudSyncCheckpoint, saveICloudSyncChec
 import { isICloudBackupPlatform, loadICloudBackup } from 'services/iCloudBackup'
 import { hashICloudProgress, reconcileICloudSync } from 'services/reconcileICloudSync'
 
-const CHECK_INTERVAL = 60_000
+import { ICLOUD_BEFORE_RELEASE, ICLOUD_FOREGROUND_CHANGED, ownsICloudForeground } from 'services/iCloudHandoff'
+
+const CHECK_INTERVAL = 10_000
 const requiresReview = new Set([
   'account_changed', 'backup_changed', 'conflict', 'incompatible_backup', 'incompatible_save',
   'invalid_backup', 'invalid_json', 'invalid_state', 'local_unproven', 'remote_missing',
@@ -17,11 +19,11 @@ export const describeICloudSync = status => ({
   uploaded: 'Changes backed up to iCloud.',
   downloaded: 'Newer iCloud progress loaded.',
   aligned: 'Progress matches iCloud.',
-  local_unproven: 'This device’s progress could not be verified from the last shared copy. Review Back up to iCloud to continue with this device.',
-  remote_ready: 'A newer iCloud copy is available. Reopen TENS to check it before play, or review Restore from iCloud now.',
-  conflict: 'Progress changed here and in iCloud. Sync is paused; neither copy was replaced. Keep a separate backup before choosing which copy to continue.',
+  local_unproven: 'This copy couldn’t be matched to the last shared save. Reopen TENS to check again before play.',
+  remote_ready: 'A newer iCloud copy is available. Reopen TENS to check it before play.',
+  conflict: 'Both devices changed progress. Reopen TENS to resolve it safely before play.',
   backup_changed: 'The iCloud copy changed during a check. Review both copies before continuing.',
-  manual_review: 'Automatic sync is paused until a reviewed backup or restore succeeds.',
+  manual_review: 'Automatic sync is paused. Turn Sync off and on to reconnect.',
   remote_missing: 'The iCloud copy is missing. Sync is paused rather than replacing it.',
   account_changed: 'The Apple Account changed. Stop sync before setting it up for the new account.',
   incompatible_backup: 'The iCloud copy needs a compatible version of TENS. Sync is paused.',
@@ -33,6 +35,7 @@ export const describeICloudSync = status => ({
   fingerprint_unavailable: 'Automatic sync is unavailable in this build. Manual iCloud backups still work.',
   no_account: 'Sign in to iCloud in your device settings to resume sync.',
   too_large: 'There isn’t enough space in iCloud or the backup is too large. Use a manual progress backup.',
+  another_device_active: 'Another device is currently playing this save.',
   server_error: 'Could not check iCloud. Sync will try again when the game is open.',
   not_configured: 'This build isn’t configured for iCloud.',
 }[status] ?? 'Automatic sync checks progress while the game is open.')
@@ -70,7 +73,7 @@ export const useICloudSync = (game, startupProof = null) => {
     if (current(id)) setDisplay({ slotId: id, linked: Boolean(value), status })
   }
 
-  const check = async id => {
+  const check = async (id, beforeRelease = false) => {
     if (!current(id) || !latest.current.autoEligible) return
     const checkpoint = loadICloudSyncCheckpoint(id)
     if (!checkpoint || checkpoint.base.paused) {
@@ -81,10 +84,12 @@ export const useICloudSync = (game, startupProof = null) => {
       updateDisplay(id, checkpoint, 'storage_error')
       return
     }
-    if (manual.current || running.current || document.visibilityState === 'hidden') return
+    const owns = () => !backend.foreground || ownsICloudForeground(id, checkpoint.base.accountToken)
+    const visible = () => beforeRelease || document.visibilityState !== 'hidden'
+    if (!owns() || manual.current || running.current || !visible()) return
     const readLocal = latest.current.game.prepareCloudUpload()
     if (!readLocal) return
-    const isCurrent = () => current(id) && latest.current.autoEligible && document.visibilityState !== 'hidden' &&
+    const isCurrent = () => current(id) && latest.current.autoEligible && owns() && visible() &&
       loadICloudSyncCheckpoint(id)?.raw === checkpoint.raw
 
     running.current = true
@@ -94,6 +99,7 @@ export const useICloudSync = (game, startupProof = null) => {
       result = await reconcileICloudSync({
         backend, slotId: id, base: checkpoint.base, readLocal, isCurrent,
         allowUpload: trusted.current.get(id) === checkpoint.raw,
+        requiresForeground: Boolean(backend.foreground),
         schemaVersion: SAVE_SCHEMA_VERSION,
         fingerprint: payload => hashICloudProgress(payload, backend),
       })
@@ -115,6 +121,11 @@ export const useICloudSync = (game, startupProof = null) => {
       const written = loadICloudSyncCheckpoint(id)
       if (written) trusted.current.set(id, written.raw)
     }
+    if (['unchanged', 'uploaded', 'aligned'].includes(result.status) && backend.acknowledgeSnapshot) {
+      const version = result.next?.version ?? checkpoint.base.version
+      void backend.acknowledgeSnapshot({ slotId: id, accountToken: checkpoint.base.accountToken, version })
+        .catch(() => {}) // Optional roster metadata must never pause progress syncing.
+    }
     updateDisplay(id, checkpoint, result.status === 'unchanged' ? 'idle' : result.status)
   }
 
@@ -122,13 +133,25 @@ export const useICloudSync = (game, startupProof = null) => {
     if (!eligible) return undefined
     updateDisplay(slotId, loadICloudSyncCheckpoint(slotId))
     const run = () => { void check(slotId) }
+    const flush = event => {
+      if (event.detail.slotId !== slotId) return
+      event.detail.waitUntil((async () => {
+        const end = Date.now() + 1000
+        while (running.current && Date.now() < end) await new Promise(resolve => window.setTimeout(resolve, 50))
+        await check(slotId, true)
+      })())
+    }
     run()
     const timer = window.setInterval(run, CHECK_INTERVAL)
+    window.addEventListener(ICLOUD_FOREGROUND_CHANGED, run)
+    window.addEventListener(ICLOUD_BEFORE_RELEASE, flush)
     window.addEventListener('focus', run)
     window.addEventListener('online', run)
     document.addEventListener('visibilitychange', run)
     return () => {
       window.clearInterval(timer)
+      window.removeEventListener(ICLOUD_FOREGROUND_CHANGED, run)
+      window.removeEventListener(ICLOUD_BEFORE_RELEASE, flush)
       window.removeEventListener('focus', run)
       window.removeEventListener('online', run)
       document.removeEventListener('visibilitychange', run)

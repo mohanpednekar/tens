@@ -100,7 +100,7 @@ export const hashICloudProgress = async (json, backend) => {
 // We may read competing metadata and progress in a running game, but never
 // replace the live slot. A pull is committed only before simulation starts.
 export const reconcileICloudSync = async ({
-  backend, slotId, base, readLocal, isCurrent, schemaVersion, fingerprint = hashICloudProgress, allowUpload = true,
+  backend, slotId, base, readLocal, isCurrent, schemaVersion, fingerprint = hashICloudProgress, allowUpload = true, requiresForeground = false,
 }) => {
   const payload = readLocal()
   if (payload == null || !isCurrent()) return { status: 'canceled' }
@@ -123,7 +123,8 @@ export const reconcileICloudSync = async ({
   if (plan !== 'upload') return { status: plan }
   if (!allowUpload) return { status: 'local_unproven' }
 
-  const saved = await backend.backup({ slotId, accountToken: base.accountToken, version: remote.version, schemaVersion, payload })
+  const saved = await backend.backup({ slotId, accountToken: base.accountToken, version: remote.version, schemaVersion, payload,
+    ...(requiresForeground ? { requiresForeground: true } : {}) })
   if (!isCurrent() || readLocal() == null) return { status: 'canceled' }
   if (!saved?.version) return { status: 'server_error' }
   return { status: 'uploaded', next: { accountToken: base.accountToken, version: saved.version, localHash } }
