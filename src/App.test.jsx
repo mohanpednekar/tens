@@ -746,11 +746,12 @@ test('the Byte Factory screen has no second-level tabs; Firmware is its own AppN
   expect(within(tablist).getByRole('tab', { name: /open automation/i })).toHaveAttribute('aria-selected', 'true')
 })
 test('Hyperscale is hidden before its reveal and lets you buy a hyperscaler after Reboot', async () => {
-  seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 } })
+  seedMainGameState({ purge: { xp: 0, points: ERA_ELIGIBILITY_PP * 0.99, count: 1, highestMilestone: 1, unboundedUnlocked: true } })
   const { unmount } = render(<App />)
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   expect(screen.queryByRole('button', { name: /open hyperscale/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /⏻ reboot/i })).not.toBeInTheDocument()
   unmount()
   localStorage.clear()
 
@@ -760,8 +761,10 @@ test('Hyperscale is hidden before its reveal and lets you buy a hyperscaler afte
     eons: { balance: 11 },
   })
   render(<App />)
+  expect(screen.queryByRole('button', { name: '⏻ Reboot', exact: true })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'open hyperscale' }))
   await user.click(await screen.findByRole('button', { name: /buy hyperscaler for 1 kernels/i }))
+  expect(screen.queryByRole('button', { name: /^reboot/i })).not.toBeInTheDocument()
   expect(screen.getByLabelText('Hyperscaler value')).toHaveTextContent('1 owned')
   expect(screen.getByRole('button', { name: /buy hyperscaler for 10 kernels/i })).toBeEnabled()
   expect(screen.getByRole('button', { name: /unlock auto hyperscaler/i })).toBeDisabled()
@@ -4018,4 +4021,23 @@ describe('loadWithReload', () => {
     await expect(loadWithReload(fail)).rejects.toThrow('404')
     expect(reload).toHaveBeenCalledTimes(1)
   })
+})
+
+test('Factory Tuning purchases spend PP and show the new multipliers in Prestige Firmware', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({
+    resources: { base: 10 },
+    ...allTiersSmartSeed(),
+    purge: { xp: 0, points: 60, count: 1, highestMilestone: 1 },
+  })
+  render(<App />)
+  await openPerksTab(user, /open prestige/i)
+  const scale = screen.getByLabelText('Scale Up Tuning upgrade')
+  const clock = screen.getByLabelText('Overclock Tuning upgrade')
+  expect(scale).toHaveTextContent('×2 → ×2.5')
+  await user.click(within(scale).getByRole('button', { name: 'Buy Scale Up Tuning level 1 for 10 Purge Points' }))
+  expect(scale).toHaveTextContent('×2.5 → ×3')
+  await user.click(within(clock).getByRole('button', { name: 'Buy Overclock Tuning level 1 for 50 Purge Points' }))
+  expect(clock).toHaveTextContent('+11% → +12%')
+  expect(within(clock).getByRole('button', { name: 'Buy Overclock Tuning level 2 for 500 Purge Points' })).toBeDisabled()
 })

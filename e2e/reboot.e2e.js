@@ -42,7 +42,7 @@ for (const theme of ['light', 'dark']) {
     await expect(confirm.getByText('Start a new era and gain 1 Kernel.')).toBeVisible()
     await confirm.getByRole('button', { name: 'Reboot', exact: true }).click()
     await expect(page.getByLabel('Hyperscale balances')).toHaveText('Era 2 · 1 Kernel held')
-    await expect(panel.getByRole('button', { name: /requires 1 Googol unspent/ })).toBeDisabled()
+    await expect(panel).toHaveCount(0)
     await expect.poll(async () => (await read()).era.count).toBe(1)
     const saved = await read()
     expect(saved.eons.balance).toBe(1)
