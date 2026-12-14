@@ -11,10 +11,8 @@
 //     - Byte Foundry funds Byte Factory pull-based and fully automatically now (tickDiskPull /
 //       tickDiskLevelOneCachePull, unconditional inside tickGame every tick, no autobuyer gate —
 //       issue #571) — there is nothing left for this bot to pause or redeem manually.
-//     - While mainGameUnlocked is false: skip Disk Fill/Build, queue the Data Stream upgrade as
-//       gated, and convert Memory → Kilobytes until the gate opens. The convert-before-pull ordering that
-//       used to matter for avoiding a softlock is now an engine-level fact (tickDiskPull runs at
-//       the very end of tickGame's own pipeline), not something this bot influences.
+//     - Before Factory: grow the Data Stream to 1 KiB, then provision the first disk.
+//       The finished disk unlocks Factory; no manual Foundry conversion is available.
 //     - After unlock: Disk Fill → Disk Build → queue the Data Stream upgrade when the Buffer
 //       isn't full yet (fires on full Memory) → convert →
 //       Data Lake manual Fill (fillDataLakeManually, capped at the next Booster's cost — the only

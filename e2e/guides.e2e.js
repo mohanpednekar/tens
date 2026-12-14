@@ -196,7 +196,7 @@ test('the Factory handoff explains the Data Stream while a smaller guide remains
   await expect(flow).toBeVisible()
   await expect(flow.getByRole('button', { name: 'Replay Factory funding animation' })).toHaveCount(0)
   expect(await diskPacket.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none')
-  await expect(factory.getByText('1 KiB unlocks the Factory.')).toBeVisible()
+  await expect(factory.getByText('Your first disk brought the Factory back online.')).toBeVisible()
   await factory.getByRole('button', { name: 'Open Byte Factory', exact: true }).click()
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.seen?.factory, saveKey)).toBeTruthy()
   await expect(page.getByLabel('scale up panel', { exact: true })).toHaveCount(0)
@@ -236,13 +236,13 @@ test('the Storage Manual shows both funding paths at 320px', async ({ page }) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
-test('Factory is offered in the Foundry at the capacity unlock and its action opens the Factory', async ({ page }) => {
+test('Storage opens at 1 KiB; provisioning the first disk reveals Factory', async ({ page }) => {
   test.setTimeout(60000)
   await page.addInitScript(() => localStorage.setItem('tens_whats_new_seen', '999.0.0'))
   await page.clock.install()
   await seed(page, { [saveKey]: {
     intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
-    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', storage: '0.45.0' } },
+    guides: { catalog: 2, seen: { byteFoundry: '0.47.0', dataLakes: '0.36.0' } },
     achievements: { earned: { itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
   } })
   await expect(page.getByRole('dialog', { name: 'Foundry feeds the Factory' })).toHaveCount(0)
@@ -255,20 +255,27 @@ test('Factory is offered in the Foundry at the capacity unlock and its action op
   const ping = page.getByRole('button', { name: 'ping to generate a bit' })
   await expect(ping).toHaveCount(0)
   await page.clock.runFor(60_000)
-  const open = foundryMission.getByRole('button', { name: 'Open the Factory', exact: true })
-  const introAction = factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true })
+  await expect(pool).toBeVisible()
+  await expect(foundryMission.getByText('Build your first disk', { exact: true })).toBeVisible()
+  await expect(factoryGuide(page)).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toHaveCount(0)
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).achievements.earned.kibiNotKilo, saveKey)).toBe(true)
-  // The intro can open automatically as the upgrade completes; its button takes
-  // precedence over the underlying mission action when it is already on screen.
-  if (!await introAction.isVisible()) await open.press('Enter')
-  await introAction.press('Enter')
+
+  const storageGuide = page.getByRole('dialog', { name: 'Storage & Disks', exact: true })
+  await expect(storageGuide.getByText('First disk', { exact: true })).toBeVisible()
+  await storageGuide.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Move data sooner', exact: true }).getByRole('button', { name: 'Got it', exact: true }).click()
+  const provision = page.getByRole('button', { name: 'provision disk', exact: true })
+  await expect(provision).toBeVisible()
+  await provision.click()
+  await expect(factoryGuide(page)).toHaveCount(0)
+  await page.clock.runFor(110_000)
+
+  const introAction = factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true })
+  await expect(introAction).toBeVisible()
+  await introAction.click()
   await expect(page.getByRole('heading', { level: 1, name: 'Byte Factory' })).toBeVisible()
   await expect(ping).toHaveCount(0)
-  await openFoundry(page)
-  await expect(pool).toBeVisible()
-  const purpose = page.getByText('Disks fill with Foundry data and automatically complete matching Factory levels. Then they refill.')
-  await expect(purpose).toBeVisible()
-  await expect(page.getByRole('button', { name: 'provision disk', exact: true })).toBeVisible()
 })
 
 test('Reformat restores Ping until the Foundry recompiles the Byte', async ({ page }) => {

@@ -192,7 +192,7 @@ Foundry fill speed is 1× through KB and adjustable from MB onward. Its reciproc
 scale primary delivery only. From MB onward, the Data Stream title reveals its slider and expanded
 pools can save a local override. Both use 1× steps and share the same cooldown. Pools start by
 following the Data Stream.
-Cooldown achievements use ordinary Staging fills, disk funding and slider saves. Provision Disk appears at KB,
+Cooldown achievements use ordinary Staging fills, disk funding and slider saves. Provision Disk appears with the first Storage Pool at 1 KiB. Factory opens only once that first disk is complete.
 and Pings before Compile add one bit. After Compile and before Storage, Ping adds about one second
 of base production to the Buffer. It does not fund upgrades directly. After Storage unlocks, a Data Stream ping speeds Upgrade Capacity/Bitrate, a pool ping speeds that pool's
 consumers (disks, merges, provisioning, lake). Disks fill from their pool buffer and pull into Factory
