@@ -1,7 +1,7 @@
-# Graph Report - tens-splash-release62  (2026-12-14)
+# Graph Report - tens-trailer-bounce  (2026-12-14)
 
 ## Corpus Check
-- 498 files · ~892,699 words
+- 498 files · ~892,737 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 36 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d4fa1203`
+- Built from commit: `89133419`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1076,7 +1076,7 @@ Nodes (32): @testing-library/react, vitest, BUY_UNIT_PREFERENCE_KEY, saveGameSta
 
 ### Community 221 - "StartupSplash/index.jsx"
 Cohesion: 0.40
-Nodes (5): heights, offsets, pulse, Screen, StartupSplash()
+Nodes (5): bounce, heights, offsets, Screen, StartupSplash()
 
 ### Community 222 - "inline-foundry-power.e2e.js"
 Cohesion: 0.50

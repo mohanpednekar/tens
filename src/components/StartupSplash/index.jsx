@@ -3,9 +3,13 @@ import styled, { keyframes } from 'styled-components'
 // Coordinates trace the ten bars from the shipping Rising Ten icon.
 const heights = [30, 60, 94, 126, 150, 167, 182, 205, 245, 304]
 const offsets = [0, 70, 141, 211, 281, 352, 422, 493, 563, 634]
-const pulse = keyframes`
-  0%, 65%, 100% { opacity: 0.51; }
-  28% { opacity: 1; }
+// A rolling rise, overshoot and settle, like the trailer's title reveal.
+const bounce = keyframes`
+  0%, 100% { transform: scaleY(0.84); }
+  24% { transform: scaleY(1.14); }
+  46% { transform: scaleY(0.96); }
+  63% { transform: scaleY(1.035); }
+  80% { transform: scaleY(1); }
 `
 
 const Screen = styled.main`
@@ -31,8 +35,10 @@ const Screen = styled.main`
     overflow: visible;
   }
   rect {
-    animation: ${pulse} 1.55s ease-in-out infinite;
-    animation-delay: var(--start);
+    animation: ${bounce} 1.55s ease-in-out infinite;
+    animation-delay: var(--phase);
+    transform-box: fill-box;
+    transform-origin: center bottom;
   }
   @media (prefers-reduced-motion: reduce) {
     rect { animation: none; }
@@ -56,7 +62,7 @@ const Screen = styled.main`
 const StartupSplash = ({ message }) => <Screen>
   <svg viewBox="0 0 676 304" fill="currentColor" aria-hidden="true" focusable="false">
     {heights.map((height, index) => <rect key={offsets[index]} x={offsets[index]} y={304 - height} width={42}
-      height={height} rx={21} style={{ '--start': `${index * 70}ms` }} />)}
+      height={height} rx={21} style={{ '--phase': `${(index - heights.length) * 70}ms` }} />)}
   </svg>
   <h1>TENS</h1>
   <p role="status">{message}</p>
