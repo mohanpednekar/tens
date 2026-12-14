@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Display exact Buy max level prices without losing precision against large balances.
 
 - Screen readers now announce Foundry disk and cache-block status correctly. (#1562)
 
