@@ -139,6 +139,7 @@ export const useICloudSync = (game, startupProof = null) => {
       // startup fetch cannot finish, the paused checkpoint still blocks writes.
       window.location.reload()
     }
+    return ['unchanged', 'uploaded', 'aligned'].includes(result.status)
   }
 
   useEffect(() => {
@@ -150,7 +151,7 @@ export const useICloudSync = (game, startupProof = null) => {
       event.detail.waitUntil((async () => {
         const end = Date.now() + 1000
         while (running.current && Date.now() < end) await new Promise(resolve => window.setTimeout(resolve, 50))
-        await check(slotId, true)
+        return check(slotId, true)
       })())
     }
     run()

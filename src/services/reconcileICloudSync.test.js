@@ -140,6 +140,17 @@ describe('safe automatic comparison of concurrently edited saves', () => {
     expect(f.backend.backup).toHaveBeenCalledWith({ ...input, version: 'v2', schemaVersion: 3, payload: save(20) })
   })
 
+  it('does not call a clearly ahead local copy a conflict while it is still untrusted to upload', async () => {
+    const f = fixture(save(20))
+    f.backend.restore.mockResolvedValueOnce({ payload: save(2) })
+    const unproven = await reconcileICloudSync({
+      backend: f.backend, base, slotId: '2', readLocal: f.readLocal, isCurrent: f.isCurrent,
+      schemaVersion: 3, allowUpload: false, fingerprint: async () => 'changed',
+    })
+    expect(unproven).toMatchObject({ status: 'local_unproven' })
+    expect(f.backend.backup).not.toHaveBeenCalled()
+  })
+
   it('relinks equal copies without rewriting either', async () => {
     const f = fixture(save(20))
     f.backend.restore.mockResolvedValue({ payload: save(20) })

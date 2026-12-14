@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from 'game/engine'
 import { SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { syncBeforeSimulation } from 'services/startupICloudSync'
+import { reconcileICloudSync } from 'services/reconcileICloudSync'
 
 const remoteDate = '2026-12-11T10:00:00Z'
 const base = { accountToken: 'A', version: 'v1', localHash: 'before' }
@@ -101,6 +103,67 @@ describe('pre-simulation iCloud boundary', () => {
     expect(await f.start()).toBe('aligned')
     expect(f.commit).not.toHaveBeenCalled()
     expect(f.persist).toHaveBeenCalledWith({ accountToken: 'A', version: 'v2', localHash: 'different' })
+  })
+
+  it('does not call a protected one-device purchase a conflict when CloudKit stayed on the same change tag', async () => {
+    const f = setup()
+    const fresh = createInitialGameState()
+    f.live.state = f.progress(20, { purchased: { ...fresh.purchased, tier01: 1 } })
+    f.backend.inspect.mockResolvedValue({ ...remote, version: base.version })
+    f.backend.protectConflict = vi.fn().mockResolvedValue({ protected: true })
+    expect(await f.start()).toBe('local_ahead')
+    expect(f.backend.protectConflict).toHaveBeenCalledOnce()
+    expect(f.commit).not.toHaveBeenCalled()
+    expect(f.persist).toHaveBeenCalledWith({ accountToken: 'A', version: 'v1', localHash: 'different' })
+  })
+
+  it('silently follows the same CloudKit history across an A → B → A handoff', async () => {
+    const f = setup()
+    const fingerprint = async payload => createHash('sha256').update(payload).digest('hex')
+    const first = f.progress(200)
+    const second = f.progress(1000)
+    const stampA = '2026-12-11T10:04:00Z'
+    const stampB = '2026-12-11T10:10:00Z'
+    let live = { ...remote, version: 'saved-by-A', payload: first, savedAt: stampA }
+    const a = { local: first, base: { ...base, version: live.version, localHash: await fingerprint(first) }, restoredAt: null }
+    const earlierB = f.progress(29)
+    const b = { local: earlierB, base: { ...base, localHash: await fingerprint(earlierB) }, restoredAt: null }
+    const backend = {
+      inspect: async () => live,
+      restore: async request => {
+        expect(request.version).toBe(live.version)
+        return { payload: live.payload }
+      },
+      protectConflict: vi.fn().mockResolvedValue({ protected: true }),
+      backup: async ({ version, payload }) => {
+        expect(version).toBe('saved-by-A')
+        live = { ...live, version: 'saved-by-B', savedAt: stampB, payload }
+        return live
+      },
+    }
+    const launch = device => syncBeforeSimulation({
+      backend, slotId: '0', checkpoint: { base: device.base }, canApply: () => true,
+      fingerprint, read: () => device.local,
+      commit: (payload, savedAt) => {
+        device.local = payload
+        device.restoredAt = savedAt
+        return { ok: true }
+      },
+      persist: next => { device.base = next; return true },
+    })
+    expect(await launch(b)).toBe('downloaded')
+    expect(b.local).toBe(first)
+    expect(b.restoredAt).toBe(Date.parse(stampA))
+    b.local = second
+    const result = await reconcileICloudSync({
+      backend, slotId: '0', base: b.base, fingerprint, readLocal: () => b.local, isCurrent: () => true,
+      schemaVersion: SAVE_SCHEMA_VERSION,
+    })
+    expect(result).toMatchObject({ status: 'uploaded', next: { version: 'saved-by-B' } })
+    expect(await launch(a)).toBe('downloaded')
+    expect(a.local).toBe(second)
+    expect(a.restoredAt).toBe(Date.parse(stampB))
+    expect(backend.protectConflict).not.toHaveBeenCalled()
   })
 
   it('honors an explicit reconciliation even if offline progress is much further along', async () => {
