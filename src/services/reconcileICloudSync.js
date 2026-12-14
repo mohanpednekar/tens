@@ -1,3 +1,4 @@
+import { getReconciliationGeneration, reconciliationStamp } from 'game/iCloudSyncCheckpoint'
 import { BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from 'game/layers'
 
 // CloudKit versions establish which side changed. A missing checkpoint or
@@ -6,6 +7,10 @@ export const planICloudSync = ({ base, remote, localHash, schemaVersion }) => {
   if (!base || !remote?.accountToken || remote.accountToken !== base.accountToken) return 'account_changed'
   if (!remote.version) return 'remote_missing'
   if (remote.schemaVersion > schemaVersion) return 'incompatible_backup'
+  const generation = getReconciliationGeneration(remote)
+  const knownGeneration = getReconciliationGeneration(base)
+  if (generation > knownGeneration) return 'force_download'
+  if (generation < knownGeneration) return 'backup_changed'
   const localChanged = localHash !== base.localHash
   const remoteChanged = remote.version !== base.version
   if (localChanged && remoteChanged) return 'conflict'
@@ -102,6 +107,13 @@ export const hashICloudProgress = async (json, backend) => {
 export const reconcileICloudSync = async ({
   backend, slotId, base, readLocal, isCurrent, schemaVersion, fingerprint = hashICloudProgress, allowUpload = true, requiresForeground = false,
 }) => {
+  if (base?.paused) {
+    if (!isCurrent()) return { status: 'canceled' }
+    const remote = await backend.inspect({ slotId })
+    if (!isCurrent()) return { status: 'canceled' }
+    const plan = planICloudSync({ base, remote, localHash: base.localHash, schemaVersion })
+    return plan === 'force_download' ? { status: 'forced_remote_ready', remote } : { status: 'still_paused' }
+  }
   const payload = readLocal()
   if (payload == null || !isCurrent()) return { status: 'canceled' }
   const localHash = await fingerprint(payload)
@@ -109,12 +121,13 @@ export const reconcileICloudSync = async ({
   const remote = await backend.inspect({ slotId })
   if (!isCurrent() || readLocal() == null) return { status: 'canceled' }
   let plan = planICloudSync({ base, remote, localHash, schemaVersion })
+  if (plan === 'force_download') return { status: 'forced_remote_ready', remote }
   if (plan === 'conflict') {
     const downloaded = await backend.restore({ slotId, accountToken: remote.accountToken, version: remote.version })
     if (!isCurrent() || readLocal() == null) return { status: 'canceled' }
     const choice = compareICloudSnapshots(payload, downloaded?.payload, schemaVersion)
     if (choice === 'same') {
-      return { status: 'aligned', next: { accountToken: base.accountToken, version: remote.version, localHash } }
+      return { status: 'aligned', next: { accountToken: base.accountToken, version: remote.version, localHash, ...reconciliationStamp(remote) } }
     }
     if (choice === 'cloud_ahead') plan = 'download'
     if (choice === 'local_ahead' && allowUpload) plan = 'upload'
@@ -123,9 +136,10 @@ export const reconcileICloudSync = async ({
   if (plan !== 'upload') return { status: plan }
   if (!allowUpload) return { status: 'local_unproven' }
 
-  const saved = await backend.backup({ slotId, accountToken: base.accountToken, version: remote.version, schemaVersion, payload,
+  const saved = await backend.backup({ slotId, accountToken: base.accountToken, version: remote.version, schemaVersion, payload, ...reconciliationStamp(remote),
     ...(requiresForeground ? { requiresForeground: true } : {}) })
   if (!isCurrent() || readLocal() == null) return { status: 'canceled' }
   if (!saved?.version) return { status: 'server_error' }
-  return { status: 'uploaded', next: { accountToken: base.accountToken, version: saved.version, localHash } }
+  if (getReconciliationGeneration(saved) !== getReconciliationGeneration(remote)) return { status: 'backup_changed' }
+  return { status: 'uploaded', next: { accountToken: base.accountToken, version: saved.version, localHash, ...reconciliationStamp(remote) } }
 }

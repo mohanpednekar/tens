@@ -11,6 +11,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "inspect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "backup", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "forceReconcile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "fingerprint", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recoveryList", returnType: CAPPluginReturnPromise),
@@ -25,6 +26,19 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     // Bound memory at the bridge and on restore; the save is a CloudKit asset,
     // not a value in the 1 MB iCloud key-value store.
     private let maxBackupBytes = 8 * 1024 * 1024
+    // A single CloudKit CAS commits both the canonical asset and its fence.
+    // The existing Int64 metadata field carries the envelope for primary
+    // records only: old clients see a newer schema and cannot overwrite it.
+    // Archive records continue to store their ordinary save schema number.
+    private let reconciliationStride = 1_000_000
+    private let rescueLock = NSLock()
+
+    private func primaryMetadata(_ record: CKRecord) throws -> (schema: Int, generation: Int) {
+        guard let value = (record["schemaVersion"] as? NSNumber)?.intValue,
+              value > 0, value / reconciliationStride < reconciliationStride,
+              value % reconciliationStride > 0 else { throw BackupError.incompatible }
+        return (value % reconciliationStride, value / reconciliationStride)
+    }
 
     private enum BackupError: String, Error {
         case unavailable = "not_configured"
@@ -134,13 +148,33 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         return dir.appendingPathComponent("\(account)-\(slotID).json")
     }
 
-    private func rescues(slotID: String, account: String) throws -> [[String: Any]] {
+    private func rescues(slotID: String, account: String, generation: Int) throws -> [[String: Any]] {
+        rescueLock.lock()
+        defer { rescueLock.unlock() }
         let file = try rescueFile(slotID: slotID, account: account)
         guard FileManager.default.fileExists(atPath: file.path) else { return [] }
         guard let list = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]] else {
             throw BackupError.invalid
         }
-        return list
+        return list.filter { ($0["reconciliationGeneration"] as? Int ?? 0) == generation }
+    }
+
+    private func writeRescues(_ copies: [[String: Any]], slotID: String, account: String) throws {
+        rescueLock.lock()
+        defer { rescueLock.unlock() }
+        try JSONSerialization.data(withJSONObject: copies).write(
+            to: rescueFile(slotID: slotID, account: account), options: [.atomic, .completeFileProtection])
+    }
+
+    private func discardSupersededRescues(slotID: String, account: String, generation: Int) {
+        guard generation > 0 else { return }
+        rescueLock.lock()
+        defer { rescueLock.unlock() }
+        guard let file = try? rescueFile(slotID: slotID, account: account),
+              let data = try? Data(contentsOf: file),
+              let copies = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]],
+              copies.allSatisfy({ ($0["reconciliationGeneration"] as? Int ?? 0) < generation }) else { return }
+        try? FileManager.default.removeItem(at: file)
     }
 
     private func snapshotData(_ record: CKRecord?) throws -> String {
@@ -208,11 +242,17 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                     return ["key": key, "version": version, "savedAt": formatter.string(from: date),
                             "schemaVersion": schema.intValue]
                 }
-                let local = (try? rescues(slotID: slot, account: account)) ?? []
+                guard let shared = try await record(in: cloud.privateCloudDatabase,
+                    id: recordID(slotID: slot, account: account), includeAsset: false) else { throw BackupError.backupChanged }
+                let generation = try primaryMetadata(shared).generation
+                try await requireAccount(account, in: cloud)
+                discardSupersededRescues(slotID: slot, account: account, generation: generation)
+                let local = (try? rescues(slotID: slot, account: account, generation: generation)) ?? []
                 let rosterID = recoveryID(slotID: slot, account: account, key: "snapshot-peers")
                 let roster = try? peers(try await record(in: cloud.privateCloudDatabase, id: rosterID, includeAsset: true))
                 try await requireAccount(account, in: cloud)
-                var reply: [String: Any] = ["entries": entries + local.map { entry in entry.filter { $0.key != "payload" } }]
+                var reply: [String: Any] = ["entries": entries + local.map { entry in entry.filter { $0.key != "payload" } },
+                                            "reconciliationGeneration": generation]
                 if let roster {
                     reply["devices"] = roster.values.map { peer -> [String: Any] in
                         var data: [String: Any] = ["lastSeen": peer.lastSeen * 1000]
@@ -235,7 +275,11 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let cloud = try container()
                 try await requireAccount(account, in: cloud)
                 if key == "previous-device" || key == "previous-cloud" {
-                    guard let copy = try rescues(slotID: slot, account: account).first(where: {
+                    guard let shared = try await record(in: cloud.privateCloudDatabase,
+                        id: recordID(slotID: slot, account: account), includeAsset: false) else { throw BackupError.backupChanged }
+                    let generation = try primaryMetadata(shared).generation
+                    try await requireAccount(account, in: cloud)
+                    guard let copy = try rescues(slotID: slot, account: account, generation: generation).first(where: {
                         $0["key"] as? String == key && $0["version"] as? String == version
                     }), let payload = copy["payload"] as? String else { throw BackupError.backupChanged }
                     call.resolve(["payload": payload])
@@ -266,8 +310,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let mainID = recordID(slotID: slot, account: account)
                 let live = try await record(in: database, id: mainID, includeAsset: true)
                 guard live?.recordChangeTag == expected else { throw BackupError.backupChanged }
-                guard let remoteSchema = live?["schemaVersion"] as? NSNumber,
-                      remoteSchema.intValue <= schema else { throw BackupError.incompatible }
+                guard let live else { throw BackupError.backupChanged }
+                let metadata = try primaryMetadata(live)
+                guard metadata.schema <= schema else { throw BackupError.incompatible }
                 let remote = try snapshotData(live)
                 try await requireAccount(account, in: cloud)
                 let confirmed = try await record(in: database, id: mainID, includeAsset: false)
@@ -276,15 +321,14 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let version = UUID().uuidString
                 let copies: [[String: Any]] = [
                     ["key": "previous-device", "version": version, "savedAt": now,
-                     "schemaVersion": schema, "payload": local],
+                     "schemaVersion": schema, "reconciliationGeneration": metadata.generation, "payload": local],
                     ["key": "previous-cloud", "version": version,
-                     "savedAt": (live?.modificationDate).map { ISO8601DateFormatter().string(from: $0) } ?? now,
-                     "schemaVersion": remoteSchema.intValue, "payload": remote]
+                     "savedAt": live.modificationDate.map { ISO8601DateFormatter().string(from: $0) } ?? now,
+                     "schemaVersion": metadata.schema, "reconciliationGeneration": metadata.generation, "payload": remote]
                 ]
                 // Preserve BOTH branches atomically on this device first. Cloud
                 // writes on another device cannot replace this rescue file.
-                try JSONSerialization.data(withJSONObject: copies).write(
-                    to: rescueFile(slotID: slot, account: account), options: [.atomic, .completeFileProtection])
+                try writeRescues(copies, slotID: slot, account: account)
                 call.resolve(["protected": true])
             } catch { reject(call, error) }
         }
@@ -447,7 +491,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func status(_ call: CAPPluginCall) {
         // No CloudKit or account access until a player opens a backup action.
-        call.resolve(["configured": configured])
+        call.resolve(["configured": configured, "forceReconciliation": configured])
     }
 
     @objc func fingerprint(_ call: CAPPluginCall) {
@@ -474,9 +518,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 if let existing {
                     guard let version = existing.recordChangeTag else { throw BackupError.invalid }
                     reply["version"] = version
-                    if let schema = existing["schemaVersion"] as? NSNumber {
-                        reply["schemaVersion"] = schema.intValue
-                    }
+                    let metadata = try primaryMetadata(existing)
+                    reply["schemaVersion"] = metadata.schema
+                    if metadata.generation > 0 { reply["reconciliationGeneration"] = metadata.generation }
                     if let date = existing.modificationDate {
                         reply["savedAt"] = ISO8601DateFormatter().string(from: date)
                     }
@@ -486,12 +530,16 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    @objc func backup(_ call: CAPPluginCall) {
+    @objc func backup(_ call: CAPPluginCall) { savePrimary(call, force: false) }
+
+    @objc func forceReconcile(_ call: CAPPluginCall) { savePrimary(call, force: true) }
+
+    private func savePrimary(_ call: CAPPluginCall, force: Bool) {
         Task {
             do {
                 let slotID = try inputs(for: call)
                 guard let account = call.getString("accountToken"), let data = call.getString("payload"),
-                      !data.isEmpty, let schema = call.getInt("schemaVersion"), schema > 0 else {
+                      !data.isEmpty, let schema = call.getInt("schemaVersion"), schema > 0, schema < reconciliationStride else {
                     throw BackupError.invalid
                 }
                 guard data.utf8.count <= maxBackupBytes else { throw BackupError.tooLarge }
@@ -499,7 +547,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let cloud = try container()
                 try await requireAccount(account, in: cloud)
                 let database = cloud.privateCloudDatabase
-                if call.getBool("requiresForeground") == true {
+                if force || call.getBool("requiresForeground") == true {
                     try await requireForeground(slotID: slotID, account: account, database: database)
                 }
                 let id = recordID(slotID: slotID, account: account)
@@ -508,10 +556,18 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                       (expected != nil && existing?.recordChangeTag == expected) else {
                     throw BackupError.backupChanged
                 }
+                let oldGeneration: Int
                 if let existing {
-                    guard let oldSchema = existing["schemaVersion"] as? NSNumber,
-                          oldSchema.intValue <= schema else { throw BackupError.incompatible }
+                    let metadata = try primaryMetadata(existing)
+                    guard metadata.schema <= schema else { throw BackupError.incompatible }
+                    oldGeneration = metadata.generation
+                } else {
+                    guard !force else { throw BackupError.backupChanged }
+                    oldGeneration = 0
                 }
+                guard (call.getInt("reconciliationGeneration") ?? 0) == oldGeneration else { throw BackupError.backupChanged }
+                let generation = force ? oldGeneration + 1 : oldGeneration
+                guard generation < reconciliationStride else { throw BackupError.incompatible }
 
                 let file = FileManager.default.temporaryDirectory
                     .appendingPathComponent("Tens-iCloud-\(UUID().uuidString).json")
@@ -519,8 +575,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 try Data(data.utf8).write(to: file, options: [.atomic, .completeFileProtection])
                 let backup = existing ?? CKRecord(recordType: recordType, recordID: id)
                 backup["progress"] = CKAsset(fileURL: file)
-                backup["schemaVersion"] = NSNumber(value: schema)
+                backup["schemaVersion"] = NSNumber(value: schema + reconciliationStride * generation)
                 try await requireAccount(account, in: cloud)
+                if force { try await requireForeground(slotID: slotID, account: account, database: database) }
                 let result = try await database.modifyRecords(saving: [backup], deleting: [],
                                                               savePolicy: .ifServerRecordUnchanged, atomically: true)
                 guard let saved = result.saveResults[id] else { throw BackupError.server }
@@ -529,8 +586,11 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 // Do not announce success for the newly selected account if
                 // the Apple identity changed as the upload was finishing.
                 try await requireAccount(account, in: cloud)
-                call.resolve(["version": version])
-                if let date = committed.modificationDate {
+                if force { discardSupersededRescues(slotID: slotID, account: account, generation: generation) }
+                var reply: [String: Any] = ["version": version]
+                if generation > 0 { reply["reconciliationGeneration"] = generation }
+                call.resolve(reply)
+                if !force, let date = committed.modificationDate {
                     let stamp = Int(date.timeIntervalSince1970 / 3600)
                     let key = "TensCloudHistoryHour-\(account)-\(slotID)"
                     if UserDefaults.standard.integer(forKey: key) != stamp {
@@ -563,7 +623,10 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 guard size > 0 else { throw BackupError.invalid }
                 guard size <= maxBackupBytes else { throw BackupError.tooLarge }
                 let data = try String(contentsOf: file, encoding: .utf8)
+                guard let existing else { throw BackupError.backupChanged }
+                let generation = try primaryMetadata(existing).generation
                 try await requireAccount(account, in: cloud)
+                discardSupersededRescues(slotID: slotID, account: account, generation: generation)
                 call.resolve(["payload": data])
             } catch { reject(call, error) }
         }

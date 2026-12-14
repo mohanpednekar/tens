@@ -940,7 +940,7 @@ function ICloudStartupGame() {
   const [reviewRequested] = useState(() => Boolean(loadICloudSyncCheckpoint(reviewSlot) &&
     hasICloudRecoveryRequest(reviewSlot)))
   const [resolution, setResolution] = useState(reviewRequested ? 'requested' : null)
-  const [resolving, setResolving] = useState(false)
+  const [resolving, setResolving] = useState(null)
   useEffect(() => {
     if (!candidate) return undefined
     let current = true
@@ -958,20 +958,20 @@ function ICloudStartupGame() {
     let deadline = began + STARTUP_ICLOUD_WAIT_MS
     let timeout = window.setTimeout(finish, STARTUP_ICLOUD_WAIT_MS)
     void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden' &&
-      Date.now() < deadline, () => {
+      Date.now() < deadline, kind => {
       if (!current || Date.now() >= deadline) return
       // Give the native bridge time to protect both copies before switching.
       const recoveryWait = 12_000
       deadline = Date.now() + recoveryWait
       window.clearTimeout(timeout)
       timeout = window.setTimeout(finish, recoveryWait)
-      setResolving(true)
+      setResolving(kind === 'force_download' ? 'Loading shared progress…' : 'Keeping both saves safe…')
     })
       .then(finish, () => finish()) // Network/account failures must never stop local play.
       .finally(() => window.clearTimeout(timeout))
     return () => { current = false; window.clearTimeout(timeout) }
   }, [candidate, reviewRequested])
-  if (waiting) return <SyncBeforeStart role="status">{resolving ? 'Keeping both saves safe…' : 'Checking iCloud progress…'}</SyncBeforeStart>
+  if (waiting) return <SyncBeforeStart role="status">{resolving ?? 'Checking iCloud progress…'}</SyncBeforeStart>
   if (resolution) return <StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
     onContinue={proof => {
       clearICloudRecoveryRequest()

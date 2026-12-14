@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { getActiveSlotId, importICloudSaveJson, loadGameState, parseImportedGame, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
-import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { getReconciliationGeneration, loadICloudSyncCheckpoint, reconciliationStamp, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { describeICloudBackupError, loadICloudBackup } from 'services/iCloudBackup'
 import { formatAmount, formatMoneyBalance } from 'game/engine/format'
-import { iCloudRecoveryOptions, iCloudSnapshotAgreement, summarizeICloudProgress } from 'services/iCloudRecovery'
+import { clearICloudRecoveryRequest, iCloudRecoveryOptions, iCloudSnapshotAgreement, summarizeICloudProgress } from 'services/iCloudRecovery'
 import { hashICloudProgress } from 'services/reconcileICloudSync'
 
 const Page = styled.main`
@@ -24,6 +24,13 @@ const Page = styled.main`
     text-align: left; font: inherit;
   }
   button:disabled { opacity: 0.65; }
+  .danger {
+    margin-block-start: 1rem; padding-block-start: 0.65rem; border-top: 1px solid #a95e6b;
+  }
+  .danger h2, button.danger-action { color: #ffd0d7; }
+  button.danger-action { background: #49202b; border-color: #cf8192; }
+  .danger h2 { font-size: 1rem; margin-block: 0.2rem 0.4rem; }
+
   button:focus-visible { outline: 2px solid #b9caff; outline-offset: 2px; }
   .snapshot-stats { display: block; font-weight: 650; overflow-wrap: anywhere; }
   .snapshot-time {
@@ -93,6 +100,11 @@ const ProgressSummary = ({ title, state }) => {
 const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
   const [options, setOptions] = useState(null)
   const [selected, setSelected] = useState(null)
+  const [forceTarget, setForceTarget] = useState(null)
+  const [mustReload, setMustReload] = useState(false)
+  const forceHeading = useRef(null)
+  const dangerTrigger = useRef(null)
+  useEffect(() => { if (forceTarget) forceHeading.current?.focus() }, [forceTarget])
   const [previewById, setPreviewById] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -102,7 +114,10 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     request.current = true
     setError(null)
     setBusy(true)
-    try { await action() } catch (reason) { setError(describeICloudBackupError(reason?.code)) }
+    try { await action() } catch (reason) {
+      if (['reconciliation_applied', 'reconciliation_pending'].includes(reason?.code)) setMustReload(true)
+      setError(describeICloudBackupError(reason?.code))
+    }
     finally {
       request.current = null
       setBusy(false)
@@ -116,7 +131,11 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     const remote = await backend.inspect({ slotId })
     if (remote.accountToken !== checkpoint.base.accountToken) throw failure('account_changed')
     if (!remote.version) throw failure('backup_changed')
-    const { entries, devices } = await backend.recoveryList({ slotId, accountToken: remote.accountToken })
+    const generation = getReconciliationGeneration(remote)
+    if (generation !== getReconciliationGeneration(checkpoint.base)) throw failure('reconciliation_pending')
+    const listing = await backend.recoveryList({ slotId, accountToken: remote.accountToken })
+    if (getReconciliationGeneration(listing) !== generation) throw failure('reconciliation_pending')
+    const { entries, devices } = listing
     const now = Date.now()
     const agreement = iCloudSnapshotAgreement(devices, remote.version, now, remote.savedAt)
     setOptions({ backend, checkpoint, remote, agreement, now,
@@ -203,7 +222,7 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     let uploaded
     try {
       uploaded = await backend.backup({ ...address, version: remote.version,
-        payload: replacement, schemaVersion: SAVE_SCHEMA_VERSION,
+        payload: replacement, schemaVersion: SAVE_SCHEMA_VERSION, ...reconciliationStamp(remote),
         ...(backend.foreground ? { requiresForeground: true } : {}) })
     } catch (reason) {
       importICloudSaveJson(before, slotId)
@@ -214,11 +233,94 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
       throw failure('save_changed')
     }
     if (!saveICloudSyncCheckpoint(slotId, {
-      accountToken: remote.accountToken, version: uploaded.version, localHash: hash,
+      accountToken: remote.accountToken, version: uploaded.version, localHash: hash, ...reconciliationStamp(remote),
     }, checkpoint.raw)) throw failure('storage_error')
     const written = loadICloudSyncCheckpoint(slotId)
     onContinue(written ? { slotId, raw: written.raw } : null)
   })
+
+  const stageForce = source => {
+    if (!options?.backend.forceReconcile || busy) return
+    const state = source === 'snapshot' ? selected?.snapshotState : loadGameState()
+    if (!state) { setError(describeICloudBackupError('invalid_backup')); return }
+    setError(null)
+    setForceTarget({ source, state })
+  }
+
+  const forceReconcile = () => run(async () => {
+    if (!options?.backend.forceReconcile || !forceTarget) return
+    const { backend, checkpoint, remote } = options
+    const stillCurrent = () => getActiveSlotId() === slotId && document.visibilityState !== 'hidden' &&
+      loadICloudSyncCheckpoint(slotId)?.raw === checkpoint.raw
+    if (!stillCurrent()) throw failure('save_changed')
+    const address = { slotId, accountToken: remote.accountToken }
+    // CloudKit's expected version and the slot's foreground lease are checked
+    // natively again at commit. Do not edit the local slot before the CAS wins.
+    const ownership = await backend.foreground?.({ ...address, active: true })
+    if (!ownership || ownership.otherActive) throw failure('another_device_active')
+    const replacement = serializeSaveForExport(forceTarget.state)
+    if (forceTarget.source === 'device') {
+      const current = loadGameState()
+      if (!current || serializeSaveForExport(current) !== replacement) throw failure('save_changed')
+    } else {
+      const { payload } = await backend.recoveryRead({ ...address, key: selected.copy.key, version: selected.copy.version })
+      const parsed = parseImportedGame(payload)
+      if (!parsed.ok || serializeSaveForExport(parsed.state) !== replacement) throw failure('backup_changed')
+    }
+    const localHash = await hashICloudProgress(replacement, backend)
+    if (!stillCurrent()) throw failure('save_changed')
+    let committed
+    try {
+      committed = await backend.forceReconcile({
+        ...address, version: remote.version, payload: replacement, schemaVersion: SAVE_SCHEMA_VERSION,
+        ...reconciliationStamp(remote),
+      })
+    } catch (reason) {
+      // A transport error can arrive after a server commit. Never offer to
+      // retry or resume the old branch unless the same old tag is verified.
+      const observed = await backend.inspect({ slotId }).catch(() => null)
+      if (observed?.accountToken !== remote.accountToken || observed.version !== remote.version ||
+          getReconciliationGeneration(observed) !== getReconciliationGeneration(remote)) {
+        throw failure('reconciliation_pending')
+      }
+      throw reason
+    }
+    const committedGeneration = getReconciliationGeneration(committed)
+    if (!committed?.version || committedGeneration !== getReconciliationGeneration(remote) + 1 || !stillCurrent()) {
+      throw failure('reconciliation_applied')
+    }
+    if (!importICloudSaveJson(replacement, slotId).ok || !saveICloudSyncCheckpoint(slotId, {
+      accountToken: remote.accountToken, version: committed.version, localHash, ...reconciliationStamp(committed),
+    }, checkpoint.raw)) throw failure('reconciliation_applied')
+    const written = loadICloudSyncCheckpoint(slotId)
+    if (!written) throw failure('reconciliation_applied')
+    onContinue({ slotId, raw: written.raw })
+  })
+
+  const reopen = () => {
+    clearICloudRecoveryRequest()
+    window.location.reload()
+  }
+
+  if (mustReload) return <Page><section aria-labelledby="icloud-reopen-title">
+    <h1 id="icloud-reopen-title">Reload shared progress</h1>
+    <p role="alert">{error}</p>
+    <button type="button" onClick={reopen}>Reopen TENS</button>
+  </section></Page>
+
+  if (forceTarget) return <Page><section aria-labelledby="icloud-force-title">
+    <h1 id="icloud-force-title" ref={forceHeading} tabIndex={-1}>Replace shared progress?</h1>
+    {forceTarget.source === 'snapshot' && <p><SnapshotTime copy={selected.copy} now={options.now} label={selected.label} /></p>}
+    <ProgressSummary title={forceTarget.source === 'device' ? 'Use this device’s progress' : 'Use the selected snapshot'} state={forceTarget.state} />
+    <div className="danger">
+      <h2>Danger: other progress will be replaced</h2>
+      <p>This makes the chosen progress the shared save for this slot. Linked devices replace their progress when they next sync, including play while offline. Conflicting copies are cleared. Timed snapshots are kept.</p>
+      {busy && <p role="status">Working with iCloud…</p>}
+      {error && <p role="alert">{error}</p>}
+      <button type="button" className="danger-action" disabled={busy} onClick={forceReconcile}>Replace progress on all devices</button>
+      <button type="button" disabled={busy} onClick={() => { setError(null); setForceTarget(null); requestAnimationFrame(() => dangerTrigger.current?.focus()) }}>Cancel</button>
+    </div>
+  </section></Page>
 
   return <Page>
     <section aria-labelledby="icloud-recovery-title">
@@ -256,9 +358,15 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
       {error && <p role="alert">{error}</p>}
       {selected ? <>
         <button type="button" disabled={busy} onClick={restore}>Use this snapshot</button>
+        {options?.backend.forceReconcile && <div className="danger">
+          <button type="button" className="danger-action" ref={dangerTrigger} disabled={busy} onClick={() => stageForce('snapshot')}>Use this snapshot on all devices…</button>
+        </div>}
         <button type="button" disabled={busy} onClick={() => { setSelected(null); setError(null) }}>Cancel</button>
       </> : <>
         <button type="button" disabled={busy} onClick={() => onContinue(null)}>Continue playing</button>
+        {options?.backend.forceReconcile && <div className="danger">
+          <button type="button" className="danger-action" ref={dangerTrigger} disabled={busy} onClick={() => stageForce('device')}>Use this device’s progress everywhere…</button>
+        </div>}
         {!options && (resolution !== 'requested' || error) && <button type="button" disabled={busy}
           onClick={loadOptions}>{resolution === 'requested' ? 'Try again' : 'Review snapshots'}</button>}
       </>}

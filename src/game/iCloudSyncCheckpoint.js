@@ -1,5 +1,14 @@
 // Device-local, per-numbered-slot opt-in. Never include this in progress
 // exports, CloudKit assets, Sandbox storage, or other backup providers.
+export const getReconciliationGeneration = source =>
+  Number.isSafeInteger(source?.reconciliationGeneration) && source.reconciliationGeneration > 0
+    ? source.reconciliationGeneration : 0
+
+export const reconciliationStamp = source => {
+  const reconciliationGeneration = getReconciliationGeneration(source)
+  return reconciliationGeneration ? { reconciliationGeneration } : {}
+}
+
 const checkpointKey = slotId => `tens_icloud_sync_v1_${slotId}`
 
 export const loadICloudSyncCheckpoint = slotId => {

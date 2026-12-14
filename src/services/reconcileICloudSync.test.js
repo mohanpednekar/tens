@@ -84,6 +84,25 @@ describe('iCloud sync reconciliation', () => {
   })
 })
 
+describe('forced iCloud reconciliation fence', () => {
+  it('blocks an already running old branch from uploading to a newer generation', async () => {
+    const newer = { ...remote, reconciliationGeneration: 1 }
+    expect(planICloudSync({ base, remote: newer, localHash: 'changed', schemaVersion: 3 })).toBe('force_download')
+    const f = fixture('{"local":true}', newer)
+    expect(await f.sync()).toEqual({ status: 'forced_remote_ready', remote: newer })
+    expect(f.backend.restore).not.toHaveBeenCalled()
+    expect(f.backend.backup).not.toHaveBeenCalled()
+  })
+
+  it('fails closed for a rolled-back fence and accepts ordinary comparison within a generation', () => {
+    const known = { ...base, reconciliationGeneration: 3 }
+    expect(planICloudSync({ base: known, remote, localHash: 'changed', schemaVersion: 3 })).toBe('backup_changed')
+    expect(planICloudSync({
+      base: known, remote: { ...remote, reconciliationGeneration: 3 }, localHash: known.localHash, schemaVersion: 3,
+    })).toBe('download')
+  })
+})
+
 describe('iCloud checkpoint', () => {
   it('never opts in by default, guards against stale checkpoint writes, and disconnects only the intended slot', () => {
     const a = { ...base, localHash: 'a'.repeat(64) }

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+- iCloud Snapshots can explicitly replace progress across linked devices and clear competing copies without removing timed backups.
 - Factory Challenges announce newly unlocked runs without interrupting play.
 
 ### Changed

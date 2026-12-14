@@ -1,7 +1,7 @@
 import { webcrypto } from 'node:crypto'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { flushICloudBeforeRelease, setICloudForeground } from 'services/iCloudHandoff'
 import { useICloudSync } from 'services/useICloudSync'
 
@@ -60,10 +60,29 @@ describe('opt-in iCloud controller', () => {
     expect(bridge.backup).not.toHaveBeenCalled()
     expect(bridge.restore).toHaveBeenCalledWith({ slotId: '0', accountToken: 'A', version: 'r2' })
     act(() => window.dispatchEvent(new Event('focus')))
-    expect(bridge.inspect).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(bridge.inspect).toHaveBeenCalledTimes(2))
+    expect(loadICloudSyncCheckpoint('0').base.paused).toBe('conflict')
+    expect(bridge.restore).toHaveBeenCalledOnce()
+    expect(bridge.backup).not.toHaveBeenCalled()
     act(() => { expect(result.current.stop()).toBe(true) })
     expect(loadICloudSyncCheckpoint('0')).toBeNull()
     expect(result.current.linked).toBe(false)
+  })
+
+  it('checks paused links on reconnect and fences stale progress only for a newer same-account override', async () => {
+    saveICloudSyncCheckpoint('0', { accountToken: 'A', version: 'r1', localHash: 'a'.repeat(64), paused: 'conflict' })
+    const { result, game } = setup()
+    await waitFor(() => expect(bridge.inspect).toHaveBeenCalledOnce())
+    bridge.inspect.mockResolvedValue({ accountToken: 'B', version: 'b2', schemaVersion: 3, reconciliationGeneration: 1 })
+    await act(async () => { window.dispatchEvent(new Event('online')) })
+    expect(loadICloudSyncCheckpoint('0').base.paused).toBe('conflict')
+    bridge.inspect.mockResolvedValue({ accountToken: 'A', version: 'r2', schemaVersion: 3, reconciliationGeneration: 1 })
+    await act(async () => { window.dispatchEvent(new Event('online')) })
+    expect(result.current.status).toBe('forced_remote_ready')
+    expect(loadICloudSyncCheckpoint('0').base).toMatchObject({ version: 'r1', paused: 'forced_remote_ready' })
+    expect(game.prepareCloudUpload).not.toHaveBeenCalled()
+    expect(bridge.backup).not.toHaveBeenCalled()
+    expect(bridge.restore).not.toHaveBeenCalled()
   })
 
   it('does not publish on a reader, then flushes newer progress for the owner before release', async () => {
