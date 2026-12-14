@@ -10596,11 +10596,11 @@ describe('Data Lakes', () => {
 
     it('slot counts grow 0/0/0 -> 9/0/0 -> 9/9/0 -> 9/9/9 as capacityLevel advances; ×1000 slots exist only at the max level, one per permanent Flush', () => {
       const base = createInitialGameState()
-      expect(getDataLakeDiskSlotCounts(withLakeLevel(base, 1, 0), 1)).toEqual({ 1: 0, 10: 0, 100: 0, 1000: 0 })
-      expect(getDataLakeDiskSlotCounts(withLakeLevel(base, 1, 1), 1)).toEqual({ 1: 9, 10: 0, 100: 0, 1000: 0 })
-      expect(getDataLakeDiskSlotCounts(withLakeLevel(base, 1, 2), 1)).toEqual({ 1: 9, 10: 9, 100: 0, 1000: 0 })
-      expect(getDataLakeDiskSlotCounts(withLakeLevel(base, 1, 3), 1)).toEqual({ 1: 9, 10: 9, 100: 9, 1000: 0 })
-      expect(getDataLakeDiskSlotCounts(withLake(base, 1, { capacityLevel: 3, resetCount: 2 }), 1)).toEqual({ 1: 9, 10: 9, 100: 9, 1000: 2 })
+      expect(getDataLakeDiskSlotCounts(withLakeLevel(base, 1, 0), 1)).toEqual({ 1: 0, 10: 0, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskSlotCounts(withLakeLevel(base, 1, 1), 1)).toEqual({ 1: 9, 10: 0, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskSlotCounts(withLakeLevel(base, 1, 2), 1)).toEqual({ 1: 9, 10: 9, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskSlotCounts(withLakeLevel(base, 1, 3), 1)).toEqual({ 1: 9, 10: 9, 100: 9, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskSlotCounts(withLake(base, 1, { capacityLevel: 3, resetCount: 2 }), 1)).toEqual({ 1: 9, 10: 9, 100: 9, 1000: 2, 10000: 0, 100000: 0 })
       // A Flush below the max level opens no ×1000 slot until the ladder below it exists.
       expect(getDataLakeDiskSlotCounts(withLake(base, 1, { capacityLevel: 1, resetCount: 1 }), 1)[1000]).toBe(0)
     })
@@ -10620,16 +10620,16 @@ describe('Data Lakes', () => {
       }
     })
 
-    it('getDataLakeDiskCounts is the unique 9-capped digit breakdown of depositedUnits — ×1000 = floor(units / 1000)', () => {
+    it('getDataLakeDiskCounts is the unique 9-capped digit breakdown of depositedUnits across all disk and Tape Drive sizes', () => {
       const state = withLake(createInitialGameState(), 1, { capacityLevel: 3, resetCount: 3 })
-      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 0), 1)).toEqual({ 1: 0, 10: 0, 100: 0, 1000: 0 })
-      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 5), 1)).toEqual({ 1: 5, 10: 0, 100: 0, 1000: 0 })
-      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 10), 1)).toEqual({ 1: 0, 10: 1, 100: 0, 1000: 0 })
-      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 99), 1)).toEqual({ 1: 9, 10: 9, 100: 0, 1000: 0 })
-      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 400), 1)).toEqual({ 1: 0, 10: 0, 100: 4, 1000: 0 })
-      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 999), 1)).toEqual({ 1: 9, 10: 9, 100: 9, 1000: 0 })
-      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 1000), 1)).toEqual({ 1: 0, 10: 0, 100: 0, 1000: 1 })
-      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 3999), 1)).toEqual({ 1: 9, 10: 9, 100: 9, 1000: 3 })
+      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 0), 1)).toEqual({ 1: 0, 10: 0, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 5), 1)).toEqual({ 1: 5, 10: 0, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 10), 1)).toEqual({ 1: 0, 10: 1, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 99), 1)).toEqual({ 1: 9, 10: 9, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 400), 1)).toEqual({ 1: 0, 10: 0, 100: 4, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 999), 1)).toEqual({ 1: 9, 10: 9, 100: 9, 1000: 0, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 1000), 1)).toEqual({ 1: 0, 10: 0, 100: 0, 1000: 1, 10000: 0, 100000: 0 })
+      expect(getDataLakeDiskCounts(withLakeDeposited(state, 1, 3999), 1)).toEqual({ 1: 9, 10: 9, 100: 9, 1000: 3, 10000: 0, 100000: 0 })
     })
 
     it('every total up to what the level\'s slots can represent decomposes with zero leftover and the exact same value', () => {
@@ -10650,7 +10650,7 @@ describe('Data Lakes', () => {
       for (let i = 0; i < 5; i += 1) state = buyBooster(1)(state)
       expect(state.intro.dataLakes[1].purchased).toBe(4) // 1+2+3 from ones, 4 needs the buffer; cost 5 has no exact change
       expect(getDataLakeFillBits(state, 1)).toBe(0)
-      expect(getDataLakeDiskCounts(state, 1)).toEqual({ 1: 0, 10: 9, 100: 0, 1000: 0 }) // the nine ×10 disks are untouched
+      expect(getDataLakeDiskCounts(state, 1)).toEqual({ 1: 0, 10: 9, 100: 0, 1000: 0, 10000: 0, 100000: 0 }) // the nine ×10 disks are untouched
     })
 
     it('exact change: a lone ×10 disk cannot pay cost 3 — the lake keeps filling ×1 disks until three exist, and the ×10 disk is never broken', () => {
@@ -10660,7 +10660,7 @@ describe('Data Lakes', () => {
       const ready = withLake(createInitialGameState(), 1, { ...base, depositedUnits: 13 })
       expect(isBoosterPurchaseAvailable(ready, 1)).toBe(true)
       const bought = buyBooster(1)(ready)
-      expect(getDataLakeDiskCounts(bought, 1)).toEqual({ 1: 0, 10: 1, 100: 0, 1000: 0 })
+      expect(getDataLakeDiskCounts(bought, 1)).toEqual({ 1: 0, 10: 1, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
       // A full buffer is one more ×1 unit: 2 ones + the buffer pay cost 3.
       expect(isBoosterPurchaseAvailable(withLake(createInitialGameState(), 1, { ...base, depositedUnits: 12, fillBits: unitBits1 }), 1)).toBe(true)
     })
@@ -11575,7 +11575,7 @@ describe('Data Lakes', () => {
       },
       ...introPatch,
     })
-    const SECONDS = { 1: kb1 / 4000, 10: kb10 / 10_000, 100: kb100 / 10_000, 1000: kb1 * 1000 / 10_000 }
+    const SECONDS = { 1: kb1 / 4000, 10: kb10 / 10_000, 100: kb100 / 10_000, 1000: kb1 * 1000 / 10_000, 10000: kb1 * 10000 / 10_000, 100000: kb1 * 100000 / 10_000 }
 
     it('sanity: the fixture\'s pool 1 Bandwidth is 2,000 bits/s', () => {
       expect(getStoragePoolBandwidth(lakeState(), 1)).toBe(2000)
@@ -11595,6 +11595,11 @@ describe('Data Lakes', () => {
       [3, 1, 999, true, 1000], // 9 × 100 + 9 × 10 + 9 × 1 + buffer → 1000 KB (a Flush-unlocked slot)
       [3, 2, 1999, true, 1000],
       [3, 1, 1999, true, null], // the only ×1000 slot is taken
+      [3, 9, 9999, true, null], // before the 10th Flush, this is a full lake
+      [3, 10, 9999, true, 10_000],
+      [3, 10, 10999, true, null], // leave the final unit in the buffer
+      [3, 99, 99999, true, null],
+      [3, 100, 99999, true, 100_000],
       [3, 0, 999, true, null], // no ×1000 slot before the first Flush: the lake is full
       [1, 0, 9, true, null], // level 1 has no ×10 slot: 9 + buffer is exactly its capacity
       [2, 0, 99, true, null],
@@ -11605,8 +11610,8 @@ describe('Data Lakes', () => {
       expect(getDataLakeNextTransferTarget(state, 1)).toBe(expected)
     })
 
-    it.each([[1, 5], [10, 9], [100, 99], [1000, 999]])('a %i-unit transfer takes the buffer and %i units of smaller disks, and conserves every bit through start, flight and landing', (target, lowerUnits) => {
-      const start = lakeState({ depositedUnits: lowerUnits + (target === 1 ? 0 : 0), fillBits: kb1 })
+    it.each([[1, 5], [10, 9], [100, 99], [1000, 999], [10_000, 9_999], [100_000, 99_999]])('a %i-unit transfer takes the buffer and %i units of smaller disks, and conserves every bit through start, flight and landing', (target, lowerUnits) => {
+      const start = lakeState({ depositedUnits: lowerUnits, fillBits: kb1, resetCount: Math.max(1, target / 1000) })
       const before = getDataLakeBalanceUnits(start, 1)
       expect(before).toBe(lowerUnits + 1)
 
@@ -11631,13 +11636,13 @@ describe('Data Lakes', () => {
 
     it('each consolidation empties its sources — 9 × 1 + buffer becomes exactly ONE ×10 disk and nine free ×1 slots', () => {
       const landed = tickDataLakeTransfers(1e6)(lakeState({ depositedUnits: 9, fillBits: kb1 }))
-      expect(getDataLakeDiskCounts(landed, 1)).toEqual({ 1: 0, 10: 1, 100: 0, 1000: 0 })
+      expect(getDataLakeDiskCounts(landed, 1)).toEqual({ 1: 0, 10: 1, 100: 0, 1000: 0, 10000: 0, 100000: 0 })
       expect(isDataLakeBufferFull(landed, 1)).toBe(false)
     })
 
     it('a 1000 KB disk needs all of 9 × 100, 9 × 10, 9 × 1 and the buffer, and counts exactly one ×1000 disk when it lands', () => {
       const landed = tickDataLakeTransfers(1e6)(lakeState({ depositedUnits: 999, fillBits: kb1 }))
-      expect(getDataLakeDiskCounts(landed, 1)).toEqual({ 1: 0, 10: 0, 100: 0, 1000: 1 })
+      expect(getDataLakeDiskCounts(landed, 1)).toEqual({ 1: 0, 10: 0, 100: 0, 1000: 1, 10000: 0, 100000: 0 })
       expect(getDataLakeDepositedUnits(1)(landed)).toBe(1000)
     })
 
@@ -11652,6 +11657,60 @@ describe('Data Lakes', () => {
       // starts from a full pool buffer, #1047), so the lake clearly grew past its 98.5 start.
       expect(getDataLakeBalanceUnits(live, 1)).toBeGreaterThan(99.4)
       expect(getDataLakeBalanceUnits(offline, 1)).toBeCloseTo(getDataLakeBalanceUnits(live, 1), 1)
+    })
+
+    it.each([[1, 1000], [10, 10_000], [100, 100_000]])('at %i Flush(es) adding a %i-unit drive preserves capacity and exact whole-media payments', (resetCount, size) => {
+      const capacity = (resetCount + 1) * 1000
+      const banked = lakeState({ resetCount, depositedUnits: size, purchased: size - 1 })
+      expect(getDataLakeCapacity(banked, 1)).toBe(capacity)
+      expect(getDataLakeRepresentableUnits(banked, 1)).toBe(capacity - 1)
+      expect(getDataLakeDiskSlotCounts(banked, 1)[size]).toBe(1)
+      expect(getDataLakeDiskCounts(banked, 1)[size]).toBe(1)
+      expect(getDataLakeBalanceUnits(buyBooster(1)(banked), 1)).toBe(0)
+
+      const cannotBreak = lakeState({ resetCount, depositedUnits: size, purchased: size - 2 })
+      expect(buyBooster(1)(cannotBreak)).toBe(cannotBreak)
+
+      const full = lakeState({ resetCount, depositedUnits: capacity - 1, fillBits: kb1, purchased: capacity - 1 })
+      expect(getDataLakeNextTransferTarget(full, 1)).toBeNull()
+      expect(getDataLakeBalanceUnits(buyBooster(1)(full), 1)).toBe(0)
+    })
+
+    it('once Tape Drives unlock, staging pays exactly 345 from 350 by manual or automatic conversion', () => {
+      const ready = lakeState({ depositedUnits: 1350, purchased: 344, fillBits: kb1 / 2 })
+      expect(getDataLakeBoosterProgressPercent(ready, 1)).toBe(100)
+      for (const buy of [startDataLakeAutoConvert(1), tickDataLakeAutoConvert]) {
+        const after = buy(ready)
+        expect(after.intro.dataLakes[1].purchased).toBe(345)
+        expect(getDataLakeDepositedUnits(1)(after)).toBe(1005)
+        expect(getDataLakeDiskCounts(after, 1)[1000]).toBe(1)
+        expect(getDataLakeFillBits(after, 1)).toBe(kb1 / 2)
+      }
+      const exact = lakeState({ depositedUnits: 344, purchased: 344, fillBits: kb1 })
+      expect(getDataLakeBalanceUnits(buyBooster(1)(exact), 1)).toBe(0)
+      const below = lakeState({ depositedUnits: 344, purchased: 344, fillBits: kb1 / 2 })
+      expect(buyBooster(1)(below)).toBe(below)
+      // On the exact 1,000-unit consolidation boundary an armed, affordable purchase still
+      // runs first and leaves the remaining 655 units, rather than turning them into tape.
+      const armed = lakeState({ autoConvertActive: true, depositedUnits: 999, purchased: 344, fillBits: kb1 }, { disksBuiltTotal: { [kb1]: 1 } })
+      const afterTick = tickDataLakeTransfers(0)(tickDataLakeAutoConvert(armed))
+      expect(afterTick.intro.dataLakes[1].purchased).toBe(345)
+      expect(getDataLakeBalanceUnits(afterTick, 1)).toBe(655)
+      expect(getDataLakeTransfer(afterTick, 1)?.target).not.toBe(1000)
+      const beforeTape = lakeState({ resetCount: 0, depositedUnits: 350, purchased: 344 })
+      expect(buyBooster(1)(beforeTape)).toBe(beforeTape)
+    })
+
+    it('keeps a saved bank, buffer, and in-flight legacy ×1,000 transfer intact', () => {
+      const legacy = lakeState({ resetCount: 100, depositedUnits: 10_002, fillBits: kb1 / 2, lakeTransfer: { target: 1000, movedBits: kb1 * 250 } })
+      const loaded = normalizePoolMemoryCapacity(JSON.parse(JSON.stringify(legacy)))
+      expect(getDataLakeBalanceUnits(loaded, 1)).toBe(getDataLakeBalanceUnits(legacy, 1))
+      expect(getDataLakeTransfer(loaded, 1)).toEqual({ target: 1000, movedBits: kb1 * 250 })
+      expect(getDataLakeDiskCounts(loaded, 1)[10_000]).toBe(1)
+      expect(getDataLakeSpendableUnits(loaded, 1)).toBe(10_002)
+      const landed = tickDataLakeTransfers(1e6)(loaded)
+      expect(getDataLakeBalanceUnits(landed, 1)).toBe(getDataLakeBalanceUnits(legacy, 1))
+      expect(getDataLakeDiskCounts(landed, 1)[1000]).toBe(1)
     })
 
     it('a transfer split into ticks of any size lands at the same moment (associative)', () => {

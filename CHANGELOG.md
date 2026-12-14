@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Add 1,000×, 10,000× and 100,000× Tape Drives with a combined storage meter once Tape Drives open.
 - Add optional Scale Up and Overclock Tuning to Prestige Firmware, purchasable with PP.
 
 ### Changed

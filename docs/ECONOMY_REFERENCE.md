@@ -800,8 +800,7 @@ after the permanent 1 KiB unlock.
    **Hierarchical lake disks (#1087) — current mechanic; where the paragraphs below describe slot-by-slot
    lake-disk filling (`fillDataLakeDisks`, `getDataLakeCurrentFillSubSize`, `DATA_LAKE_OVERFLOW_SEGMENT_LIMIT`,
    a "virtual last unit"), this block wins.** A lake is one PERMANENT **1-unit buffer** (`dataLakes[n].fillBits`,
-   0..`getDataLakeUnitBits` — the pool's smallest disk size, e.g. 1 KB) plus whole completed disks of
-   ×1/×10/×100/×1000. Pool input (`applyDataLakeOverflow`, via `tickDataLakePoolDrain` and the overflow
+   0..`getDataLakeUnitBits` — the pool's smallest disk size, e.g. 1 KB) plus whole ×1/×10/×100 disks and ×1,000/×10,000/×100,000 Tape Drives. Pool input (`applyDataLakeOverflow`, via `tickDataLakePoolDrain` and the overflow
    branch of `tickPoolBufferFill`, start rule: only the START of filling toward the next Booster needs a full pool buffer — `dataLakes[n].acquiring`
    is then set and cleared by `buyBooster`; while set, filling never waits for pool fullness, only for pool balance,
    so a Booster's acquisition time is predictable; an in-progress buffer fill is never interrupted) feeds only the buffer, at most one unit per call. Moving data onward is
@@ -809,20 +808,23 @@ after the permanent 1 KiB unlock.
    run each tick right after the Booster buy step): with a full buffer and nothing in flight,
    `getDataLakeNextTransferTarget` picks the LARGEST size whose slot is free and whose lower ladder is exactly
    full (`depositedUnits ≡ size−1 (mod size)`), else ×1: buffer → ×1 disk; 9×1 + buffer → ×10; 9×10 + 9×1 +
-   buffer → ×100; 9×100 + 9×10 + 9×1 + buffer → ×1000 (only with a free ×1000 slot — one per permanent Flush,
-   at capacity level 3). Starting consumes the sources at once (buffer → 0, lower disks removed from
-   `depositedUnits`) into the transfer, which carries exactly `target` units until the destination lands — data
+   buffer → ×100; the same nine-of-each-smaller-size rule continues into each Tape Drive. Without a larger
+   free slot the data remains banked in smaller media. Starting consumes the sources at once (buffer
+   → 0, lower media removed from `depositedUnits`) into the transfer, which carries exactly `target`
+   units until it lands. Data
    is conserved at every instant (`getDataLakeBalanceUnits` = disks + buffer fraction + in-flight `target`).
    Rates are the established Storage ones, ×pool Bandwidth ×`getPoolTapMultiplier`: buffer → ×1 at
    `DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER` (2), consolidations at `CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER`
-   (5); pool → buffer stays at `getDataLakeSpeedMultiplier` (10% + 10%/Flush + 5% each at Reclamation III/IV). Because every size caps at 9
-   disks the breakdown is unique: ×1 = units mod 10, ×10 = tens digit, ×100 = hundreds digit, ×1000 =
-   ⌊units/1000⌋ (`decomposeDataLakeUnits`), so `depositedUnits` (completed-disk units, excluding buffer and
-   in-flight data) remains the one source of truth; slots/capacity: `getDataLakeDiskSlotCounts` (×1/×10/×100
-   open per capacity level; ×1000 = `resetCount` at level 3), disks + buffer = capacity exactly at level 3
-   (`getDataLakeRepresentableUnits() + 1`). **Booster spending** (`buyBooster`) pays with WHOLE
-   disks only — a full buffer counts as one more ×1 unit, in-flight data is never spendable — summing to EXACTLY the
-   cost (`findDataLakeExactPayment`). Disks are never broken: with no exact combination yet the lake simply keeps
+   (5); pool → buffer stays at `getDataLakeSpeedMultiplier` (10% + 10%/Flush + 5% each at Reclamation III/IV).
+   All sizes below ×100,000 use the corresponding decimal digit; the largest holds ⌊units/100,000⌋.
+   Slot rows open at Flush 1, 10 and 100 (max lake level required), with lower slots retained for consolidation.
+   The lake's actual capacity remains 1,000 + 1,000 per Flush at max level. It caps the bank even when
+   the physical slots could hold more; the last unit at full capacity stays in the buffer. Saves preserve
+   banked units, buffer and in-flight transfers. Existing banks of ten or more ×1,000 drives are represented by
+   equivalent larger denominations on load, without losing units. **Booster spending** (`buyBooster`) pays with WHOLE
+   disks before Tape Drives unlock, or whole Tape Drives plus any exact amount from the combined staging meter
+   after unlock. A full buffer counts as one more ×1 unit; in-flight data is never spendable. If the
+   exact cost is not available the lake simply keeps
    filling until one exists (a lone ×10 disk cannot pay 3; three ×1 disks can, and the ×10 is untouched). Ones are
    spent before the buffer. Purchases are made one at a time; the buffer's partial fill and any in-flight
    transfer are untouched. The buy step runs BEFORE transfers each tick so a full buffer can pay a

@@ -243,10 +243,14 @@ all PERMANENT across every real Prestige. Full cost/timing formulas and pull-eli
 
 **Data Lakes — current model (#1087; full spec in `docs/ECONOMY_REFERENCE.md`'s "Hierarchical lake disks"; where the
 paragraph below describes slot-by-slot lake-disk fill or a "virtual last unit", the hierarchical model wins).** Every
-lake has one permanent 1-unit buffer (its pool's smallest disk size; pool input feeds it first) and ×1/×10/×100/×1000
-disks. A full buffer moves into a ×1 disk, and 9 disks of every smaller size + a full buffer consolidate into the next
-size (10 KB = 9×1 + buffer; 100 KB = 9×10 + 9×1 + buffer; 1000 KB = 9×100 + 9×10 + 9×1 + buffer, once a Flush has
-opened a ×1000 slot) as timed transfers at the Storage rates — never an arithmetic rebalance. Booster spending uses only
+lake has one permanent 1-unit buffer (its pool's smallest disk size; pool input feeds it first) and
+×1/×10/×100 disks. **Tape Drives** add ×1,000, ×10,000 and ×100,000 sizes. They open after 1, 10 and
+100 Flushes respectively; each Flush still adds exactly 1,000 units of capacity. Storage Pool
+disks are unchanged. Nine units of each smaller denomination plus the full buffer consolidate into
+the next size as a timed transfer. Once the staging meter is shown, its completed ordinary data can pay
+the exact Booster cost without waiting for all 1,000 units; for example 350 pays 345 and leaves 5. Once the first Tape Drive is unlocked, the buffer and smaller
+disks share one 1,000-unit meter in the UI; Tape Drives and their transfers stay separate. The last
+unit at full capacity stays in the buffer. Booster spending uses only
 banked disks plus a full buffer (in-flight data is untouched); the collapsed lake shows min(100, banked ÷ next cost)%.
 Disks above a pool's smallest fill directly from the pool buffer with no write-cache flush stage (expedited disks also
 take smaller disks in parallel and land as soon as funded). Boosters are paid with whole disks only, summing to the
