@@ -177,7 +177,7 @@ describe('pre-simulation iCloud launch', () => {
     expect(startup.backup.forceReconcile).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /use this snapshot on all devices/i }))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Replace progress on all devices' })) })
-    expect(startup.backup.forceReconcile).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(startup.backup.forceReconcile).toHaveBeenCalledOnce())
     expect(startup.backup.forceReconcile).toHaveBeenCalledWith({
       slotId: '0', accountToken: 'account', version: 'latest',
       payload: expect.any(String), schemaVersion: SAVE_SCHEMA_VERSION,
