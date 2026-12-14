@@ -972,12 +972,12 @@ function ICloudStartupGame() {
     return () => { current = false; window.clearTimeout(timeout) }
   }, [candidate, reviewRequested])
   if (waiting) return <SyncBeforeStart role="status">{resolving ?? 'Checking iCloud progress…'}</SyncBeforeStart>
-  if (resolution) return <StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
+  if (resolution) return <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}><StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
     onContinue={proof => {
       clearICloudRecoveryRequest()
       if (proof) setICloudStartupProof(proof)
       setResolution(null)
-    }} />
+    }} /></ThemeProvider>
   return <RunningGame iCloudStartupProof={iCloudStartupProof} />
 }
 

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Factory Challenges announce newly unlocked runs without interrupting play.
 
 ### Changed
+- iCloud Snapshots uses a compact progress comparison and keeps save actions on screen while content scrolls.
 - Factory Challenges pause your current Purge and resume it when you finish or leave.
 - Active Power boosts keep their remaining time and queued boosts through a Purge.
 
