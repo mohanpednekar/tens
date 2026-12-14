@@ -3156,11 +3156,29 @@ describe('latchMainGameUnlocked', () => {
     expect(latchMainGameUnlocked(state)).toBe(state)
   })
 
-  it('flips mainGameUnlocked true the instant capacity reaches INTRO_DISK_UNLOCK_CAPACITY — the same threshold isStorageUnlocked uses', () => {
-    const state = withIntro(createInitialGameState(), { capacity: INTRO_DISK_UNLOCK_CAPACITY })
+  it('opens Storage at 1 KiB but keeps Factory locked through partial provisioning', () => {
+    const state = withIntro(createInitialGameState(), {
+      capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, bits: INTRO_DISK_UNLOCK_CAPACITY,
+      diskBuildQueued: true, diskProvisionPasses: { 8000: 0.99 }, poolBuffers: { 1: 0 },
+    })
     expect(isStorageUnlocked(state)).toBe(true)
-    const after = latchMainGameUnlocked(state)
+    expect(latchMainGameUnlocked(state)).toBe(state)
+    const next = tickGame(0)(state)
+    expect(next.intro.mainGameUnlocked).toBe(false)
+    expect(next.owned.tier01).toBe(0)
+    const built = withIntro(next, { diskBuildQueued: false, diskProvisionPasses: {}, disksBuiltTotal: { 8000: 1 } })
+    expect(latchMainGameUnlocked(built).intro.mainGameUnlocked).toBe(true)
+  })
+
+  it('latches Factory in the tick that completes a queued disk, before Factory consumes any data', () => {
+    const before = withIntro(createInitialGameState(), {
+      capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, bits: INTRO_DISK_UNLOCK_CAPACITY,
+      diskBuildQueued: true, diskProvisionPasses: { 8000: 0.99 }, poolBuffers: { 1: 8000 },
+    })
+    const after = tickGame(10)(before)
+    expect(after.intro.disksBuiltTotal[8000]).toBe(1)
     expect(after.intro.mainGameUnlocked).toBe(true)
+    expect(after.owned.tier01).toBe(0)
   })
 
   it('is a same-reference no-op once already true, regardless of capacity', () => {
@@ -3652,7 +3670,7 @@ describe('tickDiskAutoFill', () => {
   it("a freshly pre-filled cache goes on to fund the tier's own first level automatically, end to end, in one real tickGame call — the cache is never wasted, it always either funds level 1 or waits for a disk to flush into", () => {
     const unitCost = getTierCost(tensTier, 1)
     const state = withIntro(withPoolBuffer(createInitialGameState(), FIRST_DISK_SIZE), {
-      capacity: INTRO_DISK_UNLOCK_CAPACITY, // pool 1 unlocked; tier01 starts fresh at level 1
+      capacity: INTRO_DISK_UNLOCK_CAPACITY, mainGameUnlocked: true, // existing Factory at level 1
     })
     expect(state.intro.disksBuiltTotal?.[FIRST_DISK_SIZE] ?? 0).toBe(0)
     expect(state.purchaseLevels[tensTier.id]).toBe(1)
@@ -12704,7 +12722,7 @@ describe('Auto-provisioning of smaller sizes after a Foundry reset', () => {
   })
 
   it.each(['manual Purge', 'Auto-Purge'])('keeps paid disk reprovisioning progress across %s', mode => {
-    const base = funded(afterReset(), 2)
+    const base = withIntro(funded(afterReset(), 2), { mainGameUnlocked: true })
     const halfTime = getLowerRebuildDiskSeconds(base, FIRST_DISK_SIZE) / 2
     const half = withMoney(tickAutoProvisionLowerDiskSizes(halfTime)(base), PURGE_THRESHOLD)
     expect(half.intro.lowerRebuild).toEqual({ size: FIRST_DISK_SIZE, progress: 0.5 })
