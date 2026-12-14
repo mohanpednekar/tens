@@ -1,3 +1,4 @@
+import { normalizeFactoryTuning } from './factoryTuning.js'
 import { sanitizePurgeDividend } from './purgeDividend.js'
 import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizePoolMemoryCapacity } from './engine.js'
@@ -655,6 +656,7 @@ const mergeState = rawSaved => {
     // milestones whose Purge count it actually reached.
     prestigeSpeedBonusUnlocked: saved.prestigeSpeedBonusUnlocked === true,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(saved),
+    factoryTuning: normalizeFactoryTuning(saved),
     buyMaxUnlocked: saved.buyMaxUnlocked === true,
     autoScaleUp: saved.autoScaleUp ?? legacyAutoSpeedUp ?? fresh.autoScaleUp,
     autoScaleUpEnabled: saved.autoScaleUpEnabled ?? legacyAutoSpeedUpEnabled ?? fresh.autoScaleUpEnabled,

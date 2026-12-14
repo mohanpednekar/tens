@@ -1,3 +1,4 @@
+import { getFactoryTuningCost, getFactoryTuningLevel } from 'game/factoryTuning'
 import BuyMaxToggle from 'components/BuyMaxToggle'
 import BuyModeToggle from 'components/BuyModeToggle'
 import Button, { ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
@@ -14,6 +15,9 @@ import {
   formatAmount,
   formatOfflineDuration,
   canBuyPurgeDividend,
+  canBuyFactoryTuning,
+  getScaleUpTunedBase,
+  getOverclockTunedBase,
   canBuyScaleUpHeadStart,
   getScaleUpHeadStartCost,
   getScaleUpHeadStartLevel,
@@ -1368,6 +1372,28 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               />
             </UpgradeRow>
           )],
+          ...[
+            ['scaleUp', 'Scale Up Tuning', '↗', getScaleUpTunedBase, 'Adds ×0.5 to production per Scale Up, up to ×5.'],
+            ['overclock', 'Overclock Tuning', '⚡', getOverclockTunedBase, '+1% per Overclock level per upgrade, up to +20%. Makes Accelerate stronger.'],
+          ].map(([key, name, icon, getBase, details]) => {
+            const level = getFactoryTuningLevel(state, key)
+            const cost = getFactoryTuningCost(state, key)
+            const formatBase = n => key === 'overclock' ? `+${Math.round((getBase(n) - 1) * 100)}%` : `×${getBase(n)}`
+            const value = cost === null ? formatBase(level) : `${formatBase(level)} → ${formatBase(level + 1)}`
+            return [cost, (
+              <UpgradeRow key={key} onOpen={actions?.recordTitleDescriptionOpened}
+                ariaLabel={`${name} upgrade`} icon={icon} name={name} value={value}
+                details={`${details} Does not apply in Challenges or Sprints.`}>
+                {cost === null ? <UnlockedBadge icon={icon} name={name} title={`${name} at its maximum`} /> : (
+                  <PpPurchaseButton
+                    ariaLabel={`Buy ${name} level ${level + 1} for ${formatAmount(cost)} Purge Points`}
+                    color="#38bdf8" cost={cost} disabled={!canBuyFactoryTuning(state, key)} icon="⏫"
+                    label={`${formatAmount(cost)} PP`} onClick={() => actions.buyFactoryTuning(key)}
+                    points={points} progressLabel={`${name} PP progress`} />
+                )}
+              </UpgradeRow>
+            )]
+          }),
           [headStartCost, (
             <UpgradeRow key="head-start"
               onOpen={actions?.recordTitleDescriptionOpened}
