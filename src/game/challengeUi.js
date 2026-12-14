@@ -1,7 +1,11 @@
-import { BITS_PER_BYTE, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD } from './layers'
-import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges } from './engine.js'
+import { BITS_PER_BYTE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD } from './layers.js'
+import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges, isChallengeUnlocked } from './engine.js'
 
 // Player-facing helpers for challenge mode (epic #1037); pure, shared by Firmware and the Factory banner.
+export const getAvailableFactoryChallengeIds = state => state?.intro?.mainGameUnlocked
+  ? CHALLENGE_DEFINITIONS.filter(def => LIVE_CHALLENGE_IDS.has(def.id) && isChallengeUnlocked(state, def.id)).map(def => def.id)
+  : []
+
 export const formatChallengeTime = totalSeconds => {
   const seconds = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0))
   const days = Math.floor(seconds / 86400)

@@ -9,7 +9,7 @@ import {
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, LOGIN_AUTO_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
+import { PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, LOGIN_AUTO_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { formatAmount } from './engine/format.js'
 export { formatAmount, formatCurrency, formatBytes, formatMoneyBalance } from './engine/format.js'
@@ -271,7 +271,7 @@ export const createInitialGameState = () => ({
   // Challenge mode (epic #1037). `active` = challenge id or null; `activeSeconds` = elapsed time of the
   // active run (incl. time away). `completed`/`bestSeconds` and the lifetime enteredCount/exitedCount
   // survive Purge/Reboot (cleared only by a full Reset); Reboot clears `active`.
-  challenges: { active: null, activeSeconds: 0, completed: {}, bestSeconds: {}, enteredCount: 0, exitedCount: 0, bitRotLosses: 0, run: createChallengeRun() },
+  challenges: { active: null, activeSeconds: 0, completed: {}, bestSeconds: {}, enteredCount: 0, exitedCount: 0, bitRotLosses: 0, run: createChallengeRun(), pausedFactory: null },
   // Achievements (epic #1046): `earned` id → true and lifetime `counters` (Pings). Survive every reset
   // (Purge, Scale Up, Overclock, Reboot, Reformat, Flush); only a full Reset clears them.
   achievements: { earned: {}, counters: { pings: 0 } },
@@ -1096,6 +1096,15 @@ const applyScaleUpHeadStart = state => {
 const startFactoryLadder = (state, before) =>
   applyCacheWarm(before?.runLevers || before?.runPeaks ? state : applyScaleUpHeadStart(state))
 
+export const isPurgeDividendRevealed = state =>
+  (state.purge?.dividend?.level ?? 0) >= 1 || getLifetimePurges(state) >= PURGE_DIVIDEND_UNLOCK_PURGES
+
+export const applyPurgeDividendMilestone = state => {
+  if (state.runLevers || state.runPeaks || (state.purge?.dividend?.level ?? 0) >= 1 ||
+      getLifetimePurges(state) < PURGE_DIVIDEND_UNLOCK_PURGES) return state
+  return { ...state, purge: { ...state.purge, dividend: { ...sanitizePurgeDividend(state.purge?.dividend), level: 1 } } }
+}
+
 export const canBuyPurgeDividend = state => {
   const cost = getPurgeDividendNextCost(state.purge?.dividend)
   return cost !== null && (state.purge?.points ?? 0) >= cost && !isIsolatedFactoryRun(state)
@@ -1850,7 +1859,7 @@ const eraGameCore = state => {
     computeFlopsAutobuyersEnabled: state.computeFlopsAutobuyersEnabled ?? initial.computeFlopsAutobuyersEnabled,
     computeFlopsAutobuyerAttemptBudgets: initial.computeFlopsAutobuyerAttemptBudgets,
     // Reboot ends an active challenge without completing it; completions/best times/lifetime counts stay.
-    challenges: { ...initial.challenges, ...state.challenges, active: null, activeSeconds: 0, run: createChallengeRun() },
+    challenges: { ...initial.challenges, ...state.challenges, active: null, activeSeconds: 0, run: createChallengeRun(), pausedFactory: null },
     achievements: state.achievements ?? initial.achievements,
     guides: latchAccelerateReveal(state).guides ?? initial.guides,
     daily: state.daily ?? initial.daily,
@@ -2183,6 +2192,7 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAu
   let remaining = elapsedSeconds
   for (let guard = 0; remaining > 1e-12 && guard < 20000; guard++) {
     const challenge = getActiveChallenge(current)
+    if (!challenge && state.challenges.pausedFactory) return current
     if (!challenge) return tickGameCore(remaining, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(current)
     const boundary = CHALLENGE_BOUNDARIES[challenge.effect]
     const t = clampNonNegative(current.challenges.activeSeconds)
@@ -2583,7 +2593,11 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // here, by definition of this branch — so it always fires as soon as the budget crosses 1.
     // purgeGame's own reset zeroes the budget back out; no need to pass the incremented value
     // in, it would just be discarded.
-    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) return tickStorage(purgeGame(stateAfterFlops, elapsedSeconds))
+    if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) {
+      const purged = purgeGame(stateAfterFlops, elapsedSeconds)
+      // Do not add this Challenge tick's storage pull to the just-resumed ordinary run.
+      return getActiveChallenge(stateAfterFlops) && stateAfterFlops.challenges.pausedFactory ? purged : tickStorage(purged)
+    }
     return tickStorage({ ...stateAfterFlops, autoPurgeAttemptBudget: nextBudget })
   }
 
@@ -2799,7 +2813,9 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   ) {
     const budget = tickState.autoPurgeAttemptBudget ?? 0
     if (budget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(tickState)) {
+      const resumingFactory = getActiveChallenge(tickState) && tickState.challenges.pausedFactory
       tickState = purgeGame(tickState, elapsedSeconds)
+      if (resumingFactory && !getActiveChallenge(tickState)) return tickState
     }
   }
 
@@ -2920,6 +2936,8 @@ export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAuto
   const stepped = getActiveChallenge(state) && elapsedSeconds > 0
     ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority, observeFoundryBuffers)
     : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause)(state)
+  // The completion tick was Challenge time, not time spent in the resumed Factory.
+  if (state.challenges?.pausedFactory && getActiveChallenge(state) && !getActiveChallenge(stepped)) return detectAchievements(stepped)
   const next = detectAchievements(isActivePlay ? trackPurgeWait(elapsedSeconds, state, stepped) : clearPurgeWait(stepped))
   // Auto-Purge's cycle clock only advances when the game step runs production or automation.
   // Achievement tracking can advance independently while the Factory is frozen.
@@ -8405,6 +8423,80 @@ const resetByteFoundryCore = state => {
   }
 }
 
+// Only cycle-local state is paused. Career rewards, settings and shared Foundry
+// inventory stay live, so restoring cannot undo a purchase or a Challenge win.
+const PAUSED_FACTORY_FIELDS = [
+  'resources', 'owned', 'purchased', 'purchaseLevels', 'purchaseLevelProgress',
+  'tickspeedLevels', 'tierProductionAccumulators', 'autobuyerAttemptBudgets',
+  'automationAttemptBudgets', 'tierTickspeedAttemptBudgets', 'autoPurgeAttemptBudget', 'computeFlopsAutobuyerAttemptBudgets',
+  'lastTierLevelCreditTimer', 'accelerateBoughtThisCycle', 'scaledAfterOverclockAvailable',
+  'manualPurchaseThisCycle', 'globalTickspeedMultiplier', 'scaleUpCount', 'scaleUpTierCounts',
+  'scaleUpTargetTierIndex', 'overclockLastClaimCompletedLevels', 'lastTierXpConsumed', 'everUnlockedTierIds',
+]
+const PAUSED_PURGE_FIELDS = ['xp', 'highestMilestone', 'cycleSeconds', 'remindMeLaterWait']
+const pickFactoryFields = (source, fields) => Object.fromEntries(fields
+  .filter(key => Object.hasOwn(source ?? {}, key)).map(key => [key, source[key]]))
+const snapshotComputeBoosts = intro => Object.fromEntries(getComputeBoostLanes(intro)
+  .map(({ type, queue, remainingSeconds }) => [type, { queue, remainingSeconds }]))
+const capturePausedFactory = (state, challengeId) => ({
+  challengeId,
+  factory: pickFactoryFields(state, PAUSED_FACTORY_FIELDS),
+  purge: pickFactoryFields(state.purge, PAUSED_PURGE_FIELDS),
+  dividendCycleSeconds: state.purge.dividend?.cycleSeconds ?? null,
+  cumulativeBoost: state.computeFlops?.cumulativeBoost ?? {},
+  computeBoosts: snapshotComputeBoosts(state.intro),
+})
+
+export const normalizePausedFactory = (paused, challengeId) => {
+  const isRecord = value => value && typeof value === 'object' && !Array.isArray(value)
+  const validNumber = value => Number.isFinite(value) && value >= 0
+  if (!isChallengeLive(challengeId) || paused?.challengeId !== challengeId ||
+      !isRecord(paused.factory?.resources) || !validNumber(paused.factory.resources[MONEY_ID]) ||
+      !isRecord(paused.factory.owned) || !isRecord(paused.purge)) return null
+  const defaults = createInitialGameState()
+  const readField = (value, fallback) => {
+    if (typeof fallback === 'boolean') return typeof value === 'boolean' ? value : fallback
+    if (fallback === null) return validNumber(value) ? value : null
+    if (typeof fallback === 'number') return validNumber(value) ? value : fallback
+    return Object.fromEntries(Object.entries(fallback).map(([key, item]) => [key, readField(value?.[key], item)]))
+  }
+  return {
+    challengeId,
+    factory: Object.fromEntries(PAUSED_FACTORY_FIELDS.map(key => [key, readField(paused.factory[key], defaults[key])])),
+    purge: {
+      xp: readField(paused.purge.xp, defaults.purge.xp),
+      highestMilestone: readField(paused.purge.highestMilestone, defaults.purge.highestMilestone),
+      cycleSeconds: readField(paused.purge.cycleSeconds, defaults.purge.cycleSeconds),
+      remindMeLaterWait: null, // A continuous wait never resumes across app launches.
+    },
+    dividendCycleSeconds: readField(paused.dividendCycleSeconds, null),
+    cumulativeBoost: readField(paused.cumulativeBoost, defaults.computeFlops.cumulativeBoost),
+    computeBoosts: Object.fromEntries(getComputeBoostLanes({ computeBoosts: paused.computeBoosts })
+      .filter(({ queue, remainingSeconds }) => queue.length <= COMPUTE_BOOST_MAX_STACKS
+        && queue.every(isValidComputeBoostTier) && validNumber(remainingSeconds))
+      .map(({ type, queue, remainingSeconds }) => [type, { queue, remainingSeconds }])),
+  }
+}
+
+const resumePausedFactory = (state, result) => {
+  const paused = state.challenges.pausedFactory
+  // An earlier release could have entered a Challenge before checkpoints existed.
+  if (!paused) return startFactoryLadder(result, state)
+  return {
+    ...result,
+    ...paused.factory,
+    purge: {
+      ...result.purge, ...paused.purge,
+      dividend: { ...result.purge.dividend, cycleSeconds: paused.dividendCycleSeconds },
+    },
+    computeFlops: { ...result.computeFlops, cumulativeBoost: paused.cumulativeBoost },
+    intro: {
+      ...result.intro,
+      computeBoosts: paused.computeBoosts,
+    },
+  }
+}
+
 // Purge goal reached: an ordinary Purge, except that a challenge run (epic #1037) records its completion
 // and best time and clears the active challenge — and a REPEAT completion resets the Factory cycle
 // without awarding PP or counting as a Purge.
@@ -8418,11 +8510,12 @@ const purgeGameCore = state => {
   const elapsed = clampNonNegative(state.challenges.activeSeconds)
   const previousBest = state.challenges.bestSeconds?.[challenge.id]
   const reset = resetFactoryCycle(state, !alreadyCompleted)
-  return startFactoryLadder({
+  return resumePausedFactory(state, {
     ...reset,
     challenges: {
       ...state.challenges,
       active: null,
+      pausedFactory: null,
       activeSeconds: 0,
       run: createChallengeRun(),
       completed: { ...state.challenges.completed, [challenge.id]: true },
@@ -8431,27 +8524,26 @@ const purgeGameCore = state => {
         [challenge.id]: previousBest === undefined ? elapsed : Math.min(previousBest, elapsed),
       },
     },
-  }, state)
+  })
 }
 
-// Start a challenge: same Factory-cycle reset as a Purge but no PP and no Purge count. Same state
-// reference when not live, already inside a challenge, or its automation is still locked.
+// Start an independent Factory cycle while freezing the interrupted Purge.
 export const enterChallenge = id => state => {
   if (!isChallengeLive(id) || getActiveChallenge(state) || !isChallengeUnlocked(state, id)) return state
   const challenges = { ...createInitialGameState().challenges, ...state.challenges }
   return {
     ...resetFactoryCycle(state, false),
-    challenges: { ...challenges, active: id, activeSeconds: 0, enteredCount: challenges.enteredCount + 1, run: createChallengeRun() },
+    challenges: { ...challenges, active: id, activeSeconds: 0, enteredCount: challenges.enteredCount + 1, run: createChallengeRun(), pausedFactory: capturePausedFactory(state, id) },
   }
 }
 
-// Leave the active challenge: restarts the Factory cycle with no reward.
+// Leaving discards only the Challenge cycle; the ordinary Factory resumes without a reward.
 export const exitChallenge = state => {
   if (!getActiveChallenge(state)) return state
-  return startFactoryLadder({
+  return resumePausedFactory(state, {
     ...resetFactoryCycle(state, false),
-    challenges: { ...state.challenges, active: null, activeSeconds: 0, exitedCount: state.challenges.exitedCount + 1, run: createChallengeRun() },
-  }, state)
+    challenges: { ...state.challenges, active: null, activeSeconds: 0, exitedCount: state.challenges.exitedCount + 1, run: createChallengeRun(), pausedFactory: null },
+  })
 }
 
 // Settings → Danger zone: restart the current Purge from scratch — the Factory-cycle reset with no PP, no Purge
@@ -8616,9 +8708,8 @@ const resetFactoryCycle = (state, awardPurge) => {
       computeAutoBoostEnabled: state.intro?.computeAutoBoostEnabled ?? initial.intro.computeAutoBoostEnabled,
       // Any reserve merge already in flight when Prestige fires (see issue #321) represents tokens
       // already committed/spent out of the normal slots — carried through PERMANENT, same as the
-      // compute-ladder entities/auto-merge flags above, so it just keeps counting down seamlessly
-      // across the cycle boundary instead of losing the committed tokens. Deliberately NOT
-      // run-scoped like computeBoosts below.
+      // compute-ladder entities/auto-merge flags above, so it keeps counting down across the
+      // cycle boundary instead of losing the committed tokens.
       computeCoresMergeRemainingSeconds: state.intro?.computeCoresMergeRemainingSeconds ?? initial.intro.computeCoresMergeRemainingSeconds,
       computeNodesMergeRemainingSeconds: state.intro?.computeNodesMergeRemainingSeconds ?? initial.intro.computeNodesMergeRemainingSeconds,
       computeClustersMergeRemainingSeconds: state.intro?.computeClustersMergeRemainingSeconds ?? initial.intro.computeClustersMergeRemainingSeconds,
@@ -8628,9 +8719,9 @@ const resetFactoryCycle = (state, awardPurge) => {
       computeCloudsMergeRemainingSeconds: state.intro?.computeCloudsMergeRemainingSeconds ?? initial.intro.computeCloudsMergeRemainingSeconds,
       computeDatacentersMergeRemainingSeconds: state.intro?.computeDatacentersMergeRemainingSeconds ?? initial.intro.computeDatacentersMergeRemainingSeconds,
       computeSupercomputersMergeRemainingSeconds: state.intro?.computeSupercomputersMergeRemainingSeconds ?? initial.intro.computeSupercomputersMergeRemainingSeconds,
-      // computeBoosts is deliberately NOT listed here — it falls through to initial.intro's fresh
-      // {} default above, since active boosts are run-scoped and reset every real Prestige, unlike
-      // the Cores/Nodes/etc. they're spent from.
+      // Paid lanes and queued entries continue through ordinary manual or automatic Purges.
+      // A Challenge uses its own lanes and cannot overwrite the paused Factory queue.
+      computeBoosts: awardPurge && !isIsolatedFactoryRun(state) ? snapshotComputeBoosts(state.intro) : {},
     },
     autobuyers: state.autobuyers ?? initial.autobuyers,
     // Same permanence as the four global automations' own "enabled" flags below — a paused
@@ -9178,7 +9269,8 @@ export const purgeGame = (state, finalTickSeconds = 0) => {
     // Keep the legacy saved counter key so existing Overclock Fast stars never disappear.
     counted = bumpAchievementCounter(counted, 'acceleratelessOverclocks', 1, 'max')
   }
-  return state.manualPurchaseThisCycle ? counted : bumpAchievementCounter(counted, 'handsFreePurges', 1, 'max')
+  const rewarded = state.runLevers || state.runPeaks ? counted : applyPurgeDividendMilestone(counted)
+  return state.manualPurchaseThisCycle ? rewarded : bumpAchievementCounter(rewarded, 'handsFreePurges', 1, 'max')
 }
 
 // A Reboot adds the Kernels it awarded to the lifetime total, and records when (in active play seconds, which
@@ -9194,7 +9286,7 @@ export const eraGame = state => {
   let result = bumpAchievementCounter(next, 'purges', getLifetimePurges(state), 'max')
   result = bumpAchievementCounter(result, 'kernelsEarned', Math.max(result.achievements.counters.kernelsEarned ?? 0, clampNonNegative(state.eons?.balance ?? 0)) + kernels, 'max')
   if (last != null && now - last <= KERNEL_PANIC_WINDOW_SECONDS) result = bumpAchievementCounter(result, 'quickReboots', 1, 'max')
-  return bumpAchievementCounter(result, 'lastRebootPlaySeconds', now, 'set')
+  return applyPurgeDividendMilestone(bumpAchievementCounter(result, 'lastRebootPlaySeconds', now, 'set'))
 }
 
 export const resetByteFoundry = state => {

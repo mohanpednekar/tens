@@ -65,15 +65,19 @@ describe('InfoPage (Manual) progressive reveal', () => {
     expect(screen.getByLabelText('compute flops section')).not.toHaveTextContent(/kflops/i)
   })
 
-  test('Purge Dividend is searchable after the first Purge and does not spoil Reboot', () => {
+  test('Purge Dividend is searchable after 16 lifetime Purges and does not spoil Reboot', () => {
     const start = createInitialGameState()
     const state = { ...start, resources: { ...start.resources, [MONEY_ID]: PURGE_THRESHOLD } }
     const { rerender } = renderManual(state)
     fireEvent.click(topic('Purge'))
     expect(screen.getByLabelText('prestige section')).not.toHaveTextContent(/Purge Dividend/)
-    const purged = { ...state, purge: { ...state.purge, count: 1 } }
+    const before = { ...state, purge: { ...state.purge, count: 15 } }
+    rerender(<ThemeProvider theme={buildTheme('dark')}><InfoPage game={{ state: before }} /></ThemeProvider>)
+    expect(screen.getByLabelText('prestige section')).not.toHaveTextContent(/Purge Dividend/)
+    const purged = { ...before, purge: { ...state.purge, count: 16 } }
     rerender(<ThemeProvider theme={buildTheme('dark')}><InfoPage game={{ state: purged }} /></ThemeProvider>)
-    expect(screen.getByLabelText('prestige section')).toHaveTextContent(/100 PP.*10²⁰ PP/)
+    expect(screen.getByLabelText('prestige section')).toHaveTextContent(/starting at 10% for free/)
+    expect(screen.getByLabelText('prestige section')).toHaveTextContent(/100 PP.*10¹⁸ PP/)
     expect(screen.getByLabelText('prestige section')).toHaveTextContent(/Challenges and timed events don’t/)
     expect(screen.getByLabelText('prestige section')).not.toHaveTextContent(/Reboot/)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dividend' } })

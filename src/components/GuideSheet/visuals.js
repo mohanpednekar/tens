@@ -97,7 +97,7 @@ export const MECHANIC_VISUALS = {
   ],
   purgeDividend: [
     guide(
-      path(node('💿', 'Best Purge rate', 'PP per second'), node('🔧', 'Purge Dividend', '100 PP → 10%'), node('✦', 'Earn PP', 'Every shortest-Purge interval')),
+      path(node('💿', 'Best Purge rate', 'PP per second'), node('🔧', 'Purge Dividend', '16 Purges → free 10%'), node('✦', 'Earn PP', 'Every shortest-Purge interval')),
       path(node('◷', 'Shorter interval'), node('✦', 'Smaller payouts', 'Same PP per second')),
     ),
   ],

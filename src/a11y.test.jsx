@@ -32,7 +32,6 @@ const AXE_OPTIONS = {
   rules: { 'color-contrast': { enabled: false } },
 }
 
-// Not yet covered: Power and the Milestones tab.
 const pages = [
   ['Foundry', 'open byte foundry', /foundry/i],
   ['Factory', 'open byte factory', /factory/i],
@@ -71,4 +70,32 @@ test('Foundry with disks and caches has no serious or critical axe violations (#
   const { violations } = await axe.run(container, AXE_OPTIONS)
   const serious = violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
   expect(serious.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
+}, 20000)
+
+async function expectNoSeriousViolations(container) {
+  const { violations } = await axe.run(container, AXE_OPTIONS)
+  const serious = violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+  expect(serious.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
+}
+
+test('Power has no serious or critical axe violations (#1275)', async () => {
+  const user = userEvent.setup()
+  const saved = JSON.parse(localStorage.getItem('tens_game_state'))
+  localStorage.setItem('tens_game_state', JSON.stringify({
+    ...saved,
+    intro: { ...saved.intro, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY },
+  }))
+  const { container } = render(<App />)
+  await user.click(await screen.findByRole('button', { name: /^open power$/i }))
+  await waitFor(() => expect(container.querySelector('h1')).toHaveTextContent(/power/i))
+  await expectNoSeriousViolations(container)
+}, 20000)
+
+test('Progress → Milestones has no serious or critical axe violations (#1275)', async () => {
+  const user = userEvent.setup()
+  const { container } = render(<App />)
+  await user.click(await screen.findByRole('button', { name: /^open progress$/i }))
+  await user.click(await screen.findByRole('tab', { name: /milestones/i }))
+  await waitFor(() => expect(container.querySelector('h2')).toHaveTextContent(/milestones/i))
+  await expectNoSeriousViolations(container)
 }, 20000)

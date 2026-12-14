@@ -1,3 +1,5 @@
+import ChallengeUnlockNotice, { useChallengeUnlocks } from 'components/ChallengeUnlockNotice'
+import { getAvailableFactoryChallengeIds } from 'game/challengeUi'
 import { Capacitor } from '@capacitor/core'
 import ManualGameFeedback from 'components/ManualGameFeedback'
 import { useGameHaptics } from 'components/ManualGameFeedback/haptics'
@@ -89,6 +91,7 @@ const SettingsPage = lazyPage(() => import('pages/SettingsPage'))
 const StatsPage = lazyPage(() => import('pages/StatsPage'))
 
 const keepTheme = theme => theme
+const NO_CHALLENGES = []
 
 const resolveInitialThemeMode = () => resolveThemeMode(loadThemePreference())
 
@@ -569,6 +572,9 @@ function RunningGame({ iCloudStartupProof }) {
   const [guidePreview, setGuidePreview] = useState(null)
   const [openGuide, setOpenGuide] = useState(null)
   const isolatedSave = game.devModeActive || game.sandboxActive
+  const challengeUnlocks = useChallengeUnlocks(sessionEpoch, game.achievementBaseline.challengeIds ?? NO_CHALLENGES,
+    getAvailableFactoryChallengeIds(game.state), !isolatedSave)
+  const challengeNoticePending = challengeUnlocks.ids.length > 0
   const monetization = getMonetizationService()
   const guideContext = {
     capabilities: {
@@ -849,12 +855,21 @@ function RunningGame({ iCloudStartupProof }) {
           />
         )}
         <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.events} />
+        <ChallengeUnlockNotice
+          ids={challengeUnlocks.ids}
+          eligible={!utilityPage && !visibleGuide && !manualFeedback && !factoryChallenge && !game.offlineProgress &&
+            !game.incompatibleSaveReason && showChallenges}
+          onDismiss={challengeUnlocks.dismiss}
+          onOpen={() => { challengeUnlocks.dismiss(); navigate('challenges') }}
+          bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
+          reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
+        />
         <DailyThought
           bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
           rail={rail}
           reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
           eligible={
-            !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !challengeNoticePending && !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
             returningThoughtSession && (intro.byteCreated || mainGameUnlocked) &&
             !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
           }
@@ -863,7 +878,7 @@ function RunningGame({ iCloudStartupProof }) {
           hasPlayed={Boolean(game.state.intro?.byteCreated || mainGameUnlocked)}
           isolated={isolatedSave}
           eligible={
-            !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !challengeNoticePending && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
             !game.incompatibleSaveReason && !game.offlineProgress
           }
         />
