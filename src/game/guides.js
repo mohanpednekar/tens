@@ -150,6 +150,12 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Data Lakes', 'After building the pool’s first disk, use the lake’s price button to turn stored data into Power units. Smaller lake disks consolidate into larger ones.', '💧')],
   },
   {
+    id: 'tapeDrives', introducedIn: '0.60.0', updatedIn: '0.60.0',
+    page: 'foundry', manualSection: 'storage section', priority: 71,
+    trigger: { kind: 'tapeDrivesUnlocked' },
+    steps: [step('Tape Drives', 'After your first Flush, the smaller disks share a 1,000-unit staging bar. A Booster can spend from that bar before it’s full; a cost of 345 leaves 5 if you have 350. Tape Drives consolidate automatically and spend whole. Larger sizes unlock after 10 and 100 Flushes of the same pool.', '📼')],
+  },
+  {
     id: 'googol', introducedIn: '0.2.0', updatedIn: '0.42.0',
     page: 'milestones', manualSection: 'milestones section', priority: 90,
     steps: [step('Go Googol', 'Reaching Googol opens the path to a Purge and permanent upgrades. Check Milestones for the next major goal.', '🏁')],

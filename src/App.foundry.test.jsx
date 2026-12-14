@@ -502,7 +502,7 @@ test.each([
   expect(within(lakeBlock).getByTitle(/Banked toward the next Cell|costs more than this lake can hold/)).toHaveTextContent(text)
 })
 
-test('an expanded Data Lake shows its real balance, the 1-unit buffer, the in-flight transfer and the ×1000 disk squares (#1087)', () => {
+test('an expanded Data Lake with Tape Drives separates spendable staging, in-flight data and completed drives (#1087)', () => {
   const poolCapacity = getPoolBufferCapacity(
     { intro: { capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true } },
     1,
@@ -512,18 +512,20 @@ test('an expanded Data Lake shows its real balance, the 1-unit buffer, the in-fl
     poolBuffers: { 1: poolCapacity },
     disksBuiltTotal: { 8000: DISK_ARRAY_LADDER_CAP, 80_000: DISK_ARRAY_LADDER_CAP, 800_000: DISK_ARRAY_LADDER_CAP },
     dataLakes: { 1: { depositedUnits: 1000, fillBits: 4000, lakeTransfer: { target: 10, movedBits: 40_000 }, purchased: 0, boostersUnlocked: true, autoConvertActive: false, capacityLevel: 3, resetCount: 2 } },
-  })
+  }, { guides: { seen: { tapeDrives: '0.60.0' } } })
   render(<App />)
   const lake = screen.getByLabelText('KB lake')
-  const buffer = within(lake).getByRole('progressbar', { name: 'KB lake pool — fills its 1 KB buffer' })
-  expect(buffer).toHaveAttribute('aria-valuenow', '50')
-  expect(buffer).toHaveTextContent('500 B / 1 KB buffer')
-  expect(within(lake).getByRole('progressbar', { name: 'KB lake transfer — building a 10 KB disk' })).toHaveAttribute('aria-valuenow', '50')
+  const staging = within(lake).getByRole('progressbar', { name: 'KB storage ready for Tape Drives' })
+  expect(staging).toHaveAttribute('aria-valuenow', '0.5')
+  expect(staging).toHaveAttribute('aria-valuemax', '1000')
+  expect(staging).toHaveTextContent('/ 1,000 KB')
+  expect(within(lake).queryByRole('progressbar', { name: 'KB lake pool — fills its 1 KB buffer' })).toBeNull()
+  expect(within(lake).queryByRole('progressbar', { name: 'KB lake transfer — building a 10 KB disk' })).toBeNull()
   // 1000 banked + 10 in flight + half a unit in the buffer.
   expect(within(lake).getByTitle('Currently filled')).toHaveTextContent(/^1,010(\.5)? KB/)
-  expect(within(lake).getByRole('group', { name: 'KB lake 1,000 KB disks' })).toBeTruthy()
-  expect(within(lake).getAllByLabelText('full 1,000 KB lake disk')).toHaveLength(1)
-  expect(within(lake).getAllByLabelText('empty 1,000 KB lake disk')).toHaveLength(1)
+  expect(within(lake).getByRole('group', { name: '1,000 KB Tape Drives' })).toBeTruthy()
+  expect(within(lake).getAllByLabelText('full 1,000 KB Tape Drive')).toHaveLength(1)
+  expect(within(lake).getAllByLabelText('empty 1,000 KB Tape Drive')).toHaveLength(1)
 })
 
 test('the Data Lake header shows time until the next Booster is banked, only while it is still short of the cost', () => {
@@ -541,6 +543,9 @@ test('the Data Lake header shows time until the next Booster is banked, only whi
   seedLake({ depositedUnits: 0, fillBits: 2000 })
   const short = render(<App />)
   expect(within(screen.getByLabelText('KB lake')).getByTitle(/Time until the next Cell's cost is banked/)).toHaveTextContent(/⏳ \d+[smhd]/)
+  const buffer = within(screen.getByLabelText('KB lake')).getByRole('progressbar', { name: 'KB lake pool — fills its 1 KB buffer' })
+  expect(buffer).toHaveAttribute('aria-valuenow', '25')
+  expect(within(screen.getByLabelText('KB lake')).queryByRole('progressbar', { name: 'KB storage ready for Tape Drives' })).toBeNull()
   short.unmount()
 
   localStorage.clear()

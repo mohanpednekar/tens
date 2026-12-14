@@ -42,7 +42,7 @@ import {
   isStoragePoolFullyBuilt,
   isStoragePoolFlushAvailable,
 } from 'game/engine'
-import { COMPUTE_TIER_LABELS, COMPUTE_TIER_SINGULAR_LABELS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_TIER_COUNT } from 'game/layers'
+import { COMPUTE_TIER_LABELS, COMPUTE_TIER_SINGULAR_LABELS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_SUB_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_TIER_COUNT } from 'game/layers'
 import styled from 'styled-components'
 
 // Stacks multiple lake blocks (list mode — see getVisibleLakeTierIndexes below) with breathing
@@ -226,7 +226,7 @@ const StatusText = styled.p`
   font-variant-numeric: tabular-nums;
 `
 
-// One row of disk squares per sub-size (×1/×10/×100 — see DATA_LAKE_SUB_SIZE_DISK_CAPS in
+// One row per sub-size (×1/×10/×100 disks and Tape Drives — see the lake sizes in
 // layers.js), smallest first — the same "one unbroken row per size" shape Storage's own
 // DiskArrayRow uses, just without the cache/redeem interactivity a lake disk doesn't have.
 const LakeSizeRow = styled.div`
@@ -242,7 +242,7 @@ const LakeLabeledRow = styled.div`
   align-items: center;
   column-gap: ${props => props.theme.space.sm};
   display: grid;
-  grid-template-columns: 3.4rem minmax(0, 1fr);
+  grid-template-columns: ${props => props.$tapeDrive ? "minmax(3.4rem, max-content)" : "3.4rem"} minmax(0, 1fr);
   width: 100%;
 `
 
@@ -255,6 +255,16 @@ const LakeRowLabel = styled.span`
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
+`
+
+const TapeDriveRowLabel = styled(LakeRowLabel)`
+  line-height: 1.15;
+  white-space: normal;
+
+  > span {
+    display: block;
+    white-space: nowrap;
+  }
 `
 
 const LakePoolTile = styled.div`
@@ -358,6 +368,8 @@ const BareDivider = styled.hr`
   margin: 0;
 `
 
+const tapeDriveSizeLabel = (size, unit) => `${size.toLocaleString('en-US')} ${unit}`
+
 const getVisibleLakeTierIndexes = state => {
   const tiers = []
   for (let tierIndex = 1; tierIndex <= DATA_LAKE_TIER_COUNT; tierIndex += 1) {
@@ -423,6 +435,13 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
         const diskCounts = getDataLakeDiskCounts(state, tierIndex)
         const fillBits = getDataLakeFillBits(state, tierIndex)
         const transfer = getDataLakeTransfer(state, tierIndex)
+        const hasTapeDrives = (slotCounts[DATA_LAKE_THOUSAND_SIZE] ?? 0) > 0
+        const isTapeTransfer = DATA_LAKE_TAPE_DRIVE_SIZES.includes(transfer?.target)
+        // Show only completed staging data and the buffer: in-flight media cannot pay for a Booster.
+        const tapeStagingUnits = hasTapeDrives ? Math.min(DATA_LAKE_THOUSAND_SIZE,
+          DATA_LAKE_SUB_SIZES.reduce((sum, size) => sum + (diskCounts[size] ?? 0) * size, 0)
+          + getDataLakeBufferFillFraction(state, tierIndex),
+        ) : 0
         const boosterPercent = getDataLakeBoosterProgressPercent(state, tierIndex)
         const costReachable = isDataLakeBoosterCostReachable(state, tierIndex)
 
@@ -560,7 +579,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                 <ActionButton
                   aria-label={`flush the ${label} Storage Pool`}
                   onClick={() => actions.flushStoragePool(tierIndex)}
-                  title={`Empty this pool and lake, add 1000 ${label} of permanent lake capacity, and begin free automatic disk rebuilding`}
+                  title={`Empty this pool and lake, add ${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)} of permanent Tape Drive capacity, and begin free automatic disk rebuilding`}
                   type="button"
                   variant="prestige"
                 >
@@ -596,7 +615,24 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               </LakeHeader>
             )}
 
-            {showBody && (() => {
+            {showBody && hasTapeDrives && (
+              <LakePoolTile
+                role="progressbar"
+                aria-label={`${label} storage ready for Tape Drives`}
+                aria-valuenow={Math.floor(tapeStagingUnits * 100) / 100}
+                aria-valuemin={0}
+                aria-valuemax={DATA_LAKE_THOUSAND_SIZE}
+                aria-valuetext={`${formatDiskSizeInPoolUnit(Math.floor(tapeStagingUnits * 100) / 100 * unitBits, tierIndex)} of ${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)}`}
+                title="Spend the data already stored on Boosters, or let it fill before consolidating into a Tape Drive"
+              >
+                <LakePoolFill $fill={tapeStagingUnits / DATA_LAKE_THOUSAND_SIZE} />
+                <LakePoolLabel>
+                  {formatDiskSizeInPoolUnit(Math.floor(tapeStagingUnits * 100) / 100 * unitBits, tierIndex)} / {tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)}
+                </LakePoolLabel>
+              </LakePoolTile>
+            )}
+
+            {showBody && !hasTapeDrives && (() => {
               // The permanent 1-unit buffer (#1087). Always visible, even before the lake is unlocked
               // (poolReady): a static "Locked" tile rather than one that appears out of nowhere.
               const bufferFraction = poolReady ? getDataLakeBufferFillFraction(state, tierIndex) : 0
@@ -624,18 +660,21 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               )
             })()}
 
-            {showBody && transfer && (() => {
+            {showBody && transfer && (!hasTapeDrives || isTapeTransfer) && (() => {
               const transferFraction = getDataLakeTransferFraction(state, tierIndex)
-              const targetLabel = formatDiskSizeInPoolUnit(unitBits * transfer.target, tierIndex)
+              const isTapeDrive = isTapeTransfer
+              const targetLabel = isTapeDrive
+                ? `${tapeDriveSizeLabel(transfer.target, label)} Tape Drive`
+                : `${formatDiskSizeInPoolUnit(unitBits * transfer.target, tierIndex)} disk`
               return (
-                <div title={`Moving the full buffer${transfer.target > 1 ? ' and every smaller disk' : ''} into one ${targetLabel} disk`}>
+                <div title={`Moving the full buffer${transfer.target > 1 ? ' and all smaller storage' : ''} into one ${targetLabel}`}>
                   <LakeCaption>
-                    <span>→ {targetLabel} disk</span>
+                    <span>→ {targetLabel}</span>
                     <span>{Math.round(transferFraction * 100)}%</span>
                   </LakeCaption>
                   <ThinProgressBar
                     role="progressbar"
-                    aria-label={`${label} lake transfer — building a ${targetLabel} disk`}
+                    aria-label={isTapeDrive ? `Building a ${targetLabel}` : `${label} lake transfer — building a ${targetLabel}`}
                     aria-valuenow={Math.round(transferFraction * 100)}
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -646,7 +685,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               )
             })()}
 
-            {showBody && DATA_LAKE_CONSOLIDATION_SIZES.filter(subSize => (slotCounts[subSize] ?? 0) > 0).map(subSize => {
+            {showBody && DATA_LAKE_CONSOLIDATION_SIZES.filter(subSize => (slotCounts[subSize] ?? 0) > 0 && (!hasTapeDrives || DATA_LAKE_TAPE_DRIVE_SIZES.includes(subSize))).map(subSize => {
               const full = diskCounts[subSize] ?? 0
               const totalSlots = slotCounts[subSize]
               // A disk square fills only while a transfer is building exactly this size (and only the
@@ -655,11 +694,15 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               const slotSizeBits = unitBits * subSize
               const fillFraction = isFillingThisSize ? getDataLakeTransferFraction(state, tierIndex) : 0
               // Fixed pool unit ("1000 KB", never an auto-converted "1 MB"), like the lake's capacity.
-              const sizeLabel = formatDiskSizeInPoolUnit(slotSizeBits, tierIndex)
+              const isTapeDrive = DATA_LAKE_TAPE_DRIVE_SIZES.includes(subSize)
+              const sizeLabel = isTapeDrive ? tapeDriveSizeLabel(subSize, label) : formatDiskSizeInPoolUnit(slotSizeBits, tierIndex)
+              const mediumLabel = isTapeDrive ? `${sizeLabel} Tape Drive` : `${sizeLabel} lake disk`
               return (
-                <LakeLabeledRow key={subSize}>
-                <LakeRowLabel aria-hidden="true">{sizeLabel}</LakeRowLabel>
-                <LakeSizeRow role="group" aria-label={`${label} lake ${sizeLabel} disks`}>
+                <LakeLabeledRow key={subSize} $tapeDrive={isTapeDrive}>
+                {isTapeDrive
+                  ? <TapeDriveRowLabel aria-hidden="true"><span>Tape Drive</span><span>{sizeLabel}</span></TapeDriveRowLabel>
+                  : <LakeRowLabel aria-hidden="true">{sizeLabel}</LakeRowLabel>}
+                <LakeSizeRow role="group" aria-label={isTapeDrive ? `${mediumLabel}s` : `${label} lake ${sizeLabel} disks`}>
                   {Array.from({ length: totalSlots }, (_, index) => {
                     const isFull = index < full
                     const isFilling = !isFull && index === full && isFillingThisSize
@@ -669,10 +712,10 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                         $full={isFull}
                         aria-label={
                           isFull
-                            ? `full ${sizeLabel} lake disk`
+                            ? `full ${mediumLabel}`
                             : isFilling
-                              ? `filling ${sizeLabel} lake disk, ${Math.round(fillFraction * 100)}%`
-                              : `empty ${sizeLabel} lake disk`
+                              ? `filling ${mediumLabel}, ${Math.round(fillFraction * 100)}%`
+                              : `empty ${mediumLabel}`
                         }
                       >
                         {isFilling && <LakeSquareFill $fill={fillFraction} />}
