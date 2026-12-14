@@ -9,7 +9,7 @@ import {
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, LOGIN_AUTO_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
+import { SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, LOGIN_AUTO_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { formatAmount } from './engine/format.js'
 export { formatAmount, formatCurrency, formatBytes, formatMoneyBalance } from './engine/format.js'
@@ -4298,9 +4298,11 @@ export const normalizePoolMemoryCapacity = state => {
       // the disks as far as slots allow, and its sub-unit remainder becomes buffer fill.
       // Units beyond the slots (a Flush-expanded capacity on a lake below level 3 — only a corrupt/edited save)
       // are kept as disks rather than dropped: capacity is never below what was banked.
+      const resetCount = Math.max(0, Math.trunc(Number(lake.resetCount)) || 0)
+      const capacity = DATA_LAKE_CAPACITY_BY_LEVEL[level] + resetCount * DATA_LAKE_THOUSAND_SIZE
       const representable = Math.max(
-        getDataLakeSlotRepresentableUnits(getDataLakeSlotCountsFor(level, lake.resetCount ?? 0)),
-        Math.min(Math.max(Math.trunc(Number(lake.depositedUnits)) || 0, 0), DATA_LAKE_CAPACITY_BY_LEVEL[level] + 1000 * Math.max(0, Math.trunc(Number(lake.resetCount)) || 0) - 1),
+        getDataLakeSlotRepresentableUnits(getDataLakeSlotCountsFor(level, resetCount), capacity),
+        Math.min(Math.max(Math.trunc(Number(lake.depositedUnits)) || 0, 0), capacity - 1),
       )
       let depositedUnits = Math.max(Math.trunc(Number(lake.depositedUnits)) || 0, 0)
       let fillBits = Math.max(Number(lake.fillBits) || 0, 0)
@@ -4317,8 +4319,11 @@ export const normalizePoolMemoryCapacity = state => {
       if (lakeTransfer) {
         const target = Number(lakeTransfer.target)
         const movedBits = Number(lakeTransfer.movedBits)
+        const funded = lakeTransfer.fundedBits == null ? null : Number(lakeTransfer.fundedBits)
+        const validPartial = funded !== null && Number.isFinite(funded) && DATA_LAKE_TAPE_DRIVE_SIZES.includes(target)
+        const fundedBits = validPartial ? Math.min(Math.max(funded, 0), target * unitBits) : target * unitBits
         lakeTransfer = DATA_LAKE_CONSOLIDATION_SIZES.includes(target) && Number.isFinite(movedBits)
-          ? { target, movedBits: Math.min(Math.max(movedBits, 0), target * unitBits) }
+          ? { target, movedBits: Math.min(Math.max(movedBits, 0), fundedBits), ...(validPartial ? { fundedBits } : {}) }
           : null
       }
       const sameTransfer = JSON.stringify(lakeTransfer) === JSON.stringify(lake.lakeTransfer ?? null)
@@ -6380,48 +6385,39 @@ export const isDataLakeCapacityMaxed = (state, tierIndex) =>
 
 export const getDataLakeCapacity = (state, tierIndex) =>
   DATA_LAKE_CAPACITY_BY_LEVEL[Math.min(getDataLakeCapacityLevel(state, tierIndex), DATA_LAKE_CAPACITY_MAX_LEVEL)] +
-  Math.max(0, getDataLakeTier(state, tierIndex)?.resetCount ?? 0) * 1000
+  Math.max(0, getDataLakeTier(state, tierIndex)?.resetCount ?? 0) * DATA_LAKE_THOUSAND_SIZE
 
-// --- Hierarchical Data Lake disks (#1087) ---------------------------------------------------------
-// A lake is one PERMANENT 1-unit buffer (`fillBits`, 0..getDataLakeUnitBits — the pool's own
-// smallest disk size, e.g. 1 KB for the KB lake) plus whole completed disks of 1/10/100/1000 units.
-// The pool feeds the buffer only; the buffer is then moved into ×1 disks, and 9 full disks of every
-// smaller size + one full buffer are moved into one next-size disk (9×1+buffer → ×10;
-// 9×10+9×1+buffer → ×100; 9×100+9×10+9×1+buffer → ×1000), each a TIMED transfer
-// (`lakeTransfer`, see tickDataLakeTransfers). Because every size caps at 9 disks, the disk counts of
-// a lake are a pure, unique function of `depositedUnits` (completed-disk units): ×1 = units mod 10,
-// ×10 = tens digit, ×100 = hundreds digit, ×1000 = floor(units / 1000). Data is conserved through a
-// transfer: the consumed sources (buffer + lower disks) are removed from the lake's counts when the
-// transfer starts and the transfer carries exactly the destination's size in `target` units until the
-// destination lands, so nothing is ever counted twice or lost (see getDataLakeBalanceUnits).
-
-// Disk slots per size at the lake's current capacity level: ×1/×10/×100 open one per level (9 each),
-// ×1000 slots come only from permanent Flush capacity (one per Flush, only once the lower ladder is maxed).
+// A lake has a one-unit buffer, disk sizes ×1/×10/×100, and Tape Drives ×1,000/×10,000/×100,000.
+// Consolidation moves nine full media of every smaller size plus the full buffer into one larger
+// medium. Only the target travels in lakeTransfer; it is not spendable until it lands.
 const getDataLakeSlotCountsFor = (level, resetCount) => {
   const counts = {}
   DATA_LAKE_SUB_SIZES.forEach((subSize, index) => {
     counts[subSize] = index < level ? DATA_LAKE_SUB_SIZE_DISK_CAPS[index] : 0
   })
-  counts[DATA_LAKE_THOUSAND_SIZE] = level >= DATA_LAKE_CAPACITY_MAX_LEVEL
-    ? Math.max(0, Math.trunc(Number(resetCount)) || 0)
-    : 0
+  const flushes = level >= DATA_LAKE_CAPACITY_MAX_LEVEL ? Math.max(0, Math.trunc(Number(resetCount)) || 0) : 0
+  DATA_LAKE_TAPE_DRIVE_SIZES.forEach((size, index) => {
+    const unlocked = Math.floor(flushes / (size / DATA_LAKE_THOUSAND_SIZE))
+    // Keep nine staging slots below each larger drive instead of reallocating them at the
+    // Flush boundary. The independent lake capacity still caps the amount actually banked.
+    counts[size] = index === DATA_LAKE_TAPE_DRIVE_SIZES.length - 1 ? unlocked : Math.min(9, unlocked)
+  })
   return counts
 }
 
-const getDataLakeSlotRepresentableUnits = slotCounts =>
-  DATA_LAKE_CONSOLIDATION_SIZES.reduce((sum, size) => sum + size * (slotCounts[size] ?? 0), 0)
+const getDataLakeSlotRepresentableUnits = (slotCounts, capacity) => Math.min(
+  capacity - 1,
+  DATA_LAKE_CONSOLIDATION_SIZES.reduce((sum, size) => sum + size * (slotCounts[size] ?? 0), 0),
+)
 
-// Disk counts per size for a completed-disk unit total — unique under the 9-disk caps.
+// As before, counts are derived from the saved banked units, not extra saved inventory.
+// An older save with ten or more completed ×1,000 drives reads as the equivalent larger drives.
 const decomposeDataLakeUnits = total => {
   const units = Math.max(0, Math.trunc(total) || 0)
-  return {
-    disks: {
-      1: units % 10,
-      10: Math.floor(units / 10) % 10,
-      100: Math.floor(units / 100) % 10,
-      1000: Math.floor(units / 1000),
-    },
-  }
+  return Object.fromEntries(DATA_LAKE_CONSOLIDATION_SIZES.map((size, index) => {
+    const count = Math.floor(units / size)
+    return [size, index === DATA_LAKE_CONSOLIDATION_SIZES.length - 1 ? count : count % 10]
+  }))
 }
 
 export const getDataLakeDiskSlotCounts = (state, tierIndex) =>
@@ -6433,16 +6429,16 @@ export const getDataLakeDiskSlotCounts = (state, tierIndex) =>
 // Most completed-disk units this lake's disk slots can ever hold — always exactly 1 below its
 // capacity at the max level (the last unit is the permanent buffer).
 export const getDataLakeRepresentableUnits = (state, tierIndex) =>
-  getDataLakeSlotRepresentableUnits(getDataLakeDiskSlotCounts(state, tierIndex))
+  getDataLakeSlotRepresentableUnits(getDataLakeDiskSlotCounts(state, tierIndex), getDataLakeCapacity(state, tierIndex))
 
 // Units a lake can actually ever hold: its disks plus its 1-unit buffer, never above `capacity`.
 export const getDataLakeReachableUnits = (state, tierIndex) =>
   Math.min(getDataLakeCapacity(state, tierIndex), getDataLakeRepresentableUnits(state, tierIndex) + 1)
 
-// Full completed disks per size (1/10/100/1000), derived from depositedUnits.
+// Full completed disks and Tape Drives per size, derived from depositedUnits.
 export const getDataLakeDiskCounts = (state, tierIndex) => {
   const deposited = getDataLakeTier(state, tierIndex)?.depositedUnits ?? 0
-  return decomposeDataLakeUnits(deposited).disks
+  return decomposeDataLakeUnits(deposited)
 }
 
 // The lake's permanent 1-unit buffer, in bits (0..getDataLakeUnitBits).
@@ -6461,7 +6457,7 @@ export const getDataLakeBufferFillFraction = (state, tierIndex) => {
 }
 export const getDataLakeCurrentDiskFillFraction = getDataLakeBufferFillFraction
 
-// The lake's in-flight transfer `{ target, movedBits }` (target = destination size in units) or null.
+// In-flight transfer: target is in lake units. Optional fundedBits limits a manually started Tape Drive.
 export const getDataLakeTransfer = (state, tierIndex) =>
   getDataLakeTier(state, tierIndex)?.lakeTransfer ?? null
 
@@ -6478,12 +6474,55 @@ export const getDataLakeSpendableUnits = (state, tierIndex) =>
   (getDataLakeTier(state, tierIndex)?.depositedUnits ?? 0) + (isDataLakeBufferFull(state, tierIndex) ? 1 : 0)
 
 // EVERYTHING the lake holds, in (fractional) units: disks + buffer fill + the full size of any
-// in-flight transfer (sources + destination are conserved at exactly the destination's size).
+// in-flight transfer (all committed bits, not an unfunded part of a manually started drive).
 export const getDataLakeBalanceUnits = (state, tierIndex) => {
   const lake = getDataLakeTier(state, tierIndex)
   const unitBits = getDataLakeUnitBits(tierIndex)
   if (!lake || !(unitBits > 0)) return 0
-  return (lake.depositedUnits ?? 0) + (lake.fillBits ?? 0) / unitBits + (lake.lakeTransfer?.target ?? 0)
+  const transfer = lake.lakeTransfer
+  const committed = transfer?.fundedBits == null ? transfer?.target ?? 0 : transfer.fundedBits / unitBits
+  return (lake.depositedUnits ?? 0) + (lake.fillBits ?? 0) / unitBits + committed
+}
+
+// Like tapping an empty Storage Pool disk, tapping an empty Tape Drive can prioritize
+// filling it with whatever is already in smaller media and the buffer. Untapped drives use
+// ordinary automatic consolidation, so a passive run does not divert partial payments.
+export const isTapeDriveFillAvailable = (state, tierIndex, size) => {
+  if (!DATA_LAKE_TAPE_DRIVE_SIZES.includes(size) || !isDataLakePoolReady(state, tierIndex)) return false
+  const lake = getDataLakeTier(state, tierIndex)
+  if (!lake || lake.rebuilding || lake.lakeTransfer) return false
+  const slots = getDataLakeDiskSlotCounts(state, tierIndex)[size] ?? 0
+  const full = getDataLakeDiskCounts(state, tierIndex)[size] ?? 0
+  if (full >= slots) return false
+  const banked = lake.depositedUnits ?? 0
+  const smaller = banked % size
+  // Keep one unit of capacity for the buffer, even when a lower row has empty staging slots.
+  return banked - smaller + size < getDataLakeCapacity(state, tierIndex)
+    && (smaller > 0 || (lake.fillBits ?? 0) > 0)
+}
+
+export const startTapeDriveFill = (tierIndex, size) => state => {
+  if (!isTapeDriveFillAvailable(state, tierIndex, size)) return state
+  const lake = getDataLakeTier(state, tierIndex)
+  const banked = lake.depositedUnits ?? 0
+  const smaller = banked % size
+  const fundedBits = smaller * getDataLakeUnitBits(tierIndex) + (lake.fillBits ?? 0)
+  return {
+    ...state,
+    intro: {
+      ...state.intro,
+      dataLakes: {
+        ...state.intro.dataLakes,
+        [tierIndex]: {
+          ...lake,
+          depositedUnits: banked - smaller,
+          fillBits: 0,
+          acquiring: true,
+          lakeTransfer: { target: size, movedBits: 0, fundedBits },
+        },
+      },
+    },
+  }
 }
 
 // Collapsed-lake readout (#1087): min(100, everything the lake holds ÷ the next Booster's cost × 100),
@@ -6512,7 +6551,9 @@ export const getDataLakeNextTransferTarget = (state, tierIndex) => {
   if (!lake || lake.lakeTransfer || !isDataLakeBufferFull(state, tierIndex)) return null
   const slots = getDataLakeDiskSlotCounts(state, tierIndex)
   const units = lake.depositedUnits ?? 0
-  const counts = decomposeDataLakeUnits(units).disks
+  // Hold the final unit in the buffer so a full lake can spend exactly its capacity or Flush.
+  if (units + 1 >= getDataLakeCapacity(state, tierIndex)) return null
+  const counts = decomposeDataLakeUnits(units)
   for (let index = DATA_LAKE_CONSOLIDATION_SIZES.length - 1; index >= 0; index -= 1) {
     const size = DATA_LAKE_CONSOLIDATION_SIZES[index]
     if ((slots[size] ?? 0) <= (counts[size] ?? 0)) continue
@@ -6705,12 +6746,8 @@ const findDataLakeExactPayment = (state, tierIndex, cost) => {
   const lake = getDataLakeTier(state, tierIndex)
   if (!lake || !(cost > 0)) return null
   const disks = getDataLakeDiskCounts(state, tierIndex)
-  const available = [
-    (disks[1] ?? 0) + (isDataLakeBufferFull(state, tierIndex) ? 1 : 0),
-    disks[10] ?? 0,
-    disks[100] ?? 0,
-    disks[1000] ?? 0,
-  ]
+  const available = DATA_LAKE_CONSOLIDATION_SIZES.map(size => disks[size] ?? 0)
+  if (isDataLakeBufferFull(state, tierIndex)) available[0] += 1
   // remaining is expressed in units of size 10^index.
   const payable = (index, remaining) => {
     if (remaining === 0) return true
@@ -7130,9 +7167,17 @@ const advanceDataLakeTransfers = (state, tierIndex, elapsedSeconds) => {
     const { target, movedBits } = lake.lakeTransfer
     const rate = getDataLakeTransferRate(view, tierIndex, target)
     if (!(rate > 0)) break
-    const remainingBits = Math.max(0, target * unitBits - movedBits)
+    const requiredBits = target * unitBits
+    // A manual fill can begin before its whole cost is available. Subsequent buffer credits
+    // join this same transfer, up to its exact remaining cost; only funded bits can travel.
+    const previousFunding = lake.lakeTransfer.fundedBits
+    const extraFunding = previousFunding == null ? 0
+      : Math.min(Math.max(0, requiredBits - previousFunding), lake.fillBits ?? 0)
+    const fundedBits = previousFunding == null ? requiredBits : previousFunding + extraFunding
+    if (extraFunding > 0) lake = { ...lake, fillBits: lake.fillBits - extraFunding }
+    const remainingBits = Math.max(0, requiredBits - movedBits)
     const secondsNeeded = remainingBits / rate
-    if (secondsNeeded <= timeLeft * (1 + TICK_ACCUMULATION_EPSILON)) {
+    if (fundedBits >= requiredBits && secondsNeeded <= timeLeft * (1 + TICK_ACCUMULATION_EPSILON)) {
       timeLeft = Math.max(0, timeLeft - secondsNeeded)
       lake = {
         ...lake,
@@ -7142,7 +7187,13 @@ const advanceDataLakeTransfers = (state, tierIndex, elapsedSeconds) => {
       }
       continue
     }
-    lake = { ...lake, lakeTransfer: { target, movedBits: movedBits + rate * timeLeft } }
+    const moved = Math.min(fundedBits, movedBits + rate * timeLeft)
+    if (extraFunding > 0 || moved !== movedBits) {
+      lake = {
+        ...lake,
+        lakeTransfer: { target, movedBits: moved, ...(previousFunding == null ? {} : { fundedBits }) },
+      }
+    }
     break
   }
   return lake
