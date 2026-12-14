@@ -243,6 +243,7 @@ export const getLevelPowerAchievementLevel = tierNumber => Math.max(LEVEL_POWER_
 // Overclock step achievements: first Overclock of a Purge claimed at this many completed last-tier levels (min is 5),
 // and the post-DeGoogol claim depth.
 export const PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL = 6
+export const OVERCLOCK_FAST_SCALE_UP_CAP = 10
 export const OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL = 12
 export const LEVEL_POWER_ACHIEVEMENT_TIER_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 // The per-level multiplier with the starter and every Level power achievement earned (rounded to avoid float drift).
@@ -417,7 +418,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     condition: { kind: 'tierLevel', tierId: TIER_DEFINITIONS[tierNumber - 1].id, min: getLevelPowerAchievementLevel(tierNumber) + 1 },
   })),
   { id: 'overclockStep1', name: 'Patient Overclock', group: 'overclockStep', short: `First Overclock at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `First Overclock of a Purge at ${PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL}+ levels`, bonus: 'Overclock step +4 → +3', details: 'Levels are completed last-tier levels. The Overclock step is how many more completed levels each later Overclock needs than the one before.', condition: { kind: 'counter', key: 'maxFirstOverclock', min: PATIENT_OVERCLOCK_ACHIEVEMENT_LEVEL } },
-  { id: 'overclockStep2', name: 'Overclock fast', group: 'overclockStep', short: 'Purge without a late Scale Up', shortBonus: 'Overclock step −1', trigger: 'Purge, no Scale Up once Overclock is ready', bonus: 'Overclock step +3 → +2', details: 'After earning Patient Overclock, reach the Overclock requirement and then finish the Purge without any further Scale Up. Earlier Scale Ups, Accelerate, and Overclock itself are allowed.', condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
+  { id: 'overclockStep2', name: 'Overclock fast', group: 'overclockStep', short: `Purge with ≤${OVERCLOCK_FAST_SCALE_UP_CAP} Scale Ups per Overclock`, shortBonus: 'Overclock step −1', trigger: `Purge with ≤${OVERCLOCK_FAST_SCALE_UP_CAP} Scale Ups per Overclock`, bonus: 'Overclock step +3 → +2', details: `After earning Patient Overclock, reach Overclock readiness and Purge. The Scale Up counter must stay at ${OVERCLOCK_FAST_SCALE_UP_CAP} or less in each stretch, including the stretch before Purge. Each Overclock starts a new count. Scale Up Head Start counts; Accelerate is allowed.`, condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
   { id: 'overclockStep3', name: 'Beyond Googol', group: 'overclockStep', short: `DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `After DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+ levels`, bonus: 'Overclock step +2 → +1', details: 'Counts only after Overclock fast. Levels are completed last-tier levels.', condition: { kind: 'counter', key: 'overflowDeepOverclock', min: 1 } },
   // Power group (#1051). Stack Overflow / Turbo button are recorded by activateComputeBoost.
   { id: 'powerUser', name: 'Power user', group: 'power', trigger: 'Unlock the Power page', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },

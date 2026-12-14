@@ -16,7 +16,7 @@ import {
   buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade,
   getAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutomationIntervalSeconds, getTierTickspeedIntervalSeconds,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
-  getLevelMultiplierBase, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
+  getLevelMultiplierBase, getScaleUpRequirement, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
   activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
@@ -364,34 +364,58 @@ describe('Overclock step achievements', () => {
   const earnsFast = state => isAchievementEarned(finishPurge(state), 'overclockStep2')
   const atLastTier = (state, levels) => ({ ...withLevels(state, levels), scaleUpTargetTierIndex: 9, scaleUpCount: 9 })
 
-  it('Overclock Fast: reach Overclock then Purge without a late Scale Up', () => {
+  const ready = (state, count) => ({
+    ...atLastTier(state, getOverclockRequirement(state)),
+    scaleUpCount: count,
+  })
+  const scaleAtLastTier = state => scaleUpGame({
+    ...atLastTier(state, getScaleUpRequirement(state)),
+    scaleUpCount: state.scaleUpCount,
+  })
+
+  it('Overclock Fast: ten per Overclock, not ten for the entire Purge; Accelerate is allowed', () => {
     const base = withPatient(fresh())
     const bought = buyGlobalTickspeedMultiplier({ ...base, resources: { ...base.resources, [MONEY_ID]: 1e12 }, purchased: { tier01: 1 }, purchaseLevels: { ...base.purchaseLevels, tier01: 2 } })
     expect(bought.accelerateBoughtThisCycle).toBe(true)
     expect(earnsFast(atLastTier(bought, 4))).toBe(false)
-    expect(earnsFast(atLastTier(bought, 5))).toBe(true)
-    expect(earnsFast(atLastTier(fresh(), 5))).toBe(false)
-    const earlyScale = scaleUpGame(atLastTier(base, 3))
-    expect(earlyScale.scaledAfterOverclockAvailable).toBe(false)
-    expect(earnsFast(atLastTier(earlyScale, 5))).toBe(true)
-    const lateScale = scaleUpGame(atLastTier(base, 5))
-    expect(lateScale.scaledAfterOverclockAvailable).toBe(true)
-    expect(earnsFast(atLastTier(lateScale, 5))).toBe(false)
-    const purged = finishPurge(lateScale)
-    expect(purged.scaledAfterOverclockAvailable).toBe(false)
-    expect(earnsFast(atLastTier(purged, 5))).toBe(true)
+    expect(earnsFast(ready(bought, 10))).toBe(true)
+    expect(earnsFast(ready(fresh(), 10))).toBe(false)
+
+    const tenth = scaleAtLastTier(ready(bought, 9))
+    expect(tenth.scaleUpCount).toBe(10)
+    const first = overclockGame(ready(tenth, 10))
+    expect(first.scaleUpCount).toBe(0)
+    const second = overclockGame(ready(first, 10))
+    expect(second.scaleUpCount).toBe(0)
+    expect(earnsFast({ ...second, scaleUpCount: 10 })).toBe(true)
+    expect(earnsFast({ ...second, scaleUpCount: 11 })).toBe(false)
   })
 
-  it('does not forget Overclock availability or a disqualifying Scale Up across soft resets and reload', () => {
+  it('Overclock Fast: an eleventh Scale Up cannot be hidden by another Overclock or reload', () => {
     const base = withPatient(fresh())
-    const clocked = overclockGame(atLastTier(base, 5))
-    expect(earnsFast(clocked)).toBe(true)
-    const scaled = scaleUpGame({ ...clocked, purchaseLevels: { ...clocked.purchaseLevels, tier01: 4 } })
-    expect(scaled.scaledAfterOverclockAvailable).toBe(true)
-    const clockedAgain = overclockGame(atLastTier(scaled, getOverclockRequirement(scaled)))
-    expect(clockedAgain.scaledAfterOverclockAvailable).toBe(true)
+    const eleven = scaleAtLastTier(ready(base, 10))
+    expect(eleven.scaleUpCount).toBe(11)
+    expect(earnsFast(ready(eleven, 11))).toBe(false)
+    const first = overclockGame(ready(eleven, 11))
+    expect(first.overclockFastCapExceeded).toBe(true)
+    const scaled = scaleAtLastTier(first)
+    expect(scaled.overclockFastCapExceeded).toBe(true)
+    const clockedAgain = overclockGame(ready(scaled, 10))
     localStorage.setItem('tens_game_state', JSON.stringify(clockedAgain))
     expect(earnsFast(loadGameState())).toBe(false)
+    const purged = finishPurge(clockedAgain)
+    expect(purged.overclockFastCapExceeded).toBe(false)
+    expect(earnsFast(ready(purged, 10))).toBe(true)
+  })
+
+  it('Overclock Fast: an old completed stretch is unverified, but existing awards stay earned', () => {
+    const legacy = overclockGame(ready(withPatient(fresh()), 9))
+    delete legacy.overclockFastCapExceeded
+    localStorage.setItem('tens_game_state', JSON.stringify(legacy))
+    expect(earnsFast(loadGameState())).toBe(false)
+    const earned = { ...legacy, achievements: { ...legacy.achievements, earned: { overclockStep1: true, overclockStep2: true } } }
+    localStorage.setItem('tens_game_state', JSON.stringify(earned))
+    expect(isAchievementEarned(loadGameState(), 'overclockStep2')).toBe(true)
   })
 
   it('buying Accelerate sets the cycle flag; Scale Up and Overclock carry it; Purge clears it', () => {
@@ -413,13 +437,13 @@ describe('Overclock step achievements', () => {
   })
 
   it('is strictly ordered: a later achievement is never earned without the earlier one', () => {
-    // Second claim, no Accelerate, but Patient Overclock not earned -> Overclock fast does not count.
+    // Without Patient Overclock the second step still does not count.
     const noStep1 = { ...withLevels(fresh(), 9), overclockLastClaimCompletedLevels: 5 }
     expect(isAchievementEarned(overclockGame(noStep1), 'overclockStep2')).toBe(false)
     // Post-DeGoogol deep claim with only Patient Overclock earned -> Beyond Googol does not count.
     const onlyStep1 = { ...withLevels(fresh(), 12), purge: { ...fresh().purge, unboundedUnlocked: true }, achievements: { counters: { pings: 0 }, earned: { overclockStep1: true } } }
     expect(isAchievementEarned(overclockGame(onlyStep1), 'overclockStep3')).toBe(false)
-    // The chain works in one Purge: deep first claim, then Purge without another Scale Up.
+    // The chain works in one Purge: deep first claim, then a qualifying Purge.
     const first = overclockGame(withLevels(fresh(), 6))
     expect(isAchievementEarned(first, 'overclockStep1')).toBe(true)
     expect(earnsFast(first)).toBe(true)
