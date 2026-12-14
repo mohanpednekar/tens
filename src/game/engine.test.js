@@ -6289,18 +6289,15 @@ describe('getPrestigeProductionMultiplier', () => {
     expect(getPrestigeProductionMultiplier(0)).toBe(1)
   })
 
-  it('adds 10% of base production per completed Purge', () => {
-    expect(getPrestigeProductionMultiplier(1)).toBe(1.1)
-    expect(getPrestigeProductionMultiplier(2)).toBeCloseTo(1.2)
-    expect(getPrestigeProductionMultiplier(10)).toBeCloseTo(2)
-    expect(getPrestigeProductionMultiplier(100)).toBe(11)
-    expect(getPrestigeProductionMultiplier(1000)).toBe(101)
-    expect(getPrestigeProductionMultiplier(1e6)).toBe(100001)
+  it('adds 100%, then 50%, then 10% of base production without slowing at either boundary', () => {
+    for (const [purges, multiplier] of [[1, 2], [10, 11], [15, 16], [16, 17], [17, 17.5], [100, 59], [127, 72.5], [128, 73], [129, 73.1], [1000, 160.2]]) {
+      expect(getPrestigeProductionMultiplier(purges)).toBeCloseTo(multiplier)
+    }
   })
 
-  it('is non-decreasing from 0 through the hardcoded 1st-Purge value into the log curve', () => {
+  it('is non-decreasing from 0 through both progression boundaries', () => {
     let previous = 0
-    for (const n of [0, 1, 2, 3, 9, 10, 99, 100, 999, 1000]) {
+    for (const n of [0, 1, 2, 3, 9, 15, 16, 17, 99, 100, 127, 128, 129, 999, 1000]) {
       const value = getPrestigeProductionMultiplier(n)
       expect(value).toBeGreaterThanOrEqual(previous)
       previous = value
@@ -6395,8 +6392,8 @@ describe('getPrestigePointsAwarded (property-based)', () => {
 // ─── getGlobalAutomationUnlockMilestone / applyAutobuyerMilestones (global automations) ──────
 
 describe('global automation unlock milestones', () => {
-  it('unlock by Purge count (Accelerate 8, Scale Up 16, Restage 32, Overclock 64, Purge 128)', () => {
-    expect(['speedUp', 'scaleUp', 'restage', 'overclock', 'purge'].map(getGlobalAutomationUnlockMilestone)).toEqual([8, 16, 32, 64, 128])
+  it('unlock by Purge count (Accelerate 8, Scale Up 16, Restage 32, Overclock 64, Purge 16)', () => {
+    expect(['speedUp', 'scaleUp', 'restage', 'overclock', 'purge'].map(getGlobalAutomationUnlockMilestone)).toEqual([8, 16, 32, 64, 16])
   })
 
   it('leave each interval-upgrade ladder starting at its own PP baseCost', () => {
@@ -6408,9 +6405,12 @@ describe('global automation unlock milestones', () => {
     const flags = s => [s.autoGlobalTickspeed, s.autoXpTickspeed, s.autoScaleUp, s.autoOverclock, s.autoPurge ?? null]
     expect(flags(at(7))).toEqual([false, false, false, false, null])
     expect(flags(at(8))).toEqual([true, false, false, false, null])
-    expect(flags(at(16))).toEqual([true, false, true, false, null])
-    expect(flags(at(32))).toEqual([true, true, true, false, null])
-    expect(flags(at(64))).toEqual([true, true, true, true, null])
+    expect(flags(at(15))).toEqual([true, false, false, false, null])
+    expect(flags(at(16))).toEqual([true, false, true, false, 1])
+    expect(at(16).purge.points).toBe(5)
+    expect(isOverflowModeUnlocked(at(16))).toBe(false)
+    expect(flags(at(32))).toEqual([true, true, true, false, 1])
+    expect(flags(at(64))).toEqual([true, true, true, true, 1])
     expect(flags(at(128))).toEqual([true, true, true, true, 1])
     expect(at(128).purge.points).toBe(5)
   })
@@ -7524,22 +7524,22 @@ describe('tickGame', () => {
 
   it('applies the Purge-count production-speed bonus once unlocked', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 1)
-    const boosted = withPrestigeSpeedBonusUnlocked(base) // 100 Purges → ×11
-    expect(bytesOf(tickGame(1)(boosted))).toBe(bytesOf(base) + 11)
+    const boosted = withPrestigeSpeedBonusUnlocked(base) // 100 Purges → ×59
+    expect(bytesOf(tickGame(1)(boosted))).toBe(bytesOf(base) + 59)
   })
 
   it('floors a fractional Prestige Points production multiplier instead of crediting a fraction', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 1)
-    // 23 Purges → ×3.3; the credited production is still a whole number of Bytes.
+    // 23 Purges → ×20.5; the credited production is still a whole number of Bytes.
     const boosted = withPrestigeSpeedBonusUnlocked(base, 23)
     const after = tickGame(1)(boosted)
-    expect(bytesOf(after)).toBe(bytesOf(base) + 3) // floor(3.3) = 3
+    expect(bytesOf(after)).toBe(bytesOf(base) + 20) // floor(20.5) = 20
   })
 
   it('does not lose a whole Byte to rounding at an exact Purge bonus boundary', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 45)
-    const boosted = withPrestigeSpeedBonusUnlocked(base, 4)
-    expect(bytesOf(tickGame(1)(boosted))).toBe(bytesOf(base) + 63)
+    const boosted = withPrestigeSpeedBonusUnlocked(base, 134)
+    expect(bytesOf(tickGame(1)(boosted))).toBe(bytesOf(base) + 3312) // 45 × 73.6, without dropping the final byte
   })
 
   it('multiplies production by the Scale Up multiplier', () => {
@@ -7551,12 +7551,12 @@ describe('tickGame', () => {
 
   it('stacks the Scale Up multiplier with the Purge-count speed bonus', () => {
     const base = withOwned(createInitialGameState(), tensTier.id, 10)
-    // ×2 (Scale Up) × ×11 (100 Purges) = ×22
+    // ×2 (Scale Up) × ×59 (100 Purges) = ×118
     const state = withScaleUpCount(
       withPrestigeSpeedBonusUnlocked(base), 1
     )
     const after = tickGame(1)(state)
-    expect(bytesOf(after)).toBe(bytesOf(base) + 220) // 10 × 22
+    expect(bytesOf(after)).toBe(bytesOf(base) + 1180) // 10 × 118
   })
 
   it('Megabytes generators produce Kilobytes resource and owned generators once its 2s base tickspeed accumulates, banking fractional sub-second ticks along the way', () => {

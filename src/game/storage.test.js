@@ -274,6 +274,14 @@ describe('schema merge on load', () => {
     expect(loaded.autoGlobalTickspeed).toBe(true)
   })
 
+  it.each([[null, true, false], [1, true, true], [1, false, false]])('preserves saved Auto Purge intent across the earlier unlock (%s, %s → %s)', (autoPurge, autoPurgeEnabled, expected) => {
+    const save = createInitialGameState()
+    localStorage.setItem('tens_game_state', JSON.stringify({
+      ...save, autoPurge, autoPurgeEnabled, purge: { ...save.purge, count: 16, points: 5 },
+    }))
+    expect(loadGameState()).toMatchObject({ autoPurge: 1, autoPurgeEnabled: expected, purge: { count: 16, points: 5 } })
+  })
+
   it('adds missing autobuyers field from an older save', () => {
     const { autobuyers: _dropped, ...oldSave } = createInitialGameState()
     localStorage.setItem('tens_game_state', JSON.stringify(oldSave))

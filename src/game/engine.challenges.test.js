@@ -42,7 +42,7 @@ describe('challenge registry', () => {
 })
 
 describe('challenge unlock Purge count', () => {
-  it('is 5x the automation unlock Purge', () => {
+  it('is 5x the automation unlock Purge except Scope Creep, which stays at 640', () => {
     expect(['F1', 'F10', 'F11', 'F20', 'F21', 'F25'].map(id => getChallengeUnlockPurges(CHALLENGE_BY_ID[id]))).toEqual([5, 50, 55, 100, 40, 640])
   })
 

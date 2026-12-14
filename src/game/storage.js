@@ -1,6 +1,6 @@
 import { sanitizePurgeDividend } from './purgeDividend.js'
 import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
-import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizePoolMemoryCapacity } from './engine.js'
+import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getGlobalAutomationUnlockMilestone, getScaleUpHeadStartLevel, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
@@ -630,6 +630,10 @@ const mergeState = rawSaved => {
   const merged = autoCompleteChallenges(applyAutobuyerMilestones(normalizePoolMemoryCapacity(applyFlopsAutobuyerMilestones({
     ...fresh,
     ...savedClean,
+    // A save that only becomes eligible on load gets the toggle, not an unexpected reset.
+    // Already-unlocked saves retain their saved preference. A freshly earned unlock is unchanged.
+    ...(saved.autoPurge == null && saved.purge?.count >= getGlobalAutomationUnlockMilestone('purge')
+      ? { autoPurgeEnabled: false } : {}),
     // Saves from before accelerateBoughtThisCycle existed: an Accelerate buy made earlier this cycle can't be
     // recovered, so a save already partway through a cycle (Accelerate level or Overclock level present)
     // (Accelerate level, Scale Up count or Overclock level present) is conservatively treated as having bought Accelerate — never hand out 'Overclock fast' for free.

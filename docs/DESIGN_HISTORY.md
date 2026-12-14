@@ -1,5 +1,18 @@
 # Design history & rationale
 
+## Earlier Auto Purge and faster Factory rebuilds — 2026-12-14
+
+The fresh-save active-play replay took 31.4 simulated days to unlock Auto Purge at 128 and first recorded a
+regular Purge below an hour at 54.2 days. Moving the unlock alone to 16 reached it at 4.9 days, but that
+cycle still took about six hours. Keep the first Googol, Speed Bonus price and Purge payout unchanged.
+Move the unlock to 16 and weight the existing additive bonus: +100% for each of the first 16 Purges,
++50% for each of the next 112, and +10% each thereafter. In a 10-second action replay that tries available
+challenges and uses Auto Purge once eligible on ordinary cycles, the first Googol stayed at 19h 52m,
+Auto Purge unlocked at 2.4 simulated days, and the first sub-hour regular Purge was #207 (46m 10s)
+at 18.9 days. This is a pacing comparison, not a promise about wall-clock play or time to Reboot.
+Keep Overflow and the upgrades that qualify for it unchanged. Previously ineligible saves that gain
+Auto Purge on load get it paused; this avoids resetting a run without a player's prior choice.
+
 ## iOS release signing on fresh runners (2026-12-06, #1405)
 
 After internal TestFlight moved to every passing main build, the automatic archive path exhausted Apple's

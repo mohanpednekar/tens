@@ -1743,7 +1743,7 @@ any more — they unlock automatically at a prestige-count milestone instead (se
 
 - **Active — Purge speed bonus (PP tutorial):** `buyPrestigeSpeedBonus(state)` spends `PRESTIGE_SPEED_BONUS_UNLOCK_COST` (1) PP once to
   set `prestigeSpeedBonusUnlocked` (permanent, survives Reboot; never granted for free — `speedBonusGrandfathered` is an inert legacy field). `getPrestigeProductionMultiplier(purgeCount, unlocked)` =
-  ×`(1 + 0.1 × Purge count)` once bought (×1.1 at 1, ×2 at 10, ×11 at 100, ×101 at 1,000), else flat ×1 — applied uniformly to every tier in `tickGame`.
+  ×`(1 + 0.1 × (count + 5 × min(16, count) + 4 × min(128, count)))` once bought (×2 at 1, ×17 at 16, ×59 at 100, ×73 at 128), else flat ×1. The first 16 Purges add 100%, the next 112 add 50%, and later Purges add 10% of base production. The same additive rate applies uniformly to every tier in `tickGame`.
   Firmware → Prestige shows a tutorial callout and a Speed bonus row first, until bought.
 - **Active — Playtime bonus:** `buyPlaytimeBonus(state)` spends `PLAYTIME_BONUS_UNLOCK_COST` (100) PP once to set
   `playtimeBonusUnlocked`; `getPlaytimeProductionMultiplier(state)` = `1 + PLAYTIME_BONUS_PER_HOUR (0.01) * activePlaySeconds / 3600`,
@@ -1791,7 +1791,7 @@ any more — they unlock automatically at a prestige-count milestone instead (se
   upper limit: `buyTierUpToLevels` buys as many whole clean levels as are affordable up to it (zero level
   progress required), otherwise falls back to a single level. Permanent across Prestige/Scale Up/Overclock/Era.
 - **Global automations unlock by Purge count, not PP.** `GLOBAL_AUTOMATION_UNLOCK_PURGES` (`layers.js`;
-  `getGlobalAutomationUnlockMilestone(key)`): Accelerate 8, Scale Up 16, Restage 32, Overclock 64, Purge 128.
+  `getGlobalAutomationUnlockMilestone(key)`): Accelerate 8, Scale Up 16, Restage 32, Overclock 64, Purge 16. Scope Creep stays at 640 Purges; bringing Auto Purge forward does not bring forward its interval upgrades or Overflow.
   `applyAutobuyerMilestones` (run by `purgeGame`) sets `autoGlobalTickspeed`/`autoXpTickspeed`/`autoScaleUp`/
   `autoOverclock`/`autoPurge` (→ 1) when `purge.count` reaches each, spending no PP and never revoking. The
   PP-funded part is only each chain's interval upgrades (`AUTOMATION_INTERVAL_CONFIG[key].baseCost` first level:
@@ -1808,7 +1808,7 @@ any more — they unlock automatically at a prestige-count milestone instead (se
 - **Active — Auto Accelerate (Accelerate):** `autoGlobalTickspeed = true` at Purge 8; `tickGame` then calls `buyGlobalTickspeedMultiplier` on
   its interval timer (re-validating eligibility internally) whenever `autoGlobalTickspeedEnabled` is also
   true. Only automates the *clicking*. Permanent.
-- **Active — Auto Purge:** `autoPurge` goes `null` → 1 at Purge 128; cadence comes from the interval chain (base 1024 s). Once active and
+- **Active — Auto Purge:** `autoPurge` goes `null` → 1 at Purge 16; cadence comes from the interval chain (base 1024 s). Once active and
   `autoPurgeEnabled` is also true, `tickGame` accumulates a global `autoPurgeAttemptBudget` every
   tick (frozen or not) by `getAutoPurgeAttemptRate(state) * elapsedSeconds`
   (`1 / getAutomationIntervalSeconds(state, 'purge')`) — but the completed attempt (budget ≥ 1) only
@@ -1816,7 +1816,7 @@ any more — they unlock automatically at a prestige-count milestone instead (se
   (`isProductionFrozen`), the attempt banks past 1 rather than losing it. Once Overflow mode is unlocked
   (`isOverflowModeUnlocked`), a separate end-of-tick branch fires Auto Purge while production
   keeps running. `state.autoPurge` is permanent; `autoPurgeAttemptBudget` resets to 0 on every
-  prestige, same as `autobuyerAttemptBudgets`.
+  prestige, same as `autobuyerAttemptBudgets`. An older save newly eligible on load gets Auto Purge paused until the player enables it; already-unlocked settings are preserved.
 
 The global tickspeed multiplier itself (`buyGlobalTickspeedMultiplier`, see below) is *not* one of
 these PP-spent active uses, despite superficially mirroring Auto Purge's null/level pattern — it's
@@ -2986,7 +2986,7 @@ purchases were manual or automatic.
 - `OFFLINE_PROGRESS_SPEED_MULTIPLIER = 0.5` — offline progress past the full-speed threshold below runs at 50% of normal speed, for the entire game (both the main-game tiers and the Byte Foundry — see "Offline progress" above)
 - `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS = 600` (10 minutes) — real elapsed time at or below this runs offline progress at 100% speed with no notice shown; only beyond it does `OFFLINE_PROGRESS_SPEED_MULTIPLIER` apply
 - `MAX_OFFLINE_SECONDS = 86400` (24 hours) — cap on real elapsed time counted toward offline progress
-- `PRESTIGE_SPEED_BONUS_UNLOCK_COST = 1` — PP cost of the one-time Purge speed bonus (`PRESTIGE_SPEED_BONUS_PER_PURGE = 0.1`, added per completed Purge)
+- `PRESTIGE_SPEED_BONUS_UNLOCK_COST = 1` — PP cost of the one-time Purge speed bonus (the late-game rate `PRESTIGE_SPEED_BONUS_PER_PURGE = 0.1` is weighted more heavily through Purge 128)
 - `TICKSPEED_MULTIPLIER_BASE_EXPONENT = 10` — exponent driving the (Money-funded) tickspeed multiplier's per-tier base cost (see `getTickspeedMultiplierBaseCost`): 10^10 for the first tier, down to 10^1 for the 10th/last tier
 - `TICKSPEED_PRODUCTION_STEP = 0.1` — each tickspeed multiplier level speeds up a tier's delivery frequency by another 10%, not the amount delivered (see `getTickspeedProductionMultiplier`/`getEffectiveTierTickSpeedSeconds`)
 - `AUTOBUYER_UNLOCK_BASE_COST = 1` — no longer an actual PP cost (see `getAutobuyerUnlockCost`'s doc above) — kept only as the price scale of PP purchases: 1 through 10 across the ten tiers

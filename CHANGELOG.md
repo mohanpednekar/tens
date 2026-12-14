@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Unlock Auto Purge at Purge 16 and front-load the Purge speed bonus to shorten early Factory rebuilds without changing the first Googol, Purge payouts, or the Overflow gate.
 
 ### Deprecated
 

@@ -1298,7 +1298,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="speed"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="speed bonus upgrade"
-              details="Adds 10% of base Factory production per completed Purge: ×1.1 after one, ×2 after ten, ×11 after 100. One-time purchase."
+              details="Adds base Factory production per Purge: +100% for the first 16, +50% through 128, then +10%. One-time purchase."
               icon="🚀"
               name="Speed bonus"
               value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}

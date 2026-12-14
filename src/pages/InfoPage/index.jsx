@@ -1202,7 +1202,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>}
             <li>
               Your first Purge Point buys the Purge speed bonus ({PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP on Firmware → Prestige):
-              each completed Purge adds 10% of base Factory production: ×1.1 after one Purge, ×2 after ten, and ×11 after 100.
+              each completed Purge adds base Factory production. The first 16 each add 100%, the next 112 add 50% each, and every Purge after 128 adds 10%. The bonuses add together.
             </li>
             <li>
               <strong>Scale Up Head Start</strong> (Firmware → Prestige) starts the next normal Factory run

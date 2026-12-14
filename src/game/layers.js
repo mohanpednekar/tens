@@ -136,7 +136,7 @@ const RAW_CHALLENGE_DEFINITIONS = [
   { id: 'F22', layer: CHALLENGE_LAYER_FACTORY, target: 'Scale Up', codename: 'Scale Out', automation: { kind: 'global', key: 'scaleUp' }, effect: 'scaleUpNoDoubling', rule: 'Scale Up doubles nothing.', goal: PURGE_THRESHOLD },
   { id: 'F23', layer: CHALLENGE_LAYER_FACTORY, target: 'Restage', codename: 'Code Freeze', automation: { kind: 'global', key: 'restage' }, effect: 'restageDisabled', rule: 'Restage disabled.', goal: PURGE_THRESHOLD, levers: { costMultiplier: 250 } },
   { id: 'F24', layer: CHALLENGE_LAYER_FACTORY, target: 'Overclock', codename: 'Stock Cooling', automation: { kind: 'global', key: 'overclock' }, effect: 'overclockDisabled', rule: 'Overclock is disabled.', goal: PURGE_THRESHOLD, levers: { scaleUpPower: 0.5, clockSpeedPower: 0.5, costMultiplier: 40 } },
-  { id: 'F25', layer: CHALLENGE_LAYER_FACTORY, target: 'Purge', codename: 'Scope Creep', automation: { kind: 'global', key: 'purge' }, effect: 'raisedGoal', rule: 'Higher Purge goal; no freeze at 1 Googol.', goal: SCOPE_CREEP_PURGE_GOAL, levers: { clockSpeedPower: 0.5, costMultiplier: 30 } },
+  { id: 'F25', layer: CHALLENGE_LAYER_FACTORY, target: 'Purge', codename: 'Scope Creep', unlockPurges: 640, automation: { kind: 'global', key: 'purge' }, effect: 'raisedGoal', rule: 'Higher Purge goal; no freeze at 1 Googol.', goal: SCOPE_CREEP_PURGE_GOAL, levers: { clockSpeedPower: 0.5, costMultiplier: 30 } },
 ]
 // Player-facing text for a challenge's run-wide levers, appended to its rule.
 const describeLevers = ({ production, clockSpeedPower, scaleUpPower, costMultiplier } = {}) => [
@@ -1081,7 +1081,7 @@ export const AUTOBUYER_MIN_INTERVAL_SECONDS = 0.01
 // count (GLOBAL_AUTOMATION_UNLOCK_PURGES, tier milestones) with no unlock cost — only the upgrades.
 // Purge count at which each global automation unlocks automatically (no PP cost; see engine.js's
 // applyAutobuyerMilestones). The interval-upgrade ladders below are PP-funded and unchanged.
-export const GLOBAL_AUTOMATION_UNLOCK_PURGES = { speedUp: 8, scaleUp: 16, restage: 32, overclock: 64, purge: 128 }
+export const GLOBAL_AUTOMATION_UNLOCK_PURGES = { speedUp: 8, scaleUp: 16, restage: 32, overclock: 64, purge: 16 }
 export const AUTOMATION_INTERVAL_CONFIG = {
   speedUp: { baseCost: 8, baseSeconds: 1 },
   scaleUp: { baseCost: 16, baseSeconds: 64 },

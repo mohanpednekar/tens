@@ -981,9 +981,13 @@ export const getLastTierXpTickspeedMinConsumption = xpConsumed => Math.max(
   Math.ceil(LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT * clampNonNegative(xpConsumed))
 )
 
-// This permanent 1 PP purchase adds 10% of base Factory production per completed Purge.
+// This permanent 1 PP purchase front-loads the additive bonus. In 10% units,
+// the first 16 Purges contribute 10 each, the next 112 contribute 5 each, and the rest 1 each.
+// Keep this integer-weighted count shared by the display and tick math.
+const weightedPurgeCount = count => count + 5 * Math.min(16, count) + 4 * Math.min(128, count)
+
 export const getPrestigeProductionMultiplier = (purgeCount, unlocked = true) =>
-  unlocked ? 1 + PRESTIGE_SPEED_BONUS_PER_PURGE * clampNonNegative(purgeCount) : 1
+  unlocked ? 1 + PRESTIGE_SPEED_BONUS_PER_PURGE * weightedPurgeCount(clampNonNegative(purgeCount)) : 1
 
 export const isPrestigeSpeedBonusUnlocked = state => Boolean(state.prestigeSpeedBonusUnlocked)
 
@@ -2032,8 +2036,9 @@ const getChallengeAutomationLevel = (state, { kind, key }) => {
   return state.automationIntervalLevels?.[key] ?? 0
 }
 
-// Purge count at which a challenge unlocks: CHALLENGE_UNLOCK_PURGE_MULTIPLIER × its automation's unlock Purge.
+// Default: five times the prerequisite automation unlock. Independent challenge gates may override it.
 export const getChallengeUnlockPurges = def => {
+  if (def.unlockPurges != null) return def.unlockPurges
   const { kind, key } = def.automation
   const base = kind === 'tierAutobuyer' ? getAutobuyerUnlockMilestone(key)
     : kind === 'tierTickspeed' ? getTierTickspeedAutobuyerMilestone(key)
@@ -2672,7 +2677,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
 
     // Floored so owned/resources stay integer-valued: owned and ticksElapsed are integers, but the
     // other factors can be fractional (tierMultiplier once Level power achievements raise the base,
-    // the Purge-count production multiplier, e.g. 23 Purges → ×3.3, the Flops boost, a challenge's
+    // the additive Purge-count production multiplier, the Flops boost, a challenge's
     // production lever / Half Duplex, a scaleUpPower lever), so the whole product is floored — and a
     // factor below 1 (challenge production) can floor a small credit to 0. Neither tickspeed multiplier appears in this
     // formula at all anymore — they've already done their work by shrinking tickSpeed above, which
@@ -2687,12 +2692,12 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     const scaleUpMultiplier = getTierScaleUpMultiplier(stateAfterAutobuyers, tier.id)
     const baseProduction = (stateAfterAutobuyers.owned[tier.id] ?? 0) * ticksElapsed * multiplier * scaleUpMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier
     // Apply the additive bonus before flooring. Multiplying an integer batch by 1.4
-    // directly can produce 62.999… for an exact 63 (45 × 1.4).
-    const bonusNumerator = baseProduction * purgeBonusCount
+    // directly can round below an exact integer for some multipliers.
+    const bonusNumerator = baseProduction * weightedPurgeCount(purgeBonusCount)
     const purgeExtra = purgeBonusCount === 0 ? 0
       : Number.isFinite(bonusNumerator)
         ? bonusNumerator / (1 / PRESTIGE_SPEED_BONUS_PER_PURGE)
-        : baseProduction * (purgeBonusCount * PRESTIGE_SPEED_BONUS_PER_PURGE)
+        : baseProduction * (weightedPurgeCount(purgeBonusCount) * PRESTIGE_SPEED_BONUS_PER_PURGE)
     const production = Math.floor(baseProduction + purgeExtra)
 
     // Bytes and Bits are ONE pool (MONEY_ID): tier01 produces whole Bytes (the tier row's "+N B"),

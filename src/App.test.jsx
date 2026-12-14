@@ -2681,7 +2681,7 @@ test('Auto Purge offers no speed upgrade or interval until it is bought', async 
   expect(screen.getByLabelText(/^auto purge row$/i)).not.toHaveTextContent(/1024s/)
 })
 
-test('Auto-Prestige is active from Purge 128 and its row carries the interval and the speed upgrade', async () => {
+test('Auto-Prestige is active from Purge 16 and its row carries the interval and the speed upgrade', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -2689,8 +2689,7 @@ test('Auto-Prestige is active from Purge 128 and its row carries the interval an
     ...allTiersSmartSeed(),
     challenges: { completed: { F25: true } },
     autoOverclock: true,
-    autoPurge: 1,
-    purge: { xp: 0, points: 64, count: 128, highestMilestone: 1 },
+    purge: { xp: 0, points: 64, count: 16, highestMilestone: 1 },
   })
   render(<App />)
   await openPerksTab(user, /open automation/i)
