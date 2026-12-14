@@ -2,7 +2,7 @@ import Button from 'components/Button'
 import ChallengeExitButton from 'components/ChallengeExitButton'
 import ConfirmDialog from 'components/ConfirmDialog'
 import StatCard from 'components/StatCard'
-import { formatChallengeGoal, formatChallengeTime, getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
+import { formatChallengeGoal, formatChallengeTime, getChallengeBeneficiary, getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
 import { getActiveChallenge, getChallengeUnlockPurges, isChallengeCompleted, isChallengeUnlocked } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, TIER_DEFINITIONS } from 'game/layers'
 import { useState } from 'react'
@@ -92,22 +92,67 @@ const TileStatus = styled.span`
   white-space: nowrap;
 `
 
-// One detail panel under the grid for the selected (or active / first ready) challenge.
-const Panel = styled.div`
-  align-items: center;
-  border-top: 1px solid ${props => props.theme.color.border};
-  column-gap: ${props => props.theme.space.sm};
+// The board stays compact; the selected challenge has room to explain the run.
+const Panel = styled.section`
+  background: color-mix(in srgb, ${p => p.theme.color.accent} 7%, ${p => p.theme.color.surface});
+  border: 1px solid ${p => p.theme.color.border};
+  border-radius: ${p => p.theme.radius.md};
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  margin-top: ${props => props.theme.space.sm};
-  padding-top: ${props => props.theme.space.sm};
-  row-gap: 2px;
+  gap: 0.55rem;
+  margin-top: ${p => p.theme.space.lg};
+  padding: clamp(0.65rem, 3vw, 1rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  & > :is(button, div:last-child button) { min-height: 44px; }
 `
 
-const Meta = styled.span`
-  color: ${props => props.theme.color.textMuted};
+const DetailHeader = styled.div`
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: center;
+  h2 { font-size: 1.18em; line-height: 1.18; margin: 0; }
+`
+
+const DetailIcon = styled.span`
+  display: grid;
+  place-items: center;
+  inline-size: 2.4em;
+  block-size: 2.4em;
+  border-radius: ${p => p.theme.radius.md};
+  background: ${p => p.theme.color.surface};
+  border: 1px solid ${p => p.theme.color.border};
+  color: ${p => p.theme.color.accent};
+`
+
+const DetailStatus = styled.span`
   display: block;
-  font-size: 0.85rem;
+  color: ${p => p.$status === 'locked' ? p.theme.color.textMuted : statusColor(p.theme, p.$status)};
+  font-size: 0.74em;
+  font-weight: 650;
+`
+
+const Rule = styled.p`
+  margin: 0;
+  color: ${p => p.theme.color.text};
+  font-size: 0.9em;
+  line-height: 1.4;
+`
+
+const DetailFacts = styled.div`
+  display: grid;
+  row-gap: 0.28rem;
+  border-top: 1px solid ${p => p.theme.color.border};
+  padding-top: 0.45rem;
+`
+
+const Meta = styled.div`
+  color: ${p => p.theme.color.textMuted};
+  display: grid;
+  grid-template-columns: 1.25em minmax(0, 1fr);
+  align-items: start;
+  gap: 0.35rem;
+  font-size: 0.85em;
 `
 
 const tierSymbolByName = Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.name, tier.symbol]))
@@ -188,11 +233,11 @@ const ChallengesTab = ({ state, onStart, onExit }) => {
               <Tile
                 $selected={selected?.def.id === def.id}
                 $status={status}
-                aria-label={`${def.id}${unlocked ? ` ${def.codename}` : ''}, ${STATUS_WORD[status]}`}
+                aria-label={`${def.id} ${def.codename}, ${STATUS_WORD[status]}`}
                 aria-pressed={selected?.def.id === def.id}
                 key={def.id}
                 onClick={() => setSelectedId(def.id)}
-                title={unlocked ? getChallengeTitle(def) : `${def.id} · ${def.target} · ${getChallengeUnlockCondition(def)}`}
+                title={unlocked ? getChallengeTitle(def) : `${getChallengeTitle(def)} · ${getChallengeUnlockCondition(def)}`}
                 type="button"
               >
                 <TileId $status={status}>{def.id}</TileId>
@@ -203,12 +248,25 @@ const ChallengesTab = ({ state, onStart, onExit }) => {
         </TileGrid>
         {selected && (
           <Panel aria-label={`challenge ${selected.def.id}`}>
-            <span>
-              {selected.unlocked
-                ? <strong>{getChallengeTitle(selected.def)}</strong>
-                : <strong>{selected.def.id} · {selected.def.target}</strong>}
-              {selected.unlocked ? <Meta>{selected.def.rule}</Meta> : <Meta>🔒 {getChallengeUnlockCondition(selected.def)}</Meta>}
-            </span>
+            <DetailHeader>
+              <DetailIcon aria-hidden="true">{selected.unlocked ? '🏁' : '🔒'}</DetailIcon>
+              <div>
+                <DetailStatus $status={selected.status}>
+                  {selected.unlocked ? { active: 'In progress', available: 'Ready to play', completed: 'Cleared' }[selected.status] :
+                    getChallengeUnlockCondition(selected.def)}
+                </DetailStatus>
+                <h2>{getChallengeTitle(selected.def)}</h2>
+              </div>
+            </DetailHeader>
+            {selected.unlocked && <Rule>{selected.def.rule}</Rule>}
+            <DetailFacts>
+              <Meta role="group" aria-label="Reward"><span aria-hidden="true">🎁</span>
+                <span>{getChallengeBeneficiary(selected.def)} speed upgrades</span>
+              </Meta>
+              {selected.unlocked && <Meta role="group" aria-label="Goal"><span aria-hidden="true">◎</span>
+                <span>{formatChallengeGoal(selected.def.goal)}, then Purge</span>
+              </Meta>}
+            </DetailFacts>
             {selected.unlocked && selected.status === 'active' && onExit && (
               <ChallengeExitButton challenge={selected.def} hasPausedPurge={Boolean(state.challenges?.pausedFactory)} onExit={onExit} />
             )}
