@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { getActiveSlotId, importICloudSaveJson, loadGameState, parseImportedGame, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { loadICloudSyncCheckpoint, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
@@ -88,6 +88,13 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     setOptions({ backend, checkpoint, remote, rows: iCloudRecoveryOptions(entries, SAVE_SCHEMA_VERSION) })
   })
 
+  const autoOpened = useRef(false)
+  useEffect(() => {
+    if (resolution !== 'requested' || autoOpened.current) return
+    autoOpened.current = true
+    void loadOptions()
+  }, [resolution])
+
   const review = (label, copy) => run(async () => {
     if (!options || !copy) return
     const { backend, checkpoint, remote } = options
@@ -110,6 +117,9 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
       loadICloudSyncCheckpoint(slotId)?.raw === checkpoint.raw
     if (!stillCurrent()) throw failure('save_changed')
     const address = { slotId, accountToken: remote.accountToken }
+    const owner = await backend.foreground?.({ ...address, active: true })
+    if (owner?.otherActive || (backend.foreground && !owner)) throw failure('another_device_active')
+    if (!stillCurrent()) throw failure('save_changed')
     const { payload } = await backend.recoveryRead({ ...address, key: selected.copy.key, version: selected.copy.version })
     const parsed = parseImportedGame(payload)
     const local = loadGameState()
@@ -130,7 +140,8 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     let uploaded
     try {
       uploaded = await backend.backup({ ...address, version: remote.version,
-        payload: replacement, schemaVersion: SAVE_SCHEMA_VERSION })
+        payload: replacement, schemaVersion: SAVE_SCHEMA_VERSION,
+        ...(backend.foreground ? { requiresForeground: true } : {}) })
     } catch (reason) {
       importICloudSaveJson(before, slotId)
       throw reason
@@ -175,7 +186,8 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
         <button type="button" disabled={busy} onClick={() => { setSelected(null); setError(null) }}>Cancel</button>
       </> : <>
         <button type="button" disabled={busy} onClick={() => onContinue(null)}>Continue playing</button>
-        {!options && <button type="button" disabled={busy} onClick={loadOptions}>Review snapshots</button>}
+        {!options && (resolution !== 'requested' || error) && <button type="button" disabled={busy}
+          onClick={loadOptions}>{resolution === 'requested' ? 'Try again' : 'Review snapshots'}</button>}
       </>}
     </section>
   </Page>

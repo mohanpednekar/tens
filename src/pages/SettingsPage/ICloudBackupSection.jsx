@@ -137,10 +137,8 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
         $on={linked} onClick={toggle} />
     </SyncRow>
     <StatusText id={description} $error={status?.error} role="status">{switchStatus}</StatusText>
-    {linked && <p>
-      {cloudSnapshot?.slotId === slotId && <>Latest iCloud snapshot: {new Date(cloudSnapshot.date).toLocaleString()}. </>}
-      Compare progress in Snapshots before picking a copy.
-    </p>}
+    {linked && cloudSnapshot?.slotId === slotId &&
+      <p>Latest iCloud snapshot: {new Date(cloudSnapshot.date).toLocaleString()}.</p>}
     {linked && <Button type="button" variant="ghost" disabled={busy || sync.busy}
       onClick={() => {
         try { openICloudRecoveryAtLaunch(slotId) }

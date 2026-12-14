@@ -27,6 +27,7 @@ import App from './App'
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   startup.choose.mockReturnValue(startup.candidate)
   startup.blocked = false
   startup.backup = null
@@ -98,6 +99,22 @@ describe('pre-simulation iCloud launch', () => {
     expect(screen.getByRole('button', { name: 'Use this snapshot' })).toBeVisible()
     expect(startup.backup.backup).not.toHaveBeenCalled()
     expect(startup.backup.protectConflict).not.toHaveBeenCalled()
+  })
+
+  it('opens the snapshots list directly from the Settings entry', async () => {
+    // The Settings entry records its requested destination across a reload.
+    sessionStorage.setItem('tens_review_icloud_recovery', '0')
+    saveICloudSyncCheckpoint('0', { accountToken: 'account', version: 'latest', localHash: 'a'.repeat(64) })
+    startup.backup = {
+      inspect: vi.fn().mockResolvedValue({ accountToken: 'account', version: 'latest' }),
+      recoveryList: vi.fn().mockResolvedValue({ entries: [] }),
+    }
+    startup.start.mockResolvedValue('resolved_local')
+    render(<App />)
+    await act(async () => {})
+    expect(screen.getByRole('heading', { name: 'Snapshots' })).toBeVisible()
+    expect(screen.getByRole('button', { name: /^1 hour/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Review snapshots' })).not.toBeInTheDocument()
   })
 
   it('starts local play after a bounded wait and makes an overdue result ineligible', async () => {

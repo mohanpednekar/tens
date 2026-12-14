@@ -43,7 +43,7 @@ import MainPage from 'pages/MainPage'
 import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
+import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, getActiveSlotId, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
 import { withDarkWebColors } from 'theme/darkWeb'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -921,7 +921,10 @@ function ICloudStartupGame() {
   const [candidate] = useState(startupICloudCandidate)
   const [waiting, setWaiting] = useState(Boolean(candidate))
   const [iCloudStartupProof, setICloudStartupProof] = useState(null)
-  const [resolution, setResolution] = useState(() => candidate && hasICloudRecoveryRequest(candidate.slotId) ? 'requested' : null)
+  const [reviewSlot] = useState(() => getActiveSlotId())
+  const [reviewRequested] = useState(() => Boolean(loadICloudSyncCheckpoint(reviewSlot) &&
+    hasICloudRecoveryRequest(reviewSlot)))
+  const [resolution, setResolution] = useState(reviewRequested ? 'requested' : null)
   const [resolving, setResolving] = useState(false)
   useEffect(() => {
     if (!candidate) return undefined
@@ -932,8 +935,8 @@ function ICloudStartupGame() {
       const accepted = status === 'unchanged' ? candidate.checkpoint
         : ['downloaded', 'aligned', 'local_ahead', 'resolved_local', 'resolved_cloud'].includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
       if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
-      if (status === 'resolved_local' || status === 'resolved_cloud') setResolution(status)
-      if (status === 'conflict') setResolution('unresolved')
+      if (!reviewRequested && (status === 'resolved_local' || status === 'resolved_cloud')) setResolution(status)
+      if (!reviewRequested && status === 'conflict') setResolution('unresolved')
       setWaiting(false)
     }
     const began = Date.now()
@@ -952,9 +955,9 @@ function ICloudStartupGame() {
       .then(finish, () => finish()) // Network/account failures must never stop local play.
       .finally(() => window.clearTimeout(timeout))
     return () => { current = false; window.clearTimeout(timeout) }
-  }, [candidate])
+  }, [candidate, reviewRequested])
   if (waiting) return <SyncBeforeStart role="status">{resolving ? 'Keeping both saves safe…' : 'Checking iCloud progress…'}</SyncBeforeStart>
-  if (resolution) return <StartupICloudRecovery slotId={candidate.slotId} resolution={resolution}
+  if (resolution) return <StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
     onContinue={proof => {
       clearICloudRecoveryRequest()
       if (proof) setICloudStartupProof(proof)

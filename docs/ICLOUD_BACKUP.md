@@ -124,4 +124,4 @@ This iteration uses foreground polling against the existing private record and d
 permission, direct Wi-Fi pairing, or silent push. Verify signed iPhone/iPad handoff, sleep, force-quit,
 and reconnect using disposable slots before enabling publicly.
 
-In Snapshots, selecting a dated copy first displays its progress against the current device save: balances, Purges, Reboots, Achievements and cleared/scored tasks. Reviewing never writes a save. Settings displays the cloud snapshot date when it can verify the same account.
+Settings opens the Snapshots list directly; no separate backup or restore menu entries are required. In Snapshots, selecting a dated copy first displays its progress against the current device save: balances, Purges, Reboots, Achievements and cleared/scored tasks. Reviewing never writes a save. Settings displays the cloud snapshot date when it can verify the same account.

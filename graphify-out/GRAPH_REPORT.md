@@ -1,12 +1,12 @@
 # Graph Report - tens-icloud-picker  (2026-12-14)
 
 ## Corpus Check
-- 494 files · ~883,940 words
+- 494 files · ~884,118 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 36 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
 ## Summary
-- 6236 nodes · 18718 edges · 323 communities (260 shown, 63 thin omitted)
+- 6236 nodes · 18720 edges · 324 communities (261 shown, 63 thin omitted)
 - Extraction: 86% EXTRACTED · 14% INFERRED · 0% AMBIGUOUS · INFERRED: 2567 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
@@ -313,6 +313,7 @@
 - BuyModeToggle/index.jsx
 - Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)
 - TrialRewardToggle/index.jsx
+- sentinel.md
 - [0.37.0] - 2026-11-19
 - Pre-1.0 freedom to restructure (2026-12-05, #1392)
 - [0.47.0] - 2026-12-02
@@ -345,7 +346,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (323 total, 63 thin omitted)
+## Communities (324 total, 63 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
@@ -388,8 +389,8 @@ Cohesion: 0.11
 Nodes (32): always, byteCreated, createInitialGuides(), firstPurge, getGuidePresentation(), getNextGuide(), getPendingGuides(), getReachedGuides() (+24 more)
 
 ### Community 10 - "startupICloudSync.js"
-Cohesion: 0.07
-Nodes (65): App(), startup, ICloudStartupGame(), SyncBeforeStart, ICloudLiveMirror(), Mirror, failure(), Page (+57 more)
+Cohesion: 0.08
+Nodes (55): App(), startup, ICloudStartupGame(), SyncBeforeStart, ICloudLiveMirror(), Mirror, failure(), Page (+47 more)
 
 ### Community 11 - "normalizePoolMemoryCapacity"
 Cohesion: 0.08
@@ -456,8 +457,8 @@ Cohesion: 0.11
 Nodes (39): Button, ButtonContent(), renderButton(), SECRET_TERMS_SKIM_MS, SeedButton(), CloudSaveSection(), DELETE_STEP_MESSAGES, errorStatus() (+31 more)
 
 ### Community 28 - "ICloudBackupSection.jsx"
-Cohesion: 0.27
-Nodes (17): capacityReached(), chooseICloudProgress(), count(), dominance(), earnedSigns(), hackathonResults(), hasFlag(), highestUnlockedTier() (+9 more)
+Cohesion: 0.14
+Nodes (27): ICloudBackupSection(), SyncRow, SyncSwitch, tagged(), address, payload(), setup(), describeICloudBackupError() (+19 more)
 
 ### Community 29 - "buyGlobalTickspeedMultiplier"
 Cohesion: 0.10
@@ -1300,8 +1301,8 @@ Cohesion: 0.67
 Nodes (3): [0.16.0] - 2026-08-31, Added, Changed
 
 ### Community 295 - "storage.js"
-Cohesion: 0.05
-Nodes (94): [0.14.0] - 2026-08-22, Added, Changed, Removed, Dev Mode, Security notes, Migration in `src/save-migration/`, runs on every load — 2026-08-22, Save persistence (+86 more)
+Cohesion: 0.06
+Nodes (84): [0.14.0] - 2026-08-22, Added, Changed, Removed, Dev Mode, Security notes, Migration in `src/save-migration/`, runs on every load — 2026-08-22, Save persistence (+76 more)
 
 ### Community 296 - "[0.34.0] - 2026-11-11"
 Cohesion: 0.67
@@ -1371,6 +1372,10 @@ Nodes (5): Compact layouts per screen — three reversed decisions (2026-11-19, 
 Cohesion: 0.60
 Nodes (4): ChoiceButton, OPTIONS, Row, TrialRewardToggle()
 
+### Community 318 - "sentinel.md"
+Cohesion: 0.22
+Nodes (10): 2024-05-24 - Content Security Policy (CSP) unsafe-eval, 2024-10-25 - Prototype Pollution in `isPlainObject` Function, 2024-10-27 - Prototype Pollution via 'prototype' Key, 2024-11-20 - Prototype Pollution Vector via `prototype` key, 2024-11-25 - Defense in Depth: Referrer Policy, 2024-12-07 - Content Security Policy (CSP) unsafe-inline, 2024-12-08 - Prototype Pollution Vector via `typeof === 'object'` Validation (DevModePage), 2026-08-25 - Defense in Depth: Content Security Policy (+2 more)
+
 ### Community 321 - "[0.37.0] - 2026-11-19"
 Cohesion: 0.67
 Nodes (3): [0.37.0] - 2026-11-19, Added, Changed
@@ -1396,7 +1401,7 @@ Nodes (3): [0.20.3] - 2026-09-07, Accessibility, Fixed
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Changelog` connect `Changelog` to `normalizePoolMemoryCapacity`, `MainPage reference`, `[0.46.0] - 2026-12-01`, `[0.15.0] - 2026-08-25`, `[0.21.1] - 2026-09-09`, `[0.6.0] - 2026-07-28`, `[0.18.0] - 2026-09-02`, `[0.47.1] - 2026-12-02`, `[0.61.1] - 2026-12-14`, `[0.20.2] - 2026-09-06`, `[0.11.0] - 2026-08-19`, `[0.59.0] - 2026-12-12`, `[0.13.0] - 2026-08-21`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.23.5] - 2026-09-17`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.14.1] - 2026-08-23`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.26.2] - 2026-10-18`, `[0.54.1] - 2026-12-09`, `[0.23.1] - 2026-09-13`, `[0.31.0] - 2026-11-02`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.56.0] - 2026-12-11`, `[0.23.4] - 2026-09-16`, `[0.10.0] - 2026-08-18`, `[0.24.2] - 2026-09-25`, `[0.57.0] - 2026-12-11`, `[0.30.3] - 2026-10-30`, `[0.35.1] - 2026-11-13`, `[0.26.1] - 2026-10-17`, `[0.42.0] - 2026-11-26`, `[0.36.2] - 2026-11-16`, `[0.27.0] - 2026-10-22`, `[0.50.0] - 2026-12-06`, `[0.44.0] - 2026-11-27`, `[0.15.2] - 2026-08-27`, `[0.45.0] - 2026-12-01`, `[0.48.1] - 2026-12-02`, `[0.51.0] - 2026-12-07`, `[0.60.0] - 2026-12-14`, `[0.29.0] - 2026-10-25`, `[0.30.5] - 2026-11-01`, `[0.57.1] - 2026-12-12`, `[0.9.0] - 2026-08-10`, `[0.30.4] - 2026-10-31`, `[0.2.0] - 2026-07-12`, `[0.36.0] - 2026-11-14`, `[0.53.0] - 2026-12-08`, `[0.23.3] - 2026-09-15`, `[0.16.0] - 2026-08-31`, `storage.js`, `[0.34.0] - 2026-11-11`, `[0.24.1] - 2026-09-24`, `[0.40.0] - 2026-11-22`, `[0.26.4] - 2026-10-20`, `[0.33.0] - 2026-11-10`, `[0.32.1] - 2026-11-05`, `[0.61.0] - 2026-12-14`, `[0.36.4] - 2026-11-18`, `[0.15.3] - 2026-08-30`, `[0.50.1] - 2026-12-06`, `[0.58.0] - 2026-12-12`, `[0.9.1] - 2026-08-11`, `[0.37.0] - 2026-11-19`, `[0.47.0] - 2026-12-02`, `[0.20.3] - 2026-09-07`?**
-  _High betweenness centrality (0.064) - this node is a cross-community bridge._
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Are the 280 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 280 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
@@ -1404,7 +1409,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `vitest` connect `sandboxStorage.js` to `player-test.js`, `navAttention.js`, `sentryAdapter.js`, `dailyChallenges.js`, `AchievementsPage/index.jsx`, `useIncrementalGame.js`, `guides.js`, `theme/index.jsx`, `startupICloudSync.js`, `useFactoryInversion.js`, `engine.test.js`, `InfoPage/index.jsx`, `SwipeStage.jsx`, `SprintsTab.jsx`, `App.test.jsx`, `bot.mjs`, `admobAdapter.js`, `SettingsPage/index.jsx`, `Achievements (epic #1046, basic slice)`, `Button`, `ICloudBackupSection.jsx`, `buyGlobalTickspeedMultiplier`, `useSwipeViews`, `gameServices/index.js`, `storage.js`, `adaptSaveForCurrentSchema`, `Economy model`, `PURGE_THRESHOLD`, `manualAssistant.js`, `App.jsx`, `makeSwipeIconFlight`, `capacitorConfig.test.js`, `asc-iap-products.mjs`, `ref_node_fs`, `package.json`, `layers.test.js`, `sidePanel.test.jsx`, `purgeDividend.test.js`, `firebaseBackend.js`, `ref_node_fs`, `manualFeedback.test.js`, `ThemeProvider`, `src_services_config_is_native_build`, `ref_node_path`, `hackathon.js`, `formatAmount`, `testflight-cadence.mjs`, `vitest`, `AchievementsPage/index.test.jsx`, `AppNav/index.jsx`, `lint-e2e-player-actions.mjs`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **Are the 49 inferred relationships involving `useIncrementalGame()` (e.g. with `Sandbox Mode` and `Security notes`) actually correct?**
   _`useIncrementalGame()` has 49 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
