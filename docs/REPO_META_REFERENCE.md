@@ -5,9 +5,9 @@ Moved verbatim from `CLAUDE.md` to cut its always-loaded size; `CLAUDE.md` keeps
 ## Funding
 
 `.github/FUNDING.yml` declares GitHub Sponsors and Buy Me a Coffee for `mohanpednekar`, so the repo shows a
-native "Sponsor" button listing both. The file alone doesn't enroll the account — Sponsors enrollment (`github.com/sponsors`) is a
-separate, maintainer-only step tracked in issue #62's checklist; until then the button won't
-display/function.
+native "Sponsor" button. The file alone doesn't enroll the account in GitHub Sponsors (`github.com/sponsors`)
+— a separate, maintainer-only step tracked in issue #62's checklist; until then only the GitHub Sponsors
+entry is inert, while the Buy Me a Coffee entry works on its own.
 
 ## License
 
