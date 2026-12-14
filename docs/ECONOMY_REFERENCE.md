@@ -3053,8 +3053,11 @@ Firmware → Prestige. Each of the ten levels costs `30 × 10^n` PP, where `n` i
 
 ### Purge Dividend
 
-Ten Prestige Firmware levels. Level 1 grants **10% for 100 PP**; each additional level adds 10 percentage
-points and costs 100 times the previous one, up to **100% for 1e20 PP**. Track the shortest timed normal
+Ten Prestige Firmware levels. The 0x10 milestone grants **level 1 (10%) free at 16 lifetime Purges**.
+Level 2 costs 100 PP, level 3 costs 10,000 PP, and the remaining upgrades multiply the cost by 100 each, up to
+**level 10 (100%) for 1e18 PP**. New players first gain access at the milestone. Existing paid levels are kept
+without a refund and can still upgrade at the new prices. Reaching the milestone or loading an eligible legacy
+save starts the Dividend without retroactive PP. Track the shortest timed normal
 Factory Purge and the best PP-per-second rate independently, including manual, automatic, and offline-assisted
 finishes. Each shortest-Purge interval pays that rate × the interval in seconds × the purchased percentage.
 For example, 2 PP/s and a 20s record gives 4 PP every 20s at level 1; a 10s record with the same rate gives 2 PP

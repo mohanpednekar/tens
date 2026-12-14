@@ -13,6 +13,19 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it('loads eligible older saves with the free Dividend, without paying or replacing an owned level', () => {
+  const fresh = createInitialGameState()
+  const state = { ...fresh, purge: { ...fresh.purge, count: 2, points: 35 },
+    achievements: { ...fresh.achievements, counters: { ...fresh.achievements.counters, purges: 16 } } }
+  saveGameState(state)
+  const rewarded = loadGameState()
+  expect(rewarded.purge.points).toBe(35)
+  expect(rewarded.purge.dividend.level).toBe(1)
+  expect(rewarded.purge.dividend.pending).toBe(0)
+  saveGameState({ ...state, purge: { ...state.purge, dividend: { ...fresh.purge.dividend, level: 4 } } })
+  expect(loadGameState().purge.dividend.level).toBe(4)
+})
+
 describe('loadGameState', () => {
   it('loads a save written before bitrateGainLevel existed at full Bitrate gain, and keeps a stored level', () => {
     const fresh = createInitialGameState()
