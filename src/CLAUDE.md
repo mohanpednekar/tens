@@ -205,11 +205,11 @@ entities, Memory/gate) plus the ordinary Factory cycle (`purge.points`/`count`/`
 System log, hyperscalers, Kernel upgrade levels, Flops autobuyer unlock flags, and page latches. Reboot *N*
 free-unlocks the *N*th Flops tier's autobuyer (Cores (KFlops) at Reboot 1, …). Hyperscalers (bought with Kernels on Systems → Hyperscale, #414, with Hyperscaler efficiency, Kernel amplifier and Auto Hyperscaler) accrue
 +0.01%/s each into every Factory tier's per-cycle Flops `cumulativeBoost` (`tickComputeFlops`). Full detail:
-`docs/ECONOMY_REFERENCE.md`'s "Reboot and Kernels". Prestige (Purge) Points are awarded by
+`docs/ECONOMY_REFERENCE.md`'s "Reboot and Kernels". Base Prestige (Purge) Points are computed by
 `getPrestigePointsAwarded`: `floor(powers / powersPerPp) × ppPerPower` over the money's ACTUAL powers of ten (100 at Googol, unbounded only in
 Overflow mode; `PRESTIGE_POWERS_PER_PP_BASE` 64 → 100/64 = 1 PP, 100/32 = 3 after one Compression), scaled by permanent Compression
 upgrades (`prestigeDoublePpLevel` — each halves powers-per-PP until 1, then doubles PP-per-power; cost
-`10^(level+1)` PP). Production speed bonus (`getPrestigeProductionMultiplier`) is a one-time 1 PP purchase
+`10^(level+1)` PP). `getPurgePayout` adds 0x10's flat +1 PP on regular Purges from the 16th lifetime Purge onward, manual or automatic, including after Reboot. It does not change isolated Factory Challenge or Sprint rewards. Production speed bonus (`getPrestigeProductionMultiplier`) is a one-time 1 PP purchase
 (`buyPrestigeSpeedBonus`/`prestigeSpeedBonusUnlocked`; introduced in the Firmware guide) giving
 ×`(1 + 0.1 × Purge count)` (×1.1 at 1, ×2 at 10, ×11 at 100, ×101 at 1,000); see `docs/ECONOMY_REFERENCE.md`. `GOOGOL` (1e100) is still exported and used by the exponent-based formulas
 (`getMoneyExponent`/`getPurgePercent`) — only the live freeze/Prestige trigger moved to
