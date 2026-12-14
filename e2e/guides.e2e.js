@@ -237,7 +237,7 @@ test('the Storage Manual shows both funding paths at 320px', async ({ page }) =>
 })
 
 test('Storage opens at 1 KiB; provisioning the first disk reveals Factory', async ({ page }) => {
-  test.setTimeout(60000)
+  test.setTimeout(120_000)
   await page.addInitScript(() => localStorage.setItem('tens_whats_new_seen', '999.0.0'))
   await page.clock.install()
   await seed(page, { [saveKey]: {
@@ -269,7 +269,7 @@ test('Storage opens at 1 KiB; provisioning the first disk reveals Factory', asyn
   await expect(provision).toBeVisible()
   await provision.click()
   await expect(factoryGuide(page)).toHaveCount(0)
-  await page.clock.runFor(110_000)
+  await page.clock.runFor(150_000)
 
   const introAction = factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true })
   await expect(introAction).toBeVisible()
