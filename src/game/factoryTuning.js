@@ -1,7 +1,7 @@
 // Buyable Firmware tracks, expressed as levels so old saves default to stock tuning.
 export const FACTORY_TUNING = {
   scaleUp: { startCost: 10, maxLevel: 6 },
-  overclock: { startCost: 30, maxLevel: 10 },
+  overclock: { startCost: 50, maxLevel: 10 },
 }
 
 export const normalizeFactoryTuningLevel = (key, stored) => {

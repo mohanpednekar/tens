@@ -1745,7 +1745,7 @@ any more — they unlock automatically at a prestige-count milestone instead (se
   set `prestigeSpeedBonusUnlocked` (permanent, survives Reboot; never granted for free — `speedBonusGrandfathered` is an inert legacy field). `getPrestigeProductionMultiplier(purgeCount, unlocked)` =
   ×`(1 + 0.1 × Purge count)` once bought (×1.1 at 1, ×2 at 10, ×11 at 100, ×101 at 1,000), else flat ×1 — applied uniformly to every tier in `tickGame`.
   Firmware → Prestige shows a tutorial callout and a Speed bonus row first, until bought.
-- **Active — Factory Tuning:** two optional PP upgrades under Firmware → Prestige. Scale Up Tuning adds 0.5 to the base multiplier per owned level (×2 through ×5; six levels, from 10 PP, ×10 per level). Overclock Tuning adds +1% per Overclock level per purchase (from +10% to +20%; ten levels, from 30 PP, ×10 per level). Neither affects payout formulas or applies in isolated Factory runs. Both survive resets and reloads.
+- **Active — Factory Tuning:** two optional PP upgrades under Firmware → Prestige. Scale Up Tuning adds 0.5 to the base multiplier per owned level (×2 through ×5; six levels, from 10 PP, ×10 per level). Overclock Tuning adds +1% per Overclock level per purchase (from +10% to +20%; ten levels, from 50 PP, ×10 per level). Neither affects payout formulas or applies in isolated Factory runs. Both survive resets and reloads.
 - **Active — Playtime bonus:** `buyPlaytimeBonus(state)` spends `PLAYTIME_BONUS_UNLOCK_COST` (100) PP once to set
   `playtimeBonusUnlocked`; `getPlaytimeProductionMultiplier(state)` = `1 + PLAYTIME_BONUS_PER_HOUR (0.01) * activePlaySeconds / 3600`,
   multiplied into `tickGame`'s production multiplier. `activePlaySeconds` only grows via `addActivePlaySeconds`, called by the live

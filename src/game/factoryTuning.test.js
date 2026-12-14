@@ -52,7 +52,7 @@ describe('Factory tuning', () => {
   it('advances Overclock from ×1.10 to exactly ×1.20 and never charges at cap', () => {
     let s = ready(1e11)
     for (let level = 0; level < 10; level++) {
-      const cost = 30 * 10 ** level
+      const cost = 50 * 10 ** level
       const before = s.purge.points
       expect(getFactoryTuningCost(s, 'overclock')).toBe(cost)
       s = buyFactoryTuning('overclock')(s)

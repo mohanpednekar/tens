@@ -4025,7 +4025,7 @@ test('Factory Tuning purchases spend PP and show the new multipliers in Prestige
   seedMainGameState({
     resources: { base: 10 },
     ...allTiersSmartSeed(),
-    purge: { xp: 0, points: 40, count: 1, highestMilestone: 1 },
+    purge: { xp: 0, points: 60, count: 1, highestMilestone: 1 },
   })
   render(<App />)
   await openPerksTab(user, /open prestige/i)
@@ -4034,7 +4034,7 @@ test('Factory Tuning purchases spend PP and show the new multipliers in Prestige
   expect(scale).toHaveTextContent('×2 → ×2.5')
   await user.click(within(scale).getByRole('button', { name: 'Buy Scale Up Tuning level 1 for 10 Purge Points' }))
   expect(scale).toHaveTextContent('×2.5 → ×3')
-  await user.click(within(clock).getByRole('button', { name: 'Buy Overclock Tuning level 1 for 30 Purge Points' }))
+  await user.click(within(clock).getByRole('button', { name: 'Buy Overclock Tuning level 1 for 50 Purge Points' }))
   expect(clock).toHaveTextContent('+11% → +12%')
-  expect(within(clock).getByRole('button', { name: 'Buy Overclock Tuning level 2 for 300 Purge Points' })).toBeDisabled()
+  expect(within(clock).getByRole('button', { name: 'Buy Overclock Tuning level 2 for 500 Purge Points' })).toBeDisabled()
 })
