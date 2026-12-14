@@ -16,7 +16,11 @@ const foundry = (capacity = 8) => {
   const state = fresh()
   return seen({ ...state, intro: { ...state.intro, capacity, byteCreated: true } }, OPENING_GUIDE_ID, 'byteFoundry')
 }
-const factory = () => seen(latchMainGameUnlocked(foundry(INTRO_DISK_UNLOCK_CAPACITY)), 'factory')
+const builtFirstDisk = () => {
+  const state = foundry(INTRO_DISK_UNLOCK_CAPACITY)
+  return latchMainGameUnlocked({ ...state, intro: { ...state.intro, disksBuiltTotal: { 8000: 1 } } })
+}
+const factory = () => seen(builtFirstDisk(), 'factory')
 
 describe('progression missions', () => {
   test('routes an eligible Reboot mission to Hyperscale', () => {
@@ -41,7 +45,7 @@ describe('progression missions', () => {
     const steps = current => ({ current, target: 10, unit: 'steps to 1 KiB' })
     expect(getProgressionMission(first)).toMatchObject({
       page: 'foundry', now: { title: 'Grow the Data Stream to 2 B', progress: steps(0) },
-      next: { title: 'Reach 1 KiB to unlock Storage Pools and the Factory' },
+      next: { title: 'Reach 1 KiB to unlock Storage Pools' },
     })
     const queued = queueIntroCapacityUpgrade(first)
     expect(getProgressionMission(queued).now.hint).toBe('Capacity upgrade running.')
@@ -53,13 +57,16 @@ describe('progression missions', () => {
     const almost = foundry(INTRO_DISK_UNLOCK_CAPACITY / 2)
     expect(getProgressionMission(almost)).toMatchObject({
       now: { title: 'Grow the Data Stream to 1 KiB', progress: steps(9) },
-      next: { title: 'Open the Factory' },
+      next: { title: 'Build your first disk' },
     })
     // Legacy off-ladder capacities report the number of full doublings still needed.
     expect(getProgressionMission(foundry(8191)).now.progress).toEqual(steps(9))
-    const unlocked = latchMainGameUnlocked(foundry(INTRO_DISK_UNLOCK_CAPACITY))
-    expect(getProgressionMission(unlocked)).toMatchObject({
-      page: 'game', now: { action: 'Open the Factory', progress: steps(10) },
+    const storage = foundry(INTRO_DISK_UNLOCK_CAPACITY)
+    expect(getProgressionMission(storage)).toMatchObject({
+      page: 'foundry', now: { title: 'Build your first disk', hint: 'Tap Provision Disk to build a 1 KB disk.' },
+    })
+    expect(getProgressionMission(builtFirstDisk())).toMatchObject({
+      page: 'game', now: { action: 'Open the Factory' },
     })
   })
 

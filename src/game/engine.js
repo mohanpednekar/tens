@@ -443,7 +443,7 @@ export const createInitialGameState = () => ({
   // Three distinct groups, per purgeGame (see there): Data Stream balance (bits)
   // is KEPT through every Factory-cycle reset (Prestige never empties it). mainGameUnlocked itself, despite living in this same object, is a
   // PERMANENT one-time-ever latch (see latchMainGameUnlocked below) — once ever set true by
-  // reaching Storage-unlock capacity, no real Prestige or Era ascension ever resets it again, so
+  // completing the first Storage Pool disk, no real Prestige or Era ascension ever resets it again, so
   // Factory stays permanently reachable from then on. The Byte generator itself and every upgrade
   // to it (byteCreated/capacity) are likewise PERMANENT, carried over unchanged exactly like an
   // unlocked autobuyer. scaleUpGame/overclockGame carry the whole object through untouched either
@@ -2466,10 +2466,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // more unit (their own first-line guards); none of these ever fully freeze, matching the "return
   // the same reference so React can bail out" convention every other no-op path in this function
   // already follows.
-  // Latches mainGameUnlocked permanently true the instant Storage's own capacity threshold is
-  // crossed (see latchMainGameUnlocked) — unconditional and first, so it takes effect within one
-  // tick of capacity changing however that happened (a manual Capacity ×2 claim between ticks, a
-  // queued upgrade firing later this same tick, a save load, or a Dev Mode edit).
+  // Honor legacy latches and also reconcile saves that already contain a finished disk.
   const stateAfterMainGameLatch = latchMainGameUnlocked(state)
   // Decays any live Data Stream/pool tap bonus (see tickFillMultiplierDecay) ahead of production
   // itself, so tickIntroProduction/tickPoolBufferFill below both read this tick's already-decayed
@@ -2500,7 +2497,10 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   const stateAfterAutoMerges = tickComputeCharges(elapsedSeconds)(stateAfterAutoMergeTimers)
   // Counts an active Compute Boost's remaining duration down (Auto Boost itself fires at login, see applyLoginAutoBoost).
   const stateAfterComputeBoost = tickComputeBoost(elapsedSeconds)(stateAfterAutoMerges)
-  const stateAfterIntro = productionPause === 'factory' ? stateAfterComputeBoost : tickIntroAutoInvest(stateAfterComputeBoost)
+  const factoryWaitingForDisk = !stateAfterComputeBoost.intro.mainGameUnlocked &&
+    isStorageUnlocked(stateAfterComputeBoost) && !isIsolatedFactoryRun(stateAfterComputeBoost)
+  const factoryPaused = productionPause === 'factory' || factoryWaitingForDisk
+  const stateAfterIntro = factoryPaused ? stateAfterComputeBoost : tickIntroAutoInvest(stateAfterComputeBoost)
   // Each unlocked pool's own local buffer (see tickPoolBufferFill) tops up from whatever's left of
   // the shared Data Stream AFTER tier01's own bootstrap conversion (tickIntroAutoInvest) and Queued
   // Capacity above have already had first claim this tick — pools fill from genuine leftover
@@ -2544,7 +2544,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // built disk or cache is via a fresh, zero-progress start; a level with partial progress waits
   // for the tier's next level instead of being topped off.
   const tickStorage = beforeStorage => {
-    const afterCache = productionPause === 'factory' ? beforeStorage
+    const afterCache = factoryPaused ? beforeStorage
       : tickDiskLevelOneCachePull(tickDiskPull(beforeStorage))
     // A queued Provision Disk build (see queueDiskBuild) takes its turn here, once this tick's own
     // disk pull/cache pull have had first claim on the forced-priority state.
@@ -2554,7 +2554,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // doesn't add any newly-fillable slot itself (its size stays IO-locked until the build
     // finishes), but re-running this is harmless and keeps the same "refresh after any Storage
     // change" shape the pull branch already uses.
-    const afterStorage = afterQueuedBuild === beforeStorage ? beforeStorage : tickDiskAutoFill(0)(afterQueuedBuild)
+    const afterStorage = latchMainGameUnlocked(afterQueuedBuild === beforeStorage ? beforeStorage : tickDiskAutoFill(0)(afterQueuedBuild))
     return observeFoundryBuffers
       ? observeFoundryBufferChurn(state, stateAfterProduction, stateAfterIntro, stateAfterPoolRefill, afterStorage)
       : afterStorage
@@ -2570,8 +2570,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // pool and deliberately bypass this freeze entirely, so a player who's crossed the Prestige
   // threshold hasn't manually purged yet still gets disks pulled into fresh tier levels
   // automatically.
-  // A first manual Purge holds the Factory without stopping Foundry/Power/Flops.
-  if (productionPause === 'factory') return tickStorage(stateAfterFlops)
+  // The first disk and a manual Purge hold Factory without stopping Foundry/Power/Flops.
+  if (factoryPaused) return tickStorage(stateAfterFlops)
   if (isProductionFrozen(stateAfterFlops)) {
     if (!autoPurgeActive) return tickStorage(stateAfterFlops)
     const nextBudget = (stateAfterFlops.autoPurgeAttemptBudget ?? 0) + getAutoPurgeAttemptRate(stateAfterFlops) * elapsedSeconds
@@ -4580,7 +4580,7 @@ export const upgradePoolCapacity = state => {
   return doubleIntroCapacity({ ...state, intro: { ...state.intro, bits: 0 } })
 }
 
-// Shared capacity doubling (plus its compute wipe and main-game latch) for both the instant
+// Shared capacity doubling (plus its compute wipe and Storage badge) for both the instant
 // full-Buffer upgrade above and the progress-bar upgrade fired from tickCapacityUpgradeDrain.
 const doubleIntroCapacity = state => {
   const capacity = state.intro.capacity
@@ -4596,9 +4596,8 @@ const doubleIntroCapacity = state => {
   const speedBasis = isBitrateSyncedToCapacity(afterWipe.intro)
     ? newCapacity
     : afterWipe.intro.speedCapacity ?? afterWipe.intro.capacity
-  // latchMainGameUnlocked here (not just tickGame's own unconditional call) makes the reveal
-  // synchronous with the capacity change that triggers it — no need to wait for the next tick.
-  return latchMainGameUnlocked({
+  // Storage and its achievement reveal at the Capacity change, before Factory.
+  return awardStoragePoolMilestone({
     ...afterWipe,
     intro: {
       ...afterWipe.intro,
@@ -4981,26 +4980,21 @@ export const convertIntroBitsToKilobytes = state => {
   })
 }
 
-// The main game (Factory/MainPage) reveals the instant Storage pools do — the SAME
-// isStorageUnlocked capacity threshold (INTRO_DISK_UNLOCK_CAPACITY, "1 KiB") that already reveals
-// pool 1's card and switches the Data Stream tap into fill-multiplier-bonus mode — rather than the
-// much smaller, slightly-earlier threshold the auto-convert mechanic above happens to fire at
-// (tier01's own starting per-unit cost). Once latched (mainGameUnlocked: true), it's PERMANENT:
-// never reset by a real Prestige (see purgeGame) or an Era ascension (see buildEraIntroReset) —
-// the standalone Tap button is a one-time-ever onboarding step, not something replayed every
-// cycle. Called unconditionally every tick (see tickGame) — a no-op once already latched or before
-// the threshold — so it takes effect within one tick (TICK_RATE_MS) of capacity crossing it,
-// however that happened (a manual Capacity ×2 claim, a queued upgrade firing, a save load, or a
-// Dev Mode edit), without needing a call at every individual capacity-changing site.
-export const latchMainGameUnlocked = state => {
-  if (state.intro?.mainGameUnlocked) return state
-  if (!isStorageUnlocked(state)) return state
-  const unlocked = { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
-  if (!ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, STORAGE_POOLS_ACHIEVEMENT_ID)) return unlocked
-  // Award the Storage reward on the same state transition, even for a direct Capacity claim.
-  // Do not move any other achievement's detection earlier in the production tick.
+// Award the Storage reward synchronously even for a direct Capacity claim.
+const awardStoragePoolMilestone = state => {
+  if (!hasStoragePoolCapacity(state) || !ACHIEVEMENTS_FEATURE.enabled || isAchievementEarned(state, STORAGE_POOLS_ACHIEVEMENT_ID)) return state
   const achievements = state.achievements ?? { counters: { pings: 0 } }
-  return { ...unlocked, achievements: { ...achievements, earned: { ...achievements.earned, [STORAGE_POOLS_ACHIEVEMENT_ID]: true } } }
+  return { ...state, achievements: { ...achievements, earned: { ...achievements.earned, [STORAGE_POOLS_ACHIEVEMENT_ID]: true } } }
+}
+
+// A completed (even empty) Storage Pool disk opens Factory once per save. Queued
+// builds and partial passes don't count. Legacy saves that unlocked at 1 KiB
+// keep their existing latch, as do already-unlocked saves after any prestige.
+export const latchMainGameUnlocked = state => {
+  if (state.intro?.mainGameUnlocked || !isStorageUnlocked(state)) return state
+  const { disksBuiltTotal, disks } = state.intro
+  if (![disksBuiltTotal, disks].some(counts => Object.values(counts ?? {}).some(count => count > 0))) return state
+  return { ...state, intro: { ...state.intro, mainGameUnlocked: true } }
 }
 
 // The Byte generator accrues continuously, but only whole bits are spendable below

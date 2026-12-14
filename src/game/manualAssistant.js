@@ -12,7 +12,7 @@ const ORIGINAL_PASSAGES = [
   {
     section: 'byte foundry section', title: 'Byte Foundry', subject: 'Finding the Factory tab',
     keywords: ['factory locked', 'unlock the factory', 'factory tab', 'factory missing', 'no factory', 'cant see factory', "can't find the factory"],
-    answer: 'In Byte Foundry, use Upgrade Capacity until the Data Stream reaches 1 KiB. The Factory tab then appears automatically.',
+    answer: 'Upgrade the Data Stream to 1 KiB to open Storage Pools. Then tap Provision Disk in Byte Foundry. Factory appears as soon as the first disk is built.',
   },
   {
     section: 'byte foundry section', title: 'Byte Foundry', subject: 'Making your first Byte',
@@ -22,7 +22,7 @@ const ORIGINAL_PASSAGES = [
   {
     section: 'storage section', title: 'Storage', subject: 'Finding Storage and provisioning a disk',
     keywords: ['storage', 'disk', 'disks', 'storage pool', 'provision'],
-    answer: 'Storage pools are part of Byte Foundry, below the Data Stream. Open a pool to see its buffer and the next disk it can provision.',
+    answer: 'Storage Pools open at 1 KiB of Data Stream capacity. Tap Provision Disk in Byte Foundry; completing your first disk unlocks the Factory.',
   },
   {
     section: 'tier autobuyers section', title: 'Tier Autobuyers', subject: 'Autobuyers not purchasing',

@@ -2,7 +2,7 @@ import styled from 'styled-components'
 import Button from 'components/Button'
 import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { Card, Footer, Hero, Layout, Lead, Status, Title } from './ChapterLayout'
-import { BITS_PER_BYTE, INTRO_BITS_PER_KILOBYTE_CONVERSION, INTRO_DISK_UNLOCK_CAPACITY } from 'game/layers'
+import { INTRO_BITS_PER_KILOBYTE_CONVERSION } from 'game/layers'
 
 const CompactHero = styled(Hero)`
   margin-block: 1rem 0.75rem;
@@ -32,21 +32,20 @@ const CapacityNote = styled.aside`
 
 const format = value => value.toLocaleString('en-US')
 const startingBits = format(INTRO_BITS_PER_KILOBYTE_CONVERSION)
-const unlockKiB = format(INTRO_DISK_UNLOCK_CAPACITY / (BITS_PER_BYTE * 1024))
 
 const FactoryReveal = ({ copyId, heading, onAcknowledge, title, titleId }) => (
   <Layout>
     <Status>Byte Factory unlocked</Status>
     <CompactHero>
       <Title id={titleId} ref={heading} tabIndex={-1}>{title}</Title>
-      <Lead id={copyId}>Factory units earn bits for the Factory balance.</Lead>
+      <Lead id={copyId}>Your first disk brought the Factory back online.</Lead>
     </CompactHero>
     <Intro>
       🔥 <strong>Data Stream → first KB unit:</strong> {startingBits} bits, transferred automatically.
       Tap Buy to spend the Factory balance instantly.
     </Intro>
     <FactoryFundingFlow />
-    <CapacityNote><strong>{unlockKiB} KiB unlocks the Factory.</strong> That’s Data Stream capacity. It isn’t the price of a KB unit.</CapacityNote>
+    <CapacityNote><strong>Factory units earn bits.</strong> Those bits go into the Factory balance, separate from the Data Stream.</CapacityNote>
     <Footer>
       <Button onClick={onAcknowledge} type="button" variant="primary">Open Byte Factory <span aria-hidden="true">→</span></Button>
       <small>You’ll see this intro only once.</small>

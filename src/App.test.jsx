@@ -3523,7 +3523,7 @@ test('Upgrade Data Stream remains visible after Combine and is uncapped by any p
   expect(balanceBar).toHaveAttribute('aria-valuemax', String(INTRO_CAPACITY_CAP_BITS))
 })
 
-test('the manual transfer-block row is gone — the always-on auto-convert is now the only path through the gate, regardless of Buffer/Storage state', () => {
+test('the manual transfer-block row is absent on both sides of the Factory gate', () => {
   // Covers every state the removed manual row used to render in (fresh/pre-Combine, past the
   // conversion-unlock threshold, past Storage's own reveal threshold, and post-unlock) — none of
   // them should ever show a "convert" button or the transfer-blocks group any more.
@@ -3542,7 +3542,7 @@ test('the manual transfer-block row is gone — the always-on auto-convert is no
   expect(screen.queryByRole('group', { name: /byte foundry kilobyte transfer blocks/i })).not.toBeInTheDocument()
 })
 
-test('auto-converts a full block once the threshold is reached — the sole remaining path through the gate now the manual row is gone', () => {
+test('auto-converts a full block after Factory has previously unlocked', () => {
   vi.useFakeTimers()
 
   // A big jump — passive production or a large offline-progress catch-up — that skips straight
@@ -3551,13 +3551,14 @@ test('auto-converts a full block once the threshold is reached — the sole rema
     bits: FRESH_CYCLE_BLOCK_BITS - 1,
     capacity: INTRO_CAPACITY_CAP_BITS,
     byteCreated: true,
+    mainGameUnlocked: true,
   }, { guides: { catalog: 2, seen: { factory: '0.56.0' } } })
   const { unmount } = render(<App />)
 
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
 
-  // Transitioned to MainPage (mainGameUnlocked flips on the bulk auto-invest) with all 8 Kilobytes
-  // granted at once, completing tier01's first level — with no manual click at all.
+  // Existing Factory saves still get all 8 Kilobytes at once as the stream fills,
+  // completing tier01's first level without a manual click.
   expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 8\b/i)
 
@@ -3743,29 +3744,19 @@ test('the Combine button shows fill progress toward INTRO_BYTE_COMBINE_COST', ()
   expect(combineProgress).toHaveAttribute('aria-valuemax', String(INTRO_BYTE_COMBINE_COST))
 })
 
-test('the intro auto-transitions into the main game once the bit balance crosses the auto-invest threshold', () => {
+test('reaching the old conversion threshold does not bypass the first disk', () => {
   vi.useFakeTimers()
-
-  // Starts one bit below the threshold. Production delivers continuously now — the fill-based
-  // multiplier (see FILL_MULTIPLIER_* in game/layers) tapers it toward FILL_MULTIPLIER_MIN_PERCENT
-  // (10%) this close to a full Buffer, so a few ticks close that last bit.
   seedIntroState({
-    bits: FRESH_CYCLE_BLOCK_BITS - 1,
+    bits: FRESH_CYCLE_BLOCK_BITS - 8,
     capacity: FRESH_CYCLE_BLOCK_BITS,
     byteCreated: true,
-  }, { guides: { catalog: 2, seen: { factory: '0.56.0' } } })
+  }, { guides: { catalog: 2, seen: { storage: '0.45.0' } } })
   const { unmount } = render(<App />)
-
+  act(() => { vi.advanceTimersByTime(TICK_RATE_MS * 10) })
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-
-  act(() => { vi.advanceTimersByTime(TICK_RATE_MS * 5) })
-
-  // Transitioned to MainPage — the Byte Foundry heading is gone, replaced by the game itself, with
-  // the auto-invest-granted Kilobytes already owned.
-  expect(screen.queryByRole('heading', { level: 1, name: /byte foundry/i })).not.toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
-  expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 8\b/i)
-
+  expect(screen.getByRole('button', { name: /^provision disk$/i })).toBeVisible()
+  expect(screen.queryByRole('heading', { level: 1, name: /^byte factory$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: /foundry feeds the factory/i })).not.toBeInTheDocument()
   unmount()
   vi.useRealTimers()
 })
