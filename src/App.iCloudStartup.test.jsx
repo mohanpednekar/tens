@@ -105,7 +105,8 @@ describe('pre-simulation iCloud launch', () => {
     expect(screen.getByRole('heading', { name: 'On this device' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Selected snapshot' })).toBeVisible()
     expect(screen.getByText('25')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Use this snapshot' })).toBeVisible()
+    expect(within(screen.getByLabelText('Snapshot actions')).getByRole('button', { name: 'Use this snapshot' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Snapshot content' })).toHaveAttribute('tabindex', '0')
     expect(startup.backup.backup).not.toHaveBeenCalled()
     expect(startup.backup.protectConflict).not.toHaveBeenCalled()
   })
@@ -177,7 +178,7 @@ describe('pre-simulation iCloud launch', () => {
     expect(startup.backup.forceReconcile).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /use this snapshot on all devices/i }))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Replace progress on all devices' })) })
-    expect(startup.backup.forceReconcile).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(startup.backup.forceReconcile).toHaveBeenCalledOnce())
     expect(startup.backup.forceReconcile).toHaveBeenCalledWith({
       slotId: '0', accountToken: 'account', version: 'latest',
       payload: expect.any(String), schemaVersion: SAVE_SCHEMA_VERSION,

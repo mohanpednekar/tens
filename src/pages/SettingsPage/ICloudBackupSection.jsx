@@ -4,11 +4,10 @@ import Switch from 'components/Switch'
 import { getReconciliationGeneration, loadICloudSyncCheckpoint, reconciliationStamp } from 'game/iCloudSyncCheckpoint'
 import { parseImportedGame, SAVE_SCHEMA_VERSION } from 'game/storage'
 import { describeICloudBackupError } from 'services/iCloudBackup'
-import Button from 'components/Button'
 import { chooseICloudProgress, openICloudRecoveryAtLaunch } from 'services/iCloudRecovery'
 import { compareICloudSnapshots } from 'services/reconcileICloudSync'
 import { describeICloudSync } from 'services/useICloudSync'
-import { Row, Section, StatusText } from './styles'
+import { Row, StatusText } from './styles'
 
 const SyncRow = styled(Row)`
   flex-wrap: nowrap;
@@ -16,7 +15,44 @@ const SyncRow = styled(Row)`
   min-height: 2.75rem;
 `
 
+const SyncSection = styled.section`
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  p { margin: 0; overflow-wrap: anywhere; }
+`
+
+const SyncCopy = styled.div`
+  display: grid;
+  gap: 0.13rem;
+  min-width: 0;
+  padding-block: 0.2rem;
+`
+
+const SnapshotsButton = styled.button`
+  align-items: center;
+  align-self: start;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid ${p => p.theme.color.border};
+  color: ${p => p.theme.color.text};
+  cursor: pointer;
+  display: grid;
+  font: inherit;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 44px;
+  padding: 0.28rem 0;
+  text-align: start;
+
+  small { display: block; color: ${p => p.theme.color.textMuted}; font-size: 0.78em; }
+  [aria-hidden='true'] { color: ${p => p.theme.color.accent}; font-size: 1.15em; }
+  &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: 2px; }
+  &:disabled { opacity: 0.65; cursor: default; }
+`
+
 const SyncSwitch = styled(Switch)`
+  flex: 0 0 auto;
   height: 1.9375rem;
   width: 3.1875rem;
 
@@ -140,22 +176,27 @@ const ICloudBackupSection = ({ backend, game, slotId, sync }) => {
 
   const switchStatus = status?.message ?? (busy || sync?.busy ? 'Checking iCloud…' :
     linked ? describeICloudSync(sync.status) : 'Keeps progress in sync on Apple devices using the same account.')
-  return <Section aria-label="iCloud Sync section">
+  return <SyncSection aria-label="iCloud Sync section">
     <SyncRow>
-      <span id={label}>iCloud Sync</span>
+      <SyncCopy>
+        <span id={label}>iCloud Sync</span>
+        <StatusText id={description} $error={status?.error} role="status">{switchStatus}</StatusText>
+      </SyncCopy>
       <SyncSwitch role="switch" aria-labelledby={label} aria-describedby={description}
         aria-checked={linked} aria-disabled={busy || sync?.busy || !sync || undefined}
         $on={linked} onClick={toggle} />
     </SyncRow>
-    <StatusText id={description} $error={status?.error} role="status">{switchStatus}</StatusText>
-    {linked && cloudSnapshot?.slotId === slotId &&
-      <p>Latest iCloud snapshot: {new Date(cloudSnapshot.date).toLocaleString()}.</p>}
-    {linked && <Button type="button" variant="ghost" disabled={busy || sync.busy}
+    {linked && <SnapshotsButton type="button" aria-label="Snapshots" disabled={busy || sync.busy}
       onClick={() => {
         try { openICloudRecoveryAtLaunch(slotId) }
         catch { setStatus({ error: true, message: describeICloudSync('storage_error') }) }
-      }}>Snapshots</Button>}
-  </Section>
+      }}>
+      <span>Snapshots
+        {cloudSnapshot?.slotId === slotId && <small>Latest snapshot: {new Date(cloudSnapshot.date).toLocaleString()}</small>}
+      </span>
+      <span aria-hidden="true">›</span>
+    </SnapshotsButton>}
+  </SyncSection>
 }
 
 export default ICloudBackupSection
