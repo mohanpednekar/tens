@@ -8,13 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Add 1,000×, 10,000× and 100,000× Tape Drives with a combined storage meter once Tape Drives open.
-- Add optional Scale Up and Overclock Tuning to Prestige Firmware, purchasable with PP.
 
 ### Changed
 - Overclock Fast now rewards finishing a Purge without Scaling Up after Overclock becomes available. Earlier Scale Ups and Accelerate are allowed.
-- Unlock Storage Pools at 1 KiB and reveal Factory when the first disk finishes provisioning. Existing Factory unlocks stay intact.
-- Reveal Reboot only with one Googol of unspent Purge Points; keep earned Hyperscale upgrades and Reboot history visible after a reset.
 
 ### Deprecated
 
@@ -22,10 +18,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Screen readers now announce Foundry disk and cache-block status correctly. (#1562)
-
 ### Security
 
+
+## [0.61.0] - 2026-12-14
+
+### Added
+- Add 1,000×, 10,000× and 100,000× Tape Drives with a combined storage meter once Tape Drives open.
+- Add optional Scale Up and Overclock Tuning to Prestige Firmware, purchasable with PP.
+
+### Changed
+- Unlock Storage Pools at 1 KiB and reveal Factory when the first disk finishes provisioning. Existing Factory unlocks stay intact.
+- Reveal Reboot only with one Googol of unspent Purge Points; keep earned Hyperscale upgrades and Reboot history visible after a reset.
+
+### Fixed
+- Screen readers now announce Foundry disk and cache-block status correctly. (#1562)
 
 ## [0.60.0] - 2026-12-14
 
