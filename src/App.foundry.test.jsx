@@ -512,7 +512,7 @@ test('an expanded Data Lake with Tape Drives separates spendable staging, in-fli
     poolBuffers: { 1: poolCapacity },
     disksBuiltTotal: { 8000: DISK_ARRAY_LADDER_CAP, 80_000: DISK_ARRAY_LADDER_CAP, 800_000: DISK_ARRAY_LADDER_CAP },
     dataLakes: { 1: { depositedUnits: 1000, fillBits: 4000, lakeTransfer: { target: 10, movedBits: 40_000 }, purchased: 0, boostersUnlocked: true, autoConvertActive: false, capacityLevel: 3, resetCount: 2 } },
-  })
+  }, { guides: { seen: { tapeDrives: '0.60.0' } } })
   render(<App />)
   const lake = screen.getByLabelText('KB lake')
   const staging = within(lake).getByRole('progressbar', { name: 'KB storage ready for Tape Drives' })
