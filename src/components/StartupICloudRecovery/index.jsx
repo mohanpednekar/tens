@@ -25,7 +25,12 @@ const Page = styled.main`
   }
   button:disabled { opacity: 0.65; }
   button:focus-visible { outline: 2px solid #b9caff; outline-offset: 2px; }
-  small { display: block; }
+  .snapshot-stats { display: block; font-weight: 650; overflow-wrap: anywhere; }
+  .snapshot-time {
+    display: flex; flex-wrap: wrap; column-gap: 0.5rem;
+    font-size: 0.8125em; color: #c0cce3; font-variant-numeric: tabular-nums;
+  }
+  .snapshot-time time { overflow-wrap: anywhere; }
   .comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
   .comparison section { width: 100%; border-top: 1px solid #7484a6; }
   .comparison h2 { font-size: 1rem; }
@@ -36,6 +41,32 @@ const Page = styled.main`
 `
 
 const failure = code => Object.assign(new Error(code), { code })
+
+const relativeAge = (savedAt, now) => {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(savedAt)) / 60_000))
+  if (minutes < 1) return 'Just now'
+  const hours = Math.floor(minutes / 60)
+  const days = Math.floor(hours / 24)
+  const units = days ? [[days, 'd'], [hours % 24, 'hr']] : [[hours, 'hr'], [minutes % 60, 'min']]
+  return units.filter(([value]) => value).map(([value, unit]) => `${value} ${unit}`).join(' ') + ' ago'
+}
+
+const SnapshotTime = ({ copy, now, label }) => <small className="snapshot-time">
+  {label && <span>{label}</span>}
+  <span>{relativeAge(copy.savedAt, now)}</span>
+  <time dateTime={copy.savedAt}>{new Date(copy.savedAt).toLocaleString()}</time>
+</small>
+
+const compactProgress = summary => {
+  const named = (value, label) => `${formatAmount(value)} ${label}${value === 1 ? '' : 's'}`
+  const stats = summary.factoryUnlocked ? [
+    `${formatMoneyBalance(summary.factoryBits)} Factory`,
+    ...(summary.purges || summary.purgePoints || summary.reboots ? [`${formatAmount(summary.purgePoints)} PP`] : []),
+    summary.reboots ? named(summary.reboots, 'Reboot') : summary.purges ? named(summary.purges, 'Purge') : null,
+  ] : [`${formatMoneyBalance(summary.streamCapacity)} Stream capacity`]
+  if (stats.filter(Boolean).length < 3) stats.push(named(summary.achievements, 'achievement'))
+  return stats.filter(Boolean).join(' · ')
+}
 
 const ProgressSummary = ({ title, state }) => {
   if (!state) return <section><h2>{title}</h2><p>Progress is unavailable.</p></section>
@@ -62,6 +93,7 @@ const ProgressSummary = ({ title, state }) => {
 const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
   const [options, setOptions] = useState(null)
   const [selected, setSelected] = useState(null)
+  const [previewById, setPreviewById] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const request = useRef(null)
@@ -87,7 +119,7 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     const { entries, devices } = await backend.recoveryList({ slotId, accountToken: remote.accountToken })
     const now = Date.now()
     const agreement = iCloudSnapshotAgreement(devices, remote.version, now, remote.savedAt)
-    setOptions({ backend, checkpoint, remote, agreement,
+    setOptions({ backend, checkpoint, remote, agreement, now,
       rows: iCloudRecoveryOptions(entries, SAVE_SCHEMA_VERSION, now, agreement) })
   })
 
@@ -97,6 +129,34 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
     autoOpened.current = true
     void loadOptions()
   }, [resolution])
+
+  useEffect(() => {
+    if (!options) return
+    const { backend, checkpoint, remote, rows } = options
+    const queue = rows.filter(row => row.copy)
+    let cancelled = false
+    const isCurrent = () => !cancelled && getActiveSlotId() === slotId &&
+      loadICloudSyncCheckpoint(slotId)?.raw === checkpoint.raw
+    // Preview only the chosen list entries, not the whole archive. Keep reads
+    // bounded and independent of both review and the Continue playing button.
+    const readNext = async () => {
+      while (queue.length && isCurrent()) {
+        const { id, copy } = queue.shift()
+        let summary = null
+        try {
+          const { payload } = await backend.recoveryRead({
+            slotId, accountToken: remote.accountToken, key: copy.key, version: copy.version,
+          })
+          const parsed = parseImportedGame(payload)
+          if (parsed.ok) summary = summarizeICloudProgress(parsed.state)
+        } catch { /* the player can still tap to retry the full read */ }
+        if (isCurrent()) setPreviewById(previous => ({ ...previous, [id]: summary }))
+      }
+    }
+    void readNext()
+    void readNext()
+    return () => { cancelled = true }
+  }, [options, slotId])
 
   const review = (label, copy) => run(async () => {
     if (!options || !copy) return
@@ -171,13 +231,21 @@ const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
       </>}
       {options && !selected && options.agreement.activeCount > 1 &&
         <p>{options.agreement.activeCount} devices seen this week</p>}
-      {options && !selected && <ul>{options.rows.map(({ id, label, copy }) => <li key={id}>
-        <button type="button" disabled={!copy || busy} onClick={() => review(label, copy)}>
-          {label}<small>{copy ? new Date(copy.savedAt).toLocaleString() : 'Not available yet'}</small>
-        </button>
-      </li>)}</ul>}
+      {options && !selected && <ul>{options.rows.map(({ id, label, copy }) => {
+        const preview = previewById[id]
+        const source = typeof id === 'string' ? label : null
+        return <li key={id}>
+          <button type="button" disabled={!copy || busy} onClick={() => review(source, copy)}>
+            <span className="snapshot-stats">{copy
+              ? preview ? compactProgress(preview) : preview === null ? 'Stats unavailable' : 'Loading stats…'
+              : label}</span>
+            {copy ? <SnapshotTime copy={copy} now={options.now} label={source} />
+              : <small className="snapshot-time">Not available yet</small>}
+          </button>
+        </li>
+      })}</ul>}
       {selected && <>
-        <p>{selected.label}: {new Date(selected.copy.savedAt).toLocaleString()}.</p>
+        <p><SnapshotTime copy={selected.copy} now={options.now} label={selected.label} /></p>
         <div className="comparison">
           <ProgressSummary title="On this device" state={selected.currentState} />
           <ProgressSummary title="Selected snapshot" state={selected.snapshotState} />

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- iCloud snapshot rows show basic game stats alongside relative age and the exact save time; tap for the full comparison.
 - iCloud Sync uses one switch, mirrors progress when another device is playing, hands off automatically, and selects conflicting saves by durable progress and foreground activity while keeping recovery copies.
 - Foundry speed achievements now reward applying a speed and seeing the pool reach a useful fill, without hidden timing comparisons.
 
