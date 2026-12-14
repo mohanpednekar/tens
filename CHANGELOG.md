@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Overclock Fast now rewards finishing a Purge without Scaling Up after Overclock becomes available. Earlier Scale Ups and Accelerate are allowed.
 
 ### Deprecated
 

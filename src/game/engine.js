@@ -234,6 +234,7 @@ export const createInitialGameState = () => ({
   // Cycle-scoped (reset by Purge/Reboot, carried through Scale Up and Overclock): true once any Accelerate level
   // was bought this Purge cycle. Gates the 'Overclock twice without Accelerate' achievement.
   accelerateBoughtThisCycle: false,
+  scaledAfterOverclockAvailable: false,
   // Cycle-scoped (reset by Purge/Reboot, carried through Scale Up and Overclock): true once the player made any manual tier
   // purchase this Purge cycle. Gates 'Look ma, no hands' (a Purge with no manual purchase).
   manualPurchaseThisCycle: false,
@@ -8838,11 +8839,21 @@ const restartBitRotGrace = (before, after) =>
 // Cache Warm re-applies after every reset that wipes owned tiers (only when the reset actually fired,
 // so a refused Scale Up/Overclock still returns the same state reference).
 const withCacheWarm = (state, next) => (next === state ? next : applyCacheWarm(next))
-export const scaleUpGame = state => restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state)))
+const reachedOverclockThisPurge = state => !hasChallengeEffect(state, 'overclockDisabled') && (
+  getOverclockLevel(state) !== null ||
+  (state.purchaseLevels?.[getEffectiveLastTier(state).id] ?? 1) - 1 >= getOverclockRequirement(state)
+)
+export const scaleUpGame = state => {
+  const next = restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state)))
+  if (next === state) return state
+  return { ...next, scaledAfterOverclockAvailable: state.scaledAfterOverclockAvailable === true || reachedOverclockThisPurge(state) }
+}
 export const overclockGame = state => {
   const core = overclockGameCore(state)
   if (core === state) return restartBitRotGrace(state, withCacheWarm(state, core))
-  const next = restartBitRotGrace(state, startFactoryLadder(core, state))
+  const next = { ...restartBitRotGrace(state, startFactoryLadder(core, state)),
+    scaledAfterOverclockAvailable: state.scaledAfterOverclockAvailable === true,
+  }
   return detectAchievements(recordOverclockAchievementCounters(state, next))
 }
 
@@ -8955,8 +8966,8 @@ const scaleUpGameCore = state => {
 }
 
 // Counters behind the three Overclock step achievements, recorded on each successful claim (`before` is the
-// state the claim was made from): the deepest FIRST claim of a Purge cycle, a second-or-later claim made
-// without ever buying Accelerate this cycle, and a claim at OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL+ completed
+// state the claim was made from): the deepest FIRST claim of a Purge cycle, and a claim at
+// OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL+ completed
 // last-tier levels after DeGoogol.
 const recordOverclockAchievementCounters = (before, after) => {
   // Deliberately NO challenge exclusion: using a challenge's modified rules (F6 caps the tier ladder, F21 disables
@@ -8967,7 +8978,6 @@ const recordOverclockAchievementCounters = (before, after) => {
   const next = { ...counters }
   // Each achievement only counts once the previous one is earned, so a later one is never held without the earlier.
   if (firstOfCycle) next.maxFirstOverclock = Math.max(counters.maxFirstOverclock ?? 0, completed)
-  else if (!before.accelerateBoughtThisCycle && isAchievementEarned(before, 'overclockStep1')) next.acceleratelessOverclocks = 1
   if (isOverflowModeUnlocked(before) && completed >= OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL && isAchievementEarned(before, 'overclockStep2')) next.overflowDeepOverclock = 1
   return { ...after, achievements: { earned: {}, ...after.achievements, counters: next } }
 }
@@ -9222,7 +9232,11 @@ export const purgeGame = (state, finalTickSeconds = 0) => {
       ? bumpAchievementCounter(overflowed, 'factoryChallengeRepeatWin', 1, 'max')
       : overflowed
   }
-  const counted = bumpAchievementCounter(overflowed, 'purges', getLifetimePurges(state) + 1, 'max')
+  let counted = bumpAchievementCounter(overflowed, 'purges', getLifetimePurges(state) + 1, 'max')
+  if (isAchievementEarned(state, 'overclockStep1') && reachedOverclockThisPurge(state) && !state.scaledAfterOverclockAvailable) {
+    // Keep the legacy saved counter key so existing Overclock Fast stars never disappear.
+    counted = bumpAchievementCounter(counted, 'acceleratelessOverclocks', 1, 'max')
+  }
   return state.manualPurchaseThisCycle ? counted : bumpAchievementCounter(counted, 'handsFreePurges', 1, 'max')
 }
 
