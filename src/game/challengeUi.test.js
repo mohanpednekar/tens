@@ -1,11 +1,12 @@
 import fc from 'fast-check'
 import { createInitialGameState } from './engine.js'
-import { CHALLENGE_DEFINITIONS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, PURGE_THRESHOLD } from './layers'
+import { CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, PURGE_THRESHOLD } from './layers'
 import {
   formatChallengeGoal,
   formatChallengeTime,
   getChallengeReadouts,
   getChallengeTitle,
+  getChallengeBeneficiary,
   getChallengeUnlockCondition,
 } from './challengeUi.js'
 
@@ -74,9 +75,15 @@ describe('formatChallengeGoal', () => {
 })
 
 describe('title and unlock condition', () => {
-  test('getChallengeTitle joins id, target and codename', () => {
+  test('distinguishes the three kinds of beneficiary', () => {
+    expect(getChallengeBeneficiary(CHALLENGE_BY_ID.F2)).toBe('Megabytes autobuyer')
+    expect(getChallengeBeneficiary(CHALLENGE_BY_ID.F12)).toBe('Megabytes tickspeed')
+    expect(getChallengeBeneficiary(CHALLENGE_BY_ID.F21)).toBe('Accelerate')
+  })
+
+  test('getChallengeTitle uses the codename, not the beneficiary', () => {
     const def = CHALLENGE_DEFINITIONS[0]
-    expect(getChallengeTitle(def)).toBe(`${def.id} · ${def.target} · ${def.codename}`)
+    expect(getChallengeTitle(def)).toBe(`${def.id} · ${def.codename}`)
   })
 
   test('getChallengeUnlockCondition names a positive Purge count', () => {

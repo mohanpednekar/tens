@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Factory Challenges show the challenge name first and list the affected automation separately.
 
 ### Security
 

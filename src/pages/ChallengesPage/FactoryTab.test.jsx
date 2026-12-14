@@ -26,12 +26,14 @@ const wrapFactory = wrap
 const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) => target[key] ?? (target[key] = vi.fn()) }) })
 
 describe('Firmware Challenges tab', () => {
-  it.each(CHALLENGE_DEFINITIONS.map(def => [def.id, def]))('%s lists code, target and codename once unlocked', (id, def) => {
+  it.each(CHALLENGE_DEFINITIONS.map(def => [def.id, def]))('%s lists its name before the beneficiary and rule', async (id, def) => {
     wrapFactory(<ChallengesPage game={makeGame(owned())} />)
-    fireEvent.click(screen.getByRole('button', { name: `${id} ${def.codename}, ready` }))
+    await userEvent.click(screen.getByRole('button', { name: `${id} ${def.codename}, ready` }))
     const row = screen.getByLabelText(`challenge ${id}`)
-    expect(row.textContent).toContain(`${id} · ${def.target} · ${def.codename}`)
+    expect(within(row).getByText(`${id} · ${def.codename}`)).toBeVisible()
+    expect(within(row).getByRole('group', { name: 'Reward' })).toBeVisible()
     expect(row.textContent).toContain(def.rule)
+    expect(within(row).getByRole('group', { name: 'Goal' })).toHaveTextContent(/then Purge/)
   })
 
   it.each([
@@ -53,14 +55,17 @@ describe('Firmware Challenges tab', () => {
     expect(Boolean(within(dialog).queryByText(/Repeats award no PP/))).toBe(completed)
   })
 
-  it('hides codename and rule while locked and shows the unlock condition', () => {
+  it('names a locked challenge and lists its beneficiary without revealing the rule or a Start button', async () => {
     wrapFactory(<ChallengesPage game={makeGame(createInitialGameState())} />)
-    const tile = screen.getByRole('button', { name: 'F21, locked' })
-    expect(tile.textContent).toBe('F21🔒 P40')
-    fireEvent.click(tile)
-    const row = screen.getByLabelText('challenge F21')
-    expect(row.textContent).toContain('Unlocks at Purge 40')
-    expect(row.textContent).not.toContain('Base Clock')
+    const tile = screen.getByRole('button', { name: 'F2 Write Lock, locked' })
+    expect(tile.textContent).toBe('F2🔒 P10')
+    await userEvent.click(tile)
+    const row = screen.getByLabelText('challenge F2')
+    expect(within(row).getByText('F2 · Write Lock')).toBeVisible()
+    expect(within(within(row).getByRole('group', { name: 'Reward' })).getByText(/Megabytes autobuyer speed upgrades/)).toBeVisible()
+    expect(within(row).getByText(/Unlocks at Purge 10/)).toBeVisible()
+    expect(within(row).queryByText(/Buying Megabytes/)).not.toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: /Start/ })).not.toBeInTheDocument()
   })
 
   it('starts a challenge only after confirming', () => {

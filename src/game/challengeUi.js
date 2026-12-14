@@ -22,7 +22,13 @@ export const formatChallengeGoal = goalBits =>
 
 export const getChallengeUnlockCondition = def => `Unlocks at Purge ${getChallengeUnlockPurges(def)}`
 
-export const getChallengeTitle = def => `${def.id} · ${def.target} · ${def.codename}`
+export const getChallengeTitle = def => `${def.id} · ${def.codename}`
+
+export const getChallengeBeneficiary = def => {
+  if (def.automation?.kind === 'tierAutobuyer') return `${def.target} autobuyer`
+  if (def.automation?.kind === 'tierTickspeed') return `${def.target.replace(/^⚙ /, '')} tickspeed`
+  return def.target
+}
 
 const secondsToNext = (elapsed, interval) => interval - (elapsed % interval)
 
