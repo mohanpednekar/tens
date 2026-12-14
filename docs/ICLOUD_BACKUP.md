@@ -112,4 +112,14 @@ The iCloud Sync switch pairs the active numbered slot in either direction. It do
 
 The player may review recovery copies from Settings or the startup result. iCloud snapshots are kept in bounded per-slot rings in the existing private CloudKit record type. The list targets 1 hour, 4 hours, 12 hours, 1 day and 1 week ago, shows the actual save times, and disables missing or incompatible points. It takes use on a supported build to accumulate history; there is no retroactive history. A deliberate restore requires confirmation and starts the offline clock at the restore, not the historical date.
 
-Paired devices use a private, short per-slot foreground lease. TENS asks the player to leave the other copy if it confirms the other device is playing. Leaving the app or locking the screen releases the lease when iOS allows a final call; crash, suspend or failure to send release expires it within 90 seconds of the last check-in. Detection is best-effort offline. Verify signed iPhone/iPad handoff, sleep, force-quit, and reconnection using disposable slots before enabling publicly.
+Paired devices use a private, short per-slot foreground lease. Only the foreground owner sends automatic
+CloudKit writes. The second device shows a read-only view of shared progress and automatically takes over
+after the lease is released, first fetching the latest save before starting the game. The owner syncs
+roughly every ten seconds while online; the mirror refreshes roughly every five. When leaving TENS or
+locking the screen, the owner attempts one last send before surrendering the lease. If iOS suspends it
+first, the lease can take up to 90 seconds from the last check-in to expire. CloudKit and network delays
+still apply. Offline play remains possible, and a real fork is compared and protected at reconciliation.
+
+This iteration uses foreground polling against the existing private record and does not add local-network
+permission, direct Wi-Fi pairing, or silent push. Verify signed iPhone/iPad handoff, sleep, force-quit,
+and reconnect using disposable slots before enabling publicly.

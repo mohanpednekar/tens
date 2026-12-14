@@ -12,6 +12,7 @@ import { clearICloudRecoveryRequest, hasICloudRecoveryRequest } from 'services/i
 import { useICloudPresence } from 'services/useICloudPresence'
 import { useICloudSync } from 'services/useICloudSync'
 import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
+import ICloudLiveMirror from 'components/ICloudLiveMirror'
 import StartupICloudRecovery from 'components/StartupICloudRecovery'
 import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { useEntitlements } from 'services/monetization/useEntitlements'
@@ -892,12 +893,8 @@ const SyncBeforeStart = styled.div`
 function App() {
   const [initialCandidate] = useState(startupICloudCandidate)
   const presence = useICloudPresence(Boolean(initialCandidate))
-  if (presence.blocked) return <SyncBeforeStart as="main">
-    <h1>TENS is open on another device</h1>
-    <p>Leave TENS or lock the screen there to continue playing here.</p>
-    <p><button type="button" onClick={presence.retry}>Check again</button></p>
-  </SyncBeforeStart>
-  if (!presence.ready) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
+  if (presence.blocked) return <ICloudLiveMirror />
+  if (presence.sleeping || !presence.ready) return <SyncBeforeStart role="status">Checking iCloud progress…</SyncBeforeStart>
   return <ICloudStartupGame />
 }
 

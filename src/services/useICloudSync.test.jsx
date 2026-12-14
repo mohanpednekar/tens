@@ -2,6 +2,7 @@ import { webcrypto } from 'node:crypto'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { flushICloudBeforeRelease, setICloudForeground } from 'services/iCloudHandoff'
 import { useICloudSync } from 'services/useICloudSync'
 
 const bridge = vi.hoisted(() => ({
@@ -26,7 +27,7 @@ const setup = () => {
   return { ...hook, game, setLocal: value => { local = value } }
 }
 
-afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+afterEach(() => { delete bridge.foreground; setICloudForeground(null); vi.unstubAllGlobals(); localStorage.clear() })
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto)
   vi.resetAllMocks()
@@ -63,6 +64,26 @@ describe('opt-in iCloud controller', () => {
     act(() => { expect(result.current.stop()).toBe(true) })
     expect(loadICloudSyncCheckpoint('0')).toBeNull()
     expect(result.current.linked).toBe(false)
+  })
+
+  it('does not publish on a reader, then flushes newer progress for the owner before release', async () => {
+    bridge.foreground = vi.fn()
+    bridge.backup.mockResolvedValue({ version: 'r2' })
+    const { result, setLocal } = setup()
+    await waitFor(() => expect(result.current.backend).toBe(bridge))
+    await act(async () => {
+      await result.current.completeManual({ accountToken: 'A', version: 'r1', payload: first, pair: true })
+    })
+    act(() => window.dispatchEvent(new Event('focus')))
+    expect(bridge.inspect).not.toHaveBeenCalled()
+    act(() => { setICloudForeground({ slotId: '0', accountToken: 'A' }) })
+    await waitFor(() => expect(result.current.busy).toBe(false))
+    setLocal('{"bits":3}')
+    await act(async () => { await flushICloudBeforeRelease('0') })
+    expect(bridge.backup).toHaveBeenCalledWith(expect.objectContaining({
+      slotId: '0', version: 'r1', payload: '{"bits":3}', requiresForeground: true,
+    }))
+    setICloudForeground(null)
   })
 
   it('reserves the controller during manual review and never rebinds an old link to another Apple account', async () => {

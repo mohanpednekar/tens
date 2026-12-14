@@ -34,6 +34,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         case backupChanged = "backup_changed"
         case tooLarge = "too_large"
         case server = "server_error"
+        case anotherDevice = "another_device_active"
     }
 
     private var configured: Bool {
@@ -276,6 +277,23 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    private var deviceIdentity: String {
+        let key = "TensCloudDevice"
+        if let stored = UserDefaults.standard.string(forKey: key) { return stored }
+        let created = UUID().uuidString
+        UserDefaults.standard.set(created, forKey: key)
+        return created
+    }
+
+    private func requireForeground(slotID: String, account: String, database: CKDatabase) async throws {
+        let id = recoveryID(slotID: slotID, account: account, key: "foreground")
+        let lease = try await record(in: database, id: id, includeAsset: true)
+        guard try snapshotData(lease) == deviceIdentity,
+              let modified = lease?.modificationDate, Date().timeIntervalSince(modified) < 90 else {
+            throw BackupError.anotherDevice
+        }
+    }
+
     // A private, per-slot short lease rather than a claim that iOS can
     // terminate the other copy. The server modification date expires an app
     // that was force-quit or lost its network before it could release.
@@ -286,13 +304,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let cloud = try container()
                 let account = try await accountToken(in: cloud)
                 guard account == call.getString("accountToken") else { throw BackupError.accountChanged }
-                let device: String
-                if let stored = UserDefaults.standard.string(forKey: "TensCloudDevice") {
-                    device = stored
-                } else {
-                    device = UUID().uuidString
-                    UserDefaults.standard.set(device, forKey: "TensCloudDevice")
-                }
+                let device = deviceIdentity
                 let active = call.getBool("active") ?? false
                 let database = cloud.privateCloudDatabase
                 let id = recoveryID(slotID: slot, account: account, key: "foreground")
@@ -387,6 +399,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let cloud = try container()
                 try await requireAccount(account, in: cloud)
                 let database = cloud.privateCloudDatabase
+                if call.getBool("requiresForeground") == true {
+                    try await requireForeground(slotID: slotID, account: account, database: database)
+                }
                 let id = recordID(slotID: slotID, account: account)
                 let existing = try await record(in: database, id: id, includeAsset: false)
                 guard (existing == nil && expected == nil) ||
@@ -416,7 +431,14 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 try await requireAccount(account, in: cloud)
                 call.resolve(["version": version])
                 if let date = committed.modificationDate {
-                    try? await archive(data, schema: schema, slotID: slotID, account: account, cloud: cloud, date: date)
+                    let stamp = Int(date.timeIntervalSince1970 / 3600)
+                    let key = "TensCloudHistoryHour-\(account)-\(slotID)"
+                    if UserDefaults.standard.integer(forKey: key) != stamp {
+                        do {
+                            try await archive(data, schema: schema, slotID: slotID, account: account, cloud: cloud, date: date)
+                            UserDefaults.standard.set(stamp, forKey: key)
+                        } catch { /* A retained backup is independent of historical sampling. */ }
+                    }
                 }
             } catch { reject(call, error) }
         }

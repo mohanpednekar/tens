@@ -29,8 +29,8 @@ describe('pre-simulation iCloud launch', () => {
   it('blocks before running the game or sync while a peer is confirmed active', () => {
     startup.blocked = true
     const ui = render(<App />)
-    expect(screen.getByRole('heading', { name: 'TENS is open on another device' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Check again' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Playing on another device' })).toBeVisible()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(startup.start).not.toHaveBeenCalled()
     startup.blocked = false
