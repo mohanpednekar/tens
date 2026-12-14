@@ -70,7 +70,7 @@ describe('opt-in iCloud controller', () => {
     bridge.foreground = vi.fn()
     bridge.backup.mockResolvedValue({ version: 'r2' })
     const { result, setLocal } = setup()
-    await waitFor(() => expect(result.current.backend).toBe(bridge))
+    await waitFor(() => expect(result.current.backend === bridge).toBe(true))
     await act(async () => {
       await result.current.completeManual({ accountToken: 'A', version: 'r1', payload: first, pair: true })
     })
