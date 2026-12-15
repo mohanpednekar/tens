@@ -15,6 +15,7 @@ export const NAV_GROUPS = [
   { id: 'arena', label: 'Arena', initialPage: 'arena', ariaLabel: 'open arena', icon: '🏟️', pages: [
     { id: 'challenges', label: 'Challenges', title: 'Factory Challenges', icon: '🏁' },
     { id: 'arena', label: 'Sprints', icon: '🏆' },
+    { id: 'minute', label: 'Min It', title: 'Min It', icon: '⏱' },
   ] },
   { id: 'progress', label: 'Progress', ariaLabel: 'open progress', icon: '🏅', pages: [
     { id: 'achievements', label: 'Achievements', icon: '⭐' },

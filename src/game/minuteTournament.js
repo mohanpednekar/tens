@@ -9,7 +9,8 @@ import {
 import { getChallengeTier } from './engine/challenges.js'
 import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from './layers.js'
 
-export const MINUTE_TOURNAMENT_VERSION = 1
+export const MINUTE_TOURNAMENT_VERSION = 2
+const MINUTE_SEED_VERSION = 1
 export const MINUTE_LENGTH_MS = 60_000
 export const MINUTE_TAPS = 10
 export const MINUTE_STEP_MS = 250
@@ -46,7 +47,7 @@ export const getMinutePeriod = wallMs => {
 }
 
 const getSeedSetup = seedKey => {
-  const seed = hash(`minute-to-win-it:v${MINUTE_TOURNAMENT_VERSION}:${seedKey}`)
+  const seed = hash(`minute-to-win-it:v${MINUTE_SEED_VERSION}:${seedKey}`)
   const profile = MINUTE_PROFILES[seed % MINUTE_PROFILES.length]
   const fundingPercent = 90 + (seed >>> 9) % 21
   const pickTier = TIERS[(seed >>> 3) % (profile.units.length - 1)]
@@ -189,9 +190,10 @@ export const playMinute = (run, id, elapsedClockMs) => {
   const choice = palette(advanced.problem).find(option => option.id === id)
   if (elapsedClockMs < run.startedAt || advanced.finished || advanced.remaining <= 0 || !choice) return advanced
   const before = advanced.game
-  // Every recognized in-round button press spends exactly one of ten taps.
-  // An unaffordable choice spends the tap but cannot change the game balance.
-  const game = canBuy(before, choice) ? applyAction(before, choice) : before
+  // Only a purchase that the engine actually applies spends a tap.
+  if (!canBuy(before, choice)) return advanced
+  const game = applyAction(before, choice)
+  if (game === before) return advanced
   return { ...advanced, game, remaining: advanced.remaining - 1,
     score: Math.max(advanced.score, metric(advanced.problem.objective, game, advanced.baseline, advanced.production)),
     peak: Math.max(advanced.peak, getBits(before), getBits(game)) }

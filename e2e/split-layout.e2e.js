@@ -426,6 +426,9 @@ test('five fixed compact groups fit at 320px and remember or cycle their unlocke
   await expect(heading('Sprints')).toBeVisible()
   await expect(page.getByRole('tablist', { name: 'arena views' })).toHaveCount(0)
   await arena.click()
+  await expect(heading('Min It')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Minute to Win It', exact: true })).toBeVisible()
+  await arena.click()
   await expect(heading('Factory Challenges')).toBeVisible()
 
   await settings.click()

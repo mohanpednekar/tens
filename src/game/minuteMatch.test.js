@@ -37,6 +37,18 @@ test('the referee alone admits taps within the shared window and ignores invalid
   expect(minuteMatchAction(match, 'alice', { ...action, seq: 2 }, 62_000)).toBe(match)
   expect(match.players.get('alice').run.peak).toBeLessThan(action.peak)
 })
+test('the referee neither charges nor records an unaffordable command', () => {
+  let match = start('duel', 2)
+  const frame = getMinuteMatchFrame(match, 'alice', 2_000)
+  const tooExpensive = frame.choices.find(choice => !choice.affordable)
+  expect(tooExpensive).toBeDefined()
+  match = minuteMatchAction(match, 'alice', { id: tooExpensive.id, seq: 1 }, 2_000)
+  expect(match.players.get('alice')).toMatchObject({ actions: [], accepted: 0, run: { remaining: 10 } })
+  const affordable = frame.choices.find(choice => choice.affordable)
+  match = minuteMatchAction(match, 'alice', { id: affordable.id, seq: 2 }, 2_000)
+  expect(match.players.get('alice')).toMatchObject({ actions: [{ id: affordable.id, seq: 2 }], accepted: 1, run: { remaining: 9 } })
+})
+
 test('ties share first; departed players forfeit and no result is produced before the deadline', () => {
   const match = start('group', 3)
   expect(getMinuteResults(advanceMinuteMatch(match, 61_999))).toBeNull()

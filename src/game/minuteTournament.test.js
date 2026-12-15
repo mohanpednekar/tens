@@ -35,9 +35,8 @@ describe('Minute to Win It', () => {
   test('charges only accepted actions and allows no eleventh tap, even in the same frame', () => {
     let run = startMinute(seed(MINUTE_PROFILES[0]), 0)
     expect(playMinute(run, 'autoBuy', 0)).toBe(run)
-    const tooExpensive = playMinute(run, 'tier03', 0) // recognised button spends a tap even if too costly
-    expect(tooExpensive.remaining).toBe(9)
-    expect(tooExpensive.game).toBe(run.game)
+    expect(getMinuteChoices(run).find(choice => choice.id === 'tier03')?.affordable).toBe(false)
+    expect(playMinute(run, 'tier03', 0)).toBe(run)
     // Ten actions across the 60 seconds, including the cheaper opening buys.
     const choices = ['tier01', 'tier02', 'tier03', 'accelerate']
     for (let t = 0; t < 59_000 && run.remaining; t += 250) {

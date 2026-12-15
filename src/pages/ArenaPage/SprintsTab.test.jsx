@@ -314,7 +314,7 @@ describe('Sprints attention cues', () => {
 
   it('opens the Arena on Sprints and lists Daily, Weekly and Monthly rows', () => {
     wrap(<ArenaPage game={makeGame(base())} />)
-    expect(screen.getByRole('heading', { name: 'Arena' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Sprints' })).toBeTruthy()
     expect(screen.queryByRole('tab')).toBeNull()
     for (const label of ['Daily', 'Weekly', 'Monthly']) expect(screen.getByText(label)).toBeTruthy()
   })

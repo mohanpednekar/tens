@@ -7,7 +7,7 @@ import {
   MINUTE_JOIN_LEAD_MS, minuteMatchAction, minuteSize, startMinuteMatch,
 } from 'game/minuteMatch'
 
-const WIRE_VERSION = 1
+const WIRE_VERSION = 2
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 const CODE_PATTERN = /^[DG]-[2-9A-HJ-NP-Z]{8}$/
 const MAX_PACKET = 8_192
@@ -328,7 +328,7 @@ export const createMinuteSession = ({
   }
 
   const action = id => {
-    if (closed || shell.phase !== 'play' || !attemptConfirmed || !shell.frame?.choices.some(c => c.id === id && c.enabled)) return
+    if (closed || shell.phase !== 'play' || !attemptConfirmed || !shell.frame?.choices.some(c => c.id === id && c.enabled && c.affordable)) return
     const time = now()
     const refereeTime = time + (creator ? 0 : bestClock ?? 0)
     if (refereeTime < shell.frame.startAt || refereeTime >= shell.frame.endAt) return

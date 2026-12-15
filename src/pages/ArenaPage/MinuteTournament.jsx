@@ -34,11 +34,11 @@ function RoundBoundary({ active, children }) {
     return () => { if (screen?.open) screen.close() }
   }, [active])
   return active
-    ? <RoundScreen ref={ref} aria-label="Active Minute to Win It round" onCancel={event => event.preventDefault()}>{children}</RoundScreen>
+    ? <RoundScreen ref={ref} aria-label="Active Min It round" onCancel={event => event.preventDefault()}>{children}</RoundScreen>
     : children
 }
 
-function MinuteBoard({ balance, peak, score, objective, remaining, choices, timeLeft, waiting, onTap }) {
+function MinuteBoard({ balance, score, objective, remaining, choices, timeLeft, waiting, onTap }) {
   return <>
     <Stats>
       <div data-stat="clock"><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
@@ -46,7 +46,6 @@ function MinuteBoard({ balance, peak, score, objective, remaining, choices, time
       <div><dt>Balance</dt><dd>{formatBitsInNearestUnit(balance)}</dd></div>
       <div data-stat="peak"><dt>{objective.label}</dt><dd>{formatMetric(score, objective.measure)}</dd></div>
     </Stats>
-    {objective.kind !== 'balance' && <Meta>Peak balance: {formatBitsInNearestUnit(peak)}</Meta>}
     {choices && <>
       <Timer value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
       {waiting && <Meta role="status">Starting together…</Meta>}
@@ -55,9 +54,9 @@ function MinuteBoard({ balance, peak, score, objective, remaining, choices, time
         {choices.map(choice => {
           const price = choice.costUnit ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}` : formatBitsInNearestUnit(choice.cost)
           return (
-          <Button key={choice.id} aria-label={choice.label} aria-description={`${choice.description} Cost: ${price}. ${choice.affordable ? '' : 'Not enough resources. A tap still counts.'}`} title={choice.description}
-            data-short={choice.affordable ? undefined : 'true'} disabled={waiting || timeLeft === 0 || !choice.enabled} onClick={() => onTap(choice.id)}>
-            {choice.label}<small>{price}{!choice.affordable && ' · short'}</small>
+          <Button key={choice.id} aria-label={choice.label} aria-description={`${choice.description} Cost: ${price}. ${choice.affordable ? '' : 'Not enough resources.'}`} title={choice.description}
+            data-short={choice.affordable ? undefined : 'true'} disabled={waiting || timeLeft === 0 || !choice.enabled || !choice.affordable} onClick={() => onTap(choice.id)}>
+            {choice.label}<small>{price}</small>
           </Button>
           )
         })}
@@ -229,16 +228,14 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     : 'No winner'
   return (
     <RoundBoundary active={fullRound}>
-    <Stage aria-labelledby="minute-to-win-heading">
-      <Hero $compact={Boolean(run || frame)}><span data-kicker>{frame ? 'Live round' : run ? 'Practice run' : 'Arena challenge'}</span>
-        <h2 id="minute-to-win-heading">Minute to Win It</h2>
-        <p>Every tap matters.</p>
-      </Hero>
+    <Stage aria-label="Min It">
+      {home && <Hero>
+        <h2>Minute to Win It</h2>
+        <p>60 seconds. Up to 10 moves. No autobuyers.</p>
+      </Hero>}
       {home && <Lobby>
-        <p>One shared Factory problem. 60 seconds and ten taps across ten actions. Even an unaffordable tap counts. No autobuyers.</p>
         {usesAttempts && <>
-          <Meta>{attempts ? `${attempts.balance} of ${MINUTE_ATTEMPT_LIMIT} attempts available. One refills each hour.` : 'Attempt balance unavailable.'}</Meta>
-          <Meta>A match uses one attempt when it starts, regardless of the result.</Meta>
+          <Meta>{attempts ? `${attempts.balance} of ${MINUTE_ATTEMPT_LIMIT} attempts available. +1 per hour.` : 'Checking your attempts…'}</Meta>
         </>}
         {friends
           ? <>
@@ -278,12 +275,11 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       </Lobby>}
       {match?.phase === 'error' && <Lobby>
         <p role="alert">{match.error}</p>
-        <Button onClick={reset}>Back to Arena modes</Button>
+        <Button onClick={reset}>Back to Min It</Button>
       </Lobby>}
       {frame && match.phase !== 'error' && <>
         <SeedBadge><span>{frame.problem.name}</span><strong>×{frame.problem.production} production</strong></SeedBadge>
-        <Meta>{frame.problem.resets} earlier Scale Ups{frame.problem.overclock ? ' · 1 Overclock' : ''}</Meta>
-        <MinuteBoard balance={frame.balance} peak={frame.peak} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
+        <MinuteBoard balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
           choices={matchFinished ? null : frame.choices} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
           onTap={id => session.current?.action(id)} />
         {matchFinished && result && <Lobby>
@@ -291,18 +287,17 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
           <ol aria-label="Match results">{result.rows.map(row => (
             <li key={row.id}>{row.id === match.me ? 'You' : row.name}: {row.score == null ? 'Forfeit' : <span title={formatExact(row.score, frame.problem.objective)}>{formatMetric(row.score, frame.problem.objective.measure)}</span>}</li>
           ))}</ol>
-          <Button $primary onClick={reset}>Back to Arena modes</Button>
+          <Button $primary onClick={reset}>Back to Min It</Button>
         </Lobby>}
       </>}
       {run && <>
         <SeedBadge><span>{run.problem.profile.name}</span><strong>×{run.problem.profile.production} production</strong></SeedBadge>
-        <Meta>{run.problem.profile.resets} earlier Scale Ups{run.problem.profile.overclock ? ' · 1 Overclock' : ''}</Meta>
-        <MinuteBoard balance={run.game.resources[MONEY_ID]} peak={run.peak} score={run.score} objective={run.problem.objective} remaining={run.remaining}
+        <MinuteBoard balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
           timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} />
         {practiceFinished && <Lobby>
           <Meta tabIndex={-1} ref={resultHeading}>Round complete</Meta>
           <p>Practice score: <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>
-          <Button $primary onClick={reset}>Back to the round</Button>
+          <Button $primary onClick={reset}>Back to Min It</Button>
         </Lobby>}
       </>}
       <Meta aria-live="polite" role="status">{notice}</Meta>

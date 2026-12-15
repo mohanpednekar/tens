@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Min It has its own Arena screen next to Sprints. Only successful moves spend a tap.
 
 ### Deprecated
 
