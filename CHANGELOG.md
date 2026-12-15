@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The TENS homepage links to the community Discord.
 - Two new hidden achievements to discover.
 
 ### Changed
