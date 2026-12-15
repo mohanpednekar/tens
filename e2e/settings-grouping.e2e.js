@@ -16,18 +16,20 @@ test('groups existing settings by task and keeps larger-text controls readable a
   await expect(settings.getByRole('button', { name: 'Restore purchases', exact: true })).toHaveCount(0)
   await expect(settings.getByRole('button', { name: 'Erase all game progress', exact: true })).toHaveCount(0)
 
+  await expect(settings.getByRole('group', { name: 'layout preference', exact: true })).toHaveCount(0)
+  await expect(settings.getByRole('group', { name: 'navigation side', exact: true })).toHaveCount(0)
+
+  const theme = settings.getByRole('group', { name: 'theme preference', exact: true })
   const checkChoices = async () => {
     const bounds = await settings.boundingBox()
-    for (const name of ['theme preference', 'layout preference']) {
-      const buttons = settings.getByRole('group', { name, exact: true }).getByRole('button')
-      await expect(buttons).toHaveCount(3)
-      for (const control of await buttons.all()) {
-        const box = await control.boundingBox()
-        expect(box.x).toBeGreaterThanOrEqual(bounds.x)
-        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width)
-        expect(box.width).toBeGreaterThanOrEqual(44)
-        expect(box.height).toBeGreaterThanOrEqual(44)
-      }
+    const buttons = theme.getByRole('button')
+    await expect(buttons).toHaveCount(3)
+    for (const control of await buttons.all()) {
+      const box = await control.boundingBox()
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
     }
   }
   await checkChoices()
@@ -36,6 +38,12 @@ test('groups existing settings by task and keeps larger-text controls readable a
   await checkChoices()
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' })
   await checkChoices()
+
+  const dark = theme.getByRole('button', { name: 'use dark theme', exact: true })
+  await expect(theme.getByRole('button', { name: 'use system theme', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await dark.focus()
+  await dark.press('Enter')
+  await expect(dark).toHaveAttribute('aria-pressed', 'true')
 
   const feedback = settings.getByRole('button', { name: 'Achievement notifications settings', exact: true })
   await feedback.focus()

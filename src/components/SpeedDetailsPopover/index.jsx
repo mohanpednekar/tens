@@ -10,7 +10,7 @@ const Panel = styled.div`
   position: fixed;
   z-index: 60;
   width: 17rem;
-  max-width: calc(100vw - 16px);
+  max-width: calc(var(--tens-fixed-width, 100vw) - 16px);
   box-sizing: border-box;
   max-height: 60vh;
   overflow-wrap: anywhere;
@@ -80,8 +80,9 @@ const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note }) => {
     const top = below <= maxTop || above < VIEWPORT_GUTTER
       ? Math.max(VIEWPORT_GUTTER, Math.min(below, maxTop))
       : above
-    const preferredRight = window.innerWidth - rect.right
-    const maxRight = Math.max(VIEWPORT_GUTTER, window.innerWidth - width - VIEWPORT_GUTTER)
+    const fixedWidth = document.body.clientWidth || window.innerWidth
+    const preferredRight = fixedWidth - rect.right
+    const maxRight = Math.max(VIEWPORT_GUTTER, fixedWidth - width - VIEWPORT_GUTTER)
     const right = Math.max(VIEWPORT_GUTTER, Math.min(preferredRight, maxRight))
     setPosition(previous => (previous?.top === top && previous?.right === right ? previous : { top, right }))
   })

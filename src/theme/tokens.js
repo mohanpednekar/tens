@@ -94,14 +94,12 @@ const radius = {
 
 // Layout breakpoints (CSS px) — single source of truth for layout classes (`theme/layout.js`, epic #1152 §1).
 // First match wins: height < minHeight → compact; width < medium → compact; < expanded → medium;
-// < wide → expanded; else wide. `splitMinWidth`/`splitMinAspect`: two-page eligibility floor.
+// < wide → expanded; else wide.
 export const breakpoints = {
   minHeight: 500,
   medium: 600,
   expanded: 900,
   wide: 1360,
-  splitMinWidth: 784,
-  splitMinAspect: 0.8,
 }
 
 const motion = {

@@ -6,7 +6,6 @@ for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.addInitScript(theme => {
       localStorage.setItem('tens_theme_preference', theme)
-      localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'single' }))
       localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
       localStorage.setItem('tens_game_state', JSON.stringify({
         intro: { byteCreated: true, mainGameUnlocked: true, capacity: 128, speedCapacity: 64, bits: 128 },

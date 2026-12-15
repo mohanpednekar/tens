@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Two new hidden achievements to discover.
 
 ### Changed
+- Choose which side iPad navigation sits on; a matching blank edge keeps the game centered.
+- Wide foldables with a detected fold show pages on either side of the hinge automatically. An unpaired screen stays on one usable panel when a physical hinge blocks part of the display.
 - Mission cards take less space, and repeatable missions guide the first ten uses of each feature.
 - Updated the default iPhone and iPad icon with the ten beveled glass bars from Beyond a Googol.
 - The startup splash uses the thick glass bars from the third TENS teaser.
@@ -19,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Deprecated
 
 ### Removed
+- Removed the manual Split Screen setting and pane-pinning controls.
 
 ### Fixed
 - Keep the iCloud Snapshots actions clear of the native iPhone tab bar.

@@ -12,7 +12,6 @@ test('Flush Pool shows actual recovery inside its own card, including while coll
   await page.addInitScript(({ guideState, shells }) => {
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
     localStorage.setItem('tens_whats_new_seen', '999.0.0')
-    localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'single' }))
     localStorage.setItem('tens_game_state', JSON.stringify({
       saveSchemaVersion: 3,
       guides: guideState,

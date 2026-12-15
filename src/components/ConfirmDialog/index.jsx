@@ -163,6 +163,7 @@ const ConfirmDialog = ({
   const overlay = (
     <Overlay
       ref={overlayRef}
+      data-modal-viewport
       tabIndex={-1}
       role="dialog"
       aria-modal="true"

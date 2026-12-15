@@ -6,15 +6,14 @@ import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const dailyCard = page => page.getByRole('complementary', { name: 'Thought for the day' })
 
-const seedFactory = async (page, theme, layout = null) => {
-  await page.addInitScript(({ snapshot, theme, layout }) => {
+const seedFactory = async (page, theme) => {
+  await page.addInitScript(({ snapshot, theme }) => {
     if (sessionStorage.getItem('daily-thought-seeded')) return
     localStorage.setItem('tens_theme_preference', theme)
     localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
-    if (layout) localStorage.setItem('tens_layout_preference', JSON.stringify(layout))
     sessionStorage.setItem('daily-thought-seeded', 'yes')
   }, {
-    theme, layout,
+    theme,
     snapshot: {
       ...detectAchievements(buyTier('tier01')(SEEDS.s2())),
       guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
@@ -121,21 +120,20 @@ const holdDailyClaim = async context => {
   return holder
 }
 
-test('a daily thought stays above the right-side Factory Purge meter with Foundry primary', async ({ page, context }) => {
+test('a daily thought stays above the iPad Factory Purge meter, inside the centered workspace', async ({ page, context }) => {
   await page.setViewportSize({ width: 1133, height: 800 })
   const holder = await holdDailyClaim(context)
   await page.bringToFront()
-  await seedFactory(page, 'dark', { mode: 'split', pins: { foundry: 'game' } })
-  await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
-  const side = page.getByLabel('Side: Factory', { exact: true })
-  await expect(side).toBeVisible()
-  await expect(page.getByLabel('Primary: Foundry', { exact: true })).toBeVisible()
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { value: 'iPad' }))
+  await seedFactory(page, 'dark')
+  const factory = page.getByLabel('Primary: Factory', { exact: true })
+  await expect(factory).toBeVisible()
   await holder.evaluate(() => window.releaseDailyThought())
   const card = dailyCard(page)
   await expect(card).toBeVisible()
-  const meter = await side.getByLabel('purge progress', { exact: true }).boundingBox()
+  const meter = await factory.getByLabel('purge progress', { exact: true }).boundingBox()
   const thought = await card.boundingBox()
-  // Confirm the right-corner card occupies the same horizontal band as the companion meter.
+  // Confirm the right-corner card occupies the same horizontal band as the Factory meter.
   expect(thought.x).toBeGreaterThanOrEqual(meter.x)
   expect(thought.x + thought.width).toBeLessThanOrEqual(meter.x + meter.width)
   expect(thought.y + thought.height).toBeLessThan(meter.y)

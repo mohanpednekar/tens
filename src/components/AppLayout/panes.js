@@ -29,53 +29,35 @@ const AFFINITY = {
   darkweb: ['achievements'],
 }
 
-export const isPairable = page => Object.hasOwn(AFFINITY, page)
-
-export const getCompanionPage = (primary, { available, gated, challengeActive, pins, honorClosedSide = true }) => {
-  if (!isPairable(primary)) return null
-  const allowed = page => page !== primary && available.has(page) &&
-    isPairable(page) && (!gated || (primary === 'foundry' && page === 'boosters'))
-  const pin = pins[primary]
-  if (pin === null && honorClosedSide) return null
-  if (allowed(pin)) return pin
+// Automatic foldable companion only. The Foundry gate cannot expose Factory early.
+export const getCompanionPage = (primary, { available, gated, challengeActive }) => {
+  const allowed = page => available.has(page) && (!gated || page === 'boosters')
   if (primary === 'game' && challengeActive && allowed('challenges')) return 'challenges'
-  return AFFINITY[primary].find(allowed) ?? null
+  return AFFINITY[primary]?.find(allowed) ?? null
 }
 
-// iPadOS Safari may present itself as a Mac when using desktop-class browsing.
-// This controls the visibility of pane tools only; split eligibility remains size-based.
+export const FOLDABLE_WIDE_MIN = 784
+export const FOLDABLE_MEDIA = '(horizontal-viewport-segments: 2)'
+
+// iPadOS Safari can use a desktop-class Mac user agent.
 export const isIPadDevice = (agent = globalThis.navigator) =>
   /\biPad\b/i.test(agent?.userAgent ?? '') ||
   ((agent?.maxTouchPoints ?? 0) > 1 && (/^Mac/i.test(agent?.platform ?? '') || /\bMacintosh\b/i.test(agent?.userAgent ?? '')))
 
-// Convert one primary page at a time. Existing pin choices and other pages’ split layouts stay intact.
-const IPAD_SINGLE_PAGE_DESTINATIONS = new Set(['game', 'foundry', 'settings', 'info', 'arena', 'compute', 'hyperscale', 'achievements', 'perks', 'dev'])
-export const isIPadSinglePage = (page, iPad) => iPad && IPAD_SINGLE_PAGE_DESTINATIONS.has(page)
+const IPAD_DETAIL_PAGES = new Set(['game', 'foundry', 'settings', 'info', 'arena', 'compute', 'hyperscale', 'achievements', 'perks', 'dev'])
+export const hasIPadDetailLayout = (page, iPad) => iPad && IPAD_DETAIL_PAGES.has(page)
 
-const KEY = 'tens_layout_preference'
-export const LAYOUT_MODES = ['auto', 'single', 'split']
-export const MIN_PANE_WIDTH = 360
-export const DIVIDER_WIDTH = 8
-
-export const clampDivider = (position, left, right) =>
-  Math.min(right - MIN_PANE_WIDTH - DIVIDER_WIDTH / 2, Math.max(left + MIN_PANE_WIDTH + DIVIDER_WIDTH / 2, position))
-
-export const loadLayoutPreference = () => {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(KEY))
-    const pins = Object.fromEntries(Object.entries(saved?.pins ?? {}).filter(([primary, side]) =>
-      isPairable(primary) && (side === null || (isPairable(side) && side !== primary)),
-    ))
-    return {
-      mode: LAYOUT_MODES.includes(saved?.mode) ? saved.mode : 'auto',
-      ratio: Number.isFinite(saved?.ratio) && saved.ratio >= 0 && saved.ratio <= 1 ? saved.ratio : 0.5,
-      pins,
-    }
-  } catch {
-    return { mode: 'auto', ratio: 0.5, pins: {} }
-  }
+const NAV_SIDE_KEY = 'tens_nav_side'
+export const NAV_SIDES = ['left', 'right']
+export const loadNavSide = () => {
+  try { return window.localStorage.getItem(NAV_SIDE_KEY) === 'right' ? 'right' : 'left' }
+  catch { return 'left' }
 }
-
-export const saveLayoutPreference = preference => {
-  try { window.localStorage.setItem(KEY, JSON.stringify(preference)) } catch { /* storage unavailable */ }
+export const saveNavSide = side => {
+  if (!NAV_SIDES.includes(side)) return
+  try { window.localStorage.setItem(NAV_SIDE_KEY, side) } catch { /* storage unavailable */ }
 }
+export const getRailInset = (labels, mirrored) =>
+  `calc(${labels ? '5rem' : '56px'} + ${mirrored
+    ? 'max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))'
+    : 'env(safe-area-inset-left, 0px)'})`

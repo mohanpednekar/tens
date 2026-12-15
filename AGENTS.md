@@ -39,7 +39,7 @@ local development or an iOS TestFlight Internal Only build — a sandbox for see
 Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
 each wipes/keeps). No backend — state lives in React and persists to `localStorage`.
 
-On compact screens these pages sit under five groups: Data (Byte Foundry, Power), Systems (Factory, Compute, Upgrades), Arena (Challenges, Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Tools (Settings, Manual, and Dev Mode only in dev builds). The bar keeps each group’s label and icon fixed; each screen’s heading shows its full title and icon. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail keeps its existing direct page and pairing controls.
+On compact screens these pages sit under five groups: Data (Byte Foundry, Power), Systems (Factory, Compute, Upgrades), Arena (Challenges, Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Tools (Settings, Manual, and Dev Mode only in dev builds). The bar keeps each group’s label and icon fixed; each screen’s heading shows its full title and icon. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail opens pages directly. iPad can place it on either side with a matching blank edge. Only detected wide book folds get a seamless automatic companion; no manual pairing controls remain.
 
 ## Tech stack
 

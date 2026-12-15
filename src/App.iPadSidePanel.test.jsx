@@ -6,7 +6,7 @@ import { createInitialGameState } from 'game/engine'
 import App from './App'
 
 // iPad single-screen rollout, Phase 3: on a wide landscape iPad, Settings is its own screen with the
-// opened setting in a side panel, instead of a modal sheet over the split panes.
+// opened setting in a side panel, in the same screen.
 const setViewport = (width, height) => {
   Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
   Object.defineProperty(window, 'innerHeight', { value: height, configurable: true })
@@ -23,8 +23,8 @@ beforeEach(() => {
   agent = vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1')
   setViewport(1133, 744)
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
-    // The settings frame and the split panes area both measure as the page area, so the panes fit.
-    return this.querySelector?.(':scope > [data-side-panel], :scope > [data-pane="primary"]') ? { width: 1077, height: 744, top: 0, left: 0, right: 1077, bottom: 744 } : originalRect.call(this)
+    // Simulate the measured settings workspace at iPad mini size.
+    return this.querySelector?.(':scope > [data-side-panel]') ? { width: 1077, height: 744, top: 0, left: 0, right: 1077, bottom: 744 } : originalRect.call(this)
   }
   const state = createInitialGameState()
   localStorage.setItem('tens_game_state', JSON.stringify({ ...state, intro: { ...state.intro, mainGameUnlocked: true } }))
@@ -63,37 +63,16 @@ test('iPad Settings opens as a screen with the chosen setting in the side panel'
   expect(within(screen.getByRole('main')).getByRole('button', { name: 'About TENS settings' })).toBeInTheDocument()
 })
 
-test('a desktop browser at the same size keeps the Settings sheet', async () => {
+test('ordinary desktop Settings is a single page even with an old Split setting', async () => {
   agent.mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15')
   const user = userEvent.setup()
   render(<App />)
   await user.click(screen.getByRole('button', { name: /^open settings$/i }))
-  expect(screen.queryByRole('complementary')).toBeNull()
-})
-
-// From a screen that pairs with another pane, Settings would open as a sheet over the panes. On the
-// iPad it still opens as its own screen.
-const openSettingsFromProgress = async () => {
-  const user = userEvent.setup()
-  render(<App />)
-  await user.click(screen.getByRole('button', { name: /^open progress$/i }))
-  // Achievements fills an iPad screen; Milestones still pairs with it.
-  await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
-  await vi.waitFor(() => expect(document.querySelector('[data-pane="side"]')).not.toBeNull())
-  await user.click(screen.getByRole('button', { name: /^open settings$/i }))
-}
-
-test('iPad Settings opens as its own screen even beside a second pane', async () => {
-  await openSettingsFromProgress()
-  expect(await screen.findByRole('heading', { level: 1, name: /^settings$/i })).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Primary: Settings' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
-})
-
-test('a desktop browser beside a second pane opens the Settings sheet', async () => {
-  agent.mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15')
-  await openSettingsFromProgress()
-  expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument()
   expect(screen.queryByRole('complementary')).toBeNull()
+  expect(screen.queryByRole('group', { name: 'navigation side' })).toBeNull()
+  expect(screen.queryByRole('group', { name: 'layout preference' })).toBeNull()
 })
 
 test('iPad Arena puts the picked Sprint\'s details in the side panel', async () => {
