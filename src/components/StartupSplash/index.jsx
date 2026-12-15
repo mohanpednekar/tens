@@ -1,7 +1,9 @@
 import styled, { keyframes } from 'styled-components'
+import { RISING_TEN_HEIGHTS } from 'theme/risingTen'
 
-// Coordinates trace the ten bars from the shipping Rising Ten icon.
-const heights = [30, 60, 94, 126, 150, 167, 182, 205, 245, 304]
+// The icon and splash use the same trailer silhouette, scaled uniformly.
+const baseline = 304
+const heights = RISING_TEN_HEIGHTS.map(height => height / RISING_TEN_HEIGHTS.at(-1) * baseline)
 const offsets = [0, 70, 141, 211, 281, 352, 422, 493, 563, 634]
 // A rolling rise, overshoot and settle, like the trailer's title reveal.
 const bounce = keyframes`
@@ -82,7 +84,7 @@ const Choices = styled.div`
 
 const StartupSplash = ({ message, onPlayOffline, onRetry }) => <Screen>
   <svg viewBox="0 0 676 304" fill="currentColor" aria-hidden="true" focusable="false">
-    {heights.map((height, index) => <rect key={offsets[index]} x={offsets[index]} y={304 - height} width={42}
+    {heights.map((height, index) => <rect key={offsets[index]} x={offsets[index]} y={baseline - height} width={42}
       height={height} rx={21} style={{ '--phase': `${(index - heights.length) * 70}ms` }} />)}
   </svg>
   <h1>TENS</h1>
