@@ -118,7 +118,7 @@ for (const theme of ['dark', 'light']) {
 
 test('Sprint popover stays within the Sprint pane at tablet width', async ({ page }) => {
   await loadRun(page, { width: 1133 })
-  const primary = page.getByRole('region', { name:'Primary: Arena' })
+  const primary = page.getByRole('region', { name:'Primary: Sprints' })
   const trigger = primary.getByRole('button', { name: 'Sprint progress and controls' })
   await trigger.click()
   const panel = primary.getByRole('dialog', { name: 'Daily Sprint controls' })

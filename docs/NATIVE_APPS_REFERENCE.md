@@ -69,7 +69,7 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   **Before enabling:** verify each native bridge signs in with its actual provider and submits only to that
   provider’s boards. Bind competitive state to the authenticated native provider/platform or exclude it
   from portable backups so a copied save can’t submit another platform’s results. Keep solo backups intact.
-- **Minute to Win It — private Game Center rooms:** native iOS/iPadOS requires the registered
+- **Min It — private Game Center rooms:** native iOS/iPadOS requires the registered
   `TensGameServices` plugin, `VITE_TENS_GAME_SERVICES_ENABLED=true` and actual configured queue names in
   `VITE_GAME_CENTER_MINUTE_DUEL_V1_QUEUE` and `VITE_GAME_CENTER_MINUTE_GROUP_V1_QUEUE`. Keep them unset
   on web, external and unclassified builds. For the scheduled Internal Only build, set
@@ -88,7 +88,7 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   certified scoring. There is no persistent ranking, tournament backend, shared account or financial award.
   Game Center player IDs only route messages locally; a random per-match ID, not a Game Center ID, is used in
   the wire protocol. When the host leaves, the round cannot produce a winner.
-  For private Minute to Win It smoke testing, use two signed native builds with different Game Center accounts
+  For private Min It smoke testing, use two signed native builds with different Game Center accounts
   and distinct room codes to check isolation. Join one code and confirm both clocks, seed, and final peak scores.
   Then try a group, a received final result after a transient delay, and host departure. Check that a shared start spends one
   attempt per device; waiting or canceling before start spends none, and a finished or forfeited match never refunds it.

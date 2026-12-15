@@ -40,25 +40,10 @@ import {
 } from 'game/layers'
 import { COST_ICON } from 'components/icons'
 import { isDevModeActive, setDevModeActive } from 'game/storage'
+import { POOL_2_VISIBLE_CAPACITY, FRESH_CYCLE_BLOCK_BITS, derivePurchaseFieldsFromCounts, seedMainGameState, expandSettingsSections, openSettings, openPerksTab, openFactorySync } from './appTestHarness'
 import App from './App'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull, getReprovisionSeconds } from 'pages/ByteFoundryPage'
-
-// Enough Data Stream Capacity for Storage pool 2 (MB) to be visible — Battery merges are timed off
-// that pool's Bandwidth (getComputeMergeDurationSeconds), which is 0 until it's visible.
-const POOL_2_VISIBLE_CAPACITY = 8 * 1024 ** 2 * 4
-
-// A fresh cycle's full purchase block, in bits — exactly enough for tickIntroAutoInvest to convert
-// every unit of tier01's (Kilobytes') current 8-unit block in one call. Used only as a convenient
-// round number for seeding tests below; no longer a named threshold in the engine itself (an
-// earlier version gated tickIntroAutoInvest on this exact value — see docs/DESIGN_HISTORY.md).
-const FRESH_CYCLE_BLOCK_BITS = DEFAULT_PURCHASE_BLOCK_SIZE * INTRO_BITS_PER_KILOBYTE_CONVERSION
-
-// Settings is a grouped list of collapsed entries (#1143); tests expand every entry so each
-// section's controls are reachable exactly as before.
-const expandSettingsSections = () => {
-  for (const toggle of screen.queryAllByRole('button', { name: / settings$/i, expanded: false })) fireEvent.click(toggle)
-}
 
 // PerksPage is a React.lazy chunk: load it once up front so every test (alone or in order) sees it resolve at the same speed.
 beforeAll(() => import('pages/PerksPage'))
@@ -81,59 +66,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// Every test exercising MainPage (the vast majority of this file) needs the Byte Foundry's
-// main-game gate already unlocked, or <App /> lands on ByteFoundryPage instead (see App.jsx's page
-// routing — `intro.mainGameUnlocked` is the only thing that decides which page a fresh/seeded save
-// opens on). `mergeState` backfills the rest of the `intro` shape from
-// `createInitialGameState()`'s own defaults regardless (see storage.js), so
-// `{ mainGameUnlocked: true }` alone is always sufficient here — no need to spell out
-// bits/capacity/etc. by hand. Pass `overrides.intro` to seed a specific (still-gated) intro state
-// instead, e.g. for ByteFoundryPage's own tests below.
-const derivePurchaseFieldsFromCounts = (owned = {}, purchased = {}, existing = {}) => {
-  const nextPurchased = { ...(existing.purchased ?? {}), ...purchased }
-  const purchaseLevels = { ...(existing.purchaseLevels ?? {}) }
-  const purchaseLevelProgress = { ...(existing.purchaseLevelProgress ?? {}) }
-  TIER_DEFINITIONS.forEach(tier => {
-    const count = nextPurchased[tier.id] ?? owned[tier.id]
-    if (count === undefined || purchaseLevels[tier.id] !== undefined) return
-    nextPurchased[tier.id] = count
-    const level = Math.floor(count / DEFAULT_PURCHASE_BLOCK_SIZE) + 1
-    purchaseLevels[tier.id] = level
-    purchaseLevelProgress[tier.id] = count - (level - 1) * DEFAULT_PURCHASE_BLOCK_SIZE
-  })
-  return { purchased: nextPurchased, purchaseLevels, purchaseLevelProgress }
-}
-
-const seedMainGameState = (overrides = {}) => {
-  const { owned, purchased, ...rest } = overrides
-  const purchaseDerived = (owned || purchased)
-    ? derivePurchaseFieldsFromCounts(owned ?? {}, purchased ?? {}, overrides)
-    : {}
-  const state = applyAutobuyerMilestones({
-    intro: { mainGameUnlocked: true },
-    ...rest,
-    ...(owned ? { owned } : {}),
-    ...purchaseDerived,
-  })
-  localStorage.setItem('tens_game_state', JSON.stringify(state))
-}
-
-// Tests that click Reset must open Settings → Danger zone first.
-const openSettings = async user => {
-  await user.click(screen.getByRole('button', { name: /open settings/i }))
-  // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
-  // under CI load (the cause of intermittent 'Unable to find role="heading"' failures).
-  await screen.findByRole('heading', { level: 1, name: /^settings$/i }, { timeout: 10000 })
-  expandSettingsSections()
-}
-
-
-// Firmware (AppNav → Firmware) has two icon tabs: Automation and Prestige.
-const openPerksTab = async (user, tab) => {
-  await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
-  await user.click(await screen.findByRole('tab', { name: tab }, { timeout: 10000 }))
-}
-const openFactorySync = () => fireEvent.click(screen.getByRole('button', { name: /^open byte factory$/i }))
 
 // A completely empty localStorage (cleared in beforeEach) loads createInitialGameState()'s own
 // fresh defaults directly (no migration involved at all — computeInitialGame only calls

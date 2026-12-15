@@ -3075,18 +3075,19 @@ level and clears the records and timer. Existing saves start measuring at their 
 This upgrade does not change Compression or the Reboot threshold.
 
 
-### Minute to Win It
+### Min It (Minute to Win It)
 
 The person who creates a room code referees the Game Center peer match. A random shared seed chooses
 a mid-Purge Factory position (funded units, completed levels, partial purchases and earlier resets), high
 production multipliers, and one target: peak held balance, owned generators in a selected tier, levels
 completed during the round, highest Accelerate level, total Bytes produced, or generators bought.
-The Factory is isolated from campaign saves and has no autobuyers. Ten visible action buttons share ten
-taps. Each valid button press counts, even if the purchase cannot be afforded. Buy actions select from full
-levels, single generators, global Accelerate and tier-specific speed according to the seed.
+The Factory is isolated from campaign saves and has no autobuyers. Ten visible action buttons share a
+budget of ten successful moves. Unaffordable buttons are disabled. An invalid, unaffordable or no-op
+command does not spend a tap, even if it reaches the referee after the displayed balance changes. Buy
+actions select from full levels, single generators, global Accelerate and tier-specific speed according to the seed.
 The 250 ms simulation advances to the common 60-second cutoff, including once taps run out. Peak balance
 includes the amount held before spending. The referee compares the target's full engine number, not UI
-rounding. Peers replay the final action trace and show the same result. Equal peaks tie; an all-forfeit room
+rounding. Peers replay the final trace of accepted moves and show the same result. Equal peaks tie; an all-forfeit room
 with fewer than two finishers has no winner, and host loss voids the round.
 
 Each installation starts with one attempt, then refills one per elapsed hour to a maximum of ten. The

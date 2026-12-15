@@ -363,6 +363,7 @@ export const RoundScreen = styled.dialog`
   background: ${p => p.theme.color.surface};
   color: ${p => p.theme.color.text};
 
+  &[open] { display: grid; align-content: safe center; }
   &::backdrop { background: ${p => p.theme.color.surface}; }
   & [data-variant="factory"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
