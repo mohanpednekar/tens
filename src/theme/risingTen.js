@@ -1,9 +1,9 @@
-// Official THIS IS TENS reveal, frame 673 (00:22.433 at 30 fps) in the
-// published /projects/tens/official-trailer.mp4?v=3. The trailer has 27 px
-// bars on 45 px centers, a 5 px corner radius, and a common baseline at 477.
-// These heights are sampled at the same instant from pose() + signature_wave()
-// in the trailer renderer. Replace the trailer's lighting with one flat ink.
-export const RISING_TEN_HEIGHTS = [
-  18.6858, 37.9663, 59.8018, 80.0223, 95.5350,
-  106.3060, 116.0425, 130.8094, 156.0487, 193.5901,
+// Beyond a Googol end-card frame, 00:28. Bar geometry and glass colors
+// are measured from the centerlines of the ten bars, left to right.
+export const teaserGlassBars = [
+  [44, '#4a5483', '#8a88bb'], [54, '#515a8c', '#8f8fc4'],
+  [63, '#596093', '#9090c5'], [72, '#62669c', '#9696cb'],
+  [83, '#6a6ea4', '#9b98d0'], [97, '#7274ac', '#9e9bd5'],
+  [114, '#7b7bb4', '#9f9cd4'], [132, '#8281bd', '#a5a2da'],
+  [148, '#8b87c4', '#a5a3d6'], [162, '#948ece', '#aba6df'],
 ]

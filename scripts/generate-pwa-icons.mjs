@@ -1,11 +1,19 @@
 import sharp from 'sharp'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
-import { RISING_TEN_HEIGHTS as HEIGHTS } from '../src/theme/risingTen.js'
 import { themes } from '../src/theme/tokens.js'
 import { buildIOSIconComposition, iosComposerIcons } from './ios-icon-composer.mjs'
 
+// Official THIS IS TENS reveal, frame 673 (00:22.433 at 30 fps) in the
+// published /projects/tens/official-trailer.mp4?v=3. The trailer has 27 px
+// bars on 45 px centers, a 5 px corner radius, and a common baseline at 477.
+// These heights are sampled at the same instant from pose() + signature_wave()
+// in the trailer renderer. Replace the trailer's lighting with one flat ink.
 const PALETTE = themes.dark.color
 const BG = PALETTE.page
+const HEIGHTS = [
+  18.6858, 37.9663, 59.8018, 80.0223, 95.5350,
+  106.3060, 116.0425, 130.8094, 156.0487, 193.5901,
+]
 const MARK_SCALE = 676 / 432
 const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${body}</svg>`
 
