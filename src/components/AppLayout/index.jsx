@@ -10,10 +10,15 @@ import { DARK_WEB_BACKGROUND, withDarkWebColors } from 'theme/darkWeb'
 import { PAGE_LABELS } from 'components/AppLayout/panes'
 
 const Frame = styled.div`
-  ${props => (props.$rail || props.$centerPrimary || props.$swipe) && css`
+  ${props => (props.$rail || props.$centerPrimary || props.$swipe || props.$foldSingle) && css`
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
+  `}
+  ${props => props.$foldSingle && css`
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
   `}
   ${props => props.$rail && css`
     --app-rail-edge: ${props.$railInset};
@@ -47,7 +52,7 @@ const Panes = styled.div`
       max(0px, calc(var(--fold-right) - var(--fold-left))) minmax(0, 1fr);
     > [data-pane="side"] { grid-column: 3; grid-row: 1; }
   `}
-  ${props => (props.$rail || props.$centerPrimary || props.$swipe) && css`
+  ${props => (props.$rail || props.$centerPrimary || props.$swipe || props.$foldSingle) && css`
     flex: 1;
     min-height: 0;
   `}
@@ -64,7 +69,7 @@ const Pane = styled.section`
   min-width: 0;
   --tens-page-indicator-bottom: ${props => props.$rail ? 'calc(12px + env(safe-area-inset-bottom))' : `calc(${APP_NAV_BOTTOM_PAD} + 8px)`};
   padding-bottom: ${props => props.$rail ? '0' : APP_NAV_BOTTOM_PAD};
-  ${props => props.$rail && css`
+  ${props => (props.$rail || props.$foldSingle) && css`
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -95,7 +100,7 @@ const Pane = styled.section`
 `
 
 const AppLayout = ({
-  rail, railSide = 'left', railInset, mirrored, primary, centerPrimary, secondary,
+  rail, foldSingle, railSide = 'left', railInset, mirrored, primary, centerPrimary, secondary,
   renderPage, factoryFlipped, navigation, banner, navClearance,
   swipeViews, onSwipeView, swipeBlocked, attention = {},
 }) => {
@@ -103,19 +108,20 @@ const AppLayout = ({
   const swipe = useSwipeViews(swipeViews, primary, onSwipeView, { blocked: swipeBlocked, rail, dark: primary === 'darkweb' || theme.mode === 'dark' })
   const { ref: primaryPane, enabled: swipeEnabled } = swipe
   const scrollPosition = useRef(0)
-  const lastRail = useRef(rail)
+  const paneScroll = rail || foldSingle
+  const lastPaneScroll = useRef(paneScroll)
   useLayoutEffect(() => {
     const pane = primaryPane.current
-    if (lastRail.current !== rail) {
-      if (rail) pane.scrollTop = scrollPosition.current
+    if (lastPaneScroll.current !== paneScroll) {
+      if (paneScroll) pane.scrollTop = scrollPosition.current
       else window.scrollTo(0, scrollPosition.current)
-      lastRail.current = rail
+      lastPaneScroll.current = paneScroll
     }
-    const scroller = rail ? pane : window
-    const record = () => { scrollPosition.current = rail ? pane.scrollTop : window.scrollY }
+    const scroller = paneScroll ? pane : window
+    const record = () => { scrollPosition.current = paneScroll ? pane.scrollTop : window.scrollY }
     scroller.addEventListener('scroll', record, { passive: true })
     return () => scroller.removeEventListener('scroll', record)
-  }, [rail])
+  }, [paneScroll])
   const split = Boolean(secondary)
   const primaryStyle = split ? { '--pane-right': 'calc(100vw - var(--fold-left))' } : undefined
   const sideStyle = split ? { '--pane-left': 'var(--fold-right)' } : undefined
@@ -143,11 +149,11 @@ const AppLayout = ({
   }
 
   return (
-    <Frame $rail={rail} $railSide={railSide} $railInset={railInset} $mirrored={mirrored} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
+    <Frame $rail={rail} $foldSingle={foldSingle} $railSide={railSide} $railInset={railInset} $mirrored={mirrored} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
-      <Panes $rail={rail} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $fold={split}>
-        <Pane data-factory-inverted={factoryFlipped && primary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && primary === 'game'} ref={primaryPane} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
+      <Panes $rail={rail} $foldSingle={foldSingle} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $fold={split}>
+        <Pane data-factory-inverted={factoryFlipped && primary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && primary === 'game'} ref={primaryPane} $foldSingle={foldSingle} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
           <SwipeStage swipe={swipe} renderPreview={id => renderPrimary(id, true)}>
             {renderPrimary(primary)}
           </SwipeStage>

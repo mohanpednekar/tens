@@ -53,6 +53,30 @@ const GlobalStyle = createGlobalStyle`
     }
   `}
 
+  ${props => props.$foldSingle && `
+    html { background: ${props.$darkWeb ? DARK_WEB_COLORS.page : props.theme.color.page}; }
+    body {
+      /*
+       * The physical left panel is the one with navigation. Give the shell
+       * and body portals the same containing block so fixed HUD and overlays
+       * stay on that panel, even with compact/bottom navigation.
+       */
+      --tens-fixed-width: env(viewport-segment-right 0 0, 100vw);
+      width: var(--tens-fixed-width);
+      height: 100dvh;
+      overflow: hidden;
+      contain: layout paint;
+    }
+
+    /* Native modal dialogs are in the top layer, outside body containment. */
+    body dialog:modal {
+      right: calc(100vw - var(--tens-fixed-width));
+      max-width: calc(var(--tens-fixed-width) - 2rem);
+      margin-left: auto;
+      margin-right: auto;
+    }
+  `}
+
   button,
   input,
   textarea,

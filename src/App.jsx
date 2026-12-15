@@ -28,6 +28,7 @@ import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, S
 import ConfirmDialog, { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
+import { useNotchShoulders } from 'pages/MainPage/balancesLayout'
 import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout from 'components/AppLayout'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
@@ -57,6 +58,33 @@ const subscribeToBookFold = notify => {
   const query = window.matchMedia?.(FOLDABLE_MEDIA)
   query?.addEventListener?.('change', notify)
   return () => query?.removeEventListener?.('change', notify)
+}
+
+// Only a masked hinge occupies pixels: a seamless crease reports two adjacent
+// segments too, and should not reduce the space for an unpaired screen.
+const useMaskedHinge = bookFold => {
+  const [masked, setMasked] = useState(false)
+  useLayoutEffect(() => {
+    if (!bookFold) return undefined
+    const probe = document.createElement('div')
+    Object.assign(probe.style, {
+      position: 'fixed', visibility: 'hidden', pointerEvents: 'none', height: '0',
+      width: 'max(0px, calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px)))',
+    })
+    probe.setAttribute('aria-hidden', 'true')
+    document.body.append(probe)
+    const measure = () => setMasked(probe.getBoundingClientRect().width > 0)
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
+    observer?.observe(probe)
+    window.addEventListener('resize', measure)
+    measure()
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+      probe.remove()
+    }
+  }, [bookFold])
+  return bookFold && masked
 }
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
@@ -265,6 +293,7 @@ function RunningGame({ iCloudStartupProof }) {
   const [iPad] = useState(() => isIPadDevice())
   const [navSide, setNavSide] = useState(loadNavSide)
   const bookFold = useSyncExternalStore(subscribeToBookFold, isBookFold, () => false)
+  const maskedHinge = useMaskedHinge(bookFold && !iPad)
   const inlinePower = iPad || Capacitor.getPlatform() === 'ios'
   const [navClearance, setNavClearance] = useState(null)
   const viewport = useViewportLayout()
@@ -292,7 +321,9 @@ function RunningGame({ iCloudStartupProof }) {
   // ByteFoundryPage no longer has Memory | Storage tabs; focusNonce is accepted for API parity.
   const [foundryFocusNonce, setFoundryFocusNonce] = useState(0)
 
+  const notchShoulders = useNotchShoulders()
   const mainGameUnlocked = game.state.intro.mainGameUnlocked
+  const showNotchBalances = Boolean(mainGameUnlocked && notchShoulders)
   const showingFoundry = !GATE_EXEMPT_PAGES.has(page) &&
     (!mainGameUnlocked || page === 'foundry')
 
@@ -378,11 +409,14 @@ function RunningGame({ iCloudStartupProof }) {
   const secondary = rail && !iPad && bookFold && viewport.width >= FOLDABLE_WIDE_MIN
     ? getCompanionPage(currentPage, { available, gated: !mainGameUnlocked, challengeActive: Boolean(getActiveChallenge(game.state)) })
     : null
+  const foldSingle = maskedHinge && (!secondary || preludePending || showingFirstPing)
   const darkWebVisible = !game.restoringSandbox && (currentPage === 'darkweb' || secondary === 'darkweb')
   const openedLeaks = useRef(new Set())
   useLayoutEffect(() => { openedLeaks.current.clear() }, [darkWebVisible, sessionEpoch])
   const recordDarkWebLeakOpened = id => {
-    if (!darkWebVisible || !isAchievementEarned(game.state, id) || isAchievementEarned(game.state, 'tearOne')) return
+    if (!darkWebVisible || !isAchievementEarned(game.state, id)) return
+    if (!isAchievementEarned(game.state, 'pandorasBox')) recordEasterEgg('firstDarkWebLeakOpened')
+    if (isAchievementEarned(game.state, 'tearOne')) return
     if (openedLeaks.current.size >= SECRET_TEAR_ONE_LEAKS || openedLeaks.current.has(id)) return
     openedLeaks.current.add(id)
     if (openedLeaks.current.size === SECRET_TEAR_ONE_LEAKS) recordEasterEgg('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)
@@ -701,7 +735,7 @@ function RunningGame({ iCloudStartupProof }) {
         )
         break
       default:
-        content = <MainPage game={game} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        content = <MainPage game={game} hasNotchBalances={showNotchBalances} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -725,7 +759,7 @@ function RunningGame({ iCloudStartupProof }) {
 
   return (
     <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
-      <GlobalStyle $darkWeb={currentPage === 'darkweb'} />
+      <GlobalStyle $darkWeb={currentPage === 'darkweb'} $foldSingle={foldSingle} />
       {!game.restoringSandbox && <>
         {preludePending ? (
           <GuideSheet key="opening-prelude" guide={GUIDE_BY_ID[OPENING_PRELUDE_ID]} onAcknowledge={finishPrelude} />
@@ -739,14 +773,15 @@ function RunningGame({ iCloudStartupProof }) {
             </FirstPingControls>
           </FirstPingStage>
         ) : <>
-        {mainGameUnlocked && (
+        {showNotchBalances && (
           <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
-            <NotchCurrencies state={game.state} />
+            <NotchCurrencies state={game.state} shoulders={notchShoulders} />
           </ScopedThemeProvider>
         )}
         <AppLayout
           key={game.sandboxActive ? 'sandbox' : 'player'}
           rail={rail}
+          foldSingle={foldSingle}
           navClearance={navClearance}
           attention={navAttention}
           railSide={railSide}

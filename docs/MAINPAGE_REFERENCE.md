@@ -513,7 +513,7 @@ live inside the selected tier):
   `Header` that use a centered `CenteredCard`
   (`styled(StatCard)`). Both are wrapped in a sticky `StickyBalances` container (background
   `theme.color.page`, matching the page ground so scrolled tier rows never show through the gap
-  between the two cards): once scrolled past their normal position they pin to the viewport top and
+  between the two cards): when the notch currency strip is absent, once scrolled past their normal position they pin to the viewport top and
   compress into a compact side-by-side bar, detected via an IntersectionObserver on a zero-height
   `BalancesSentinel` (falls back to always-expanded when IntersectionObserver is unavailable, e.g.
   jsdom); the stick position drops below `TopPurgeBar` when it's showing, by that bar's own
@@ -523,8 +523,10 @@ live inside the selected tier):
   `pages/MainPage/balancesLayout.js`; it never occupies web/PWA status bars, iPad or landscape.
   Factory Bytes start on the left; PP appears on the right after the first Purge. After Kernels
   unlock, PP and Kernels fill the left and right shoulders respectively, even at zero balance.
-  Factory keeps its own interactive cards and Purge control below the safe area. **Default scroll position:**
-  from `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled so the bar sits flush at its pinned
+  With the notch strip visible, Factory keeps its full interactive cards and Purge control below
+  the safe area, but they scroll away normally instead of pinning as a duplicate compact bar.
+  Sprint runs keep their own balances because the notch shows the main game. **Default scroll position:**
+  without notch balances, from `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled so the bar sits flush at its pinned
   top and the sentinel is off screen (`scrollPastBalances`, mount-only, window or the page's own scrolling
   pane), compressing the balances first (`flushSync`, skipping the observer's debounce) so they open
   already pinned with no full-size flash; scrolling up shows the full-width view and anything above it
@@ -1069,8 +1071,9 @@ still work in wide landscape on iPad; they do not open another game's page.
 
 Only a wide viewport that reports two side-by-side segments (book fold) uses automatic companion
 pages. The companion comes from `AppLayout/panes.js` and the grid ends each page at its physical
-segment edge, leaving only any actual hinge gap. With no reported fold, there is one page. There is
-no split preference, pin, resize handle, or side utility sheet. Old saved split preferences are ignored.
+segment edge, leaving only any actual hinge gap. An unpaired route keeps its page, navigation, and
+overlays in the left segment when a physical gap is present; without a gap it uses the available
+width. There is no split preference, pin, resize handle, or side utility sheet. Old saved split preferences are ignored.
 The primary page stays mounted when the companion disappears. One shared game state drives both
 foldable pages, and only the primary Factory or Foundry displays the offline-progress notice.
 

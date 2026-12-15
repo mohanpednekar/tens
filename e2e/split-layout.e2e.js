@@ -51,6 +51,83 @@ test('a wide book fold automatically places the two pages at the physical hinge'
   expect(await original.evaluate(node => node.isConnected)).toBe(true)
 })
 
+test('a dead hinge keeps Settings and Manual in one segment without losing the wide Factory pairing', async ({ page }) => {
+  await loadStage(page, 's2', { width: 1120, height: 744 })
+  const cdp = await page.context().newCDPSession(page)
+  const setFold = maskLength => cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1120, height: 744, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 550, maskLength },
+    devicePosture: { type: 'folded' },
+  })
+  await setFold(20)
+  const power = page.getByRole('region', { name: 'Side: Power' })
+  await expect(power).toBeVisible()
+  await page.getByRole('button', { name: 'open settings' }).click()
+  const settings = page.getByRole('region', { name: 'Primary: Settings' })
+  await expect(settings.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  const rightOf = async locator => {
+    const { x, width } = await locator.boundingBox()
+    return x + width
+  }
+  await expect.poll(() => rightOf(settings)).toBeCloseTo(550, 0)
+  await page.getByRole('button', { name: 'open manual' }).click()
+  const manual = page.getByRole('region', { name: 'Primary: Manual' })
+  await expect(manual).toBeVisible()
+  await expect.poll(() => rightOf(manual)).toBeCloseTo(550, 0)
+  await manual.getByRole('button', { name: 'byte foundry topic' }).click()
+  await setFold(0)
+  await expect.poll(() => rightOf(manual)).toBeCloseTo(1120, 0)
+  await page.getByRole('button', { name: 'open byte factory' }).click()
+  await expect(power).toBeVisible()
+  await expect.poll(async () => (await power.boundingBox()).x).toBeCloseTo(550, 0)
+})
+
+for (const [width, hinge] of [[760, 370], [590, 285]]) {
+  test(`an unpaired Factory at ${width}px keeps navigation and its fixed Purge meter off the dead hinge`, async ({ page }) => {
+    await loadStage(page, 's2', { width, height: 744 })
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width, height: 744, deviceScaleFactor: 1, mobile: false,
+      displayFeature: { orientation: 'vertical', offset: hinge, maskLength: 20 },
+      devicePosture: { type: 'folded' },
+    })
+    const meter = page.getByLabel('purge progress', { exact: true })
+    await expect(meter).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Side: Power' })).toHaveCount(0)
+    await expect.poll(async () => {
+      const { x, width: meterWidth } = await meter.boundingBox()
+      return x + meterWidth
+    }).toBeCloseTo(hinge, 0)
+    const nav = page.getByRole('navigation').first()
+    await expect(nav).toBeVisible()
+    const { x, width: navWidth } = await nav.boundingBox()
+    expect(x + navWidth).toBeLessThanOrEqual(hinge)
+    await page.getByRole('button', { name: width < 600 ? 'open tools' : 'open settings', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  })
+}
+
+test('native Sprint detail dialog stays usable on one segment of a compact dead hinge', async ({ page }) => {
+  await loadStage(page, 's3', { width: 590, height: 744 })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 590, height: 744, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 285, maskLength: 20 },
+    devicePosture: { type: 'folded' },
+  })
+  await page.getByRole('button', { name: 'open arena' }).click()
+  const open = page.getByRole('button', { name: 'open sprint 10m' })
+  await open.click()
+  const details = page.getByRole('dialog', { name: 'Daily Sprint' })
+  await expect(details.getByRole('heading', { name: 'Objective' })).toBeVisible()
+  const { x, width } = await details.boundingBox()
+  expect(x).toBeGreaterThanOrEqual(0)
+  expect(x + width).toBeLessThanOrEqual(285)
+  await page.keyboard.press('Escape')
+  await expect(details).toHaveCount(0)
+  await expect(open).toBeFocused()
+})
+
 test('the first-run Foundry gate keeps Factory out of navigation', async ({ page }) => {
   await loadStage(page, 's0', { width: 1133, height: 744 })
   await expect(page.getByRole('region', { name: 'Primary: Foundry' })).toBeVisible()
@@ -396,11 +473,18 @@ test('iPad keeps matching empty space opposite either nav rail and remembers the
   const factory = page.getByRole('region', { name: 'Primary: Factory' })
   const checkCentered = async (pane, side) => {
     await expect(nav).toHaveAttribute('data-rail-side', side)
-    const rail = await nav.boundingBox()
-    const content = await pane.boundingBox()
-    expect(content.x).toBeCloseTo(rail.width, 0)
-    expect(page.viewportSize().width - content.x - content.width).toBeCloseTo(rail.width, 0)
-    expect(rail.x).toBeCloseTo(side === 'left' ? 0 : page.viewportSize().width - rail.width, 0)
+    await expect(pane).toBeVisible()
+    // Read one frame: a viewport resize can change the rail label width
+    // between sequential boundingBox calls.
+    await expect.poll(() => nav.evaluate((element, railSide) => {
+      const rail = element.getBoundingClientRect()
+      const content = document.querySelector('[data-pane="primary"]').getBoundingClientRect()
+      return [
+        content.left - rail.width,
+        innerWidth - content.right - rail.width,
+        rail.left - (railSide === 'left' ? 0 : innerWidth - rail.width),
+      ].map(Math.round)
+    }, side)).toEqual([0, 0, 0])
   }
   await checkCentered(factory, 'left')
   await nav.getByRole('button', { name: 'open settings' }).click()
