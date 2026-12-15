@@ -49,7 +49,7 @@ export async function bootstrap(request, { apply = false } = {}) {
   }
 
   const ruleSets = await list(path(RULESETS))
-  const queues = await list(path(QUEUES) + '?include=ruleSet')
+  const queues = await list(path(QUEUES) + '?include=ruleSet,experimentRuleSet')
   const plan = []
   for (const room of rooms) {
     const ruleSet = exact(ruleSets, room.ruleset.referenceName)
@@ -67,7 +67,9 @@ export async function bootstrap(request, { apply = false } = {}) {
       verify(queue, QUEUES, { referenceName: room.queue })
       const classic = queue.attributes.classicMatchmakingBundleIds
       const target = queue.relationships?.ruleSet?.data
+      const trial = queue.relationships?.experimentRuleSet
       if (!rule || target?.type !== RULESETS || target?.id !== ruleSet.id ||
+          (trial != null && trial.data !== null) ||
           (classic != null && (!Array.isArray(classic) || classic.length))) {
         throw new Error('Existing queue is not the approved private-only queue.')
       }

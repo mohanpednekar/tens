@@ -42,6 +42,8 @@ it.each([
   [x => { x.find(r => r.type.endsWith('RuleSets')).attributes.maxPlayers = 9 }],
   [x => { const rules = x.find(r => r.type.endsWith('Rules')); rules.attributes = { ...rules.attributes, expression: '`true`' } }],
   [x => { x.find(r => r.type.endsWith('Queues')).attributes.classicMatchmakingBundleIds = ['com.mohanpednekar.tens'] }],
+  [x => { x.find(r => r.type.endsWith('Queues')).relationships.experimentRuleSet = { data: { type: 'gameCenterMatchmakingRuleSets', id: 'foreign-experiment' } } }],
+  [x => { x.find(r => r.type.endsWith('Queues')).relationships.experimentRuleSet = { links: { related: 'unverified' } } }],
   [x => { x.find(r => r.type.endsWith('Queues')).relationships.ruleSet.data.id = 'foreign' }],
   [x => { x.push({ ...x.find(r => r.type.endsWith('Queues')), id: 'dupe' }) }],
 ])('fails closed on collisions, widened access or drift without mutation', async mutate => {
