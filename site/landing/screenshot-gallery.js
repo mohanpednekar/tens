@@ -57,4 +57,3 @@ for (const screenshotControls of document.querySelectorAll('[data-screenshot-con
   else window.addEventListener('resize', update, {passive: true});
   update();
 }
-

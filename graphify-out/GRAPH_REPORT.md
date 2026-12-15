@@ -1,9 +1,9 @@
-# Graph Report - tens-1664-finalmerge  (2026-12-15)
+# Graph Report - tens-discord-2f4327  (2026-12-15)
 
 ## Corpus Check
-- 504 files · ~897,684 words
+- 504 files · ~897,738 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 35 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
+- Unclassified: 36 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
 ## Summary
 - 6321 nodes · 19100 edges · 327 communities (261 shown, 66 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `385ab4e3`
+- Built from commit: `ab88a60a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
