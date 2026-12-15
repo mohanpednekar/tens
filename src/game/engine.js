@@ -1140,7 +1140,7 @@ export const applyCacheWarm = state => {
   const tierId = getCacheWarmTier(state).id
   if ((state.purchaseLevels?.[tierId] ?? 1) > 1) return state
   const remaining = Math.max(0, getPurchaseBlockSize(state) - (state.purchaseLevelProgress?.[tierId] ?? 0))
-  return {
+  const result = {
     ...state,
     resources: { ...state.resources, [tierId]: (state.resources[tierId] ?? 0) + remaining },
     owned: { ...state.owned, [tierId]: (state.owned[tierId] ?? 0) + remaining },
@@ -1148,6 +1148,7 @@ export const applyCacheWarm = state => {
     purchaseLevels: { ...state.purchaseLevels, [tierId]: 2 },
     purchaseLevelProgress: { ...state.purchaseLevelProgress, [tierId]: 0 },
   }
+  return recordTierMissionUse(state, result, tierId)
 }
 
 // --- Sleep mode cap --- how much real absence offline progress simulates: SLEEP_MODE_BASE_CAP_SECONDS
@@ -1544,6 +1545,41 @@ const COMPUTE_LADDER_FIELDS = ['computeCores', 'computeNodes', 'computeClusters'
 // Lifetime Purges: the counter survives Reboot; `purge.count` is per-Reboot, so the larger of the two also seeds saves
 // that predate the counter.
 export const getLifetimePurges = state => Math.max(state.achievements?.counters?.purges ?? 0, state.purge?.count ?? 0)
+
+// Presentation-only history: credit successful main-game actions, not navigation, guide views,
+// challenge play, or Scale Up Head Start. No counter needs to grow beyond the last guided use.
+export const MISSION_USE_LIMIT = 10
+export const isMissionUseKey = id => id === 'scaleUp' || id === 'overclock'
+  || (/^unlock:tier\d{2}$/.test(id) && (TIER_INDEX_BY_ID[id.slice(7)] ?? 0) > 0)
+export const getMissionUses = (state, id) => {
+  const saved = state.guides?.missionUses?.[id]
+  // Legacy shown/done flags don't prove any completed uses.
+  return Number.isSafeInteger(saved) ? Math.min(MISSION_USE_LIMIT, Math.max(0, saved)) : 0
+}
+const recordMissionUse = (state, id) => {
+  if (!state.intro?.mainGameUnlocked || getActiveChallenge(state)) return state
+  const uses = getMissionUses(state, id)
+  if (uses >= MISSION_USE_LIMIT) return state
+  return { ...state, guides: { ...state.guides, missionUses: { ...state.guides?.missionUses, [id]: uses + 1 } } }
+}
+const recordTierVisibilityTransition = (before, after, tierId) => {
+  const tier = TIER_BY_ID[tierId]
+  if ((TIER_INDEX_BY_ID[tierId] ?? 0) === 0 || isTierUnlocked(before)(tier) || !isTierUnlocked(after)(tier)) return after
+  return recordMissionUse(after, `unlock:${tierId}`)
+}
+
+const recordTierMissionUse = (before, after, tierId) => {
+  const index = TIER_INDEX_BY_ID[tierId]
+  if (before === after || index === undefined) return after
+  // A disk or level-one cache pull can reveal its own tier on the first unit,
+  // even without advancing the full purchase level.
+  const next = recordTierVisibilityTransition(before, after, tierId)
+  // A completed level can also reveal the successor. Only credit a real
+  // visibility transition, not one already opened by that tier's own pull.
+  const successor = TIER_DEFINITIONS[index + 1]
+  return successor && (before.purchaseLevels?.[tierId] ?? 1) !== (after.purchaseLevels?.[tierId] ?? 1)
+    ? recordTierVisibilityTransition(before, next, successor.id) : next
+}
 
 export const FIRST_SCALE_UP_REVEAL_LEVELS = 2
 export const isScaleUpRevealed = state => state.guides?.scaleUpRevealed === true ||
@@ -2684,6 +2720,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
 
   const newResources = { ...stateAfterAutobuyers.resources }
   const newOwned = { ...stateAfterAutobuyers.owned }
+  let newlyProducedTierIds
   const newAccumulators = { ...stateAfterAutobuyers.tierProductionAccumulators }
   // F2 Write Lock: Factory tier production is halted while a halt runs — the halt carried into this tick, or one an
   // autobuyer purchase just (re)started this tick.
@@ -2752,8 +2789,17 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     }
     // If the produced resource is also a tier (generator), add to owned count — not for the
     // separate Factory Bytes pool (BYTES_ID) or other non-tier resources.
-    if (TIER_DEFINITIONS.some(t => t.id === tier.producesResourceId)) {
-      newOwned[tier.producesResourceId] = clampNonNegative((newOwned[tier.producesResourceId] ?? 0) + production)
+    const outputTierId = tier.producesResourceId
+    if (TIER_BY_ID[outputTierId]) {
+      const previousOwned = newOwned[outputTierId] ?? 0
+      const nextOwned = clampNonNegative(previousOwned + production)
+      newOwned[outputTierId] = nextOwned
+      // Production never changes purchase levels. A hidden tier can only
+      // become visible here when its first unit arrives. Don't scan all tiers
+      // again on ordinary ticks, or re-credit a reveal already made by a buy.
+      if (previousOwned === 0 && nextOwned > 0 && TIER_INDEX_BY_ID[outputTierId] > 0) {
+        (newlyProducedTierIds ??= []).push(outputTierId)
+      }
     }
   })
 
@@ -2773,7 +2819,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     }
   }
 
-  const producedState = latchAccelerateReveal({
+  let producedState = latchAccelerateReveal({
     ...stateAfterAutobuyers,
     lastTierLevelCreditTimer: levelCreditTimer,
     resources: newResources,
@@ -2790,6 +2836,12 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
       autoPurgeAttemptBudget: (stateAfterAutobuyers.autoPurgeAttemptBudget ?? 0) + getAutoPurgeAttemptRate(stateAfterAutobuyers) * elapsedSeconds,
     } : {}),
   })
+
+  if (newlyProducedTierIds) {
+    for (const tierId of newlyProducedTierIds) {
+      producedState = recordTierVisibilityTransition(stateAfterAutobuyers, producedState, tierId)
+    }
+  }
 
   // A Daily challenge run (dailyChallenges.js) carries `runPeaks`: the highest balance, owned units, purchase
   // levels and Accelerate level it has reached. They are sampled from the state just BEFORE the reset
@@ -3060,7 +3112,7 @@ const buyTierCore = tierId => state => {
     },
   }
 
-  return latchScaleUpReveal(nextState, tierId)
+  return recordTierMissionUse(state, latchScaleUpReveal(nextState, tierId), tierId)
 }
 
 export const buyTier = (tierId) => state => applyChallengePurchaseEffects(tierId, state, buyTierCore(tierId)(state))
@@ -3114,7 +3166,7 @@ const buyTierQuantityCore = (tierId, quantity) => state => {
     },
   }
 
-  return latchScaleUpReveal(nextState, tierId)
+  return recordTierMissionUse(state, latchScaleUpReveal(nextState, tierId), tierId)
 }
 
 export const buyTierQuantity = (tierId, quantity) => state => applyChallengePurchaseEffects(tierId, state, buyTierQuantityCore(tierId, quantity)(state))
@@ -3277,7 +3329,7 @@ const grantTierUnits = (tierId, quantity) => state => {
     purchaseLevelProgress: { ...state.purchaseLevelProgress, [tierId]: newProgress },
   }
 
-  return latchScaleUpReveal(result, tierId)
+  return recordTierMissionUse(state, latchScaleUpReveal(result, tierId), tierId)
 }
 
 // Disk sizes the player may provision: ladder steps 1..unlockedDiskSteps. Step 1 is free; every later
@@ -8884,14 +8936,17 @@ export const normalizeOverclockFastCap = state => typeof state.overclockFastCapE
 const withinOverclockFastCap = state => !normalizeOverclockFastCap(state)
   && (state.scaleUpCount ?? 0) <= OVERCLOCK_FAST_SCALE_UP_CAP
 
-export const scaleUpGame = state => restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state)))
+export const scaleUpGame = state => {
+  const next = restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state)))
+  return next === state ? state : recordMissionUse(next, 'scaleUp')
+}
 export const overclockGame = state => {
   const core = overclockGameCore(state)
   if (core === state) return restartBitRotGrace(state, withCacheWarm(state, core))
   const next = { ...restartBitRotGrace(state, startFactoryLadder(core, state)),
     overclockFastCapExceeded: !withinOverclockFastCap(state),
   }
-  return detectAchievements(recordOverclockAchievementCounters(state, next))
+  return detectAchievements(recordOverclockAchievementCounters(state, recordMissionUse(next, 'overclock')))
 }
 
 // Shared by actual claims and the paid head start. Only advance ladder progress:

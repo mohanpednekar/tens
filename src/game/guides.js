@@ -1,4 +1,4 @@
-import { isAchievementConditionMet, isPurgeDividendRevealed, latchAccelerateReveal } from './engine.js'
+import { isAchievementConditionMet, isMissionUseKey, isPurgeDividendRevealed, latchAccelerateReveal, MISSION_USE_LIMIT } from './engine.js'
 import {
   ACHIEVEMENTS_FEATURE, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_MERGE_RATIO,
   INTRO_BYTE_COMBINE_COST, OFFLINE_PROGRESS_SPEED_MULTIPLIER,
@@ -356,9 +356,13 @@ export const mergeGuides = (state, savedGuides, legacyDeviceSeen = {}) => {
     : {}
   const revealProgress = savedGuides?.scaleUpRevealed === true ? { scaleUpRevealed: true } : {}
   const missions = normalizeMissionRecord(savedGuides?.missions)
+  const missionUses = Object.fromEntries(Object.entries(savedGuides?.missionUses ?? {})
+    .filter(([id, count]) => isMissionUseKey(id) && Number.isSafeInteger(count) && count > 0)
+    .map(([id, count]) => [id, Math.min(count, MISSION_USE_LIMIT)]))
   return latchAccelerateReveal({ ...state, guides: {
     ...createInitialGuides(), seen, ...openingProgress, ...revealProgress,
     ...(savedGuides?.accelerateRevealed === true ? { accelerateRevealed: true } : {}),
     ...(missions ? { missions } : {}),
+    ...(Object.keys(missionUses).length ? { missionUses } : {}),
   } })
 }
