@@ -1,7 +1,7 @@
-# Graph Report - tens-splash-1661-release  (2026-12-15)
+# Graph Report - tens-1664-finalmerge  (2026-12-15)
 
 ## Corpus Check
-- 504 files · ~897,415 words
+- 504 files · ~897,684 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `de6b71a5`
+- Built from commit: `385ab4e3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

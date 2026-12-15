@@ -295,6 +295,7 @@ bank-redeemability check, the flat vs. dynamic transfer cost).
 `buyTierMaxLevels` for Factory tiers (FULL levels only; partial progress or an unaffordable full level
 falls back to the ordinary single-level click) and `repeatPurchaseMax` for single-level ladders.
 **Buy mode** (player labels Bytes = code `level`, default / Bits = code `single`; Firmware → Prestige → Purchasing, `components/BuyModeToggle`, per-device `tens_buy_unit_mode`, `buyUnitMode`/`setBuyUnitMode` on the hook): *Bytes* (default) = a manual Factory tier Buy fills up to the level boundary; *Bits* = exactly one unit per click (`buyTierQuantity(tierId, 1)`), overriding Buy max for that button only. Tier autobuyers follow it at the same interval (`AUTOBUYER_UNIT_BATCH` passed as `autobuyerBatchSize`): one unit per attempt (a level takes a whole block of attempts; speed-upgrade bulk levels are suspended); the hook reads `buyUnitModeRef` for every tick/catch-up call (`autobuyerBatchFor`).
+For the hidden Buy mode achievement, the save-local `buyModesTried` counter is a two-bit mask (Bytes = 1, Bits = 2). Only explicit selections of the two visible modes set the bits; loading the device-local preference, switching saves, or repeatedly selecting one mode cannot complete it. Its reward is fictional, with no production effect or star.
 Detail: `docs/ECONOMY_REFERENCE.md`'s "Buy max mode".
 
 Scale Up uses persisted, run-scoped `scaleUpTierCounts`: each claim doubles the current target and all

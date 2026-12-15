@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new hidden achievement to discover.
+- Two new hidden achievements to discover.
 
 ### Changed
 - The startup splash uses the thick glass bars from the third TENS teaser.
