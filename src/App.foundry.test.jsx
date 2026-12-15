@@ -3193,7 +3193,7 @@ describe('Buy max mode', () => {
     const earned = () => JSON.parse(localStorage.getItem('tens_game_state')).achievements?.earned?.bitsOrBytes
     const bytes = screen.getByRole('button', { name: /^buy level mode$/i })
     const bits = screen.getByRole('button', { name: /^buy single mode$/i })
-    expect(screen.queryByText('2b || ~ 2B', { exact: true })).not.toBeInTheDocument()
+    expect(screen.queryByText('2b || ~ 2B?', { exact: true })).not.toBeInTheDocument()
     expect(bytes).toHaveAttribute('aria-pressed', 'true')
     await user.click(bits)
     await user.click(bits)
