@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new hidden achievement to discover.
+- Two new hidden achievements to discover.
 
 ### Changed
 - Updated the default iPhone and iPad icon with the ten beveled glass bars from Beyond a Googol.
