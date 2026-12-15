@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  buyTierQuantity, createInitialGameState, getMissionUses, getOverclockRequirement, latchMainGameUnlocked,
+  buyTierQuantity, createInitialGameState, getMissionUses, getOverclockRequirement, getScaleUpRequirement, latchMainGameUnlocked,
   overclockGame, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
 } from 'game/engine'
 import { markGuideSeen, mergeGuides, OPENING_GUIDE_ID } from 'game/guides'
@@ -282,6 +282,31 @@ describe('feature uses retire guidance, not the game action', () => {
     expect(getMissionUses(clocked, 'scaleUp')).toBe(10)
     expect(isMissionDone(clocked, 'prepareOverclock')).toBe(true)
     expect(mergeGuides(factory(), clocked.guides).guides.missionUses).toEqual({ scaleUp: 10, overclock: 10 })
+  })
+
+  test('retired Scale Up does not hide Overclock prep as QB levels make Scale Up ready', () => {
+    const state = factory()
+    const climbing = {
+      ...state,
+      purge: { ...state.purge, count: 1 },
+      guides: { ...state.guides, scaleUpRevealed: true, missionUses: { scaleUp: 10 } },
+      scaleUpCount: 9,
+      scaleUpTargetTierIndex: TIER_DEFINITIONS.length - 1,
+      owned: { ...state.owned, [lastTier.id]: 1 },
+    }
+    expect(getScaleUpRequirement(climbing)).toBe(3)
+    expect(getOverclockRequirement(climbing)).toBe(5)
+    const levels = raw => ({ ...climbing, purchaseLevels: { ...climbing.purchaseLevels, [lastTier.id]: raw } })
+    expect(getProgressionMission(levels(3))?.id).toBe('prepareOverclock')
+    const scaleReady = levels(4)
+    const uncapped = { ...scaleReady, guides: { ...scaleReady.guides, missionUses: { scaleUp: 9 } } }
+    expect(getProgressionMission(uncapped)?.id).toBe('scaleUp')
+    expect(getProgressionMission(scaleReady)).toMatchObject({
+      id: 'prepareOverclock', next: { title: 'Overclock', value: '3 / 5 QB levels' },
+    })
+    const bothRetired = { ...scaleReady, guides: { ...scaleReady.guides, missionUses: { scaleUp: 10, overclock: 10 } } }
+    expect(getProgressionMission(bothRetired)).toBeNull()
+    expect(getProgressionMission(levels(6))?.id).toBe('overclock')
   })
 
   test('after ten Reboots, their prompt does not take precedence over other missions', () => {

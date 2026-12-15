@@ -28,6 +28,7 @@ import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, S
 import ConfirmDialog, { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
+import { useNotchShoulders } from 'pages/MainPage/balancesLayout'
 import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout, { UtilitySheet } from 'components/AppLayout'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
@@ -286,7 +287,9 @@ function RunningGame({ iCloudStartupProof }) {
   // ByteFoundryPage no longer has Memory | Storage tabs; focusNonce is accepted for API parity.
   const [foundryFocusNonce, setFoundryFocusNonce] = useState(0)
 
+  const notchShoulders = useNotchShoulders()
   const mainGameUnlocked = game.state.intro.mainGameUnlocked
+  const showNotchBalances = Boolean(mainGameUnlocked && notchShoulders)
   const showingFoundry = !GATE_EXEMPT_PAGES.has(page) &&
     (!mainGameUnlocked || page === 'foundry')
 
@@ -732,7 +735,7 @@ function RunningGame({ iCloudStartupProof }) {
         )
         break
       default:
-        content = <MainPage game={game} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <MainPage game={game} hasNotchBalances={showNotchBalances} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -770,9 +773,9 @@ function RunningGame({ iCloudStartupProof }) {
             </FirstPingControls>
           </FirstPingStage>
         ) : <>
-        {mainGameUnlocked && (
+        {showNotchBalances && (
           <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
-            <NotchCurrencies state={game.state} />
+            <NotchCurrencies state={game.state} shoulders={notchShoulders} />
           </ScopedThemeProvider>
         )}
         <AppLayout

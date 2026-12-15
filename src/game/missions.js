@@ -159,24 +159,28 @@ const deriveMission = state => {
   if (clockGuided && finalTierReady && clockDone >= clockTarget) {
     return mission('overclock', factoryPage, { title: 'Overclock', hint: 'Use Overclock to strengthen Accelerate for the next climb.', progress: tierProgress }, undefined, later)
   }
-  if (isUnlocked(scaleTier) && scaleDone >= scaleTarget) {
+  const scaleMissionId = nextUnlock ? `unlock:${nextUnlock.id}` : 'scaleUp'
+  if (isUnlocked(scaleTier) && scaleDone >= scaleTarget && !isMissionDone(state, scaleMissionId)) {
     const hint = nextUnlock
       ? `Scale Up restarts the Factory. Rebuild ${scaleTier.symbol} to open ${nextUnlock.symbol}.`
       : 'Use Scale Up to boost Factory production.'
     const title = nextUnlock ? unlockTierTitle(nextUnlock) : 'Scale Up'
-    return mission(nextUnlock ? `unlock:${nextUnlock.id}` : 'scaleUp', factoryPage, { title, hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
+    return mission(scaleMissionId, factoryPage, { title, hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
   }
   // After Scale Up, the earned tier stays hidden until its predecessor is
   // rebuilt. Keep the destination stable while the immediate instruction changes.
   if (!isUnlocked(scaleTier) && !(finalTierReady && overclockLevel === null)) {
     const tier = availableTiers.at(-1)
     const rebuilding = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(tier) + 1] ?? scaleTier
-    const firstRebuild = !purged && overclockLevel === null && state.scaleUpCount === 1 && tier === firstTier
-    return mission(`unlock:${rebuilding.id}`, factoryPage, {
-      title: unlockTierTitle(rebuilding),
-      hint: firstRebuild ? 'Rebuild 2 KB levels to open MB.' : `Rebuild ${tier.symbol} to open ${rebuilding.symbol}.`,
-      progress: tierProgress,
-    }, undefined, later)
+    const rebuildMissionId = `unlock:${rebuilding.id}`
+    if (!isMissionDone(state, rebuildMissionId)) {
+      const firstRebuild = !purged && overclockLevel === null && state.scaleUpCount === 1 && tier === firstTier
+      return mission(rebuildMissionId, factoryPage, {
+        title: unlockTierTitle(rebuilding),
+        hint: firstRebuild ? 'Rebuild 2 KB levels to open MB.' : `Rebuild ${tier.symbol} to open ${rebuilding.symbol}.`,
+        progress: tierProgress,
+      }, undefined, later)
+    }
   }
   if (clockGuided && finalTierReady && overclockLevel === null) {
     return mission('prepareOverclock', factoryPage, {

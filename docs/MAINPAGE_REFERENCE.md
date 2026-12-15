@@ -1,7 +1,7 @@
 # MainPage reference
 
 Missions are a roadmap: name the next meaningful destination and keep granular work on the relevant controls. A first level can briefly explain the action; later objectives stay broad. The Factory mission sits below the balances and above Accelerate, Restage, and the tier list. Its meter shows one step per currently open tier, starting with KB. During a Scale Up unlock, the destination stays the same from building the predecessor through the post-reset rebuild; the instruction changes and the meter moves only when the tier actually opens. Overclock and Googol surface when relevant. From 10^95 Bytes (outside Overflow mode) the mission is Purge for the first ten completed Purges: "Reach a googol to Purge" with a powers-of-ten meter, then "Purge" ("Make your first Purge" on the first run) once production freezes. It comes ahead of a ready Scale Up or Overclock, since both restart the Factory.
-Repeatable missions retire independently after ten completed uses (Scale Up, Overclock, each tier reveal, Purge and Reboot). Preparation and the action share one allowance. Viewing or interrupting a mission does not count. One-time onboarding still ends when the milestone is reached. The compact card keeps the current title, an inline count, and only distinct instructions and previews. The pinned Purge meter remains a separate indicator. Factory challenges and Sprints retain their own goals instead.
+Repeatable missions retire independently after ten completed uses (Scale Up, Overclock, each tier reveal, Purge and Reboot). Preparation and the action share one allowance. Viewing or interrupting a mission does not count. A retired Factory ladder prompt does not suppress other eligible guidance, such as first Overclock preparation; close to a googol, the Purge rule above still takes precedence. One-time onboarding still ends when the milestone is reached. The compact card keeps the current title, an inline count, and only distinct instructions and previews. The pinned Purge meter remains a separate indicator. Factory challenges and Sprints retain their own goals instead.
 
 **Index:** this file is one long field-by-field reference for the tier-row grid, sticky HUD, Factory view and Firmware page, followed by `## App.jsx routing and the Foundry gate`. Grep for a field name (or `^#`) and read only that part.
 
@@ -513,7 +513,7 @@ live inside the selected tier):
   `Header` that use a centered `CenteredCard`
   (`styled(StatCard)`). Both are wrapped in a sticky `StickyBalances` container (background
   `theme.color.page`, matching the page ground so scrolled tier rows never show through the gap
-  between the two cards): once scrolled past their normal position they pin to the viewport top and
+  between the two cards): when the notch currency strip is absent, once scrolled past their normal position they pin to the viewport top and
   compress into a compact side-by-side bar, detected via an IntersectionObserver on a zero-height
   `BalancesSentinel` (falls back to always-expanded when IntersectionObserver is unavailable, e.g.
   jsdom); the stick position drops below `TopPurgeBar` when it's showing, by that bar's own
@@ -523,8 +523,10 @@ live inside the selected tier):
   `pages/MainPage/balancesLayout.js`; it never occupies web/PWA status bars, iPad or landscape.
   Factory Bytes start on the left; PP appears on the right after the first Purge. After Kernels
   unlock, PP and Kernels fill the left and right shoulders respectively, even at zero balance.
-  Factory keeps its own interactive cards and Purge control below the safe area. **Default scroll position:**
-  from `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled so the bar sits flush at its pinned
+  With the notch strip visible, Factory keeps its full interactive cards and Purge control below
+  the safe area, but they scroll away normally instead of pinning as a duplicate compact bar.
+  Sprint runs keep their own balances because the notch shows the main game. **Default scroll position:**
+  without notch balances, from `SCROLLED_DEFAULT_PURGES` (10) Purges on, the page opens scrolled so the bar sits flush at its pinned
   top and the sentinel is off screen (`scrollPastBalances`, mount-only, window or the page's own scrolling
   pane), compressing the balances first (`flushSync`, skipping the observer's debounce) so they open
   already pinned with no full-size flash; scrolling up shows the full-width view and anything above it
