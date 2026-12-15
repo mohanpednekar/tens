@@ -1,8 +1,15 @@
 import styled, { keyframes } from 'styled-components'
+import { teaserGlassBars } from 'theme/risingTen'
 
-// Coordinates trace the ten bars from the shipping Rising Ten icon.
-const heights = [30, 60, 94, 126, 150, 167, 182, 205, 245, 304]
-const offsets = [0, 70, 141, 211, 281, 352, 422, 493, 563, 634]
+const baseline = 162
+const barWidth = 33
+const stride = 44
+const bevel = 4
+const bevelPath = (left, height) => {
+  const top = baseline - height
+  const right = left + barWidth
+  return `M ${left + bevel} ${top} H ${right - bevel} L ${right} ${top + bevel} V ${baseline - bevel} L ${right - bevel} ${baseline} H ${left + bevel} L ${left} ${baseline - bevel} V ${top + bevel} Z`
+}
 // A rolling rise, overshoot and settle, like the trailer's title reveal.
 const bounce = keyframes`
   0%, 100% { transform: scaleY(0.84); }
@@ -34,14 +41,14 @@ const Screen = styled.main`
     max-block-size: 20dvh;
     overflow: visible;
   }
-  rect {
+  .glass-bar {
     animation: ${bounce} 1.55s ease-in-out infinite;
     animation-delay: var(--phase);
     transform-box: fill-box;
     transform-origin: center bottom;
   }
   @media (prefers-reduced-motion: reduce) {
-    rect { animation: none; }
+    .glass-bar { animation: none; }
   }
   h1 {
     font: 700 clamp(2.25rem, 11vw, 4rem)/1 ${p => p.theme.font.display};
@@ -81,9 +88,10 @@ const Choices = styled.div`
 `
 
 const StartupSplash = ({ message, onPlayOffline, onRetry }) => <Screen>
-  <svg viewBox="0 0 676 304" fill="currentColor" aria-hidden="true" focusable="false">
-    {heights.map((height, index) => <rect key={offsets[index]} x={offsets[index]} y={304 - height} width={42}
-      height={height} rx={21} style={{ '--phase': `${(index - heights.length) * 70}ms` }} />)}
+  <svg viewBox="0 0 429 162" aria-hidden="true" focusable="false">
+    {teaserGlassBars.map(([height, fill, edge], index) => <path key={index} className="glass-bar"
+      d={bevelPath(index * stride, height)} fill={fill} stroke={edge} strokeWidth={1}
+      style={{ '--phase': `${(index - teaserGlassBars.length) * 70}ms` }} />)}
   </svg>
   <h1>TENS</h1>
   <p role="status">{message}</p>
