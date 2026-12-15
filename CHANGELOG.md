@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Choose which side iPad navigation sits on; a matching blank edge keeps the game centered.
 - Wide foldables with a detected fold show pages on either side of the hinge automatically. An unpaired screen stays on one usable panel when a physical hinge blocks part of the display.
+- The startup splash uses the thick glass bars from the third TENS teaser.
 
 ### Deprecated
 

@@ -128,6 +128,30 @@ test('native Sprint detail dialog stays usable on one segment of a compact dead 
   await expect(open).toBeFocused()
 })
 
+test('paired Arena keeps the Sprint dialog and controls on the primary side of a dead hinge', async ({ page }) => {
+  await loadStage(page, 's3', { width: 1120, height: 744 })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1120, height: 744, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 550, maskLength: 20 },
+    devicePosture: { type: 'folded' },
+  })
+  await page.getByRole('button', { name: 'open arena', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Side: Factory' })).toBeVisible()
+  await page.getByRole('button', { name: 'open sprint 10m' }).click()
+  const details = page.getByRole('dialog', { name: 'Daily Sprint' })
+  await expect(details.getByRole('heading', { name: 'Objective' })).toBeVisible()
+  const { x, width } = await details.boundingBox()
+  expect(x).toBeGreaterThanOrEqual(0)
+  expect(x + width).toBeLessThanOrEqual(550)
+  const buyGb = details.getByRole('button', { name: /^Auto-buy GB:/ })
+  const gb = await buyGb.boundingBox()
+  expect(gb.x + gb.width).toBeLessThanOrEqual(550)
+  await details.getByRole('button', { name: 'start sprint 10m' }).click()
+  await expect(details).toHaveCount(0)
+  await expect(page.getByLabel('sprint run 10m', { exact: true })).toBeVisible()
+})
+
 test('the first-run Foundry gate keeps Factory out of navigation', async ({ page }) => {
   await loadStage(page, 's0', { width: 1133, height: 744 })
   await expect(page.getByRole('region', { name: 'Primary: Foundry' })).toBeVisible()

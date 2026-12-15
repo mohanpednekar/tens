@@ -68,10 +68,14 @@ const GlobalStyle = createGlobalStyle`
       contain: layout paint;
     }
 
-    /* Native modal dialogs are in the top layer, outside body containment. */
+  `}
+
+  ${props => props.$maskedHinge && `
+    /* Keep viewport-centered top-layer dialogs on the primary side even when both panes remain visible. */
     body dialog:modal {
-      right: calc(100vw - var(--tens-fixed-width));
-      max-width: calc(var(--tens-fixed-width) - 2rem);
+      --tens-dialog-width: env(viewport-segment-right 0 0, 100vw);
+      right: calc(100vw - var(--tens-dialog-width));
+      max-width: calc(var(--tens-dialog-width) - 2rem);
       margin-left: auto;
       margin-right: auto;
     }
