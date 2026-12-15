@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new hidden achievement.
+- Two new hidden achievements to discover.
 
 ### Changed
 
@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Keep the iCloud Snapshots actions clear of the native iPhone tab bar.
+- Stop repeating an old iCloud conflict when both saves are back in sync.
+- The Factory no longer pins duplicate side-by-side balances when the notch already shows them.
 
 ### Security
 
