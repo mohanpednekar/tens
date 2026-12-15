@@ -1,6 +1,7 @@
 import {
   FIRST_SCALE_UP_REVEAL_LEVELS, formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
   getOverclockRequirement, getScaleUpRequirement, getScaleUpTargetTier,
+  getMissionUses, isMissionUseKey, MISSION_USE_LIMIT,
   getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen } from 'game/guides'
@@ -23,7 +24,7 @@ const remainingCapacitySteps = capacity => Math.max(0, Math.ceil(
 const capacitySteps = remainingCapacitySteps(INTRO_STARTING_CAPACITY)
 const capacityProgress = capacity => progress(capacitySteps - remainingCapacitySteps(capacity), capacitySteps, 'steps to 1 KiB')
 const openFactoryMission = () => mission('openFactory', factoryPage, {
-  title: 'Open the Factory', hint: 'Your first disk is built. The Factory is ready.',
+  title: 'First disk ready',
   action: 'Open the Factory',
 })
 
@@ -54,7 +55,7 @@ const foundryMission = state => {
 
 const REBOOT_MISSION = 'reboot'
 const FIRST_PURGE_MISSION = 'firstPurge'
-// A later run's Purge: offered every run once the balance nears a googol, like Reboot.
+// A later run’s Purge: offered on the first ten runs once the balance nears a googol.
 const PURGE_MISSION = 'purge'
 const INTERRUPTING_MISSIONS = new Set([REBOOT_MISSION, FIRST_PURGE_MISSION, PURGE_MISSION])
 // Bytes power of ten from which Purge is the mission. Scale Up and Overclock restart the Factory,
@@ -81,7 +82,7 @@ const deriveMission = state => {
     }
     return foundryMission(state)
   }
-  if (isEraEligible(state)) {
+  if (isEraEligible(state) && !isMissionDone(state, REBOOT_MISSION)) {
     return mission(REBOOT_MISSION, 'hyperscale', {
       title: (state.era?.count ?? 0) > 0 ? 'Reboot again' : 'Make your first Reboot',
       hint: 'Open Hyperscale to review what carries over before you Reboot.',
@@ -132,11 +133,13 @@ const deriveMission = state => {
   const overclockLevel = getOverclockLevel(state)
   const clockTarget = getOverclockRequirement(state)
   const clockDone = completedLevels(state, lastTier)
-  const nextScale = { title: 'Scale Up' }
-  const nextClock = {
+  const scaleGuided = !isMissionDone(state, 'scaleUp')
+  const clockGuided = !isMissionDone(state, 'overclock')
+  const nextScale = scaleGuided ? { title: 'Scale Up' } : undefined
+  const nextClock = clockGuided ? {
     title: 'Overclock',
     value: `${formatAmount(Math.min(clockDone, clockTarget))} / ${formatAmount(clockTarget)} ${lastTier.symbol} levels`,
-  }
+  } : undefined
   const googol = !purged && finalTierReady && overclockLevel !== null && power >= 90
     ? { title: 'Reach a googol', value: `10^${power} / 10^100 Bytes` }
     : undefined
@@ -153,59 +156,71 @@ const deriveMission = state => {
     }, { title: `Complete ${FIRST_SCALE_UP_REVEAL_LEVELS} KB levels` }, later)
   }
 
-  if (finalTierReady && clockDone >= clockTarget) {
+  if (clockGuided && finalTierReady && clockDone >= clockTarget) {
     return mission('overclock', factoryPage, { title: 'Overclock', hint: 'Use Overclock to strengthen Accelerate for the next climb.', progress: tierProgress }, undefined, later)
   }
-  if (isUnlocked(scaleTier) && scaleDone >= scaleTarget) {
+  const scaleMissionId = nextUnlock ? `unlock:${nextUnlock.id}` : 'scaleUp'
+  if (isUnlocked(scaleTier) && scaleDone >= scaleTarget && !isMissionDone(state, scaleMissionId)) {
     const hint = nextUnlock
       ? `Scale Up restarts the Factory. Rebuild ${scaleTier.symbol} to open ${nextUnlock.symbol}.`
       : 'Use Scale Up to boost Factory production.'
     const title = nextUnlock ? unlockTierTitle(nextUnlock) : 'Scale Up'
-    return mission(nextUnlock ? `unlock:${nextUnlock.id}` : 'scaleUp', factoryPage, { title, hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
+    return mission(scaleMissionId, factoryPage, { title, hint, progress: tierProgress }, finalTierReady ? nextClock : undefined, later)
   }
   // After Scale Up, the earned tier stays hidden until its predecessor is
   // rebuilt. Keep the destination stable while the immediate instruction changes.
   if (!isUnlocked(scaleTier) && !(finalTierReady && overclockLevel === null)) {
     const tier = availableTiers.at(-1)
     const rebuilding = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(tier) + 1] ?? scaleTier
-    const firstRebuild = !purged && overclockLevel === null && state.scaleUpCount === 1 && tier === firstTier
-    return mission(`unlock:${rebuilding.id}`, factoryPage, {
-      title: unlockTierTitle(rebuilding),
-      hint: firstRebuild ? 'Rebuild 2 KB levels to open MB.' : `Rebuild ${tier.symbol} to open ${rebuilding.symbol}.`,
-      progress: tierProgress,
-    }, undefined, later)
+    const rebuildMissionId = `unlock:${rebuilding.id}`
+    if (!isMissionDone(state, rebuildMissionId)) {
+      const firstRebuild = !purged && overclockLevel === null && state.scaleUpCount === 1 && tier === firstTier
+      return mission(rebuildMissionId, factoryPage, {
+        title: unlockTierTitle(rebuilding),
+        hint: firstRebuild ? 'Rebuild 2 KB levels to open MB.' : `Rebuild ${tier.symbol} to open ${rebuilding.symbol}.`,
+        progress: tierProgress,
+      }, undefined, later)
+    }
   }
-  if (finalTierReady && overclockLevel === null) {
+  // Once Scale Up guidance retires, keep preparing the next Overclock at its live threshold.
+  if (clockGuided && finalTierReady && (overclockLevel === null || !scaleGuided)) {
     return mission('prepareOverclock', factoryPage, {
       title: 'Prepare for Overclock', hint: `Build ${lastTier.symbol} levels.`, progress: tierProgress,
     }, nextClock, later)
   }
   return mission(nextUnlock ? `unlock:${nextUnlock.id}` : 'prepareScaleUp', factoryPage, {
     title: nextUnlock ? unlockTierTitle(nextUnlock) : 'Grow the Factory',
-    hint: `Build ${scaleTier.symbol} levels to prepare Scale Up.`,
+    hint: `Build ${scaleTier.symbol} levels.`,
     progress: tierProgress,
   }, nextScale, later)
 }
 
-// Each mission is shown once, while its feature is new. A mission counts as done once it has been
-// shown and a different mission has taken its place, so a goal the player left unfinished (for
-// example, a climb cut short by Purge or Reboot) returns until it is reached. Interruptions don't
-// end the mission they interrupt, and Reboot is offered each time it becomes available because it
-// is a rare, deliberate decision. The record lives in `guides`, which every reset but a full
-// Reset keeps.
-export const isMissionDone = (state, id) => state.guides?.missions?.done?.[id] === true
+// Preparation and execution are steps of one feature, not separate allowances.
+const missionUseKey = id => id === 'prepareScaleUp' ? 'scaleUp' : id === 'prepareOverclock' ? 'overclock' : id
+export const isMissionDone = (state, id) => {
+  if (id === REBOOT_MISSION) return (state.era?.count ?? 0) >= MISSION_USE_LIMIT
+  if (id === PURGE_MISSION || id === FIRST_PURGE_MISSION || id === 'googol') return getLifetimePurges(state) >= MISSION_USE_LIMIT
+  const key = missionUseKey(id)
+  if (isMissionUseKey(key)) return getMissionUses(state, key) >= MISSION_USE_LIMIT
+  return state.guides?.missions?.done?.[id] === true
+}
 
 export const getProgressionMission = state => {
   const current = deriveMission(state)
   return current && !isMissionDone(state, current.id) ? current : null
 }
 
+// Retain the existing handoff for one-time onboarding milestones only. Seeing repeatable guidance
+// does not start or complete an occurrence, and interrupting prompts never retire an active goal.
 export const recordMissionShown = id => state => {
   const guides = state.guides ?? {}
   const { active, done = {} } = guides.missions ?? {}
   if (!id || INTERRUPTING_MISSIONS.has(id) || active === id || done[id] === true) return state
+  const repeatable = isMissionUseKey(missionUseKey(id))
+  const retireActive = active && !isMissionUseKey(missionUseKey(active))
+  if (repeatable && !retireActive) return state
   return {
     ...state,
-    guides: { ...guides, missions: { active: id, done: active ? { ...done, [active]: true } : done } },
+    guides: { ...guides, missions: { ...(repeatable ? {} : { active: id }), done: retireActive ? { ...done, [active]: true } : done } },
   }
 }

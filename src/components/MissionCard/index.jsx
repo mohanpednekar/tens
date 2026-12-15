@@ -9,8 +9,8 @@ const Card = styled.section`
   min-width: 0;
   box-sizing: border-box;
   display: grid;
-  gap: 0.45rem;
-  padding: 0.67rem 0.75rem;
+  gap: 0.3rem;
+  padding: 0.48rem 0.65rem;
   border: 1px solid ${props => props.theme.color.borderStrong};
   border-radius: 0.65rem;
   background: ${props => props.theme.color.surface};
@@ -26,31 +26,21 @@ const Card = styled.section`
 
 const Header = styled.div`
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 0.58rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.42rem;
 
-  h2 { margin: 0.11rem 0 0; font: 700 1rem/1.18 ${props => props.theme.font.display}; }
+  h2 { margin: 0; font: 700 0.93rem/1.2 ${props => props.theme.font.display}; }
 `
 
 const Emblem = styled.span`
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 1.25em;
+  height: 1.25em;
   align-self: center;
-  border: 1px solid ${props => props.theme.color.borderStrong};
-  border-radius: 0.42rem;
   color: var(--mission-accent);
-  background: color-mix(in srgb, var(--mission-accent) 12%, ${props => props.theme.color.surface});
-`
 
-const Eyebrow = styled.span`
-  display: block;
-  color: ${props => props.theme.color.textMuted};
-  font: 700 0.68rem/1.2 ${props => props.theme.font.mono};
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 `
 
 const Detail = styled.p`
@@ -59,17 +49,13 @@ const Detail = styled.p`
   line-height: 1.33;
 `
 
-const Progress = styled.div`
-  display: grid;
-  gap: 0.25rem;
-`
-
-const Readout = styled.div`
+const Readout = styled.span`
+  white-space: nowrap;
   font: 600 0.72rem/1.2 ${props => props.theme.font.mono};
 `
 
 const Track = styled.div`
-  height: 0.46rem;
+  height: 0.34rem;
   border-radius: 0.12rem;
   background: ${props => props.theme.color.borderStrong};
   overflow: hidden;
@@ -92,27 +78,25 @@ const Tip = styled(Detail)`
 `
 
 const Route = styled.dl`
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.25rem 0.55rem;
-  align-items: baseline;
-  border-top: 1px dashed ${props => props.theme.color.borderStrong};
-  margin: 0.04rem 0 0;
-  padding-top: 0.38rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  margin: 0;
   color: ${props => props.theme.color.textMuted};
-  font-size: 0.77rem;
+  font-size: 0.75rem;
   line-height: 1.25;
 
-  dd { margin: 0; }
+  > div { display: flex; gap: 0.3rem; align-items: baseline; min-width: 0; }
+  dd { margin: 0; min-width: 0; }
   dt {
+    flex: none;
     font: 700 0.66rem/1.2 ${props => props.theme.font.mono};
-    letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 `
 
 const Preview = ({ label, step }) => step && (
-  <><dt>{label}</dt><dd>{step.title}{step.value && ` · ${step.value}`}</dd></>
+  <div><dt>{label}</dt><dd>{step.title}{step.value && ` · ${step.value}`}</dd></div>
 )
 
 const MissionCard = ({ mission, onContinue, continueLabel, onShown }) => {
@@ -122,37 +106,37 @@ const MissionCard = ({ mission, onContinue, continueLabel, onShown }) => {
   if (!mission) return null
   const { now, next, later } = mission
   const score = now.progress
-  const scoreText = score && `${formatAmount(score.current)} / ${formatAmount(score.target)} ${score.unit}`
+  const current = score ? Math.max(0, Math.min(score.current, score.target)) : 0
+  const count = score && `${formatAmount(current)} / ${formatAmount(score.target)}`
+  const scoreText = score && `${count} ${score.unit}`
+  const distinct = step => step && step.title !== now.title && step.title !== now.action
+  const showNext = distinct(next)
+  const showLater = distinct(later) && (!showNext || next.title !== later.title || next.value !== later.value)
   return (
     <Card aria-label="Current mission">
       <Header>
         <Emblem aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <svg width="100%" height="100%" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M10 2 18 10 10 18 2 10Z M10 6.5 13.5 10 10 13.5 6.5 10Z" />
           </svg>
         </Emblem>
-        <div>
-          <Eyebrow>Mission · Now</Eyebrow>
-          <h2 id={id}>{now.title}</h2>
-        </div>
+        <h2 id={id}>{now.title}</h2>
+        {score && <Readout aria-hidden="true">{count}</Readout>}
       </Header>
       {score && (
-        <Progress>
-          <Readout aria-hidden="true">{scoreText}</Readout>
-          <Track
-            role="progressbar" aria-label={score.label} aria-labelledby={score.label ? undefined : id}
-            aria-valuemin={0} aria-valuemax={score.target}
-            aria-valuenow={score.current} aria-valuetext={scoreText}
-            style={{ '--mission-progress': `${100 * score.current / score.target}%` }}
-          />
-        </Progress>
+        <Track
+          role="progressbar" aria-label={score.label} aria-labelledby={score.label ? undefined : id}
+          aria-valuemin={0} aria-valuemax={score.target}
+          aria-valuenow={current} aria-valuetext={scoreText}
+          style={{ '--mission-progress': `${score.target > 0 ? 100 * current / score.target : 0}%` }}
+        />
       )}
-      <Detail>{now.hint}</Detail>
+      {now.hint && now.hint !== now.title && <Detail>{now.hint}</Detail>}
       {now.tip && <Tip><span aria-hidden="true">⚡</span><span>{now.tip}</span></Tip>}
-      {(next || later) && (
+      {(showNext || showLater) && (
         <Route>
-          <Preview label="Next" step={next} />
-          <Preview label="Later" step={later} />
+          {showNext && <Preview label="Next" step={next} />}
+          {showLater && <Preview label="Later" step={later} />}
         </Route>
       )}
       {onContinue && <Button type="button" variant="primary" onClick={onContinue}>{now.action ?? continueLabel}</Button>}

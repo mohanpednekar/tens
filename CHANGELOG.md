@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Two new hidden achievements to discover.
 
 ### Changed
+- Mission cards take less space, and repeatable missions guide the first ten uses of each feature.
 - Updated the default iPhone and iPad icon with the ten beveled glass bars from Beyond a Googol.
 - The startup splash uses the thick glass bars from the third TENS teaser.
 
