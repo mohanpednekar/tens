@@ -150,7 +150,13 @@ describe('Dev Mode build isolation', () => {
     const workflow = readFileSync(join(root, '.github/workflows/store-release.yml'), 'utf8')
     const pages = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8')
     expect(workflow.match(/TENS_IOS_INTERNAL_DEV_MODE=1/g)).toHaveLength(1)
-    expect(workflow).toMatch(/export TENS_IOS_INTERNAL_DEV_MODE=0\s+if \[ "\$TESTFLIGHT_INTERNAL_ONLY" = true \]; then\s+export TENS_IOS_INTERNAL_DEV_MODE=1\s+fi\s+yarn build:capacitor/)
+    const buildStep = workflow.split('      - name: Build web assets and sync the iOS project\n')[1]
+      ?.split('\n      - name: ')[0]
+    expect(buildStep).toBeDefined()
+    expect(buildStep).toMatch(/^\s*export TENS_IOS_INTERNAL_DEV_MODE=0\s*$/m)
+    expect(buildStep).toMatch(/^\s*if \[ "\$TESTFLIGHT_INTERNAL_ONLY" = true \]; then\s+export TENS_IOS_INTERNAL_DEV_MODE=1\s+fi\s+yarn build:capacitor/m)
+    expect(buildStep.indexOf('TENS_IOS_INTERNAL_DEV_MODE=0'))
+      .toBeLessThan(buildStep.indexOf('if [ "$TESTFLIGHT_INTERNAL_ONLY" = true ]; then'))
     expect(workflow).toContain('internal_only:"$TESTFLIGHT_INTERNAL_ONLY"')
     expect(pages).not.toMatch(/build:dev|TENS_IOS_INTERNAL_DEV_MODE|dist\/dev/)
   })
