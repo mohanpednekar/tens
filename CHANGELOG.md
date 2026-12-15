@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Internal Arena preview: Minute to Win It gives you 60 seconds and ten taps to set a peak balance. Friends matches use an attempt, with one refilling each hour.
+- Internal Arena preview: Min It has its own screen next to Sprints. You have 60 seconds and up to ten successful moves to beat the round’s goal; unavailable moves don’t cost a tap. Matches use one attempt, with one refilling each hour.
 - The TENS homepage links to the community Discord.
 - Two new hidden achievements to discover.
 

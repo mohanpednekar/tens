@@ -36,7 +36,7 @@ const pages = [
   ['Foundry', 'open byte foundry', /foundry/i],
   ['Factory', 'open byte factory', /factory/i],
   ['Compute', 'open compute', /compute/i],
-  ['Arena', 'open arena', /arena/i],
+  ['Sprints', 'open arena', /sprints/i],
   ['Upgrades', 'open upgrades', /firmware/i],
   ['Challenges', 'open challenges', /challenges/i],
   ['Progress', 'open progress', /achievements|progress/i],

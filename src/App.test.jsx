@@ -302,7 +302,7 @@ test.each([true, false])('Challenges holds Factory challenges and Arena appears 
       return
     }
     fireEvent.click(arena)
-    expect(await screen.findByRole('heading', { name: 'Arena' }, { timeout: 10000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sprints', level: 1 }, { timeout: 10000 })).toBeInTheDocument()
     expect(screen.getByLabelText('sprint 10m')).toBeInTheDocument()
   } finally {
     DAILY_CHALLENGES_FEATURE.enabled = enabledBeforeTest
