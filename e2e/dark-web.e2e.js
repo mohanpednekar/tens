@@ -231,7 +231,7 @@ test('downloading a real local backup earns Write that down! once and saves the 
 
 test('Pandora’s Box stays hidden until the first intentional leak open', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
-  await seed(page, 'dark')
+  await seed(page, 'dark', 'single', { titleDeed: true, notFound: true })
   await openDarkWeb(page)
 
   const panel = page.getByLabel('Dark web achievement group')
