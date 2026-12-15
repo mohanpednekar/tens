@@ -7,7 +7,8 @@ import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
-import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, MULTIPLAYER_PLATFORM } from 'services/config'
+import { minuteFriendsAvailable } from 'services/minuteMatch'
 import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
 import { clearICloudRecoveryRequest, hasICloudRecoveryRequest, openICloudRecoveryAtLaunch } from 'services/iCloudRecovery'
@@ -121,6 +122,7 @@ const ChallengesPage = lazyPage(() => import('pages/ChallengesPage'))
 const PerksPage = lazyPage(() => import('pages/PerksPage'))
 const HyperscalePage = lazyPage(() => import('pages/HyperscalePage'))
 const ArenaPage = lazyPage(() => import('pages/ArenaPage'))
+const MinutePage = lazyPage(() => import('pages/ArenaPage/MinutePage'))
 const InfoPage = lazyPage(() => import('pages/InfoPage'))
 const MilestonesPage = lazyPage(() => import('pages/MilestonesPage'))
 const SettingsPage = lazyPage(() => import('pages/SettingsPage'))
@@ -221,7 +223,6 @@ function RunningGame({ iCloudStartupProof }) {
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
   if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
   const iCloudSync = useICloudSync(game, iCloudStartupProof)
-  const [showingMinuteTournament, setShowingMinuteTournament] = useState(false)
   const [minuteRoundActive, setMinuteRoundActive] = useState(false)
   const [dismissedICloudSlot, setDismissedICloudSlot] = useState(null)
   const iCloudSlot = game.savesMeta?.activeSlotId ?? '0'
@@ -343,6 +344,9 @@ function RunningGame({ iCloudStartupProof }) {
     && isAchievementConditionMet(game.state, { kind: 'rebootReached' })
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
   const showArena = mainGameUnlocked && isDailyChallengesAvailable(game.state)
+  const allowMinuteBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
+  const showMinute = showArena && !game.sandboxActive &&
+    (DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
 
   const unavailable = new Set([
     (!showBoosters || inlinePower) && 'boosters',
@@ -352,6 +356,7 @@ function RunningGame({ iCloudStartupProof }) {
     !showPerks && 'perks',
     !showChallenges && 'challenges',
     !showArena && 'arena',
+    !showMinute && 'minute',
     !showDev && 'dev',
     !ACHIEVEMENTS_FEATURE.enabled && 'achievements',
     !showDarkWeb && 'darkweb',
@@ -691,7 +696,10 @@ function RunningGame({ iCloudStartupProof }) {
         content = <ChallengesPage game={game} />
         break
       case 'arena':
-        content = <ArenaPage game={game} onMinuteViewChange={primary && !swipePreview ? setShowingMinuteTournament : undefined} onMinuteRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        content = <ArenaPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        break
+      case 'minute':
+        content = <MinutePage game={game} allowBots={allowMinuteBots} onRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} />
         break
       case 'milestones':
         content = <MilestonesPage game={game} onNavigate={swipePreview ? undefined : navigate} />
@@ -744,7 +752,6 @@ function RunningGame({ iCloudStartupProof }) {
     const paneView = primary ? (
       <NavGroupTabs
         group={compactGroup}
-        titleOverride={id === 'arena' && showingMinuteTournament && !swipePreview ? 'Arena' : undefined}
         titleIconAction={factoryTitleAction}
         currentPage={id}
         onNavigate={navigate}
@@ -834,6 +841,7 @@ function RunningGame({ iCloudStartupProof }) {
                 showPerks={showPerks}
                 showChallenges={showChallenges}
                 showArena={showArena}
+                showMinute={showMinute}
                 showTiers={showTiers}
                 themeMode={themeMode}
               />

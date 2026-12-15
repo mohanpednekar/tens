@@ -19,7 +19,7 @@ export const createMinuteTransport = () => {
   return {
     connect: async ({ kind, partyCode, onRoster, onPacket, onFailure }) => {
       await retiring
-      if (left || !minuteFriendsAvailable || !partyCode || !queues[kind]) throw new Error('Minute to Win It is unavailable')
+      if (left || !minuteFriendsAvailable || !partyCode || !queues[kind]) throw new Error('Min It is unavailable')
       adapter = await loadGameServicesModule()
       if (left || adapter.platform !== 'ios' || adapter.provider !== 'game-center') throw new Error('Wrong match transport')
       for (const [event, listener] of [['minuteRoster', onRoster], ['minutePacket', onPacket], ['minuteFailure', onFailure]]) {
