@@ -182,7 +182,8 @@ const deriveMission = state => {
       }, undefined, later)
     }
   }
-  if (clockGuided && finalTierReady && overclockLevel === null) {
+  // Once Scale Up guidance retires, keep preparing the next Overclock at its live threshold.
+  if (clockGuided && finalTierReady && (overclockLevel === null || !scaleGuided)) {
     return mission('prepareOverclock', factoryPage, {
       title: 'Prepare for Overclock', hint: `Build ${lastTier.symbol} levels.`, progress: tierProgress,
     }, nextClock, later)

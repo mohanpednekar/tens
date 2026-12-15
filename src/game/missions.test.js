@@ -309,6 +309,29 @@ describe('feature uses retire guidance, not the game action', () => {
     expect(getProgressionMission(levels(6))?.id).toBe('overclock')
   })
 
+  test('retired Scale Up guidance falls through to the next Overclock after a previous claim', () => {
+    const state = factory()
+    const rebuilding = {
+      ...state,
+      guides: { ...state.guides, scaleUpRevealed: true, missionUses: { scaleUp: 10, overclock: 1 } },
+      scaleUpCount: 9,
+      scaleUpTargetTierIndex: TIER_DEFINITIONS.length - 1,
+      overclockLastClaimCompletedLevels: 7,
+      owned: { ...state.owned, [lastTier.id]: 1 },
+    }
+    const levels = raw => ({ ...rebuilding, purchaseLevels: { ...rebuilding.purchaseLevels, [lastTier.id]: raw } })
+    expect(getOverclockRequirement(rebuilding)).toBe(11)
+    expect(getProgressionMission(levels(3))).toMatchObject({
+      id: 'prepareOverclock', next: { title: 'Overclock', value: '2 / 11 QB levels' },
+    })
+    expect(getProgressionMission(levels(6))).toMatchObject({
+      id: 'prepareOverclock', next: { title: 'Overclock', value: '5 / 11 QB levels' },
+    })
+    expect(getProgressionMission(levels(12))?.id).toBe('overclock')
+    const bothRetired = { ...levels(3), guides: { ...rebuilding.guides, missionUses: { scaleUp: 10, overclock: 10 } } }
+    expect(getProgressionMission(bothRetired)).toBeNull()
+  })
+
   test('after ten Reboots, their prompt does not take precedence over other missions', () => {
     const state = factory()
     const ready = { ...state, purge: { ...state.purge, points: 1e100 }, era: { ...state.era, count: 9 } }
