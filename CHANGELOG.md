@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- The startup splash uses the thick glass bars from the third TENS teaser.
 
 ### Deprecated
 
