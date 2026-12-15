@@ -133,6 +133,12 @@ const GAME_SERVICES_MAX_RETRIES = 10
       buyUnitModeRef.current = Boolean(enabled)
       if (!sandboxIdRef.current) saveBuyUnitPreference(Boolean(enabled))
       setBuyUnitModeState(Boolean(enabled))
+      // Only an explicit choice counts, not loading a device preference or swapping game slots.
+      const chosenMode = enabled ? 2 : 1
+      setState(previous => withEasterEggCounter(
+        'buyModesTried',
+        (previous.achievements?.counters?.buyModesTried ?? 0) | chosenMode,
+      )(previous))
     }, [])
 
     const currentBuyPreferences = useCallback(() => ({

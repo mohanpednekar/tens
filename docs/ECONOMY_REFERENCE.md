@@ -142,6 +142,8 @@ that button; tier autobuyers get `AUTOBUYER_UNIT_BATCH` (`'unit'`) as `autobuyer
 interval (a block of `getPurchaseBlockSize` units takes that many attempts) and the speed-upgrade bulk-level path is skipped. Other ladders
 (tickspeed, Compute Flops, …) are unaffected.
 
+For the hidden Buy mode achievement, the save-local `buyModesTried` counter is a two-bit mask (Bytes = 1, Bits = 2). Only explicit selections of the two visible modes set the bits; loading the device-local preference, switching saves, or repeatedly selecting one mode cannot complete it. Its reward is fictional, with no production effect or star.
+
 ### Buy max mode
 
 `isBuyMaxUnlocked(state)` — true once the `buyMaxRush` achievement is earned, or the legacy permanent `buyMaxUnlocked` flag is set. Unlocked by the `buyMaxRush` achievement (`BUY_MAX_RUSH_CLICKS` 10 same-button clicks on any screen within `BUY_MAX_RUSH_WINDOW_MS`; `recordRapidClick` fed by `App.jsx`'s click listener via `actions.recordButtonClick`); legacy `buyMaxUnlocked` saves keep it.
