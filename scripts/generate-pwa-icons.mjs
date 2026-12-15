@@ -1,4 +1,5 @@
 import sharp from 'sharp'
+import { teaserLauncherSvg } from './ios-teaser-bars.mjs'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { themes } from '../src/theme/tokens.js'
 import { buildIOSIconComposition, iosComposerIcons } from './ios-icon-composer.mjs'
@@ -152,7 +153,8 @@ if (existsSync(IOS_ASSETS)) {
   // separate from the always-branded web and Android artwork.
   const composerPath = 'ios/App/App/AppIcon.icon'
   mkdirSync(`${composerPath}/Assets`, { recursive: true })
-  writeFileSync(`${composerPath}/Assets/Signal.png`, await renderSquare(risingTen({ field: false }), 1024))
+  writeFileSync(`${composerPath}/Assets/Signal.png`, await renderSquare(teaserLauncherSvg(), 1024))
+  writeFileSync('src/pages/SettingsPage/app-icons/trailer-bars.png', await renderSquare(teaserLauncherSvg('dark'), 192))
   for (const spec of iosComposerIcons) {
     const path = `ios/App/App/${spec.bundle}.icon`
     if (existsSync(`${path}/Assets/${spec.image}`)) {

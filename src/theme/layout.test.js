@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { getLayoutClass, isSplitEligible, media, LAYOUT_CLASSES } from './layout'
+import { getLayoutClass, media, LAYOUT_CLASSES } from './layout'
 
 const cls = (width, height = 800) => getLayoutClass({ width, height })
 
@@ -29,24 +29,6 @@ describe('getLayoutClass', () => {
       }),
       { numRuns: 200 }
     )
-  })
-})
-
-describe('isSplitEligible', () => {
-  test.each([
-    [820, 1180, false],
-    [984, 1016, true],
-    [890, 626, true],
-    [626, 890, false],
-    [466, 678, false],
-    [800, 830, true],
-    [783, 783, false],
-    [784, 784, true],
-    [784, 981, false], // ratio 0.799
-    [784, 980, true], // ratio 0.8
-    [1180, 820, true],
-  ])('%ix%i → %s', (width, height, expected) => {
-    expect(isSplitEligible({ width, height })).toBe(expected)
   })
 })
 

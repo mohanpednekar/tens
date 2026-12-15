@@ -7,7 +7,7 @@ import { getDevDockContext } from './dockContext'
 
 const Dock = styled.div`
   inset-block-end: calc(${p => p.$bottomClearance ?? 'env(safe-area-inset-bottom)'} + 0.65rem);
-  inset-inline-end: 0.65rem;
+  inset-inline-end: calc(${p => p.$rightInset ?? '0px'} + 0.65rem);
   position: fixed;
   z-index: 860;
 `
@@ -120,7 +120,7 @@ const QuickSeeds = ({ game, actions, message, onBeforeSeed }) => {
   )
 }
 
-const DevDock = ({ game, bottomClearance, page, firmwareTab, onBeforeSeed, onOpenDevPage }) => {
+const DevDock = ({ game, bottomClearance, rightInset, page, firmwareTab, onBeforeSeed, onOpenDevPage }) => {
   const [open, setOpen] = useState(false)
   const returnFocus = useRef(false)
   const context = getDevDockContext(page, firmwareTab, game.state)
@@ -131,7 +131,7 @@ const DevDock = ({ game, bottomClearance, page, firmwareTab, onBeforeSeed, onOpe
   const bindCloseButton = useCallback(node => { node?.focus() }, [])
 
   return (
-    <Dock $bottomClearance={bottomClearance}>
+    <Dock $bottomClearance={bottomClearance} $rightInset={rightInset}>
       {!open ? (
         <DockButton ref={bindOpener} aria-expanded={false} aria-label="open dev controls" onClick={() => setOpen(true)} type="button" variant={game.devModeActive ? 'primary' : 'neutral'}>
           <ButtonContent>{game.devModeActive ? '🧪 Dev save' : '🧪 Dev'}</ButtonContent>

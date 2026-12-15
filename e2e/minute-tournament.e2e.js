@@ -1,0 +1,136 @@
+import { expect, test } from './player-test.js'
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+
+for (const theme of ['light', 'dark']) {
+  test(`Minute to Win It runs from real Arena controls at phone size (${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 430, height: 932 })
+    const time = Date.UTC(2026, 11, 15, 12)
+    await page.clock.install({ time })
+    const snapshot = SEEDS.s3()
+    snapshot.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+    await page.addInitScript(({ snapshot, mode }) => {
+      localStorage.setItem('tens_theme_preference', mode)
+      localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
+      localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+    }, { snapshot, mode: theme })
+    await page.goto('')
+    await page.getByRole('button', { name: 'open arena', exact: true }).click()
+    await page.clock.runFor(14_000) // allow real seed achievements and Arena motion to settle
+    const modes = page.getByRole('group', { name: 'Arena mode' })
+    await modes.getByRole('button', { name: 'Minute to Win It' }).press('Enter')
+    const round = page.getByRole('region', { name: 'Minute to Win It' })
+    await expect(round.getByText('Friends matches need Game Center.')).toBeVisible()
+    await expect(round.getByRole('button', { name: 'Host a duel' })).toHaveCount(0)
+
+    await round.getByRole('button', { name: 'Start practice' }).click()
+    const actions = round.locator('[aria-label="Tournament actions"]')
+    await expect(actions.getByRole('button')).toHaveCount(10)
+    const screen = page.getByRole('dialog', { name: 'Active Minute to Win It round' })
+    await expect(screen.getByRole('button')).toHaveCount(10)
+    await expect(page.getByRole('navigation', { name: 'main navigation' })).toHaveCount(0)
+    const stats = field => round.locator('dl div').filter({ hasText: new RegExp(`^${field}`) }).locator('dd')
+    await expect(stats('Taps left')).toHaveText('10')
+    const scoreCell = round.locator('[data-stat="peak"] dd')
+    await expect(scoreCell).toHaveText(/\d/)
+    const accelerate = actions.getByRole('button', { name: 'Accelerate' })
+    expect((await accelerate.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    await accelerate.click()
+    await expect(stats('Taps left')).toHaveText('9')
+    await expect(scoreCell).toHaveText(/\d/)
+
+    if (process.env.MINUTE_PREVIEW_PATH) {
+      await page.screenshot({ path: `${process.env.MINUTE_PREVIEW_PATH}-${theme}.png`, animations: 'disabled',
+        style: '[data-achievement-toast] { visibility: hidden !important; }' })
+    }
+
+    // Move test time without invoking an engine action or hidden input.
+    await page.clock.fastForward(61_000)
+    await expect(round.getByText('Round complete')).toBeFocused()
+    await expect(stats('Time left')).toHaveText('0:00')
+    await expect(round.getByText('Practice score:', { exact: false })).toBeVisible()
+    await expect(actions).toHaveCount(0)
+    await round.getByRole('button', { name: 'Back to the round' }).click()
+    await expect(round.getByRole('button', { name: 'Start practice' })).toBeVisible()
+    await modes.getByRole('button', { name: 'Sprints' }).click()
+    await expect(round).toHaveCount(0)
+  })
+}
+
+// Simulates the GameKit transport, not player input or the tournament engine.
+// The two connected remote fixtures get the same code and send a normal hello.
+test('friends lobby and shared start use one real local attempt', async ({ page }) => {
+  await page.setViewportSize({ width: 430, height: 932 })
+  await page.clock.install({ time: Date.UTC(2026, 11, 15, 12) })
+  const snapshot = SEEDS.s3()
+  snapshot.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+  await page.addInitScript(snapshot => {
+    localStorage.setItem('tens_theme_preference', 'dark')
+    localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
+    localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+  }, snapshot)
+  await page.route(url => url.pathname.endsWith('/services/minuteMatch/index.js'), route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `
+      export const minuteFriendsAvailable = true
+      export const createMinuteBotTransport = () => {
+        const roster = { localPlayerId: 'local-bot', localName: 'You', players: [] }
+        return { connect: async () => roster, seal: async () => roster, send: async () => {}, leave: async () => {} }
+      }
+      export const createMinuteTransport = () => {
+        let receive, proof
+        const roster = { localPlayerId: 'local', localName: 'You', players: [
+          { id: 'friend1', name: 'Friend 1' }, { id: 'friend2', name: 'Friend 2' },
+        ] }
+        const seen = new Set()
+        const wire = (from, message) => queueMicrotask(() => receive({ from, data: JSON.stringify({ v: 1, ...message }) }))
+        return {
+          connect: async ({ partyCode, onPacket }) => {
+            receive = onPacket
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tens-private-minute-v1:' + partyCode))
+            proof = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+            return roster
+          },
+          send: async ({ to, data }) => {
+            const message = JSON.parse(data)
+            if (message.type !== 'hello' || seen.has(to)) return
+            seen.add(to)
+            wire(to, { type: 'hello', proof, creator: false, reply: true, nonce: (to === 'friend1' ? 'a' : 'b').repeat(32) })
+            wire(to, { type: 'ready' })
+          },
+          seal: async () => roster,
+          leave: async () => {},
+        }
+      }
+    `,
+  }))
+  await page.goto('')
+  await page.getByRole('button', { name: 'open arena', exact: true }).click()
+  await page.clock.runFor(14_000)
+  const modes = page.getByRole('group', { name: 'Arena mode' })
+  await modes.getByRole('button', { name: 'Minute to Win It' }).press('Enter')
+  const stage = page.getByRole('region', { name: 'Minute to Win It' })
+  await expect(stage.getByText('1 of 10 attempts available.', { exact: false })).toBeVisible()
+  await stage.getByRole('button', { name: 'Host a group' }).click()
+  await expect(stage.getByText('3 connected', { exact: false })).toBeVisible()
+  const start = stage.getByRole('button', { name: 'Start group' })
+  await expect(start).toBeEnabled()
+
+  const capture = process.env.MINUTE_PREVIEW_PATH
+  if (capture) await page.screenshot({ path: `${capture}-friends-lobby.png`, animations: 'disabled', style: '[data-toast-viewport] { visibility: hidden !important; }' })
+  await start.click()
+  await expect(stage.getByText('Starting together…')).toBeVisible()
+  await page.clock.runFor(1_450)
+  const buy = stage.getByRole('button', { name: 'Accelerate' })
+  await expect(buy).toBeEnabled()
+  await buy.click()
+  const taps = stage.locator('dl div').filter({ hasText: /^Taps left/ }).locator('dd')
+  await expect(taps).toHaveText('9')
+
+  if (capture) await page.screenshot({ path: `${capture}-friends-round.png`, animations: 'disabled', style: '[data-toast-viewport] { visibility: hidden !important; }' })
+  await page.clock.fastForward(61_000)
+  await expect(stage.getByRole('list', { name: 'Match results' })).toBeVisible()
+  await stage.getByRole('button', { name: 'Back to Arena modes' }).click()
+  await expect(stage.getByText('0 of 10 attempts available.', { exact: false })).toBeVisible()
+  await expect(stage.getByRole('button', { name: 'Host a duel' })).toBeDisabled()
+})

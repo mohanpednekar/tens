@@ -4,6 +4,7 @@ import { makeSwipeIconFlight } from 'components/SwipeViews/iconFlight.js'
 import { hidePageIndicator, showPageIndicator, SWIPE_BLOCKER } from 'components/SwipeViews/pageIndicator.js'
 
 const SURFACE = '[data-swipe-views]'
+const SCROLLPORT = '[data-view-scrollport]'
 const INTERACTIVE = [
   'a', 'button', 'input', 'select', 'textarea', 'label', 'summary',
   '[contenteditable]:not([contenteditable="false"])', '[draggable="true"]',
@@ -88,7 +89,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
       return
     }
     if (landed.current === active) {
-      const pane = root.current?.closest('[data-pane]')
+      const pane = root.current?.closest(SCROLLPORT)
       const offset = inner ? Math.max(0, (stage.current?.getBoundingClientRect().top ?? 0) - (pane?.getBoundingClientRect().top ?? 0) + (pane?.scrollTop ?? window.scrollY)) : 0
       const scroll = pane?.scrollTop ?? window.scrollY
       if (scroll > offset) (pane ?? window).scrollTo({ top: offset, behavior: 'instant' })
@@ -114,7 +115,7 @@ export const useSwipeViews = (views, active, onChange, { blocked, inner, rail, d
     const stageElement = stage.current
     const width = stageElement?.getBoundingClientRect().width
     if (!width || !incoming.current || prefersReducedMotion() || typeof outgoing.current?.animate !== 'function') return null
-    const top = root.current?.closest('[data-pane]')?.getBoundingClientRect().top ?? 0
+    const top = root.current?.closest(SCROLLPORT)?.getBoundingClientRect().top ?? 0
     const slide = { next, width, x: 0, direction }
     motion.current = slide
     incoming.current.style.top = `${Math.max(0, top - stageElement.getBoundingClientRect().top)}px`

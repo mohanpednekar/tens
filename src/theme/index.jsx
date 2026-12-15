@@ -23,6 +23,6 @@ export const ThemeProvider = ({ mode = DEFAULT_MODE, themeStyle = DEFAULT_THEME_
 )
 
 export { LayoutProvider, useLayoutClass, useViewportLayout } from './LayoutContext'
-export { getLayoutClass, isSplitEligible, media, LAYOUT_CLASSES } from './layout'
+export { getLayoutClass, media, LAYOUT_CLASSES } from './layout'
 export { gameOnly } from './game'
 export { breakpoints, GlobalStyle, buildTheme, themes, MODES, DEFAULT_MODE, DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_IDS }

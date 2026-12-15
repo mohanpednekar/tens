@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { expect, test } from 'vitest'
+import { teaserLauncherSvg } from './ios-teaser-bars.mjs'
 import { themes } from '../src/theme/tokens.js'
 import { buildIOSIconComposition, iosComposerIcons } from './ios-icon-composer.mjs'
 
@@ -73,7 +74,8 @@ test('both Xcode icons keep a transparent mark, distinct flat light/dark modes, 
     expect(composition['supported-platforms']).toEqual({ squares: 'shared' })
     const [layer] = composition.groups[0].layers
     const [lightInk, darkInk, monoInk] = layer['fill-specializations']
-    expect(lightInk.value.solid).not.toBe(light.value.solid)
+    if (spec.glass) expect(lightInk.value).toBe('automatic')
+    else expect(lightInk.value.solid).not.toBe(light.value.solid)
     expect(darkInk).toEqual({ appearance: 'dark', value: 'automatic' })
     expect(monoInk).toEqual({ appearance: 'tinted', value: { solid: 'extended-gray:1.00000,1.00000' } })
     const image = sharp(read(`${bundle}/Assets/${layer['image-name']}`))
@@ -86,27 +88,43 @@ test('both Xcode icons keep a transparent mark, distinct flat light/dark modes, 
   expect(project).toContain('ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;')
 })
 
-test('the ten bars match the trailer title frame in a single default-theme ink', async () => {
-  const { data, info } = await sharp(read('ios/App/App/AppIcon.icon/Assets/Signal.png'))
-    .flatten({ background: themes.dark.color.page }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-  const pixel = (x, y) => {
-    const i = (y * info.width + x) * 3
-    return data.subarray(i, i + 3).toString('hex')
+test('native launcher matches all ten teaser bar heights and fits in the icon mask', async () => {
+  const file = 'ios/App/App/AppIcon.icon/Assets/Signal.png'
+  const { data, info } = await sharp(read(file)).raw().toBuffer({ resolveWithObject: true })
+  const alpha = (x, y) => data[(y * info.width + x) * 4 + 3]
+  const scale = 788 / 429
+  const yOf = y => Math.round(512 + scale * (y - 81))
+  const rows = Array.from({ length: 1024 }, (_, i) => i)
+  for (const [i, height] of [44, 54, 63, 72, 83, 97, 114, 132, 148, 162].entries()) {
+    const x = Math.round(118 + scale * (i * 44 + 16.5))
+    const tip = rows.find(y => alpha(x, y) > 128)
+    const base = rows.findLast(y => alpha(x, y) > 128)
+    expect(Math.abs(tip - yOf(162 - height))).toBeLessThanOrEqual(1)
+    expect(Math.abs(base - yOf(162))).toBeLessThanOrEqual(1)
+    expect(alpha(x + Math.round(22 * scale), yOf(147))).toBe(0)
   }
-  const { accent, page } = themes.dark.color
-  expect(pixel(0, 0)).toBe(page.slice(1).toLowerCase())
-  // At the center of each round-ended bar, compare the actual raster tip
-  // against frame 673's source heights after uniformly scaling and centering.
-  const expected = [634, 604, 570, 538, 514, 497, 482, 459, 419, 361]
-  let previous = info.height
-  for (const [index, top] of expected.entries()) {
-    const x = Math.round(195.125 + index * 70.4167)
-    const start = Array.from({ length: info.height }, (_, y) => y)
-      .find(y => pixel(x, y) === accent.slice(1).toLowerCase())
-    expect(Math.abs(start - top)).toBeLessThanOrEqual(1)
-    expect(start).toBeLessThan(previous)
-    expect(pixel(x, 654)).toBe(accent.slice(1).toLowerCase())
-    expect(pixel(x + 30, 654)).toBe(page.slice(1).toLowerCase())
-    previous = start
+  expect(await hasNoClippedMark(file, 0.45, true)).toBe(true)
+  const launcher = await sharp(Buffer.from(teaserLauncherSvg())).raw().toBuffer()
+  expect(data.equals(launcher)).toBe(true)
+  const preview = 'src/pages/SettingsPage/app-icons/trailer-bars.png'
+  const expectedPreview = await sharp(Buffer.from(teaserLauncherSvg('dark'))).resize(192).png().toBuffer()
+  expect(read(preview).equals(expectedPreview)).toBe(true)
+})
+
+test('the same ten bars are distinct in light, dark, and tinted art at 48 pixels', async () => {
+  const luminance = rgb => rgb.reduce((sum, color, index) => {
+    const s = color / 255
+    return sum + [0.2126, 0.7152, 0.0722][index] * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4)
+  }, 0)
+  for (const appearance of ['light', 'dark', 'tinted']) {
+    const { data, info } = await sharp(Buffer.from(teaserLauncherSvg(appearance))).resize(48).raw().toBuffer({ resolveWithObject: true })
+    const color = (x, y) => data.subarray((y * 48 + x) * info.channels, (y * 48 + x) * info.channels + 3)
+    const background = luminance(color(0, 0))
+    const on = Array.from({ length: 48 }, (_, x) => {
+      const pixel = luminance(color(x, 28))
+      return (Math.max(pixel, background) + 0.05) / (Math.min(pixel, background) + 0.05) >= (appearance === 'tinted' ? 4.5 : 3)
+    })
+    expect(on.filter((pixel, i) => pixel && !on[i - 1]), appearance).toHaveLength(10)
   }
+  expect(themes.light.color.page).not.toBe(themes.dark.color.page)
 })

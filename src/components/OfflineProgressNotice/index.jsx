@@ -361,7 +361,7 @@ const OfflineProgressNotice = ({
   )
 
   return (
-    <OfflineNoticeOverlay data-nav-overlay $fading={offlineNoticeFading} onClick={dismissFromBackdrop}>
+    <OfflineNoticeOverlay data-modal-viewport data-nav-overlay $fading={offlineNoticeFading} onClick={dismissFromBackdrop}>
       <OfflineNoticeCard ref={modalRef} role="dialog" aria-modal="true" aria-label="offline progress notice" tabIndex={-1}>
         <NoticeTitle ref={titleRef} tabIndex={-1}>💤 Resumed from sleep</NoticeTitle>
         <NoticeStats>

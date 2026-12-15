@@ -36,17 +36,11 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const pausedForICloud = useRef(false)
     const viewedTrialRef = useRef(null)
     const trialPageHiddenRef = useRef(false)
-    const trialObscuredRef = useRef(false)
     const getViewedTrial = useCallback(() =>
-      !trialPageHiddenRef.current && !trialObscuredRef.current && document.visibilityState === 'visible' ? viewedTrialRef.current : null, [])
+      !trialPageHiddenRef.current && document.visibilityState === 'visible' ? viewedTrialRef.current : null, [])
     const setTrialViewing = useCallback((formatId, viewing) => {
       if (!viewing && viewedTrialRef.current !== formatId) return
       viewedTrialRef.current = viewing ? formatId : null
-      if (!pausedForICloud.current) setState(syncDailyViewing(getViewedTrial(), Date.now()))
-    }, [getViewedTrial])
-    const setTrialObscured = useCallback(obscured => {
-      if (trialObscuredRef.current === obscured) return
-      trialObscuredRef.current = obscured
       if (!pausedForICloud.current) setState(syncDailyViewing(getViewedTrial(), Date.now()))
     }, [getViewedTrial])
     const [offlineProgress, setOfflineProgress] = useState(initial.offlineProgress)
@@ -133,6 +127,12 @@ const GAME_SERVICES_MAX_RETRIES = 10
       buyUnitModeRef.current = Boolean(enabled)
       if (!sandboxIdRef.current) saveBuyUnitPreference(Boolean(enabled))
       setBuyUnitModeState(Boolean(enabled))
+      // Only an explicit choice counts, not loading a device preference or swapping game slots.
+      const chosenMode = enabled ? 2 : 1
+      setState(previous => withEasterEggCounter(
+        'buyModesTried',
+        (previous.achievements?.counters?.buyModesTried ?? 0) | chosenMode,
+      )(previous))
     }, [])
 
     const currentBuyPreferences = useCallback(() => ({
@@ -526,7 +526,6 @@ const GAME_SERVICES_MAX_RETRIES = 10
       purge: () => manualAction('purge', purgeGame),
       dailyStart: (formatId, setup) => setState(startDailyRun(formatId, Date.now(), setup)),
       setTrialViewing,
-      setTrialObscured,
       setTrialAutoPause: (formatId, enabled) => setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
       dailyForfeit: formatId => setState(forfeitDailyRun(formatId)),
       dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
@@ -641,7 +640,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       pinMuseumEntry: entryId => setState(pinMuseumEntry(entryId)),
       unpinMuseumEntry: entryId => setState(unpinMuseumEntry(entryId)),
     }
-  }, [getViewedTrial, manualAction, setTrialObscured, setTrialViewing])
+  }, [getViewedTrial, manualAction, setTrialViewing])
 
   const resetGame = useCallback(() => {
     if (!sandboxIdRef.current) {
