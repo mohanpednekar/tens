@@ -9,8 +9,9 @@ const SHORT = 30
 const START_X = 500
 const START_Y = 300
 
-const Harness = ({ views = VIEWS, active = 'b', onChange, blocked }) => {
+const Harness = ({ views = VIEWS, active = 'b', onChange, blocked, onHook }) => {
   const swipe = useSwipeViews(views, active, onChange, { blocked })
+  onHook?.(swipe)
   return (
     <div ref={swipe.ref} data-swipe-views data-testid="surface">
       <span data-testid="plain">plain</span>
@@ -54,6 +55,24 @@ describe('adjacentSwipeView', () => {
   })
   test('tolerates a missing view list', () => {
     expect(adjacentSwipeView(undefined, 'a', 1)).toBeUndefined()
+  })
+})
+
+describe('useSwipeViews eligibility', () => {
+  test.each([
+    ['a single view', { views: [{ id: 'b' }] }, false],
+    ['an unknown active view', { active: 'zzz' }, false],
+    ['blocked', { blocked: true }, false],
+    ['several views with a known active view', {}, true],
+  ])('enabled for %s is %s', (_name, props, expected) => {
+    let hook
+    render(<Harness onChange={vi.fn()} onHook={value => { hook = value }} {...props} />)
+    expect(hook.enabled).toBe(expected)
+  })
+  test('disabled without an onChange handler', () => {
+    let hook
+    render(<Harness onHook={value => { hook = value }} />)
+    expect(hook.enabled).toBe(false)
   })
 })
 
