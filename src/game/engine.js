@@ -1545,6 +1545,30 @@ const COMPUTE_LADDER_FIELDS = ['computeCores', 'computeNodes', 'computeClusters'
 // that predate the counter.
 export const getLifetimePurges = state => Math.max(state.achievements?.counters?.purges ?? 0, state.purge?.count ?? 0)
 
+// Presentation-only history: credit successful main-game actions, not navigation, guide views,
+// challenge play, or Scale Up Head Start. No counter needs to grow beyond the last guided use.
+export const MISSION_USE_LIMIT = 10
+export const isMissionUseKey = id => id === 'scaleUp' || id === 'overclock'
+  || (/^unlock:tier\d{2}$/.test(id) && (TIER_INDEX_BY_ID[id.slice(7)] ?? 0) > 0)
+export const getMissionUses = (state, id) => {
+  const saved = state.guides?.missionUses?.[id]
+  // Legacy shown/done flags don't prove any completed uses.
+  return Number.isSafeInteger(saved) ? Math.min(MISSION_USE_LIMIT, Math.max(0, saved)) : 0
+}
+const recordMissionUse = (state, id) => {
+  if (!state.intro?.mainGameUnlocked || getActiveChallenge(state)) return state
+  const uses = getMissionUses(state, id)
+  if (uses >= MISSION_USE_LIMIT) return state
+  return { ...state, guides: { ...state.guides, missionUses: { ...state.guides?.missionUses, [id]: uses + 1 } } }
+}
+const recordTierMissionUse = (before, after, tierId) => {
+  if (before === after || before.purchaseLevels?.[tierId] === after.purchaseLevels?.[tierId]) return after
+  const tier = TIER_DEFINITIONS[(TIER_INDEX_BY_ID[tierId] ?? TIER_DEFINITIONS.length) + 1]
+  return tier && !isTierUnlocked(before)(tier) && isTierUnlocked(after)(tier)
+    ? recordMissionUse(after, `unlock:${tier.id}`)
+    : after
+}
+
 export const FIRST_SCALE_UP_REVEAL_LEVELS = 2
 export const isScaleUpRevealed = state => state.guides?.scaleUpRevealed === true ||
   Boolean(state.guides?.seen?.scaleUp) ||
@@ -3060,7 +3084,7 @@ const buyTierCore = tierId => state => {
     },
   }
 
-  return latchScaleUpReveal(nextState, tierId)
+  return recordTierMissionUse(state, latchScaleUpReveal(nextState, tierId), tierId)
 }
 
 export const buyTier = (tierId) => state => applyChallengePurchaseEffects(tierId, state, buyTierCore(tierId)(state))
@@ -3114,7 +3138,7 @@ const buyTierQuantityCore = (tierId, quantity) => state => {
     },
   }
 
-  return latchScaleUpReveal(nextState, tierId)
+  return recordTierMissionUse(state, latchScaleUpReveal(nextState, tierId), tierId)
 }
 
 export const buyTierQuantity = (tierId, quantity) => state => applyChallengePurchaseEffects(tierId, state, buyTierQuantityCore(tierId, quantity)(state))
@@ -3277,7 +3301,7 @@ const grantTierUnits = (tierId, quantity) => state => {
     purchaseLevelProgress: { ...state.purchaseLevelProgress, [tierId]: newProgress },
   }
 
-  return latchScaleUpReveal(result, tierId)
+  return recordTierMissionUse(state, latchScaleUpReveal(result, tierId), tierId)
 }
 
 // Disk sizes the player may provision: ladder steps 1..unlockedDiskSteps. Step 1 is free; every later
@@ -8884,14 +8908,17 @@ export const normalizeOverclockFastCap = state => typeof state.overclockFastCapE
 const withinOverclockFastCap = state => !normalizeOverclockFastCap(state)
   && (state.scaleUpCount ?? 0) <= OVERCLOCK_FAST_SCALE_UP_CAP
 
-export const scaleUpGame = state => restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state)))
+export const scaleUpGame = state => {
+  const next = restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state)))
+  return next === state ? state : recordMissionUse(next, 'scaleUp')
+}
 export const overclockGame = state => {
   const core = overclockGameCore(state)
   if (core === state) return restartBitRotGrace(state, withCacheWarm(state, core))
   const next = { ...restartBitRotGrace(state, startFactoryLadder(core, state)),
     overclockFastCapExceeded: !withinOverclockFastCap(state),
   }
-  return detectAchievements(recordOverclockAchievementCounters(state, next))
+  return detectAchievements(recordOverclockAchievementCounters(state, recordMissionUse(next, 'overclock')))
 }
 
 // Shared by actual claims and the paid head start. Only advance ladder progress:

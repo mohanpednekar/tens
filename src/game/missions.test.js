@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
-  createInitialGameState, latchMainGameUnlocked, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
+  buyTierQuantity, createInitialGameState, getMissionUses, getOverclockRequirement, latchMainGameUnlocked,
+  overclockGame, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
 } from 'game/engine'
 import { markGuideSeen, mergeGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
@@ -159,7 +160,7 @@ describe('progression missions', () => {
   })
 })
 
-describe('missions are shown once while new', () => {
+describe('onboarding and repeatable mission history', () => {
   const show = state => {
     const current = getProgressionMission(state)
     return current ? recordMissionShown(current.id)(state) : state
@@ -181,14 +182,15 @@ describe('missions are shown once while new', () => {
   })
 
   test('an interrupted goal comes back until it is reached', () => {
-    const climbing = recordMissionShown('unlock:tier05')(recordMissionShown('unlock:tier04')(factory()))
+    const climbing = show(factory())
     const interrupted = recordMissionShown('firstPurge')(recordMissionShown('reboot')(climbing))
     expect(interrupted).toBe(climbing)
-    expect(isMissionDone(interrupted, 'unlock:tier05')).toBe(false)
-    expect(isMissionDone(interrupted, 'unlock:tier04')).toBe(true)
+    expect(isMissionDone(interrupted, 'growFactory')).toBe(false)
+    expect(getProgressionMission(interrupted).id).toBe('growFactory')
+    expect(recordMissionShown('unlock:tier04')(factory())).toEqual(factory())
   })
 
-  test('the first Purge has its own mission; later runs offer Purge every time', () => {
+  test('the first Purge has its own mission; Purge guidance ends after ten', () => {
     const state = factory()
     const final = { ...state, scaleUpTargetTierIndex: 9, owned: { ...state.owned, [lastTier.id]: 1 } }
     const frozen = { ...final, resources: { ...final.resources, [MONEY_ID]: PURGE_THRESHOLD } }
@@ -199,6 +201,8 @@ describe('missions are shown once while new', () => {
     const climbing = recordMissionShown('scaleUp')(factory())
     expect(recordMissionShown('purge')(climbing)).toBe(climbing)
     expect(getProgressionMission(recordMissionShown('purge')(repeat))?.id).toBe('purge')
+    expect(getProgressionMission({ ...repeat, purge: { ...repeat.purge, count: 9 } })?.id).toBe('purge')
+    expect(getProgressionMission({ ...repeat, achievements: { counters: { purges: 10 } } })).toBeNull()
   })
 
   test('near a googol, Purge replaces a ready Scale Up or Overclock', () => {
@@ -227,8 +231,64 @@ describe('missions are shown once while new', () => {
   test('the record survives loading and drops malformed entries', () => {
     const shown = recordMissionShown('unlock:tier02')(recordMissionShown('growFactory')(factory()))
     const saved = { ...shown.guides, missions: { ...shown.guides.missions, done: { ...shown.guides.missions.done, bogus: 'yes' } } }
-    const loaded = mergeGuides(factory(), saved)
-    expect(loaded.guides.missions).toEqual({ active: 'unlock:tier02', done: { growFactory: true } })
+    const loaded = mergeGuides(factory(), { ...saved, missionUses: { scaleUp: 8, overclock: 50, 'unlock:tier99': 3, 'unlock:tier02': -1 } })
+    expect(loaded.guides.missions).toEqual({ done: { growFactory: true } })
+    expect(loaded.guides.missionUses).toEqual({ scaleUp: 8, overclock: 10 })
     expect(mergeGuides(factory(), { ...shown.guides, missions: undefined }).guides.missions).toBeUndefined()
+  })
+})
+
+describe('feature uses retire guidance, not the game action', () => {
+  test('a tier reveal counts only when a purchase opens it, independently of other tiers', () => {
+    const state = factory()
+    const ready = {
+      ...state,
+      guides: { ...state.guides, missionUses: { 'unlock:tier02': 9 } },
+      everUnlockedTierIds: { tier01: true, tier02: true },
+      scaleUpTargetTierIndex: 1,
+      scaleUpCount: 1,
+      resources: { ...state.resources, [MONEY_ID]: 1e12 },
+      purchaseLevels: { tier01: 2 },
+    }
+    expect(getProgressionMission(ready)?.id).toBe('unlock:tier02')
+    expect(getMissionUses(recordMissionShown('unlock:tier02')(ready), 'unlock:tier02')).toBe(9)
+    const partial = buyTierQuantity('tier01', 1)(ready)
+    expect(getMissionUses(partial, 'unlock:tier02')).toBe(9)
+    const revealed = buyTierQuantity('tier01', Number.MAX_SAFE_INTEGER)(partial)
+    expect(getMissionUses(revealed, 'unlock:tier02')).toBe(10)
+    expect(getMissionUses(revealed, 'unlock:tier03')).toBe(0)
+    expect(isMissionDone(revealed, 'unlock:tier02')).toBe(true)
+    expect(getProgressionMission(revealed)?.id).toBe('unlock:tier03')
+  })
+
+  test('the tenth Scale Up and tenth Overclock succeed but retire their own guidance', () => {
+    const state = factory()
+    const tracked = { ...state, guides: { ...state.guides, missionUses: { scaleUp: 9, overclock: 9 } } }
+    expect(scaleUpGame(tracked)).toBe(tracked)
+    const scaled = scaleUpGame({ ...tracked, purchaseLevels: { tier01: 4 } })
+    expect(scaled.scaleUpCount).toBe(1)
+    expect(isMissionDone(scaled, 'prepareScaleUp')).toBe(true)
+    expect(isMissionDone(scaled, 'prepareOverclock')).toBe(false)
+
+    const ready = {
+      ...scaled,
+      scaleUpTargetTierIndex: 9,
+      owned: { ...scaled.owned, [lastTier.id]: 1 },
+      purchaseLevels: { [lastTier.id]: getOverclockRequirement(scaled) + 1 },
+    }
+    expect(getProgressionMission(ready)?.id).toBe('overclock')
+    const clocked = overclockGame(ready)
+    expect(getMissionUses(clocked, 'overclock')).toBe(10)
+    expect(getMissionUses(clocked, 'scaleUp')).toBe(10)
+    expect(isMissionDone(clocked, 'prepareOverclock')).toBe(true)
+    expect(mergeGuides(factory(), clocked.guides).guides.missionUses).toEqual({ scaleUp: 10, overclock: 10 })
+  })
+
+  test('after ten Reboots, their prompt does not take precedence over other missions', () => {
+    const state = factory()
+    const ready = { ...state, purge: { ...state.purge, points: 1e100 }, era: { ...state.era, count: 9 } }
+    expect(getProgressionMission(ready)?.id).toBe('reboot')
+    const done = { ...ready, era: { ...ready.era, count: 10 } }
+    expect(getProgressionMission(done)?.id).not.toBe('reboot')
   })
 })

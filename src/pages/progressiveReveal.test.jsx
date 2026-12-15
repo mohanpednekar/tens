@@ -15,7 +15,7 @@ describe('progressive reveal', () => {
     expect(screen.getByLabelText('Byte Factory unlocked milestone reached')).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Power unlocked milestone/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/^First Reboot milestone/)).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Open the Factory' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'First disk ready' })).toBeInTheDocument()
     expect(screen.queryByLabelText('reboot status')).not.toBeInTheDocument()
   })
 

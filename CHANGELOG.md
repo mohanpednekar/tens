@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Mission cards take less space, and repeatable missions guide the first ten uses of each feature.
 
 ### Deprecated
 
