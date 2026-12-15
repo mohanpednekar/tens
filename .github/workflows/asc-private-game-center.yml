@@ -1,0 +1,60 @@
+name: TENS private Game Center queues
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Create any missing TENS private queues; false only reads Apple state
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asc-private-game-center
+  cancel-in-progress: false
+
+jobs:
+  configure:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: store-release
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Verify or create the two fixed private matchmaking queues
+        env:
+          APPLY: ${{ inputs.apply }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set +x
+          TENS_ASC_MATCHMAKING_TOKEN="$(node --input-type=module <<'JS'
+          import { makeToken } from './scripts/asc-iap-products.mjs'
+          const { ASC_KEY_ID: keyId, ASC_ISSUER_ID: issuerId, ASC_KEY_P8: privateKey } = process.env
+          if (!keyId || !issuerId || !privateKey) {
+            console.error('Missing App Store Connect credentials in the release environment.')
+            process.exit(1)
+          }
+          try {
+            process.stdout.write(makeToken({ keyId, issuerId, privateKey }))
+          } catch {
+            console.error('Could not sign an App Store Connect token.')
+            process.exit(1)
+          }
+          JS
+          )"
+          export TENS_ASC_MATCHMAKING_TOKEN
+          unset ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8
+          args=()
+          if [[ "$APPLY" == true ]]; then args+=(--apply); fi
+          node scripts/bootstrap-private-game-center.mjs "${args[@]}"
