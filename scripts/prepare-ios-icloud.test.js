@@ -46,3 +46,12 @@ it('checks iCloud from Internal What to Test notes, never from public notes', as
     expect(makeBetaNotes({ changelog, version, mode, icloudEnabled: true })).not.toContain('Set up automatic sync')
   }
 })
+
+it('uses the combined entitlement only when Game Center is opted into', () => {
+  const combined = prepareInternalICloudProject(project, { gameCenter: true })
+  expect(combined.match(/CODE_SIGN_ENTITLEMENTS = App\/iCloudAndGameCenter\.entitlements;/g)).toHaveLength(1)
+  const original = readFileSync('ios/App/App/iCloudBackup.entitlements', 'utf8')
+  const next = readFileSync('ios/App/App/iCloudAndGameCenter.entitlements', 'utf8')
+  expect(next.replace('\n    <key>com.apple.developer.game-center</key>\n    <true/>', '')).toBe(original)
+  expect(fastfile.indexOf('Signed Game Center capability')).toBeLessThan(fastfile.indexOf("sh('xcodebuild', '-exportArchive'"))
+})

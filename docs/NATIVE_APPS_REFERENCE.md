@@ -72,7 +72,11 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 - **Minute to Win It — private Game Center rooms:** native iOS/iPadOS requires the registered
   `TensGameServices` plugin, `VITE_TENS_GAME_SERVICES_ENABLED=true` and actual configured queue names in
   `VITE_GAME_CENTER_MINUTE_DUEL_V1_QUEUE` and `VITE_GAME_CENTER_MINUTE_GROUP_V1_QUEUE`. Keep them unset
-  until a signed two-device check. In App Store Connect configure separate real-time rule sets and queues with
+  on web, external and unclassified builds. For the scheduled Internal Only build, set
+  `TENS_INTERNAL_LIVE_GAME_CENTER=true` and set `TENS_INTERNAL_MINUTE_DUEL_QUEUE` and
+  `TENS_INTERNAL_MINUTE_GROUP_QUEUE` to the exact two distinct queue names. Missing configuration
+  keeps the feature off. The archive validates Game Center alongside the existing signed CloudKit
+  entitlement before upload. In App Store Connect configure separate real-time rule sets and queues with
   2–2 and 2–6 players respectively. Both must **require equality of the nonempty request party code** with no
   relaxation or public fallback; the app supplies it to every search. Apple’s compatible-rule expression is
   `requests[0].properties.partyCode == requests[1].properties.partyCode`. Use Game Center on the bundle and add its

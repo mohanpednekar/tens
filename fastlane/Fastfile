@@ -314,6 +314,13 @@ platform :ios do
       end
     end
     icloud_internal = internal_only && cadence == 'internal'
+    game_center = ENV.fetch('TENS_ARCHIVE_GAME_CENTER', '') == 'true'
+    if game_center
+      queues = ENV.values_at('VITE_GAME_CENTER_MINUTE_DUEL_V1_QUEUE', 'VITE_GAME_CENTER_MINUTE_GROUP_V1_QUEUE')
+      unless icloud_internal && queues.uniq.size == 2 && queues.all? { |queue| queue.to_s.match?(/\A[A-Za-z0-9][A-Za-z0-9.-]{0,119}\z/) }
+        UI.user_error!('Live Game Center requires a verified Internal Only archive and two distinct configured queues.')
+      end
+    end
     notes = testflight_notes(version, internal_only ? 'internal' : (cadence.empty? ? 'external' : 'external-snapshot'),
                             icloud_enabled: icloud_internal)
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
@@ -341,7 +348,9 @@ platform :ios do
       original_project = File.binread(project_file)
       begin
         if icloud_internal
-          sh('node', File.join(ROOT, 'scripts/prepare-ios-icloud.mjs'), project_file)
+          args = ['node', File.join(ROOT, 'scripts/prepare-ios-icloud.mjs'), project_file]
+          args << 'game-center' if game_center
+          sh(*args)
         end
         # Global signing xcargs are also imposed on Swift Package targets such as
         # RevenueCat's resource bundle, which cannot use a provisioning profile.
@@ -384,6 +393,9 @@ platform :ios do
                Array(entitlements['com.apple.developer.icloud-services']).include?('CloudKit') &&
                Array(entitlements['com.apple.developer.icloud-container-identifiers']).include?('iCloud.com.mohanpednekar.tens')
           UI.user_error!('iCloud is missing from the signed Internal Only archive; nothing was uploaded.')
+        end
+        unless (entitlements['com.apple.developer.game-center'] == true) == game_center
+          UI.user_error!('Signed Game Center capability does not match Internal Only build settings; nothing was uploaded.')
         end
         export[:iCloudContainerEnvironment] = 'Production'
       end
