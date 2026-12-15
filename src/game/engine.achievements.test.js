@@ -615,6 +615,16 @@ describe('secret achievements', () => {
     expect(getAchievementProductionMultiplier(after)).toBe(getAchievementProductionMultiplier(before))
     expect(withEasterEggCounter('factoryUpsideDown')(after)).toBe(after)
   })
+  it('Pandora’s Box unlocks once without stars, production, or Tear One', () => {
+    const before = detectAchievements(base())
+    const after = withEasterEggCounter('firstDarkWebLeakOpened')(before)
+    expect(isAchievementEarned(before, 'pandorasBox')).toBe(false)
+    expect(isAchievementEarned(after, 'pandorasBox')).toBe(true)
+    expect(isAchievementEarned(after, 'tearOne')).toBe(false)
+    expect(getAchievementStars(after)).toBe(getAchievementStars(before))
+    expect(getAchievementProductionMultiplier(after)).toBe(getAchievementProductionMultiplier(before))
+    expect(withEasterEggCounter('firstDarkWebLeakOpened')(after)).toBe(after)
+  })
   it('Tear One grants no stars or production bonus', () => {
     const before = detectAchievements(base())
     const after = withEasterEggCounter('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)(before)
