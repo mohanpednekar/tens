@@ -239,8 +239,16 @@ test('Tear One needs three distinct earned leak descriptions in a single visit',
   const details = name => panel.getByRole('button', { name: name + ' details', exact: true })
   const notifications = page.getByLabel('achievement notifications', { exact: true })
   const reward = panel.getByText('One tissue, end-to-end encrypted.')
+  const pandora = notifications.getByText('Pandora’s Box', { exact: true })
   await expect(panel.getByText('Tear One', { exact: true })).toHaveCount(0)
+  await expect(panel.getByText('Pandora’s Box', { exact: true })).toHaveCount(0)
+  await expect(pandora).toHaveCount(0)
   await details('RTFM').click()
+  await expect(pandora).toBeVisible()
+  await expect(notifications.getByText('Well, there goes plausible deniability.')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => Boolean(
+    JSON.parse(localStorage.getItem('tens_game_state')).achievements.earned.pandorasBox
+  ))).toBe(true)
   await details('RTFM').click() // closing is not a peel
   await details('RTFM').click() // the same leak is not another peel
   await details('Title Deed').click()
