@@ -4,11 +4,11 @@ import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const guidesAcknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
 
-const loadStage = async (page, stage, viewport) => {
+const loadStage = async (page, stage, viewport, setUp = state => state) => {
   await page.setViewportSize(viewport)
   await page.addInitScript(state => {
     if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
-  }, { ...SEEDS[stage](), guides: guidesAcknowledged })
+  }, setUp({ ...SEEDS[stage](), guides: guidesAcknowledged }))
   await page.goto('')
 }
 
@@ -150,6 +150,64 @@ test('paired Arena keeps the Sprint dialog and controls on the primary side of a
   await details.getByRole('button', { name: 'start sprint 10m' }).click()
   await expect(details).toHaveCount(0)
   await expect(page.getByLabel('sprint run 10m', { exact: true })).toBeVisible()
+})
+
+test('paired modals keep the offline Continue and challenge confirmation away from the dead hinge', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
+  })
+  await loadStage(page, 's3', { width: 1120, height: 744 }, state => ({
+    ...state, purge: { ...state.purge, count: 5 },
+  }))
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1120, height: 744, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 550, maskLength: 20 },
+    devicePosture: { type: 'folded' },
+  })
+  const offHinge = async control => {
+    await expect(control).toBeVisible()
+    await expect.poll(async () => {
+      const bounds = await control.boundingBox()
+      return bounds ? bounds.x + bounds.width : Infinity
+    }).toBeLessThanOrEqual(550)
+  }
+  const notice = page.getByRole('dialog', { name: 'offline progress notice', exact: true })
+  const continueButton = notice.getByRole('button', { name: 'Continue: dismiss offline progress notice' })
+  await offHinge(continueButton)
+  const { width: scrimWidth } = await page.locator('[data-modal-viewport]').boundingBox()
+  expect(scrimWidth).toBeCloseTo(1120, 0)
+  await continueButton.click()
+  await expect(notice).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'open challenges', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Side: Factory' })).toBeVisible()
+  await page.getByRole('button', { name: 'Start challenge F1 · Half Duplex', exact: true }).click()
+  const confirmation = page.getByRole('dialog', { name: /^Start .*\?$/ })
+  const start = confirmation.getByRole('button', { name: 'Start challenge', exact: true })
+  await offHinge(start)
+  await start.click()
+  await expect(confirmation).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Exit challenge/i })).toBeVisible()
+})
+
+test('a paired Factory achievement toast expands on the usable side of a dead hinge', async ({ page }) => {
+  await loadStage(page, 's2', { width: 1120, height: 744 })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1120, height: 744, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 550, maskLength: 20 },
+    devicePosture: { type: 'folded' },
+  })
+  await expect(page.getByRole('region', { name: 'Side: Power' })).toBeVisible()
+  const toasts = page.getByRole('status', { name: 'achievement notifications', exact: true })
+  const details = toasts.getByRole('button', { name: 'Details for It compiles, ship it', exact: true })
+  await expect(details).toBeVisible()
+  const { x, width } = await details.boundingBox()
+  expect(x).toBeGreaterThanOrEqual(0)
+  expect(x + width).toBeLessThanOrEqual(550)
+  await details.click()
+  await expect(details).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('the first-run Foundry gate keeps Factory out of navigation', async ({ page }) => {

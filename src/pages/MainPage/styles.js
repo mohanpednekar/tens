@@ -676,6 +676,7 @@ export const TierDetailsContent = styled.div`
 // is never visible/reachable; there's deliberately no close/dismiss control (see PurgeButton
 // below, the only thing left clickable while frozen).
 export const FullScreenOverlay = styled.div`
+  --tens-modal-inline-padding: ${props => props.theme.space.lg};
   align-items: center;
   backdrop-filter: blur(6px);
   background: rgba(0, 0, 0, 0.78);

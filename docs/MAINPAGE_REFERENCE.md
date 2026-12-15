@@ -1073,7 +1073,9 @@ Only a wide viewport that reports two side-by-side segments (book fold) uses aut
 pages. The companion comes from `AppLayout/panes.js` and the grid ends each page at its physical
 segment edge, leaving only any actual hinge gap. An unpaired route keeps its page, navigation, and
 overlays in the left segment when a physical gap is present; without a gap it uses the available
-width. Native modal dialogs stay on the primary side of a physical gap in both the paired and unpaired layouts.
+width. Native dialogs and viewport-wide modal content stay on the primary side of a physical gap in both
+the paired and unpaired layouts. Viewport modals keep their full dim backdrop. Achievement toasts and challenge
+unlock notices also center in that segment; anchored popovers keep their own placement.
 There is no split preference, pin, resize handle, or side utility sheet. Old saved split preferences are ignored.
 The primary page stays mounted when the companion disappears. One shared game state drives both
 foldable pages, and only the primary Factory or Foundry displays the offline-progress notice.

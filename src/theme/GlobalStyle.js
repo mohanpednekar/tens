@@ -61,7 +61,7 @@ const GlobalStyle = createGlobalStyle`
        * and body portals the same containing block so fixed HUD and overlays
        * stay on that panel, even with compact/bottom navigation.
        */
-      --tens-fixed-width: env(viewport-segment-right 0 0, 100vw);
+      --tens-fixed-width: var(--tens-primary-segment-width);
       width: var(--tens-fixed-width);
       height: 100dvh;
       overflow: hidden;
@@ -71,11 +71,25 @@ const GlobalStyle = createGlobalStyle`
   `}
 
   ${props => props.$maskedHinge && `
+    body { --tens-primary-segment-width: env(viewport-segment-right 0 0, 100vw); }
+
+    /* Keep the full input-blocking scrim; shift only its content area. The
+       percentage uses the fixed containing block, already segment-width in
+       the unpaired layout. Anchored, non-modal dialog popovers never opt in. */
+    body :is([data-modal-viewport], [data-toast-viewport]) {
+      padding-right: calc(var(--tens-modal-inline-padding, 1rem) + max(0px, calc(100% - var(--tens-primary-segment-width))));
+    }
+
+    body [data-notice-center] {
+      inset-inline: auto;
+      left: min(50%, calc(var(--tens-primary-segment-width) / 2));
+      max-width: calc(var(--tens-primary-segment-width) - 2rem);
+    }
+
     /* Keep viewport-centered top-layer dialogs on the primary side even when both panes remain visible. */
     body dialog:modal {
-      --tens-dialog-width: env(viewport-segment-right 0 0, 100vw);
-      right: calc(100vw - var(--tens-dialog-width));
-      max-width: calc(var(--tens-dialog-width) - 2rem);
+      right: calc(100vw - var(--tens-primary-segment-width));
+      max-width: calc(var(--tens-primary-segment-width) - 2rem);
       margin-left: auto;
       margin-right: auto;
     }

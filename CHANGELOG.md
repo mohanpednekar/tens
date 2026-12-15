@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new hidden achievement to discover.
+- Two new hidden achievements to discover.
 
 ### Changed
 - Choose which side iPad navigation sits on; a matching blank edge keeps the game centered.

@@ -440,7 +440,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
 
   if (showFullScreenPrompt) {
     return (
-      <FullScreenOverlay role="dialog" aria-modal="true" aria-label="Purge required">
+      <FullScreenOverlay data-modal-viewport role="dialog" aria-modal="true" aria-label="Purge required">
         <FullScreenCard>
           <DiskFullHeader>
             <DiskFullIcon aria-hidden="true">💾</DiskFullIcon>
