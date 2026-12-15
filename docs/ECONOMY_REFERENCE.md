@@ -3077,21 +3077,23 @@ This upgrade does not change Compression or the Reboot threshold.
 
 ### Minute to Win It
 
-The first player to create an invite code acts as referee for the Game Center peer match. The referee picks a
-random shared problem and synchronized start time, applies each player's actions independently and returns one
-room result. `src/game/minuteTournament.js` derives one of four high-multiplier versions from the match seed:
-capital, cascaded generators, pricing and Accelerate vary. The isolated Factory reads no home-save upgrades.
-Only successful full-level purchases (KB/MB/GB) or Accelerate cost one of ten taps. No autobuyers. Time
-advances in bounded 250 ms steps to the 60-second cutoff, including after all taps are spent. The held
-balance is sampled initially, before/after purchases, and on every tick; spending does not erase the peak.
-Room comparison uses integer Bits before display rounding; players with an equal highest peak tie.
-A friend's disconnect forfeits their entry; host loss ends the match without certifying a winner. No reward,
-persistent rank, or gameplay changes are written back. Local preview is solo and is not a match.
+The person who creates a room code referees the Game Center peer match. A random shared seed chooses
+a mid-Purge Factory position (funded units, completed levels, partial purchases and earlier resets), high
+production multipliers, and one target: peak held balance, owned generators in a selected tier, levels
+completed during the round, highest Accelerate level, total Bytes produced, or generators bought.
+The Factory is isolated from campaign saves and has no autobuyers. Ten visible action buttons share ten
+taps. Each valid button press counts, even if the purchase cannot be afforded. Buy actions select from full
+levels, single generators, global Accelerate and tier-specific speed according to the seed.
+The 250 ms simulation advances to the common 60-second cutoff, including once taps run out. Peak balance
+includes the amount held before spending. The referee compares the target's full engine number, not UI
+rounding. Peers replay the final action trace and show the same result. Equal peaks tie; an all-forfeit room
+with fewer than two finishers has no winner, and host loss voids the round.
 
-A verified outright win with at least two finishers adds exactly one hour of +100% Factory production to the entering
-save. The boost rolls through a wall-clock window, including when the game sleeps. With exactly nine hours
-remaining the win brings it to ten. With nine hours plus one millisecond or more, that win's **whole hour**
-is discarded. The result is still recorded, so it cannot be claimed again after time drops below the cap.
-Display rounds remaining hours up; the cap never uses the displayed number. The boost cannot affect matches,
-practice, or other isolated challenges. Reformat, Scale Up, Overclock, Purge and Reboot do not remove it.
-There is no bonus for consecutive wins, win streak reward, or automatic rematch.
+Each installation starts with one attempt, then refills one per elapsed hour to a maximum of ten. The
+balance is anchored to TENS host time and lives outside numbered saves. A match spends one attempt when
+its shared clock really starts, no matter the result; lobby waiting/canceling and developer practice do not.
+The balance is not synchronized between installations. No victory boost, streak reward or automatic rematch.
+
+A labelled bot can be played in a solo duel, or the creator can fill available seats in a friends group with
+labelled bots. Their deterministic decisions follow the same ten taps and deadline. Bot matches spend the
+same attempt. The solo bot engine does not require Game Center; the attempt bank still needs host time.

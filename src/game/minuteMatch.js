@@ -1,7 +1,8 @@
+import { advanceMinuteBot, startMinuteBot } from './minuteBots'
 // Transport-independent match referee. Only the elected host runs this state.
 // A peer submits an action ID, never a time, a balance, or a number of taps used.
 import {
-  advanceMinute, getMinuteChoices, getMinuteScoreBits, getMinuteMatchProblem,
+  advanceMinute, getMinuteChoices, getMinuteScore, getMinuteMatchProblem,
   MINUTE_LENGTH_MS, MINUTE_TAPS, playMinute, startMinute,
 } from './minuteTournament'
 import { MONEY_ID } from './layers'
@@ -21,7 +22,7 @@ export const startMinuteMatch = ({ kind, seed, startAt, players }) => {
   const problem = getMinuteMatchProblem(seed)
   return {
     kind, seed, problem, startAt, endAt: startAt + MINUTE_LENGTH_MS, finished: false,
-    players: new Map(players.map(({ id, name }) => [id, { id, name, accepted: 0, seq: 0, actions: [], left: false, run: startMinute(problem, startAt) }])),
+    players: new Map(players.map(({ id, name, bot = false, botStyle = 0 }) => [id, { id, name, bot, botState: bot ? startMinuteBot(botStyle) : null, accepted: 0, seq: 0, actions: [], left: false, run: startMinute(problem, startAt) }])),
   }
 }
 
@@ -30,14 +31,14 @@ export const advanceMinuteMatch = (match, now) => {
   const finished = now >= match.endAt
   const players = new Map()
   for (const [id, player] of match.players) {
-    players.set(id, player.left ? player : { ...player, run: advanceMinute(player.run, now) })
+    players.set(id, player.left ? player : player.bot ? advanceMinuteBot(player, now) : { ...player, run: advanceMinute(player.run, now) })
   }
   return { ...match, players, finished }
 }
 
 export const minuteMatchAction = (match, from, command, now) => {
   const player = match.players.get(from)
-  if (!player || player.left || match.finished || now < match.startAt || now >= match.endAt ||
+  if (!player || player.left || player.bot || match.finished || now < match.startAt || now >= match.endAt ||
       !Number.isSafeInteger(command?.seq) || command.seq <= player.seq || command.seq > 1_000 || typeof command?.id !== 'string') return match
   const at = Math.floor(now - match.startAt)
   const run = playMinute(player.run, command.id, match.startAt + at)
@@ -57,16 +58,16 @@ export const leaveMinuteMatch = (match, id) => {
 export const getMinuteResults = match => {
   if (!match.finished) return null
   const rows = [...match.players.values()].map(p => ({
-    id: p.id, name: p.name, score: p.left ? null : getMinuteScoreBits(p.run), left: p.left, actions: p.actions,
+    id: p.id, name: p.name, bot: p.bot, score: p.left ? null : getMinuteScore(p.run), left: p.left, actions: p.actions,
   })).sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
   const finishers = rows.filter(row => row.score != null)
   const high = finishers[0]?.score
   const winners = finishers.length >= 2 ? finishers.filter(row => row.score === high).map(row => row.id) : []
-  return { seed: match.seed, rows, winners, rewardWinner: winners.length === 1 ? winners[0] : null }
+  return { seed: match.seed, rows, winners }
 }
 
-// Replay each legal action on the shared seed before a peer can consume a
-// reward. This catches inconsistent scores; it is not a server-certified result.
+// Replay each legal action on the shared seed before displaying a
+// result. This catches inconsistent scores; it is not a server-certified result.
 export const verifyMinuteResults = (result, problemId, localNonce, sentActions) => {
   if (!result || !/^[0-9a-f]{32}$/.test(result.seed) || !Array.isArray(result.rows) || !Array.isArray(result.winners) || result.rows.length < 2 || result.rows.length > 6 ||
       new Set(result.rows.map(row => row.id)).size !== result.rows.length || !result.rows.some(row => row.id === localNonce)) return false
@@ -91,14 +92,13 @@ export const verifyMinuteResults = (result, problemId, localNonce, sentActions) 
       lastAt = a.at
       lastSeq = a.seq
     }
-    const score = getMinuteScoreBits(advanceMinute(run, MINUTE_LENGTH_MS))
+    const score = getMinuteScore(advanceMinute(run, MINUTE_LENGTH_MS))
     if (score === null || row.score !== score) return false
     high = Math.max(high, score)
   }
   const finishers = result.rows.filter(row => row.score != null)
   const winners = finishers.length >= 2 ? finishers.filter(row => row.score === high).map(row => row.id).sort() : []
-  const rewardWinner = winners.length === 1 ? winners[0] : null
-  return rewardWinner === result.rewardWinner && JSON.stringify(winners) === JSON.stringify([...result.winners].sort())
+  return JSON.stringify(winners) === JSON.stringify([...result.winners].sort())
 }
 
 export const getMinuteMatchFrame = (match, to, now) => {
@@ -111,7 +111,8 @@ export const getMinuteMatchFrame = (match, to, now) => {
     remaining: player.run.remaining,
     balance: player.run.game.resources[MONEY_ID],
     peak: player.run.peak,
-    problem: { id: match.problem.id, name: match.problem.profile.name, production: match.problem.profile.production },
+    score: player.run.score,
+    problem: { id: match.problem.id, name: match.problem.profile.name, production: match.problem.profile.production, objective: match.problem.objective, resets: match.problem.profile.resets, overclock: match.problem.profile.overclock },
     choices: getMinuteChoices(player.run),
     results: match.finished ? getMinuteResults(match) : null,
   }

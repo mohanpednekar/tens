@@ -46,10 +46,9 @@ export const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch 
   const effectiveSeconds = elapsedRealSeconds > 0 ? getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state)) : 0
   if (effectiveSeconds <= 0) return null
 
-  const now = Date.now()
   return {
     // Refresh the Trial streak/Checkpoint snapshot first so the away time runs at the current speed bonus, not the saved one.
-    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch, now)(catchUpTrials(now)(state)),
+    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch)(catchUpTrials(Date.now())(state)),
     offlineProgress: elapsedRealSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
       ? { elapsedRealSeconds, effectiveSeconds, capSeconds: getMaxOfflineSeconds(state) }
       : null,

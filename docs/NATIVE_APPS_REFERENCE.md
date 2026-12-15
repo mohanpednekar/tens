@@ -86,11 +86,11 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   the wire protocol. When the host leaves, the round cannot produce a winner.
   For private Minute to Win It smoke testing, use two signed native builds with different Game Center accounts
   and distinct room codes to check isolation. Join one code and confirm both clocks, seed, and final peak scores.
-  Then try a group, a received final result after a transient delay, and host departure. Only a validated complete
-  result can add the victory boost; verify a win at exactly 9h and 9h + 1ms against the economy reference.
+  Then try a group, a received final result after a transient delay, and host departure. Check that a shared start spends one
+  attempt per device; waiting or canceling before start spends none, and a finished or forfeited match never refunds it.
 - Web/PWA, including local web Dev Mode, remains free single-player, with solo Challenges/Sprints and
   configured private cloud saves unchanged. Retained competitive records stay inactive in web saves.
-  The web Arena lobby notes the planned native rankings and links to the existing iOS beta page, not to
+  Native bot duels need host time for attempts but don’t use Game Center. The web Arena lobby notes the planned native rankings and links to the existing iOS beta page, not to
   a multiplayer lobby. No multiplayer tests are offered in the current beta.
 - **Error reporting (Sentry, web and native):** on only when the build has a valid `VITE_SENTRY_DSN`
   (`ERROR_REPORTING_ENABLED`, `sentryIngestOrigin`). Then `services/errorReporting` lazy-loads

@@ -27,7 +27,7 @@ const room = (kind, count, { dropInitialHello = false, dropFinal = 0, changeRost
     players: roster.filter(name => name !== listener && !removed.has(name)).map(name => ({ id: userIdForViewer(name, listener), name })),
   })
   for (const [index, name] of roster.entries()) {
-    const e = { seals: 0 }
+    const e = { seals: 0, attemptsSpent: [] }
     const personalCode = differentGuestCode && index !== 0 ? 'D-23456789' : code
     const transport = {
       connect: async ({ partyCode, onRoster, onPacket, onFailure }) => {
@@ -60,7 +60,7 @@ const room = (kind, count, { dropInitialHello = false, dropFinal = 0, changeRost
       leave: async () => {},
     }
     e.session = createMinuteSession({
-      transport, creator: index === 0, kind, code: personalCode, computeProof: async value => hash('sha256', value),
+      transport, creator: index === 0, kind, code: personalCode, commitAttempt: id => { e.attemptsSpent.push(id); return true }, computeProof: async value => hash('sha256', value),
       onChange: state => { e.state = state },
       now: () => time + 70_000 * index,
       randomToken: () => (++nextToken).toString(16).padStart(32, '0'),
@@ -94,6 +94,8 @@ test('only invite codes exist, and a duel auto-starts once both peers are ready'
   expect(host.state.frame.startAt).toEqual(friend.state.frame.startAt)
   expect(host.state.frame.problem).toEqual(friend.state.frame.problem)
   expect(host.state.frame.hostNow).toBeLessThan(host.state.frame.startAt)
+  expect(host.attemptsSpent).toEqual([])
+  expect(friend.attemptsSpent).toEqual([])
   friend.session.action('accelerate')
   await r.flush()
   expect(friend.state.frame.remaining).toBe(10)
@@ -108,6 +110,8 @@ test('only invite codes exist, and a duel auto-starts once both peers are ready'
   expect(host.state.frame.results).toEqual(friend.state.frame.results)
   expect(host.state.phase).toBe('finished')
   expect(host.seals).toBe(1)
+  expect(host.attemptsSpent).toEqual([host.state.frame.problem.id])
+  expect(friend.attemptsSpent).toEqual(host.attemptsSpent)
 })
 
 test('a group waits for its creator and safely locks six players', async () => {
@@ -117,6 +121,7 @@ test('a group waits for its creator and safely locks six players', async () => {
   const host = r.entries.get('Mohan')
   expect(host.state.canStart).toBe(true)
   expect(host.state.frame).toBeNull()
+  expect([...r.entries.values()].every(entry => entry.attemptsSpent.length === 0)).toBe(true)
   await r.entries.get('Asha').session.start()
   await r.flush()
   expect(host.state.frame).toBeNull()
@@ -127,6 +132,7 @@ test('a group waits for its creator and safely locks six players', async () => {
     expect(e.state.frame.startAt).toBe(round.startAt)
     expect(e.state.frame.problem.id).toBe(round.problem.id)
   }
+  await r.advance(1_250)
   await r.remove('Asha')
   await r.advance(62_000)
   expect(host.state.frame.results.rows.find(row => row.name === 'Asha')).toMatchObject({ left: true, score: null })
@@ -156,7 +162,7 @@ test('a late native admission during seal aborts instead of stranding the new fr
 test('lost first final frame retries; a subsequent native error cannot erase the accepted results', async () => {
   const r = room('duel', 2, { dropFinal: 1 })
   await r.start()
-  await r.advance(500)
+  await r.advance(1_500)
   await r.advance(62_000)
   const host = r.entries.get('Mohan'), friend = r.entries.get('Asha')
   expect(host.state.phase).toBe('finished')
@@ -175,4 +181,62 @@ test('peers with different codes do not enter even if the transport puts them in
   expect(r.entries.get('Mohan').state.frame).toBeNull()
   expect(r.entries.get('Asha').state.frame).toBeNull()
   expect(r.packetLog.every(([, , packet]) => !packet.includes('D-ABCDEFGH') && !packet.includes('D-23456789'))).toBe(true)
+})
+
+test('when a locked lobby disconnects during the shared countdown, no device spends an attempt', async () => {
+  const r = room('duel', 2)
+  await r.start()
+  await r.advance(100)
+  const host = r.entries.get('Mohan'), guest = r.entries.get('Asha')
+  expect(host.state.frame.hostNow).toBeLessThan(host.state.frame.startAt)
+  expect(guest.state.frame.startAt).toEqual(host.state.frame.startAt)
+  await r.remove('Mohan')
+  await r.advance(60_000)
+  expect(host.attemptsSpent).toEqual([])
+  expect(guest.attemptsSpent).toEqual([])
+  expect(guest.state.phase).toBe('error')
+})
+
+test('a local bot duel starts together, spends once, and compares only legal engine scores', async () => {
+  let time = 10_000
+  let tick
+  let state
+  const spent = []
+  let marker = 0
+  const roster = { localPlayerId: 'bot-local', localName: 'You', players: [] }
+  const session = createMinuteSession({
+    transport: { connect: async () => roster, seal: async () => roster, send: async () => {}, leave: async () => {} },
+    creator: true, kind: 'duel', code: 'D-ABCDEFGH', soloBots: 1,
+    now: () => time, randomToken: () => (++marker).toString(16).padStart(32, '0'),
+    computeProof: async () => 'local-room', commitAttempt: id => (spent.push(id), true),
+    onChange: next => { state = next }, every: next => { tick = next; return 1 }, stopEvery: () => {},
+  })
+  await session.connect()
+  await Promise.resolve()
+  expect(state.frame.startAt).toBe(11_000)
+  expect(spent).toEqual([])
+  time = 11_000
+  tick()
+  expect(spent).toEqual([state.frame.problem.id])
+  time = 71_000
+  tick()
+  expect(state.frame.results.rows.some(row => row.bot && row.actions.length >= 1)).toBe(true)
+  expect(spent).toHaveLength(1)
+})
+
+test('a private group can add a labelled bot without spending until shared start', async () => {
+  const r = room('group', 2)
+  await r.start()
+  await r.advance(500)
+  const host = r.entries.get('Mohan')
+  expect(host.state.canAddBot).toBe(true)
+  host.session.addBot()
+  expect(host.state.people).toContain('Bot 1')
+  expect(host.attemptsSpent).toEqual([])
+  await host.session.start()
+  await r.flush()
+  await r.advance(1_250)
+  await r.advance(60_000)
+  expect(host.state.frame.results.rows.find(row => row.bot)).toMatchObject({ name: 'Bot 1' })
+  expect(r.entries.get('Asha').state.frame.results).toEqual(host.state.frame.results)
 })

@@ -48,3 +48,10 @@ export const createMinuteTransport = () => {
     },
   }
 }
+
+// A labelled bot match is local. It uses the same referee and attempt bank
+// as friends matches without pretending there are Game Center players online.
+export const createMinuteBotTransport = () => {
+  const local = { localPlayerId: 'bot-match-local', localName: 'You', players: [], expectedPlayerCount: 0 }
+  return { connect: async () => local, seal: async () => local, send: async () => {}, leave: async () => {} }
+}

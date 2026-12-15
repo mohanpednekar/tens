@@ -1,4 +1,3 @@
-import { applyMinuteWin, canAddMinuteWinHour, minuteWinHoursShown } from './minuteWinBoost.js'
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
 import { clearICloudSyncCheckpoint, loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
 import { isICloudBackupPlatform } from 'services/iCloudBackup'
@@ -80,20 +79,6 @@ const GAME_SERVICES_MAX_RETRIES = 10
       setState(clearTierBalanceFeedback(clearManualFeedback(next)))
     }
     const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
-    // Bind an async match reward to the real save that entered the room.
-    const captureMinuteWinReward = () => {
-      const identity = getSaveIdentity()
-      if (devModeActive || sandboxIdRef.current !== null || !MULTIPLAYER_PLATFORM_SUPPORTED) return () => 'unavailable'
-      return matchId => {
-        if (getSaveIdentity() !== identity) return 'unavailable'
-        const at = Date.now()
-        const previous = stateRef.current.minuteWinBoost
-        if (previous?.receipts?.includes(matchId)) return 'already-recorded'
-        const awarded = canAddMinuteWinHour(previous, at)
-        setState(current => getSaveIdentity() === identity ? applyMinuteWin(current, matchId, at) : current)
-        return awarded ? 'awarded' : 'at-cap'
-      }
-    }
     const supporterUnlocked = import.meta.env.DEV && devModeActive
       ? devSupporterUnlocked
       : savesMeta.supporterUnlocked
@@ -240,7 +225,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             // Coming back to a visible game after a background gap is a login: Auto Boost after the catch-up.
             const isLogin = document.visibilityState === 'visible'
             setState(prev => {
-              const caughtUpState = applyOfflineProgress(gapSeconds, autobuyerBatch, now)(catchUpTrials(now, viewed)(prev))
+              const caughtUpState = applyOfflineProgress(gapSeconds, autobuyerBatch)(catchUpTrials(now, viewed)(prev))
               return isLogin ? applyLoginAutoBoost(caughtUpState) : caughtUpState
             })
             if (gapSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS) {
@@ -257,14 +242,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
         const isActivePlay = document.visibilityState === 'visible' && !restoringSandbox
         if (gapSeconds <= BACKGROUND_TICK_GAP_THRESHOLD_SECONDS && backgroundGame.current) {
           const backgroundBatch = autobuyerBatchFor(backgroundGame.current.buyUnitMode)
-          tickBackgroundGame(tickGame(elapsed, backgroundBatch, { isActivePlay: false, wallNowMs: now }))
+          tickBackgroundGame(tickGame(elapsed, backgroundBatch, { isActivePlay: false }))
         }
         const mono = performance.now()
         const observeFactory = isActivePlay && !getViewedTrial() && !sandboxTransition.current
         setState(prev => {
           const productionPause = getManualProductionPause(prev, mono, isActivePlay)
           const input = prev[MANUAL_FEEDBACK]?.until <= mono ? clearManualFeedback(prev) : prev
-          const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay, observeFoundryBuffers: true, productionPause, wallNowMs: now })(input)
+          const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay, observeFoundryBuffers: true, productionPause })(input)
           const advanced = isActivePlay ? addActivePlaySeconds(elapsed)(next) : next
           return observeFactory && !productionPause
             ? withTierBalanceFeedback(prev, advanced, mono)
@@ -1103,9 +1088,6 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   return {
     actions,
-    captureMinuteWinReward,
-    minuteWinHours: minuteWinHoursShown(state.minuteWinBoost, Date.now()),
-    minuteWinCanAddHour: canAddMinuteWinHour(state.minuteWinBoost, Date.now()),
     applyCloudSave,
     applyDevStateJson,
     buyMaxMode,

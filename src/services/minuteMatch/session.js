@@ -1,9 +1,10 @@
+import { makeMinuteBot } from 'game/minuteBots'
 // Each instance sees its own native-scoped player IDs. Wire packets carry no
 // Game Center player IDs; names come from the native roster. Match-local random
 // IDs let the same result rows be recognized on every device.
 import {
   advanceMinuteMatch, canStartMinuteMatch, getMinuteMatchFrame, leaveMinuteMatch, verifyMinuteResults,
-  MINUTE_JOIN_LEAD_MS, minuteMatchAction, startMinuteMatch,
+  MINUTE_JOIN_LEAD_MS, minuteMatchAction, minuteSize, startMinuteMatch,
 } from 'game/minuteMatch'
 
 const WIRE_VERSION = 1
@@ -32,37 +33,40 @@ const proveRoomCode = async code => {
 }
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
 const finite = n => typeof n === 'number' && Number.isFinite(n)
-const positiveBits = n => Number.isSafeInteger(n) && n >= 0
+const validScore = n => Number.isFinite(n) && n >= 0
 
 const readFrame = value => {
   if (!value || !finite(value.hostNow) || !finite(value.startAt) || value.endAt - value.startAt !== 60_000 ||
       !Number.isInteger(value.remaining) || value.remaining < 0 || value.remaining > 10 ||
-      !positiveBits(value.balance) || !positiveBits(value.peak) || value.peak < value.balance ||
+      !validScore(value.balance) || !validScore(value.peak) || !validScore(value.score) || value.peak < value.balance ||
       typeof value.problem?.id !== 'string' || typeof value.problem?.name !== 'string' ||
-      !finite(value.problem?.production) || !Array.isArray(value.choices) || value.choices.length !== 4 ||
+      !finite(value.problem?.production) || typeof value.problem?.objective?.label !== 'string' ||
+      !['bytes', 'count'].includes(value.problem?.objective?.measure) || !Array.isArray(value.choices) || value.choices.length !== 10 ||
       value.choices.some(c => typeof c?.id !== 'string' || typeof c.label !== 'string' ||
-        typeof c.description !== 'string' || !finite(c.cost) || typeof c.enabled !== 'boolean')) return null
+        typeof c.description !== 'string' || !finite(c.cost) || typeof c.enabled !== 'boolean' || typeof c.affordable !== 'boolean')) return null
   const { results } = value
   if (results && (!Array.isArray(results.rows) || results.rows.length < 2 || results.rows.length > 6 ||
     !Array.isArray(results.winners) || results.winners.some(n => !TOKEN.test(n)) ||
     results.rows.some(r => !TOKEN.test(r?.id) || typeof r.name !== 'string' ||
-      (r.score !== null && !positiveBits(r.score))))) return null
+      (r.score !== null && !validScore(r.score))))) return null
   return value
 }
 
 export const createMinuteSession = ({
-  transport, kind, code, creator, onChange = () => {}, now = monotonicNow, randomToken = token, computeProof = proveRoomCode,
+  transport, kind, code, creator, soloBots = 0, onChange = () => {}, commitAttempt = () => false, now = monotonicNow, randomToken = token, computeProof = proveRoomCode,
   every = setInterval, stopEvery = clearInterval,
 }) => {
   const nonce = randomToken()
   let closed = false
-  let shell = { phase: 'waiting', creator, people: [], ready: 0, canStart: false, frame: null, error: '', code, me: nonce, offset: null }
+  let shell = { phase: 'waiting', creator, solo: soloBots > 0, attemptConfirmed: false, canAddBot: false, people: [], seats: [], ready: 0, canStart: false, frame: null, error: '', code, me: nonce, offset: null }
   let roster = null
   let peers = new Map()
   let hostId = null
   let latestFrame = null
   let round = null
+  let bots = Array.from({ length: Math.max(0, Math.min(soloBots, minuteSize(kind) - 1)) }, (_, i) => makeMinuteBot(randomToken(), i))
   let seq = 0
+  let attemptConfirmed = false
   const sentActions = new Map()
   let lastPing = null
   let bestClock = null
@@ -102,21 +106,40 @@ export const createMinuteSession = ({
   const playerMap = () => new Map((roster?.players ?? []).map(p => [p.id, p.name]))
   const currentPeers = () => [...peers.entries()].filter(([id]) => playerMap().has(id))
   const readyPeers = () => currentPeers().filter(([, p]) => p.ready)
-  const everyoneReady = () => roster && canStartMinuteMatch(kind, roster.players.length + 1) && readyPeers().length === roster.players.length
+  const everyoneReady = () => roster && canStartMinuteMatch(kind, roster.players.length + bots.length + 1) && readyPeers().length === roster.players.length
 
   const showLobby = () => {
     if (round || shell.frame || shell.phase === 'error') return
-    const people = [roster?.localName || 'You', ...[...playerMap().values()]]
-    emit({ people, ready: creator ? 1 + readyPeers().length : 1, canStart: creator && everyoneReady() && !starting })
+    const seats = [
+      { name: roster?.localName || 'You', bot: false, self: true, ready: true },
+      ...[...playerMap().entries()].map(([id, name]) => ({ name, bot: false, ready: Boolean(peers.get(id)?.ready) })),
+      ...bots.map(bot => ({ name: bot.name, bot: true, ready: true })),
+    ]
+    const people = seats.map(seat => seat.name)
+    emit({ people, seats, ready: creator ? 1 + readyPeers().length + bots.length : 1, canStart: creator && everyoneReady() && !starting,
+      canAddBot: creator && kind === 'group' && !!roster && people.length < minuteSize(kind) && !starting })
+  }
+
+  const addBot = () => {
+    if (!shell.canAddBot || closed || round || starting) return
+    bots = [...bots, makeMinuteBot(randomToken(), bots.length)]
+    showLobby()
   }
 
   const displayFrame = (frame, offset) => {
     latestFrame = frame
-    emit({ phase: frame.results ? 'finished' : 'play', frame, offset })
+    emit({ phase: frame.results ? 'finished' : 'play', frame, offset, attemptConfirmed })
   }
 
   const publish = () => {
     const hostNow = now()
+    if (hostNow >= round.startAt && !attemptConfirmed) {
+      if (hostNow >= round.endAt || !commitAttempt(round.problem.id)) {
+        fail('No attempt could be used. This match won’t start.')
+        return
+      }
+      attemptConfirmed = true
+    }
     round = advanceMinuteMatch(round, hostNow)
     const self = getMinuteMatchFrame(round, nonce, hostNow)
     displayFrame(self, 0)
@@ -152,9 +175,13 @@ export const createMinuteSession = ({
       }
       round = startMinuteMatch({
         kind, seed: randomToken(), startAt: now() + MINUTE_JOIN_LEAD_MS,
-        players: [{ id: nonce, name: roster.localName || 'Host' }, ...members],
+        players: [{ id: nonce, name: roster.localName || 'Host' }, ...members, ...bots],
       })
-      if (round) publish()
+      if (!round) {
+        fail('Game Center couldn’t lock this room.')
+        return
+      }
+      publish()
     } catch {
       fail('Game Center couldn’t start the match.')
     } finally {
@@ -185,6 +212,7 @@ export const createMinuteSession = ({
     if (closed || shell.phase === 'finished' || shell.phase === 'error' || !next?.localPlayerId || !Array.isArray(next.players)) return
     const previous = roster
     roster = next
+    if (!round) bots = bots.slice(0, Math.max(0, minuteSize(kind) - 1 - next.players.length))
     const current = playerMap()
     if (!previous || previous.players.length !== next.players.length ||
       next.players.some(player => !previous.players.some(prior => prior.id === player.id))) lobbyDeadline = now() + LOBBY_IDLE_MS
@@ -250,16 +278,23 @@ export const createMinuteSession = ({
     if (msg.type === 'frame' && bestClock !== null) {
       const frame = readFrame(msg.frame)
       if (!frame || (latestFrame && (latestFrame.startAt !== frame.startAt || latestFrame.problem.id !== frame.problem.id ||
-          latestFrame.hostNow > frame.hostNow || latestFrame.peak > frame.peak || latestFrame.remaining < frame.remaining))) return
+          latestFrame.hostNow > frame.hostNow || latestFrame.peak > frame.peak || latestFrame.score > frame.score || latestFrame.remaining < frame.remaining))) return
       if (frame.results) {
         if (latestFrame?.results) {
           send('finished-ack', { problem: latestFrame.problem.id }, hostId)
           return
         }
         if (!verifyMinuteResults(frame.results, frame.problem.id, nonce, sentActions)) {
-          fail('The final scores couldn’t be verified. No reward was granted.')
+          fail('The final scores couldn’t be verified.')
           return
         }
+      }
+      if (!attemptConfirmed && frame.hostNow >= frame.startAt) {
+        if (frame.results || now() + bestClock >= frame.endAt || !commitAttempt(frame.problem.id)) {
+          fail('No attempt could be used. You did not enter this match.')
+          return
+        }
+        attemptConfirmed = true
       }
       if (!latestFrame) void Promise.resolve(transport.seal()).catch(() => {})
       displayFrame(frame, bestClock)
@@ -288,7 +323,7 @@ export const createMinuteSession = ({
   }
 
   const action = id => {
-    if (closed || shell.phase !== 'play' || !shell.frame?.choices.some(c => c.id === id && c.enabled)) return
+    if (closed || shell.phase !== 'play' || !attemptConfirmed || !shell.frame?.choices.some(c => c.id === id && c.enabled)) return
     const time = now()
     const refereeTime = time + (creator ? 0 : bestClock ?? 0)
     if (refereeTime < shell.frame.startAt || refereeTime >= shell.frame.endAt) return
@@ -311,6 +346,7 @@ export const createMinuteSession = ({
       if (closed) return
       onRoster(present)
       if (shell.phase !== 'error') timer = every(tick, 250)
+      if (soloBots > 0) void start()
     } catch {
       fail('Couldn’t connect to Game Center. Try the code again.')
     }
@@ -321,5 +357,5 @@ export const createMinuteSession = ({
     stopLoop()
     void Promise.resolve(transport.leave()).catch(() => {})
   }
-  return { connect, close, action, start }
+  return { connect, close, action, start, addBot }
 }

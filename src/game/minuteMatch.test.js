@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { makeMinuteBot } from './minuteBots.js'
 import {
   advanceMinuteMatch, canStartMinuteMatch, electMinuteHost, getMinuteMatchFrame, getMinuteResults,
   leaveMinuteMatch, minuteMatchAction, startMinuteMatch,
@@ -40,9 +41,24 @@ test('ties share first; departed players forfeit and no result is produced befor
   const match = start('group', 3)
   expect(getMinuteResults(advanceMinuteMatch(match, 61_999))).toBeNull()
   expect(getMinuteResults(advanceMinuteMatch(leaveMinuteMatch(match, 'bob'), 62_000))).toMatchObject({ winners: ['alice', 'chris'] })
-  expect(getMinuteResults(advanceMinuteMatch(match, 62_500))).toMatchObject({ winners: ['alice','bob','chris'], rewardWinner: null })
+  expect(getMinuteResults(advanceMinuteMatch(match, 62_500))).toMatchObject({ winners: ['alice','bob','chris'] })
   const solo = leaveMinuteMatch(leaveMinuteMatch(match, 'bob'), 'chris')
-  expect(getMinuteResults(advanceMinuteMatch(solo, 62_500))).toMatchObject({ winners: [], rewardWinner: null })
+  expect(getMinuteResults(advanceMinuteMatch(solo, 62_500))).toMatchObject({ winners: [] })
   expect(electMinuteHost([{ id: 'bob', creator: true }, { id: 'alice' }])).toBe('bob')
   expect(electMinuteHost([{ id: 'bob' }, { id: 'alice' }])).toBe('alice')
+})
+
+test('labelled bots use the same ten-action rules, regardless of host tick batching', () => {
+  const make = () => startMinuteMatch({
+    kind: 'duel', seed: '01020304050607080910111213141516',
+    startAt: 2_000, players: [players[0], makeMinuteBot('robot', 0)],
+  })
+  const stepped = Array.from({ length: 241 }, (_, i) => 2_000 + i * 250).reduce(advanceMinuteMatch, make())
+  const caughtUp = advanceMinuteMatch(make(), 62_000)
+  expect(getMinuteResults(stepped)).toEqual(getMinuteResults(caughtUp))
+  const bot = caughtUp.players.get('robot')
+  expect(bot.actions.length).toBeGreaterThan(0)
+  expect(bot.actions.length).toBeLessThanOrEqual(10)
+  expect(getMinuteResults(caughtUp).rows.find(row => row.id === 'robot')).toMatchObject({ bot: true, name: 'Bot 1' })
+  expect(minuteMatchAction(make(), 'robot', { seq: 1, id: 'accelerate' }, 3_000)).toEqual(make())
 })

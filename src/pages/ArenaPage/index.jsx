@@ -1,6 +1,6 @@
 import PageHeader from 'components/PageHeader'
 import { RootDiv } from 'pages/ChallengesPage'
-import { ANDROID_PLATFORM_URL, CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IOS_PLATFORM_URL, IS_NATIVE_BUILD } from 'services/config'
+import { ANDROID_PLATFORM_URL, CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IOS_PLATFORM_URL, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM } from 'services/config'
 import styled from 'styled-components'
 import { SidePanelLayout } from 'components/SidePanel'
 import { DAILY_FORMATS } from 'game/dailyChallenges'
@@ -53,12 +53,13 @@ const ArenaViews = styled.div`
 
 // On a single-screen iPad the Sprint list and its details share a panel.
 // Minute to Win It uses the whole page and never inherits the Sprint state.
-const ArenaPage = ({ game, onMinuteViewChange, tabletSinglePage = false }) => {
+const ArenaPage = ({ game, onMinuteViewChange, onMinuteRoundChange, tabletSinglePage = false }) => {
   const [runView, setRunView] = useState(false)
   const [view, setView] = useState('sprints')
   const [picked, setPicked] = useState(null)
   const defaultId = picked ?? DAILY_FORMATS.find(format => game.state.daily.runs[format.id])?.id ?? null
-  const showMinute = (DEV_MODE_ENABLED || minuteFriendsAvailable) && !game.sandboxActive
+  const allowBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
+  const showMinute = (DEV_MODE_ENABLED || minuteFriendsAvailable || allowBots) && !game.sandboxActive
   const inMinute = showMinute && view === 'minute'
   useEffect(() => {
     onMinuteViewChange?.(inMinute)
@@ -76,7 +77,7 @@ const ArenaPage = ({ game, onMinuteViewChange, tabletSinglePage = false }) => {
         )}
         {inMinute
           ? <MinuteTournament key={`${game.savesMeta?.activeSlotId}:${game.devModeActive}`} allowFriends={!game.devModeActive}
-              captureWinReward={game.captureMinuteWinReward} boostHours={game.minuteWinHours} canAddBoostHour={game.minuteWinCanAddHour} />
+              allowPractice={DEV_MODE_ENABLED} allowBots={allowBots} onRoundActive={onMinuteRoundChange} />
           : <SprintsTab actions={game.actions} state={game.state} afterSprints={ranksNote} onPick={setPicked} onRunViewChange={setRunView} />}
       </RootDiv>
     </SidePanelLayout>

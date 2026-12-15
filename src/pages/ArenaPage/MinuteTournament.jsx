@@ -1,143 +1,98 @@
-import { useEffect, useRef, useState } from 'react'
-import styled from 'styled-components'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   advanceMinute, getMinuteChoices, getMinuteProblem, getMinuteTimeLeft,
   MINUTE_LENGTH_MS, MINUTE_TAPS, playMinute, startMinute,
 } from 'game/minuteTournament'
 import { formatBitsInNearestUnit } from 'game/engine'
 import { MONEY_ID } from 'game/layers'
-import { createMinuteTransport, minuteFriendsAvailable } from 'services/minuteMatch'
+import { createMinuteBotTransport, createMinuteTransport, minuteFriendsAvailable } from 'services/minuteMatch'
+import { syncTime } from 'services/timeSync'
+import { getMinuteAttempts, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
 import { createMinuteSession, makeMinuteCode, readMinuteCode } from 'services/minuteMatch/session'
 
-const Stage = styled.section`
-  border: 1px solid ${p => p.theme.color.border};
-  border-radius: 1rem;
-  padding: clamp(0.875rem, 3.5vw, 1.5rem);
-  display: grid;
-  gap: 0.875rem;
-  min-width: 0;
-  h2, p, dl, dd { margin: 0; }
-  h2 { font-size: clamp(1.4rem, 3vw + .4rem, 1.85rem); }
-  p { line-height: 1.45; }
-`
-
-const Meta = styled.p`
-  color: ${p => p.theme.color.textMuted};
-  font-size: ${p => p.theme.type.scale.sm.size};
-`
-
-const Stats = styled.dl`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .7rem 1rem;
-  dt { color: ${p => p.theme.color.textMuted}; overflow-wrap: anywhere; }
-  dd { font-size: 1.24rem; font-weight: 700; overflow-wrap: anywhere; }
-  @media (min-width: 650px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-`
-
-const Timer = styled.progress`
-  width: 100%;
-  height: .4rem;
-  accent-color: ${p => p.theme.color.accent};
-`
-
-const Actions = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: .5rem;
-`
-
-const Button = styled.button`
-  min-height: 44px;
-  padding: .5rem .65rem;
-  border-radius: .65rem;
-  border: 1px solid ${p => p.$primary ? p.theme.color.accent : p.theme.color.border};
-  color: ${p => p.theme.color.text};
-  background: transparent;
-  font: inherit;
-  text-align: center;
-  line-height: 1.2;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-  &:hover:not(:disabled) { border-color: ${p => p.theme.color.accent}; }
-  &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: 2px; }
-  &:disabled { opacity: .58; cursor: not-allowed; }
-  small { display: block; color: ${p => p.theme.color.textMuted}; margin-top: .2rem; }
-`
+import { Stage, Hero, SeedBadge, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen } from './MinuteTournament.styles'
 
 const liveClock = () => ({ wall: Date.now(), mono: performance.now(), last: 0 })
 const readClock = clock => {
   clock.last = Math.max(clock.last, performance.now() - clock.mono, Date.now() - clock.wall)
   return clock.last
 }
-const Input = styled.input`
-  min-width: 0;
-  min-height: 44px;
-  width: 100%;
-  padding: .5rem;
-  color: ${p => p.theme.color.text};
-  background: transparent;
-  border: 1px solid ${p => p.theme.color.border};
-  border-radius: .65rem;
-  font: inherit;
-  &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: 2px; }
-`
-
-const Lobby = styled.div`
-  display: grid;
-  gap: .7rem;
-  form { display: grid; gap: .5rem; }
-  ul { margin: 0; padding-left: 1.2rem; }
-  code { user-select: all; }
-`
-
 const timeText = remaining => {
   const seconds = Math.ceil(remaining / 1_000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function MinuteBoard({ balance, peak, remaining, choices, timeLeft, waiting, onTap }) {
+const formatMetric = (value, measure) => measure === 'bytes' ? formatBitsInNearestUnit(value) : new Intl.NumberFormat(undefined, { notation: value >= 1_000_000 ? 'compact' : 'standard', maximumFractionDigits: 2 }).format(value)
+const formatExact = (value, objective) => `${value.toLocaleString()}${objective.measure === 'bytes' ? ' bits' : ''}`
+
+function RoundBoundary({ active, children }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    if (!active) return undefined
+    const screen = ref.current
+    screen?.showModal()
+    return () => { if (screen?.open) screen.close() }
+  }, [active])
+  return active
+    ? <RoundScreen ref={ref} aria-label="Active Minute to Win It round" onCancel={event => event.preventDefault()}>{children}</RoundScreen>
+    : children
+}
+
+function MinuteBoard({ balance, peak, score, objective, remaining, choices, timeLeft, waiting, onTap }) {
   return <>
     <Stats>
-      <div><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
-      <div><dt>Taps left</dt><dd>{remaining}</dd></div>
+      <div data-stat="clock"><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
+      <div data-stat="taps"><dt>Taps left</dt><dd>{remaining}<TapTrack $remaining={remaining} /></dd></div>
       <div><dt>Balance</dt><dd>{formatBitsInNearestUnit(balance)}</dd></div>
-      <div><dt>Peak balance</dt><dd>{formatBitsInNearestUnit(peak)}</dd></div>
+      <div data-stat="peak"><dt>{objective.label}</dt><dd>{formatMetric(score, objective.measure)}</dd></div>
     </Stats>
+    {objective.kind !== 'balance' && <Meta>Peak balance: {formatBitsInNearestUnit(peak)}</Meta>}
     {choices && <>
       <Timer value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
       {waiting && <Meta role="status">Starting together…</Meta>}
       {remaining === 0 && <Meta>All ten taps used. Your Factory keeps earning until time is up.</Meta>}
-      <Actions role="group" aria-label="Tournament actions">
-        {choices.map(choice => (
-          <Button key={choice.id} aria-label={choice.label} title={choice.description} disabled={waiting || timeLeft === 0 || !choice.enabled} onClick={() => onTap(choice.id)}>
-            {choice.label}<small>{formatBitsInNearestUnit(choice.cost)}</small>
+      <Actions data-variant="factory" role="group" aria-label="Tournament actions">
+        {choices.map(choice => {
+          const price = choice.costUnit ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}` : formatBitsInNearestUnit(choice.cost)
+          return (
+          <Button key={choice.id} aria-label={choice.label} aria-description={`${choice.description} Cost: ${price}. ${choice.affordable ? '' : 'Not enough resources. A tap still counts.'}`} title={choice.description}
+            data-short={choice.affordable ? undefined : 'true'} disabled={waiting || timeLeft === 0 || !choice.enabled} onClick={() => onTap(choice.id)}>
+            {choice.label}<small>{price}{!choice.affordable && ' · short'}</small>
           </Button>
-        ))}
+          )
+        })}
       </Actions>
     </>}
   </>
 }
 
-export default function MinuteTournament({ allowFriends = false, captureWinReward, boostHours = 0, canAddBoostHour = true }) {
+export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, onRoundActive }) {
   const friends = allowFriends && minuteFriendsAvailable
+  const usesAttempts = friends || allowBots
   const [run, setRun] = useState(null)
   const [elapsed, setElapsed] = useState(0)
   const [matchClock, setMatchClock] = useState(0)
-  const [rewardStatus, setRewardStatus] = useState(null)
+  const [attempts, setAttempts] = useState(null)
   const [match, setMatch] = useState(null)
   const [joinCode, setJoinCode] = useState('')
   const [notice, setNotice] = useState('')
   const practiceClock = useRef(null)
   const session = useRef(null)
-  const reward = useRef(null)
-  const recorded = useRef(null)
   const resultHeading = useRef(null)
+  const bankClock = useRef(null)
+  const bankNow = () => bankClock.current
+    ? Math.round(bankClock.current.wall + performance.now() - bankClock.current.monotonic)
+    : NaN
   const matchFinished = match?.phase === 'finished'
   const practiceFinished = Boolean(run?.finished)
   const frame = match?.frame
   const playingPractice = Boolean(run && !run.finished)
   const playingMatch = match?.phase === 'play'
+  const fullRound = playingPractice || playingMatch
+  useLayoutEffect(() => {
+    onRoundActive?.(fullRound)
+    return () => onRoundActive?.(false)
+  }, [fullRound, onRoundActive])
 
   useEffect(() => () => session.current?.close(), [])
 
@@ -166,10 +121,37 @@ export default function MinuteTournament({ allowFriends = false, captureWinRewar
 
   useEffect(() => {
     if (practiceFinished || matchFinished) resultHeading.current?.focus()
-    if (!matchFinished || frame?.results?.rewardWinner !== match.me || recorded.current === frame.problem.id) return
-    recorded.current = frame.problem.id
-    setRewardStatus(reward.current?.(frame.problem.id) ?? 'unavailable')
-  }, [practiceFinished, matchFinished, frame, match?.me])
+  }, [practiceFinished, matchFinished])
+
+  useEffect(() => {
+    if (!usesAttempts) return undefined
+    let disposed = false
+    let syncing = false
+    const refresh = () => setAttempts(getMinuteAttempts(window.localStorage, bankNow()))
+    const sync = async () => {
+      if (syncing) return
+      syncing = true
+      try {
+        const clock = await syncTime()
+        if (disposed || !clock.ok) return
+        bankClock.current = { wall: clock.serverNowMs, monotonic: performance.now() }
+        refresh()
+      } finally {
+        syncing = false
+      }
+    }
+    void sync()
+    const interval = setInterval(refresh, 15_000)
+    const resync = setInterval(sync, 60_000)
+    const visible = () => { if (!document.hidden) void sync() }
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      disposed = true
+      clearInterval(interval)
+      clearInterval(resync)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [usesAttempts])
 
   const open = () => {
     practiceClock.current = liveClock()
@@ -183,12 +165,23 @@ export default function MinuteTournament({ allowFriends = false, captureWinRewar
     setRun(current => playMinute(current, id, stamp))
   }
 
-  const enter = (kind, code, creator) => {
-    if (!friends || session.current) return
+  const enter = (kind, code, creator, solo = false) => {
+    if ((solo ? !allowBots : !friends) || session.current) return
     setNotice('')
-    setRewardStatus(null)
-    reward.current = captureWinReward?.()
-    const next = createMinuteSession({ transport: createMinuteTransport(), kind, code, creator, onChange: setMatch })
+    const available = getMinuteAttempts(window.localStorage, bankNow())
+    setAttempts(available)
+    if (!available?.balance) {
+      setNotice('No attempt is available right now.')
+      return
+    }
+    const next = createMinuteSession({
+      transport: solo ? createMinuteBotTransport() : createMinuteTransport(), kind, code, creator, soloBots: solo ? 1 : 0, onChange: setMatch,
+      commitAttempt: matchId => {
+        const ok = spendMinuteAttempt(window.localStorage, matchId, bankNow())
+        setAttempts(getMinuteAttempts(window.localStorage, bankNow()))
+        return ok
+      },
+    })
     session.current = next
     void next.connect()
   }
@@ -198,8 +191,12 @@ export default function MinuteTournament({ allowFriends = false, captureWinRewar
     session.current = null
     setMatch(null)
     setRun(null)
-    setRewardStatus(null)
     setNotice('')
+  }
+
+  const playBot = () => {
+    if (session.current) reset()
+    enter('duel', makeMinuteCode('duel'), true, true)
   }
 
   const join = event => {
@@ -231,38 +228,51 @@ export default function MinuteTournament({ allowFriends = false, captureWinRewar
       : result.winners.includes(match.me) ? 'You won' : `${result.rows[0]?.name} wins`
     : 'No winner'
   return (
+    <RoundBoundary active={fullRound}>
     <Stage aria-labelledby="minute-to-win-heading">
-      <div>
+      <Hero $compact={Boolean(run || frame)}><span data-kicker>{frame ? 'Live round' : run ? 'Practice run' : 'Arena challenge'}</span>
         <h2 id="minute-to-win-heading">Minute to Win It</h2>
         <p>Every tap matters.</p>
-      </div>
+      </Hero>
       {home && <Lobby>
-        <p>One shared Factory problem. 60 seconds, ten taps, no autobuyers. Your highest balance counts, even after you spend it.</p>
+        <p>One shared Factory problem. 60 seconds and ten taps across ten actions. Even an unaffordable tap counts. No autobuyers.</p>
+        {usesAttempts && <>
+          <Meta>{attempts ? `${attempts.balance} of ${MINUTE_ATTEMPT_LIMIT} attempts available. One refills each hour.` : 'Attempt balance unavailable.'}</Meta>
+          <Meta>A match uses one attempt when it starts, regardless of the result.</Meta>
+        </>}
         {friends
           ? <>
-            <Meta>Wins add 1 hour of +100% Factory production. {boostHours > 0 ? `${boostHours}h remaining (rounded up). ` : ''}
-              {canAddBoostHour ? 'Up to 10 hours can be held at once.' : 'A win won’t add time while more than 9 hours remain.'}</Meta>
             <Actions>
-              <Button $primary onClick={() => enter('duel', makeMinuteCode('duel'), true)}>Host a duel</Button>
-              <Button $primary onClick={() => enter('group', makeMinuteCode('group'), true)}>Host a group</Button>
+              <Button $primary disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>Host a duel</Button>
+              <Button $primary disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>Host a group</Button>
             </Actions>
             <form onSubmit={join}>
               <label htmlFor="minute-code">Friend’s room code</label>
               <Input id="minute-code" value={joinCode} onChange={e => setJoinCode(e.target.value)} maxLength={10}
                 autoCorrect="off" autoCapitalize="characters" spellCheck="false" placeholder="D-XXXXXXXX" />
-              <Button type="submit">Join friends</Button>
+              <Button type="submit" disabled={!attempts?.balance}>Join friends</Button>
             </form>
           </>
-          : <Meta>Practice preview. Live matches are not available in this build.</Meta>}
-        <Button $primary={!friends} onClick={open}>Start practice</Button>
+          : <Meta>{allowBots ? 'Friends matches need Game Center.' : 'Practice preview. Live matches are not available in this build.'}</Meta>}
+        {allowBots && <Button $primary={!friends} disabled={!attempts?.balance} onClick={playBot}>Play a bot</Button>}
+        {allowPractice && <Button $primary={!friends} onClick={open}>Start practice</Button>}
       </Lobby>}
       {match?.phase === 'waiting' && <Lobby>
-        <p>Share your room code with friends: <code>{match.code}</code></p>
-        <Actions><Button onClick={copy}>Copy code</Button></Actions>
+        {match.solo ? <p>Setting up a bot duel…</p> : <>
+          <InviteCard><div><small>Private room code</small><code>{match.code}</code></div><Button onClick={copy}>Copy code</Button></InviteCard>
+        </>}
         <Meta role="status">{match.people.length || 1} connected · {match.code.startsWith('D') ? 'Duel starts when both players are ready' : 'Group · 2–6 friends'}</Meta>
-        <ul aria-label="Connected players">{match.people.map((name, index) => <li key={index}>{name}</li>)}</ul>
+        <Roster aria-label="Connected players">{match.seats.map((seat, index) => (
+          <Seat key={index}>
+            <span data-seat-avatar aria-hidden="true">{seat.bot ? '◆' : seat.name.trim().slice(0, 1).toUpperCase() || '•'}</span>
+            <span>{seat.self ? 'You' : seat.name}</span>
+            <span data-seat-status={seat.bot ? 'bot' : seat.ready ? 'ready' : 'waiting'}>{seat.bot ? 'Bot' : seat.ready ? 'Ready' : 'Connected'}</span>
+          </Seat>
+        ))}</Roster>
         <Actions>
           {match.creator && match.code.startsWith('G') && <Button $primary disabled={!match.canStart} onClick={() => session.current.start()}>Start group</Button>}
+          {match.canAddBot && <Button onClick={() => session.current.addBot()}>Add a bot</Button>}
+          {allowBots && !match.solo && match.people.length <= 1 && <Button onClick={playBot}>Play a bot instead</Button>}
           <Button onClick={reset}>Leave room</Button>
         </Actions>
       </Lobby>}
@@ -271,32 +281,32 @@ export default function MinuteTournament({ allowFriends = false, captureWinRewar
         <Button onClick={reset}>Back to Arena modes</Button>
       </Lobby>}
       {frame && match.phase !== 'error' && <>
-        <Meta>{frame.problem.name} · ×{frame.problem.production} production</Meta>
-        <MinuteBoard balance={frame.balance} peak={frame.peak} remaining={frame.remaining} timeLeft={matchTimeLeft}
-          choices={matchFinished ? null : frame.choices} waiting={hostNow < frame.startAt}
+        <SeedBadge><span>{frame.problem.name}</span><strong>×{frame.problem.production} production</strong></SeedBadge>
+        <Meta>{frame.problem.resets} earlier Scale Ups{frame.problem.overclock ? ' · 1 Overclock' : ''}</Meta>
+        <MinuteBoard balance={frame.balance} peak={frame.peak} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
+          choices={matchFinished ? null : frame.choices} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
           onTap={id => session.current?.action(id)} />
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
-          {rewardStatus === 'awarded' && <p role="status">+100% Factory production for 1 hour added.</p>}
-          {rewardStatus === 'at-cap' && <p role="status">Over nine hours remained, so no extra hour was added.</p>}
-          {rewardStatus === 'unavailable' && <Meta>The original save is no longer active; no hour was added.</Meta>}
           <ol aria-label="Match results">{result.rows.map(row => (
-            <li key={row.id}>{row.id === match.me ? 'You' : row.name}: {row.score == null ? 'Forfeit' : <>{formatBitsInNearestUnit(row.score)} <small>({row.score.toLocaleString()} bits)</small></>}</li>
+            <li key={row.id}>{row.id === match.me ? 'You' : row.name}: {row.score == null ? 'Forfeit' : <span title={formatExact(row.score, frame.problem.objective)}>{formatMetric(row.score, frame.problem.objective.measure)}</span>}</li>
           ))}</ol>
           <Button $primary onClick={reset}>Back to Arena modes</Button>
         </Lobby>}
       </>}
       {run && <>
-        <Meta>{run.problem.profile.name} · ×{run.problem.profile.production} production</Meta>
-        <MinuteBoard balance={run.game.resources[MONEY_ID]} peak={run.peak} remaining={run.remaining}
+        <SeedBadge><span>{run.problem.profile.name}</span><strong>×{run.problem.profile.production} production</strong></SeedBadge>
+        <Meta>{run.problem.profile.resets} earlier Scale Ups{run.problem.profile.overclock ? ' · 1 Overclock' : ''}</Meta>
+        <MinuteBoard balance={run.game.resources[MONEY_ID]} peak={run.peak} score={run.score} objective={run.problem.objective} remaining={run.remaining}
           timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} />
         {practiceFinished && <Lobby>
           <Meta tabIndex={-1} ref={resultHeading}>Round complete</Meta>
-          <p>Practice score: <strong>{formatBitsInNearestUnit(run.peak)}</strong></p>
+          <p>Practice score: <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>
           <Button $primary onClick={reset}>Back to the round</Button>
         </Lobby>}
       </>}
       <Meta aria-live="polite" role="status">{notice}</Meta>
     </Stage>
+    </RoundBoundary>
   )
 }
