@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { NativeAppNav } from 'components/AppNav/nativePlugin'
 import styled from 'styled-components'
 import { getActiveSlotId, importICloudSaveJson, loadGameState, parseImportedGame, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { getReconciliationGeneration, loadICloudSyncCheckpoint, reconciliationStamp, saveICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
@@ -23,7 +25,13 @@ const Page = styled.main`
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   justify-items: center;
+  &[data-native-nav-pending] {
+    // UIKit lives above the WebView and can survive a reload. Reserve the
+    // same fallback inset as AppNav until the native view confirms it hid.
+    padding-block-end: 74px;
+  }
   padding-inline: max(0.65rem, env(safe-area-inset-left)) max(0.65rem, env(safe-area-inset-right));
   &, * { box-sizing: border-box; }
   h1, h2, p { margin: 0; }
@@ -194,20 +202,34 @@ const ProgressComparison = ({ current, snapshot }) => {
   </table>
 }
 
-const SnapshotScreen = ({ title, titleId, titleRef, bodyRef, children, actions, busy, error }) => <Page>
-  <section className="frame" aria-labelledby={titleId}>
-    <header>
-      <div className="eyebrow"><span aria-hidden="true">☁</span> iCloud Sync</div>
-      <h1 id={titleId} ref={titleRef} tabIndex={-1}>{title}</h1>
-    </header>
-    <div className="content" role="region" aria-label="Snapshot content" ref={bodyRef} tabIndex={0}>{children}</div>
-    <footer aria-label="Snapshot actions">
-      {busy && <p role="status">Working with iCloud…</p>}
-      {error && <p className="error" role="alert">{error}</p>}
-      {actions}
-    </footer>
-  </section>
-</Page>
+const SnapshotScreen = ({ title, titleId, titleRef, bodyRef, children, actions, busy, error }) => {
+  const native = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
+  const [hidden, setHidden] = useState(false)
+  useLayoutEffect(() => {
+    if (!native) return undefined
+    let active = true
+    // A WebView reload does not reliably run the old React tree's cleanup.
+    // Hide the old UIKit bar even though AppNav is not mounted on this screen.
+    NativeAppNav.hide().then(() => {
+      if (active) setHidden(true)
+    }).catch(() => {}) // Keep the bottom clearance if the bridge is unavailable.
+    return () => { active = false }
+  }, [native])
+  return <Page data-nav-overlay data-native-nav-pending={native && !hidden ? '' : undefined}>
+    <section className="frame" aria-labelledby={titleId}>
+      <header>
+        <div className="eyebrow"><span aria-hidden="true">☁</span> iCloud Sync</div>
+        <h1 id={titleId} ref={titleRef} tabIndex={-1}>{title}</h1>
+      </header>
+      <div className="content" role="region" aria-label="Snapshot content" ref={bodyRef} tabIndex={0}>{children}</div>
+      <footer aria-label="Snapshot actions">
+        {busy && <p role="status">Working with iCloud…</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {actions}
+      </footer>
+    </section>
+  </Page>
+}
 
 const StartupICloudRecovery = ({ slotId, resolution, onContinue }) => {
   const [options, setOptions] = useState(null)
