@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   applyCacheWarm, buyTierQuantity, createInitialGameState, getDiskLadderSizeBits, getMissionUses, getOverclockRequirement, getScaleUpRequirement, getTierCost, isTierUnlocked, latchMainGameUnlocked,
-  overclockGame, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame, tickDiskLevelOneCachePull, tickDiskPull,
+  overclockGame, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame, tickDiskLevelOneCachePull, tickDiskPull, tickGame,
 } from 'game/engine'
 import { markGuideSeen, mergeGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
@@ -316,6 +316,33 @@ describe('feature uses retire guidance, not the game action', () => {
     const alreadyVisible = { ...locked, purchaseLevels: { ...locked.purchaseLevels, tier01: 3 } }
     expect(isTierUnlocked(alreadyVisible)(secondTier)).toBe(true)
     expect(getMissionUses(applyCacheWarm(alreadyVisible), 'unlock:tier02')).toBe(previousUses)
+  })
+
+  test.each([8, 9])('GB production counts the hidden MB reveal from %i uses only once', previousUses => {
+    const state = factory()
+    const ready = applyCacheWarm({
+      ...state,
+      cacheWarmUnlocked: true,
+      intro: { ...state.intro, capacity: 8 * 1024 ** 3 },
+      guides: { ...state.guides, missionUses: { 'unlock:tier02': previousUses } },
+      everUnlockedTierIds: { tier01: true, tier02: true },
+      purchaseLevels: { tier01: 2, tier02: 1 },
+      resources: { ...state.resources, [MONEY_ID]: 1e12 },
+    })
+    expect(isTierUnlocked(ready)(TIER_DEFINITIONS[2])).toBe(true)
+    expect(isTierUnlocked(ready)(secondTier)).toBe(false)
+    // Suspend Byte generation so Foundry auto-invest cannot earn the same reveal via KB levels.
+    const produce = tickGame(10, 1, { productionPause: 'compile' })
+    const produced = produce(ready)
+    expect(produced.purchaseLevels[firstTier.id]).toBe(2)
+    expect(isTierUnlocked(produced)(secondTier)).toBe(true)
+    expect(produced.purchaseLevels[secondTier.id]).toBe(1)
+    expect(getMissionUses(produced, 'unlock:tier02')).toBe(previousUses + 1)
+    expect(isMissionDone(produced, 'unlock:tier02')).toBe(previousUses === 9)
+    const repeated = produce(produced)
+    const bought = buyTierQuantity(firstTier.id, Number.MAX_SAFE_INTEGER)(repeated)
+    expect(bought.purchaseLevels[firstTier.id]).toBe(3)
+    expect(getMissionUses(bought, 'unlock:tier02')).toBe(previousUses + 1)
   })
 
   test('a paid Scale Up Head Start seeds the ladder without consuming a mission use', () => {

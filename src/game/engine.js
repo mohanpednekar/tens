@@ -1562,26 +1562,23 @@ const recordMissionUse = (state, id) => {
   if (uses >= MISSION_USE_LIMIT) return state
   return { ...state, guides: { ...state.guides, missionUses: { ...state.guides?.missionUses, [id]: uses + 1 } } }
 }
+const recordTierVisibilityTransition = (before, after, tierId) => {
+  const tier = TIER_BY_ID[tierId]
+  if ((TIER_INDEX_BY_ID[tierId] ?? 0) === 0 || isTierUnlocked(before)(tier) || !isTierUnlocked(after)(tier)) return after
+  return recordMissionUse(after, `unlock:${tierId}`)
+}
+
 const recordTierMissionUse = (before, after, tierId) => {
   const index = TIER_INDEX_BY_ID[tierId]
   if (before === after || index === undefined) return after
-  const wasUnlocked = isTierUnlocked(before)
-  const isUnlocked = isTierUnlocked(after)
-  let next = after
   // A disk or level-one cache pull can reveal its own tier on the first unit,
   // even without advancing the full purchase level.
-  const ownTier = TIER_DEFINITIONS[index]
-  if (index > 0 && !wasUnlocked(ownTier) && isUnlocked(ownTier)) {
-    next = recordMissionUse(next, `unlock:${ownTier.id}`)
-  }
+  const next = recordTierVisibilityTransition(before, after, tierId)
   // A completed level can also reveal the successor. Only credit a real
   // visibility transition, not one already opened by that tier's own pull.
   const successor = TIER_DEFINITIONS[index + 1]
-  if (successor && (before.purchaseLevels?.[tierId] ?? 1) !== (after.purchaseLevels?.[tierId] ?? 1)
-      && !wasUnlocked(successor) && isUnlocked(successor)) {
-    next = recordMissionUse(next, `unlock:${successor.id}`)
-  }
-  return next
+  return successor && (before.purchaseLevels?.[tierId] ?? 1) !== (after.purchaseLevels?.[tierId] ?? 1)
+    ? recordTierVisibilityTransition(before, next, successor.id) : next
 }
 
 export const FIRST_SCALE_UP_REVEAL_LEVELS = 2
@@ -2723,6 +2720,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
 
   const newResources = { ...stateAfterAutobuyers.resources }
   const newOwned = { ...stateAfterAutobuyers.owned }
+  let newlyProducedTierIds
   const newAccumulators = { ...stateAfterAutobuyers.tierProductionAccumulators }
   // F2 Write Lock: Factory tier production is halted while a halt runs — the halt carried into this tick, or one an
   // autobuyer purchase just (re)started this tick.
@@ -2791,8 +2789,17 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     }
     // If the produced resource is also a tier (generator), add to owned count — not for the
     // separate Factory Bytes pool (BYTES_ID) or other non-tier resources.
-    if (TIER_DEFINITIONS.some(t => t.id === tier.producesResourceId)) {
-      newOwned[tier.producesResourceId] = clampNonNegative((newOwned[tier.producesResourceId] ?? 0) + production)
+    const outputTierId = tier.producesResourceId
+    if (TIER_BY_ID[outputTierId]) {
+      const previousOwned = newOwned[outputTierId] ?? 0
+      const nextOwned = clampNonNegative(previousOwned + production)
+      newOwned[outputTierId] = nextOwned
+      // Production never changes purchase levels. A hidden tier can only
+      // become visible here when its first unit arrives. Don't scan all tiers
+      // again on ordinary ticks, or re-credit a reveal already made by a buy.
+      if (previousOwned === 0 && nextOwned > 0 && TIER_INDEX_BY_ID[outputTierId] > 0) {
+        (newlyProducedTierIds ??= []).push(outputTierId)
+      }
     }
   })
 
@@ -2812,7 +2819,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     }
   }
 
-  const producedState = latchAccelerateReveal({
+  let producedState = latchAccelerateReveal({
     ...stateAfterAutobuyers,
     lastTierLevelCreditTimer: levelCreditTimer,
     resources: newResources,
@@ -2829,6 +2836,12 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
       autoPurgeAttemptBudget: (stateAfterAutobuyers.autoPurgeAttemptBudget ?? 0) + getAutoPurgeAttemptRate(stateAfterAutobuyers) * elapsedSeconds,
     } : {}),
   })
+
+  if (newlyProducedTierIds) {
+    for (const tierId of newlyProducedTierIds) {
+      producedState = recordTierVisibilityTransition(stateAfterAutobuyers, producedState, tierId)
+    }
+  }
 
   // A Daily challenge run (dailyChallenges.js) carries `runPeaks`: the highest balance, owned units, purchase
   // levels and Accelerate level it has reached. They are sampled from the state just BEFORE the reset
