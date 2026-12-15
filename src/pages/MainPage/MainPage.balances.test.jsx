@@ -48,9 +48,9 @@ const stateWith = purgeCount => {
 
 const withMoneyAtGoal = state => ({ ...state, resources: { ...state.resources, [MONEY_ID]: getPurgeGoalBits(state) } })
 
-const renderPage = state => render(
+const renderPage = (state, props = {}) => render(
   <ThemeProvider theme={buildTheme('dark')}>
-    <MainPage game={{ state, actions: {} }} showOfflineProgress={false} showMission={false} />
+    <MainPage game={{ state, actions: {} }} showOfflineProgress={false} showMission={false} {...props} />
   </ThemeProvider>,
 )
 
@@ -139,5 +139,31 @@ describe('pinned Factory cards', () => {
     renderPage(stateWith(0))
     pin()
     expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
+  })
+})
+
+describe('Factory with notch balances', () => {
+  test('keeps full balance details in flow without jumping to the compact strip', () => {
+    renderPage(stateWith(10), { hasNotchBalances: true })
+    expect(scrollTo).not.toHaveBeenCalled()
+    pin()
+    expect(balancesBar()).toHaveAttribute('data-layout', 'full')
+    expect(balancesBar()).not.toHaveStyle({ position: 'sticky' })
+    const money = screen.getByRole('button', { name: 'money display' })
+    act(() => money.click())
+    expect(screen.getByRole('list', { name: 'global production multipliers' })).toBeVisible()
+  })
+
+  test('restores the sticky fallback when the notch strip is no longer visible', () => {
+    const state = stateWith(3)
+    const { rerender } = renderPage(state, { hasNotchBalances: true })
+    rerender(
+      <ThemeProvider theme={buildTheme('dark')}>
+        <MainPage game={{ state, actions: {} }} showOfflineProgress={false} showMission={false} />
+      </ThemeProvider>,
+    )
+    pin()
+    expect(balancesBar()).toHaveAttribute('data-layout', 'cards')
+    expect(balancesBar()).toHaveStyle({ position: 'sticky' })
   })
 })
