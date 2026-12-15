@@ -153,14 +153,14 @@ const AppLayout = ({
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
       <Panes $rail={rail} $foldSingle={foldSingle} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $fold={split}>
-        <Pane data-factory-inverted={factoryFlipped && primary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && primary === 'game'} ref={primaryPane} $foldSingle={foldSingle} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} style={primaryStyle}>
+        <Pane data-factory-inverted={factoryFlipped && primary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && primary === 'game'} ref={primaryPane} $foldSingle={foldSingle} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} data-view-scrollport={paneScroll ? '' : undefined} style={primaryStyle}>
           <SwipeStage swipe={swipe} renderPreview={id => renderPrimary(id, true)}>
             {renderPrimary(primary)}
           </SwipeStage>
           <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom)" />
         </Pane>
         {split && (
-          <Pane data-factory-inverted={factoryFlipped && secondary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && secondary === 'game'} $rail $darkWeb={secondary === 'darkweb'} $ordinaryCompanion={primary === 'darkweb' && secondary !== 'darkweb'} aria-label={`Side: ${PAGE_LABELS[secondary]}`} data-pane="side" style={sideStyle}>
+          <Pane data-factory-inverted={factoryFlipped && secondary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && secondary === 'game'} $rail $darkWeb={secondary === 'darkweb'} $ordinaryCompanion={primary === 'darkweb' && secondary !== 'darkweb'} aria-label={`Side: ${PAGE_LABELS[secondary]}`} data-pane="side" data-view-scrollport style={sideStyle}>
             {renderPage(secondary, false)}
           </Pane>
         )}

@@ -1077,7 +1077,8 @@ width. Native dialogs and viewport-wide modal content stay on the primary side o
 the paired and unpaired layouts. Viewport modals keep their full dim backdrop. Achievement toasts and challenge
 unlock notices also center in that segment; anchored popovers keep their own placement.
 There is no split preference, pin, resize handle, or side utility sheet. Old saved split preferences are ignored.
-The primary page stays mounted when the companion disappears. One shared game state drives both
+The primary page stays mounted when the companion disappears. In compact foldable mode, a completed
+swipe returns the new page to the top of its own scroll container, without switching to rail layout. One shared game state drives both
 foldable pages, and only the primary Factory or Foundry displays the offline-progress notice.
 
 ## Compact screen layouts (epic #1135)
