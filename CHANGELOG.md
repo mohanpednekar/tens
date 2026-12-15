@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.64.0] - 2026-12-16
+
+### Added
 - Internal Arena preview: Minute to Win It gives you 60 seconds and ten taps to set a peak balance. Friends matches use an attempt, with one refilling each hour.
 - The TENS homepage links to the community Discord.
 - Two new hidden achievements to discover.
@@ -19,8 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Updated the default iPhone and iPad icon with the ten beveled glass bars from Beyond a Googol.
 - The startup splash uses the thick glass bars from the third TENS teaser.
 
-### Deprecated
-
 ### Removed
 - Removed the manual Split Screen setting and pane-pinning controls.
 
@@ -28,9 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Keep the iCloud Snapshots actions clear of the native iPhone tab bar.
 - Stop repeating an old iCloud conflict when both saves are back in sync.
 - The Factory no longer pins duplicate side-by-side balances when the notch already shows them.
-
-### Security
-
 
 ## [0.63.0] - 2026-12-14
 
