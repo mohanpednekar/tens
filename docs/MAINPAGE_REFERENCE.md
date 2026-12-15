@@ -1099,7 +1099,10 @@ per-unit rate and the 4dp multiplier. Buy keeps its aria-label
 
 ### Challenges and Arena — `ChallengesPage` (Factory) and `ArenaPage` (Sprints) (#1139, #1374)
 
-Challenges shows the Factory challenges below directly — no tabs and no "Factory challenges" section heading until a second challenge type arrives. Arena (page id `'arena'`) shows the Sprints below (no tabs until Hackathon).
+Challenges shows the Factory challenges below directly — no tabs and no "Factory challenges" section heading until a second challenge type arrives. Arena (page id `'arena'`) shows Sprints first. The internal preview and configured Game Center builds add
+Minute to Win It as a second mode. There is no public matchmaking. Duels start with two ready players;
+groups start when the room creator starts the round with 2–6 ready friends. Both live matches and solo
+practice use the full Arena and show time, remaining taps, balance and peak separately.
 
 **🏁 Factory** (`FactoryTab.jsx`): a legend (`● done N · ● ready N · ● locked N`, ready counts the
 active one too), then a 5-column grid (`factory challenge tiles`) of one `<button>` tile per live

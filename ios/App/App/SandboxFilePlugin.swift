@@ -12,6 +12,7 @@ final class TensBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(GameHapticsPlugin())
         bridge?.registerPluginInstance(FactoryOrientationPlugin())
         bridge?.registerPluginInstance(AppIconPlugin())
+        bridge?.registerPluginInstance(GameServicesPlugin())
         let navigation = NativeAppNavPlugin()
         navigation.container = navigationContainer
         bridge?.registerPluginInstance(navigation)

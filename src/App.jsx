@@ -221,6 +221,8 @@ function RunningGame({ iCloudStartupProof }) {
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
   if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
   const iCloudSync = useICloudSync(game, iCloudStartupProof)
+  const [showingMinuteTournament, setShowingMinuteTournament] = useState(false)
+  const [minuteRoundActive, setMinuteRoundActive] = useState(false)
   const [dismissedICloudSlot, setDismissedICloudSlot] = useState(null)
   const iCloudSlot = game.savesMeta?.activeSlotId ?? '0'
   const haptics = useGameHaptics(game.tierBalanceFeedback)
@@ -689,7 +691,7 @@ function RunningGame({ iCloudStartupProof }) {
         content = <ChallengesPage game={game} />
         break
       case 'arena':
-        content = <ArenaPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        content = <ArenaPage game={game} onMinuteViewChange={primary && !swipePreview ? setShowingMinuteTournament : undefined} onMinuteRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'milestones':
         content = <MilestonesPage game={game} onNavigate={swipePreview ? undefined : navigate} />
@@ -742,6 +744,7 @@ function RunningGame({ iCloudStartupProof }) {
     const paneView = primary ? (
       <NavGroupTabs
         group={compactGroup}
+        titleOverride={id === 'arena' && showingMinuteTournament && !swipePreview ? 'Arena' : undefined}
         titleIconAction={factoryTitleAction}
         currentPage={id}
         onNavigate={navigate}
@@ -791,9 +794,9 @@ function RunningGame({ iCloudStartupProof }) {
           swipeViews={compactGroup?.pages ?? (rail && isProgressPage(currentPage) && ACHIEVEMENTS_FEATURE.enabled
             ? progressViews(showDarkWeb) : undefined)}
           onSwipeView={navigate}
-          swipeBlocked={Boolean(visibleGuide || manualFeedback || game.incompatibleSaveReason)}
+          swipeBlocked={Boolean(minuteRoundActive || visibleGuide || manualFeedback || game.incompatibleSaveReason)}
           centerPrimary={currentPage === 'foundry' && !mainGameUnlocked}
-          secondary={secondary}
+          secondary={minuteRoundActive ? null : secondary}
           renderPage={renderPage}
           factoryFlipped={factoryInversion.flipped}
           banner={game.sandboxActive && (
@@ -812,7 +815,7 @@ function RunningGame({ iCloudStartupProof }) {
               )}
             </SandboxBar>
           )}
-          navigation={(
+          navigation={!minuteRoundActive && (
             <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
               <AppNav
                 onClearanceChange={setNavClearance}
