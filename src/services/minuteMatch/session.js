@@ -134,6 +134,11 @@ export const createMinuteSession = ({
   const publish = () => {
     const hostNow = now()
     if (hostNow >= round.startAt && !attemptConfirmed) {
+      const remainingSeats = [...round.players.values()].filter(player => !player.left).length
+      if (!canStartMinuteMatch(kind, remainingSeats)) {
+        fail('Not enough players reached the shared start. No attempt was used.')
+        return
+      }
       if (hostNow >= round.endAt || !commitAttempt(round.problem.id)) {
         fail('No attempt could be used. This match won’t start.')
         return

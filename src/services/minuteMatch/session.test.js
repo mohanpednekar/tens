@@ -240,3 +240,16 @@ test('a private group can add a labelled bot without spending until shared start
   expect(host.state.frame.results.rows.find(row => row.bot)).toMatchObject({ name: 'Bot 1' })
   expect(r.entries.get('Asha').state.frame.results).toEqual(host.state.frame.results)
 })
+
+test('if the guest leaves a staged duel, the host does not pay to play against nobody', async () => {
+  const r = room('duel', 2)
+  await r.start()
+  await r.advance(250)
+  const host = r.entries.get('Mohan'), guest = r.entries.get('Asha')
+  expect(host.state.frame.hostNow).toBeLessThan(host.state.frame.startAt)
+  await r.remove('Asha')
+  await r.advance(1_500)
+  expect(host.attemptsSpent).toEqual([])
+  expect(guest.attemptsSpent).toEqual([])
+  expect(host.state).toMatchObject({ phase: 'error', error: 'Not enough players reached the shared start. No attempt was used.' })
+})
