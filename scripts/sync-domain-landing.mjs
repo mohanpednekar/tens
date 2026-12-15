@@ -119,7 +119,7 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
     .replace('or this project page', 'or this landing page')
     // Some portfolio revisions omit the TENS landing's prose styling class.
     .replace('<section class="project-section" id="funding"', '<section class="section project-section" id="funding"')
-    .replace(/  <footer>[\s\S]*?<\/footer>/, `  <footer><p>TENS by <a href="${project}">Mohan Pednekar</a></p><p class="links">${html.includes('id="funding"') ? '<a href="#funding">Support TENS</a>' : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a>${html.includes('id="development"') ? ' · <a href="#development">How TENS was built</a>' : ''}</p></footer>`)
+    .replace(/  <footer>[\s\S]*?<\/footer>/, `  <footer><p>TENS by <a href="${project}">Mohan Pednekar</a></p><p class="links">${html.includes('id="funding"') ? '<a href="#funding">Support TENS</a>' : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a>${html.includes('href="/android/"') ? '' : '<a href="/android/">Android</a>'}${html.includes('id="development"') ? ' · <a href="#development">How TENS was built</a>' : ''}</p></footer>`)
   if (!html.includes('class="primary" href="/web/"') || !html.includes('class="button" href="/ios/"') || !html.includes('href="/android/"')) {
     throw new Error('Could not preserve the primary web and TestFlight routes')
   }
