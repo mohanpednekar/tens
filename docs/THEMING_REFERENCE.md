@@ -101,8 +101,8 @@ and `textMuted` on game-style surfaces; `game.test.jsx` checks each style render
 
 Size-only layout classes (never platform/UA/touch): `src/theme/layout.js` exports `getLayoutClass({ width, height })`
 (height < 500 → `compact`; width < 600 `compact`, < 900 `medium`, < 1360 `expanded`, else `wide`),
-`isSplitEligible` (expanded/wide, or width ≥ 784 with width/height ≥ 0.8), `LAYOUT_CLASSES`, and
+`LAYOUT_CLASSES`, and
 `media.atLeast(cls)` / `media.below(cls)` styled-components helpers. Thresholds live once in
 `tokens.js` `breakpoints` (also `theme.breakpoints`). `theme/LayoutContext.jsx`: `useViewportLayout()` (resize,
 `orientationchange`, `visualViewport` resize; rAF-throttled) returns `{ layoutClass, width, height }` to `App.jsx`. Layout eligibility and navigation follow those dimensions.
-Factory, Compute, and Foundry use `game-pane` container queries for narrow controls so each pane uses its own width.
+Factory, Compute, and Foundry use `game-pane` container queries. iPad mirrors the side rail with a blank edge. Only reported side-by-side viewport segments on a wide foldable show a companion page.

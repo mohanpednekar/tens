@@ -3,15 +3,14 @@ import { detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
-const seed = async (page, theme, layout = 'single', extraEarned = {}) => {
-  await page.addInitScript(({ theme, layout, extraEarned }) => {
+const seed = async (page, theme, extraEarned = {}) => {
+  await page.addInitScript(({ theme, extraEarned }) => {
     localStorage.setItem('tens_theme_preference', theme)
-    localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: layout }))
     localStorage.setItem('tens_game_state', JSON.stringify({
       intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
       achievements: { earned: { kibiNotKilo: true, rtfm: true, ...extraEarned }, counters: { manualLinks: 1 } },
     }))
-  }, { theme, layout, extraEarned })
+  }, { theme, extraEarned })
   await page.goto('')
 }
 
@@ -57,9 +56,14 @@ for (const theme of ['dark', 'light']) {
   })
 }
 
-test('a normal companion pane keeps the normal theme beside a violet Dark web pane', async ({ page }) => {
+test('a normal companion keeps the normal theme on a foldable beside Dark web', async ({ page }) => {
   await page.setViewportSize({ width: 1133, height: 800 })
-  await seed(page, 'light', 'split')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1133, height: 800, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 566, maskLength: 0 }, devicePosture: { type: 'folded' },
+  })
+  await seed(page, 'light')
   const baseline = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor)
   await openDarkWeb(page)
   await expect(page.locator('[data-pane="primary"]')).toHaveCSS('background-image', /linear-gradient/)
@@ -229,9 +233,32 @@ test('downloading a real local backup earns Write that down! once and saves the 
   await expect(page.getByText('A pen with unlimited undo')).toBeVisible()
 })
 
+test('Pandora’s Box stays hidden until the first intentional leak open', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await seed(page, 'dark', { titleDeed: true, notFound: true })
+  await openDarkWeb(page)
+
+  const panel = page.getByLabel('Dark web achievement group')
+  const details = panel.getByRole('button', { name: 'RTFM details', exact: true })
+  const notifications = page.getByLabel('achievement notifications', { exact: true })
+  const toast = notifications.getByText('Pandora’s Box', { exact: true })
+  await expect(panel.getByText('Pandora’s Box', { exact: true })).toHaveCount(0)
+  await expect(toast).toHaveCount(0)
+
+  await details.click()
+  await expect(toast).toBeVisible()
+  await expect(notifications.getByText('The FBI would like to know your location.')).toBeVisible()
+  await details.click()
+  await details.click()
+  await expect(toast).toHaveCount(1)
+  await expect.poll(() => page.evaluate(() => Boolean(
+    JSON.parse(localStorage.getItem('tens_game_state')).achievements.earned.pandorasBox
+  ))).toBe(true)
+})
+
 test('Tear One needs three distinct earned leak descriptions in a single visit', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
-  await seed(page, 'dark', 'single', { titleDeed: true, notFound: true })
+  await seed(page, 'dark', { titleDeed: true, notFound: true, pandorasBox: true })
   await openDarkWeb(page)
 
   const panel = page.getByLabel('Dark web achievement group')
@@ -265,17 +292,20 @@ test('Tear One needs three distinct earned leak descriptions in a single visit',
 })
 
 
-test('Tear One keeps the visit when the visible Dark Web switches panes', async ({ page }) => {
+test('Tear One keeps the visit when a foldable closes to a single page', async ({ page }) => {
   await page.setViewportSize({ width: 1133, height: 800 })
-  await seed(page, 'dark', 'split', { titleDeed: true, notFound: true })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1133, height: 800, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 566, maskLength: 0 }, devicePosture: { type: 'folded' },
+  })
+  await seed(page, 'dark', { titleDeed: true, notFound: true, pandorasBox: true })
   await openDarkWeb(page)
-
-  const darkPane = pane => page.locator(`[data-pane="${pane}"]`).getByLabel('Dark web achievement group')
-  await darkPane('primary').getByRole('button', { name: 'RTFM details', exact: true }).click()
-  await darkPane('primary').getByRole('button', { name: 'Title Deed details', exact: true }).click()
-  await page.getByRole('button', { name: 'Swap', exact: true }).click()
-  await expect(darkPane('primary')).toHaveCount(0)
-  await expect(darkPane('side')).toBeVisible()
-  await darkPane('side').getByRole('button', { name: '404 Not Found details', exact: true }).click()
-  await expect(darkPane('side').getByLabel('Tear One achievement earned')).toBeVisible()
+  const dark = page.locator('[data-pane="primary"]').getByLabel('Dark web achievement group')
+  await dark.getByRole('button', { name: 'RTFM details', exact: true }).click()
+  await dark.getByRole('button', { name: 'Title Deed details', exact: true }).click()
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1133, height: 800, deviceScaleFactor: 1, mobile: false })
+  await expect(page.getByRole('region', { name: 'Side: Achievements' })).toHaveCount(0)
+  await dark.getByRole('button', { name: '404 Not Found details', exact: true }).click()
+  await expect(dark.getByLabel('Tear One achievement earned')).toBeVisible()
 })

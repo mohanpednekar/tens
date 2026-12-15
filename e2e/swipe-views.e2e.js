@@ -28,6 +28,14 @@ const drag = async (page, from, to, type = 'touchEnd') => {
     await cdp.detach()
   }
 }
+const emulateSeamlessFold = async page => {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1133, height: 744, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 566, maskLength: 0 },
+    devicePosture: { type: 'folded' },
+  })
+}
 const title = (page, name) => page.getByRole('heading', { name, exact: true, level: 1 })
 const swipe = (page, left = true, y = 48) => drag(page, { x: left ? 290 : 90, y }, { x: left ? 90 : 290, y })
 test.use({ hasTouch: true })
@@ -49,6 +57,26 @@ test('compact swipes move between unlocked sibling screens, stop at ends, and le
   await swipe(page, false)
   await expect(title(page, 'Milestones')).toBeVisible()
   await expect(progress).toHaveAttribute('aria-current', 'page')
+})
+
+test('swiping from scrolled Settings to Manual resets the compact masked-hinge scrollport', async ({ page }) => {
+  await open(page, 's2', { width: 590, height: 550 })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 590, height: 550, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 285, maskLength: 20 },
+    devicePosture: { type: 'folded' },
+  })
+  await page.getByRole('button', { name: 'open tools', exact: true }).tap()
+  await expect(title(page, 'Settings')).toBeVisible()
+  const pane = page.locator('[data-swipe-views]').filter({ has: title(page, 'Settings') })
+  await expect.poll(async () => (await pane.boundingBox()).width).toBeCloseTo(285, 0)
+  await page.getByRole('button', { name: 'About TENS settings', exact: true }).scrollIntoViewIfNeeded()
+  const surface = page.locator('section[data-swipe-views]')
+  await expect.poll(() => surface.evaluate(node => node.scrollTop)).toBeGreaterThan(150)
+  await drag(page, { x: 278, y: 170 }, { x: 40, y: 170 })
+  await expect(title(page, 'Manual')).toBeVisible()
+  await expect.poll(() => surface.evaluate(node => node.scrollTop)).toBe(0)
 })
 
 test('an outward boundary swipe does not block an immediate inward non-cancelable swipe', async ({ page }) => {
@@ -131,15 +159,16 @@ test('Firmware’s inner tabs take precedence over the compact Systems group', a
 
 test('the wide Progress gesture follows its visible tabs and does not start in the companion', async ({ page }) => {
   await open(page, 's2', { width: 1133, height: 744 })
+  await emulateSeamlessFold(page)
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()
   const tabs = page.getByRole('tablist', { name: 'progress views' })
   const achievements = tabs.getByRole('tab', { name: 'open achievements' })
   const milestones = tabs.getByRole('tab', { name: 'open milestones' })
   await expect(achievements).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Side: Milestones' })).toBeVisible()
-  await drag(page, { x: 950, y: 170 }, { x: 765, y: 170 })
+  await drag(page, { x: 950, y: 400 }, { x: 765, y: 400 })
   await expect(achievements).toHaveAttribute('aria-selected', 'true')
-  await drag(page, { x: 490, y: 170 }, { x: 270, y: 173 })
+  await drag(page, { x: 560, y: 400 }, { x: 325, y: 400 })
   await expect(milestones).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Side: Achievements' })).toBeVisible()
 })
@@ -242,6 +271,7 @@ test('reduced motion navigates without translating or rendering the incoming scr
 
 test('a single unlocked view has no position dots, and a short wide drag never moves the companion', async ({ page }) => {
   await open(page, 's2', { width: 1133, height: 744 })
+  await emulateSeamlessFold(page)
   await expect(page.locator('[data-page-indicator]')).toHaveCount(0)
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()
   const side = page.getByRole('region', { name: 'Side: Milestones' })
@@ -249,8 +279,8 @@ test('a single unlocked view has no position dots, and a short wide drag never m
   const before = await side.boundingBox()
   const cdp = await page.context().newCDPSession(page)
   try {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 490, y: 170, id: 0 }] })
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 460, y: 170, id: 0 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 560, y: 400, id: 0 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 530, y: 400, id: 0 }] })
     await expect(page.locator('[data-pane="primary"] [data-sliding]')).toHaveCount(1)
     await expect(page.locator('[data-pane="side"] [data-sliding]')).toHaveCount(0)
     expect(await side.boundingBox()).toEqual(before)

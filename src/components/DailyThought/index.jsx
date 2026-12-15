@@ -22,7 +22,7 @@ const Card = styled.aside`
   /* Keep the title, first balance, and the fixed Purge meter and navigation readable. */
   inset-block-end: calc(${p => p.$bottomClearance ?? APP_NAV_BOTTOM_PAD} + ${p => p.$reserveMeter ? '3.15rem' : '0.65rem'});
   inset-inline-start: ${p => p.$rail ? 'auto' : '50%'};
-  inset-inline-end: ${p => p.$rail ? 'calc(1rem + env(safe-area-inset-right))' : 'auto'};
+  inset-inline-end: ${p => p.$rail ? `calc(1rem + ${p.$rightInset ?? 'env(safe-area-inset-right, 0px)'})` : 'auto'};
   padding: ${p => p.theme.space.md} ${p => p.theme.space.sm} ${p => p.theme.space.md} ${p => p.theme.space.lg};
   pointer-events: none;
   position: fixed;
@@ -70,7 +70,7 @@ const Close = styled.button`
 
 const visibleSessionDay = () => document.visibilityState === 'visible' ? localThoughtDay(new Date()) : null
 
-const DailyThought = ({ eligible, bottomClearance, rail, reserveMeter }) => {
+const DailyThought = ({ eligible, bottomClearance, rail, rightInset, reserveMeter }) => {
   const [sessionDay, setSessionDay] = useState(visibleSessionDay)
   const [message, setMessage] = useState(null)
   const [handledDay, setHandledDay] = useState(null)
@@ -142,7 +142,7 @@ const DailyThought = ({ eligible, bottomClearance, rail, reserveMeter }) => {
         {displaying ? `Thought for the day: ${message}` : ''}
       </VisuallyHidden>
       {displaying && (
-        <Card $bottomClearance={bottomClearance} $rail={rail} $reserveMeter={reserveMeter} aria-label="Thought for the day" data-daily-thought>
+        <Card $bottomClearance={bottomClearance} $rail={rail} $rightInset={rightInset} $reserveMeter={reserveMeter} aria-label="Thought for the day" data-daily-thought>
           <Copy>
             <Label>Thought for the day</Label>
             <Thought>{message}</Thought>

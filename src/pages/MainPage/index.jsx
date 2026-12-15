@@ -108,7 +108,7 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction, onOpenHyperscale }) => {
+const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction, onOpenHyperscale, hasNotchBalances = false }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
@@ -384,23 +384,24 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // simply stay in their expanded form; keyed on showFullScreenPrompt since the sentinel doesn't
   // exist while the first-prestige takeover replaces the whole page.
   const balancesSentinelRef = useRef(null)
-  const [balancesCompressed, setBalancesCompressed] = useState(false)
+  const [balancesPinned, setBalancesPinned] = useState(false)
+  const balancesCompressed = balancesPinned && !hasNotchBalances
   const breakdownVisible = showGlobalMultipliers && !balancesCompressed
   useEffect(() => {
     const sentinel = balancesSentinelRef.current
-    if (!sentinel || typeof IntersectionObserver === 'undefined') return undefined
+    if (hasNotchBalances || !sentinel || typeof IntersectionObserver === 'undefined') return undefined
     // Keep the current layout while the scrollport clips part of the marker.
     // A small reversal during momentum or touch bounce then cannot switch
     // the differently sized cards right back through the same boundary.
     const observer = new IntersectionObserver(entries => {
       const entry = entries.at(-1)
       if (!entry?.rootBounds) return
-      if (entry.boundingClientRect.bottom <= entry.rootBounds.top) setBalancesCompressed(true)
-      else if (entry.intersectionRatio >= 1) setBalancesCompressed(false)
+      if (entry.boundingClientRect.bottom <= entry.rootBounds.top) setBalancesPinned(true)
+      else if (entry.intersectionRatio >= 1) setBalancesPinned(false)
     }, { threshold: [0, 1] })
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [showFullScreenPrompt])
+  }, [showFullScreenPrompt, hasNotchBalances])
 
   // TopPurgeBar's own rendered height, measured live rather than assumed — its flex-wrap lets
   // the reminder sentence wrap to two lines on narrow viewports, and both TopPurgeBarSpacer
@@ -421,7 +422,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // From SCROLLED_DEFAULT_PURGES Purges on, the page opens scrolled just past the full-width
   // balances, so they start pinned; nothing else changes. Mount-only: later Purges in the same visit
   // never move the page. Skipped without IntersectionObserver, where the balances never compress.
-  const opensScrolled = useRef(purge.count >= SCROLLED_DEFAULT_PURGES)
+  const opensScrolled = useRef(!hasNotchBalances && purge.count >= SCROLLED_DEFAULT_PURGES)
   const stickyBalancesRef = useRef(null)
   const pinnedTopRef = useRef(0)
   pinnedTopRef.current = showTopPurgeBar ? topPurgeBarHeight : null
@@ -431,7 +432,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     // Compress first (synchronously, skipping the observer's debounce), so the full-width balances
     // never flash pinned over the tiers before collapsing; the bar's position doesn't depend on its height.
     const frame = requestAnimationFrame(() => {
-      flushSync(() => setBalancesCompressed(true))
+      flushSync(() => setBalancesPinned(true))
       scrollPastBalances(sentinel, stickyBalancesRef.current, pinnedTopRef.current ?? readSafeAreaInsetTop())
     })
     return () => cancelAnimationFrame(frame)
@@ -439,7 +440,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
 
   if (showFullScreenPrompt) {
     return (
-      <FullScreenOverlay role="dialog" aria-modal="true" aria-label="Purge required">
+      <FullScreenOverlay data-modal-viewport role="dialog" aria-modal="true" aria-label="Purge required">
         <FullScreenCard>
           <DiskFullHeader>
             <DiskFullIcon aria-hidden="true">💾</DiskFullIcon>
@@ -552,6 +553,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       <StickyBalances
         ref={stickyBalancesRef}
         data-layout={balancesCompressed ? 'cards' : 'full'}
+        $sticky={!hasNotchBalances}
         $compressed={balancesCompressed}
         $belowBar={showTopPurgeBar}
         $belowBarHeight={topPurgeBarHeight}

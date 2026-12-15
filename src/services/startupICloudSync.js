@@ -34,6 +34,13 @@ export const syncBeforeSimulation = async ({
   const plan = planICloudSync({ base: checkpoint.base, remote: cloud, localHash, schemaVersion })
   if (checkpoint.base.paused && !['conflict', 'local_unproven', 'backup_changed', 'forced_remote_ready'].includes(checkpoint.base.paused) &&
       plan !== 'force_download') return checkpoint.base.paused
+  // A persisted conflict may outlive the divergence. Only clear it when
+  // the account, CloudKit version/generation and local hash all match the
+  // last agreed checkpoint. Otherwise keep the normal protection path.
+  if (plan === 'unchanged' && checkpoint.base.paused === 'conflict') {
+    return persist({ accountToken: cloud.accountToken, version: cloud.version, localHash, ...reconciliationStamp(cloud) })
+      ? 'aligned' : 'storage_error'
+  }
   if (!['download', 'force_download', 'conflict', 'upload'].includes(plan)) return plan
   if (plan === 'force_download') onResolving('force_download')
   const downloaded = await backend.restore({ slotId, accountToken: cloud.accountToken, version: cloud.version })

@@ -1,6 +1,6 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
-import { LAYOUT_MODES } from 'components/AppLayout/panes'
+import { NAV_SIDES } from 'components/AppLayout/panes'
 import { Children, memo, useCallback, useEffect, useId, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import { formatCurrency, formatMoneyBalance, isAchievementConditionMet, isProductionFrozen } from 'game/engine'
@@ -531,7 +531,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, layoutMode = 'auto', onLayoutModeChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
+const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
   const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
@@ -758,22 +758,22 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             <AppIconSettings setting={appIcon} />
           </SettingsItem>
         )}
-        {onLayoutModeChange && (
+        {onNavSideChange && (
           <SettingsItem
             icon="◫"
-            label="Layout"
+            label="Navigation side"
             inline={(
-              <ThemeOptionRow role="group" aria-label="layout preference">
-                {LAYOUT_MODES.map(mode => (
+              <ThemeOptionRow role="group" aria-label="navigation side">
+                {NAV_SIDES.map(side => (
                   <Button
-                    key={mode}
-                    aria-label={`use ${mode} layout`}
-                    aria-pressed={layoutMode === mode}
-                    onClick={() => onLayoutModeChange(mode)}
+                    key={side}
+                    aria-label={`Navigation on the ${side}`}
+                    aria-pressed={navSide === side}
+                    onClick={() => onNavSideChange(side)}
                     type="button"
-                    variant={layoutMode === mode ? 'primary' : 'neutral'}
+                    variant={navSide === side ? 'primary' : 'neutral'}
                   >
-                    <ButtonContent>{mode[0].toUpperCase() + mode.slice(1)}</ButtonContent>
+                    <ButtonContent>{side[0].toUpperCase() + side.slice(1)}</ButtonContent>
                   </Button>
                 ))}
               </ThemeOptionRow>

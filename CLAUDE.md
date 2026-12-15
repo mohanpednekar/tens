@@ -92,8 +92,7 @@ yarn store:assets # store screenshots/feature graphic → fastlane/ (gitignored)
 yarn test         # run all tests once (Vitest)
 yarn test:watch   # watch mode, host 127.0.0.1
 yarn test:e2e     # run the Playwright end-to-end suite (real chromium, against yarn dev) — see "Testing"
-yarn audit        # yarn audit (Yarn Classic v1's built-in audit — no --all/--recursive flags; it
-                  # already covers dependencies/devDependencies/optionalDependencies by default)
+yarn audit        # Yarn Classic v1's built-in audit (no --all/--recursive flags; covers all dependency groups)
 yarn lint:workflows # bash -n every `run:` block in .github/workflows/*.yml + .github/actions/** (#738),
                   # then fail on any git conflict marker in a tracked text file (#945)
 yarn bump-version # move CHANGELOG ## [Unreleased] → dated ## [x.y.z] + bump package.json
@@ -537,8 +536,8 @@ orthogonal to mode (each has dark + light variants): Tens (default, game chrome)
 Full style list and per-file breakdown: `docs/THEMING_REFERENCE.md` — read it before touching `src/theme/*`.
 
 **Layout classes (#1153, epic #1152):** size-only, never platform-based — `theme/layout.js`
-`getLayoutClass`/`isSplitEligible`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`
-and applies the saved layout preference via `AppLayout`. Detail: `docs/THEMING_REFERENCE.md` "Layout classes".
+`getLayoutClass`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`.
+`AppLayout` mirrors the chosen iPad rail and enables automatic companions only for a detected wide book fold. Detail: `docs/THEMING_REFERENCE.md` "Layout classes".
 
 ## Paid theme styles
 
@@ -561,9 +560,9 @@ leaves `localStorage` saves alone: `docs/PWA_REFERENCE.md` — read it before to
 Android/iOS apps wrap the web build via Capacitor 8 (app id `com.mohanpednekar.tens`, `webDir: dist`;
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
-`npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save/game services (Game Center, Play Games) are
-off by default and never bundled in web builds (`virtual:tens-features`); Sentry error reporting
-(`services/errorReporting`) is likewise off and unbundled until `VITE_SENTRY_DSN` is set at build time. Saves are per-WebView
+`npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save/game services are
+off by default and never bundled in web builds (`virtual:tens-features`); Sentry error reporting (`services/errorReporting`) is off and
+unbundled until `VITE_SENTRY_DSN` is set at build time (web builds too). Saves are per-WebView
 `localStorage`, separate from the browser/PWA. **Read `docs/NATIVE_APPS_REFERENCE.md`** (release signing,
 SDK targets, feature flags, mobile-build.yml, rewarded-ad placement) before touching `capacitor.config.js`,
 `android/`, `ios/`, `services/*` or `viteConfigFactory.js`'s feature flags; release steps:

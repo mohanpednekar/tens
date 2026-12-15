@@ -73,14 +73,33 @@ test('copies versioned site code and keeps live portfolio media, while routing P
 })
 
 test('links the footer to the funding section only when the source has one', async () => {
-  const options = await source('<section id="funding" aria-labelledby="funding-title"><h2 id="funding-title">Support TENS</h2></section>')
+  const options = await source('<section class="project-section" id="funding" aria-labelledby="funding-title"><h2 id="funding-title">Support TENS</h2></section>')
   await syncLanding(options)
   const page = await readFile(resolve(options.output, 'index.html'), 'utf8')
   expect(page).toContain('<a href="#funding">Support TENS</a><a href="/privacy">')
+  expect(page).toContain('<section class="section project-section" id="funding"')
 })
 
 test('fails closed if the source adds an unsupported relative dependency', async () => {
   const options = await source('<iframe src="./new-widget.html"></iframe>')
   await expect(syncLanding(options)).rejects.toThrow('Unhandled relative project dependency: ./new-widget.html')
   await expect(readFile(resolve(options.output, 'index.html'))).rejects.toThrow()
+})
+
+test('copies the real Factory hero and rewrites the dedicated-domain trailer media', async () => {
+  const options = await source(`<section id="community"></section><section id="development"><h2>How TENS was built</h2></section><figure class="tens-hero-game"><img src="./screenshots/ipad-mini-factory-v059.webp"></figure><video poster="https://tens.mohanpednekar.com/trailer-2-poster.jpg"><source src="https://tens.mohanpednekar.com/trailer-2.mp4" type="video/mp4"></video>`)
+  const relative = 'screenshots/ipad-mini-factory-v059.webp'
+  const hero = Buffer.from('factory screenshot fixture')
+  const dir = resolve(options.sourcePublic, 'projects/tens/screenshots')
+  await mkdir(dir)
+  await writeFile(resolve(options.sourcePublic, 'projects/tens', relative), hero)
+  await syncLanding(options)
+  expect(await readFile(resolve(options.output, relative))).toEqual(hero)
+  const page = await readFile(resolve(options.output, 'index.html'), 'utf8')
+  expect(page).toContain(`src="/${relative}"`)
+  expect(page).toContain('poster="/trailer-2-poster.jpg"')
+  expect(page).toContain('src="/trailer-2.mp4"')
+  expect(page).toContain('href="#development"')
+  expect(page.match(/aria-label="Main navigation"/g)).toHaveLength(1)
+  expect(page.match(/href="\/android\/"/g)).toHaveLength(1)
 })

@@ -364,7 +364,7 @@ function AchievementToasts({ state, baseline, paused = false, durationSeconds = 
 
   // One persistent live region (announces reliably); toasts are appended inside it, announced one by one.
   return (
-    <Stack aria-atomic="false" aria-label="achievement notifications" aria-live="polite" aria-relevant="additions" role="status">
+    <Stack data-toast-viewport aria-atomic="false" aria-label="achievement notifications" aria-live="polite" aria-relevant="additions" role="status">
       {!notificationsPaused && visible.map(({ key, id, expanded }) => (
         <AchievementToast key={key} def={ACHIEVEMENT_BY_ID[id]} gestures={gestures} expanded={expanded}
           toggleDetails={() => scheduler.current.setExpanded(expanded ? null : key)} dismiss={() => scheduler.current.dismiss(key)} />

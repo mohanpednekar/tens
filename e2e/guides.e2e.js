@@ -367,3 +367,32 @@ test('Accelerate first reveals at 1,000 B and is priced from the same balance', 
   await buy.click()
   await expect(card.getByRole('button', { name: /^Upgrade Accelerate for 1e4 B/ })).toBeDisabled()
 })
+
+test('the tenth MB reveal retires only its mission and survives reload', async ({ page }) => {
+  await seed(page, { [saveKey]: {
+    intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+    guides: {
+      catalog: 2,
+      seen: { factory: '0.41.0', storage: '0.45.0', byteFoundry: '0.47.0', scaleUp: '0.41.0', accelerate: '0.41.0' },
+      missionUses: { 'unlock:tier02': 9 },
+    },
+    resources: { base: 900000 },
+    owned: { tier01: 10 },
+    purchaseLevels: { tier01: 2 },
+    scaleUpTargetTierIndex: 1,
+    scaleUpCount: 1,
+    everUnlockedTierIds: { tier01: true, tier02: true },
+    achievements: { earned: { kibiNotKilo: true, itCompiles: true, firstScaleUp: true } },
+  } })
+  const mission = page.getByRole('region', { name: 'Current mission' })
+  const count = () => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.guides?.missionUses?.['unlock:tier02'], saveKey)
+  await expect(mission.getByRole('heading', { name: 'Unlock the MB tier' })).toBeVisible()
+  await expect.poll(count).toBe(9)
+  await page.getByRole('region', { name: 'Kilobytes layer' }).getByRole('button', { name: /^Buy / }).click()
+  await expect(page.getByRole('region', { name: 'Megabytes layer' })).toBeVisible()
+  await expect(mission.getByRole('heading', { name: 'Unlock the GB tier' })).toBeVisible()
+  await expect.poll(count).toBe(10)
+  await page.reload()
+  await expect(mission.getByRole('heading', { name: 'Unlock the GB tier' })).toBeVisible()
+  await expect.poll(count).toBe(10)
+})

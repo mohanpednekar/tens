@@ -57,7 +57,7 @@ const IncompatibleSaveNotice = ({ onDismiss }) => {
   useModalFocus({ active: true, modalRef, initialFocusRef: titleRef })
 
   return (
-    <Overlay ref={modalRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} tabIndex={-1}>
+    <Overlay ref={modalRef} data-modal-viewport role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} tabIndex={-1}>
       <Card $raised>
         <Title id={titleId} ref={titleRef} tabIndex={-1}>Progress not compatible</Title>
         <Body id={descriptionId}>

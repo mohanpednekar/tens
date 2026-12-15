@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFile, mkdir, writeFile } from 'node:fs/promises'
+import { readFile, mkdir, writeFile, copyFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -41,7 +41,7 @@ const renderPlatformPage = (route, styleUrl) => {
 </head>
 <body>
   <header>
-    <a class="wordmark" href="/">TENS</a>
+    <a class="wordmark tens-brand" href="/">TENS</a>
     <nav aria-label="Main navigation">
       <a href="/web/">Play on the web</a><a href="/ios/">iOS</a><a href="/android/">Android</a><a href="/support">Support</a>
     </nav>
@@ -71,6 +71,8 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
   const assetUrl = name => '/landing/' + name + '?v=' + version(assets.get(name))
   let html = await readFile(resolve(projectSource, 'index.html'), 'utf8')
   let webGameLinks = 0
+  const localHero = 'screenshots/ipad-mini-factory-v059.webp'
+  const hasLocalHero = html.includes('class="tens-hero-game"')
   const installedAssets = new Set()
   html = html.replace(/\b(href|src|poster)="([^"]+)"/g, (attribute, name, value) => {
     if (value === 'https://tens.mohanpednekar.com/' || value === 'https://tens.mohanpednekar.com/web/') {
@@ -80,6 +82,10 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
     if (/^https:\/\/tens\.mohanpednekar\.com\/(ios|android|beta|privacy|terms|support)\/?$/.test(value)) {
       return `${name}="${new URL(value).pathname.replace(/\/$/, '') + (/\/(ios|android)\/?$/.test(value) ? '/' : '')}"`
     }
+    if (/^https:\/\/tens\.mohanpednekar\.com\/trailer-2(?:-poster\.jpg|\.mp4)(?:\?.*)?$/.test(value)) {
+      return `${name}="${value.slice('https://tens.mohanpednekar.com'.length)}"`
+    }
+    if (hasLocalHero && value === './' + localHero) return `${name}="/${localHero}"`
     if (value === '/favicon.svg') return `${name}="/favicon.ico"`
     if (value === '/' || value.startsWith('/#')) return `${name}="${portfolio}${value}"`
     const path = value.split('?')[0]
@@ -104,19 +110,25 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
     .replace('<link rel="canonical" href="' + project + '">', '<link rel="canonical" href="https://tens.mohanpednekar.com/">')
     .replace(/ type="image\/svg\+xml"(?=><link rel="stylesheet")/, '')
     .replace(/  <header>[\s\S]*?<\/header>/, `  <header>
-    <a class="wordmark" href="/">TENS</a>
+    <a class="wordmark tens-brand" href="/">TENS</a>
     <nav aria-label="Main navigation">
-      <a href="#official-trailers">Trailers</a><a href="#screenshots">Screenshots</a><a href="/ios/">iOS</a><a href="/android/">Android</a>
+      <a href="#about-tens">How it plays</a><a href="#official-trailers">Media</a><a href="#community">Community</a>
     </nav>
   </header>`)
     .replace(/        <p class="project-back">.*<\/p>\n/, '')
     .replace('or this project page', 'or this landing page')
-    .replace(/  <footer>[\s\S]*?<\/footer>/, `  <footer><p>TENS by <a href="${project}">Mohan Pednekar</a></p><p class="links">${html.includes('id="funding"') ? '<a href="#funding">Support TENS</a>' : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></p></footer>`)
+    // Some portfolio revisions omit the TENS landing's prose styling class.
+    .replace('<section class="project-section" id="funding"', '<section class="section project-section" id="funding"')
+    .replace(/  <footer>[\s\S]*?<\/footer>/, `  <footer><p>TENS by <a href="${project}">Mohan Pednekar</a></p><p class="links">${html.includes('id="funding"') ? '<a href="#funding">Support TENS</a>' : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a>${html.includes('href="/android/"') ? '' : '<a href="/android/">Android</a>'}${html.includes('id="development"') ? ' · <a href="#development">How TENS was built</a>' : ''}</p></footer>`)
   if (!html.includes('class="primary" href="/web/"') || !html.includes('class="button" href="/ios/"') || !html.includes('href="/android/"')) {
     throw new Error('Could not preserve the primary web and TestFlight routes')
   }
   html = html.replace('<!doctype html>', `<!doctype html>\n<!-- Generated from the TENS project page at portfolio commit ${revision}. Do not edit this copy. -->`)
   await Promise.all(['landing', ...Object.keys(platformPages)].map(name => mkdir(resolve(output, name), { recursive: true })))
+  if (hasLocalHero) {
+    await mkdir(resolve(output, 'screenshots'), { recursive: true })
+    await copyFile(resolve(projectSource, localHero), resolve(output, localHero))
+  }
   await Promise.all([
     writeFile(resolve(output, 'index.html'), html),
     ...Object.keys(platformPages).map(route => writeFile(resolve(output, route, 'index.html'), renderPlatformPage(route, assetUrl('style.css')).replace(/[ \t]+$/gm, ''))),

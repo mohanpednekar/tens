@@ -66,7 +66,7 @@ const Notice = ({ title, summary, bottomClearance, reserveMeter, onOpen, onDismi
     const timer = setTimeout(() => dismiss.current(), DISPLAY_MS)
     return () => clearTimeout(timer)
   }, [hovered, focused])
-  return <Card aria-label="New Factory Challenges" $bottomClearance={bottomClearance} $reserveMeter={reserveMeter}
+  return <Card data-notice-center aria-label="New Factory Challenges" $bottomClearance={bottomClearance} $reserveMeter={reserveMeter}
     onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true) }} onPointerLeave={() => setHovered(false)}
     onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
     <div><p><strong>{title}</strong></p><small>{summary}</small></div>

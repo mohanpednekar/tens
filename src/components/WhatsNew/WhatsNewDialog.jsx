@@ -235,6 +235,7 @@ const WhatsNewDialog = ({ version, entries = [], more = 0, initialView = 'recent
       aria-modal="true"
       aria-labelledby={titleId}
       data-whats-new
+      data-modal-viewport
       onClick={event => { if (event.target === event.currentTarget) onClose?.() }}
     >
       <Card $raised>
