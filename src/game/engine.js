@@ -1140,7 +1140,7 @@ export const applyCacheWarm = state => {
   const tierId = getCacheWarmTier(state).id
   if ((state.purchaseLevels?.[tierId] ?? 1) > 1) return state
   const remaining = Math.max(0, getPurchaseBlockSize(state) - (state.purchaseLevelProgress?.[tierId] ?? 0))
-  return {
+  const result = {
     ...state,
     resources: { ...state.resources, [tierId]: (state.resources[tierId] ?? 0) + remaining },
     owned: { ...state.owned, [tierId]: (state.owned[tierId] ?? 0) + remaining },
@@ -1148,6 +1148,7 @@ export const applyCacheWarm = state => {
     purchaseLevels: { ...state.purchaseLevels, [tierId]: 2 },
     purchaseLevelProgress: { ...state.purchaseLevelProgress, [tierId]: 0 },
   }
+  return recordTierMissionUse(state, result, tierId)
 }
 
 // --- Sleep mode cap --- how much real absence offline progress simulates: SLEEP_MODE_BASE_CAP_SECONDS

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  buyTierQuantity, createInitialGameState, getDiskLadderSizeBits, getMissionUses, getOverclockRequirement, getScaleUpRequirement, getTierCost, isTierUnlocked, latchMainGameUnlocked,
+  applyCacheWarm, buyTierQuantity, createInitialGameState, getDiskLadderSizeBits, getMissionUses, getOverclockRequirement, getScaleUpRequirement, getTierCost, isTierUnlocked, latchMainGameUnlocked,
   overclockGame, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame, tickDiskLevelOneCachePull, tickDiskPull,
 } from 'game/engine'
 import { markGuideSeen, mergeGuides, OPENING_GUIDE_ID } from 'game/guides'
@@ -293,6 +293,46 @@ describe('feature uses retire guidance, not the game action', () => {
       expect(afterPredecessor.purchaseLevels.tier01).toBe(3)
       expect(getMissionUses(afterPredecessor, 'unlock:tier02')).toBe(previousUses + 1)
     }
+  })
+
+  test.each([8, 9])('Cache Warm counts a real MB reveal from %i uses only once', previousUses => {
+    const state = factory()
+    const locked = {
+      ...state,
+      cacheWarmUnlocked: true,
+      intro: { ...state.intro, capacity: 8 * 1024 ** 2 },
+      guides: { ...state.guides, missionUses: { 'unlock:tier02': previousUses } },
+      everUnlockedTierIds: { tier01: true, tier02: true },
+      purchaseLevels: { tier01: 2, tier02: 1 },
+    }
+    expect(isTierUnlocked(locked)(secondTier)).toBe(false)
+    const opened = applyCacheWarm(locked)
+    expect(isTierUnlocked(opened)(secondTier)).toBe(true)
+    expect(opened.purchaseLevels[secondTier.id]).toBe(2)
+    expect(getMissionUses(opened, 'unlock:tier02')).toBe(previousUses + 1)
+    expect(isMissionDone(opened, 'unlock:tier02')).toBe(previousUses === 9)
+    expect(applyCacheWarm(opened)).toBe(opened)
+
+    const alreadyVisible = { ...locked, purchaseLevels: { ...locked.purchaseLevels, tier01: 3 } }
+    expect(isTierUnlocked(alreadyVisible)(secondTier)).toBe(true)
+    expect(getMissionUses(applyCacheWarm(alreadyVisible), 'unlock:tier02')).toBe(previousUses)
+  })
+
+  test('a paid Scale Up Head Start seeds the ladder without consuming a mission use', () => {
+    const state = factory()
+    const ready = {
+      ...state,
+      scaleUpHeadStartLevel: 1,
+      guides: { ...state.guides, missionUses: { scaleUp: 8, 'unlock:tier02': 9 } },
+      owned: { ...state.owned, [lastTier.id]: 1 },
+      purchaseLevels: { ...state.purchaseLevels, [lastTier.id]: getOverclockRequirement(state) + 1 },
+    }
+    const restarted = overclockGame(ready)
+    expect(restarted.scaleUpCount).toBe(1)
+    expect(restarted.everUnlockedTierIds[secondTier.id]).toBe(true)
+    expect(isTierUnlocked(restarted)(secondTier)).toBe(false)
+    expect(getMissionUses(restarted, 'scaleUp')).toBe(8)
+    expect(getMissionUses(restarted, 'unlock:tier02')).toBe(9)
   })
 
   test('the tenth Scale Up and tenth Overclock succeed but retire their own guidance', () => {

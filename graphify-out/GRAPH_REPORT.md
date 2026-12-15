@@ -1,17 +1,17 @@
 # Graph Report - tens-1666-final  (2026-12-15)
 
 ## Corpus Check
-- 504 files · ~899,095 words
+- 504 files · ~899,280 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
 ## Summary
-- 6325 nodes · 19134 edges · 324 communities (259 shown, 65 thin omitted)
+- 6325 nodes · 19136 edges · 325 communities (260 shown, 65 thin omitted)
 - Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 2571 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `65331c72`
+- Built from commit: `6ad30959`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -275,7 +275,7 @@
 - [0.52.0] - 2026-12-08
 - [0.9.1] - 2026-08-11
 - formatBonusOrMultiplier
-- tickGameCore
+- clampNonNegative
 - [0.30.3] - 2026-10-30
 - [0.40.0] - 2026-11-22
 - [0.53.0] - 2026-12-08
@@ -312,6 +312,7 @@
 - [0.8.1] - 2026-08-08
 - [0.61.1] - 2026-12-14
 - Distribution
+- buyGlobalTickspeedMultiplier
 - [0.31.1] - 2026-11-03
 - [0.55.0] - 2026-12-09
 - Pre-1.0 freedom to restructure (2026-12-05, #1392)
@@ -334,11 +335,11 @@
 ## Surprising Connections (you probably didn't know these)
 - `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
   docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
-- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
 - `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
   CHANGELOG.md → src/game/engine.js
 - `Tier cost spacing growth and the 1.0 level-multiplier base (2026-11-21, #1178)` --references--> `getTierCostExponent()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Why `getTierCost` uses a multiplier form, not a literal power` --references--> `getTierCost()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
 - `Kernel shop (#414) — 2026-11-23` --references--> `getEonsAwarded()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
@@ -346,7 +347,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (324 total, 65 thin omitted)
+## Communities (325 total, 65 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
@@ -481,8 +482,8 @@ Cohesion: 0.06
 Nodes (36): #988 leftover mixed labels after stacking onto #990 (2026-11), Arena and the Trials → Sprints rename (#1374), Boosters: manual merge on automated tiers became instant (2026-10), Compute Boost lanes (parallel multipliers + same-multiplier queue), Daily challenges: seeded conditions, head start, calculated targets (2026-11), Data Stream balance kept through Prestige (#1096), Design history & rationale, Feature-card pairs stay side by side on phones (2026-11) (+28 more)
 
 ### Community 34 - "createInitialGameState"
-Cohesion: 0.07
-Nodes (53): Fixed, `prestigeGame` wiped era/eons/hyperscalerCount/eonsUpgrades/Flops-autobuyer state on every ordinary Prestige (#626) — 2026-09-09, `scaleUpGame`'s `highestMilestone` passthrough was a real bug, not a harmless asymmetry, Speed Up renamed to Scale Up and redesigned from a last-tier-only gate to a per-tier unlock ladder — 2026-09-09, Starting Money reduced from 10 to 1, The Byte Foundry becomes a per-Prestige-cycle mechanic, not a one-time gate, The Byte generator becomes permanent — only "Memory" and the gate reset each Prestige, XP and everything it funds became run-scoped, not permanent (+45 more)
+Cohesion: 0.05
+Nodes (64): Fixed, Compute Boost: the first mechanic to spend Compute Cores, and a Sacrifice confirmation, Compute Boost: tier funds breadth, not strength (reverses the 4× power / 2× duration scaling), Compute Boost tier scaling: 4× effect only, no duration enhancement (#363), Compute merge timers from live Core earn ×10; Auto-Boost 30 PP; forfeit with confirm (#377/#380), Economy model, Fibonacci cost curve and 2-claims-for-the-first-three-Invest-tiers reinstated, this time deliberately, Ping and pacing on the first trip to 1 KiB (#1296) (+56 more)
 
 ### Community 35 - "steps"
 Cohesion: 0.06
@@ -609,8 +610,8 @@ Cohesion: 0.11
 Nodes (18): runs-on, steps, VITE_SENTRY_DSN, jobs, deploy, name, on, push (+10 more)
 
 ### Community 67 - "getTierCost"
-Cohesion: 0.07
-Nodes (66): 5. Authorization boundary, actMainBuys(), wouldAutobuyerStall(), Architecture / MainPage UI decisions, Compute Boost: the first mechanic to spend Compute Cores, and a Sacrifice confirmation, Compute Boost: tier funds breadth, not strength (reverses the 4× power / 2× duration scaling), Compute Boost tier scaling: 4× effect only, no duration enhancement (#363), Compute merge timers from live Core earn ×10; Auto-Boost 30 PP; forfeit with confirm (#377/#380) (+58 more)
+Cohesion: 0.11
+Nodes (49): 5. Authorization boundary, actMainBuys(), wouldAutobuyerStall(), Architecture / MainPage UI decisions, `getTierCost`'s division-based split was replaced by a fixed-price-times-blockSize model, `getTierCost` split into per-unit price vs. level-total price, Last tier's XP-funded tickspeed: from a permanent latch to a live owned >= 10 check, Purchase block size became a runtime-configurable, growing value — `getTierLevel` replaced by direct state tracking (+41 more)
 
 ### Community 68 - "asc-iap-products.mjs"
 Cohesion: 0.21
@@ -645,8 +646,8 @@ Cohesion: 0.07
 Nodes (33): devDependencies, axe-core@^4.14.1, @capacitor/cli@^8.5.3, fast-check@^4.11.0, jsdom@^31.0.1, @playwright/test@^1.65.2, @stryker-mutator/core@^10.1.1, @stryker-mutator/vitest-runner@^10.1.1 (+25 more)
 
 ### Community 76 - "clampNonNegative"
-Cohesion: 0.15
-Nodes (28): applyFlopsAutobuyerMilestones(), eraGameCore(), formatComputeFlopsTotal(), getAutoPurgeAttemptRate(), getCompactedPoolCount(), getEonsAwarded(), getPlaytimeProductionMultiplier(), getPrestigeProductionMultiplier() (+20 more)
+Cohesion: 0.11
+Nodes (38): applyFlopsAutobuyerMilestones(), eraGameCore(), formatComputeFlopsTotal(), getCompactedPoolCount(), getEonsAwarded(), getLifetimePurges(), getPlaytimeProductionMultiplier(), getPrestigePowersPerPp() (+30 more)
 
 ### Community 77 - "DevDock.jsx"
 Cohesion: 0.23
@@ -689,8 +690,8 @@ Cohesion: 0.05
 Nodes (78): What it does, `DiskArrayRow/index.jsx`, A Devin Review finding on the PR above: the target-stranded gate broke cross-tier-boundary write-cache chains — removed the "stranded" gate from write-cache entirely, A Devin Review pass on the idle-disk-liquidation removal found write-cache still consuming stranded disks, A fifth and sixth Devin finding on the same PR: a one-tick lake-overflow lag, and a currency-destroying overshoot in fillDataLakeDisks it exposed, A further Devin Review finding on the same area: pausing a stranded write-cache merge still lost its progress to Prestige — fixed by making diskWriteCache/diskReadCacheFlush Prestige-permanent, A second Devin Review finding on the same PR: the level-1 cache fallback could spend cache out from under an in-flight read-cache flush, leaving it stuck for its whole remaining duration then producing no disk, A seventh finding: the pool gauge could display a nonzero incoming-overflow rate on an already-full lake (+70 more)
 
 ### Community 88 - "clampNonNegative"
-Cohesion: 0.07
-Nodes (62): Security notes, actPlayer(), BUY_QUANTITY, buyPurgeSpeed, createRebootEstimate(), flopBuys, getOptimisticPurgeFloor(), spend() (+54 more)
+Cohesion: 0.09
+Nodes (48): Security notes, 2. Load the repo's invariants, actPlayer(), createRebootEstimate(), Purge code rename: reboot → purge (2026-11, #987), Why the Prestige threshold became `GOOGOL * BITS_PER_BYTE`, not a round new number, Prestige and the Googol freeze, 2024-06-25 - Prevent O(N) performance drops with O(1) math batching in tickGame autobuyers (+40 more)
 
 ### Community 89 - "slot"
 Cohesion: 0.13
@@ -781,8 +782,8 @@ Cohesion: 0.29
 Nodes (6): interval, updates, directory, package-ecosystem, schedule, version
 
 ### Community 111 - "tickGame"
-Cohesion: 0.16
-Nodes (19): 2. Load the repo's invariants, seedState(), Why "Smart" autobuyers exist, 2024-06-25 - Prevent O(N) performance drops with O(1) math batching in tickGame autobuyers, 2024-10-24 - Replace O(N) iterative loop in tickDiskAutoFill with O(1) mathematical formulation, 2024-10-25 - Replace O(N) iterative loop in getDataLakeManualFillBitsNeeded with O(1) mathematical formulation, 2024-10-28 - O(N) Loop Replacement Dimensionality Check, 2024-11-06 - Replace O(N) object spreading in tick loops with direct mutation (+11 more)
+Cohesion: 0.29
+Nodes (12): BUY_QUANTITY, seedState(), buildSeeds(), CAREER_PURGES, earnedIds(), FOUNDRY_SNAPSHOT_SECONDS, playCareer(), playFreshSave() (+4 more)
 
 ### Community 112 - "testflight-cadence.mjs"
 Cohesion: 0.09
@@ -1276,9 +1277,9 @@ Nodes (3): [0.9.1] - 2026-08-11, Changed, Fixed
 Cohesion: 0.50
 Nodes (4): formatBonusOrMultiplier(), formatBonusPercent(), formatGlobalTickspeedBonusPercent(), formatRate()
 
-### Community 277 - "tickGameCore"
+### Community 277 - "clampNonNegative"
 Cohesion: 0.10
-Nodes (46): snapshot(), Purge code rename: reboot → purge (2026-11, #987), Why the Prestige threshold became `GOOGOL * BITS_PER_BYTE`, not a round new number, Adding a new tier, Bitrate gain and credit units, Challenge mode (epic #1037, engine slice #1038), Pause/resume for the global automations, Pool-local reset loop (+38 more)
+Nodes (42): buyPurgeSpeed, flopBuys, getOptimisticPurgeFloor(), snapshot(), spend(), engine.js split: barrel + one leaf domain per PR (2026-11, #1212), PP Compute (Flops), Reboot and Kernels (#407) (+34 more)
 
 ### Community 280 - "[0.40.0] - 2026-11-22"
 Cohesion: 0.67
@@ -1376,6 +1377,10 @@ Nodes (3): [0.58.0] - 2026-12-12, Added, Changed
 Cohesion: 0.67
 Nodes (3): [0.61.1] - 2026-12-14, Changed, Fixed
 
+### Community 317 - "buyGlobalTickspeedMultiplier"
+Cohesion: 0.16
+Nodes (21): The global tickspeed multiplier, factory(), advanceScaleUpProgress(), applyScaleUpHeadStart(), atAccelerateRevealBalance(), buyGlobalTickspeedMultiplier(), buyScaleUpHeadStart(), canBuyScaleUpHeadStart() (+13 more)
+
 ### Community 322 - "Pre-1.0 freedom to restructure (2026-12-05, #1392)"
 Cohesion: 0.67
 Nodes (3): Auto Boost moves from every automated charge to login (2026-12), Pre-1.0 freedom to restructure (2026-12-05, #1392), Reformat spares Power tiers without Auto-charge (2026-12)
@@ -1392,7 +1397,7 @@ Nodes (3): [0.20.3] - 2026-09-07, Accessibility, Fixed
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `vitest` to `sentryAdapter.js`, `StartupSplash/index.jsx`, `engine.js`, `dailyChallenges.js`, `AchievementsPage/index.jsx`, `useIncrementalGame.js`, `navAttention.js`, `guides.js`, `useFactoryInversion.js`, `engine.test.js`, `bot.mjs`, `tickGameCore`, `AchievementsPage/index.test.jsx`, `SettingsPage/index.jsx`, `App.test.jsx`, `ICloudBackupSection.jsx`, `createInitialGameState`, `storage.js`, `adaptSaveForCurrentSchema`, `manualAssistant.js`, `capacitorConfig.test.js`, `engine.challengesTier.test.js`, `FactoryTab.jsx`, `ref_node_path`, `OfflineProgressNotice/index.jsx`, `getTierCost`, `asc-iap-products.mjs`, `ref_node_fs`, `useSwipeViews`, `package.json`, `clampNonNegative`, `useIncrementalGame.hackathon.test.jsx`, `firebaseBackend.js`, `generate-pwa-icons.mjs`, `manualFeedback.test.js`, `clampNonNegative`, `ref_node_fs`, `ThemeProvider`, `missions.js`, `styled-components`, `hackathon.js`, `react`, `testflight-cadence.mjs`, `config.js`, `SprintsTab.test.jsx`, `lint-e2e-player-actions.mjs`, `haptics.js`?**
+- **Why does `vitest` connect `vitest` to `sentryAdapter.js`, `StartupSplash/index.jsx`, `engine.js`, `dailyChallenges.js`, `AchievementsPage/index.jsx`, `useIncrementalGame.js`, `navAttention.js`, `guides.js`, `useFactoryInversion.js`, `engine.test.js`, `bot.mjs`, `AchievementsPage/index.test.jsx`, `SettingsPage/index.jsx`, `App.test.jsx`, `ICloudBackupSection.jsx`, `createInitialGameState`, `storage.js`, `adaptSaveForCurrentSchema`, `manualAssistant.js`, `capacitorConfig.test.js`, `engine.challengesTier.test.js`, `FactoryTab.jsx`, `ref_node_path`, `buyGlobalTickspeedMultiplier`, `OfflineProgressNotice/index.jsx`, `getTierCost`, `asc-iap-products.mjs`, `ref_node_fs`, `useSwipeViews`, `package.json`, `clampNonNegative`, `useIncrementalGame.hackathon.test.jsx`, `firebaseBackend.js`, `generate-pwa-icons.mjs`, `manualFeedback.test.js`, `clampNonNegative`, `ref_node_fs`, `ThemeProvider`, `missions.js`, `styled-components`, `hackathon.js`, `react`, `testflight-cadence.mjs`, `config.js`, `SprintsTab.test.jsx`, `lint-e2e-player-actions.mjs`, `haptics.js`?**
   _High betweenness centrality (0.068) - this node is a cross-community bridge._
 - **Are the 280 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 280 INFERRED edges - model-reasoned connections that need verification._
