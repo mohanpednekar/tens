@@ -245,7 +245,7 @@ test('Tear One needs three distinct earned leak descriptions in a single visit',
   await expect(pandora).toHaveCount(0)
   await details('RTFM').click()
   await expect(pandora).toBeVisible()
-  await expect(notifications.getByText('Well, there goes plausible deniability.')).toBeVisible()
+  await expect(notifications.getByText('The FBI would like to know your location.')).toBeVisible()
   await expect.poll(() => page.evaluate(() => Boolean(
     JSON.parse(localStorage.getItem('tens_game_state')).achievements.earned.pandorasBox
   ))).toBe(true)
