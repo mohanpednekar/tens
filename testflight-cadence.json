@@ -7,12 +7,8 @@
     "version": "0.63.0",
     "number": "201"
   },
-  "previousUploaded": {
-    "sha": "a8cc9f05a46e4444412cc22b57d48a2345d4b98a",
-    "version": "0.63.0",
-    "number": "200"
-  },
+  "previousUploaded": null,
   "pending": null,
-  "needsDistribution": true,
+  "needsDistribution": false,
   "floor": 201
 }
