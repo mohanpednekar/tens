@@ -3,8 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const startup = vi.hoisted(() => {
   const candidate = { slotId: '0', checkpoint: { raw: 'pair' } }
-  return { candidate, start: vi.fn(), choose: vi.fn(), retry: vi.fn(), blocked: false, resumeEpoch: 0, backup: null }
+  return { candidate, start: vi.fn(), choose: vi.fn(), retry: vi.fn(), blocked: false, resumeEpoch: 0, backup: null, nativeNav: false, hideNav: vi.fn() }
 })
+vi.mock('@capacitor/core', async importOriginal => {
+  const original = await importOriginal()
+  return { ...original, Capacitor: { ...original.Capacitor,
+    getPlatform: () => startup.nativeNav ? 'ios' : original.Capacitor.getPlatform(),
+    isPluginAvailable: name => name === 'NativeAppNav' && startup.nativeNav || original.Capacitor.isPluginAvailable(name),
+  } }
+})
+vi.mock('components/AppNav/nativePlugin', () => ({ NativeAppNav: { hide: startup.hideNav } }))
 vi.mock('services/startupICloudSync', () => ({
   STARTUP_ICLOUD_WAIT_MS: 2500,
   startupICloudCandidate: startup.choose,
@@ -33,6 +41,7 @@ beforeEach(() => {
   startup.blocked = false
   startup.resumeEpoch = 0
   startup.backup = null
+  startup.nativeNav = false
   vi.useFakeTimers()
 })
 afterEach(() => { vi.useRealTimers(); vi.resetAllMocks() })
@@ -73,6 +82,34 @@ describe('pre-simulation iCloud launch', () => {
     expect(screen.getByRole('button', { name: 'Review snapshots' })).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Continue playing' }))
     expect(screen.queryByRole('heading', { name: 'Different progress on your devices' })).not.toBeInTheDocument()
+  })
+
+  it('hides a native iOS tab bar that survived reopening into Snapshots', async () => {
+    startup.nativeNav = true
+    let confirmHidden
+    startup.hideNav.mockImplementation(() => new Promise(resolve => { confirmHidden = resolve }))
+    const local = createInitialGameState()
+    importICloudSaveJson(serializeSaveForExport(local), '0')
+    saveICloudSyncCheckpoint('0', { accountToken: 'account', version: 'latest', localHash: 'a'.repeat(64) })
+    sessionStorage.setItem('tens_review_icloud_recovery', '0')
+    startup.backup = {
+      inspect: vi.fn().mockResolvedValue({ accountToken: 'account', version: 'latest' }),
+      recoveryList: vi.fn().mockResolvedValue({ entries: [] }),
+      forceReconcile: vi.fn(),
+    }
+    startup.start.mockResolvedValue('unchanged')
+    render(<App />)
+    await act(async () => {})
+    const screenRoot = screen.getByRole('main')
+    expect(screenRoot).toHaveAttribute('data-native-nav-pending')
+    const useDevice = screen.getByRole('button', { name: /Use this device’s progress everywhere/i })
+    expect(useDevice).toBeVisible()
+    expect(startup.hideNav).toHaveBeenCalledOnce()
+    await act(async () => { confirmHidden() })
+    expect(screenRoot).not.toHaveAttribute('data-native-nav-pending')
+    fireEvent.click(useDevice)
+    expect(screen.getByRole('heading', { name: 'Replace shared progress?' })).toBeVisible()
+    expect(startup.backup.forceReconcile).not.toHaveBeenCalled()
   })
 
   it('compares current progress with a selected snapshot before any write', async () => {
