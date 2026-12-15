@@ -8,15 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- A new hidden achievement to discover.
 
 ### Changed
 - Updated the default iPhone and iPad icon with the ten beveled glass bars from Beyond a Googol.
+- The startup splash uses the thick glass bars from the third TENS teaser.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+- Keep the iCloud Snapshots actions clear of the native iPhone tab bar.
+- Stop repeating an old iCloud conflict when both saves are back in sync.
 - The Factory no longer pins duplicate side-by-side balances when the notch already shows them.
 
 ### Security

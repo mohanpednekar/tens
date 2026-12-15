@@ -388,7 +388,9 @@ function RunningGame({ iCloudStartupProof }) {
   const openedLeaks = useRef(new Set())
   useLayoutEffect(() => { openedLeaks.current.clear() }, [darkWebVisible, sessionEpoch])
   const recordDarkWebLeakOpened = id => {
-    if (!darkWebVisible || !isAchievementEarned(game.state, id) || isAchievementEarned(game.state, 'tearOne')) return
+    if (!darkWebVisible || !isAchievementEarned(game.state, id)) return
+    if (!isAchievementEarned(game.state, 'pandorasBox')) recordEasterEgg('firstDarkWebLeakOpened')
+    if (isAchievementEarned(game.state, 'tearOne')) return
     if (openedLeaks.current.size >= SECRET_TEAR_ONE_LEAKS || openedLeaks.current.has(id)) return
     openedLeaks.current.add(id)
     if (openedLeaks.current.size === SECRET_TEAR_ONE_LEAKS) recordEasterEgg('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)
