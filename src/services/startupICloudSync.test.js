@@ -24,8 +24,8 @@ const setup = () => {
   }
   const commit = vi.fn().mockReturnValue({ ok: true })
   const persist = vi.fn().mockReturnValue(true)
-  const start = () => syncBeforeSimulation({
-    backend, slotId: '0', checkpoint: { raw: 'checkpoint', base },
+  const start = (baseline = base) => syncBeforeSimulation({
+    backend, slotId: '0', checkpoint: { raw: 'checkpoint', base: baseline },
     canApply: () => live.allowed, read: () => live.state, commit, persist,
     fingerprint: async value => value === local ? 'before' : 'different',
   })
@@ -50,10 +50,22 @@ describe('pre-simulation iCloud boundary', () => {
     expect(f.persist).not.toHaveBeenCalled()
   })
 
+  it('clears a stale conflict only when the stored save and cloud revision match the baseline', async () => {
+    const f = setup()
+    f.backend.inspect.mockResolvedValue({ ...remote, version: base.version })
+    expect(await f.start({ ...base, paused: 'conflict' })).toBe('aligned')
+    expect(f.persist).toHaveBeenCalledExactlyOnceWith(base)
+    for (let launch = 0; launch < 3; launch++) expect(await f.start(f.persist.mock.lastCall[0])).toBe('unchanged')
+    expect(f.persist).toHaveBeenCalledOnce()
+    expect(f.backend.restore).not.toHaveBeenCalled()
+    expect(f.backend.backup).not.toHaveBeenCalled()
+    expect(f.commit).not.toHaveBeenCalled()
+  })
+
   it('does not wipe progress that differs in a durable attribute', async () => {
     const f = setup()
     f.live.state = f.progress(1, { era: { count: 1 } })
-    expect(await f.start()).toBe('conflict')
+    expect(await f.start({ ...base, paused: 'conflict' })).toBe('conflict')
     expect(f.commit).not.toHaveBeenCalled()
     expect(f.persist).not.toHaveBeenCalled()
   })
