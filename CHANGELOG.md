@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new hidden achievement to discover.
+- Two new hidden achievements to discover.
 
 ### Changed
 - Mission cards take less space, and repeatable missions guide the first ten uses of each feature.

@@ -1562,11 +1562,25 @@ const recordMissionUse = (state, id) => {
   return { ...state, guides: { ...state.guides, missionUses: { ...state.guides?.missionUses, [id]: uses + 1 } } }
 }
 const recordTierMissionUse = (before, after, tierId) => {
-  if (before === after || before.purchaseLevels?.[tierId] === after.purchaseLevels?.[tierId]) return after
-  const tier = TIER_DEFINITIONS[(TIER_INDEX_BY_ID[tierId] ?? TIER_DEFINITIONS.length) + 1]
-  return tier && !isTierUnlocked(before)(tier) && isTierUnlocked(after)(tier)
-    ? recordMissionUse(after, `unlock:${tier.id}`)
-    : after
+  const index = TIER_INDEX_BY_ID[tierId]
+  if (before === after || index === undefined) return after
+  const wasUnlocked = isTierUnlocked(before)
+  const isUnlocked = isTierUnlocked(after)
+  let next = after
+  // A disk or level-one cache pull can reveal its own tier on the first unit,
+  // even without advancing the full purchase level.
+  const ownTier = TIER_DEFINITIONS[index]
+  if (index > 0 && !wasUnlocked(ownTier) && isUnlocked(ownTier)) {
+    next = recordMissionUse(next, `unlock:${ownTier.id}`)
+  }
+  // A completed level can also reveal the successor. Only credit a real
+  // visibility transition, not one already opened by that tier's own pull.
+  const successor = TIER_DEFINITIONS[index + 1]
+  if (successor && (before.purchaseLevels?.[tierId] ?? 1) !== (after.purchaseLevels?.[tierId] ?? 1)
+      && !wasUnlocked(successor) && isUnlocked(successor)) {
+    next = recordMissionUse(next, `unlock:${successor.id}`)
+  }
+  return next
 }
 
 export const FIRST_SCALE_UP_REVEAL_LEVELS = 2

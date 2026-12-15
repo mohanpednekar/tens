@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
@@ -3183,6 +3183,24 @@ describe('Buy max mode', () => {
     expect(within(panel).getByRole('progressbar', { name: `${kilobytes.name} cost-block progress` }))
       .toHaveAttribute('aria-valuenow', '1')
   // Firmware → Factory navigation in one full <App/> mount can exceed the 5s default on a loaded CI runner.
+  }, 15000)
+
+  test('the hidden Bits and Bytes achievement requires explicitly trying both Buy modes', async () => {
+    const user = userEvent.setup()
+    seedMainGameState({ purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 } })
+    render(<App />)
+    await openPerksTab(user, /open prestige/i)
+    const earned = () => JSON.parse(localStorage.getItem('tens_game_state')).achievements?.earned?.bitsOrBytes
+    const bytes = screen.getByRole('button', { name: /^buy level mode$/i })
+    const bits = screen.getByRole('button', { name: /^buy single mode$/i })
+    expect(screen.queryByText('2B || ~2b?', { exact: true })).not.toBeInTheDocument()
+    expect(bytes).toHaveAttribute('aria-pressed', 'true')
+    await user.click(bits)
+    await user.click(bits)
+    expect(bits).toHaveAttribute('aria-pressed', 'true')
+    expect(earned()).toBeFalsy()
+    await user.click(bytes)
+    await waitFor(() => expect(earned()).toBe(true))
   }, 15000)
 
   test('Single overrides Buy max for the tier Buy button (one unit even with Buy max on and unlocked)', async () => {

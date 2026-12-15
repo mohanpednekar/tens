@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
-  buyTierQuantity, createInitialGameState, getMissionUses, getOverclockRequirement, getScaleUpRequirement, latchMainGameUnlocked,
-  overclockGame, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame,
+  buyTierQuantity, createInitialGameState, getDiskLadderSizeBits, getMissionUses, getOverclockRequirement, getScaleUpRequirement, getTierCost, isTierUnlocked, latchMainGameUnlocked,
+  overclockGame, queueIntroCapacityUpgrade, queueIntroSpeedUpgrade, scaleUpGame, tickDiskLevelOneCachePull, tickDiskPull,
 } from 'game/engine'
 import { markGuideSeen, mergeGuides, OPENING_GUIDE_ID } from 'game/guides'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
@@ -259,6 +259,40 @@ describe('feature uses retire guidance, not the game action', () => {
     expect(getMissionUses(revealed, 'unlock:tier03')).toBe(0)
     expect(isMissionDone(revealed, 'unlock:tier02')).toBe(true)
     expect(getProgressionMission(revealed)?.id).toBe('unlock:tier03')
+  })
+
+  test.each(['disk', 'cache'])('a tier’s own level-one %s pull counts its reveal once', source => {
+    const state = factory()
+    const size = getDiskLadderSizeBits(4) // The first MB disk funds the MB tier itself.
+    const pull = source === 'disk' ? tickDiskPull : tickDiskLevelOneCachePull
+    const ready = {
+      ...state,
+      everUnlockedTierIds: { tier01: true, tier02: true },
+      purchaseLevels: { tier01: 2, tier02: 1 },
+      resources: { ...state.resources, [MONEY_ID]: 1e12 },
+      intro: {
+        ...state.intro,
+        disksBuiltTotal: { ...state.intro.disksBuiltTotal, [size]: 1 },
+        disks: source === 'disk' ? { [size]: 1 } : {},
+        diskCache: source === 'cache' ? { [size]: getTierCost(secondTier, 1) } : {},
+      },
+    }
+    expect(isTierUnlocked(ready)(secondTier)).toBe(false)
+    for (const previousUses of [8, 9]) {
+      const tracked = { ...ready, guides: { ...ready.guides, missionUses: { 'unlock:tier02': previousUses } } }
+      const opened = pull(tracked)
+      expect(isTierUnlocked(opened)(secondTier)).toBe(true)
+      expect(opened.purchaseLevels[secondTier.id]).toBe(source === 'disk' ? 2 : 1)
+      expect(getMissionUses(opened, 'unlock:tier02')).toBe(previousUses + 1)
+      expect(getMissionUses(opened, 'unlock:tier03')).toBe(0)
+      expect(isMissionDone(opened, 'unlock:tier02')).toBe(previousUses === 9)
+
+      // Revisit the real predecessor unlock path after the own-tier pull. At
+      // 9 (below the cap) a duplicate would be detectable as 10.
+      const afterPredecessor = buyTierQuantity('tier01', Number.MAX_SAFE_INTEGER)(pull(opened))
+      expect(afterPredecessor.purchaseLevels.tier01).toBe(3)
+      expect(getMissionUses(afterPredecessor, 'unlock:tier02')).toBe(previousUses + 1)
+    }
   })
 
   test('the tenth Scale Up and tenth Overclock succeed but retire their own guidance', () => {
