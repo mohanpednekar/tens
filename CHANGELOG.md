@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- The Factory no longer pins duplicate side-by-side balances when the notch already shows them.
 
 ### Security
 

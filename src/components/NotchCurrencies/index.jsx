@@ -1,7 +1,6 @@
 import styled from 'styled-components'
 import { formatAmount } from 'game/engine/format'
 import { BITS_PER_BYTE, MONEY_ID } from 'game/layers'
-import { useNotchShoulders } from 'pages/MainPage/balancesLayout'
 
 const Strip = styled.div`
   align-items: center;
@@ -50,8 +49,7 @@ export const getShoulderCurrencies = state => {
   ]
 }
 
-export default function NotchCurrencies({ state }) {
-  const shoulders = useNotchShoulders()
+export default function NotchCurrencies({ state, shoulders }) {
   if (!shoulders) return null
 
   return (
