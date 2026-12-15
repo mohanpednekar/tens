@@ -18,9 +18,7 @@
         {
           "fill-specializations": [
             {
-              "value": {
-                "solid": "display-p3:0.22895,0.31463,0.75259,1.00000"
-              }
+              "value": "automatic"
             },
             {
               "appearance": "dark",
@@ -34,7 +32,7 @@
             }
           ],
           "image-name": "Signal.png",
-          "name": "Title Reveal Signal"
+          "name": "Teaser Glass Bars"
         }
       ]
     }

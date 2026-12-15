@@ -9,9 +9,12 @@ publishing or a React Native rewrite, see `docs/DESIGN_HISTORY.md`. Native Andro
 wrapped with Capacitor (#70): `yarn build:capacitor` (`CAPACITOR=1`) rebuilds `dist/` with `base: './'`
 and **without** `VitePWA`, so a Workbox SW is not injected into the native shell, and `cap sync` copies
 it into the committed `android/`/`ios/` projects. Ordinary `yarn build` (Pages + PWA) is unchanged.
-`yarn gen-pwa-icons` also overwrites the native launcher icons (Android mipmaps incl. adaptive
-foreground, monochrome themed layer, and `ic_launcher_background` color, iOS layered `AppIcon.icon` and existing alternate package, with separate flat Light/Dark colors and the system handling Tinted and Clear appearances)
-and splash screens at their template dimensions, from the same ten bars from the official trailer’s title reveal (00:22.433).
+`yarn gen-pwa-icons` keeps the official trailer title reveal (00:22.433) for the web/PWA icons,
+Android launcher layers and the native launch-screen images. The primary layered iOS `AppIcon.icon`
+and its in-game Settings thumbnail instead use the thick glass bars measured from the third teaser
+(`Beyond a Googol`, 00:28). The iOS default uses that same mark on distinct Light and Dark
+backgrounds, and the system renders Tinted and Clear; the independent 10ⁿ alternate is unchanged. The animated app
+startup splash is separate from these icon and launch-screen assets.
 
 The app is installable as a Progressive Web App on both Android Chrome and iOS Safari — home-screen
 icon, standalone display with no browser chrome, offline-capable after a first visit — via
