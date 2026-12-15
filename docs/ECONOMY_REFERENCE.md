@@ -3073,3 +3073,27 @@ timed-event runs do not pay or set records.
 Normal resets and reloads retain accrued but unpaid PP and the fraction of the current payout interval. Reboot keeps the upgrade
 level and clears the records and timer. Existing saves start measuring at their next normal Purge, so a partly measured cycle does not create a record.
 This upgrade does not change Compression or the Reboot threshold.
+
+
+### Minute to Win It
+
+The person who creates a room code referees the Game Center peer match. A random shared seed chooses
+a mid-Purge Factory position (funded units, completed levels, partial purchases and earlier resets), high
+production multipliers, and one target: peak held balance, owned generators in a selected tier, levels
+completed during the round, highest Accelerate level, total Bytes produced, or generators bought.
+The Factory is isolated from campaign saves and has no autobuyers. Ten visible action buttons share ten
+taps. Each valid button press counts, even if the purchase cannot be afforded. Buy actions select from full
+levels, single generators, global Accelerate and tier-specific speed according to the seed.
+The 250 ms simulation advances to the common 60-second cutoff, including once taps run out. Peak balance
+includes the amount held before spending. The referee compares the target's full engine number, not UI
+rounding. Peers replay the final action trace and show the same result. Equal peaks tie; an all-forfeit room
+with fewer than two finishers has no winner, and host loss voids the round.
+
+Each installation starts with one attempt, then refills one per elapsed hour to a maximum of ten. The
+balance is anchored to TENS host time and lives outside numbered saves. A match spends one attempt when
+its shared clock really starts, no matter the result; lobby waiting/canceling and developer practice do not.
+The balance is not synchronized between installations. No victory boost, streak reward or automatic rematch.
+
+A labelled bot can be played in a solo duel, or the creator can fill available seats in a friends group with
+labelled bots. Their deterministic decisions follow the same ten taps and deadline. Bot matches spend the
+same attempt. The solo bot engine does not require Game Center; the attempt bank still needs host time.

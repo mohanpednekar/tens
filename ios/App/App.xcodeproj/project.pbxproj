@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		CDAFC1D382C94C17A5C45E01 /* AppIcon-PowerOfTen.icon in Resources */ = {isa = PBXBuildFile; fileRef = CDAFC1D382C94C17A5C45E02 /* AppIcon-PowerOfTen.icon */; };
 		EE166A2B83BA428A8A571001 /* AppIconPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE166A2B83BA428A8A571002 /* AppIconPlugin.swift */; };
+		547DEA14278849A6B8A3CEBC /* GameServicesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B7665182DD4CF58BF1602C /* GameServicesPlugin.swift */; };
 		B340FFEE3722675E02CB610A /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = B340FFEE3722675E02CB610B /* AppIcon.icon */; };
 		1E67A0FA67454E579D64DC9F /* ICloudBackupPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E67A0FA67454E579D64DC9E /* ICloudBackupPlugin.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -30,6 +31,7 @@
 /* Begin PBXFileReference section */
 		CDAFC1D382C94C17A5C45E02 /* AppIcon-PowerOfTen.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "AppIcon-PowerOfTen.icon"; sourceTree = "<group>"; };
 		EE166A2B83BA428A8A571002 /* AppIconPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconPlugin.swift; sourceTree = "<group>"; };
+		70B7665182DD4CF58BF1602C /* GameServicesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameServicesPlugin.swift; sourceTree = "<group>"; };
 		B340FFEE3722675E02CB610B /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		1E67A0FA67454E579D64DC9E /* ICloudBackupPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICloudBackupPlugin.swift; sourceTree = "<group>"; };
 		1E67A0FA67454E579D64DC9D /* iCloudBackup.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iCloudBackup.entitlements; sourceTree = "<group>"; };
@@ -96,6 +98,7 @@
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				CDAFC1D382C94C17A5C45E02 /* AppIcon-PowerOfTen.icon */,
 				EE166A2B83BA428A8A571002 /* AppIconPlugin.swift */,
+				70B7665182DD4CF58BF1602C /* GameServicesPlugin.swift */,
 				B340FFEE3722675E02CB610B /* AppIcon.icon */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -197,6 +200,7 @@
 				BEE50C41466E4A099E1F8222 /* ManualAssistantPlugin.swift in Sources */,
 				F16A2C0CE54A4B64A79520A2 /* GameHapticsPlugin.swift in Sources */,
 				EE166A2B83BA428A8A571001 /* AppIconPlugin.swift in Sources */,
+				547DEA14278849A6B8A3CEBC /* GameServicesPlugin.swift in Sources */,
 				DFBA2414CF1749B094D37012 /* FactoryOrientationPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
