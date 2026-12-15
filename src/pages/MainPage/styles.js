@@ -570,14 +570,13 @@ export const StickyBalances = styled.div`
   display: flex;
   flex-direction: ${props => (props.$compressed ? 'row' : 'column')};
   gap: ${props => (props.$compressed ? '0.5rem' : '0.6rem')};
-  position: sticky;
-  top: ${props => (props.$belowBar ? `${props.$belowBarHeight}px` : 'env(safe-area-inset-top)')};
-  z-index: 100;
-  /* Promotes this sticky element to its own compositor layer so Chromium repaints it via GPU
-     compositing while scrolling instead of repainting from scratch each frame — without this, a
-     sticky element with a background fill (needed here so scrolled tier rows don't show through
-     the gap between the two cards) can visibly flicker/flash during scroll. */
-  will-change: transform;
+  ${props => props.$sticky && css`
+    position: sticky;
+    top: ${props.$belowBar ? `${props.$belowBarHeight}px` : 'env(safe-area-inset-top)'};
+    z-index: 100;
+    /* Keep the sticky background from flickering while scrolling in Chromium. */
+    will-change: transform;
+  `}
   ${gameOnly`
     background: ${p => (p.$compressed ? p.theme.color.page : 'transparent')};
   `}
