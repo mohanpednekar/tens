@@ -1,6 +1,11 @@
 (() => {
   const sections = [...document.querySelectorAll('[data-reel-series]')]
   for (const section of sections) {
+    const total = section.querySelector('[data-reel-series-total]') ?? section.closest('details')?.querySelector('[data-reel-series-total]')
+    if (total) {
+      const films = section.querySelectorAll('figure.project-trailer').length
+      total.textContent = `${films} ${films === 1 ? 'film' : 'films'}`
+    }
     const track = section.querySelector('.trailer-gallery')
     const browse = section.querySelector('[data-trailer-browse]')
     if (!track || !browse) continue
