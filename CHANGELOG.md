@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Updated the default iPhone and iPad icon with the ten beveled glass bars from Beyond a Googol.
 
 ### Deprecated
 

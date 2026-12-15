@@ -20,11 +20,11 @@ const solid = hex => {
 }
 
 export const iosComposerIcons = [
-  { bundle: 'AppIcon', image: 'Signal.png', name: 'Title Reveal Signal' },
+  { bundle: 'AppIcon', image: 'Signal.png', name: 'Teaser Glass Bars', glass: true },
   { bundle: 'AppIcon-PowerOfTen', image: 'PowerOfTen.png', name: '10 to the power of n' },
 ]
 
-export const buildIOSIconComposition = ({ image, name }) => ({
+export const buildIOSIconComposition = ({ image, name, glass }) => ({
   // No appearance is the Light / Default annotation in Icon Composer.
   'fill-specializations': [
     { value: solid(themes.light.color.page) },
@@ -33,7 +33,7 @@ export const buildIOSIconComposition = ({ image, name }) => ({
   groups: [{
     layers: [{
       'fill-specializations': [
-        { value: solid(themes.light.color.accent) },
+        { value: glass ? 'automatic' : solid(themes.light.color.accent) },
         { appearance: 'dark', value: 'automatic' }, // original ink in the PNG
         { appearance: 'tinted', value: { solid: 'extended-gray:1.00000,1.00000' } },
       ],
