@@ -29,9 +29,9 @@ import ConfirmDialog, { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'comp
 import AppNav from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
 import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
-import AppLayout, { UtilitySheet } from 'components/AppLayout'
+import AppLayout from 'components/AppLayout'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
-import { getCompanionPage, isIPadDevice, isIPadSinglePage, isPairable, loadLayoutPreference, PAGE_LABELS, saveLayoutPreference } from 'components/AppLayout/panes'
+import { FOLDABLE_MEDIA, FOLDABLE_WIDE_MIN, getCompanionPage, getRailInset, hasIPadDetailLayout, isIPadDevice, loadNavSide, PAGE_LABELS, saveNavSide } from 'components/AppLayout/panes'
 import DailyThought from 'components/DailyThought'
 import { useReturningThoughtSession } from 'components/DailyThought/useReturningThoughtSession'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
@@ -47,10 +47,17 @@ import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAch
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, getActiveSlotId, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
-import { GlobalStyle, ThemeProvider, breakpoints, isSplitEligible, resolveThemeMode, useViewportLayout } from 'theme'
+import { GlobalStyle, ThemeProvider, breakpoints, resolveThemeMode, useViewportLayout } from 'theme'
 import { withDarkWebColors } from 'theme/darkWeb'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import styled, { ThemeProvider as ScopedThemeProvider } from 'styled-components'
+
+const isBookFold = () => window.matchMedia?.(FOLDABLE_MEDIA)?.matches === true
+const subscribeToBookFold = notify => {
+  const query = window.matchMedia?.(FOLDABLE_MEDIA)
+  query?.addEventListener?.('change', notify)
+  return () => query?.removeEventListener?.('change', notify)
+}
 
 // Rarely-visited pages load on demand so the entry chunk stays small (perf pass, #1144).
 
@@ -255,27 +262,26 @@ function RunningGame({ iCloudStartupProof }) {
   // ever fire before the very first time the main game is revealed on this save; every subsequent
   // cycle goes straight to Factory with no replay of the gate.
   const [page, setPage] = useState('game')
-  const [utilityPage, setUtilityPage] = useState(null)
-  const { setTrialObscured } = game.actions
-  // A modal utility page makes the split panes inert without unmounting their contents.
-  useLayoutEffect(() => { setTrialObscured?.(Boolean(utilityPage)) }, [setTrialObscured, utilityPage])
-  const [layout, setLayout] = useState(loadLayoutPreference)
   const [iPad] = useState(() => isIPadDevice())
+  const [navSide, setNavSide] = useState(loadNavSide)
+  const bookFold = useSyncExternalStore(subscribeToBookFold, isBookFold, () => false)
   const inlinePower = iPad || Capacitor.getPlatform() === 'ios'
-  const showPaneControls = !iPad
-  const [panesFit, setPanesFit] = useState(false)
   const [navClearance, setNavClearance] = useState(null)
   const viewport = useViewportLayout()
   const rail = viewport.layoutClass !== 'compact'
   const railLabels = viewport.width >= breakpoints.expanded
-  useEffect(() => saveLayoutPreference(layout), [layout])
+  const railSide = iPad ? navSide : 'left'
+  const railInset = getRailInset(railLabels, iPad)
+  const changeNavSide = side => {
+    saveNavSide(side)
+    setNavSide(side)
+  }
   const [sandboxExitPending, setSandboxExitPending] = useState(false)
   const [sandboxExitFailed, setSandboxExitFailed] = useState(false)
   const wasInSandbox = useRef(false)
   useEffect(() => {
     if (wasInSandbox.current && !game.sandboxActive) {
       setPage('game')
-      setUtilityPage(null)
       setSandboxExitFailed(false)
     }
     wasInSandbox.current = game.sandboxActive
@@ -319,10 +325,7 @@ function RunningGame({ iCloudStartupProof }) {
   ])
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
-  const visibleUtilityPage = available.has(utilityPage) ? utilityPage : null
-  const iPadSinglePage = isIPadSinglePage(currentPage, iPad)
-  const splitAllowed = rail && !iPadSinglePage && isSplitEligible(viewport) &&
-    (layout.mode === 'split' || (layout.mode === 'auto' && viewport.width >= breakpoints.expanded))
+  const iPadDetail = hasIPadDetailLayout(currentPage, iPad)
   const compactGroups = rail ? null : visibleNavGroups(available, inlinePower ? IOS_NAV_GROUPS : undefined)
   const compactGroupID = compactGroups ? groupForPage(currentPage, compactGroups)?.id : undefined
   const compactGroup = compactGroups?.find(group => group.id === compactGroupID)
@@ -371,17 +374,11 @@ function RunningGame({ iCloudStartupProof }) {
     const timer = setInterval(check, 60000)
     return () => clearInterval(timer)
   }, [recordEasterEgg, showingFirstPing])
-  const companion = options => getCompanionPage(currentPage, {
-    available,
-    gated: !mainGameUnlocked,
-    challengeActive: Boolean(getActiveChallenge(game.state)),
-    // A device without inline pane controls must not get stuck with a previously closed side.
-    honorClosedSide: showPaneControls,
-    ...options,
-  })
-  const secondary = splitAllowed ? companion({ pins: layout.pins }) : null
-  // The visit belongs to the visible screen, not its pane. Swapping panes can remount Dark Web without leaving it.
-  const darkWebVisible = !game.restoringSandbox && (currentPage === 'darkweb' || (panesFit && secondary === 'darkweb'))
+  // No viewport-size-only auto pairing: only a reported book fold gets a companion.
+  const secondary = rail && !iPad && bookFold && viewport.width >= FOLDABLE_WIDE_MIN
+    ? getCompanionPage(currentPage, { available, gated: !mainGameUnlocked, challengeActive: Boolean(getActiveChallenge(game.state)) })
+    : null
+  const darkWebVisible = !game.restoringSandbox && (currentPage === 'darkweb' || secondary === 'darkweb')
   const openedLeaks = useRef(new Set())
   useLayoutEffect(() => { openedLeaks.current.clear() }, [darkWebVisible, sessionEpoch])
   const recordDarkWebLeakOpened = id => {
@@ -389,24 +386,6 @@ function RunningGame({ iCloudStartupProof }) {
     if (openedLeaks.current.size >= SECRET_TEAR_ONE_LEAKS || openedLeaks.current.has(id)) return
     openedLeaks.current.add(id)
     if (openedLeaks.current.size === SECRET_TEAR_ONE_LEAKS) recordEasterEgg('darkWebLeaksRead', SECRET_TEAR_ONE_LEAKS)
-  }
-
-  const setPin = (primary, target) => {
-    setLayout(previous => ({ ...previous, pins: { ...previous.pins, [primary]: target } }))
-  }
-
-  const canPin = target => panesFit && splitAllowed && isPairable(currentPage) && isPairable(target) &&
-    target !== currentPage && available.has(target) &&
-    (mainGameUnlocked || (currentPage === 'foundry' && target === 'boosters'))
-
-  const pinPage = target => {
-    if (canPin(target)) setPin(currentPage, target)
-  }
-
-  const swapPanes = () => {
-    if (!mainGameUnlocked || !secondary) return
-    setPin(secondary, currentPage)
-    setPage(secondary)
   }
 
   // An achievement's ⓘ opens its Manual entry (Achievements topic, scrolled to the entry) and records the RTFM secret.
@@ -429,15 +408,6 @@ function RunningGame({ iCloudStartupProof }) {
       ? { tierIndex: boostTierIndex ?? 1, nonce: ++powerEntryNonce.current }
       : null)
     markVisited(target)
-    if (panesFit && target === secondary && mainGameUnlocked && !isIPadSinglePage(target, iPad)) {
-      swapPanes()
-      return
-    }
-    if (panesFit && secondary && !isPairable(target) && target !== 'stats' && target !== 'hyperscale' && !isIPadSinglePage(target, iPad)) {
-      setUtilityPage(target)
-      return
-    }
-    setUtilityPage(null)
     if (target === 'foundry') setFoundryFocusNonce(n => n + 1)
     setPage(target)
   }
@@ -480,7 +450,6 @@ function RunningGame({ iCloudStartupProof }) {
       window.alert('Could not disconnect local sync before resetting. Your progress has not been reset.')
       return
     }
-    setUtilityPage(null)
     setPage('game')
   }
 
@@ -585,7 +554,7 @@ function RunningGame({ iCloudStartupProof }) {
     },
   }
   const guideEpoch = game.achievementBaseline.epoch
-  const guidePage = utilityPage ?? currentPage
+  const guidePage = currentPage
   const requestGuidePreview = id => setGuidePreview({ id, epoch: guideEpoch, page: guidePage })
   const preview = guidePreview?.epoch === guideEpoch && guidePreview.page === guidePage ? guidePreview : null
   const factoryChallenge = getActiveChallenge(game.state)
@@ -593,7 +562,7 @@ function RunningGame({ iCloudStartupProof }) {
     !(factoryChallenge && guidePage === 'game')
   const guidePages = new Set([guidePage])
   if (inlinePower && guidePage === 'foundry' && showBoosters) guidePages.add('boosters')
-  if (!utilityPage && panesFit && secondary) guidePages.add(secondary)
+  if (secondary) guidePages.add(secondary)
   if (factoryChallenge) guidePages.delete('game')
   const hasPurged = getLifetimePurges(game.state) > 0 || game.state.era?.count > 0
   const queuedGuides = canAutoGuide ? getPendingGuides(game.state, guideContext).filter(def =>
@@ -609,8 +578,8 @@ function RunningGame({ iCloudStartupProof }) {
   const visibleGuide = alreadyOpen ? GUIDE_BY_ID[openGuide.id] : guideToOpen
   const factoryInversion = useFactoryInversion({
     visible: ACHIEVEMENTS_FEATURE.enabled && !game.restoringSandbox && !showingFirstPing &&
-      !utilityPage && !visibleGuide && !manualFeedback && !game.incompatibleSaveReason &&
-      (currentPage === 'game' || (panesFit && secondary === 'game')) &&
+      !visibleGuide && !manualFeedback && !game.incompatibleSaveReason &&
+      (currentPage === 'game' || secondary === 'game') &&
       !(game.state.purge?.count === 0 && isProductionFrozen(game.state)),
     earned: isAchievementEarned(game.state, 'upsideDownMonitor'),
     epoch: sessionEpoch,
@@ -661,10 +630,10 @@ function RunningGame({ iCloudStartupProof }) {
       )
     } else switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage showMission={primary && !swipePreview} onIntroPingMount={primary && !swipePreview ? focusFoundryPing : undefined} onOpenFactory={() => navigate('game')} inlinePower={inlinePower} iPadLayout={iPad} showPower={showBoosters} powerEntry={inlinePower && primary && !swipePreview ? powerEntry : undefined} onOpenPower={!inlinePower && showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <ByteFoundryPage showMission={primary && !swipePreview} onIntroPingMount={primary && !swipePreview ? focusFoundryPing : undefined} onOpenFactory={() => navigate('game')} inlinePower={inlinePower} iPadLayout={iPad} showPower={showBoosters} powerEntry={inlinePower && primary && !swipePreview ? powerEntry : undefined} onOpenPower={!inlinePower && showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'info':
-        content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'boosters':
         content = <ComputePage
@@ -674,19 +643,19 @@ function RunningGame({ iCloudStartupProof }) {
         />
         break
       case 'compute':
-        content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'hyperscale':
-        content = <HyperscalePage game={game} rebootIntroPending={needsFullGuide} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <HyperscalePage game={game} rebootIntroPending={needsFullGuide} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'perks':
-        content = <PerksPage onTabChange={showDev && !swipePreview && (visibleUtilityPage === 'perks' || (primary && !visibleUtilityPage)) ? setDevFirmwareTab : undefined} game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <PerksPage onTabChange={showDev && !swipePreview && primary ? setDevFirmwareTab : undefined} game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
         break
       case 'arena':
-        content = <ArenaPage game={game} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <ArenaPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'milestones':
         content = <MilestonesPage game={game} onNavigate={swipePreview ? undefined : navigate} />
@@ -696,13 +665,13 @@ function RunningGame({ iCloudStartupProof }) {
         break
       case 'achievements':
         // Keyed by the state epoch: a slot switch, import or reset starts fresh group defaults.
-        content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'darkweb':
         content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} />
         break
       case 'dev':
-        content = showDev && DevModePage ? <DevModePage game={game} onGuidePreview={requestGuidePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} /> : null
+        content = showDev && DevModePage ? <DevModePage game={game} onGuidePreview={requestGuidePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} /> : null
         break
       case 'settings':
         content = (
@@ -714,12 +683,12 @@ function RunningGame({ iCloudStartupProof }) {
             onAchievementNotificationSecondsChange={changeAchievementNotificationSeconds}
             game={game}
             gameHaptics={haptics}
-            layoutMode={layout.mode}
-            onLayoutModeChange={mode => setLayout(previous => ({ ...previous, mode }))}
+            navSide={navSide}
+            onNavSideChange={iPad ? changeNavSide : undefined}
             onReset={handleReset}
             onResetByteFoundry={handleResetByteFoundry}
             onRestartPurge={handleRestartPurge}
-            onSandboxOpened={() => { setUtilityPage(null); setPage('game') }}
+            onSandboxOpened={() => setPage('game')}
             onThemePreferenceChange={handleThemePreferenceChange}
             themePreference={themePreference}
             onThemeStyleChange={handleThemeStyleChange}
@@ -727,12 +696,12 @@ function RunningGame({ iCloudStartupProof }) {
             themeEntitlements={entitlements}
             themePreview={themePreview}
             onThemePreviewChange={setThemePreview}
-            tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview}
+            tabletSinglePage={rail && iPadDetail && primary && !swipePreview}
           />
         )
         break
       default:
-        content = <MainPage game={game} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadSinglePage && primary && !swipePreview} />
+        content = <MainPage game={game} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -780,25 +749,16 @@ function RunningGame({ iCloudStartupProof }) {
           rail={rail}
           navClearance={navClearance}
           attention={navAttention}
-          labels={railLabels}
-          viewportWidth={viewport.width}
-          showPaneControls={showPaneControls}
-          onFitChange={setPanesFit}
+          railSide={railSide}
+          railInset={railInset}
+          mirrored={iPad}
           primary={currentPage}
           swipeViews={compactGroup?.pages ?? (rail && isProgressPage(currentPage) && ACHIEVEMENTS_FEATURE.enabled
             ? progressViews(showDarkWeb) : undefined)}
           onSwipeView={navigate}
-          swipeBlocked={Boolean(utilityPage || visibleGuide || manualFeedback || game.incompatibleSaveReason)}
+          swipeBlocked={Boolean(visibleGuide || manualFeedback || game.incompatibleSaveReason)}
           centerPrimary={currentPage === 'foundry' && !mainGameUnlocked}
           secondary={secondary}
-          ratio={layout.ratio}
-          onRatio={ratio => setLayout(previous => ({ ...previous, ratio }))}
-          pinTarget={splitAllowed ? companion({ pins: {} }) : null}
-          pinned={Boolean(secondary && layout.pins[currentPage] === secondary)}
-          onUnpin={() => setPin(currentPage, undefined)}
-          onPin={pinPage}
-          onSwap={mainGameUnlocked ? swapPanes : undefined}
-          onCloseSide={() => setPin(currentPage, null)}
           renderPage={renderPage}
           factoryFlipped={factoryInversion.flipped}
           banner={game.sandboxActive && (
@@ -826,9 +786,8 @@ function RunningGame({ iCloudStartupProof }) {
                 darkWeb={currentPage === 'darkweb'}
                 groups={compactGroups}
                 onNavigate={selectNavPage}
-                onPin={showPaneControls && splitAllowed ? id => pinPage(id === 'progress' ? progressDefaultPage() : id) : undefined}
-                canPin={id => canPin(id === 'progress' ? progressDefaultPage() : id)}
                 rail={rail}
+                railSide={railSide}
                 railLabels={railLabels}
                 showBoosters={showBoosters && !inlinePower}
                 showComputeFlops={showComputeFlops}
@@ -843,11 +802,6 @@ function RunningGame({ iCloudStartupProof }) {
             </ScopedThemeProvider>
           )}
         />
-        {utilityPage && available.has(utilityPage) && (
-          <UtilitySheet page={utilityPage} onClose={() => setUtilityPage(null)}>
-            {renderPage(utilityPage, false)}
-          </UtilitySheet>
-        )}
         {visibleGuide && (
           <GuideSheet
             key={`${guideEpoch}:${visibleGuide.id}`}
@@ -858,19 +812,20 @@ function RunningGame({ iCloudStartupProof }) {
         <ManualGameFeedback event={manualFeedback} haptics={haptics.supported && haptics.events} />
         <ChallengeUnlockNotice
           ids={challengeUnlocks.ids}
-          eligible={!utilityPage && !visibleGuide && !manualFeedback && !factoryChallenge && !game.offlineProgress &&
+          eligible={!visibleGuide && !manualFeedback && !factoryChallenge && !game.offlineProgress &&
             !game.incompatibleSaveReason && showChallenges}
           onDismiss={challengeUnlocks.dismiss}
           onOpen={() => { challengeUnlocks.dismiss(); navigate('challenges') }}
           bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
-          reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
+          reserveMeter={currentPage === 'game' || secondary === 'game'}
         />
         <DailyThought
           bottomClearance={rail ? 'env(safe-area-inset-bottom)' : navClearance}
           rail={rail}
-          reserveMeter={currentPage === 'game' || (panesFit && secondary === 'game')}
+          rightInset={iPad ? railInset : undefined}
+          reserveMeter={currentPage === 'game' || secondary === 'game'}
           eligible={
-            !challengeNoticePending && !isolatedSave && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !challengeNoticePending && !isolatedSave && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
             returningThoughtSession && (intro.byteCreated || mainGameUnlocked) &&
             !game.incompatibleSaveReason && (currentPage === 'foundry' || currentPage === 'game')
           }
@@ -879,7 +834,7 @@ function RunningGame({ iCloudStartupProof }) {
           hasPlayed={Boolean(game.state.intro?.byteCreated || mainGameUnlocked)}
           isolated={isolatedSave}
           eligible={
-            !challengeNoticePending && !utilityPage && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
+            !challengeNoticePending && !candidate && !visibleGuide && !manualFeedback && !factoryChallenge &&
             !game.incompatibleSaveReason && !game.offlineProgress
           }
         />
@@ -887,9 +842,9 @@ function RunningGame({ iCloudStartupProof }) {
           <IncompatibleSaveNotice onDismiss={game.dismissIncompatibleSaveNotice} />
         ) : null}
         </>}
-        {showDev && DevDock && !showingFirstPing && (visibleUtilityPage ?? currentPage) !== 'dev' && (
-          <DevDock bottomClearance={rail ? undefined : navClearance} page={visibleUtilityPage ?? currentPage} firmwareTab={devFirmwareTab} game={game}
-            onBeforeSeed={!visibleUtilityPage && showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
+        {showDev && DevDock && !showingFirstPing && currentPage !== 'dev' && (
+          <DevDock rightInset={rail && iPad ? railInset : undefined} bottomClearance={rail ? undefined : navClearance} page={currentPage} firmwareTab={devFirmwareTab} game={game}
+            onBeforeSeed={showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
             onOpenDevPage={() => navigate('dev')} />
         )}
         <ConfirmDialog

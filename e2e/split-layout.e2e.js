@@ -12,63 +12,49 @@ const loadStage = async (page, stage, viewport) => {
   await page.goto('')
 }
 
-test('desktop browser at iPad mini dimensions retains split on rotation', async ({ page }) => {
-  await loadStage(page, 's2', { width: 744, height: 1133 })
-  const factory = page.getByRole('region', { name: 'Primary: Factory' })
-  const side = page.getByRole('region', { name: 'Side: Power' })
-  await expect(factory).toBeVisible()
-  await expect(side).toHaveCount(0)
-  const original = await factory.elementHandle()
-  await page.setViewportSize({ width: 1133, height: 744 })
-  await expect(side).toBeVisible()
-  expect(await original.evaluate(element => element.isConnected)).toBe(true)
-  await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveAttribute('aria-valuenow', '50')
-  await page.setViewportSize({ width: 744, height: 1133 })
-  await expect(side).toHaveCount(0)
-  expect(await original.evaluate(element => element.isConnected)).toBe(true)
-})
-
-test('unfolded iPhone Duo uses a rail and adds a companion in landscape', async ({ page }) => {
-  await loadStage(page, 's2', { width: 669, height: 867 })
-  const navigation = page.getByRole('navigation', { name: 'main navigation' })
-  await expect(navigation).toHaveAttribute('data-rail', 'icons')
-  await expect(page.getByRole('region', { name: 'Side: Power' })).toHaveCount(0)
-  await page.setViewportSize({ width: 951, height: 585 })
-  await expect(navigation).toHaveAttribute('data-rail', 'labels')
-  await expect(page.getByRole('region', { name: 'Side: Power' })).toBeVisible()
-  await page.setViewportSize({ width: 466, height: 678 })
-  await expect(navigation).not.toHaveAttribute('data-rail', /.+/)
-})
-
-test('pin, resize, swap, close, and persist the layout preference', async ({ page }) => {
+test('wide desktop opens one page and ignores an old Split preference', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: 'split', ratio: 0.6, pins: { game: 'boosters' } }))
+  })
   await loadStage(page, 's2', { width: 1133, height: 744 })
-  const foundry = page.getByRole('button', { name: 'open byte foundry' })
-  await foundry.click({ button: 'right' })
-  const side = page.getByRole('region', { name: 'Side: Foundry' })
-  await expect(side.getByRole('button', { name: 'Unpin' })).toBeVisible()
-  const divider = page.getByRole('separator', { name: 'Resize panes' })
-  await divider.press('ArrowRight')
-  await expect(divider).toHaveAttribute('aria-valuenow', '52')
-  await divider.dblclick()
-  await expect(divider).toHaveAttribute('aria-valuenow', '50')
-  await foundry.click()
-  await expect(page.getByRole('region', { name: 'Primary: Foundry' })).toBeVisible()
-  const factory = page.getByRole('region', { name: 'Side: Factory' })
-  await factory.getByRole('button', { name: 'Close' }).click()
-  await expect(factory).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Primary: Factory' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Side: Power' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'open power' }).click({ button: 'right' })
+  await expect(page.getByRole('region', { name: 'Side: Power' })).toHaveCount(0)
   await page.getByRole('button', { name: 'open settings' }).click()
-  await page.getByRole('button', { name: 'use single layout' }).click()
-  await page.reload()
-  await expect(divider).toHaveCount(0)
-  await page.getByRole('button', { name: 'open settings' }).click()
-  await expect(page.getByRole('button', { name: 'use single layout' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'layout preference' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'navigation side' })).toHaveCount(0)
 })
 
-test('the first-run Foundry gate keeps Factory out of both panes', async ({ page }) => {
+test('a wide book fold automatically places the two pages at the physical hinge', async ({ page }) => {
+  await loadStage(page, 's2', { width: 1120, height: 744 })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1120, height: 744, deviceScaleFactor: 1, mobile: false,
+    displayFeature: { orientation: 'vertical', offset: 550, maskLength: 20 },
+    devicePosture: { type: 'folded' },
+  })
+  await expect.poll(() => page.evaluate(() => matchMedia('(horizontal-viewport-segments: 2)').matches)).toBe(true)
+  const factory = page.getByRole('region', { name: 'Primary: Factory' })
+  const power = page.getByRole('region', { name: 'Side: Power' })
+  await expect(power).toBeVisible()
+  const left = await factory.boundingBox()
+  const right = await power.boundingBox()
+  expect(left.x + left.width).toBeCloseTo(550, 0)
+  expect(right.x).toBeCloseTo(570, 0)
+  await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pin to side' })).toHaveCount(0)
+  const original = await factory.elementHandle()
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1120, height: 744, deviceScaleFactor: 1, mobile: false })
+  await expect(power).toHaveCount(0)
+  expect(await original.evaluate(node => node.isConnected)).toBe(true)
+})
+
+test('the first-run Foundry gate keeps Factory out of navigation', async ({ page }) => {
   await loadStage(page, 's0', { width: 1133, height: 744 })
   await expect(page.getByRole('region', { name: 'Primary: Foundry' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'open byte factory' })).toHaveCount(0)
-  await expect(page.getByRole('separator', { name: 'Resize panes' })).toHaveCount(0)
   await page.getByRole('button', { name: 'open manual' }).click()
   await expect(page.getByRole('region', { name: 'Primary: Manual' })).toBeVisible()
 })
@@ -92,22 +78,12 @@ test('the primary scroll position survives folding and unfolding', async ({ page
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll)
 })
 
-test('a player can choose Split in a near-square viewport that defaults to Single', async ({ page }) => {
-  await loadStage(page, 's2', { width: 850, height: 800 })
-  const side = page.getByRole('region', { name: 'Side: Power' })
-  await expect(side).toHaveCount(0)
-  await page.getByRole('button', { name: 'open settings' }).click()
-  await page.getByRole('button', { name: 'use split layout' }).click()
-  await page.getByRole('button', { name: 'open byte factory' }).click()
-  await expect(side).toBeVisible()
-})
-
-test('Factory and Foundry share one offline progress notice', async ({ page }) => {
+test('the wide Factory keeps just one offline progress notice', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('tens_last_save_timestamp', String(Date.now() - 1_000_000))
   })
   await loadStage(page, 's1', { width: 1133, height: 744 })
-  await expect(page.getByRole('region', { name: 'Side: Foundry' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Primary: Factory' })).toBeVisible()
   const notice = page.getByRole('dialog', { name: 'offline progress notice', exact: true })
   await expect(notice).toHaveCount(1)
   await notice.getByRole('button', { name: 'Continue: dismiss offline progress notice' }).click()
@@ -203,7 +179,7 @@ test('Sprint Auto-pause holds time outside play, then reset switches it permanen
   await expect(details.getByRole('button', { name: 'start sprint 10m' })).toBeVisible()
 })
 
-test('Auto-pause also holds a visible Sprint behind Settings or while the app is backgrounded', async ({ page }) => {
+test('Auto-pause holds a Sprint when opening Settings or backgrounding the app', async ({ page }) => {
   test.setTimeout(60000)
   await page.clock.install({ time: Date.UTC(2026, 10, 14, 12) })
   await loadStage(page, 's3', { width: 1133, height: 744 })
@@ -216,13 +192,13 @@ test('Auto-pause also holds a visible Sprint behind Settings or while the app is
     return { paused: Number.isFinite(run.pausedAt), elapsed: run.simSeconds }
   })
   await page.getByRole('button', { name: 'open settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-  await expect(settings).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Primary: Settings' })).toBeVisible()
   await expect.poll(async () => (await readRun()).paused).toBe(true)
   const elapsed = (await readRun()).elapsed
   await page.clock.fastForward(5000)
   expect((await readRun()).elapsed).toBe(elapsed)
-  await settings.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'open arena' }).click()
+  await page.getByRole('button', { name: 'resume sprint 10m' }).click()
   await expect.poll(async () => (await readRun()).paused).toBe(false)
 
   const setVisibility = value => page.evaluate(next => {
@@ -409,6 +385,35 @@ test('a boost does not hide the only Systems screen’s title on phones', async 
   const heading = page.getByRole('heading', { level: 1, name: 'Byte Factory', exact: true })
   await expect(heading.locator('[data-page-title-icon]')).toHaveText('🏭')
   await expect(heading).toBeInViewport()
+})
+
+test('iPad keeps matching empty space opposite either nav rail and remembers the selected side', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'iPad', configurable: true })
+  })
+  await loadStage(page, 's2', { width: 1133, height: 744 })
+  const nav = page.getByRole('navigation', { name: 'main navigation' })
+  const factory = page.getByRole('region', { name: 'Primary: Factory' })
+  const checkCentered = async (pane, side) => {
+    await expect(nav).toHaveAttribute('data-rail-side', side)
+    const rail = await nav.boundingBox()
+    const content = await pane.boundingBox()
+    expect(content.x).toBeCloseTo(rail.width, 0)
+    expect(page.viewportSize().width - content.x - content.width).toBeCloseTo(rail.width, 0)
+    expect(rail.x).toBeCloseTo(side === 'left' ? 0 : page.viewportSize().width - rail.width, 0)
+  }
+  await checkCentered(factory, 'left')
+  await nav.getByRole('button', { name: 'open settings' }).click()
+  const settings = page.getByRole('region', { name: 'Primary: Settings' })
+  const select = settings.getByRole('group', { name: 'navigation side' })
+  await select.getByRole('button', { name: 'Navigation on the right' }).click()
+  await expect(select.getByRole('button', { name: 'Navigation on the right' })).toHaveAttribute('aria-pressed', 'true')
+  await checkCentered(settings, 'right')
+  await page.setViewportSize({ width: 744, height: 1133 })
+  await checkCentered(settings, 'right')
+  await page.reload()
+  await checkCentered(factory, 'right')
+  await expect(page.getByRole('region', { name: /^Side:/ })).toHaveCount(0)
 })
 
 for (const desktopMode of [true, false]) {

@@ -537,8 +537,8 @@ orthogonal to mode (each has dark + light variants): Tens (default, game chrome)
 Full style list and per-file breakdown: `docs/THEMING_REFERENCE.md` — read it before touching `src/theme/*`.
 
 **Layout classes (#1153, epic #1152):** size-only, never platform-based — `theme/layout.js`
-`getLayoutClass`/`isSplitEligible`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`
-and applies the saved layout preference via `AppLayout`. Detail: `docs/THEMING_REFERENCE.md` "Layout classes".
+`getLayoutClass`, thresholds in `tokens.js` `breakpoints`; `App.jsx` reads `useViewportLayout()`.
+`AppLayout` mirrors the chosen iPad rail and enables automatic companions only for a detected wide book fold. Detail: `docs/THEMING_REFERENCE.md` "Layout classes".
 
 ## Paid theme styles
 

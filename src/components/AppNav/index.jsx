@@ -14,6 +14,17 @@ import { gameOnly } from 'theme/game'
 
 const NAV_HEIGHT = '4.25rem'
 
+export const railChrome = reflected => css`
+  background: ${p => p.theme.color.surfaceRaised};
+  ${reflected ? 'border-left' : 'border-right'}: 1px solid ${p => p.theme.color.border};
+
+  ${gameOnly`
+    background: linear-gradient(to bottom, ${p => p.theme.color.surfaceRaised}, ${p => p.theme.color.surface});
+    ${reflected ? 'border-left' : 'border-right'}: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 65%, ${p => p.theme.color.border});
+    box-shadow: ${reflected ? '-6px' : '6px'} 0 18px ${p => p.theme.game.depth};
+  `}
+`
+
 const Bar = styled.nav`
   background: ${props => props.theme.color.surfaceRaised};
   border-top: 1px solid ${props => props.theme.color.border};
@@ -29,19 +40,23 @@ const Bar = styled.nav`
     border-top: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 65%, ${p => p.theme.color.border});
     box-shadow: 0 -6px 18px ${p => p.theme.game.depth};
 
-    &[data-rail] {
-      border-inline-end: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 65%, ${p => p.theme.color.border});
-      box-shadow: 6px 0 18px ${p => p.theme.game.depth};
-    }
   `}
 
   &[data-rail] {
-    border-inline-end: 1px solid ${props => props.theme.color.border};
+    ${railChrome(false)}
     border-top: 0;
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
     right: auto;
     top: 0;
-    width: calc(var(--rail-width) + env(safe-area-inset-left));
+    width: var(--app-rail-edge);
+  }
+  &[data-rail-side='right'] {
+    ${railChrome(true)}
+    border-right: 0;
+    left: auto;
+    right: 0;
+    padding-left: 0;
+    padding-right: env(safe-area-inset-right);
   }
 
   &[data-platform='ios']:not([data-rail]) {
@@ -271,9 +286,8 @@ const AppNav = ({
   currentPage,
   groups = null,
   onNavigate,
-  onPin,
-  canPin,
   rail = false,
+  railSide = 'left',
   railLabels = true,
   showTiers = true,
   showBoosters = false,
@@ -306,14 +320,6 @@ const AppNav = ({
   ].filter(Boolean)
   const canCycle = item => item.id === currentPage && (item.pages?.length ?? 0) > 1
   const attentionFor = item => mergeNavAttention(attention, item.pages?.map(page => page.id) ?? [item.id])
-
-  const press = useRef(null)
-  const suppressClick = useRef(null)
-  const cancelPress = () => {
-    clearTimeout(press.current?.timer)
-    press.current = null
-  }
-  useEffect(() => () => clearTimeout(press.current?.timer), [])
 
   const activeItem = useRef(null)
   const row = useRef(null)
@@ -393,6 +399,7 @@ const AppNav = ({
       aria-label="main navigation"
       data-platform={Capacitor.getPlatform()}
       data-rail={rail ? (railLabels ? 'labels' : 'icons') : undefined}
+      data-rail-side={rail ? railSide : undefined}
     >
       <Row ref={row}>
         {items.map(item => {
@@ -413,38 +420,10 @@ const AppNav = ({
               aria-description={description || undefined}
               $active={active}
               $longLabel={longLabel}
-              onClick={event => {
-                const suppressed = suppressClick.current === item.id
-                suppressClick.current = null
-                if ((suppressed && event.detail !== 0) || (active && !canCycle(item))) skipTapHaptic()
-                if (!suppressed || event.detail === 0) onNavigate(item.id)
+              onClick={() => {
+                if (active && !canCycle(item)) skipTapHaptic()
+                onNavigate(item.id)
               }}
-              onContextMenu={event => {
-                if (!onPin || !canPin(item.id)) return
-                event.preventDefault()
-                cancelPress()
-                onPin(item.id)
-              }}
-              onPointerDown={event => {
-                suppressClick.current = null
-                if (!onPin || !canPin(item.id) || event.pointerType !== 'touch') return
-                cancelPress()
-                press.current = {
-                  x: event.clientX,
-                  y: event.clientY,
-                  timer: setTimeout(() => {
-                    suppressClick.current = item.id
-                    onPin(item.id)
-                  }, 500),
-                }
-              }}
-              onPointerMove={event => {
-                const start = press.current
-                if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelPress()
-              }}
-              onPointerUp={cancelPress}
-              onPointerCancel={cancelPress}
-              onPointerLeave={cancelPress}
               title={item.title}
               type="button"
             >

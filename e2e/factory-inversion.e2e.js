@@ -5,9 +5,9 @@ import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const title = 'Why is my monitor upside down?'
 const toastFor = page => page.locator('[data-achievement-toast]').filter({ hasText: title })
-const seed = async (page, device = 'desktop', stage = 's2', split = false) => {
-  await page.setViewportSize(device === 'desktop' ? { width: split ? 1440 : 1100, height: split ? 600 : 800 } : { width: 430, height: 900 })
-  await page.addInitScript(({ device, snapshot, split }) => {
+const seed = async (page, device = 'desktop', stage = 's2') => {
+  await page.setViewportSize(device === 'desktop' ? { width: 1100, height: 800 } : { width: 430, height: 900 })
+  await page.addInitScript(({ device, snapshot }) => {
     if (device !== 'desktop') {
       Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 })
       Object.defineProperty(navigator, 'userAgent', { value: device === 'ipad' ? 'iPad' : 'iPhone Mobile' })
@@ -23,10 +23,8 @@ const seed = async (page, device = 'desktop', stage = 's2', split = false) => {
     if (sessionStorage.factoryInversionSeeded) return
     sessionStorage.factoryInversionSeeded = '1'
     localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
-    localStorage.setItem('tens_layout_preference', JSON.stringify({ mode: split ? 'split' : 'single' }))
   }, {
     device,
-    split,
     snapshot: {
       ...detectAchievements(SEEDS[stage]()),
       guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
@@ -106,11 +104,9 @@ test('the progressed compact Systems heading still offers a fallback after motio
   await expect(toastFor(page)).toHaveCSS('transform', invertedMatrix)
 })
 
-test('a flipped Factory companion keeps the Purge meter inside its own pane while scrolling', async ({ page }) => {
-  await seed(page, 'desktop', 'mid', true)
-  await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
-  await page.getByRole('button', { name: 'open byte factory', exact: true }).click({ button: 'right' })
-  const side = page.getByRole('region', { name: 'Side: Factory' })
+test('a flipped wide Factory keeps the Purge meter inside its workspace while scrolling', async ({ page }) => {
+  await seed(page, 'desktop', 'mid')
+  const side = page.getByRole('region', { name: 'Primary: Factory' })
   await expect(side).toBeVisible()
   await side.getByRole('button', { name: 'Flip Factory display' }).click()
   const meter = side.locator('[aria-label="purge progress"]')

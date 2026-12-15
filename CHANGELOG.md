@@ -10,10 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Choose which side iPad navigation sits on; a matching blank edge keeps the game centered.
+- Wide foldables with a detected fold show pages on either side of the hinge automatically. Other screens show one page.
 
 ### Deprecated
 
 ### Removed
+- Removed the manual Split Screen setting and pane-pinning controls.
 
 ### Fixed
 

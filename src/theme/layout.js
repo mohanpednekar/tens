@@ -12,13 +12,6 @@ export const getLayoutClass = ({ width, height }) => {
   return 'wide'
 }
 
-// Two-page (Split) eligibility: expanded/wide, or ≥ 784px wide and near-square/landscape (≥ 0.8).
-export const isSplitEligible = ({ width, height }) => {
-  const cls = getLayoutClass({ width, height })
-  if (cls === 'expanded' || cls === 'wide') return true
-  return width >= breakpoints.splitMinWidth && height > 0 && width / height >= breakpoints.splitMinAspect
-}
-
 const MIN_WIDTH = {
   compact: 0,
   medium: breakpoints.medium,
