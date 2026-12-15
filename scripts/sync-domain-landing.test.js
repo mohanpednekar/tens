@@ -73,10 +73,11 @@ test('copies versioned site code and keeps live portfolio media, while routing P
 })
 
 test('links the footer to the funding section only when the source has one', async () => {
-  const options = await source('<section id="funding" aria-labelledby="funding-title"><h2 id="funding-title">Support TENS</h2></section>')
+  const options = await source('<section class="project-section" id="funding" aria-labelledby="funding-title"><h2 id="funding-title">Support TENS</h2></section>')
   await syncLanding(options)
   const page = await readFile(resolve(options.output, 'index.html'), 'utf8')
   expect(page).toContain('<a href="#funding">Support TENS</a><a href="/privacy">')
+  expect(page).toContain('<section class="section project-section" id="funding"')
 })
 
 test('fails closed if the source adds an unsupported relative dependency', async () => {

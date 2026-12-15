@@ -21,5 +21,5 @@ don't duplicate the media files. The app-specific platform copy is maintained in
 New marketing asset revisions need a fresh sync when their URLs or captions change. Run the sync
 after the portfolio deployment is live, so the regenerated links already resolve.
 The "Support TENS" funding section (`id="funding"`) and its jump-nav link come from the portfolio source
-too; the sync adds the footer link only when the source page has that section, so add both there (section
-class `section project-section`) before re-syncing or they are dropped.
+too; the sync adds the footer link only when the source page has that section, so add both there before re-syncing or they are dropped. The generator normalizes the funding section's
+`project-section` class to `section project-section` when needed to preserve the landing page's prose styling.
