@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Internal Arena preview: Minute to Win It gives you 60 seconds and ten taps to set a peak balance.
 - The TENS homepage links to the community Discord.
 - Two new hidden achievements to discover.
 

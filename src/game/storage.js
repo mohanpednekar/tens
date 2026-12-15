@@ -1,3 +1,4 @@
+import { normalizeMinuteWinBoost } from './minuteWinBoost.js'
 import { normalizeFactoryTuning } from './factoryTuning.js'
 import { sanitizePurgeDividend } from './purgeDividend.js'
 import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
@@ -634,6 +635,7 @@ const mergeState = rawSaved => {
   const merged = autoCompleteChallenges(applyAutobuyerMilestones(normalizePoolMemoryCapacity(applyFlopsAutobuyerMilestones({
     ...fresh,
     ...savedClean,
+    minuteWinBoost: normalizeMinuteWinBoost(saved.minuteWinBoost),
     // Saves from before accelerateBoughtThisCycle existed: an Accelerate buy made earlier this cycle can't be
     // recovered, so a save already partway through a cycle (Accelerate level or Overclock level present)
     // is conservatively treated as having bought Accelerate.

@@ -1,3 +1,4 @@
+import { getMinuteWinWindow } from './minuteWinBoost.js'
 import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
@@ -110,6 +111,7 @@ export const createEmptyDataLakes = () => {
 }
 
 export const createInitialGameState = () => ({
+  minuteWinBoost: null,
   resources: allResourceIds().reduce((acc, id) => ({
     ...acc,
     [id]: id === MONEY_ID ? MONEY_STARTING_AMOUNT : 0,
@@ -1856,6 +1858,7 @@ const eraGameCore = state => {
 
   const base = {
     ...initial,
+    minuteWinBoost: state.minuteWinBoost ?? null,
     prestigeMuseum: state.prestigeMuseum ?? initial.prestigeMuseum,
     intro: buildEraIntroReset(state, initial),
     autobuyers: state.autobuyers ?? initial.autobuyers,
@@ -2495,7 +2498,7 @@ const runGlobalIntervalAutomation = (state, elapsedSeconds, key, attempt) => {
 // Buy mode "Single" (see useIncrementalGame's buyUnitMode): passed as autobuyerBatchSize, each autobuyer attempt buys ONE unit
 // instead of finishing a whole level — same interval, so a block of PURCHASE_BLOCK units takes that many times longer.
 export const AUTOBUYER_UNIT_BATCH = 'unit'
-const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause) => state => {
+const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause, minuteWinWindow = null) => state => {
   // The Byte Foundry intro runs first, every tick: passive production, then any in-progress disk
   // array build counts down (tickProvisionDisk — unconditional, bypasses nothing), then Storage's own
   // auto-fill (Memory -> each array's cache -> empty disks) gets first claim on the resulting
@@ -2746,7 +2749,8 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // repeatedly summing a fractional elapsedSeconds (e.g. ten additions of 0.1 land on
     // 0.9999999999999999, not 1) so a delivery isn't delayed by a stray tick.
     const tickSpeed = getEffectiveTierTickSpeedSeconds(stateAfterAutobuyers, tier.id)
-    const accumulated = (newAccumulators[tier.id] ?? 0) + productiveSeconds
+    const carry = newAccumulators[tier.id] ?? 0
+    const accumulated = carry + productiveSeconds
     const ticksElapsed = Math.floor((accumulated + TICK_ACCUMULATION_EPSILON) / tickSpeed)
     newAccumulators[tier.id] = accumulated - ticksElapsed * tickSpeed
     if (ticksElapsed <= 0) return
@@ -2766,7 +2770,18 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     const computeBoostMultiplier = getFactoryTierBoostMultiplier(stateAfterAutobuyers.intro, TIER_INDEX_BY_ID[tier.id] + 1)
     const flopsBoostMultiplier = getComputeFlopsTierProductionMultiplier(stateAfterAutobuyers, tier.id)
     const scaleUpMultiplier = getTierScaleUpMultiplier(stateAfterAutobuyers, tier.id)
-    const baseProduction = (stateAfterAutobuyers.owned[tier.id] ?? 0) * ticksElapsed * multiplier * scaleUpMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier
+    // Double deliveries that land in [win started, boost expired). The
+    // end of a normal engine step is still inclusive when the boost is live.
+    let boostedTicks = 0
+    if (minuteWinWindow && minuteWinWindow.from <= productiveSeconds) {
+      const strictlyBefore = offset => Math.max(0, Math.ceil((carry + offset - TICK_ACCUMULATION_EPSILON) / tickSpeed) - 1)
+      const end = Math.min(productiveSeconds, minuteWinWindow.to)
+      const endExclusive = minuteWinWindow.exclusiveEnd && minuteWinWindow.to <= productiveSeconds
+      const eligibleEnd = endExclusive ? strictlyBefore(end) : Math.floor((carry + end + TICK_ACCUMULATION_EPSILON) / tickSpeed)
+      const prior = minuteWinWindow.from > 0 ? strictlyBefore(minuteWinWindow.from) : 0
+      boostedTicks = Math.max(0, Math.min(ticksElapsed, eligibleEnd - prior))
+    }
+    const baseProduction = (stateAfterAutobuyers.owned[tier.id] ?? 0) * (ticksElapsed + boostedTicks) * multiplier * scaleUpMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier
     // Apply the additive bonus before flooring. Multiplying an integer batch by 1.4
     // directly can produce 62.999… for an exact 63 (45 × 1.4).
     const bonusNumerator = baseProduction * purgeBonusCount
@@ -2978,7 +2993,7 @@ const trackPurgeWait = (elapsedSeconds, before, after) => {
 }
 
 // Ordinary tick, or — inside a live challenge — the challenge-aware stepper (clock, boundaries, rule effects).
-export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false, isActivePlay = true, observeFoundryBuffers = false, productionPause: requestedPause = null } = {}) => initialState => {
+export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAutobuyerPriority = false, isActivePlay = true, observeFoundryBuffers = false, productionPause: requestedPause = null, wallNowMs, wallSeconds = elapsedSeconds } = {}) => initialState => {
   const productionPause = isActivePlay ? requestedPause : null
   const uncredited = observeFoundryBuffers ? initialState : clearFoundryBufferObservation(initialState)
   const state = productionPause === 'reboot' || isIsolatedFactoryRun(uncredited)
@@ -2988,7 +3003,8 @@ export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAuto
   if (productionPause === 'reboot') return detectAchievements(state)
   const stepped = getActiveChallenge(state) && elapsedSeconds > 0
     ? tickChallengeRun(elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority, observeFoundryBuffers)
-    : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause)(state)
+    : tickGameCore(elapsedSeconds, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause,
+      isIsolatedFactoryRun(state) ? null : getMinuteWinWindow(state.minuteWinBoost, elapsedSeconds, wallNowMs, wallSeconds))(state)
   // The completion tick was Challenge time, not time spent in the resumed Factory.
   if (state.challenges?.pausedFactory && getActiveChallenge(state) && !getActiveChallenge(stepped)) return detectAchievements(stepped)
   const next = detectAchievements(isActivePlay ? trackPurgeWait(elapsedSeconds, state, stepped) : clearPurgeWait(stepped))
@@ -3019,11 +3035,13 @@ export const getOfflineEffectiveSeconds = (elapsedRealSeconds, capSeconds = MAX_
 // (getMaxOfflineSeconds) of real time either way. tickGame unconditionally drives both the main-game tiers and the Byte Foundry
 // (tickIntroProduction/tickIntroAutoInvest/tickStorage*), so this same speed and cadence apply to
 // the entire game, not just tiers.
-export const applyOfflineProgress = (elapsedRealSeconds, autobuyerBatchSize = 1) => state => {
+export const applyOfflineProgress = (elapsedRealSeconds, autobuyerBatchSize = 1, wallNowMs) => state => {
   const effectiveSeconds = getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state))
   let result = state
+  const wallStep = effectiveSeconds ? Math.min(elapsedRealSeconds, getMaxOfflineSeconds(state), MAX_OFFLINE_SECONDS) / effectiveSeconds : 0
+  const wallStart = wallNowMs - elapsedRealSeconds * 1000
   for (let i = 0; i < effectiveSeconds; i++) {
-    result = tickGame(1, autobuyerBatchSize, { isActivePlay: false })(result)
+    result = tickGame(1, autobuyerBatchSize, { isActivePlay: false, wallNowMs: wallStart + (i + 1) * wallStep * 1000, wallSeconds: wallStep })(result)
   }
   // Hibernate: an absence that filled the Sleep mode cap.
   return elapsedRealSeconds >= getMaxOfflineSeconds(state) ? bumpAchievementCounter(result, 'fullSleeps', 1, 'max') : result
@@ -8636,6 +8654,7 @@ const resetFactoryCycle = (state, awardPurge) => {
   // already carried over unchanged below.
   return applyAutobuyerMilestones({
     ...initial,
+    minuteWinBoost: state.minuteWinBoost ?? null,
     challenges: state.challenges ?? initial.challenges,
     achievements: state.achievements ?? initial.achievements,
     guides: isScaleUpRevealed(state)
@@ -8979,6 +8998,7 @@ const scaleUpGameCore = state => {
   const initial = createInitialGameState()
   return {
     ...initial,
+    minuteWinBoost: state.minuteWinBoost ?? null,
     // Unlike purgeGame (which keeps the Data Stream balance and the
     // generator itself and the mainGameUnlocked latch permanent — see there), this is an
     // intra-cycle soft reset and carries the whole intro object through completely untouched,
@@ -9102,6 +9122,7 @@ const overclockGameCore = state => {
   const initial = createInitialGameState()
   return {
     ...initial,
+    minuteWinBoost: state.minuteWinBoost ?? null,
     // Unlike purgeGame (which keeps the Data Stream balance and the
     // generator itself and the mainGameUnlocked latch permanent — see there), this is an
     // intra-cycle soft reset and carries the whole intro object through completely untouched,

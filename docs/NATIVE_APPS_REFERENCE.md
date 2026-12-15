@@ -60,7 +60,7 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   start, resume, play or finish a Hackathon run, sync its clock, or submit/display standings. Each uses its
   own provider (Apple Game Center or Google Play Games), whose sign-in is required for every start, including
   Practice and Dev Mode. A provider must match the current native platform; there is no cloud-auth fallback. The first-party Firebase backend remains private-save storage only.
-- The feature and service flags stay off; neither leaderboard bridge nor competitive UI is live. Optional
+- The feature and service flags stay off in release builds; Hackathon competitive UI is not live. Optional
   Capacitor builds can include the lazy `TensGameServices` adapter. The planned bridge exposes `signIn`,
   `submitScore({ leaderboardId, score })` and `showLeaderboard({ leaderboardId })`. Separate board IDs are
   `VITE_GAME_CENTER_HACKATHON_WEEK_ID` / `_LEVEL_ID` and `VITE_PLAY_GAMES_HACKATHON_WEEK_ID` / `_LEVEL_ID`;
@@ -69,6 +69,25 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   **Before enabling:** verify each native bridge signs in with its actual provider and submits only to that
   provider’s boards. Bind competitive state to the authenticated native provider/platform or exclude it
   from portable backups so a copied save can’t submit another platform’s results. Keep solo backups intact.
+- **Minute to Win It — private Game Center rooms:** native iOS/iPadOS requires the registered
+  `TensGameServices` plugin, `VITE_TENS_GAME_SERVICES_ENABLED=true` and actual configured queue names in
+  `VITE_GAME_CENTER_MINUTE_DUEL_V1_QUEUE` and `VITE_GAME_CENTER_MINUTE_GROUP_V1_QUEUE`. Keep them unset
+  until a signed two-device check. In App Store Connect configure separate real-time rule sets and queues with
+  2–2 and 2–6 players respectively. Both must **require equality of the nonempty request party code** with no
+  relaxation or public fallback; the app supplies it to every search. Apple’s compatible-rule expression is
+  `requests[0].properties.partyCode == requests[1].properties.partyCode`. Use Game Center on the bundle and add its
+  entitlement alongside existing signed capabilities. Codes are shared by players; TENS does not read a friends
+  list. A two-device signed validation should cover separate codes being isolated, both start paths, kicks or
+  disconnects, and the same final scores on both devices. Android and production web do not offer this live mode.
+- The first player to create a code referees the peer-to-peer round, receiving only manual action IDs from
+  players and sending authoritative-for-the-room snapshots. This is a friends feature, not independently
+  certified scoring. There is no persistent ranking, tournament backend, shared account or financial award.
+  Game Center player IDs only route messages locally; a random per-match ID, not a Game Center ID, is used in
+  the wire protocol. When the host leaves, the round cannot produce a winner.
+  For private Minute to Win It smoke testing, use two signed native builds with different Game Center accounts
+  and distinct room codes to check isolation. Join one code and confirm both clocks, seed, and final peak scores.
+  Then try a group, a received final result after a transient delay, and host departure. Only a validated complete
+  result can add the victory boost; verify a win at exactly 9h and 9h + 1ms against the economy reference.
 - Web/PWA, including local web Dev Mode, remains free single-player, with solo Challenges/Sprints and
   configured private cloud saves unchanged. Retained competitive records stay inactive in web saves.
   The web Arena lobby notes the planned native rankings and links to the existing iOS beta page, not to

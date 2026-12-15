@@ -3073,3 +3073,25 @@ timed-event runs do not pay or set records.
 Normal resets and reloads retain accrued but unpaid PP and the fraction of the current payout interval. Reboot keeps the upgrade
 level and clears the records and timer. Existing saves start measuring at their next normal Purge, so a partly measured cycle does not create a record.
 This upgrade does not change Compression or the Reboot threshold.
+
+
+### Minute to Win It
+
+The first player to create an invite code acts as referee for the Game Center peer match. The referee picks a
+random shared problem and synchronized start time, applies each player's actions independently and returns one
+room result. `src/game/minuteTournament.js` derives one of four high-multiplier versions from the match seed:
+capital, cascaded generators, pricing and Accelerate vary. The isolated Factory reads no home-save upgrades.
+Only successful full-level purchases (KB/MB/GB) or Accelerate cost one of ten taps. No autobuyers. Time
+advances in bounded 250 ms steps to the 60-second cutoff, including after all taps are spent. The held
+balance is sampled initially, before/after purchases, and on every tick; spending does not erase the peak.
+Room comparison uses integer Bits before display rounding; players with an equal highest peak tie.
+A friend's disconnect forfeits their entry; host loss ends the match without certifying a winner. No reward,
+persistent rank, or gameplay changes are written back. Local preview is solo and is not a match.
+
+A verified outright win with at least two finishers adds exactly one hour of +100% Factory production to the entering
+save. The boost rolls through a wall-clock window, including when the game sleeps. With exactly nine hours
+remaining the win brings it to ten. With nine hours plus one millisecond or more, that win's **whole hour**
+is discarded. The result is still recorded, so it cannot be claimed again after time drops below the cap.
+Display rounds remaining hours up; the cap never uses the displayed number. The boost cannot affect matches,
+practice, or other isolated challenges. Reformat, Scale Up, Overclock, Purge and Reboot do not remove it.
+There is no bonus for consecutive wins, win streak reward, or automatic rematch.

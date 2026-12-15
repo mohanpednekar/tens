@@ -1,0 +1,103 @@
+import { describe, expect, test } from 'vitest'
+import {
+  advanceMinute, getMinuteChoices, getMinuteScoreBits, getMinutePeriod, getMinuteProblem,
+  MINUTE_LENGTH_MS, MINUTE_PROFILES, MINUTE_TAPS, playMinute, startMinute,
+} from './minuteTournament.js'
+import { MONEY_ID } from './layers.js'
+
+const now = Date.UTC(2026, 11, 15, 12)
+const seed = profile => ({ ...getMinuteProblem(now), profile })
+const score = run => run.game.resources[MONEY_ID]
+
+function playStrategy(problem, preference, stopAt) {
+  let run = startMinute(problem, 0)
+  for (let t = 0; t < stopAt; t += 500) {
+    run = advanceMinute(run, t)
+    const choices = getMinuteChoices(run).filter(x => x.enabled)
+    const pick = preference.find(id => choices.some(x => x.id === id))
+    if (pick) run = playMinute(run, pick, t)
+  }
+  return advanceMinute(run, MINUTE_LENGTH_MS)
+}
+describe('Minute to Win It', () => {
+  test('uses a shared immutable UTC period and varied high-multiplier seeds', () => {
+    const at = Date.UTC(2026, 11, 15, 7)
+    expect(getMinutePeriod(at - 1)).toMatchObject({ day: '2026-12-14', endAt: at })
+    expect(getMinuteProblem(at)).toEqual(getMinuteProblem(at + 20_000))
+    expect(getMinuteProblem(at - 1).id).not.toBe(getMinuteProblem(at).id)
+    const profiles = Array.from({ length: 31 }, (_, i) => getMinuteProblem(at + i * 86_400_000).profile)
+    expect(new Set(profiles.map(p => p.name)).size).toBe(4)
+    expect(new Set(profiles.map(p => p.startBytes)).size).toBeGreaterThan(10)
+    expect(profiles.every(p => p.production >= 32)).toBe(true)
+  })
+
+  test('charges only accepted actions and allows no eleventh tap, even in the same frame', () => {
+    let run = startMinute(seed(MINUTE_PROFILES[0]), 0)
+    expect(playMinute(run, 'autoBuy', 0)).toBe(run)
+    expect(playMinute(run, 'tier03', 0)).toBe(run) // cannot afford a GB block
+    // Ten actions across the 60 seconds, including the cheaper opening buys.
+    const choices = ['tier01', 'tier02', 'tier03', 'accelerate']
+    for (let t = 0; t < 59_000 && run.remaining; t += 250) {
+      run = advanceMinute(run, t)
+      const affordable = getMinuteChoices(run).filter(x => x.enabled).sort((a, b) => a.cost - b.cost)[0]
+      if (affordable) run = playMinute(run, affordable.id, t)
+    }
+    expect(run.remaining).toBe(0)
+    for (const id of choices) expect(playMinute(run, id, run.step * 250)).toBe(run)
+    expect(advanceMinute(run, 60_000).finished).toBe(true)
+    expect(MINUTE_TAPS).toBe(10)
+  })
+
+  test('keeps the balance before a purchase, including before a purchase in the last moment', () => {
+    const run = startMinute(seed(MINUTE_PROFILES[0]), 0)
+    const before = advanceMinute(run, 59_750)
+    const buy = getMinuteChoices(before).filter(x => x.enabled).sort((a, b) => b.cost - a.cost)[0]
+    const after = playMinute(run, buy.id, 59_750)
+    expect(after.remaining).toBe(9)
+    expect(score(after)).toBeLessThan(score(before))
+    expect(after.peak).toBe(score(before))
+    const ended = advanceMinute(after, 60_000)
+    expect(getMinuteScoreBits(ended)).toBeGreaterThanOrEqual(score(before))
+  })
+
+  test('wall clock never rewinds or grants time past exactly 60 seconds', () => {
+    const run = startMinute(seed(MINUTE_PROFILES[1]), 1_000)
+    const stepped = advanceMinute(run, 31_000)
+    expect(advanceMinute(stepped, 2_000)).toBe(stepped)
+    expect(playMinute(run, 'accelerate', 999)).toBe(run)
+    const result = playMinute(stepped, 'accelerate', 61_000)
+    expect(result).toEqual(advanceMinute(run, 120_000))
+    expect(result.remaining).toBe(10)
+    expect(advanceMinute(result, 900_000)).toBe(result)
+  })
+
+  test('does not copy Factory progress or buy anything automatically', () => {
+    for (const profile of MINUTE_PROFILES) {
+      const initial = startMinute(seed(profile), 0)
+      const end = advanceMinute(initial, 60_000)
+      expect(end.game.purchased).toEqual(initial.game.purchased)
+      expect(end.game.globalTickspeedMultiplier).toBe(0)
+      expect(end.remaining).toBe(10)
+      expect(end.game.purge.count).toBe(0)
+    }
+  })
+
+  test('seed profiles reward different strategies and finish with exactly sortable integer scores', () => {
+    const preferences = [
+      ['accelerate', 'tier01', 'tier02', 'tier03'], ['tier03', 'tier02', 'tier01', 'accelerate'],
+      ['tier02', 'accelerate', 'tier01', 'tier03'], ['tier01', 'tier03', 'tier02', 'accelerate'],
+    ]
+    const winners = new Set()
+    for (const profile of MINUTE_PROFILES) {
+      const problem = seed(profile)
+      const passive = advanceMinute(startMinute(problem, 0), 60_000)
+      const scores = preferences.flatMap(strategy => [5_000, 20_000, 35_000, 60_000].map(stopAt => getMinuteScoreBits(playStrategy(problem, strategy, stopAt))))
+      expect(scores.every(n => Number.isSafeInteger(n) && n > 0)).toBe(true)
+      expect(Math.max(...scores)).toBeGreaterThan(passive.peak)
+      expect(new Set(scores).size).toBeGreaterThan(1)
+      winners.add(scores.indexOf(Math.max(...scores)))
+    }
+    expect(winners.size).toBeGreaterThan(1)
+    expect(getMinuteScoreBits({ finished: true, peak: 2 ** 53 })).toBeNull()
+  })
+})
