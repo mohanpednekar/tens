@@ -551,10 +551,11 @@ Git `v1.0.0` → App Store `26.12.16` → build `NNN`, pinned to the source
 commit and Production switches. The date example is not a reservation.
 
 **Implementation status:** [the production workflow PR](https://github.com/mohanpednekar/tens/pull/1685)
-adds a separate iOS marketing-version input and writes a receipt after Apple
-processes the build. It is not yet an active signed release lane. Do not rename
-an existing App Store draft or push a release tag as a side effect of this
-policy.
+(merged) added the separate iOS marketing-version input and the receipt written
+after Apple processes the build; see the Release Candidate steps near the top of
+this file. The lane only accepts a shipping version of 1.0.0 or newer, so it
+cannot produce a candidate until the package is at 1.0.0. Do not rename an
+existing App Store draft or push a release tag as a side effect of this policy.
 
 ### Production hotfix
 
