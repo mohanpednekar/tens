@@ -48,7 +48,9 @@ describe('versioned release profile', () => {
     expect(guard).toContain('[ -n "$TESTFLIGHT_CADENCE_LANE" ]')
     expect(guard).toContain('--validate-app-store-date-version="$TENS_RC_APP_STORE_VERSION"')
     expect(guard).toContain('--testflight "$version" production')
-    expect(workflow).toContain('build/ios/release-candidate.json')
+    expect(workflow).toContain('node scripts/production-candidate-receipt.mjs')
+    const receiptScript = readFileSync(join(root, 'scripts/production-candidate-receipt.mjs'), 'utf8')
+    expect(receiptScript).toContain('build/ios/release-candidate.json')
   })
 })
 
