@@ -43,6 +43,7 @@ const readFrame = value => {
       typeof value.problem?.id !== 'string' || typeof value.problem?.name !== 'string' ||
       !finite(value.problem?.production) || typeof value.problem?.objective?.label !== 'string' ||
       !['bytes', 'count'].includes(value.problem?.objective?.measure) || !Array.isArray(value.choices) || value.choices.length !== 10 ||
+      !validScore(value.factory?.balanceProgress) || value.factory.balanceProgress > 1 ||
       !Number.isInteger(value.factory?.accelerateLevel) || value.factory.accelerateLevel < 0 ||
       !Array.isArray(value.factory?.tiers) || value.factory.tiers.length < 3 || value.factory.tiers.length > 5 ||
       value.factory.tiers.some((t, i) => t?.id !== TIER_DEFINITIONS[i].id || !validScore(t.owned) ||

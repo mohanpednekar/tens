@@ -4,13 +4,16 @@ import {
   getMinuteFactory, MINUTE_COUNTDOWN_MS, MINUTE_LENGTH_MS, playMinute, startMinute,
 } from 'game/minuteTournament'
 import { useTheme } from 'styled-components'
+import { PageTitle } from 'components/PageHeader'
+import { getMinuteClockPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
 import FactoryButton, { ButtonContent, ButtonIcon, ButtonLabel } from 'components/Button'
 import {
-  BuyButton, BuyButtonCostLabel, BuyButtonIcon, CardEffect, CardTitleGroup, GlobalTickspeedCard,
+  BitsBalance, BuyButton, BuyButtonCostLabel, BuyButtonIcon, BytePowerSegment, BytePowerSegmentFill, BytePowerSegments,
+  CardEffect, CardTitleGroup, CenteredCard, GlobalTickspeedCard, MoneyHero, MoneyHeroGroup,
   OwnedText, TierLine, TierList, TierName, TierNameLabel, TierNameTrigger, UpgradeButton,
 } from 'pages/MainPage/styles'
-import { formatBitsInNearestUnit } from 'game/engine'
-import { MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
+import { formatBitsInNearestUnit, formatCurrency, formatMoneyBalance } from 'game/engine'
+import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
 import { createMinuteBotTransport, createMinuteTransport, minuteFriendsAvailable } from 'services/minuteMatch'
 import { syncTime } from 'services/timeSync'
 import { getMinuteAttempts, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
@@ -100,9 +103,34 @@ function MinuteFactory({ choices, factory, locked, onTap }) {
   </FactoryActions>
 }
 
-function MinuteBoard({ balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, onTap }) {
+function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap }) {
   const prepping = prepMs > 0
+  const seconds = Math.ceil(timeLeft / 1000)
+  const running = Boolean(choices && !prepping && !waiting && seconds > 0)
+  const urgent = running && seconds <= 10
+  const pulsedSecond = useRef(null)
+  useEffect(() => {
+    if (!running) { pulsedSecond.current = null; return }
+    if (pulsedSecond.current === seconds) return
+    pulsedSecond.current = seconds
+    // Don't replay missed ticks after the device wakes or a sheet covers the game.
+    if (eventHaptics && !document.hidden) playGameHaptic(getMinuteClockPulse(seconds))
+  }, [running, seconds, eventHaptics])
+  const balanceText = formatMoneyBalance(balance)
+  const exactBits = formatCurrency(balance)
   return <>
+    <PageTitle>Min It</PageTitle>
+    <CenteredCard $raised aria-label="Factory balance" role="group">
+      <MoneyHeroGroup>
+        <MoneyHero>{balanceText}</MoneyHero>
+        {balanceText !== exactBits && <BitsBalance aria-label={`balance in bits: ${exactBits}`}>{exactBits}</BitsBalance>}
+      </MoneyHeroGroup>
+      <BytePowerSegments aria-hidden="true">
+        {Array.from({ length: BITS_PER_BYTE }, (_, i) => <BytePowerSegment key={i}>
+          <BytePowerSegmentFill $fraction={Math.min(1, Math.max(0, factory.balanceProgress * BITS_PER_BYTE - i))} />
+        </BytePowerSegment>)}
+      </BytePowerSegments>
+    </CenteredCard>
     <RoundGoal>
       <h2>Goal: {objective.label}</h2>
       <p>{objectiveHelp[objective.kind] ?? 'Get the highest score before time runs out.'}</p>
@@ -110,15 +138,15 @@ function MinuteBoard({ balance, score, objective, remaining, choices, factory, t
         <span>Starts in {Math.ceil(prepMs / 1000)}</span>
       </div>}
       {prepping && <p>Plan your moves. Production and taps unlock when the minute starts.</p>}
+      <SeedBadge><span>{seed.name}</span><strong>×{seed.production} production</strong></SeedBadge>
     </RoundGoal>
     <Stats>
-      <div data-stat="clock"><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
+      <div data-stat="clock" data-urgent={urgent || undefined}><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
       <div data-stat="taps"><dt>Taps left</dt><dd>{remaining}<TapTrack $remaining={remaining} /></dd></div>
-      <div><dt>Balance</dt><dd>{formatBitsInNearestUnit(balance)}</dd></div>
       <div data-stat="peak"><dt>Score</dt><dd>{formatMetric(score, objective.measure)}</dd></div>
     </Stats>
     {choices && <>
-      <Timer value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
+      <Timer $urgent={urgent} value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
       {waiting && !prepping && <Meta role="status">Starting together…</Meta>}
       {remaining === 0 && <Meta>All ten taps used. Your Factory keeps earning until time is up.</Meta>}
       <MinuteFactory choices={choices} factory={factory} locked={prepping || waiting || timeLeft === 0} onTap={onTap} />
@@ -126,7 +154,7 @@ function MinuteBoard({ balance, score, objective, remaining, choices, factory, t
   </>
 }
 
-export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, onRoundActive }) {
+export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, eventHaptics = false, onRoundActive }) {
   const friends = allowFriends && minuteFriendsAvailable
   const usesAttempts = friends || allowBots
   const [run, setRun] = useState(null)
@@ -289,7 +317,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     : 'No winner'
   return (
     <RoundBoundary active={fullRound}>
-    <Stage aria-label="Min It">
+    <Stage aria-label="Min It" $round={Boolean(run || (frame && match.phase !== 'error'))}>
       {home && <Hero>
         <h2>Minute to Win It</h2>
         <p>A new goal each round. Get the highest score in 60 seconds with up to 10 moves. No autobuyers.</p>
@@ -339,8 +367,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
         <Button onClick={reset}>Back to Min It</Button>
       </Lobby>}
       {frame && match.phase !== 'error' && <>
-        <SeedBadge><span>{frame.problem.name}</span><strong>×{frame.problem.production} production</strong></SeedBadge>
-        <MinuteBoard balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
+        <MinuteBoard eventHaptics={eventHaptics} seed={frame.problem} balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
           choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
           onTap={id => session.current?.action(id)} />
         {matchFinished && result && <Lobby>
@@ -352,8 +379,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
         </Lobby>}
       </>}
       {run && <>
-        <SeedBadge><span>{run.problem.profile.name}</span><strong>×{run.problem.profile.production} production</strong></SeedBadge>
-        <MinuteBoard balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
+        <MinuteBoard eventHaptics={eventHaptics} seed={run.problem.profile} balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
           factory={getMinuteFactory(run)} prepMs={Math.max(0, run.startedAt - elapsed)}
           timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} />
         {practiceFinished && <Lobby>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAcceptedTapControl, readHapticPreference, skipTapHaptic, trackTapHaptic } from './haptics'
+import { getMinuteClockPulse, getAcceptedTapControl, readHapticPreference, skipTapHaptic, trackTapHaptic } from './haptics'
 
 const tap = (target, detail = {}) => ({ target, isTrusted: true, button: 0, ...detail })
 
@@ -63,4 +63,9 @@ describe('haptic preferences', () => {
     expect(readHapticPreference('taps')).toBe(true)
     expect(readHapticPreference('events')).toBe(false)
   })
+})
+
+it('Min It clock gives quiet ticks, then alternating stronger ticks, and stops at zero', () => {
+  expect([60, 25, 11, 10, 9, 2, 1, 0].map(getMinuteClockPulse))
+    .toEqual(['tap', 'tap', 'tap', 'light', 'medium', 'light', 'medium', null])
 })

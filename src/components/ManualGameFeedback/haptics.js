@@ -94,3 +94,11 @@ export const useGameHaptics = tierBalanceEdge => {
 export const playGameHaptic = pulse => {
   if (pulse && nativeAvailable()) void native.play({ pulse }).catch(() => {})
 }
+
+// The running round gives a quiet tick from the start, then a stronger alternating
+// pair in the final ten seconds. Callers gate prep, visibility and player settings.
+export const getMinuteClockPulse = seconds => {
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 60) return null
+  if (seconds > 10) return 'tap'
+  return seconds % 2 === 0 ? 'light' : 'medium'
+}

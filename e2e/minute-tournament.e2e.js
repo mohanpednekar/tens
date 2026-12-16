@@ -4,7 +4,7 @@ import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 for (const theme of ['light', 'dark']) {
   test(`Min It runs from real Arena controls at phone size (${theme})`, async ({ page }) => {
-    await page.setViewportSize({ width: 430, height: 932 })
+    await page.setViewportSize({ width: theme === 'light' ? 320 : 430, height: 932 })
     const time = Date.UTC(2026, 11, 15, 12)
     await page.clock.install({ time })
     const snapshot = SEEDS.s3()
@@ -43,15 +43,21 @@ for (const theme of ['light', 'dark']) {
     const accelerate = actions.getByRole('button', { name: 'Accelerate' })
     expect((await accelerate.boundingBox()).height).toBeGreaterThanOrEqual(44)
     await expect(round.getByText('Starts in 10', { exact: false })).toBeVisible()
-    await expect(round.getByRole('heading', { name: /^Goal:/ })).toBeVisible()
+    const goal = round.getByRole('heading', { name: /^Goal:/ })
+    const balance = round.getByRole('group', { name: 'Factory balance' })
+    await expect(goal).toBeVisible()
+    await expect(balance).toBeVisible()
+    expect((await balance.boundingBox()).y).toBeLessThan((await goal.boundingBox()).y)
+    expect((await actions.boundingBox()).width).toBeLessThanOrEqual(theme === 'light' ? 320 : 430)
+    await expect(round.getByText('Balance', { exact: true })).toHaveCount(0)
     await expect(accelerate).toBeDisabled()
     if (process.env.MINUTE_PREVIEW_PATH) {
       await page.screenshot({ path: `${process.env.MINUTE_PREVIEW_PATH}-countdown-${theme}.png`, animations: 'disabled' })
     }
-    await page.clock.runFor(9_500)
+    await page.clock.runFor(8_000)
     await expect(accelerate).toBeDisabled()
     await expect(stats('Time left')).toHaveText('1:00')
-    await page.clock.runFor(750)
+    await page.clock.runFor(2_500)
     await accelerate.click()
     await expect(stats('Taps left')).toHaveText('9')
     await expect(scoreCell).toHaveText(/\d/)
@@ -62,7 +68,17 @@ for (const theme of ['light', 'dark']) {
     }
 
     // Move test time without invoking an engine action or hidden input.
-    await page.clock.fastForward(61_000)
+    const clock = round.locator('[data-stat="clock"]')
+    await expect(clock).not.toHaveAttribute('data-urgent')
+    await page.clock.fastForward(51_000)
+    await expect(clock).toHaveAttribute('data-urgent', 'true')
+    await expect(stats('Time left')).toHaveText(/^0:(?:0[5-9]|10)$/)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(clock).toHaveCSS('animation-name', 'none')
+    if (process.env.MINUTE_PREVIEW_PATH) {
+      await page.screenshot({ path: `${process.env.MINUTE_PREVIEW_PATH}-urgent-${theme}.png`, animations: 'disabled' })
+    }
+    await page.clock.fastForward(11_000)
     await expect(round.getByText('Round complete')).toBeFocused()
     await expect(stats('Time left')).toHaveText('0:00')
     await expect(round.getByText('Practice score:', { exact: false })).toBeVisible()

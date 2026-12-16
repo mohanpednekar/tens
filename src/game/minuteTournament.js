@@ -2,7 +2,7 @@
 // tournament's simulated rules change; native board series must change with it.
 import {
   buyGlobalTickspeedMultiplier, buyTierQuantity, buyTickspeedMultiplier, createInitialGameState,
-  getGlobalTickspeedMultiplierCostBits, getPurchaseBlockSize, getTierQuantityCost,
+  getBarScaleCostBits, getCostScaledBytePowerFraction, getGlobalTickspeedMultiplierCostBits, getPurchaseBlockSize, getTierQuantityCost,
   isGlobalTickspeedMultiplierUnlocked, isTierUnlocked, getTierTickspeedRequirement,
   tickGame,
 } from './engine.js'
@@ -165,6 +165,7 @@ export const advanceMinute = (run, elapsedClockMs) => {
 // Send just the Factory display fields, never the player's save or mutable engine state.
 export const getMinuteFactory = run => ({
   accelerateLevel: run.game.globalTickspeedMultiplier,
+  balanceProgress: getCostScaledBytePowerFraction(getBits(run.game), getBarScaleCostBits(run.game)),
   tiers: TIERS.slice(0, run.problem.profile.units.length).map(tier => ({
     id: tier.id,
     owned: run.game.owned[tier.id],

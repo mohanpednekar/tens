@@ -699,7 +699,7 @@ function RunningGame({ iCloudStartupProof }) {
         content = <ArenaPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'minute':
-        content = <MinutePage game={game} allowBots={allowMinuteBots} onRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} />
+        content = <MinutePage game={game} allowBots={allowMinuteBots} eventHaptics={haptics.supported && haptics.events} onRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} />
         break
       case 'milestones':
         content = <MilestonesPage game={game} onNavigate={swipePreview ? undefined : navigate} />

@@ -1,4 +1,4 @@
-import styled, { css } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 export const Stage = styled.section`
   --mt-accent: ${p => p.theme.color.accent};
@@ -25,6 +25,16 @@ export const Stage = styled.section`
   background: linear-gradient(155deg, var(--mt-panel), var(--mt-surface) 75%);
   box-shadow: ${p => p.theme.shadow.sm};
 
+  ${p => p.$round && css`
+    max-width: 55rem;
+    gap: .65rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    > h1 { text-align: center; }
+  `}
   h2, h3, p, dl, dd { margin: 0; }
   p { line-height: 1.45; }
   & > p:empty:not([aria-live]) { display: none; }
@@ -107,9 +117,13 @@ export const SeedBadge = styled.div`
   strong { color: var(--mt-text); font: 650 .75rem/1.3 var(--mt-mono); }
 `
 
+const dangerPulse = keyframes`
+  50% { box-shadow: inset 0 0 0 2px currentColor; }
+`
+
 export const Stats = styled.dl`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 1px;
   min-width: 0;
   border: 1px solid var(--mt-line);
@@ -130,12 +144,17 @@ export const Stats = styled.dl`
   [data-stat='clock'] dd, [data-stat='peak'] dd { font-size: clamp(1.22rem, 5.2vw, 1.72rem); letter-spacing: -.035em; }
   [data-stat='clock'] dd { font-family: var(--mt-mono); font-weight: 700; }
   [data-stat='peak'] dd { color: var(--mt-peak); }
+  [data-stat='clock'][data-urgent='true'] {
+    color: ${p => p.theme.color.danger};
+    box-shadow: inset 0 0 0 1px currentColor;
+    animation: ${dangerPulse} 1s ease-in-out infinite;
+    @media (prefers-reduced-motion: reduce) { animation: none; }
+  }
 
-  @media (min-width: 680px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 `
 
 export const Timer = styled.progress`
-  --mt-time: ${p => p.$urgent ? 'var(--mt-peak)' : 'var(--mt-accent)'};
+  --mt-time: ${p => p.$urgent ? p.theme.color.danger : 'var(--mt-accent)'};
   appearance: none;
   display: block;
   width: 100%;
@@ -363,7 +382,7 @@ export const RoundScreen = styled.dialog`
   background: ${p => p.theme.color.surface};
   color: ${p => p.theme.color.text};
 
-  &[open] { display: grid; align-content: safe center; }
+  &[open] { display: grid; align-content: start; }
   &::backdrop { background: ${p => p.theme.color.surface}; }
 `
 
@@ -371,7 +390,7 @@ export const RoundGoal = styled.header`
   display: grid;
   gap: .3rem;
   text-align: center;
-  padding: .25rem .4rem;
+  padding: .2rem 0 0;
   h2 { margin: 0; font-size: clamp(1rem, 3.5vw, 1.35rem); }
   p { margin: 0; color: ${p => p.theme.color.textMuted}; font-size: .85rem; }
   [role="timer"] {
