@@ -43,14 +43,35 @@ describe('useModalFocus initial focus', () => {
   })
 
   test('falls back to the first tab stop when initialFocusRef is disabled', () => {
-    render(
-      <Modal label="A" withInitial>
-        <button>one</button>
-        <button disabled ref={undefined}>two</button>
-      </Modal>,
-    )
-    // The harness ref is not attached to any child here, so it is null.
+    function DisabledInitial() {
+      const modalRef = useRef(null)
+      const initialRef = useRef(null)
+      useModalFocus({ active: true, modalRef, initialFocusRef: initialRef })
+      return (
+        <div ref={modalRef} role="dialog" tabIndex={-1}>
+          <button>one</button>
+          <button ref={initialRef} disabled>two</button>
+        </div>
+      )
+    }
+    render(<DisabledInitial />)
     expect(screen.getByRole('button', { name: 'one' })).toHaveFocus()
+  })
+
+  test('falls back to the first tab stop when initialFocusRef is outside the modal', () => {
+    function OutsideInitial() {
+      const modalRef = useRef(null)
+      const initialRef = useRef(null)
+      useModalFocus({ active: true, modalRef, initialFocusRef: initialRef })
+      return (
+        <>
+          <button ref={initialRef}>outside</button>
+          <div ref={modalRef} role="dialog" tabIndex={-1}><button>inside</button></div>
+        </>
+      )
+    }
+    render(<OutsideInitial />)
+    expect(screen.getByRole('button', { name: 'inside' })).toHaveFocus()
   })
 
   test('falls back to the modal itself with no tab stops', () => {
@@ -81,7 +102,8 @@ describe('useModalFocus keyboard and focus trap', () => {
     const first = screen.getByRole('button', { name: 'A first' })
     const last = screen.getByRole('button', { name: 'A last' })
     last.focus()
-    fireEvent.keyDown(last, { key: 'Tab' })
+    // fireEvent returns false when the default action was prevented.
+    expect(fireEvent.keyDown(last, { key: 'Tab' })).toBe(false)
     expect(first).toHaveFocus()
     fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
     expect(last).toHaveFocus()
