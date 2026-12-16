@@ -125,11 +125,11 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
           { id: 'friend1', name: 'Friend 1' }, { id: 'friend2', name: 'Friend 2' },
         ] }
         const seen = new Set()
-        const wire = (from, message) => queueMicrotask(() => receive({ from, data: JSON.stringify({ v: 3, ...message }) }))
+        const wire = (from, message) => queueMicrotask(() => receive({ from, data: JSON.stringify({ v: 4, ...message }) }))
         return {
           connect: async ({ partyCode, onPacket }) => {
             receive = onPacket
-            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tens-private-minute-v3:' + partyCode))
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tens-private-minute-v4:' + partyCode))
             proof = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
             return roster
           },
