@@ -179,6 +179,10 @@ export function TapTrack({ $remaining = 0 }) {
 }
 
 export const Actions = styled.div`
+  ${p => p.$intro && css`
+    && { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  `}
+
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: .48rem;
@@ -199,6 +203,10 @@ const control = css`
 `
 
 export const Button = styled.button`
+  ${p => p.$quiet && css`
+    && { border-color: transparent; background: transparent; }
+  `}
+
   ${control}
   padding: .48rem .64rem;
   border: 1px solid ${p => p.$primary ? 'var(--mt-accent)' : 'var(--mt-line)'};

@@ -64,9 +64,9 @@ function MinuteIntro({ onPlay, onSkip }) {
       <li><span aria-hidden="true">⏱</span><strong>60 seconds</strong></li>
       <li><span aria-hidden="true">✦</span><strong>10 taps</strong></li>
     </IntroMarks>
-    <Actions>
+    <Actions $intro>
       <Button $primary onClick={onPlay}>Play free round</Button>
-      <Button onClick={onSkip}>Not now</Button>
+      <Button $quiet onClick={onSkip}>Not now</Button>
     </Actions>
   </>
 }
@@ -135,6 +135,7 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
   const exactBits = formatCurrency(balance)
   return <>
     <PageTitle>Min It</PageTitle>
+    {choices && <>
     <CenteredCard $raised aria-label="Factory balance" role="group">
       <MoneyHeroGroup>
         <MoneyHero>{balanceText}</MoneyHero>
@@ -146,21 +147,22 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
         </BytePowerSegment>)}
       </BytePowerSegments>
     </CenteredCard>
+    </>}
     <RoundGoal>
       <div className="round-objective">
         <h2>Goal: {objective.label}</h2>
-        <strong aria-label={`${seed.name}: ${seed.production} times production`}>×{seed.production}</strong>
+        {choices && <strong aria-label={`${seed.name}: ${seed.production} times production`}>×{seed.production}</strong>}
       </div>
       {prepping && <div role="timer" aria-label={`Round starts in ${Math.ceil(prepMs / 1000)} seconds`}>
         <span>Starts in {Math.ceil(prepMs / 1000)}</span>
       </div>}
     </RoundGoal>
+    {choices && <>
     <Stats>
       <div data-stat="clock" data-urgent={urgent || undefined}><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
       <div data-stat="taps"><dt>Taps left</dt><dd>{remaining}<TapTrack $remaining={remaining} /></dd></div>
       <div data-stat="peak"><dt>Score</dt><dd>{formatMetric(score, objective.measure)}</dd></div>
     </Stats>
-    {choices && <>
       <Timer $urgent={urgent} value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
       {waiting && !prepping && <Meta role="status">Starting together…</Meta>}
       <MinuteFactory choices={choices} factory={factory} locked={prepping || waiting || timeLeft === 0} onTap={onTap} />
@@ -198,7 +200,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const frame = match?.frame
   const playingPractice = Boolean(run && !run.finished)
   const playingMatch = match?.phase === 'play'
-  const fullRound = playingPractice || playingMatch
+  const fullRound = playingPractice || playingMatch || practiceFinished || matchFinished
   useLayoutEffect(() => {
     onRoundActive?.(fullRound)
     return () => onRoundActive?.(false)

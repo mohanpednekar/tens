@@ -80,9 +80,14 @@ for (const theme of ['light', 'dark']) {
       await page.screenshot({ path: `${process.env.MINUTE_PREVIEW_PATH}-urgent-${theme}.png`, animations: 'disabled' })
     }
     await page.clock.fastForward(11_000)
+    await expect(screen).toBeVisible() // Keep unrelated achievement toasts behind the result.
     await expect(round.getByText('Round complete')).toBeFocused()
-    await expect(stats('Time left')).toHaveText('0:00')
+    await expect(stats('Time left')).toHaveCount(0)
+    await expect(screen.getByRole('heading', { name: 'Min It', level: 1 })).toHaveCount(1)
     await expect(round.getByText('Free round score:', { exact: false })).toBeVisible()
+    if (process.env.MINUTE_PREVIEW_PATH) {
+      await page.screenshot({ path: `${process.env.MINUTE_PREVIEW_PATH}-result-${theme}.png`, animations: 'disabled' })
+    }
     await expect(actions).toHaveCount(0)
     await round.getByRole('button', { name: 'Back to Min It' }).click()
     await expect(round.getByRole('button', { name: 'Start practice' })).toBeVisible()
