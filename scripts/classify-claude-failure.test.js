@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +50,58 @@ describe('classify-claude-failure.sh', () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toMatch(/::warning::/);
     expect(r.stdout).toMatch(/429/);
+  });
+
+  it('emits a distinct warning and summary line for a zero-work weekly limit', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'classify-claude-failure-'));
+    const file = path.join(dir, 'exec.json');
+    const summary = path.join(dir, 'summary.md');
+    writeFileSync(
+      file,
+      JSON.stringify([
+        resultEntry({
+          ...zeroWork,
+          api_error_status: 429,
+          result: "You've hit your weekly limit · resets Mon 10am",
+        }),
+      ]),
+    );
+    const result = spawnSync(script, [file], {
+      encoding: 'utf8',
+      env: { ...process.env, RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: summary },
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/::warning::Run skipped: weekly usage limit reached/);
+    expect(result.stdout).toMatch(/resets Mon 10am/);
+    expect(readFileSync(summary, 'utf8')).toMatch(/weekly usage limit reached/);
+  });
+
+  it('keeps the session-limit 429 message unchanged', () => {
+    const r = run(
+      JSON.stringify([
+        resultEntry({
+          ...zeroWork,
+          api_error_status: 429,
+          result: "You've hit your session limit · resets 5pm",
+        }),
+      ]),
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/transient Claude API error \(HTTP 429\)/);
+    expect(r.stdout).not.toMatch(/weekly/);
+  });
+
+  it('fails red on a weekly limit hit after real work', () => {
+    const r = run(
+      JSON.stringify([
+        resultEntry({
+          api_error_status: 429,
+          result: "You've hit your weekly limit",
+        }),
+      ]),
+    );
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/::error::/);
   });
 
   it('downgrades a 5xx API overload to a warning', () => {

@@ -232,7 +232,9 @@ happened, and a suggested process fix — linking the Actions run/job URL as evi
 dumping logs, and checking the guard step's open-`automation-retro` feed first so a new report extends
 an existing one instead of duplicating it. Quota-wall hits are classified distinctly: a lone
 transient Claude-side 429/5xx needs no retro at all (the tolerated-failure classifier already
-downgrades it to a warning and the next scheduled run retries); a *recurring* pattern of those
+downgrades it to a warning and the next scheduled run retries; a zero-work *weekly*-limit 429 gets a
+distinct "weekly usage limit reached (…)" warning plus a step-summary line, and the weekly retro
+counts those from run annotations — two or more in a week are reportable, #1279); a *recurring* pattern of those
 downgrades is the signal a retro exists to capture. Retros only propose — any workflow-file fix one
 leads to is still bound by Phase B item 5's restrictions unless the issue's own Explicit
 Authorizations says otherwise.
