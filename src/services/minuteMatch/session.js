@@ -1,5 +1,6 @@
 import { TIER_DEFINITIONS } from 'game/layers'
 import { makeMinuteBot } from 'game/minuteBots'
+import { MINUTE_TOURNAMENT_VERSION } from 'game/minuteTournament'
 // Each instance sees its own native-scoped player IDs. Wire packets carry no
 // Game Center player IDs; names come from the native roster. Match-local random
 // IDs let the same result rows be recognized on every device.
@@ -8,7 +9,7 @@ import {
   MINUTE_JOIN_LEAD_MS, minuteMatchAction, minuteSize, startMinuteMatch,
 } from 'game/minuteMatch'
 
-const WIRE_VERSION = 3
+const WIRE_VERSION = MINUTE_TOURNAMENT_VERSION
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 const CODE_PATTERN = /^[DG]-[2-9A-HJ-NP-Z]{8}$/
 const MAX_PACKET = 8_192

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Deprecated
 
 ### Removed
+- Removed the Generators Bought scoring goal from Min It. Generator purchases still work as before.
 
 ### Fixed
 

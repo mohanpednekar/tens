@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  advanceMinute, getMinuteChoices, getMinuteScore, getMinutePeriod, getMinuteProblem,
+  advanceMinute, getMinuteChoices, getMinuteScore, getMinutePeriod, getMinuteProblem, getMinuteMatchProblem,
   MINUTE_COUNTDOWN_MS, getMinuteTimeLeft, MINUTE_LENGTH_MS, MINUTE_PROFILES, MINUTE_TAPS, playMinute, startMinute,
 } from './minuteTournament.js'
 import { MONEY_ID } from './layers.js'
@@ -28,7 +28,9 @@ describe('Minute to Win It', () => {
     const profiles = Array.from({ length: 31 }, (_, i) => getMinuteProblem(at + i * 86_400_000).profile)
     expect(new Set(profiles.map(p => p.name)).size).toBe(4)
     expect(new Set(profiles.map(p => p.startBytes)).size).toBeGreaterThan(10)
-    expect(new Set(Array.from({ length: 75 }, (_, i) => getMinuteProblem(at + i * 86_400_000).objective.kind)).size).toBe(6)
+    const supported = new Set(['balance', 'tier', 'levels', 'clock', 'production'])
+    expect(new Set(Array.from({ length: 75 }, (_, i) => getMinuteProblem(at + i * 86_400_000).objective.kind))).toEqual(supported)
+    expect(new Set(Array.from({ length: 75 }, (_, i) => getMinuteMatchProblem(`goal-${i}`).objective.kind))).toEqual(supported)
     expect(profiles.every(p => p.production >= 32)).toBe(true)
   })
 
@@ -129,14 +131,12 @@ test('same mid-Purge problem has purchase progress, prior resets and never impor
   expect(Object.values(a.game.autobuyers).every(x => x === null)).toBe(true)
 })
 
-test('generator and production targets are independent of held balance', () => {
+test('production scores grow without using a tap', () => {
   const base = seed(MINUTE_PROFILES[0])
-  const buys = startMinute({ ...base, objective: { kind: 'buys', label: 'Most bought', measure: 'count' } }, 0)
-  const afterBuy = playMinute(buys, 'tier01', 0)
-  expect(afterBuy.score).toBeGreaterThan(0)
-  expect(score(afterBuy)).toBeLessThan(score(buys))
   const production = startMinute({ ...base, objective: { kind: 'production', label: 'Most produced', measure: 'bytes' } }, 0)
   expect(production.score).toBe(0)
   const after = advanceMinute(production, 5_000)
+  expect(after.score).toBeGreaterThan(0)
+  expect(after.remaining).toBe(MINUTE_TAPS)
   expect(after.score).toBe(score(after) - score(production))
 })
