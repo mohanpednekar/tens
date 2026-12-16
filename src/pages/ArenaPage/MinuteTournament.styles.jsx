@@ -365,8 +365,28 @@ export const RoundScreen = styled.dialog`
 
   &[open] { display: grid; align-content: safe center; }
   &::backdrop { background: ${p => p.theme.color.surface}; }
-  & [data-variant="factory"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    @media (min-width: 510px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+`
+
+export const RoundGoal = styled.header`
+  display: grid;
+  gap: .3rem;
+  text-align: center;
+  padding: .25rem .4rem;
+  h2 { margin: 0; font-size: clamp(1rem, 3.5vw, 1.35rem); }
+  p { margin: 0; color: ${p => p.theme.color.textMuted}; font-size: .85rem; }
+  [role="timer"] {
+    font-size: clamp(1.9rem, 7vw, 3.25rem);
+    line-height: 1.1;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
   }
+`
+
+export const FactoryActions = styled.div`
+  display: grid;
+  gap: ${p => p.theme.space.xs};
+  container: game-pane / inline-size;
+  & button { min-height: 44px; }
+  & [data-minute-accelerate] { font-size: .78rem; padding-inline: .35rem; }
+  & [data-minute-accelerate] > span:last-child { flex-shrink: 0; }
 `

@@ -1,16 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   advanceMinute, getMinuteChoices, getMinuteProblem, getMinuteTimeLeft,
-  MINUTE_LENGTH_MS, MINUTE_TAPS, playMinute, startMinute,
+  getMinuteFactory, MINUTE_COUNTDOWN_MS, MINUTE_LENGTH_MS, playMinute, startMinute,
 } from 'game/minuteTournament'
+import { useTheme } from 'styled-components'
+import FactoryButton, { ButtonContent, ButtonIcon, ButtonLabel } from 'components/Button'
+import {
+  BuyButton, BuyButtonCostLabel, BuyButtonIcon, CardEffect, CardTitleGroup, GlobalTickspeedCard,
+  OwnedText, TierLine, TierList, TierName, TierNameLabel, TierNameTrigger, UpgradeButton,
+} from 'pages/MainPage/styles'
 import { formatBitsInNearestUnit } from 'game/engine'
-import { MONEY_ID } from 'game/layers'
+import { MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
 import { createMinuteBotTransport, createMinuteTransport, minuteFriendsAvailable } from 'services/minuteMatch'
 import { syncTime } from 'services/timeSync'
 import { getMinuteAttempts, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
 import { createMinuteSession, makeMinuteCode, readMinuteCode } from 'services/minuteMatch/session'
 
-import { Stage, Hero, SeedBadge, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen } from './MinuteTournament.styles'
+import { Stage, Hero, SeedBadge, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions } from './MinuteTournament.styles'
 
 const liveClock = () => ({ wall: Date.now(), mono: performance.now(), last: 0 })
 const readClock = clock => {
@@ -38,29 +44,84 @@ function RoundBoundary({ active, children }) {
     : children
 }
 
-function MinuteBoard({ balance, score, objective, remaining, choices, timeLeft, waiting, onTap }) {
+const objectiveHelp = {
+  balance: 'Your highest balance counts, even after you spend it.',
+  tier: 'Your highest owned count for this tier is your score.',
+  levels: 'Only levels completed during this round count.',
+  clock: 'Buy Accelerate upgrades. Your highest level counts.',
+  production: 'All Bytes produced during the round count, even if spent.',
+  buys: 'Each generator you buy counts. Seeded generators do not.',
+}
+const priceOf = choice => choice.costUnit
+  ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}`
+  : formatBitsInNearestUnit(choice.cost)
+
+function MinuteFactory({ choices, factory, locked, onTap }) {
+  const theme = useTheme()
+  const byId = new Map(choices.map(choice => [choice.id, choice]))
+  const accelerate = byId.get('accelerate')
+  const action = choice => ({
+    'aria-label': choice.label,
+    'aria-description': `${choice.description} Cost: ${priceOf(choice)}.`,
+    title: choice.description,
+    disabled: locked || !choice.enabled || !choice.affordable,
+    onClick: () => onTap(choice.id),
+    type: 'button',
+  })
+  return <FactoryActions role="group" aria-label="Tournament actions">
+    {accelerate && <GlobalTickspeedCard>
+      <CardTitleGroup><h2>Accelerate</h2><CardEffect>Level {factory.accelerateLevel}</CardEffect></CardTitleGroup>
+      <FactoryButton data-minute-accelerate {...action(accelerate)} color={accelerate.affordable ? '#3b82f6' : 'darkgrey'}>
+        <ButtonIcon aria-hidden="true">🌐 </ButtonIcon><ButtonLabel>{priceOf(accelerate)}</ButtonLabel>
+      </FactoryButton>
+    </GlobalTickspeedCard>}
+    <TierList aria-label="Factory generators">
+      {factory.tiers.map((row, i) => {
+        const tier = TIER_DEFINITIONS[i]
+        const speed = byId.get(`speed:${row.id}`)
+        const buy = byId.get(row.id)
+        return <TierLine key={row.id} $accent={theme.tierAccents[i % theme.tierAccents.length]} aria-label={`${tier.name} layer`}>
+          <TierNameTrigger>
+            <TierName><TierNameLabel>{tier.symbol}</TierNameLabel></TierName>
+            <OwnedText title="Owned">{formatMetric(row.owned, 'count')}</OwnedText>
+          </TierNameTrigger>
+          {speed && <UpgradeButton {...action(speed)} variant="success"><ButtonContent>⚡ {priceOf(speed)}</ButtonContent></UpgradeButton>}
+          {buy && <BuyButton {...action(buy)} variant="plain" $progress={row.progress}>
+            <BuyButtonIcon>🛒 {row.levels}</BuyButtonIcon><BuyButtonCostLabel>{priceOf(buy)}</BuyButtonCostLabel>
+          </BuyButton>}
+        </TierLine>
+      })}
+    </TierList>
+    {choices.some(c => c.id.startsWith('one:')) && <Actions>
+      {choices.filter(c => c.id.startsWith('one:')).map(c => <FactoryButton key={c.id} {...action(c)} variant="plain">
+        <ButtonIcon>{c.label}</ButtonIcon><ButtonLabel>{priceOf(c)}</ButtonLabel>
+      </FactoryButton>)}
+    </Actions>}
+  </FactoryActions>
+}
+
+function MinuteBoard({ balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, onTap }) {
+  const prepping = prepMs > 0
   return <>
+    <RoundGoal>
+      <h2>Goal: {objective.label}</h2>
+      <p>{objectiveHelp[objective.kind] ?? 'Get the highest score before time runs out.'}</p>
+      {prepping && <div role="timer" aria-label={`Round starts in ${Math.ceil(prepMs / 1000)} seconds`}>
+        <span>Starts in {Math.ceil(prepMs / 1000)}</span>
+      </div>}
+      {prepping && <p>Plan your moves. Production and taps unlock when the minute starts.</p>}
+    </RoundGoal>
     <Stats>
       <div data-stat="clock"><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
       <div data-stat="taps"><dt>Taps left</dt><dd>{remaining}<TapTrack $remaining={remaining} /></dd></div>
       <div><dt>Balance</dt><dd>{formatBitsInNearestUnit(balance)}</dd></div>
-      <div data-stat="peak"><dt>{objective.label}</dt><dd>{formatMetric(score, objective.measure)}</dd></div>
+      <div data-stat="peak"><dt>Score</dt><dd>{formatMetric(score, objective.measure)}</dd></div>
     </Stats>
     {choices && <>
       <Timer value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
-      {waiting && <Meta role="status">Starting together…</Meta>}
+      {waiting && !prepping && <Meta role="status">Starting together…</Meta>}
       {remaining === 0 && <Meta>All ten taps used. Your Factory keeps earning until time is up.</Meta>}
-      <Actions data-variant="factory" role="group" aria-label="Tournament actions">
-        {choices.map(choice => {
-          const price = choice.costUnit ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}` : formatBitsInNearestUnit(choice.cost)
-          return (
-          <Button key={choice.id} aria-label={choice.label} aria-description={`${choice.description} Cost: ${price}. ${choice.affordable ? '' : 'Not enough resources.'}`} title={choice.description}
-            data-short={choice.affordable ? undefined : 'true'} disabled={waiting || timeLeft === 0 || !choice.enabled || !choice.affordable} onClick={() => onTap(choice.id)}>
-            {choice.label}<small>{price}</small>
-          </Button>
-          )
-        })}
-      </Actions>
+      <MinuteFactory choices={choices} factory={factory} locked={prepping || waiting || timeLeft === 0} onTap={onTap} />
     </>}
   </>
 }
@@ -155,7 +216,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const open = () => {
     practiceClock.current = liveClock()
     setElapsed(0)
-    setRun(startMinute(getMinuteProblem(Date.now()), 0))
+    setRun(startMinute(getMinuteProblem(Date.now()), MINUTE_COUNTDOWN_MS))
   }
 
   const tapPractice = id => {
@@ -217,7 +278,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     }
   }
 
-  const hostNow = frame ? Math.max(frame.hostNow, matchClock + (match.offset ?? 0)) : null
+  const hostNow = frame ? Math.max(frame.hostNow, (matchClock || performance.timeOrigin + performance.now()) + (match.offset ?? 0)) : null
   const matchTimeLeft = frame ? Math.max(0, Math.min(MINUTE_LENGTH_MS, frame.endAt - hostNow)) : MINUTE_LENGTH_MS
   const home = !match && !run
   const result = frame?.results
@@ -231,7 +292,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     <Stage aria-label="Min It">
       {home && <Hero>
         <h2>Minute to Win It</h2>
-        <p>60 seconds. Up to 10 moves. No autobuyers.</p>
+        <p>A new goal each round. Get the highest score in 60 seconds with up to 10 moves. No autobuyers.</p>
       </Hero>}
       {home && <Lobby>
         {usesAttempts && <>
@@ -280,7 +341,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {frame && match.phase !== 'error' && <>
         <SeedBadge><span>{frame.problem.name}</span><strong>×{frame.problem.production} production</strong></SeedBadge>
         <MinuteBoard balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
-          choices={matchFinished ? null : frame.choices} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
+          choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
           onTap={id => session.current?.action(id)} />
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
@@ -293,6 +354,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {run && <>
         <SeedBadge><span>{run.problem.profile.name}</span><strong>×{run.problem.profile.production} production</strong></SeedBadge>
         <MinuteBoard balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
+          factory={getMinuteFactory(run)} prepMs={Math.max(0, run.startedAt - elapsed)}
           timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} />
         {practiceFinished && <Lobby>
           <Meta tabIndex={-1} ref={resultHeading}>Round complete</Meta>

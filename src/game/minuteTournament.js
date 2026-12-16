@@ -9,8 +9,9 @@ import {
 import { getChallengeTier } from './engine/challenges.js'
 import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from './layers.js'
 
-export const MINUTE_TOURNAMENT_VERSION = 2
+export const MINUTE_TOURNAMENT_VERSION = 3
 const MINUTE_SEED_VERSION = 1
+export const MINUTE_COUNTDOWN_MS = 10_000
 export const MINUTE_LENGTH_MS = 60_000
 export const MINUTE_TAPS = 10
 export const MINUTE_STEP_MS = 250
@@ -160,6 +161,17 @@ export const advanceMinute = (run, elapsedClockMs) => {
   }
   return { ...run, game, peak, score, production, step, finished: step === MINUTE_LENGTH_MS / MINUTE_STEP_MS }
 }
+
+// Send just the Factory display fields, never the player's save or mutable engine state.
+export const getMinuteFactory = run => ({
+  accelerateLevel: run.game.globalTickspeedMultiplier,
+  tiers: TIERS.slice(0, run.problem.profile.units.length).map(tier => ({
+    id: tier.id,
+    owned: run.game.owned[tier.id],
+    levels: run.game.purchaseLevels[tier.id] - 1,
+    progress: run.game.purchaseLevelProgress[tier.id] / getPurchaseBlockSize(run.game) * 100,
+  })),
+})
 
 const getActionCost = (game, choice) => {
   if (choice.type === 'clock') return getGlobalTickspeedMultiplierCostBits(game)

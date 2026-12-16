@@ -42,6 +42,16 @@ for (const theme of ['light', 'dark']) {
     await expect(scoreCell).toHaveText(/\d/)
     const accelerate = actions.getByRole('button', { name: 'Accelerate' })
     expect((await accelerate.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    await expect(round.getByText('Starts in 10', { exact: false })).toBeVisible()
+    await expect(round.getByRole('heading', { name: /^Goal:/ })).toBeVisible()
+    await expect(accelerate).toBeDisabled()
+    if (process.env.MINUTE_PREVIEW_PATH) {
+      await page.screenshot({ path: `${process.env.MINUTE_PREVIEW_PATH}-countdown-${theme}.png`, animations: 'disabled' })
+    }
+    await page.clock.runFor(9_500)
+    await expect(accelerate).toBeDisabled()
+    await expect(stats('Time left')).toHaveText('1:00')
+    await page.clock.runFor(750)
     await accelerate.click()
     await expect(stats('Taps left')).toHaveText('9')
     await expect(scoreCell).toHaveText(/\d/)
@@ -90,11 +100,11 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
           { id: 'friend1', name: 'Friend 1' }, { id: 'friend2', name: 'Friend 2' },
         ] }
         const seen = new Set()
-        const wire = (from, message) => queueMicrotask(() => receive({ from, data: JSON.stringify({ v: 2, ...message }) }))
+        const wire = (from, message) => queueMicrotask(() => receive({ from, data: JSON.stringify({ v: 3, ...message }) }))
         return {
           connect: async ({ partyCode, onPacket }) => {
             receive = onPacket
-            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tens-private-minute-v2:' + partyCode))
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tens-private-minute-v3:' + partyCode))
             proof = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
             return roster
           },
@@ -125,8 +135,8 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   const capture = process.env.MINUTE_PREVIEW_PATH
   if (capture) await page.screenshot({ path: `${capture}-friends-lobby.png`, animations: 'disabled', style: '[data-toast-viewport] { visibility: hidden !important; }' })
   await start.click()
-  await expect(stage.getByText('Starting together…')).toBeVisible()
-  await page.clock.runFor(1_450)
+  await expect(stage.getByText(/^Starts in /)).toBeVisible()
+  await page.clock.runFor(10_450)
   const buy = stage.getByRole('button', { name: 'Accelerate' })
   await expect(buy).toBeEnabled()
   await buy.click()

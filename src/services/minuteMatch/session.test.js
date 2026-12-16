@@ -100,7 +100,7 @@ test('only invite codes exist, and a duel auto-starts once both peers are ready'
   await r.flush()
   expect(friend.state.frame.remaining).toBe(10)
   expect(r.packetLog.every(([, , packet]) => !packet.includes('-native-only-for-') && !packet.includes('self-of-'))).toBe(true)
-  await r.advance(1_250)
+  await r.advance(10_250)
   friend.session.action('accelerate') // real session action from the guest, not a submitted score
   await r.flush()
   await r.advance(250)
@@ -132,7 +132,7 @@ test('a group waits for its creator and safely locks six players', async () => {
     expect(e.state.frame.startAt).toBe(round.startAt)
     expect(e.state.frame.problem.id).toBe(round.problem.id)
   }
-  await r.advance(1_250)
+  await r.advance(10_250)
   await r.remove('Asha')
   await r.advance(62_000)
   expect(host.state.frame.results.rows.find(row => row.name === 'Asha')).toMatchObject({ left: true, score: null })
@@ -142,7 +142,7 @@ test('a group waits for its creator and safely locks six players', async () => {
 test('a host disconnection voids the unfinished match', async () => {
   const r = room('duel', 2)
   await r.start()
-  await r.advance(1_500)
+  await r.advance(10_500)
   await r.remove('Mohan')
   expect(r.entries.get('Asha').state).toMatchObject({ phase: 'error', error: 'The host disconnected. This round has no result.' })
 })
@@ -162,7 +162,7 @@ test('a late native admission during seal aborts instead of stranding the new fr
 test('lost first final frame retries; a subsequent native error cannot erase the accepted results', async () => {
   const r = room('duel', 2, { dropFinal: 1 })
   await r.start()
-  await r.advance(1_500)
+  await r.advance(10_500)
   await r.advance(62_000)
   const host = r.entries.get('Mohan'), friend = r.entries.get('Asha')
   expect(host.state.phase).toBe('finished')
@@ -177,7 +177,7 @@ test('lost first final frame retries; a subsequent native error cannot erase the
 test('peers with different codes do not enter even if the transport puts them in one room', async () => {
   const r = room('duel', 2, { differentGuestCode: true })
   await r.start()
-  await r.advance(2_000)
+  await r.advance(11_000)
   expect(r.entries.get('Mohan').state.frame).toBeNull()
   expect(r.entries.get('Asha').state.frame).toBeNull()
   expect(r.packetLog.every(([, , packet]) => !packet.includes('D-ABCDEFGH') && !packet.includes('D-23456789'))).toBe(true)
@@ -213,12 +213,12 @@ test('a local bot duel starts together, spends once, and compares only legal eng
   })
   await session.connect()
   await Promise.resolve()
-  expect(state.frame.startAt).toBe(11_000)
+  expect(state.frame.startAt).toBe(20_000)
   expect(spent).toEqual([])
-  time = 11_000
+  time = 20_000
   tick()
   expect(spent).toEqual([state.frame.problem.id])
-  time = 71_000
+  time = 80_000
   tick()
   expect(state.frame.results.rows.some(row => row.bot && row.actions.length >= 1)).toBe(true)
   expect(spent).toHaveLength(1)
@@ -235,7 +235,7 @@ test('a private group can add a labelled bot without spending until shared start
   expect(host.attemptsSpent).toEqual([])
   await host.session.start()
   await r.flush()
-  await r.advance(1_250)
+  await r.advance(10_250)
   await r.advance(60_000)
   expect(host.state.frame.results.rows.find(row => row.bot)).toMatchObject({ name: 'Bot 1' })
   expect(r.entries.get('Asha').state.frame.results).toEqual(host.state.frame.results)
@@ -248,7 +248,7 @@ test('if the guest leaves a staged duel, the host does not pay to play against n
   const host = r.entries.get('Mohan'), guest = r.entries.get('Asha')
   expect(host.state.frame.hostNow).toBeLessThan(host.state.frame.startAt)
   await r.remove('Asha')
-  await r.advance(1_500)
+  await r.advance(10_500)
   expect(host.attemptsSpent).toEqual([])
   expect(guest.attemptsSpent).toEqual([])
   expect(host.state).toMatchObject({ phase: 'error', error: 'Not enough players reached the shared start. No attempt was used.' })
