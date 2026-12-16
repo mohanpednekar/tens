@@ -93,7 +93,8 @@ matching, untouched Factory level and refills.
    10th sets the auto flag with no sacrifice; saves already holding 10 of the output may still use the legacy
    sacrifice (`enableAutoMerge*`). Once unlocked the Charger shows its `COMPUTE_MERGE_RESERVE_CAP` (8) reserve
    (`getComputeReserveHeld`) as `🔌 n/8`, gold `⏳` while a timed auto-charge runs, and does not offer a manual action, even if Auto-charge is paused. Previously running
-   charges from older saves can still finish. Fusion has no link below it. Cells (`computeCores`) come from buying them from the matching Data Lake on Foundry's `DataLakePanel`, not
+   charges from older saves can still finish. In the collapsed Foundry Power card, a Charge up shortcut sits
+   below the held-unit meter only when that tier can charge manually. Fusion has no link below it. Cells (`computeCores`) come from buying them from the matching Data Lake on Foundry's `DataLakePanel`, not
    minted from Data Stream Capacity. Full button/gate/aria-label detail: `docs/MAINPAGE_REFERENCE.md`; render-order and
    Stack/Pop/Forfeit rationale: `docs/DESIGN_HISTORY.md`.
 

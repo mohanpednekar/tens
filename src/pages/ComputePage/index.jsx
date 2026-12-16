@@ -625,19 +625,42 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
   const embeddedRow = embedded ? ENTITY_ROWS[requestedBoostTierIndex - 1] : null
   if (embedded && collapsed && embeddedRow) {
     const held = state.intro[embeddedRow.countField] ?? 0
-    return <TierSelectButton ref={disclosureButton} type="button" aria-label={`${tierLabel} Power`} aria-description={`${held} ready${boostStatus ? `, ${boostStatus}` : ''}`} aria-expanded={false} onClick={openInlinePower}
+    const { autoFlagField, mergeOutputField, mergeOutputLabel, mergeAction, label, symbol } = embeddedRow
+    const chargingCharger = autoFlagField && getChargerUnlockProgress(state, autoFlagField) < COMPUTE_ENTITY_CAP
+    const manualChargeReady = intro.computeMergePageUnlocked && autoFlagField && !intro[autoFlagField]
+      && (chargingCharger
+        ? held >= COMPUTE_MERGE_RATIO
+        : canMerge(held, intro[mergeOutputField] ?? 0, getComputeFieldEffectiveCap(state, mergeOutputField)))
+    const target = chargingCharger ? 'this tier’s Charger' : `1 ${mergeOutputLabel?.toLowerCase()}`
+    const outputSymbol = chargingCharger ? '🔌' : ENTITY_ROWS[requestedBoostTierIndex]?.symbol
+    return <TierBlock $inline>
+      <TierSelectButton ref={disclosureButton} type="button" aria-label={`${tierLabel} Power`} aria-description={`${held} ready${boostStatus ? `, ${boostStatus}` : ''}`} aria-expanded={false} onClick={openInlinePower}
         style={{minHeight:44, display:'grid', alignContent:'center', gap:5, width:'100%', paddingInline:0}}>
-      <span style={{display:'flex', justifyContent:'space-between', alignItems:'baseline',gap:6,width:'100%'}}>
-        <span style={{display:'flex', alignItems:'baseline',gap:6}}>
-          <span aria-hidden="true">{embeddedRow.symbol}</span><TierLabel>{embeddedRow.label}</TierLabel>
-          <BoostsHint>→ {describeCoveredTiers(requestedBoostTierIndex)}</BoostsHint>
+        <span style={{display:'flex', justifyContent:'space-between', alignItems:'baseline',gap:6,width:'100%'}}>
+          <span style={{display:'flex', alignItems:'baseline',gap:6}}>
+            <span aria-hidden="true">{embeddedRow.symbol}</span><TierLabel>{embeddedRow.label}</TierLabel>
+            <BoostsHint>→ {describeCoveredTiers(requestedBoostTierIndex)}</BoostsHint>
+          </span>
+          <BoostsHint>{boostStatus ?? `${formatAmount(held)} ready`}</BoostsHint>
         </span>
-        <BoostsHint>{boostStatus ?? `${formatAmount(held)} ready`}</BoostsHint>
-      </span>
-      <CellMeter $fullWidth aria-hidden="true" data-cell-meter>
-        {Array.from({length:COMPUTE_ENTITY_CAP},(_,i)=><i key={i} data-full={i<held ? '' : undefined}/>)}
-      </CellMeter>
-    </TierSelectButton>
+        <CellMeter $fullWidth aria-hidden="true" data-cell-meter>
+          {Array.from({length:COMPUTE_ENTITY_CAP},(_,i)=><i key={i} data-full={i<held ? '' : undefined}/>)}
+        </CellMeter>
+      </TierSelectButton>
+      {manualChargeReady && <TierActionButton
+        $largeTarget
+        type="button"
+        variant="success"
+        aria-label={`Charge up ${COMPUTE_MERGE_RATIO} ${label.toLowerCase()} into ${target}`}
+        onClick={event => {
+          // The shortcut normally unmounts once spent. Keep keyboard focus on the card.
+          if (event.currentTarget === document.activeElement) disclosureButton.current?.focus({ preventScroll: true })
+          actions[mergeAction]()
+        }}
+      >
+        <ButtonContent>Charge up <span aria-hidden="true">{`${COMPUTE_MERGE_RATIO} ${symbol} → ${outputSymbol}`}</span></ButtonContent>
+      </TierActionButton>}
+    </TierBlock>
   }
 
   const boostCost = `Costs 1 ${COMPUTE_TIER_SINGULAR_LABELS[armedTierIndex - 1]} per Boost`
