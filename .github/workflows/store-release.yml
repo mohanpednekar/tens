@@ -93,7 +93,6 @@ env:
   VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
   VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
   VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
-  VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
   UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.ios_release_profile != 'production' && inputs.upload_listing) }}
 
 jobs:
@@ -179,6 +178,9 @@ jobs:
 
       - name: Build the signed release AAB
         if: env.PLAY_PROMOTE_FROM == 'none'
+        env:
+          # Preserve the existing Android opt-in independently of iOS TestFlight.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: yarn android:aab
 
       - name: Release notes from CHANGELOG.md
@@ -405,6 +407,9 @@ jobs:
 
       - name: Build web assets and sync the iOS project
         if: env.IOS_ACTION == 'testflight'
+        env:
+          # Internal and external iOS TestFlight use an explicit opt-in, with no web-config fallback.
+          VITE_SENTRY_DSN: ${{ env.TENS_RELEASE_PROFILE != 'production' && vars.VITE_SENTRY_DSN_IOS_TESTFLIGHT || '' }}
         run: |
           # Use the same trusted channel flag passed to the Internal Only archive step.
           export TENS_IOS_INTERNAL_DEV_MODE=0
