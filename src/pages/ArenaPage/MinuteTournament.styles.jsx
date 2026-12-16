@@ -98,25 +98,6 @@ export const Hero = styled.header`
   p { color: var(--mt-muted); font-size: ${p => p.theme.type.scale.sm.size}; }
 `
 
-export const SeedBadge = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem .55rem;
-  align-items: baseline;
-  justify-content: space-between;
-  min-width: 0;
-  padding: .37rem .62rem;
-  border-inline-start: 2px solid var(--mt-accent);
-  border-radius: 0 .42rem .42rem 0;
-  background: var(--mt-panel);
-  color: var(--mt-muted);
-  font-size: ${p => p.theme.type.scale.sm.size};
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-
-  strong { color: var(--mt-text); font: 650 .75rem/1.3 var(--mt-mono); }
-`
-
 const dangerPulse = keyframes`
   50% { box-shadow: inset 0 0 0 2px currentColor; }
 `
@@ -142,7 +123,7 @@ export const Stats = styled.dl`
 
   [data-stat='clock'], [data-stat='peak'] { background: var(--mt-panel); }
   [data-stat='clock'] dd, [data-stat='peak'] dd { font-size: clamp(1.22rem, 5.2vw, 1.72rem); letter-spacing: -.035em; }
-  [data-stat='clock'] dd { font-family: var(--mt-mono); font-weight: 700; }
+  [data-stat='clock'] dd { font: 750 clamp(1.33rem, 6.5vw, 2.05rem)/1.06 var(--mt-mono); }
   [data-stat='peak'] dd { color: var(--mt-peak); }
   [data-stat='clock'][data-urgent='true'] {
     color: ${p => p.theme.color.danger};
@@ -388,24 +369,62 @@ export const RoundScreen = styled.dialog`
 
 export const RoundGoal = styled.header`
   display: grid;
-  gap: .3rem;
-  text-align: center;
-  padding: .2rem 0 0;
-  h2 { margin: 0; font-size: clamp(1rem, 3.5vw, 1.35rem); }
-  p { margin: 0; color: ${p => p.theme.color.textMuted}; font-size: .85rem; }
+  gap: .48rem;
+
+  .round-objective {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .45rem;
+    padding: .6rem .7rem;
+    border-inline-start: 3px solid var(--mt-accent);
+    border-radius: .5rem;
+    background: var(--mt-panel);
+  }
+  h2 { margin: 0; font-size: clamp(.96rem, 3.5vw, 1.22rem); overflow-wrap: anywhere; }
+  strong {
+    flex: none;
+    font: 700 .8rem var(--mt-mono);
+    padding: .25rem .4rem;
+    border-radius: .36rem;
+    background: var(--mt-surface);
+  }
   [role="timer"] {
-    font-size: clamp(1.9rem, 7vw, 3.25rem);
-    line-height: 1.1;
+    text-align: center;
+    font-size: clamp(1.94rem, 7vw, 3.38rem);
+    line-height: 1.14;
     font-weight: 850;
     font-variant-numeric: tabular-nums;
   }
+`
+
+export const IntroMarks = styled.ul`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  li {
+    display: grid;
+    place-items: center;
+    gap: .28rem;
+    padding: .55rem .2rem;
+    border: 1px solid var(--mt-line);
+    border-radius: .65rem;
+    text-align: center;
+    background: var(--mt-panel);
+    font-size: .83rem;
+    overflow-wrap: anywhere;
+  }
+  span { color: var(--mt-accent); font-size: 1.48rem; }
 `
 
 export const FactoryActions = styled.div`
   display: grid;
   gap: ${p => p.theme.space.xs};
   container: game-pane / inline-size;
-  & button { min-height: 44px; }
+  & button { min-height: 46px; }
   & [data-minute-accelerate] { font-size: .78rem; padding-inline: .35rem; }
   & [data-minute-accelerate] > span:last-child { flex-shrink: 0; }
 `

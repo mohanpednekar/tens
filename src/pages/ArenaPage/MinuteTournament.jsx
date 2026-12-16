@@ -19,7 +19,7 @@ import { syncTime } from 'services/timeSync'
 import { getMinuteAttempts, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
 import { createMinuteSession, makeMinuteCode, readMinuteCode } from 'services/minuteMatch/session'
 
-import { Stage, Hero, SeedBadge, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions } from './MinuteTournament.styles'
+import { Stage, Hero, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions, IntroMarks } from './MinuteTournament.styles'
 
 const liveClock = () => ({ wall: Date.now(), mono: performance.now(), last: 0 })
 const readClock = clock => {
@@ -47,13 +47,28 @@ function RoundBoundary({ active, children }) {
     : children
 }
 
-const objectiveHelp = {
-  balance: 'Your highest balance counts, even after you spend it.',
-  tier: 'Your highest owned count for this tier is your score.',
-  levels: 'Only levels completed during this round count.',
-  clock: 'Buy Accelerate upgrades. Your highest level counts.',
-  production: 'All Bytes produced during the round count, even if spent.',
-  buys: 'Each generator you buy counts. Seeded generators do not.',
+const INTRO_KEY = 'tens_min_it_intro'
+const readIntro = () => {
+  try { return window.localStorage.getItem(INTRO_KEY) }
+  catch { return null }
+}
+
+function MinuteIntro({ onPlay, onSkip }) {
+  return <>
+    <Hero>
+      <h2>Minute to Win It</h2>
+      <p>One free solo round.</p>
+    </Hero>
+    <IntroMarks aria-label="Min It format">
+      <li><span aria-hidden="true">◎</span><strong>One goal</strong></li>
+      <li><span aria-hidden="true">⏱</span><strong>60 seconds</strong></li>
+      <li><span aria-hidden="true">✦</span><strong>10 taps</strong></li>
+    </IntroMarks>
+    <Actions>
+      <Button $primary onClick={onPlay}>Play free round</Button>
+      <Button onClick={onSkip}>Not now</Button>
+    </Actions>
+  </>
 }
 const priceOf = choice => choice.costUnit
   ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}`
@@ -132,13 +147,13 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       </BytePowerSegments>
     </CenteredCard>
     <RoundGoal>
-      <h2>Goal: {objective.label}</h2>
-      <p>{objectiveHelp[objective.kind] ?? 'Get the highest score before time runs out.'}</p>
+      <div className="round-objective">
+        <h2>Goal: {objective.label}</h2>
+        <strong aria-label={`${seed.name}: ${seed.production} times production`}>×{seed.production}</strong>
+      </div>
       {prepping && <div role="timer" aria-label={`Round starts in ${Math.ceil(prepMs / 1000)} seconds`}>
         <span>Starts in {Math.ceil(prepMs / 1000)}</span>
       </div>}
-      {prepping && <p>Plan your moves. Production and taps unlock when the minute starts.</p>}
-      <SeedBadge><span>{seed.name}</span><strong>×{seed.production} production</strong></SeedBadge>
     </RoundGoal>
     <Stats>
       <div data-stat="clock" data-urgent={urgent || undefined}><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
@@ -148,7 +163,6 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
     {choices && <>
       <Timer $urgent={urgent} value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
       {waiting && !prepping && <Meta role="status">Starting together…</Meta>}
-      {remaining === 0 && <Meta>All ten taps used. Your Factory keeps earning until time is up.</Meta>}
       <MinuteFactory choices={choices} factory={factory} locked={prepping || waiting || timeLeft === 0} onTap={onTap} />
     </>}
   </>
@@ -158,6 +172,14 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const friends = allowFriends && minuteFriendsAvailable
   const usesAttempts = friends || allowBots
   const [run, setRun] = useState(null)
+  const [intro, setIntro] = useState(readIntro)
+  const [freeRun, setFreeRun] = useState(false)
+  const showIntro = (friends || allowPractice || allowBots) && intro !== 'seen' && intro !== 'played'
+  const freeAvailable = (friends || allowPractice || allowBots) && intro !== 'played'
+  const saveIntro = next => {
+    setIntro(next)
+    try { window.localStorage.setItem(INTRO_KEY, next) } catch { /* Local solo practice only. */ }
+  }
   const [elapsed, setElapsed] = useState(0)
   const [matchClock, setMatchClock] = useState(0)
   const [attempts, setAttempts] = useState(null)
@@ -241,10 +263,14 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     }
   }, [usesAttempts])
 
-  const open = () => {
+  const open = (free = false) => {
+    if (free ? !freeAvailable : !allowPractice) return
+    const round = startMinute(getMinuteProblem(Date.now()), MINUTE_COUNTDOWN_MS)
     practiceClock.current = liveClock()
     setElapsed(0)
-    setRun(startMinute(getMinuteProblem(Date.now()), MINUTE_COUNTDOWN_MS))
+    setFreeRun(free)
+    setRun(round)
+    if (free) saveIntro('played')
   }
 
   const tapPractice = id => {
@@ -309,6 +335,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const hostNow = frame ? Math.max(frame.hostNow, (matchClock || performance.timeOrigin + performance.now()) + (match.offset ?? 0)) : null
   const matchTimeLeft = frame ? Math.max(0, Math.min(MINUTE_LENGTH_MS, frame.endAt - hostNow)) : MINUTE_LENGTH_MS
   const home = !match && !run
+  const lobby = home && !showIntro
   const result = frame?.results
   const winLine = result?.winners.length
     ? result.winners.length > 1
@@ -318,11 +345,11 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   return (
     <RoundBoundary active={fullRound}>
     <Stage aria-label="Min It" $round={Boolean(run || (frame && match.phase !== 'error'))}>
-      {home && <Hero>
+      {home && showIntro && <MinuteIntro onPlay={() => open(true)} onSkip={() => saveIntro('seen')} />}
+      {lobby && <Hero>
         <h2>Minute to Win It</h2>
-        <p>A new goal each round. Get the highest score in 60 seconds with up to 10 moves. No autobuyers.</p>
       </Hero>}
-      {home && <Lobby>
+      {lobby && <Lobby>
         {usesAttempts && <>
           <Meta>{attempts ? `${attempts.balance} of ${MINUTE_ATTEMPT_LIMIT} attempts available. +1 per hour.` : 'Checking your attempts…'}</Meta>
         </>}
@@ -341,7 +368,8 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
           </>
           : <Meta>{allowBots ? 'Friends matches need Game Center.' : 'Practice preview. Live matches are not available in this build.'}</Meta>}
         {allowBots && <Button $primary={!friends} disabled={!attempts?.balance} onClick={playBot}>Play a bot</Button>}
-        {allowPractice && <Button $primary={!friends} onClick={open}>Start practice</Button>}
+        {freeAvailable && <Button $primary={!friends} onClick={() => open(true)}>Play free round</Button>}
+        {allowPractice && <Button $primary={!friends && !freeAvailable} onClick={() => open()}>Start practice</Button>}
       </Lobby>}
       {match?.phase === 'waiting' && <Lobby>
         {match.solo ? <p>Setting up a bot duel…</p> : <>
@@ -384,7 +412,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
           timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} />
         {practiceFinished && <Lobby>
           <Meta tabIndex={-1} ref={resultHeading}>Round complete</Meta>
-          <p>Practice score: <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>
+          <p>{freeRun ? 'Free round score:' : 'Practice score:'} <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>
           <Button $primary onClick={reset}>Back to Min It</Button>
         </Lobby>}
       </>}
