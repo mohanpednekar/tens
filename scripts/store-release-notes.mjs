@@ -83,7 +83,7 @@ export const formatNotes = (bullets, limit) => {
 // TestFlight notes use the same release metadata, but are independent from store listing uploads.
 export const BETA_NOTES_LIMIT = 4000
 const VERSION = /^\d+\.\d+\.\d+$/
-const modes = ['external', 'internal', 'external-snapshot']
+const modes = ['external', 'internal', 'external-snapshot', 'production']
 
 export const cleanBetaNotes = text => text.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|</gu, '').trim()
 
@@ -97,6 +97,11 @@ export function makeBetaNotes({ changelog, version, mode, releaseNotes, commit, 
   if (!VERSION.test(version) || !modes.includes(mode)) throw new Error('Expected an exact version and recognized TestFlight mode')
   const release = changelogSection(changelog, version)
   if (release === null) throw new Error(`Missing changelog section for TENS ${version}`)
+  if (mode === 'production') {
+    const bullets = releaseBullets(release).map(cleanBetaNotes).filter(Boolean)
+    if (!bullets.length) throw new Error(`No reviewed production release notes for TENS ${version}`)
+    return `TENS ${version} Release Candidate:\n\n${formatNotes(bullets, 900)}`
+  }
   const unreleased = changelogSection(changelog, 'Unreleased')
   const useUnreleased = mode === 'internal'
     ? curatedBullets(unreleased).length || releaseBullets(unreleased ?? '').length
@@ -155,7 +160,8 @@ const testflightMain = () => {
   const [, , , version, mode, commit, capability] = process.argv
   if (!VERSION.test(version)) throw new Error('Expected an exact version')
   const root = dirname(dirname(fileURLToPath(import.meta.url)))
-  const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8')
+  const source = mode === 'production' ? 'docs/PRODUCTION_CHANGELOG.md' : 'CHANGELOG.md'
+  const changelog = readFileSync(join(root, source), 'utf8')
   let releaseNotes
   try {
     releaseNotes = readFileSync(join(root, 'fastlane/testflight', `${version}.txt`), 'utf8')

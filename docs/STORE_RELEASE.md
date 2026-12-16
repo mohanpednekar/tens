@@ -18,9 +18,23 @@ away. Display lists only the three standard styles. A saved paid style uses
 the default appearance in this build without erasing the saved preference.
 The existing web and TestFlight style policies are unchanged.
 
+Only describe features available in the submitted build. Native Production
+uses the reviewed [public changelog](PRODUCTION_CHANGELOG.md), not Alpha and
+Beta history. For each update, review the in-game notes, listing copy,
+preview, screenshots, and launch website placements together. Keep previews
+of unavailable features out of premiere placements; an existing beta or web
+album must not be presented as features of the App Store build.
+
 For an App Store-eligible RC, use a reviewed shipping-version commit (1.0.0 or
 newer) and manually run **Store release** with `platforms: ios`,
-`ios_action: testflight`, and `ios_release_profile: production`. This uploads
+`ios_action: testflight`, `ios_release_profile: production`, and the reserved
+`ios_app_store_version` in unpadded IST `YY.M.D` format. Check App Store Connect
+versions and existing candidate reservations before running
+`node scripts/bump-version.mjs --app-store-date-version --reserved-version=YY.M.D`
+(repeat the argument for known versions; omit it if there are none). Reuse the
+version for a rebuild of the same candidate. Do not change package SemVer. The
+archive step records the processed version and build, source commit, and
+feature-table revision in `build/ios/release-candidate.json`. This uploads
 one regular build without uploading the listing, submitting review, or assigning
 Alpha or Beta groups. In TestFlight, add that exact build only to **Release
 Candidate**, with automatic distribution disabled. After signed device checks,

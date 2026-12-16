@@ -46,6 +46,9 @@ describe('versioned release profile', () => {
     expect(guard).toContain('[ "$TESTFLIGHT_INTERNAL_ONLY" != false ]')
     expect(guard).toContain('[ "$UPLOAD_LISTING" != false ]')
     expect(guard).toContain('[ -n "$TESTFLIGHT_CADENCE_LANE" ]')
+    expect(guard).toContain('--validate-app-store-date-version="$TENS_RC_APP_STORE_VERSION"')
+    expect(guard).toContain('--testflight "$version" production')
+    expect(workflow).toContain('build/ios/release-candidate.json')
   })
 })
 

@@ -182,7 +182,8 @@ export function createViteConfig({
           if (bundled !== features.DEV_MODE_ENABLED) this.error('Dev Mode page does not match the selected build channel')
         },
       },
-      tensChangelogPlugin(path.resolve(srcPath, '..', 'CHANGELOG.md')),
+      tensChangelogPlugin(path.resolve(srcPath, '..',
+        capacitor && env.TENS_RELEASE_PROFILE === 'production' ? 'docs/PRODUCTION_CHANGELOG.md' : 'CHANGELOG.md')),
       devServerCspPlugin(),
       ...(webSite ? [{
         name: 'tens-web-canonical',
