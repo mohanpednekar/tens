@@ -415,11 +415,11 @@ Record the final approval and release against that same identity. Example:
 Git `v1.0.0` → App Store `26.12.16` → build `NNN`, pinned to the source
 commit and Production switches. The date example is not a reservation.
 
-**Implementation status:** the decision above does not change effective
-version numbers by itself. The current upload lane derives the App Store
-version from package SemVer. Wire and verify the separate iOS marketing
-version before the first CalVer RC is signed; do not rename an existing
-App Store draft or push a release tag as a side effect of this policy.
+**Implementation status:** [the production workflow PR](https://github.com/mohanpednekar/tens/pull/1685)
+adds a separate iOS marketing-version input and writes a receipt after Apple
+processes the build. It is not yet an active signed release lane. Do not rename
+an existing App Store draft or push a release tag as a side effect of this
+policy.
 
 ### Production hotfix
 
@@ -440,7 +440,7 @@ App Store draft or push a release tag as a side effect of this policy.
 
 ## Asset review before App Review and the premiere
 
-Asset review is a separate sign-off from CI or App Review approval. Lock the
+Asset review is a separate sign-off from CI or App Review approval. Only feature what is available on the platform and build being promoted. Keep held-back features out of the App Store listing, in-app release notes, and premiere placement on the website until they are live. Lock the
 Production switches, then approve the build and the assets together. Review
 a named set, pinned to the same source commit and Production profile as the
 signed RC, without overwriting the published store listing or public website.
