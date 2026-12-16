@@ -435,6 +435,27 @@ Production switches, then approve the build and the assets together. Review
 a named set, pinned to the same source commit and Production profile as the
 signed RC, without overwriting the published store listing or public website.
 
+### Review the generated pack, not each capture step
+
+Generate a private review pack from the Production profile: ordered iPhone
+and landscape iPad contact sheets, original screenshots at full size, draft
+listing copy, and a manifest identifying the source build or commit,
+feature-table revision, device class, resolution and locale. Include an
+App Store preview only if we choose to make one. Automated checks should flag
+invalid dimensions and missing slots; the owner reviews the visuals and copy
+and can send individual assets back for recapture. Generation must not upload
+or submit anything. Upload only the approved set to the App Store Connect
+draft, check Apple's processed preview, then submit only on explicit approval.
+
+### Promo media lives on the website
+
+Do not bundle, stream, or embed promotional trailers, teasers, feature ads,
+or a media gallery in the app. Use a single **TENS Website** link in About,
+opening `https://tens.mohanpednekar.com/` in the system browser. Verify that
+it opens the landing page, not the web game or a video host. This does not
+change in-game art, audio, the app icon or splash. Screenshots and any
+approved preview for the App Store listing are separate from the app.
+
 | Set | Check |
 | --- | --- |
 | App Store gameplay screenshots | Real current gameplay only. Capture Foundry/storage, a fully populated Factory, and the first Purge or another core milestone. Keep titles and controls legible. Check the required Dynamic Island iPhone and 13-inch iPad slots. Use landscape for iPad with enough genuine progress to fill the screen; iPad mini images are useful for the website but do not replace the required 13-inch set. |
