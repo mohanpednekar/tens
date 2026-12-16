@@ -11,6 +11,7 @@ require 'open3'
 require 'plist'
 require 'shellwords'
 require 'tmpdir'
+require_relative 'production_candidate'
 
 ROOT = File.expand_path('..', __dir__)
 BUNDLE_ID = 'com.mohanpednekar.tens'
@@ -388,7 +389,7 @@ platform :ios do
         File.binwrite(project_file, original_project)
       end
 
-      if icloud_internal
+      if icloud_internal || production
         read_archive_plist = lambda do |path|
           xml, _, converted = Open3.capture3('/usr/bin/plutil', '-convert', 'xml1', '-o', '-', path)
           UI.user_error!('Could not read a signed TENS archive property list; nothing was uploaded.') unless converted.success?
@@ -399,6 +400,16 @@ platform :ios do
         UI.user_error!('The signed TENS app is missing from the archive.') unless relative_app
         archived_app = File.join(archive, 'Products', relative_app)
         app_info = read_archive_plist.call(File.join(archived_app, 'Info.plist'))
+        if production
+          begin
+            ProductionCandidate.verify_archive!(app_info, bundle_id: BUNDLE_ID, version: version, number: build)
+          rescue RuntimeError => e
+            UI.user_error!(e.message)
+          end
+        end
+      end
+
+      if icloud_internal
         entitlement_xml, _, signed = Open3.capture3('codesign', '-d', '--entitlements', ':-', archived_app)
         entitlements = signed.success? ? (Plist.parse_xml(entitlement_xml) || {}) : {}
         unless app_info['TensICloudBackupEnabled'] == 'YES' &&
@@ -438,7 +449,23 @@ platform :ios do
       end
     end
 
-    uploaded = wait_for_testflight_build(app, version, build, internal_only: internal_only, verify_processing: cadence.empty?)
+    uploaded = if production
+                 clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+                 begin
+                   ProductionCandidate.await_valid(
+                     version: version, number: build, deadline: clock.call + 600, clock: clock, pause: -> { sleep 15 },
+                     lookup: -> { ios_testflight_build(app, version: version, build_number: build.to_s) },
+                     eligible_lookup: -> {
+                       ios_testflight_build(app, version: version, build_number: build.to_s,
+                                           audience: 'APP_STORE_ELIGIBLE', expired: false, states: 'VALID')
+                     }
+                   )
+                 rescue RuntimeError => e
+                   UI.user_error!(e.message)
+                 end
+               else
+                 wait_for_testflight_build(app, version, build, internal_only: internal_only, verify_processing: cadence.empty?)
+               end
     unless cadence.empty?
       sh('node', File.join(ROOT, 'scripts/testflight-cadence.mjs'), 'uploaded', version, build.to_s)
     end
@@ -446,7 +473,10 @@ platform :ios do
 
     output_path = ENV['GITHUB_OUTPUT']
     if output_path && !output_path.empty?
-      File.open(output_path, 'a') { |file| file.write("version=#{version}\nbuild_number=#{build}\n") }
+      File.open(output_path, 'a') do |file|
+        file.write("version=#{version}\nbuild_number=#{build}\n")
+        file.write("verified_apple_build_id=#{uploaded.id}\n") if production
+      end
     end
   end
 
