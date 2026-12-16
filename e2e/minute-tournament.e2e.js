@@ -168,6 +168,19 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
     await page.setViewportSize({ width, height: 932 })
     await expect(code).toBeInViewport()
     await expect(join).toBeInViewport()
+    const header = stage.getByRole('heading', { name: 'Minute to Win It', exact: true })
+    await expect(header).toBeVisible()
+    const art = await header.evaluate(heading => {
+      const frame = heading.parentElement
+      const frameBox = frame.getBoundingClientRect()
+      const css = getComputedStyle(frame, '::before')
+      const inset = parseFloat(css.right)
+      return { leftEdge: frameBox.right - inset - parseFloat(css.width),
+        bottom: frameBox.bottom - parseFloat(css.bottom), drawn: css.content !== 'none' && css.display !== 'none' }
+    })
+    expect(art.drawn).toBe(true)
+    expect(art.leftEdge).toBeGreaterThanOrEqual((await header.boundingBox()).x + (await header.boundingBox()).width)
+    expect(art.bottom).toBeLessThanOrEqual((await bank.boundingBox()).y)
     const fits = await code.evaluate(input => {
       const css = getComputedStyle(input)
       const ctx = document.createElement('canvas').getContext('2d')

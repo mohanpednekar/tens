@@ -388,8 +388,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {home && showIntro && <MinuteIntro onPlay={() => open(true)} onSkip={() => saveIntro('seen')} />}
       {lobby && <LobbyDeck>
         <Hero $compact className="deck-hud">
-          <h2>Minute to Win It</h2>
-          <p className="rules">60s · 10 taps</p>
+          <div className="deck-heading">
+            <h2>Minute to Win It</h2>
+            <p className="rules">60s · 10 taps</p>
+          </div>
           {usesAttempts && <AttemptBank attempts={attempts} />}
         </Hero>
         {(friends || allowBots) && <LobbyModule aria-label="Match">

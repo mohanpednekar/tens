@@ -62,7 +62,8 @@ export const Hero = styled.header`
     radial-gradient(ellipse at 98% 112%, color-mix(in srgb, var(--mt-accent) 20%, transparent), transparent 65%),
     var(--mt-panel);
 
-  &::before {
+  &::before,
+  > .deck-heading::before {
     content: '';
     position: absolute;
     z-index: -1;
@@ -324,7 +325,20 @@ export const LobbyDeck = styled(Lobby)`
     padding: .5rem .72rem .65rem;
     gap: .38rem;
   }
-  .deck-hud::before { opacity: .55; height: 76%; }
+  .deck-hud::before { display: none; }
+  .deck-heading {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: .24rem;
+    padding-inline-end: 26%;
+  }
+  .deck-heading::before {
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    height: 90%;
+    opacity: .85;
+  }
   .deck-hud h2 { font-size: clamp(1.26rem, 5vw, 1.7rem); }
   .deck-hud .rules {
     font: 600 .71rem/1.4 var(--mt-mono);
