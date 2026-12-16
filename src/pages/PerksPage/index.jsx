@@ -1,3 +1,4 @@
+import { SPRINTS_ENABLED } from 'services/config'
 import { getFactoryTuningCost, getFactoryTuningLevel } from 'game/factoryTuning'
 import BuyMaxToggle from 'components/BuyMaxToggle'
 import BuyModeToggle from 'components/BuyModeToggle'
@@ -1383,7 +1384,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             return [cost, (
               <UpgradeRow key={key} onOpen={actions?.recordTitleDescriptionOpened}
                 ariaLabel={`${name} upgrade`} icon={icon} name={name} value={value}
-                details={`${details} Does not apply in Challenges or Sprints.`}>
+                details={`${details} Does not apply in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}.`}>
                 {cost === null ? <UnlockedBadge icon={icon} name={name} title={`${name} at its maximum`} /> : (
                   <PpPurchaseButton
                     ariaLabel={`Buy ${name} level ${level + 1} for ${formatAmount(cost)} Purge Points`}
@@ -1398,7 +1399,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="head-start"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="scale up head start upgrade"
-              details="Start the next normal Factory run with your first Scale Ups already completed, including their production bonuses. Applies after Purge, Restart, Overclock or Reboot. Does not apply inside challenges or Sprints. Each level adds one, up to ten."
+              details={`Start the next normal Factory run with your first Scale Ups already completed, including their production bonuses. Applies after Purge, Restart, Overclock or Reboot. Does not apply in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}. Each level adds one, up to ten.`}
               icon="⏩"
               name="Scale Up Head Start"
               value={headStartLevel ? `${headStartLevel} completed at start` : 'Skip the first Scale Up'}
@@ -1543,7 +1544,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         </UpgradeRow>
         )}
       </Category>
-      {isComputeCoreConversionUnlocked(state) && isDailyChallengesAvailable(state) && (
+      {SPRINTS_ENABLED && isComputeCoreConversionUnlocked(state) && isDailyChallengesAvailable(state) && (
         <Category aria-label="sprint rewards category">
           <CategoryHeading>Sprints</CategoryHeading>
           <UpgradeRow

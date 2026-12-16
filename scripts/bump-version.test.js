@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   bumpSemver,
+  isAppStoreDateVersion,
+  nextCalendarVersion,
   computeVersionCode,
   istHhmm,
   determineBumpType,
@@ -267,5 +269,22 @@ describe('bump-version', () => {
       'utf8',
     );
     expect(() => runBumpVersion({ rootDir: dir })).toThrow(/interrupted bump|set package\.json/);
+  });
+});
+
+describe('independent App Store calendar versions', () => {
+  it('uses the current date without padding and rolls reservations over real calendar boundaries', () => {
+    expect(nextCalendarVersion('2026-12-16', ['0.48.2'])).toBe('26.12.16');
+    expect(nextCalendarVersion('2026-12-31', ['26.12.31'])).toBe('27.1.1');
+    expect(nextCalendarVersion('2028-02-28', ['28.02.28'])).toBe('28.2.29');
+    expect(nextCalendarVersion('2026-12-01', ['26.12.06', '26.12.04'])).toBe('26.12.7');
+  });
+
+  it('rejects a padded input, a nonexistent date, and a non-calendar floor ahead of the proposed date', () => {
+    expect(isAppStoreDateVersion('27.1.5')).toBe(true);
+    expect(isAppStoreDateVersion('27.01.05')).toBe(false);
+    expect(isAppStoreDateVersion('27.2.29')).toBe(false);
+    expect(isAppStoreDateVersion('')).toBe(false);
+    expect(() => nextCalendarVersion('2026-12-16', ['100.0.0'])).toThrow(/not below/);
   });
 });

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { buildChangelogModule } from '../../viteConfigFactory.js'
+import { buildChangelogModule, CHANGELOG_MODULE_ID, createViteConfig } from '../../viteConfigFactory.js'
 import { parsePlayerChangelog } from './player-changelog.mjs'
 
 const CHANGELOG = `# Changelog
@@ -78,4 +78,17 @@ describe('parsePlayerChangelog', () => {
     expect(source).not.toMatch(/<\/script>/)
     expect(source.startsWith('export default [')).toBe(true)
   })
+})
+
+test('native Production ships only the reviewed public-release changelog', () => {
+  const load = options => {
+    const plugin = createViteConfig(options).plugins.find(candidate => candidate.name === 'tens-changelog')
+    return plugin.load.call({ addWatchFile() {} }, `\0${CHANGELOG_MODULE_ID}`)
+  }
+  const production = load({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'production' } })
+  expect(production).toContain('open the Byte Factory')
+  expect(production).not.toMatch(/\b(Min It|Sprints|Dark Web|iCloud|Sandbox)\b/i)
+  const history = buildChangelogModule(readFileSync('CHANGELOG.md', 'utf8'))
+  expect(load({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'beta' } })).toBe(history)
+  expect(load({ capacitor: false, env: {} })).toBe(history)
 })

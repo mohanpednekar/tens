@@ -105,9 +105,14 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   `development`), and the `tens-sentry-csp` Vite plugin appends the DSN's ingest origin to index.html's
   CSP `connect-src` (`tens-dev-server-csp` likewise adds `ws: wss:` for HMR on `vite serve` only — shipped
   builds allow no WebSockets). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
-  and the root keeps React's default handlers. `deploy.yml` (production and dev
-  builds) and `store-release.yml` pass repository variable `VITE_SENTRY_DSN` through; `mobile-build.yml`
-  (CI artifacts) does not.
+  and the root keeps React's default handlers. Public web deploys retain their independent repository opt-in,
+  `VITE_SENTRY_DSN`. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
+  protected GitHub Actions `store-release` environment. A separate Sentry project is optional; this
+  build does not fall back to the web configuration. Only the
+  internal and external iOS TestFlight app build step reads it. The production Release Candidate
+  receives no DSN even if configured, and its release profile also excludes the SDK. Signed Android store
+  builds keep the existing `VITE_SENTRY_DSN` opt-in; unsigned mobile CI artifacts use neither DSN. This integration reports JavaScript
+  errors in the app and does not capture native process crashes.
   `public/privacy.html` §5 describes the reports; **before a store upload with a DSN set**, update the
   store disclosures (`docs/STORE_LISTING.md`).
 - `.github/workflows/mobile-build.yml` builds an unsigned debug APK, a throwaway-key-signed minified

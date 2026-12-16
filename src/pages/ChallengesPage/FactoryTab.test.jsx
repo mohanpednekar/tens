@@ -166,7 +166,7 @@ describe('Compute (Flops) rows (#1138)', () => {
     const row = screen.getByLabelText('Cores · KFlops compute tier')
     expect(row.textContent).not.toContain('Cores')
     expect(row.textContent).toContain('Owned: 3')
-    const symbol = within(row).getByRole('button', { name: 'Cores (KFlops) details' })
+    const symbol = within(row).getByRole('button', { name: 'KF: Cores (KFlops) details' })
     await user.click(within(row).getByText('3', { exact: true }))
     expect(symbol).toHaveAttribute('aria-expanded', 'false')
 

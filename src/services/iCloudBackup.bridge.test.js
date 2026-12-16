@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 
-vi.mock('services/config', () => ({ IS_NATIVE_BUILD: true }))
+vi.mock('services/config', () => ({ ICLOUD_ENABLED: true, IS_NATIVE_BUILD: true }))
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules() })
 
 it('resolves an enabled iOS backend without probing the real Capacitor proxy’s fake then method', async () => {
