@@ -1,10 +1,10 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { IS_NATIVE_BUILD } from 'services/config'
+import { ICLOUD_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 
 let nativeBackup
 
 export const isICloudBackupPlatform = ({ native = IS_NATIVE_BUILD, platform = Capacitor.getPlatform() } = {}) =>
-  native && platform === 'ios'
+  ICLOUD_ENABLED && native && platform === 'ios'
 
 export const loadICloudBackup = async () => {
   if (!isICloudBackupPlatform()) return null

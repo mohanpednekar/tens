@@ -36,7 +36,9 @@ for (const [capacity, credit] of [[4096, 1], [8192, 8]]) {
     }
     expect(balances.at(-1)).toBe(8)
     expect(balances.every(balance => balance % credit === 0)).toBe(true)
-    if (credit === 1) expect(balances).toContain(1)
+    // React can coalesce adjacent credits before the save is observable. An odd
+    // balance still proves that partial Bytes were credited at this tier.
+    if (credit === 1) expect(balances.some(balance => balance % 2 === 1)).toBe(true)
     else expect(balances.slice(0, -1)).toEqual(Array(9).fill(0))
   })
 }

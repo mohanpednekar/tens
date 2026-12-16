@@ -680,7 +680,7 @@ test('grouped phone titles use one content gap on Foundry, Power and Dark web wi
 })
 
 // About shares the Settings entry point across compact web and native navigation.
-const trailerURL = 'https://www.mohanpednekar.com/projects/tens/just-one-more-upgrade.mp4'
+const websiteURL = 'https://tens.mohanpednekar.com/'
 
 const openAbout = async (page, platform) => {
   await page.addInitScript(({ platform, guidesAcknowledged }) => {
@@ -695,34 +695,23 @@ const openAbout = async (page, platform) => {
   await about.click()
 }
 
-test('iOS About waits for a tap before requesting the trailer and handles playback failure', async ({ page }) => {
-  let requests = 0
-  await page.route(trailerURL, route => {
-    requests += 1
-    return route.abort()
+for (const platform of ['ios', 'web']) {
+  test(`${platform} About opens the TENS website without in-app promo media`, async ({ page, context }) => {
+    const mediaRequests = []
+    page.on('request', request => {
+      if (request.resourceType() === 'media') mediaRequests.push(request.url())
+    })
+    await context.route(websiteURL, route => route.fulfill({ body: 'TENS website fixture' }))
+    await page.setViewportSize({ width: 320, height: 740 })
+    await openAbout(page, platform)
+    const website = page.getByRole('link', { name: 'TENS Website', exact: true })
+    await expect(website).toBeVisible()
+    await expect(website).toHaveAttribute('href', websiteURL)
+    await expect(page.getByText('The Exponential Number Sequence', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Watch trailer' })).toHaveCount(0)
+    await expect(page.locator('video')).toHaveCount(0)
+    const [tab] = await Promise.all([context.waitForEvent('page'), website.click()])
+    await expect(tab).toHaveURL(websiteURL)
+    expect(mediaRequests).toEqual([])
   })
-  await page.setViewportSize({ width: 320, height: 740 })
-  await openAbout(page, 'ios')
-  const watch = page.getByRole('button', { name: 'Watch trailer' })
-  await expect(watch).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.locator('video')).toHaveCount(0)
-  expect(requests).toBe(0)
-
-  await watch.click()
-  const close = page.getByRole('button', { name: 'Close trailer' })
-  await expect(close).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByText(/Trailer unavailable/)).toBeVisible()
-  expect(requests).toBeGreaterThan(0)
-  await expect(page.getByRole('link', { name: 'Project website' })).toBeVisible()
-  await close.click()
-  await expect(page.locator('video')).toHaveCount(0)
-  await expect(watch).toBeFocused()
-})
-
-test('web About keeps its existing project link', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await openAbout(page, 'web')
-  await expect(page.getByRole('link', { name: 'Project website' })).toBeVisible()
-  await expect(page.getByText('The Exponential Number Sequence', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Watch trailer' })).toHaveCount(0)
-})
+}

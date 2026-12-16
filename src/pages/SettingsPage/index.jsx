@@ -21,7 +21,7 @@ import { AllThemesOffer, ThemeShopPanel, useThemePrices } from './ThemeShop'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
-import { THEMES_FOR_SALE, isThemeStyleUnlocked } from 'services/themeShop'
+import { THEMES_FOR_SALE, isThemeStyleOffered, isThemeStyleUnlocked } from 'services/themeShop'
 import PageHeader from 'components/PageHeader'
 import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import { DAILY_THOUGHT_KEY, localThoughtDay, readDailyThought } from 'components/DailyThought/thoughts'
@@ -207,13 +207,17 @@ const StyleLock = styled.span`
 
 const NO_PRICES = Object.freeze({})
 const NOTHING_LOCKED = () => false
+const offeredStyleSections = THEME_STYLE_SECTIONS.map(section => ({
+  ...section,
+  styles: section.styles.filter(id => isThemeStyleOffered(id)),
+})).filter(section => section.styles.length > 0)
 
 // `isLocked(id)` marks paid styles not yet owned: tapping one asks for a live preview instead.
 export const StylePicker = memo(({ value, previewing = null, isLocked = NOTHING_LOCKED, prices = NO_PRICES, onChange, onPreview }) => {
   const theme = useTheme()
   return (
     <StyleSections role="group" aria-label="theme style">
-      {THEME_STYLE_SECTIONS.map(section => (
+      {offeredStyleSections.map(section => (
         <div key={section.id} role="group" aria-labelledby={`style-section-${section.id}`}>
           <StyleSectionTitle id={`style-section-${section.id}`}>{section.label}</StyleSectionTitle>
           <StyleGrid>
@@ -545,8 +549,8 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
   // Stable so the memoized StylePicker only re-renders when ownership changes.
   const styleLocked = useCallback(id => !isThemeStyleUnlocked(id, themeEntitlements, themesForSale), [themeEntitlements, themesForSale])
   const themePrices = useThemePrices(themesForSale && Boolean(onThemeStyleChange))
-  const shownStyle = styleLocked(themeStyle) ? DEFAULT_THEME_STYLE : themeStyle
-  const previewingLocked = Boolean(themePreview && styleLocked(themePreview))
+  const shownStyle = !isThemeStyleOffered(themeStyle) || styleLocked(themeStyle) ? DEFAULT_THEME_STYLE : themeStyle
+  const previewingLocked = Boolean(themePreview && isThemeStyleOffered(themePreview) && styleLocked(themePreview))
   // A live preview of a locked style ends when Settings closes.
   useEffect(() => () => onThemePreviewChange?.(null), [onThemePreviewChange])
 

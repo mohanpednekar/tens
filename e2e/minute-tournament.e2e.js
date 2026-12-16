@@ -226,3 +226,20 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   await expect(bank.getByText('10 of 10', { exact: true })).toBeVisible()
   await expect(bank.getByText('Next attempt in', { exact: false })).toHaveCount(0)
 })
+
+test('Production keeps the Factory and holds back Sprints and Min It', async ({ page }) => {
+  test.skip(process.env.TENS_RELEASE_PROFILE !== 'production', 'Run with the production feature profile')
+  const snapshot = SEEDS.s3()
+  snapshot.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+  await page.addInitScript(state => {
+    localStorage.setItem('tens_game_state', JSON.stringify(state))
+    localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+  }, snapshot)
+  await page.setViewportSize({ width: 430, height: 932 })
+  await page.goto('')
+  await expect(page.getByRole('heading', { name: 'Byte Factory', level: 1 })).toBeVisible()
+  const arena = page.getByRole('button', { name: 'open arena', exact: true })
+  if (await arena.isVisible()) await arena.click()
+  await expect(page.getByRole('heading', { name: /^(Sprints|Min It)$/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /screen: (Sprints|Min It)$/ })).toHaveCount(0)
+})

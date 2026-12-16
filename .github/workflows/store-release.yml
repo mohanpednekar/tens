@@ -51,6 +51,15 @@ on:
         type: choice
         options: [testflight, public_testflight, submit, none]
         default: testflight
+      ios_release_profile:
+        description: "production = signed Release Candidate, upload only; assign manually to Release Candidate"
+        type: choice
+        options: [default, production]
+        default: default
+      ios_app_store_version:
+        description: "Production only: reserved App Store date version (YY.M.D)"
+        type: string
+        required: false
       upload_listing:
         description: Also upload listing text, screenshots and graphics
         type: boolean
@@ -84,15 +93,14 @@ env:
   VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
   VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
   VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
-  VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.upload_listing) }}
+  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.ios_release_profile != 'production' && inputs.upload_listing) }}
 
 jobs:
   android:
     # Parked until the maintainer enables it: requires STORE_ANDROID_ENABLED == 'true' (see top).
     if: >-
       vars.STORE_ANDROID_ENABLED == 'true' && (
-      (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.platforms != 'ios') ||
+      (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.ios_release_profile != 'production' && inputs.platforms != 'ios') ||
       (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -170,6 +178,9 @@ jobs:
 
       - name: Build the signed release AAB
         if: env.PLAY_PROMOTE_FROM == 'none'
+        env:
+          # Preserve the existing Android opt-in independently of iOS TestFlight.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: yarn android:aab
 
       - name: Release notes from CHANGELOG.md
@@ -245,7 +256,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
-          PUBLIC_TESTFLIGHT_FALLBACK: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_action == 'public_testflight' }}
+          PUBLIC_TESTFLIGHT_FALLBACK: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_action == 'public_testflight' && inputs.ios_release_profile != 'production' }}
           TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -257,7 +268,7 @@ jobs:
     needs: testflight-preflight
     if: >-
       !cancelled() && (
-      (github.event_name == 'workflow_dispatch' && inputs.platforms != 'android' && (inputs.ios_action == 'testflight' || inputs.ios_action == 'submit')) ||
+      (github.event_name == 'workflow_dispatch' && (inputs.ios_release_profile == 'production' || (inputs.platforms != 'android' && (inputs.ios_action == 'testflight' || inputs.ios_action == 'submit')))) ||
       (github.run_attempt == 1 && needs.testflight-preflight.outputs.mode == 'upload'))
     permissions:
       contents: write # Reserve the build identity before transport and record Apple visibility.
@@ -271,6 +282,8 @@ jobs:
     # default when no build exists (deliver's build watcher has no timeout of its own).
     timeout-minutes: 90
     env:
+      TENS_RELEASE_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_release_profile == 'production' && 'production' || '' }}
+      TENS_RC_APP_STORE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_release_profile == 'production' && inputs.ios_app_store_version || '' }}
       IOS_ACTION: ${{ inputs.ios_action == 'submit' && 'submit' || 'testflight' }}
       TESTFLIGHT_INTERNAL_ONLY: ${{ needs.testflight-preflight.outputs.lane == 'internal' }}
       TESTFLIGHT_CADENCE_LANE: ${{ needs.testflight-preflight.outputs.lane }}
@@ -288,6 +301,27 @@ jobs:
         with:
           ref: ${{ needs.testflight-preflight.outputs.sha || github.sha }}
           persist-credentials: false
+
+      - name: Guard the private Release Candidate upload
+        if: env.TENS_RELEASE_PROFILE == 'production'
+        env:
+          RC_PLATFORMS: ${{ inputs.platforms }}
+          RC_IOS_ACTION: ${{ inputs.ios_action }}
+        run: |
+          if [ "$RC_PLATFORMS" != ios ] || [ "$RC_IOS_ACTION" != testflight ] ||
+             [ "$TESTFLIGHT_INTERNAL_ONLY" != false ] || [ "$UPLOAD_LISTING" != false ] ||
+             [ -n "$TESTFLIGHT_CADENCE_LANE" ]; then
+            echo "::error::Release Candidate is a manual iOS TestFlight upload only; no listing or submission."
+            exit 1
+          fi
+          version="$(node -p 'require("./package.json").version')"
+          if ! [[ "$version" =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release Candidate needs a shipping version (1.0.0 or newer), not a 0.x beta."
+            exit 1
+          fi
+          node scripts/bump-version.mjs --validate-app-store-date-version="$TENS_RC_APP_STORE_VERSION"
+          node scripts/store-release-notes.mjs --testflight "$version" production >/dev/null
+          echo "Release Candidate: assign the uploaded build only to the private Release Candidate group." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check required secrets
         env:
@@ -373,6 +407,9 @@ jobs:
 
       - name: Build web assets and sync the iOS project
         if: env.IOS_ACTION == 'testflight'
+        env:
+          # Internal and external iOS TestFlight use an explicit opt-in, with no web-config fallback.
+          VITE_SENTRY_DSN: ${{ env.TENS_RELEASE_PROFILE != 'production' && vars.VITE_SENTRY_DSN_IOS_TESTFLIGHT || '' }}
         run: |
           # Use the same trusted channel flag passed to the Internal Only archive step.
           export TENS_IOS_INTERNAL_DEV_MODE=0
@@ -418,6 +455,10 @@ jobs:
           IOS_APP_STORE_PROFILE_BASE64: ${{ secrets.IOS_APP_STORE_PROFILE_BASE64 }}
         run: |
           bash scripts/with-ios-store-signing.sh bundle exec fastlane ios beta internal_only:"$TESTFLIGHT_INTERNAL_ONLY"
+          if [ "$TENS_RELEASE_PROFILE" = production ]; then
+            mkdir -p build/ios
+            node scripts/production-candidate-receipt.mjs
+          fi
           printf 'Uploaded iOS commit `%s` (internal only: `%s`).\n' \
             "$(git rev-parse HEAD)" "$TESTFLIGHT_INTERNAL_ONLY" >> "$GITHUB_STEP_SUMMARY"
 

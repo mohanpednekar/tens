@@ -8,21 +8,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Collapsed Power cards show Charge up beneath the meter when a manual charge is available.
 
 ### Changed
-- Min It has its own Arena screen next to Sprints. Rounds use the Factory layout with a clear scoring goal and ten seconds to plan. Only successful moves spend a tap.
-- Restyled the Min It lobby with an attempt refill meter, wider room-code entry, and separate Match and Solo controls.
 
 ### Deprecated
 
 ### Removed
-- Removed the Generators Bought scoring goal from Min It. Generator purchases still work as before.
 
 ### Fixed
 
 ### Security
 
+
+## [0.65.0] - 2026-12-16
+
+### Added
+- Collapsed Power cards show Charge up beneath the meter when a manual charge is available.
+
+### Changed
+- About opens the TENS website for trailers instead of playing promotional video inside the game.
+- Min It has its own Arena screen next to Sprints. Rounds use the Factory layout with a clear scoring goal and ten seconds to plan. Only successful moves spend a tap.
+- Restyled the Min It lobby with an attempt refill meter, wider room-code entry, and separate Match and Solo controls.
+
+### Removed
+- Removed the Generators Bought scoring goal from Min It. Generator purchases still work as before.
+
+### Fixed
+- Factory balance and Compute detail buttons match their visible text for voice control.
+- Achievement notifications no longer hold up the first Reboot guide.
 
 ## [0.64.0] - 2026-12-16
 

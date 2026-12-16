@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FREE_THEME_STYLES, IAP_PRODUCTS, PAID_THEME_STYLES, themeProductKey } from 'services/config'
-import { THEMES_FOR_SALE, isThemeStyleUnlocked, resolveAppliedThemeStyle } from 'services/themeShop'
+import { THEMES_FOR_SALE, isThemeStyleOffered, isThemeStyleUnlocked, resolveAppliedThemeStyle } from 'services/themeShop'
 import { DEFAULT_THEME_STYLE, THEME_STYLE_IDS } from 'theme/tokens'
 
 const owning = (overrides = {}) => ({ themeBundle: false, themes: [], ...overrides })
@@ -34,6 +34,16 @@ describe('theme shop', () => {
     // All themes covers styles added after it was bought.
     expect(isThemeStyleUnlocked('a-style-from-next-year', owning({ themeBundle: true }), true)).toBe(true)
     expect(isThemeStyleUnlocked(other, null, true)).toBe(true)
+  })
+
+  it('withholds paid native release styles even for a saved style or preview', () => {
+    const [paid] = PAID_THEME_STYLES
+    expect(FREE_THEME_STYLES.every(style => isThemeStyleOffered(style, true))).toBe(true)
+    expect(PAID_THEME_STYLES.every(style => !isThemeStyleOffered(style, true))).toBe(true)
+    expect(isThemeStyleOffered(paid, false)).toBe(true)
+    const release = { entitlements: null, forSale: false, hidePaid: true }
+    expect(resolveAppliedThemeStyle({ ...release, saved: paid, preview: paid })).toBe(DEFAULT_THEME_STYLE)
+    expect(resolveAppliedThemeStyle({ ...release, saved: 'classic', preview: paid })).toBe('classic')
   })
 
   it('draws the preview first, else the saved style while it is owned, else the default', () => {
