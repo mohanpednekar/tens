@@ -19,7 +19,7 @@ the default appearance in this build without erasing the saved preference.
 The existing web and TestFlight style policies are unchanged.
 
 Only describe features available in the submitted build. Native Production
-uses the reviewed [public changelog](PRODUCTION_CHANGELOG.md), not Alpha and
+uses the reviewed [public changelog](store-drafts/premiere/player-release-notes.txt), not Alpha and
 Beta history. For each update, review the in-game notes, listing copy,
 preview, screenshots, and launch website placements together. Keep previews
 of unavailable features out of premiere placements; an existing beta or web

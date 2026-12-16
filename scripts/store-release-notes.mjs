@@ -160,7 +160,7 @@ const testflightMain = () => {
   const [, , , version, mode, commit, capability] = process.argv
   if (!VERSION.test(version)) throw new Error('Expected an exact version')
   const root = dirname(dirname(fileURLToPath(import.meta.url)))
-  const source = mode === 'production' ? 'docs/PRODUCTION_CHANGELOG.md' : 'CHANGELOG.md'
+  const source = mode === 'production' ? 'docs/store-drafts/premiere/player-release-notes.txt' : 'CHANGELOG.md'
   const changelog = readFileSync(join(root, source), 'utf8')
   let releaseNotes
   try {

@@ -183,7 +183,7 @@ export function createViteConfig({
         },
       },
       tensChangelogPlugin(path.resolve(srcPath, '..',
-        capacitor && env.TENS_RELEASE_PROFILE === 'production' ? 'docs/PRODUCTION_CHANGELOG.md' : 'CHANGELOG.md')),
+        capacitor && env.TENS_RELEASE_PROFILE === 'production' ? 'docs/store-drafts/premiere/player-release-notes.txt' : 'CHANGELOG.md')),
       devServerCspPlugin(),
       ...(webSite ? [{
         name: 'tens-web-canonical',
