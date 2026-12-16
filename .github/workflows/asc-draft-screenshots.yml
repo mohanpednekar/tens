@@ -1,0 +1,117 @@
+name: Stage approved iOS screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Successful upload-only production RC workflow run ID
+        type: string
+        required: true
+      screenshot_run:
+        description: Trusted run ID with the tens-approved-production-screenshots artifact
+        type: string
+        required: true
+      manifest_sha256:
+        description: SHA-256 of the approved en-US native screenshot manifest
+        type: string
+        required: true
+      app_store_version:
+        description: Exact attached App Store version (YY.M.D)
+        type: string
+        required: true
+      build_number:
+        description: Exact attached Apple build number
+        type: string
+        required: true
+      mode:
+        description: plan is read-only; apply adds the approved screenshots to this draft only
+        type: choice
+        options: [plan, apply]
+        default: plan
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: tens-draft-apple-screenshots
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      && github.repository == 'mohanpednekar/tens' && github.actor == 'mohanpednekar'
+      && github.triggering_actor == 'mohanpednekar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: store-release
+    defaults:
+      run:
+        shell: bash
+    env:
+      TENS_CANDIDATE_RUN: ${{ inputs.candidate_run }}
+      TENS_SCREENSHOTS_RUN: ${{ inputs.screenshot_run }}
+      TENS_DRAFT_MODE: ${{ inputs.mode }}
+      TENS_DRAFT_MANIFEST_SHA256: ${{ inputs.manifest_sha256 }}
+      TENS_DRAFT_VERSION: ${{ inputs.app_store_version }}
+      TENS_DRAFT_BUILD: ${{ inputs.build_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-yarn
+      - name: Validate provenance for the selected artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { assertDispatch } from './scripts/store-assets/asc-draft-screenshots.mjs'
+          assertDispatch(process.env)
+          NODE
+          [[ "$TENS_CANDIDATE_RUN" =~ ^[1-9][0-9]*$ && "$TENS_SCREENSHOTS_RUN" =~ ^[1-9][0-9]*$ ]]
+          candidate="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TENS_CANDIDATE_RUN")"
+          jq -e '.event == "workflow_dispatch" and .conclusion == "success"
+            and .path == ".github/workflows/store-release.yml"
+            and .head_repository.full_name == "mohanpednekar/tens"' <<<"$candidate" >/dev/null
+          source_sha="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<<"$candidate")"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TENS_SCREENSHOTS_RUN" | jq -e             --arg sha "$source_sha" '.head_repository.full_name == "mohanpednekar/tens"
+              and .conclusion == "success" and .head_sha == $sha' >/dev/null
+          printf 'TENS_VERIFIED_RC_SOURCE=%s\n' "$source_sha" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run }}
+          name: tens-ios-store-release
+          path: ${{ runner.temp }}/tens-approved-receipt
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.screenshot_run }}
+          name: tens-approved-production-screenshots
+          path: ${{ runner.temp }}/tens-approved-screenshots
+      - name: Bind the release receipt to the verified workflow checkout
+        run: |
+          mapfile -d '' files < <(find "$RUNNER_TEMP/tens-approved-receipt" -type f -name release-candidate.json -print0)
+          [[ "${#files[@]}" -eq 1 ]]
+          jq -e --arg sha "$TENS_VERIFIED_RC_SOURCE"             '.profile == "production" and .sourceSha == $sha' "${files[0]}" >/dev/null
+          cp -- "${files[0]}" "$RUNNER_TEMP/tens-rc-validated.json"
+      - name: Stage or plan the reviewed screenshots
+        env:
+          TENS_RC_RECEIPT: ${{ runner.temp }}/tens-rc-validated.json
+          TENS_SCREENSHOT_BUNDLE: ${{ runner.temp }}/tens-approved-screenshots
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          node scripts/store-assets/asc-draft-screenshots.mjs > "$RUNNER_TEMP/tens-draft-screenshots.json"
+          cat "$RUNNER_TEMP/tens-draft-screenshots.json"
+          printf 'Draft screenshots: **%s** for **%s (%s)**. No submission or release.\n' \
+            "$TENS_DRAFT_MODE" "$TENS_DRAFT_VERSION" "$TENS_DRAFT_BUILD" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tens-draft-screenshot-report
+          path: ${{ runner.temp }}/tens-draft-screenshots.json
+          if-no-files-found: error
