@@ -72,7 +72,11 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 - **Min It — private Game Center rooms:** native iOS/iPadOS requires the registered
   `TensGameServices` plugin, `VITE_TENS_GAME_SERVICES_ENABLED=true` and actual configured queue names in
   `VITE_GAME_CENTER_MINUTE_DUEL_V1_QUEUE` and `VITE_GAME_CENTER_MINUTE_GROUP_V1_QUEUE`. Keep them unset
-  until a signed two-device check. In App Store Connect configure separate real-time rule sets and queues with
+  on web, external and unclassified builds. For the scheduled Internal Only build, set
+  `TENS_INTERNAL_LIVE_GAME_CENTER=true` and set `TENS_INTERNAL_MINUTE_DUEL_QUEUE` and
+  `TENS_INTERNAL_MINUTE_GROUP_QUEUE` to the exact two distinct queue names. Missing configuration
+  keeps the feature off. The archive validates Game Center alongside the existing signed CloudKit
+  entitlement before upload. In App Store Connect configure separate real-time rule sets and queues with
   2–2 and 2–6 players respectively. Both must **require equality of the nonempty request party code** with no
   relaxation or public fallback; the app supplies it to every search. Apple’s compatible-rule expression is
   `requests[0].properties.partyCode == requests[1].properties.partyCode`. Use Game Center on the bundle and add its
@@ -179,3 +183,19 @@ RevenueCat product ids, not entitlements. Settings → Style previews a locked s
 (`App.jsx` `themePreview`, cleared when Settings unmounts) with buy / All themes / restore; a saved style that
 is no longer owned draws the default while keeping the saved choice. A new style needs its store product created
 (App Store Connect: `asc-iap-products.yml`, `docs/AUTOMATION.md`; `docs/RELEASE_IOS.md`).
+
+### Provisioning Internal TestFlight private Game Center queues
+
+The standalone `scripts/bootstrap-private-game-center.mjs` only reads by default.
+Supply a short-lived authorized App Store Connect bearer token via
+`TENS_ASC_MATCHMAKING_TOKEN`; do not commit or paste it into command arguments. An
+explicit `--apply` creates missing resources and then re-reads them. It neither
+updates nor deletes existing resources, and stops before writing on any mismatch.
+The owner-reviewed **TENS private Game Center queues** manual workflow can use the existing protected release credentials on main. Run it first with apply off to check the plan, then apply only after inspecting it. It does not enable builds or modify releases. After successful readback use:
+
+- Duel: `com.mohanpednekar.tens.minute.private.duel.v1.queue`.
+- Group: `com.mohanpednekar.tens.minute.private.group.v1.queue`.
+
+No classic matchmaking bundle is linked. The Apple references are
+[private party codes](https://developer.apple.com/documentation/gamekit/letting-players-join-matches-using-party-codes)
+and [ruleset and queue setup](https://developer.apple.com/documentation/gamekit/finding-players-using-matchmaking-rules).

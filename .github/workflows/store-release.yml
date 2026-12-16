@@ -349,11 +349,37 @@ jobs:
           fi
           echo "upload=$upload" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve private Internal Only Game Center settings
+        if: env.IOS_ACTION == 'testflight' && env.TESTFLIGHT_INTERNAL_ONLY == 'true'
+        env:
+          ENABLE: ${{ vars.TENS_INTERNAL_LIVE_GAME_CENTER }}
+          DUEL: ${{ vars.TENS_INTERNAL_MINUTE_DUEL_QUEUE }}
+          GROUP: ${{ vars.TENS_INTERNAL_MINUTE_GROUP_QUEUE }}
+        run: |
+          if [[ "$ENABLE" != true || -z "$DUEL" || -z "$GROUP" ]]; then
+            exit 0
+          fi
+          if [[ ! "$DUEL" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]{0,119}$ ||
+                ! "$GROUP" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]{0,119}$ || "$DUEL" == "$GROUP" ]]; then
+            echo "::error::Expected two distinct valid Internal Game Center queue names."
+            exit 1
+          fi
+          {
+            echo "TENS_ARCHIVE_GAME_CENTER=true"
+            echo "VITE_TENS_GAME_SERVICES_ENABLED=true"
+            printf 'VITE_GAME_CENTER_MINUTE_DUEL_V1_QUEUE=%s\n' "$DUEL"
+            printf 'VITE_GAME_CENTER_MINUTE_GROUP_V1_QUEUE=%s\n' "$GROUP"
+          } >> "$GITHUB_ENV"
+
       - name: Build web assets and sync the iOS project
         if: env.IOS_ACTION == 'testflight'
         run: |
           # Use the same trusted channel flag passed to the Internal Only archive step.
           export TENS_IOS_INTERNAL_DEV_MODE=0
+          if [ "${TENS_ARCHIVE_GAME_CENTER:-}" != true ]; then
+            export VITE_GAME_CENTER_MINUTE_DUEL_V1_QUEUE=
+            export VITE_GAME_CENTER_MINUTE_GROUP_V1_QUEUE=
+          fi
           if [ "$TESTFLIGHT_INTERNAL_ONLY" = true ]; then
             export TENS_IOS_INTERNAL_DEV_MODE=1
           fi
