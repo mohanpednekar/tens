@@ -4,6 +4,29 @@ How Tens gets from a merged version bump to both stores with as little manual wo
 allow. Manual build/signing detail lives in `docs/RELEASE_ANDROID.md` / `docs/RELEASE_IOS.md`;
 privacy/rating answers in `docs/STORE_LISTING.md`.
 
+## iOS Release Candidate and feature switches
+
+`release-features.json` is the reviewable table: one row per optional capability,
+one column each for Alpha, Beta, and Production. A named profile can restrict a
+feature; it does not grant Apple entitlements or enable an unconfigured service.
+An unset profile preserves the existing Alpha and public Beta pipelines. The
+initial Production column holds back Sprints, Min It, Dark Web, iCloud, and
+monetization. Factory Challenges remain part of the core upgrade progression, so
+speed-upgrade rewards aren't orphaned. Saved progress and past unlocks are not erased.
+
+For an App Store-eligible RC, use a reviewed shipping-version commit (1.0.0 or
+newer) and manually run **Store release** with `platforms: ios`,
+`ios_action: testflight`, and `ios_release_profile: production`. This uploads
+one regular build without uploading the listing, submitting review, or assigning
+Alpha or Beta groups. In TestFlight, add that exact build only to **Release
+Candidate**, with automatic distribution disabled. After signed device checks,
+select the same version and build in App Store Connect and use manual release.
+Do not use the legacy submit workflow to pick whichever build is latest.
+
+For a feature wave, review the Beta switch first, test it, then change only that
+feature in the Production column for the next candidate. Rebuild and retest when
+switches change. Do not use remote switches to introduce an unreviewed feature.
+
 ## What is automated
 
 | Piece | Source of truth | Tool |

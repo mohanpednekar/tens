@@ -1,3 +1,4 @@
+import { SPRINTS_ENABLED } from 'services/config'
 import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
@@ -466,7 +467,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const seePower = shown({ kind: 'anyOf', conditions: [{ kind: 'powerPageUnlocked' }, { kind: 'achievementEarned', id: 'powerUser' }] })
   const seeFlops = shown({ kind: 'computeFlopsPageUnlocked' })
   const seeReboot = shown({ kind: 'rebootReached' })
-  const seeSprints = shown({ kind: 'dailyChallengesUnlocked' })
+  const seeSprints = SPRINTS_ENABLED && shown({ kind: 'dailyChallengesUnlocked' })
   const normalSave = !game?.sandboxActive && !game?.devModeActive
   const { iapAvailable, adsAvailable } = getMonetizationService()
   const seeLatePurge = shown({ kind: 'lifetimePurges', min: 1 })

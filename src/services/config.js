@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core'
 import { IS_NATIVE_BUILD } from 'virtual:tens-features'
 import { THEME_STYLE_IDS } from 'theme/tokens'
 
-export { ADS_ENABLED, DEV_MODE_ENABLED, CLOUD_SAVE_ENABLED, GAME_SERVICES_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'virtual:tens-features'
+export { DARK_WEB_ENABLED, ICLOUD_ENABLED, MIN_IT_ENABLED, SPRINTS_ENABLED, ADS_ENABLED, DEV_MODE_ENABLED, CLOUD_SAVE_ENABLED, GAME_SERVICES_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'virtual:tens-features'
 
 // Only real native runtimes can use the platform’s own separate leaderboard.
 export const MULTIPLAYER_PROVIDERS = Object.freeze({ ios: 'game-center', android: 'play-games' })

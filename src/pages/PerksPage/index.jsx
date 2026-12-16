@@ -1,3 +1,4 @@
+import { SPRINTS_ENABLED } from 'services/config'
 import { getFactoryTuningCost, getFactoryTuningLevel } from 'game/factoryTuning'
 import BuyMaxToggle from 'components/BuyMaxToggle'
 import BuyModeToggle from 'components/BuyModeToggle'
@@ -1543,7 +1544,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         </UpgradeRow>
         )}
       </Category>
-      {isComputeCoreConversionUnlocked(state) && isDailyChallengesAvailable(state) && (
+      {SPRINTS_ENABLED && isComputeCoreConversionUnlocked(state) && isDailyChallengesAvailable(state) && (
         <Category aria-label="sprint rewards category">
           <CategoryHeading>Sprints</CategoryHeading>
           <UpgradeRow

@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { assembleWebSitePlugin, WEB_GAME_BASE } from './scripts/lib/assemble-web-site.mjs'
 import { parsePlayerChangelog } from './scripts/lib/player-changelog.mjs'
 
+import releaseFeatures from './release-features.json' with { type: 'json' }
+
 export const FEATURES_MODULE_ID = 'virtual:tens-features'
 const DEV_PAGE_MODULE_ID = 'virtual:tens-dev-page'
 export const CHANGELOG_MODULE_ID = 'virtual:tens-changelog'
@@ -14,15 +16,28 @@ export const CHANGELOG_MODULE_ID = 'virtual:tens-changelog'
  * their flag; cloud save needs a Firebase web config; error reporting needs a Sentry DSN
  * (`VITE_SENTRY_DSN`). Everything defaults to off.
  */
-export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env = {} } = {}) => ({
-  DEV_MODE_ENABLED: localDev || (capacitor && env.TENS_IOS_INTERNAL_DEV_MODE === '1'),
-  IS_NATIVE_BUILD: capacitor,
-  ADS_ENABLED: capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
-  IAP_ENABLED: capacitor && env.VITE_TENS_IAP_ENABLED === 'true',
-  GAME_SERVICES_ENABLED: capacitor && env.VITE_TENS_GAME_SERVICES_ENABLED === 'true',
-  CLOUD_SAVE_ENABLED: Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID),
-  ERROR_REPORTING_ENABLED: sentryIngestOrigin(env.VITE_SENTRY_DSN) !== null,
-})
+export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env = {} } = {}) => {
+  const profile = env.TENS_RELEASE_PROFILE || ''
+  if (profile && !['alpha', 'beta', 'production'].includes(profile)) {
+    throw new Error(`Unknown TENS_RELEASE_PROFILE: ${profile}`)
+  }
+  // Unset is the existing pipeline. Named profiles may restrict an existing
+  // flag, but cannot turn on an entitlement, SDK, or native capability.
+  const permits = key => !profile || releaseFeatures[key]?.[profile] === true
+  return {
+    DEV_MODE_ENABLED: permits('devMode') && (localDev || (capacitor && env.TENS_IOS_INTERNAL_DEV_MODE === '1')),
+    IS_NATIVE_BUILD: capacitor,
+    ADS_ENABLED: permits('ads') && capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
+    IAP_ENABLED: permits('purchases') && capacitor && env.VITE_TENS_IAP_ENABLED === 'true',
+    GAME_SERVICES_ENABLED: permits('gameServices') && capacitor && env.VITE_TENS_GAME_SERVICES_ENABLED === 'true',
+    CLOUD_SAVE_ENABLED: permits('cloudSave') && Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID),
+    ERROR_REPORTING_ENABLED: permits('errorReporting') && sentryIngestOrigin(env.VITE_SENTRY_DSN) !== null,
+    ICLOUD_ENABLED: permits('iCloud'),
+    SPRINTS_ENABLED: permits('sprints'),
+    MIN_IT_ENABLED: permits('minIt'),
+    DARK_WEB_ENABLED: permits('darkWeb'),
+  }
+}
 
 /**
  * The origin Sentry events are sent to, from a DSN like `https://<key>@o1.ingest.sentry.io/2`, or

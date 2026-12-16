@@ -7,7 +7,7 @@ import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
-import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, MULTIPLAYER_PLATFORM } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DARK_WEB_ENABLED, DEV_MODE_ENABLED, ICLOUD_ENABLED, MIN_IT_ENABLED, MULTIPLAYER_PLATFORM, SPRINTS_ENABLED } from 'services/config'
 import { minuteFriendsAvailable } from 'services/minuteMatch'
 import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
@@ -333,7 +333,7 @@ function RunningGame({ iCloudStartupProof }) {
   const showingProgress = isProgressPage(page)
   const showDev = DEV_MODE_ENABLED && !game.sandboxActive
   // Progress → Dark web lists the secret achievements once one is earned.
-  const showDarkWeb = ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
+  const showDarkWeb = DARK_WEB_ENABLED && ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
 
   const showBoosters = isComputeCoreConversionUnlocked(game.state)
   const showComputeFlops = isComputeFlopsPageRevealed(game.state)
@@ -343,9 +343,10 @@ function RunningGame({ iCloudStartupProof }) {
   const showHyperscale = mainGameUnlocked && !getActiveChallenge(game.state)
     && isAchievementConditionMet(game.state, { kind: 'rebootReached' })
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
-  const showArena = mainGameUnlocked && isDailyChallengesAvailable(game.state)
+  const arenaUnlocked = mainGameUnlocked && isDailyChallengesAvailable(game.state)
+  const showArena = SPRINTS_ENABLED && arenaUnlocked
   const allowMinuteBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
-  const showMinute = showArena && !game.sandboxActive &&
+  const showMinute = MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
     (DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
 
   const unavailable = new Set([
@@ -920,6 +921,10 @@ const SyncBeforeStart = ({ children, onPlayOffline, onRetry }) =>
   </ThemeProvider>
 
 function App() {
+  return ICLOUD_ENABLED ? <ICloudApp /> : <RunningGame />
+}
+
+function ICloudApp() {
   const [initialCandidate] = useState(startupICloudCandidate)
   const presence = useICloudPresence(Boolean(initialCandidate))
   if (presence.blocked) return <ICloudLiveMirror />

@@ -13,7 +13,7 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: native.platform },
   registerPlugin: () => native.bridge,
 }))
-vi.mock('services/config', () => ({ IS_NATIVE_BUILD: true }))
+vi.mock('services/config', () => ({ ICLOUD_ENABLED: true, IS_NATIVE_BUILD: true }))
 
 import { loadICloudBackup } from 'services/iCloudBackup'
 
