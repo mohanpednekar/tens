@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   advanceMinute, getMinuteChoices, getMinuteScore, getMinutePeriod, getMinuteProblem,
-  MINUTE_LENGTH_MS, MINUTE_PROFILES, MINUTE_TAPS, playMinute, startMinute,
+  MINUTE_COUNTDOWN_MS, getMinuteTimeLeft, MINUTE_LENGTH_MS, MINUTE_PROFILES, MINUTE_TAPS, playMinute, startMinute,
 } from './minuteTournament.js'
 import { MONEY_ID } from './layers.js'
 
@@ -30,6 +30,17 @@ describe('Minute to Win It', () => {
     expect(new Set(profiles.map(p => p.startBytes)).size).toBeGreaterThan(10)
     expect(new Set(Array.from({ length: 75 }, (_, i) => getMinuteProblem(at + i * 86_400_000).objective.kind)).size).toBe(6)
     expect(profiles.every(p => p.production >= 32)).toBe(true)
+  })
+
+  test('the ten-second preview freezes production and taps before a full minute', () => {
+    const start = MINUTE_COUNTDOWN_MS
+    const run = startMinute(seed(MINUTE_PROFILES[0]), start)
+    expect(advanceMinute(run, start - 1)).toBe(run)
+    expect(playMinute(run, 'accelerate', start - 1)).toBe(run)
+    expect(getMinuteTimeLeft(run, start - 1)).toBe(MINUTE_LENGTH_MS)
+    expect(getMinuteTimeLeft(run, start)).toBe(MINUTE_LENGTH_MS)
+    expect(advanceMinute(run, start + MINUTE_LENGTH_MS - 1).finished).toBe(false)
+    expect(advanceMinute(run, start + MINUTE_LENGTH_MS).finished).toBe(true)
   })
 
   test('charges only accepted actions and allows no eleventh tap, even in the same frame', () => {

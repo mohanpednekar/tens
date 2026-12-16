@@ -2,12 +2,12 @@ import { advanceMinuteBot, startMinuteBot } from './minuteBots'
 // Transport-independent match referee. Only the elected host runs this state.
 // A peer submits an action ID, never a time, a balance, or a number of taps used.
 import {
-  advanceMinute, getMinuteChoices, getMinuteScore, getMinuteMatchProblem,
+  MINUTE_COUNTDOWN_MS, advanceMinute, getMinuteChoices, getMinuteFactory, getMinuteScore, getMinuteMatchProblem,
   MINUTE_LENGTH_MS, MINUTE_TAPS, playMinute, startMinute,
 } from './minuteTournament'
 import { MONEY_ID } from './layers'
 
-export const MINUTE_JOIN_LEAD_MS = 1_000
+export const MINUTE_JOIN_LEAD_MS = MINUTE_COUNTDOWN_MS
 export const MINUTE_MAX_GROUP = 6
 
 export const minuteSize = kind => kind === 'duel' ? 2 : MINUTE_MAX_GROUP
@@ -114,6 +114,7 @@ export const getMinuteMatchFrame = (match, to, now) => {
     score: player.run.score,
     problem: { id: match.problem.id, name: match.problem.profile.name, production: match.problem.profile.production, objective: match.problem.objective, resets: match.problem.profile.resets, overclock: match.problem.profile.overclock },
     choices: getMinuteChoices(player.run),
+    factory: getMinuteFactory(player.run),
     results: match.finished ? getMinuteResults(match) : null,
   }
 }

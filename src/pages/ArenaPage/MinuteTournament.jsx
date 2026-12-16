@@ -1,16 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   advanceMinute, getMinuteChoices, getMinuteProblem, getMinuteTimeLeft,
-  MINUTE_LENGTH_MS, MINUTE_TAPS, playMinute, startMinute,
+  getMinuteFactory, MINUTE_COUNTDOWN_MS, MINUTE_LENGTH_MS, playMinute, startMinute,
 } from 'game/minuteTournament'
-import { formatBitsInNearestUnit } from 'game/engine'
-import { MONEY_ID } from 'game/layers'
+import { useTheme } from 'styled-components'
+import { PageTitle } from 'components/PageHeader'
+import { getMinuteClockPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
+import FactoryButton, { ButtonContent, ButtonIcon, ButtonLabel } from 'components/Button'
+import {
+  BitsBalance, BuyButton, BuyButtonCostLabel, BuyButtonIcon, BytePowerSegment, BytePowerSegmentFill, BytePowerSegments,
+  CardEffect, CardTitleGroup, CenteredCard, GlobalTickspeedCard, MoneyHero, MoneyHeroGroup,
+  OwnedText, TierLine, TierList, TierName, TierNameLabel, TierNameTrigger, UpgradeButton,
+} from 'pages/MainPage/styles'
+import { formatBitsInNearestUnit, formatCurrency, formatMoneyBalance } from 'game/engine'
+import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
 import { createMinuteBotTransport, createMinuteTransport, minuteFriendsAvailable } from 'services/minuteMatch'
 import { syncTime } from 'services/timeSync'
 import { getMinuteAttempts, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
 import { createMinuteSession, makeMinuteCode, readMinuteCode } from 'services/minuteMatch/session'
 
-import { Stage, Hero, SeedBadge, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen } from './MinuteTournament.styles'
+import { Stage, Hero, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions, IntroMarks } from './MinuteTournament.styles'
 
 const liveClock = () => ({ wall: Date.now(), mono: performance.now(), last: 0 })
 const readClock = clock => {
@@ -38,37 +47,148 @@ function RoundBoundary({ active, children }) {
     : children
 }
 
-function MinuteBoard({ balance, score, objective, remaining, choices, timeLeft, waiting, onTap }) {
+const INTRO_KEY = 'tens_min_it_intro'
+const readIntro = () => {
+  try { return window.localStorage.getItem(INTRO_KEY) }
+  catch { return null }
+}
+
+function MinuteIntro({ onPlay, onSkip }) {
   return <>
-    <Stats>
-      <div data-stat="clock"><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
-      <div data-stat="taps"><dt>Taps left</dt><dd>{remaining}<TapTrack $remaining={remaining} /></dd></div>
-      <div><dt>Balance</dt><dd>{formatBitsInNearestUnit(balance)}</dd></div>
-      <div data-stat="peak"><dt>{objective.label}</dt><dd>{formatMetric(score, objective.measure)}</dd></div>
-    </Stats>
+    <Hero>
+      <h2>Minute to Win It</h2>
+      <p>One free solo round.</p>
+    </Hero>
+    <IntroMarks aria-label="Min It format">
+      <li><span aria-hidden="true">◎</span><strong>One goal</strong></li>
+      <li><span aria-hidden="true">⏱</span><strong>60 seconds</strong></li>
+      <li><span aria-hidden="true">✦</span><strong>10 taps</strong></li>
+    </IntroMarks>
+    <Actions $intro>
+      <Button $primary onClick={onPlay}>Play free round</Button>
+      <Button $quiet onClick={onSkip}>Not now</Button>
+    </Actions>
+  </>
+}
+const priceOf = choice => choice.costUnit
+  ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}`
+  : formatBitsInNearestUnit(choice.cost)
+
+function MinuteFactory({ choices, factory, locked, onTap }) {
+  const theme = useTheme()
+  const byId = new Map(choices.map(choice => [choice.id, choice]))
+  const accelerate = byId.get('accelerate')
+  const action = choice => ({
+    'aria-label': choice.label,
+    'aria-description': `${choice.description} Cost: ${priceOf(choice)}.`,
+    title: choice.description,
+    disabled: locked || !choice.enabled || !choice.affordable,
+    onClick: () => onTap(choice.id),
+    type: 'button',
+  })
+  return <FactoryActions role="group" aria-label="Tournament actions">
+    {accelerate && <GlobalTickspeedCard>
+      <CardTitleGroup><h2>Accelerate</h2><CardEffect>Level {factory.accelerateLevel}</CardEffect></CardTitleGroup>
+      <FactoryButton data-minute-accelerate {...action(accelerate)} color={accelerate.affordable ? '#3b82f6' : 'darkgrey'}>
+        <ButtonIcon aria-hidden="true">🌐 </ButtonIcon><ButtonLabel>{priceOf(accelerate)}</ButtonLabel>
+      </FactoryButton>
+    </GlobalTickspeedCard>}
+    <TierList aria-label="Factory generators">
+      {factory.tiers.map((row, i) => {
+        const tier = TIER_DEFINITIONS[i]
+        const speed = byId.get(`speed:${row.id}`)
+        const buy = byId.get(row.id)
+        return <TierLine key={row.id} $accent={theme.tierAccents[i % theme.tierAccents.length]} aria-label={`${tier.name} layer`}>
+          <TierNameTrigger>
+            <TierName><TierNameLabel>{tier.symbol}</TierNameLabel></TierName>
+            <OwnedText title="Owned">{formatMetric(row.owned, 'count')}</OwnedText>
+          </TierNameTrigger>
+          {speed && <UpgradeButton {...action(speed)} variant="success"><ButtonContent>⚡ {priceOf(speed)}</ButtonContent></UpgradeButton>}
+          {buy && <BuyButton {...action(buy)} variant="plain" $progress={row.progress}>
+            <BuyButtonIcon>🛒 {row.levels}</BuyButtonIcon><BuyButtonCostLabel>{priceOf(buy)}</BuyButtonCostLabel>
+          </BuyButton>}
+        </TierLine>
+      })}
+    </TierList>
+    {choices.some(c => c.id.startsWith('one:')) && <Actions>
+      {choices.filter(c => c.id.startsWith('one:')).map(c => <FactoryButton data-minute-single key={c.id} {...action(c)} variant="plain">
+        <ButtonIcon>{c.label}</ButtonIcon><ButtonLabel>{priceOf(c)}</ButtonLabel>
+      </FactoryButton>)}
+    </Actions>}
+  </FactoryActions>
+}
+
+function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap }) {
+  const prepping = prepMs > 0
+  const seconds = Math.ceil(timeLeft / 1000)
+  const running = Boolean(choices && !prepping && !waiting && seconds > 0)
+  const urgent = running && seconds <= 10
+  const pulsedSecond = useRef(null)
+  useEffect(() => {
+    if (!running) { pulsedSecond.current = null; return }
+    if (pulsedSecond.current === seconds) return
+    pulsedSecond.current = seconds
+    // Don't replay missed ticks after the device wakes or a sheet covers the game.
+    if (eventHaptics && !document.hidden) playGameHaptic(getMinuteClockPulse(seconds))
+  }, [running, seconds, eventHaptics])
+  const balanceText = formatMoneyBalance(balance)
+  const exactBits = formatCurrency(balance)
+  return <>
+    <PageTitle>Min It</PageTitle>
     {choices && <>
-      <Timer value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
-      {waiting && <Meta role="status">Starting together…</Meta>}
-      {remaining === 0 && <Meta>All ten taps used. Your Factory keeps earning until time is up.</Meta>}
-      <Actions data-variant="factory" role="group" aria-label="Tournament actions">
-        {choices.map(choice => {
-          const price = choice.costUnit ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}` : formatBitsInNearestUnit(choice.cost)
-          return (
-          <Button key={choice.id} aria-label={choice.label} aria-description={`${choice.description} Cost: ${price}. ${choice.affordable ? '' : 'Not enough resources.'}`} title={choice.description}
-            data-short={choice.affordable ? undefined : 'true'} disabled={waiting || timeLeft === 0 || !choice.enabled || !choice.affordable} onClick={() => onTap(choice.id)}>
-            {choice.label}<small>{price}</small>
-          </Button>
-          )
-        })}
-      </Actions>
+    <CenteredCard $raised aria-label="Factory balance" role="group">
+      <MoneyHeroGroup>
+        <MoneyHero>{balanceText}</MoneyHero>
+        {balanceText !== exactBits && <BitsBalance aria-label={`balance in bits: ${exactBits}`}>{exactBits}</BitsBalance>}
+      </MoneyHeroGroup>
+      <BytePowerSegments aria-hidden="true">
+        {Array.from({ length: BITS_PER_BYTE }, (_, i) => <BytePowerSegment key={i}>
+          <BytePowerSegmentFill $fraction={Math.min(1, Math.max(0, factory.balanceProgress * BITS_PER_BYTE - i))} />
+        </BytePowerSegment>)}
+      </BytePowerSegments>
+    </CenteredCard>
+    </>}
+    {choices ? <Stats aria-label="Round status">
+      <div data-stat="clock" data-urgent={urgent || undefined}>
+        <span className="stat-label">{prepping ? 'Starts in' : 'Time left'}</span>
+        <strong role="timer" aria-label={prepping ? 'Preparation countdown' : 'Time left'}>
+          {prepping ? Math.ceil(prepMs / 1000) : timeText(timeLeft)}
+        </strong>
+        <Timer $urgent={urgent} value={prepping ? Math.min(prepMs, MINUTE_COUNTDOWN_MS) : timeLeft}
+          max={prepping ? MINUTE_COUNTDOWN_MS : MINUTE_LENGTH_MS}
+          aria-label={prepping ? 'Preparation time remaining' : 'Round time remaining'} />
+      </div>
+      <div data-stat="peak">
+        <h2>Goal: {objective.label}</h2>
+        <div className="score-line">
+          <span className="score-value"><span className="stat-label">Score</span><strong>{formatMetric(score, objective.measure)}</strong></span>
+          <span className="seed-multiplier" aria-label={`${seed.name}: ${seed.production} times production`} title={`${seed.name}: ×${seed.production} production`}>×{seed.production}</span>
+        </div>
+      </div>
+      <div data-stat="taps">
+        <span className="tap-label"><strong>{remaining}</strong> <span>taps left</span></span>
+        <TapTrack $remaining={remaining} />
+      </div>
+    </Stats> : <RoundGoal><div className="round-objective"><h2>Goal: {objective.label}</h2></div></RoundGoal>}
+    {choices && <>
+      {waiting && !prepping && <Meta role="status">Starting together…</Meta>}
+      <MinuteFactory choices={choices} factory={factory} locked={prepping || waiting || timeLeft === 0} onTap={onTap} />
     </>}
   </>
 }
 
-export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, onRoundActive }) {
+export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, eventHaptics = false, onRoundActive }) {
   const friends = allowFriends && minuteFriendsAvailable
   const usesAttempts = friends || allowBots
   const [run, setRun] = useState(null)
+  const [intro, setIntro] = useState(readIntro)
+  const [freeRun, setFreeRun] = useState(false)
+  const showIntro = (friends || allowPractice || allowBots) && intro !== 'seen' && intro !== 'played'
+  const freeAvailable = (friends || allowPractice || allowBots) && intro !== 'played'
+  const saveIntro = next => {
+    setIntro(next)
+    try { window.localStorage.setItem(INTRO_KEY, next) } catch { /* Local solo practice only. */ }
+  }
   const [elapsed, setElapsed] = useState(0)
   const [matchClock, setMatchClock] = useState(0)
   const [attempts, setAttempts] = useState(null)
@@ -87,7 +207,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const frame = match?.frame
   const playingPractice = Boolean(run && !run.finished)
   const playingMatch = match?.phase === 'play'
-  const fullRound = playingPractice || playingMatch
+  const fullRound = playingPractice || playingMatch || practiceFinished || matchFinished
   useLayoutEffect(() => {
     onRoundActive?.(fullRound)
     return () => onRoundActive?.(false)
@@ -152,10 +272,14 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     }
   }, [usesAttempts])
 
-  const open = () => {
+  const open = (free = false) => {
+    if (free ? !freeAvailable : !allowPractice) return
+    const round = startMinute(getMinuteProblem(Date.now()), MINUTE_COUNTDOWN_MS)
     practiceClock.current = liveClock()
     setElapsed(0)
-    setRun(startMinute(getMinuteProblem(Date.now()), 0))
+    setFreeRun(free)
+    setRun(round)
+    if (free) saveIntro('played')
   }
 
   const tapPractice = id => {
@@ -217,9 +341,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     }
   }
 
-  const hostNow = frame ? Math.max(frame.hostNow, matchClock + (match.offset ?? 0)) : null
+  const hostNow = frame ? Math.max(frame.hostNow, (matchClock || performance.timeOrigin + performance.now()) + (match.offset ?? 0)) : null
   const matchTimeLeft = frame ? Math.max(0, Math.min(MINUTE_LENGTH_MS, frame.endAt - hostNow)) : MINUTE_LENGTH_MS
   const home = !match && !run
+  const lobby = home && !showIntro
   const result = frame?.results
   const winLine = result?.winners.length
     ? result.winners.length > 1
@@ -228,12 +353,12 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     : 'No winner'
   return (
     <RoundBoundary active={fullRound}>
-    <Stage aria-label="Min It">
-      {home && <Hero>
+    <Stage aria-label="Min It" $round={Boolean(run || (frame && match.phase !== 'error'))}>
+      {home && showIntro && <MinuteIntro onPlay={() => open(true)} onSkip={() => saveIntro('seen')} />}
+      {lobby && <Hero>
         <h2>Minute to Win It</h2>
-        <p>60 seconds. Up to 10 moves. No autobuyers.</p>
       </Hero>}
-      {home && <Lobby>
+      {lobby && <Lobby>
         {usesAttempts && <>
           <Meta>{attempts ? `${attempts.balance} of ${MINUTE_ATTEMPT_LIMIT} attempts available. +1 per hour.` : 'Checking your attempts…'}</Meta>
         </>}
@@ -252,7 +377,8 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
           </>
           : <Meta>{allowBots ? 'Friends matches need Game Center.' : 'Practice preview. Live matches are not available in this build.'}</Meta>}
         {allowBots && <Button $primary={!friends} disabled={!attempts?.balance} onClick={playBot}>Play a bot</Button>}
-        {allowPractice && <Button $primary={!friends} onClick={open}>Start practice</Button>}
+        {freeAvailable && <Button $primary={!friends} onClick={() => open(true)}>Play free round</Button>}
+        {allowPractice && <Button $primary={!friends && !freeAvailable} onClick={() => open()}>Start practice</Button>}
       </Lobby>}
       {match?.phase === 'waiting' && <Lobby>
         {match.solo ? <p>Setting up a bot duel…</p> : <>
@@ -278,9 +404,8 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
         <Button onClick={reset}>Back to Min It</Button>
       </Lobby>}
       {frame && match.phase !== 'error' && <>
-        <SeedBadge><span>{frame.problem.name}</span><strong>×{frame.problem.production} production</strong></SeedBadge>
-        <MinuteBoard balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
-          choices={matchFinished ? null : frame.choices} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
+        <MinuteBoard eventHaptics={eventHaptics} seed={frame.problem} balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
+          choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
           onTap={id => session.current?.action(id)} />
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
@@ -291,12 +416,12 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
         </Lobby>}
       </>}
       {run && <>
-        <SeedBadge><span>{run.problem.profile.name}</span><strong>×{run.problem.profile.production} production</strong></SeedBadge>
-        <MinuteBoard balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
+        <MinuteBoard eventHaptics={eventHaptics} seed={run.problem.profile} balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
+          factory={getMinuteFactory(run)} prepMs={Math.max(0, run.startedAt - elapsed)}
           timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} />
         {practiceFinished && <Lobby>
           <Meta tabIndex={-1} ref={resultHeading}>Round complete</Meta>
-          <p>Practice score: <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>
+          <p>{freeRun ? 'Free round score:' : 'Practice score:'} <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>
           <Button $primary onClick={reset}>Back to Min It</Button>
         </Lobby>}
       </>}

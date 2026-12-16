@@ -1,3 +1,4 @@
+import { TIER_DEFINITIONS } from 'game/layers'
 import { makeMinuteBot } from 'game/minuteBots'
 // Each instance sees its own native-scoped player IDs. Wire packets carry no
 // Game Center player IDs; names come from the native roster. Match-local random
@@ -7,7 +8,7 @@ import {
   MINUTE_JOIN_LEAD_MS, minuteMatchAction, minuteSize, startMinuteMatch,
 } from 'game/minuteMatch'
 
-const WIRE_VERSION = 2
+const WIRE_VERSION = 3
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 const CODE_PATTERN = /^[DG]-[2-9A-HJ-NP-Z]{8}$/
 const MAX_PACKET = 8_192
@@ -42,6 +43,11 @@ const readFrame = value => {
       typeof value.problem?.id !== 'string' || typeof value.problem?.name !== 'string' ||
       !finite(value.problem?.production) || typeof value.problem?.objective?.label !== 'string' ||
       !['bytes', 'count'].includes(value.problem?.objective?.measure) || !Array.isArray(value.choices) || value.choices.length !== 10 ||
+      !validScore(value.factory?.balanceProgress) || value.factory.balanceProgress > 1 ||
+      !Number.isInteger(value.factory?.accelerateLevel) || value.factory.accelerateLevel < 0 ||
+      !Array.isArray(value.factory?.tiers) || value.factory.tiers.length < 3 || value.factory.tiers.length > 5 ||
+      value.factory.tiers.some((t, i) => t?.id !== TIER_DEFINITIONS[i].id || !validScore(t.owned) ||
+        !Number.isInteger(t.levels) || t.levels < 0 || !validScore(t.progress) || t.progress > 100) ||
       value.choices.some(c => typeof c?.id !== 'string' || typeof c.label !== 'string' ||
         typeof c.description !== 'string' || !finite(c.cost) || typeof c.enabled !== 'boolean' || typeof c.affordable !== 'boolean')) return null
   const { results } = value
