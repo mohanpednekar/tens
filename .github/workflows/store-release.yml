@@ -405,7 +405,7 @@ jobs:
       - name: Build web assets and sync the iOS project
         if: env.IOS_ACTION == 'testflight'
         env:
-          # Internal and external TestFlight share a dedicated project; never use the public web DSN.
+          # Internal and external iOS TestFlight use an explicit opt-in, with no web-config fallback.
           VITE_SENTRY_DSN: ${{ env.TENS_RELEASE_PROFILE != 'production' && vars.VITE_SENTRY_DSN_IOS_TESTFLIGHT || '' }}
         run: |
           # Use the same trusted channel flag passed to the Internal Only archive step.

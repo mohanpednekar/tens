@@ -107,7 +107,8 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   builds allow no WebSockets). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
   and the root keeps React's default handlers. Public web deploys retain their independent repository opt-in,
   `VITE_SENTRY_DSN`. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
-  protected GitHub Actions `store-release` environment and use a separate Sentry project. Only the
+  protected GitHub Actions `store-release` environment. A separate Sentry project is optional; this
+  build does not fall back to the web configuration. Only the
   internal and external iOS TestFlight app build step reads it. The production Release Candidate
   receives no DSN even if configured, and its release profile also excludes the SDK. Android store
   builds and unsigned mobile CI artifacts do not use the iOS DSN. This integration reports JavaScript
