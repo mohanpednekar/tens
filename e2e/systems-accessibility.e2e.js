@@ -57,7 +57,7 @@ test('Compact Automation fits and Compute, Prestige and Hyperscale controls have
   await page.getByRole('button', { name: 'open systems', exact: true }).click()
   await page.getByRole('button', { name: 'Next screen: Compute', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Compute', level: 1 })).toBeVisible()
-  const cores = page.getByRole('button', { name: 'Cores (KFlops) details', exact: true })
+  const cores = page.getByRole('button', { name: 'KF: Cores (KFlops) details', exact: true })
   await atLeast(cores, 44)
   expect(await cores.evaluate(el => el.tagName)).toBe('BUTTON')
   await cores.press('Space')

@@ -77,3 +77,17 @@ test('changelog keeps keyboard focus within the reader and returns it to the ope
   await expect(dialog).toHaveCount(0)
   await expect(opener).toBeFocused()
 })
+
+test('the production About changelog only advertises shipped gameplay', async ({ page }) => {
+  test.skip(process.env.TENS_RELEASE_PROFILE !== 'production' || process.env.CAPACITOR !== '1',
+    'Run against the native production bundle')
+  await open(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'open tools', exact: true }).click()
+  await page.getByRole('button', { name: 'About TENS settings', exact: true }).click()
+  await page.getByRole('button', { name: 'What’s new', exact: true }).click()
+  const notes = page.getByRole('region', { name: 'Release notes', exact: true })
+  await expect(notes.getByText(/make your first disk/i)).toBeVisible()
+  await expect(notes).not.toContainText(/\b(Min It|Sprints|Dark Web|iCloud|Sandbox)\b/i)
+  await expect(notes.getByRole('heading', { name: /^Version /i })).toHaveCount(1)
+})

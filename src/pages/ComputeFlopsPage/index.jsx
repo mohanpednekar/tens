@@ -237,7 +237,7 @@ const ComputeFlopsPage = ({ game, tabletSinglePage = false }) => {
                 <TierSymbol
                   aria-controls={item.controls}
                   aria-expanded={item.open}
-                  aria-label={`${flopTier.name} (${flopTier.outputLabel}) details`}
+                  aria-label={`${flopTier.symbol}: ${flopTier.name} (${flopTier.outputLabel}) details`}
                   onClick={event => toggle(item, event)}
                   type="button"
                   title={`${flopTier.name} · ${flopTier.outputLabel}`}

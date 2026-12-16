@@ -276,6 +276,48 @@ export function assertUnreleasedWellFormed(unreleasedBody) {
   }
 }
 
+const CALENDAR_START = '2026-01-01';
+const DAY_MS = 86_400_000;
+
+function calendarDateOfVersion(version) {
+  const m = /^(\d{2})\.([1-9]\d?)\.([1-9]\d?)$/.exec(version);
+  if (!m) return null;
+  const iso = `20${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if (iso < CALENDAR_START) return null;
+  try { versionCodeDayPrefix(iso); return iso; }
+  catch { return null; }
+}
+
+/** Allocate an unpadded YY.M.D version. Never go below an already reserved date. */
+export function nextCalendarVersion(dateStr, reserved = []) {
+  versionCodeDayPrefix(dateStr);
+  if (dateStr < CALENDAR_START) throw new Error(`Calendar release date is before ${CALENDAR_START}: ${dateStr}`);
+  const used = reserved.map(version => {
+    if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Invalid reserved App Store version: ${version}`);
+    const segments = version.split('.').map(Number);
+    if (!segments.every(Number.isSafeInteger)) throw new Error(`Invalid reserved App Store version: ${version}`);
+    return segments;
+  });
+  const latest = used.map(segments => calendarDateOfVersion(segments.join('.'))).filter(Boolean).sort().at(-1);
+  const day = latest && latest >= dateStr
+    ? new Date(Date.parse(latest) + DAY_MS).toISOString().slice(0, 10)
+    : dateStr;
+  versionCodeDayPrefix(day); // Fail clearly on the unsupported two-digit year rollover.
+  const [year, month, date] = day.split('-').map(Number);
+  const next = [year % 100, month, date];
+  for (const segments of used) {
+    const differs = segments.findIndex((component, index) => component !== next[index]);
+    if (differs < 0 || segments[differs] > next[differs]) {
+      throw new Error(`Reserved App Store version ${segments.join('.')} is not below the next calendar version`);
+    }
+  }
+  return next.join('.');
+}
+
+export function isAppStoreDateVersion(version) {
+  return calendarDateOfVersion(version) !== null;
+}
+
 /**
  * Apply a bump to changelog text: move Unreleased → ## [next] - date, reset Unreleased.
  * @returns {{ nextText: string, bumpType: 'major' | 'minor' | 'patch', nextVersion: string, dateStr: string } | { noop: true }}
@@ -497,6 +539,18 @@ function main() {
   const timeArg = process.argv.find((a) => a.startsWith('--time='));
   const time = timeArg ? timeArg.slice('--time='.length) : undefined;
   try {
+    const validate = process.argv.find(a => a.startsWith('--validate-app-store-date-version='));
+    if (validate) {
+      const version = validate.slice('--validate-app-store-date-version='.length);
+      if (!isAppStoreDateVersion(version)) throw new Error(`invalid unpadded App Store date version: ${version}`);
+      return;
+    }
+    if (process.argv.includes('--app-store-date-version')) {
+      const istDate = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+      const reserved = process.argv.filter(a => a.startsWith('--reserved-version=')).map(a => a.slice('--reserved-version='.length));
+      console.log(nextCalendarVersion(date ?? istDate, reserved));
+      return;
+    }
     const result = runBumpVersion({ dryRun, forceMajor, date, time });
     if (result.noop) {
       console.log(`bump-version: nothing to do (Unreleased is empty; still at ${result.currentVersion})`);

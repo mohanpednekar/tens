@@ -3,14 +3,17 @@
 // default), `cap sync` leaves the AdMob and RevenueCat native SDKs out entirely — no AD_ID or
 // BILLING permission, no ad SDK privacy manifest. The same VITE_TENS_* env vars drive the JS side
 // (viteConfigFactory.js resolveFeatureFlags → services/config.js), so one switch controls both halves. See docs/RELEASE_ANDROID.md.
+import releaseFeatures from './release-features.json' with { type: 'json' }
+const allows = (env, feature) => !env.TENS_RELEASE_PROFILE || releaseFeatures[feature]?.[env.TENS_RELEASE_PROFILE] === true
+
 export const ADS_PLUGIN = '@capacitor-community/admob'
 export const IAP_PLUGIN = '@revenuecat/purchases-capacitor'
 export const BASE_PLUGINS = ['@capacitor/splash-screen']
 
 export const buildIncludePlugins = (env = process.env) => [
   ...BASE_PLUGINS,
-  ...(env.VITE_TENS_ADS_ENABLED === 'true' ? [ADS_PLUGIN] : []),
-  ...(env.VITE_TENS_IAP_ENABLED === 'true' ? [IAP_PLUGIN] : []),
+  ...(allows(env, 'ads') && env.VITE_TENS_ADS_ENABLED === 'true' ? [ADS_PLUGIN] : []),
+  ...(allows(env, 'purchases') && env.VITE_TENS_IAP_ENABLED === 'true' ? [IAP_PLUGIN] : []),
 ]
 
 const config = {

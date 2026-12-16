@@ -27,7 +27,7 @@ test('Sprint objective bar opens accessible controls without displacing Factory 
   await loadRun(page)
   const trigger = page.getByRole('button', { name: 'Sprint progress and controls' })
   const panel = page.getByRole('dialog', { name: 'Daily Sprint controls' })
-  const balance = page.getByRole('button', { name: 'money display' })
+  const balance = page.getByRole('button', { name: /^money display:/i })
   const nav = page.getByRole('navigation', { name: 'main navigation' })
   await expect(balance).toBeVisible()
   await expect(panel).toHaveCount(0)

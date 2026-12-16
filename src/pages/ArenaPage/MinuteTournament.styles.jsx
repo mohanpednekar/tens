@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from 'styled-components'
+import GameButton from 'components/Button'
 
 export const Stage = styled.section`
   --mt-accent: ${p => p.theme.color.accent};
@@ -24,6 +25,13 @@ export const Stage = styled.section`
   color: var(--mt-text);
   background: linear-gradient(155deg, var(--mt-panel), var(--mt-surface) 75%);
   box-shadow: ${p => p.theme.shadow.sm};
+
+  ${p => p.$deck && css`
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  `}
 
   ${p => p.$round && css`
     max-width: 55rem;
@@ -54,7 +62,8 @@ export const Hero = styled.header`
     radial-gradient(ellipse at 98% 112%, color-mix(in srgb, var(--mt-accent) 20%, transparent), transparent 65%),
     var(--mt-panel);
 
-  &::before {
+  &::before,
+  > .deck-heading::before {
     content: '';
     position: absolute;
     z-index: -1;
@@ -273,16 +282,18 @@ export const Lobby = styled.div`
   min-width: 0;
 
   form {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: .42rem .55rem;
     min-width: 0;
     padding-block-start: .65rem;
     border-block-start: 1px solid var(--mt-line);
-  }
 
-  label { grid-column: 1 / -1; color: var(--mt-muted); font-size: ${p => p.theme.type.scale.sm.size}; }
+    input { width: auto; flex: 9 1 9.5em; min-inline-size: min(100%, 9.5em); }
+    button { flex: 1 0 auto; }
+    label { flex: 0 0 100%; color: var(--mt-muted); font-size: ${p => p.theme.type.scale.sm.size}; }
+  }
   h3 { font: 700 clamp(1.22rem, 4vw, 1.65rem)/1.12 var(--mt-display); overflow-wrap: anywhere; }
   ol { display: grid; gap: .4rem; margin-block: 0; padding-inline-start: 1.35rem; overflow-wrap: anywhere; }
   small { color: var(--mt-muted); }
@@ -305,6 +316,112 @@ export const Meta = styled.p`
   color: var(--mt-muted);
   font-size: ${p => p.theme.type.scale.sm.size};
   overflow-wrap: anywhere;
+`
+
+export const LobbyDeck = styled(Lobby)`
+  gap: .78rem;
+
+  .deck-hud {
+    padding: .5rem .72rem .65rem;
+    gap: .38rem;
+  }
+  .deck-hud::before { display: none; }
+  .deck-heading {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: .24rem;
+    padding-inline-end: 26%;
+  }
+  .deck-heading::before {
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    height: 90%;
+    opacity: .85;
+  }
+  .deck-hud h2 { font-size: clamp(1.26rem, 5vw, 1.7rem); }
+  .deck-hud .rules {
+    font: 600 .71rem/1.4 var(--mt-mono);
+    color: var(--mt-muted);
+  }
+`
+
+export const LobbyModule = styled.section`
+  display: grid;
+  gap: .58rem;
+  min-width: 0;
+  padding: .6rem .68rem .74rem;
+  border: 1px solid var(--mt-line);
+  border-inline-start: 2px solid ${p => p.$quiet ? 'var(--mt-line)' : 'var(--mt-accent)'};
+  border-radius: .76rem;
+  background: var(--mt-panel);
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: .42rem;
+    font: 750 .77rem/1.3 var(--mt-mono);
+    text-transform: uppercase;
+    letter-spacing: .065em;
+  }
+  h3 span { color: var(--mt-accent); }
+
+  && form {
+    gap: .27rem .45rem;
+    padding: .48rem .5rem;
+    border: 1px solid var(--mt-line);
+    border-radius: .56rem;
+    background: ${p => p.theme.color.surfaceSunken};
+  }
+  && form label { font: 650 .7rem/1.35 var(--mt-mono); }
+  && form input {
+    flex: 9 1 9em;
+    min-inline-size: min(100%, 9em);
+    padding-inline: .45rem;
+    border-color: transparent;
+    border-radius: .32rem;
+    background: transparent;
+    letter-spacing: .07em;
+  }
+  && form button { flex: 1 0 auto; }
+`
+
+export const LobbyKey = styled(GameButton)`
+  && {
+    min-width: 0;
+    min-height: 44px;
+    padding: .42rem .52rem;
+    font-size: .87rem;
+    overflow-wrap: anywhere;
+  }
+  .key-symbol { font-size: 1.08rem; line-height: 1; }
+  .key-face { display: grid; gap: .18rem; min-width: 0; text-align: start; }
+  .key-face small { color: var(--mt-muted); font: 600 .68rem/1.2 var(--mt-mono); }
+  &:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
+`
+
+export const AttemptMeter = styled.div`
+  display: grid;
+  gap: .4rem;
+  padding-block-start: .4rem;
+  border-block-start: 1px solid var(--mt-line);
+  font-size: .81rem;
+
+  .attempt-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .6rem; }
+  .attempt-line strong, p span { font-family: var(--mt-mono); font-variant-numeric: tabular-nums; }
+  .attempt-slots { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: clamp(2px, 1vw, 5px); }
+  .attempt-slots > span {
+    height: .46rem;
+    border: 1px solid var(--mt-line);
+    border-radius: .16rem;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14);
+    background: linear-gradient(to right, var(--mt-accent) var(--attempt-fill), var(--mt-surface) var(--attempt-fill));
+  }
+  .attempt-slots > span[data-filled='true'] { border-color: var(--mt-accent); }
+  &:dir(rtl) .attempt-slots > span {
+    background: linear-gradient(to left, var(--mt-accent) var(--attempt-fill), var(--mt-surface) var(--attempt-fill));
+  }
+  p { color: var(--mt-muted); font-size: .75rem; }
 `
 
 export const InviteCard = styled.div`

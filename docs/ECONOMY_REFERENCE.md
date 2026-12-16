@@ -3080,7 +3080,7 @@ This upgrade does not change Compression or the Reboot threshold.
 The person who creates a room code referees the Game Center peer match. A random shared seed chooses
 a mid-Purge Factory position (funded units, completed levels, partial purchases and earlier resets), high
 production multipliers, and one target: peak held balance, owned generators in a selected tier, levels
-completed during the round, highest Accelerate level, total Bytes produced, or generators bought.
+completed during the round, highest Accelerate level, or total Bytes produced.
 The Factory is isolated from campaign saves and has no autobuyers. Ten visible action buttons share a
 budget of ten successful moves. Unaffordable buttons are disabled. An invalid, unaffordable or no-op
 command does not spend a tap, even if it reaches the referee after the displayed balance changes. Buy

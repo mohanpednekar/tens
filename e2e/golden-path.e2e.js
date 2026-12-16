@@ -17,7 +17,7 @@ test('buying Kilobytes increases Owned and updates the money balance', async ({ 
   const kilobytesLayer = page.getByLabel(/^kilobytes layer$/i)
   await expect(kilobytesLayer).toBeVisible()
   await expect(kilobytesLayer).toContainText(/owned: 0\b/i)
-  const money = page.getByRole('button', { name: /^money display$/i })
+  const money = page.getByRole('button', { name: /^money display:/i })
   await expect(money).toContainText(/^2,500\s*b/i)
 
   // A manual Buy batches every unit affordable inside the current cost block: 2,500 b buys two

@@ -1125,9 +1125,9 @@ test('money balance is shown once at the top in full currency format, centered, 
   seedMainGameState()
   render(<App />)
 
-  expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('1 b')
-  expect(screen.getByLabelText(/^money display$/i)).not.toHaveTextContent('/sec')
-  expect(screen.queryAllByLabelText(/^money display$/i)).toHaveLength(1)
+  expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('1 b')
+  expect(screen.getByLabelText(/^money display:/i)).not.toHaveTextContent('/sec')
+  expect(screen.queryAllByLabelText(/^money display:/i)).toHaveLength(1)
   // Below the Bytes-headline threshold the Bits subline would duplicate the hero, so it stays hidden.
   expect(screen.queryByLabelText(/balance in bits/i)).not.toBeInTheDocument()
 })
@@ -1136,7 +1136,7 @@ test('once the hero switches to Bytes, a small Bits line shows the exact bit bal
   seedMainGameState({ resources: { base: 8000 } })
   render(<App />)
 
-  expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('1,000 B')
+  expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('1,000 B')
   const bitsLine = screen.getByLabelText(/balance in bits/i)
   expect(bitsLine).toHaveTextContent('8,000 b')
   // Not a live region — Bits change every tick and role=status would spam assistive tech.
@@ -1416,7 +1416,7 @@ test('manual Buy clicks buy as many units as are currently affordable, not just 
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 8\b/i)
   // MoneyHero (the "money display") switches to whole Bytes once the balance reaches 8000 Bits
   // (see engine.js's formatMoneyBalance) — 92,000 Bits = 11,500 Bytes.
-  expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('1.15e4 B')
+  expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('1.15e4 B')
   expect(screen.getByLabelText(/balance in bits/i)).toHaveTextContent('9.2e4 b')
 })
 
@@ -1434,7 +1434,7 @@ test('manual Buy partially fills when funds only cover part of the cost block', 
   await user.click(buyButton)
 
   expect(screen.getByLabelText(/^kilobytes layer$/i)).toHaveTextContent(/owned: 3\b/i)
-  expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('0 b')
+  expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('0 b')
 })
 
 test('each tier name is rendered as a heading for screen-reader navigation', () => {
@@ -1915,7 +1915,7 @@ test('clicking Scale Up once eligible resets resources but advances the target t
 
   await user.click(scaleUpButton)
 
-  expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('1 b')
+  expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('1 b')
   // Scale Up resets owned/purchaseLevels for every tier and advances the target to the next tier
   // (Megabytes), whose first-claim requirement remains 3 completed levels.
   expect(screen.getByLabelText(/^scale up panel$/i)).toBeInTheDocument()
@@ -2139,7 +2139,7 @@ test('clicking Overclock once eligible records the last tier\'s whole completed-
 
   await user.click(overclockButton)
 
-  expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('1 b')
+  expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('1 b')
   // Overclock resets owned counts too, so the last tier is no longer unlocked — but since both
   // panels were already revealed once, they stay visible (in a disabled state) rather than
   // disappearing again. The claim recorded all 7 completed levels (not just the 5 minimum), so the
@@ -2436,7 +2436,7 @@ test('pausing Auto Scale Up via its toggle stops it from firing automatically, e
   // Scale Up fired automatically once resumed — resources reset and the target tier advances to
   // Megabytes, whose requirement is the same flat 3 completed levels every one of the first ten
   // claims uses (see getScaleUpRequirement).
-  expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('1 b')
+  expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('1 b')
   expect(screen.getByRole('button', { name: /scale up \(requires 3 completed megabytes levels/i })).toBeDisabled()
 
   unmount()
@@ -2477,7 +2477,7 @@ test('an Enable Accelerate button appears at 1,000 Bytes and spends them to acti
   // Level 1 is a regular (non-milestone) level, compounding the usual 1%.
   expect(panel).toHaveTextContent(/\+1%/i)
   // Accelerate spends Bits (1,000 B = 8,000 b) from the one shared balance.
-  expect(screen.getByLabelText(/^money display$/i)).toHaveTextContent('0 b')
+  expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('0 b')
 })
 
 test('the Accelerate panel\'s bonus line is collapsed until the heading is clicked, and clicking the revealed line does not collapse it', async () => {
@@ -3323,7 +3323,7 @@ test('clicking the money balance expands a breakdown of every global production 
   })
   render(<App />)
 
-  const moneyDisplay = screen.getByRole('button', { name: /^money display$/i })
+  const moneyDisplay = screen.getByRole('button', { name: /^money display:/i })
   expect(moneyDisplay).toHaveAttribute('aria-expanded', 'false')
   expect(screen.queryByLabelText(/^global production multipliers$/i)).not.toBeInTheDocument()
 
@@ -3351,7 +3351,7 @@ test('the money balance breakdown reports a not-yet-activated status for each gl
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /^money display$/i }))
+  await user.click(screen.getByRole('button', { name: /^money display:/i }))
 
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
   expect(breakdown).toHaveTextContent(/prestige speed bonus: not yet unlocked \(1 PP on firmware → prestige\)/i)
@@ -3369,7 +3369,7 @@ test('the money balance breakdown omits the Prestige speed bonus line before the
     guides: { catalog: 2, seen: { factory: '0.41.0', accelerate: '0.43.0', scaleUp: '0.41.0' }, accelerateRevealed: true },
   })
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /^money display$/i }))
+  await user.click(screen.getByRole('button', { name: /^money display:/i }))
 
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
   expect(breakdown).not.toHaveTextContent(/prestige speed bonus/i)
@@ -3387,7 +3387,7 @@ test('the money balance breakdown\'s Overclock line reports the boosted per-leve
   })
 
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /^money display$/i }))
+  await user.click(screen.getByRole('button', { name: /^money display:/i }))
 
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
   expect(breakdown).toHaveTextContent(

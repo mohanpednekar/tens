@@ -147,4 +147,3 @@
 @media (min-width: 870px) {
   .tens-official-videos--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-

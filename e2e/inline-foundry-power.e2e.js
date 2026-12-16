@@ -101,6 +101,42 @@ for (const width of [320, 430]) {
   })
 }
 
+for (const { width, theme, cells, batteries, progress, automated, ready, name } of [
+  { width: 320, theme: 'light', cells: 8, batteries: 10, progress: 9, ready: true, name: 'Charger can be built despite full output' },
+  { width: 430, theme: 'dark', cells: 8, batteries: 0, progress: 10, ready: true, name: 'manual conversion can run' },
+  { width: 430, theme: 'light', cells: 7, batteries: 0, progress: 0, ready: false, name: 'not enough inputs' },
+  { width: 430, theme: 'dark', cells: 8, batteries: 10, progress: 10, ready: false, name: 'manual conversion is capped' },
+  { width: 320, theme: 'dark', cells: 8, batteries: 0, progress: 10, automated: true, ready: false, name: 'auto-charge owns the boundary' },
+]) {
+  test(`collapsed Power only offers a ready manual charge: ${name}`, async ({ page }) => {
+    await boot(page, { width, theme, automated, nativeNav: false, configureSave: state => ({
+      ...state,
+      intro: { ...state.intro, computeCores: cells, computeNodes: batteries,
+        chargerUnlockProgress: { ...state.intro.chargerUnlockProgress, autoMergeCoresIntoNode: progress } },
+    }) })
+    await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+    const power = page.locator('[data-tier-stack="1"]:not([data-tier-detail])').getByRole('region', { name: 'KB Power card' })
+    const title = power.getByRole('button', { name: 'KB Power', exact: true })
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
+    const charge = power.getByRole('button', { name: /^charge up 8 cells/i })
+    if (!ready) {
+      await expect(charge).toHaveCount(0)
+      return
+    }
+    await expect(charge).toBeEnabled()
+    await expect(charge).toContainText('Charge up')
+    const [meterBox, chargeBox] = await Promise.all([power.locator('[data-cell-meter]').boundingBox(), charge.boundingBox()])
+    expect(chargeBox.y).toBeGreaterThanOrEqual(meterBox.y + meterBox.height)
+    expect(chargeBox.height).toBeGreaterThanOrEqual(44)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if (process.env.BOOSTER_CHARGE_CAPTURE) await power.screenshot({ path: `/tmp/tens-manual-charge-${width}.png` })
+    await charge.click()
+    await expect(charge).toHaveCount(0)
+    await expect(title).toHaveAccessibleDescription(/^0 ready/)
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
+  })
+}
+
 for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
   { width: 320, phase: 'collecting', cores: 14, text: '4/8 merge slots filled · Collecting for auto-charge' },
   { width: 320, phase: 'ready', cores: 18, text: '8/8 merge slots filled · Ready to auto-charge' },

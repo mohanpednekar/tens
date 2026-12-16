@@ -4,6 +4,141 @@ How Tens gets from a merged version bump to both stores with as little manual wo
 allow. Manual build/signing detail lives in `docs/RELEASE_ANDROID.md` / `docs/RELEASE_IOS.md`;
 privacy/rating answers in `docs/STORE_LISTING.md`.
 
+## iOS Release Candidate and feature switches
+
+`release-features.json` is the reviewable table: one row per optional capability,
+one column each for Alpha, Beta, and Production. A named profile can restrict a
+feature; it does not grant Apple entitlements or enable an unconfigured service.
+An unset profile preserves the existing Alpha and public Beta pipelines. The
+initial Production column holds back Sprints, Min It, Dark Web, iCloud, and
+monetization. Factory Challenges remain part of the core upgrade progression, so
+speed-upgrade rewards aren't orphaned. Saved progress and past unlocks are not erased.
+When the native Production store is off, paid extras are withheld, not given
+away. Display lists only the three standard styles. A saved paid style uses
+the default appearance in this build without erasing the saved preference.
+The existing web and TestFlight style policies are unchanged.
+
+Only describe features available in the submitted build. Native Production
+uses the reviewed [public changelog](store-drafts/premiere/player-release-notes.txt), not Alpha and
+Beta history. For each update, review the in-game notes, listing copy,
+preview, screenshots, and launch website placements together. Keep previews
+of unavailable features out of premiere placements; an existing beta or web
+album must not be presented as features of the App Store build.
+
+For an App Store-eligible RC, use a reviewed shipping-version commit (1.0.0 or
+newer) and manually run **Store release** with `platforms: ios`,
+`ios_action: testflight`, `ios_release_profile: production`, and the reserved
+`ios_app_store_version` in unpadded IST `YY.M.D` format. Check App Store Connect
+versions and existing candidate reservations before running
+`node scripts/bump-version.mjs --app-store-date-version --reserved-version=YY.M.D`
+(repeat the argument for known versions; omit it if there are none). Reuse the
+version for a rebuild of the same candidate. Do not change package SemVer. The
+archive's app identifier, version and build number are checked before uploading.
+The workflow only writes `build/ios/release-candidate.json` after Apple confirms
+the exact upload is valid and App Store eligible; the receipt records its Apple
+build resource ID, version, number, source commit, and feature-table revision.
+On a failed or inconclusive Apple readback, check the existing upload before
+retrying. This uploads
+one regular build without uploading the listing, submitting review, or assigning
+Alpha or Beta groups. In TestFlight, add that exact build only to **Release
+Candidate**, with automatic distribution disabled. After signed device checks,
+select the same version and build in App Store Connect and use manual release.
+Do not use the legacy submit workflow to pick whichever build is latest.
+
+The draft screenshot preflight in `scripts/store-assets/production-draft.mjs`
+checks the verified build and manual draft, screenshot source and release
+feature table, approved scene/file hashes, actual PNG decoding and required
+iPhone/iPad dimensions. The iPad mini set is optional and uses its own slot.
+Its readback check rejects partial, reordered, failed, or unapproved Apple
+assets. The production RC workflow does not change or upload the listing.
+The separate workflow below uses these checks; neither one can submit or
+release a version. Visual review of actual gameplay and signed-device smoke
+checks still matter.
+
+### Stage approved iOS screenshots (draft only)
+
+This separate workflow uses Apple's [App Asset Library](https://developer.apple.com/documentation/appstoreconnectapi/app-asset-library)
+and [placement API](https://developer.apple.com/documentation/appstoreconnectapi/placing-assets-on-your-app-store-surfaces),
+not the deprecated screenshot sets. It only adds approved images to the
+matching TENS iOS English (U.S.) draft. It does not reorder, remove, overwrite,
+submit, release, or edit listing text, release timing, or any other surface.
+
+1. Run the upload-only RC workflow above and attach the same valid build to
+   an existing App Store version in **Prepare for Submission** with **Manual**
+   release. The RC receipt must include the verified Apple build resource ID.
+   An older receipt missing that ID is not eligible for this workflow.
+   Do not hand-edit it or substitute a build number: handle legacy assets
+   manually, unless a separate trusted attestation can independently bind the
+   archived upload, production checkout and immutable Apple build resource ID.
+2. Prepare real native iOS captures of the production profile from the same
+   source commit as the RC. Use a simulator or compatible physical device.
+   Never mark a web capture or mockup as native. Inspect gameplay, legibility,
+   and release scope; sizes are validated, not evidence of a native capture.
+3. A trusted capture run at that same commit must attach
+   `tens-approved-production-screenshots` with `manifest.json` and opaque PNGs
+   at artifact root. Supply `iphoneLarge` (1320×2868 portrait) or the
+   supported `iphoneFaceIdLarge` fallback (1284×2778 portrait), plus `ipad13`
+   (2752×2064 landscape). Optional sets: `iphone63` (1206×2622 portrait) and
+   `ipadMini` (2266×1488 landscape). Optional sets cannot substitute for the
+   required display coverage. These are the native sizes this pipeline supports
+   from [Apple's screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
+   Each selected slot has `foundry`, `factory`, and `progress` scenes in the
+   desired order. Name each file as `<slot>-<scene>.png`, and add the file's
+   SHA-256 under `sha256` in its manifest row. Example abbreviated manifest
+   (replace placeholders; include all required scene rows):
+   ```json
+   {
+     "profile": "production",
+     "capture": "ios-native",
+     "locale": "en-US",
+     "appStoreVersion": "26.12.16",
+     "buildNumber": "211",
+     "appleBuildId": "<from RC receipt>",
+     "sourceSha": "<from RC receipt>",
+     "featureTableBlob": "<from RC receipt>",
+     "placementGroups": {
+       "iphoneLarge": "<Apple group accepting 1320x2868>",
+       "ipad13": "<Apple group accepting 2752x2064>"
+     },
+     "images": [
+       { "slot": "iphoneLarge", "scene": "foundry", "feature": "foundry",
+         "filename": "iphoneLarge-foundry.png", "sha256": "<approved SHA-256>" }
+     ]
+   }
+   ```
+   Map the `progress` scene to feature `achievements`; other feature names match
+   their scene. For mini, provide its own Apple group, not the 13-inch group.
+   Use Apple's [reference data](https://developer.apple.com/documentation/appstoreconnectapi/discovering-asset-specifications)
+   to choose the exact groups. The workflow revalidates their device family,
+   dimensions, formats and capacity against Apple before any write. CI asset
+   collection/capture is separate; this workflow consumes an already prepared,
+   manually reviewed artifact. It does not make or simulate approved captures.
+4. On the repository's `main`, the owner dispatches **Stage approved iOS
+   screenshots** with the successful release run, successful capture run, raw
+   `manifest.json` SHA-256 (e.g. `shasum -a 256 manifest.json`), version, build,
+   and mode. Use **plan** to list intended placements without writing;
+   **apply** is explicit permission to stage that exact manifest. The workflow
+   uses the existing `store-release` environment and requires the ASC key to have
+   Asset Library access. It never accepts API credentials as workflow inputs.
+
+Absent or unrelated placement groups, a draft/build change, a full group,
+duplicate reservations, failed processing, or inconsistent readback stops the
+run. For interrupted requests, rerun only the exact approved manifest so it
+can re-read digest-named reservations and existing placements before creating
+anything. Apple’s new API does not return a source checksum; screenshots are
+locally hashed, their digest is bound to the reservation reference, and the
+readback verifies identity, processed spec/size and placement order. This is not
+a claim that the transformed CDN image has the same binary hash. Apple’s
+placement API is not transactional; inspect a partial run’s staged screenshots
+before retrying. A terminal failed reservation or a full slot requires a
+separate decision. The workflow will not delete, replace, reorder, or retry
+through a broader publish lane. The report artifact names the verified draft and
+placements; it never contains credentials or the pre-signed transfer URLs.
+
+For a feature wave, review the Beta switch first, test it, then change only that
+feature in the Production column for the next candidate. Rebuild and retest when
+switches change. Do not use remote switches to introduce an unreviewed feature.
+
 ## What is automated
 
 | Piece | Source of truth | Tool |
@@ -24,7 +159,7 @@ privacy/rating answers in `docs/STORE_LISTING.md`.
 | Play | Phone 9:16 | 1080×1920 | supply `phoneScreenshots` |
 | Play | 7" / 10" tablet 9:16 | 1206×2144 / 1440×2560 | supply `seven/tenInchScreenshots` |
 | Play | Foldable inner 3:4, inner 1:1, outer 10:16 (required from April 2027) | 1725×2300, 1800×1800, 1200×1920 | **manual** — supply has no foldable image type yet; files in `fastlane/play-foldable/` |
-| App Store | iPhone 6.3" (the required iPhone slot) | 1206×2622 | deliver |
+| App Store | iPhone large Dynamic Island (or large Face ID fallback) | 1320×2868 or 1284×2778 | required; 1206×2622 medium is supplemental |
 | App Store | iPhone 6.9" / 6.5" | 1320×2868 / 1284×2778 | deliver |
 | App Store | iPhone Duo outer + inner (one "iPhone Duo" slot, max 10 → 5 scenes each; reported required from April 2027 — re-check Apple's spec page) | 1398×2034 + 2007×2853 | deliver (fastlane ≥ 2.242 knows both sizes) |
 | App Store | iPad 13" (required: the app runs on iPad) | 2064×2752 | deliver |

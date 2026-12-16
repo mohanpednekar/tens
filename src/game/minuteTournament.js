@@ -9,7 +9,7 @@ import {
 import { getChallengeTier } from './engine/challenges.js'
 import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from './layers.js'
 
-export const MINUTE_TOURNAMENT_VERSION = 3
+export const MINUTE_TOURNAMENT_VERSION = 4
 const MINUTE_SEED_VERSION = 1
 export const MINUTE_COUNTDOWN_MS = 10_000
 export const MINUTE_LENGTH_MS = 60_000
@@ -58,7 +58,6 @@ const getSeedSetup = seedKey => {
     { kind: 'levels', label: 'Most levels completed', measure: 'count' },
     { kind: 'clock', label: 'Highest Accelerate level', measure: 'count' },
     { kind: 'production', label: 'Most Bytes produced', measure: 'bytes' },
-    { kind: 'buys', label: 'Most generators bought', measure: 'count' },
   ]
   return {
     profile: {
@@ -130,7 +129,6 @@ const metric = (objective, game, baseline, production) => {
     case 'tier': return game.owned[objective.tierId] ?? 0
     case 'clock': return game.globalTickspeedMultiplier ?? 0
     case 'levels': return sum(game.purchaseLevels) - baseline.levels
-    case 'buys': return sum(game.purchased) - baseline.purchased
     case 'production': return production
     default: return getBits(game)
   }
@@ -138,7 +136,7 @@ const metric = (objective, game, baseline, production) => {
 
 export const startMinute = (problem, elapsedClockMs) => {
   const game = buildGame(problem)
-  const baseline = { levels: sum(game.purchaseLevels), purchased: sum(game.purchased) }
+  const baseline = { levels: sum(game.purchaseLevels) }
   return { problem, game, baseline, production: 0, score: metric(problem.objective, game, baseline, 0),
     startedAt: elapsedClockMs, step: 0, remaining: MINUTE_TAPS, peak: getBits(game), finished: false }
 }
