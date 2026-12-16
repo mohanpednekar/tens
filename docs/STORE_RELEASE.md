@@ -382,6 +382,16 @@ Keep **Manually release this version** in App Store Connect. Players can
 still receive the released version automatically if App Updates is enabled
 on their device.
 
+### Ongoing production candidates
+
+Check for a release-worthy change up to three times a week. Only stage a new
+candidate for meaningful changes to the approved Production scope; a quiet
+week can have zero builds. Use the reviewed, upload-only Production lane and
+record the exact version/build. Do not promote Alpha or Beta, replace a
+candidate already under review, submit for App Review, or release the app.
+Once the candidate is processed and passes the agreed device and listing
+checks, notify the owner that the editable draft is ready to submit.
+
 ### One release identity, two version numbers
 
 - **Git and engineering:** keep SemVer in the package, changelog and Git
