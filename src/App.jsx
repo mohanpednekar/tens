@@ -613,7 +613,8 @@ function RunningGame({ iCloudStartupProof }) {
   ) : []
   const pendingGuide = queuedGuides.find(def => guidePages.has(def.page) || (!factoryChallenge && def.layout === 'factoryChain' && guidePage === 'foundry'))
   const candidate = preview ? GUIDE_BY_ID[preview.id] : pendingGuide
-  const guideBlocked = useGuideBlocker(Boolean(candidate))
+  // A non-modal achievement toast must not delay the required Reboot guide.
+  const guideBlocked = useGuideBlocker(Boolean(candidate), { ignoreAchievementToasts: candidate?.id === 'reboot' })
   const alreadyOpen = openGuide?.epoch === guideEpoch && openGuide?.page === guidePage
   const manualFeedback = game.state[MANUAL_FEEDBACK]
   const guideToOpen = !guideBlocked && !manualFeedback && !game.incompatibleSaveReason ? candidate : null

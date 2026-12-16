@@ -68,7 +68,7 @@ const balanceIntersection = (bottom, intersectionRatio) => {
 
 const pin = () => balanceIntersection(-1, 0)
 
-const balancesBar = () => screen.getByLabelText('money display').closest('[data-layout]')
+const balancesBar = () => screen.getByLabelText(/^money display:/i).closest('[data-layout]')
 
 describe('default scroll position', () => {
   test.each([
@@ -149,7 +149,7 @@ describe('Factory with notch balances', () => {
     pin()
     expect(balancesBar()).toHaveAttribute('data-layout', 'full')
     expect(balancesBar()).not.toHaveStyle({ position: 'sticky' })
-    const money = screen.getByRole('button', { name: 'money display' })
+    const money = screen.getByRole('button', { name: /^money display:/i })
     act(() => money.click())
     expect(screen.getByRole('list', { name: 'global production multipliers' })).toBeVisible()
   })

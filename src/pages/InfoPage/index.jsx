@@ -1236,13 +1236,13 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               <strong>Factory Tuning</strong> (Firmware → Prestige) strengthens Scale Up and Overclock with Purge Points.
-              Each of the six Scale Up upgrades adds ×0.5 to the multiplier, up to ×5. Each of the ten Overclock upgrades adds +1% per Overclock level, up to +20%. These upgrades don’t apply in Challenges or Sprints.
+              Each of the six Scale Up upgrades adds ×0.5 to the multiplier, up to ×5. Each of the ten Overclock upgrades adds +1% per Overclock level, up to +20%. These upgrades don’t apply in Challenges{SPRINTS_ENABLED ? ' or Sprints' : ''}.
             </li>
             <li>
               <strong>Scale Up Head Start</strong> (Firmware → Prestige) starts the next normal Factory run
               with the first Scale Ups already completed, including their production bonuses. The current
               run is unchanged. Costs 30, 300, 3,000 PP and so on, for up to ten Scale Ups.
-              It does not apply in Challenges or Sprints.
+              It does not apply in Challenges{SPRINTS_ENABLED ? ' or Sprints' : ''}.
             </li>
             <li>
               Cache Warm ({CACHE_WARM_UNLOCK_COST} PP on Firmware → Prestige) starts every Purge, Scale Up and Overclock with

@@ -23,7 +23,7 @@ test('keyboard can open Factory balance details from the pinned card without los
   await page.setViewportSize({ width: 320, height: 470 })
   await seedProgress(page)
   const balances = page.locator('[data-layout="cards"]')
-  const balance = page.getByRole('button', { name: 'money display', exact: true })
+  const balance = page.getByRole('button', { name: /^money display:/i })
   await expect(balances).toContainText('PP')
   await expect(balance).toHaveAccessibleDescription(/b$/)
   await expect(balance).toHaveAttribute('aria-expanded', 'false')
@@ -59,7 +59,7 @@ test('Foundry speed details stay onscreen at 150% text and Escape restores focus
 test('Factory balance cards do not pop in and out on small scroll reversals', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 470 })
   await seedProgress(page)
-  const balance = page.getByRole('button', { name: 'money display', exact: true })
+  const balance = page.getByRole('button', { name: /^money display:/i })
   const cards = page.locator('[data-layout="cards"]')
   await expect(cards).toBeVisible()
   const markerBottom = () => balance.evaluate(element =>
