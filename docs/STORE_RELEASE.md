@@ -13,6 +13,10 @@ An unset profile preserves the existing Alpha and public Beta pipelines. The
 initial Production column holds back Sprints, Min It, Dark Web, iCloud, and
 monetization. Factory Challenges remain part of the core upgrade progression, so
 speed-upgrade rewards aren't orphaned. Saved progress and past unlocks are not erased.
+When the native Production store is off, paid extras are withheld, not given
+away. Display lists only the three standard styles. A saved paid style uses
+the default appearance in this build without erasing the saved preference.
+The existing web and TestFlight style policies are unchanged.
 
 For an App Store-eligible RC, use a reviewed shipping-version commit (1.0.0 or
 newer) and manually run **Store release** with `platforms: ios`,

@@ -20,11 +20,13 @@ describe('versioned release profile', () => {
       VITE_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
     }
     expect(resolveFeatureFlags({ capacitor: true, localDev: true, env })).toEqual({
-      DEV_MODE_ENABLED: false, IS_NATIVE_BUILD: true, ADS_ENABLED: false, IAP_ENABLED: false,
+      DEV_MODE_ENABLED: false, IS_NATIVE_BUILD: true, ADS_ENABLED: false, IAP_ENABLED: false, HIDE_PAID_THEMES: true,
       GAME_SERVICES_ENABLED: false, CLOUD_SAVE_ENABLED: false, ICLOUD_ENABLED: false,
       ERROR_REPORTING_ENABLED: false, SPRINTS_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
     })
     expect(buildIncludePlugins(env)).toEqual(['@capacitor/splash-screen'])
+    expect(resolveFeatureFlags({ env }).HIDE_PAID_THEMES).toBe(false)
+    expect(resolveFeatureFlags({ capacitor: true, env: {} }).HIDE_PAID_THEMES).toBe(false)
   })
 
   it('keeps the existing pipeline unchanged until it opts into a profile', () => {

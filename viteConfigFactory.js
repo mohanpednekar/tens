@@ -24,11 +24,13 @@ export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env =
   // Unset is the existing pipeline. Named profiles may restrict an existing
   // flag, but cannot turn on an entitlement, SDK, or native capability.
   const permits = key => !profile || releaseFeatures[key]?.[profile] === true
+  const iapEnabled = permits('purchases') && capacitor && env.VITE_TENS_IAP_ENABLED === 'true'
   return {
     DEV_MODE_ENABLED: permits('devMode') && (localDev || (capacitor && env.TENS_IOS_INTERNAL_DEV_MODE === '1')),
     IS_NATIVE_BUILD: capacitor,
     ADS_ENABLED: permits('ads') && capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
-    IAP_ENABLED: permits('purchases') && capacitor && env.VITE_TENS_IAP_ENABLED === 'true',
+    IAP_ENABLED: iapEnabled,
+    HIDE_PAID_THEMES: profile === 'production' && capacitor && !iapEnabled,
     GAME_SERVICES_ENABLED: permits('gameServices') && capacitor && env.VITE_TENS_GAME_SERVICES_ENABLED === 'true',
     CLOUD_SAVE_ENABLED: permits('cloudSave') && Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID),
     ERROR_REPORTING_ENABLED: permits('errorReporting') && sentryIngestOrigin(env.VITE_SENTRY_DSN) !== null,
