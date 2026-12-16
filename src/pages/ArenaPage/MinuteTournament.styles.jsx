@@ -273,16 +273,18 @@ export const Lobby = styled.div`
   min-width: 0;
 
   form {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: .42rem .55rem;
     min-width: 0;
     padding-block-start: .65rem;
     border-block-start: 1px solid var(--mt-line);
-  }
 
-  label { grid-column: 1 / -1; color: var(--mt-muted); font-size: ${p => p.theme.type.scale.sm.size}; }
+    input { width: auto; flex: 9 1 9.5em; min-inline-size: min(100%, 9.5em); }
+    button { flex: 1 0 auto; }
+    label { flex: 0 0 100%; color: var(--mt-muted); font-size: ${p => p.theme.type.scale.sm.size}; }
+  }
   h3 { font: 700 clamp(1.22rem, 4vw, 1.65rem)/1.12 var(--mt-display); overflow-wrap: anywhere; }
   ol { display: grid; gap: .4rem; margin-block: 0; padding-inline-start: 1.35rem; overflow-wrap: anywhere; }
   small { color: var(--mt-muted); }

@@ -160,6 +160,28 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   const bank = stage.getByRole('group', { name: 'Attempt bank' })
   await expect(bank.getByText('1 of 10', { exact: true })).toBeVisible()
   await expect(bank.getByText('Next attempt in', { exact: false })).toBeVisible()
+  const code = stage.getByRole('textbox', { name: 'Friend’s room code' })
+  const join = stage.getByRole('button', { name: 'Join friends' })
+  await code.fill('D-WWWWWWWW')
+  await expect(code).toHaveValue('D-WWWWWWWW')
+  for (const width of [320, 430]) {
+    await page.setViewportSize({ width, height: 932 })
+    await expect(code).toBeInViewport()
+    await expect(join).toBeInViewport()
+    const fits = await code.evaluate(input => {
+      const css = getComputedStyle(input)
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
+      const textWidth = ctx.measureText(input.value).width + input.value.length * (parseFloat(css.letterSpacing) || 0)
+      return textWidth <= input.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
+    })
+    expect(fits).toBe(true)
+  }
+  await code.clear()
+  if (process.env.MINUTE_PREVIEW_PATH) await page.screenshot({
+    path: `${process.env.MINUTE_PREVIEW_PATH}-room-code.png`, animations: 'disabled',
+    style: '[data-toast-viewport] { visibility: hidden !important; }',
+  })
   await stage.getByRole('button', { name: 'Host a group' }).click()
   await expect(stage.getByText('3 connected', { exact: false })).toBeVisible()
   const start = stage.getByRole('button', { name: 'Start group' })
