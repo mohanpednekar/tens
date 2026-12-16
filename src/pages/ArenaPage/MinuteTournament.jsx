@@ -111,7 +111,7 @@ function MinuteFactory({ choices, factory, locked, onTap }) {
       })}
     </TierList>
     {choices.some(c => c.id.startsWith('one:')) && <Actions>
-      {choices.filter(c => c.id.startsWith('one:')).map(c => <FactoryButton key={c.id} {...action(c)} variant="plain">
+      {choices.filter(c => c.id.startsWith('one:')).map(c => <FactoryButton data-minute-single key={c.id} {...action(c)} variant="plain">
         <ButtonIcon>{c.label}</ButtonIcon><ButtonLabel>{priceOf(c)}</ButtonLabel>
       </FactoryButton>)}
     </Actions>}
@@ -148,22 +148,29 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       </BytePowerSegments>
     </CenteredCard>
     </>}
-    <RoundGoal>
-      <div className="round-objective">
-        <h2>Goal: {objective.label}</h2>
-        {choices && <strong aria-label={`${seed.name}: ${seed.production} times production`}>×{seed.production}</strong>}
+    {choices ? <Stats aria-label="Round status">
+      <div data-stat="clock" data-urgent={urgent || undefined}>
+        <span className="stat-label">{prepping ? 'Starts in' : 'Time left'}</span>
+        <strong role="timer" aria-label={prepping ? 'Preparation countdown' : 'Time left'}>
+          {prepping ? Math.ceil(prepMs / 1000) : timeText(timeLeft)}
+        </strong>
+        <Timer $urgent={urgent} value={prepping ? Math.min(prepMs, MINUTE_COUNTDOWN_MS) : timeLeft}
+          max={prepping ? MINUTE_COUNTDOWN_MS : MINUTE_LENGTH_MS}
+          aria-label={prepping ? 'Preparation time remaining' : 'Round time remaining'} />
       </div>
-      {prepping && <div role="timer" aria-label={`Round starts in ${Math.ceil(prepMs / 1000)} seconds`}>
-        <span>Starts in {Math.ceil(prepMs / 1000)}</span>
-      </div>}
-    </RoundGoal>
+      <div data-stat="peak">
+        <h2>Goal: {objective.label}</h2>
+        <div className="score-line">
+          <span className="score-value"><span className="stat-label">Score</span><strong>{formatMetric(score, objective.measure)}</strong></span>
+          <span className="seed-multiplier" aria-label={`${seed.name}: ${seed.production} times production`} title={`${seed.name}: ×${seed.production} production`}>×{seed.production}</span>
+        </div>
+      </div>
+      <div data-stat="taps">
+        <span className="tap-label"><strong>{remaining}</strong> <span>taps left</span></span>
+        <TapTrack $remaining={remaining} />
+      </div>
+    </Stats> : <RoundGoal><div className="round-objective"><h2>Goal: {objective.label}</h2></div></RoundGoal>}
     {choices && <>
-    <Stats>
-      <div data-stat="clock" data-urgent={urgent || undefined}><dt>Time left</dt><dd>{timeText(timeLeft)}</dd></div>
-      <div data-stat="taps"><dt>Taps left</dt><dd>{remaining}<TapTrack $remaining={remaining} /></dd></div>
-      <div data-stat="peak"><dt>Score</dt><dd>{formatMetric(score, objective.measure)}</dd></div>
-    </Stats>
-      <Timer $urgent={urgent} value={timeLeft} max={MINUTE_LENGTH_MS} aria-label="Time remaining" />
       {waiting && !prepping && <Meta role="status">Starting together…</Meta>}
       <MinuteFactory choices={choices} factory={factory} locked={prepping || waiting || timeLeft === 0} onTap={onTap} />
     </>}

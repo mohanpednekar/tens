@@ -102,36 +102,69 @@ const dangerPulse = keyframes`
   50% { box-shadow: inset 0 0 0 2px currentColor; }
 `
 
-export const Stats = styled.dl`
+export const Stats = styled.section`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 1px;
+  grid-template-columns: minmax(5.6rem, .85fr) minmax(0, 1.4fr);
+  align-items: stretch;
+  gap: .4rem .72rem;
   min-width: 0;
+  padding: .6rem .7rem .5rem;
   border: 1px solid var(--mt-line);
   border-radius: .76rem;
-  background: var(--mt-line);
-  overflow: hidden;
+  background: var(--mt-panel);
 
-  & > div { min-width: 0; padding: .49rem .61rem; background: var(--mt-surface); }
-  dt { color: var(--mt-muted); font-size: ${p => p.theme.type.scale.sm.size}; line-height: 1.2; overflow-wrap: anywhere; }
-  dd {
-    margin-block-start: .15rem;
-    font: 650 clamp(1.02rem, 4.3vw, 1.24rem)/1.12 var(--mt-display);
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
+  .stat-label { font-size: .74rem; line-height: 1.2; color: var(--mt-muted); }
+  [data-stat='clock'] {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    gap: .27rem;
+    border-radius: .44rem;
+    padding: .28rem .32rem;
   }
-
-  [data-stat='clock'], [data-stat='peak'] { background: var(--mt-panel); }
-  [data-stat='clock'] dd, [data-stat='peak'] dd { font-size: clamp(1.22rem, 5.2vw, 1.72rem); letter-spacing: -.035em; }
-  [data-stat='clock'] dd { font: 750 clamp(1.33rem, 6.5vw, 2.05rem)/1.06 var(--mt-mono); }
-  [data-stat='peak'] dd { color: var(--mt-peak); }
+  [data-stat='clock'] strong {
+    font: 770 clamp(1.85rem, 7.5vw, 2.7rem)/1 var(--mt-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.065em;
+  }
   [data-stat='clock'][data-urgent='true'] {
     color: ${p => p.theme.color.danger};
     box-shadow: inset 0 0 0 1px currentColor;
     animation: ${dangerPulse} 1s ease-in-out infinite;
     @media (prefers-reduced-motion: reduce) { animation: none; }
   }
-
+  [data-stat='peak'] {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .38rem;
+    border-inline-start: 1px solid var(--mt-line);
+    padding-inline-start: .7rem;
+  }
+  h2 { font-size: clamp(.81rem, 3.4vw, 1rem); line-height: 1.2; overflow-wrap: anywhere; }
+  .score-line { display: flex; align-items: end; gap: .25rem .5rem; justify-content: space-between; flex-wrap: wrap; }
+  .score-value { min-width: 0; display: grid; align-items: baseline; }
+  .score-value strong {
+    color: var(--mt-peak);
+    font: 750 clamp(1.12rem, 4.7vw, 1.58rem)/1.07 var(--mt-display);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .seed-multiplier { color: var(--mt-muted); font: 650 .72rem var(--mt-mono); white-space: nowrap; }
+  [data-stat='taps'] {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding-block-start: .47rem;
+    border-top: 1px solid var(--mt-line);
+  }
+  .tap-label { color: var(--mt-muted); white-space: nowrap; font-size: .78rem; }
+  .tap-label strong { font: 750 1rem var(--mt-mono); color: var(--mt-text); }
+  [data-stat='taps'] > div { flex: 1; margin: 0; min-width: 0; }
 `
 
 export const Timer = styled.progress`
@@ -390,20 +423,7 @@ export const RoundGoal = styled.header`
     background: var(--mt-panel);
   }
   h2 { margin: 0; font-size: clamp(.96rem, 3.5vw, 1.22rem); overflow-wrap: anywhere; }
-  strong {
-    flex: none;
-    font: 700 .8rem var(--mt-mono);
-    padding: .25rem .4rem;
-    border-radius: .36rem;
-    background: var(--mt-surface);
-  }
-  [role="timer"] {
-    text-align: center;
-    font-size: clamp(1.94rem, 7vw, 3.38rem);
-    line-height: 1.14;
-    font-weight: 850;
-    font-variant-numeric: tabular-nums;
-  }
+
 `
 
 export const IntroMarks = styled.ul`
@@ -435,4 +455,13 @@ export const FactoryActions = styled.div`
   & button { min-height: 46px; }
   & [data-minute-accelerate] { font-size: .78rem; padding-inline: .35rem; }
   & [data-minute-accelerate] > span:last-child { flex-shrink: 0; }
+  & [data-minute-single] {
+    flex-direction: column;
+    justify-content: center;
+    gap: .15rem;
+    padding: .3rem .25rem;
+    font-size: .74rem;
+    line-height: 1.12;
+  }
+  & [data-minute-single] > span { flex: 0 0 auto; text-align: center; max-width: 100%; }
 `

@@ -33,16 +33,17 @@ for (const theme of ['light', 'dark']) {
     const screen = page.getByRole('dialog', { name: 'Active Min It round' })
     await expect(screen.getByRole('button')).toHaveCount(10)
     await expect(page.getByRole('navigation', { name: 'main navigation' })).toHaveCount(0)
-    const stats = field => round.locator('dl div').filter({ hasText: new RegExp(`^${field}`) }).locator('dd')
-    await expect(stats('Taps left')).toHaveText('10')
+    const clockValue = round.getByRole('timer')
+    const tapsValue = round.locator('[data-stat=taps] strong')
+    await expect(tapsValue).toHaveText('10')
     const short = actions.getByRole('button', { name: 'Buy PB', exact: true })
     await expect(short).toBeVisible()
     await expect(short).toBeDisabled()
-    const scoreCell = round.locator('[data-stat="peak"] dd')
+    const scoreCell = round.locator('[data-stat="peak"] strong')
     await expect(scoreCell).toHaveText(/\d/)
     const accelerate = actions.getByRole('button', { name: 'Accelerate' })
     expect((await accelerate.boundingBox()).height).toBeGreaterThanOrEqual(44)
-    await expect(round.getByText('Starts in 10', { exact: false })).toBeVisible()
+    await expect(round.getByRole('timer', { name: 'Preparation countdown' })).toHaveText('10')
     const goal = round.getByRole('heading', { name: /^Goal:/ })
     const balance = round.getByRole('group', { name: 'Factory balance' })
     await expect(goal).toBeVisible()
@@ -57,10 +58,10 @@ for (const theme of ['light', 'dark']) {
     }
     await page.clock.runFor(8_000)
     await expect(accelerate).toBeDisabled()
-    await expect(stats('Time left')).toHaveText('1:00')
+    await expect(round.getByRole('timer', { name: 'Preparation countdown' })).toBeVisible()
     await page.clock.runFor(2_500)
     await accelerate.click()
-    await expect(stats('Taps left')).toHaveText('9')
+    await expect(tapsValue).toHaveText('9')
     await expect(scoreCell).toHaveText(/\d/)
 
     if (process.env.MINUTE_PREVIEW_PATH) {
@@ -73,7 +74,7 @@ for (const theme of ['light', 'dark']) {
     await expect(clock).not.toHaveAttribute('data-urgent')
     await page.clock.fastForward(51_000)
     await expect(clock).toHaveAttribute('data-urgent', 'true')
-    await expect(stats('Time left')).toHaveText(/^0:(?:0[5-9]|10)$/)
+    await expect(clockValue).toHaveText(/^0:(?:0[5-9]|10)$/)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await expect(clock).toHaveCSS('animation-name', 'none')
     if (process.env.MINUTE_PREVIEW_PATH) {
@@ -82,7 +83,7 @@ for (const theme of ['light', 'dark']) {
     await page.clock.fastForward(11_000)
     await expect(screen).toBeVisible() // Keep unrelated achievement toasts behind the result.
     await expect(round.getByText('Round complete')).toBeFocused()
-    await expect(stats('Time left')).toHaveCount(0)
+    await expect(clockValue).toHaveCount(0)
     await expect(screen.getByRole('heading', { name: 'Min It', level: 1 })).toHaveCount(1)
     await expect(round.getByText('Free round score:', { exact: false })).toBeVisible()
     if (process.env.MINUTE_PREVIEW_PATH) {
@@ -161,12 +162,12 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   const capture = process.env.MINUTE_PREVIEW_PATH
   if (capture) await page.screenshot({ path: `${capture}-friends-lobby.png`, animations: 'disabled', style: '[data-toast-viewport] { visibility: hidden !important; }' })
   await start.click()
-  await expect(stage.getByText(/^Starts in /)).toBeVisible()
+  await expect(stage.getByRole('timer', { name: 'Preparation countdown' })).toBeVisible()
   await page.clock.runFor(10_450)
   const buy = stage.getByRole('button', { name: 'Accelerate' })
   await expect(buy).toBeEnabled()
   await buy.click()
-  const taps = stage.locator('dl div').filter({ hasText: /^Taps left/ }).locator('dd')
+  const taps = stage.locator('[data-stat=taps] strong')
   await expect(taps).toHaveText('9')
 
   if (capture) await page.screenshot({ path: `${capture}-friends-round.png`, animations: 'disabled', style: '[data-toast-viewport] { visibility: hidden !important; }' })
