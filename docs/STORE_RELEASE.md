@@ -33,13 +33,28 @@ versions and existing candidate reservations before running
 `node scripts/bump-version.mjs --app-store-date-version --reserved-version=YY.M.D`
 (repeat the argument for known versions; omit it if there are none). Reuse the
 version for a rebuild of the same candidate. Do not change package SemVer. The
-archive step records the processed version and build, source commit, and
-feature-table revision in `build/ios/release-candidate.json`. This uploads
+archive's app identifier, version and build number are checked before uploading.
+The workflow only writes `build/ios/release-candidate.json` after Apple confirms
+the exact upload is valid and App Store eligible; the receipt records its Apple
+build resource ID, version, number, source commit, and feature-table revision.
+On a failed or inconclusive Apple readback, check the existing upload before
+retrying. This uploads
 one regular build without uploading the listing, submitting review, or assigning
 Alpha or Beta groups. In TestFlight, add that exact build only to **Release
 Candidate**, with automatic distribution disabled. After signed device checks,
 select the same version and build in App Store Connect and use manual release.
 Do not use the legacy submit workflow to pick whichever build is latest.
+
+The draft screenshot preflight in `scripts/store-assets/production-draft.mjs`
+checks the verified build and manual draft, screenshot source and release
+feature table, approved scene/file hashes, actual PNG decoding and required
+iPhone/iPad dimensions. The iPad mini set is optional and uses its own slot.
+Its pure readback check rejects partial, reordered, failed, or unapproved Apple
+assets. These are offline checks for a future draft-only uploader; the
+production RC workflow does not generate, change, or upload the listing. They
+do not replace a visual review of actual gameplay, signed-device smoke checks,
+or approval to submit. The checks do not give the automation permission to
+remove existing assets or submit/release an app.
 
 For a feature wave, review the Beta switch first, test it, then change only that
 feature in the Production column for the next candidate. Rebuild and retest when

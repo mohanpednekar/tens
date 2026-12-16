@@ -452,26 +452,7 @@ jobs:
           bash scripts/with-ios-store-signing.sh bundle exec fastlane ios beta internal_only:"$TESTFLIGHT_INTERNAL_ONLY"
           if [ "$TENS_RELEASE_PROFILE" = production ]; then
             mkdir -p build/ios
-            node --input-type=module <<'NODE'
-          import { execFileSync } from 'node:child_process'
-          import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
-          const output = readFileSync(process.env.GITHUB_OUTPUT, 'utf8')
-          const fields = Object.fromEntries([...output.matchAll(/^(version|build_number)=([^\n]+)$/gm)].map(([, k, v]) => [k, v]))
-          if (fields.version !== process.env.TENS_RC_APP_STORE_VERSION || !/^\d+$/.test(fields.build_number ?? '')) {
-            throw new Error('Processed build does not match the reserved production identity; check App Store Connect before retrying.')
-          }
-          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
-          const receipt = {
-            profile: 'production',
-            gitVersion: JSON.parse(readFileSync('package.json', 'utf8')).version,
-            appStoreVersion: fields.version,
-            buildNumber: fields.build_number,
-            sourceSha: git('rev-parse', 'HEAD'),
-            featureTableBlob: git('rev-parse', 'HEAD:release-features.json'),
-          }
-          writeFileSync('build/ios/release-candidate.json', JSON.stringify(receipt, null, 2) + '\n')
-          appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Release Candidate: TENS ${receipt.gitVersion} → App Store ${receipt.appStoreVersion} (${receipt.buildNumber}).\n`)
-          NODE
+            node scripts/production-candidate-receipt.mjs
           fi
           printf 'Uploaded iOS commit `%s` (internal only: `%s`).\n' \
             "$(git rev-parse HEAD)" "$TESTFLIGHT_INTERNAL_ONLY" >> "$GITHUB_STEP_SUMMARY"

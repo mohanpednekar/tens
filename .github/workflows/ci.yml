@@ -28,5 +28,14 @@ jobs:
       - name: Lint workflow shell blocks
         run: yarn lint:workflows
 
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Verify upload-only iOS release policy
+        run: |
+          ruby -c fastlane/Fastfile
+          ruby fastlane/production_candidate_test.rb
+
       - name: Run tests
         run: yarn test
