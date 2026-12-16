@@ -178,6 +178,9 @@ jobs:
 
       - name: Build the signed release AAB
         if: env.PLAY_PROMOTE_FROM == 'none'
+        env:
+          # Preserve the existing Android opt-in independently of iOS TestFlight.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: yarn android:aab
 
       - name: Release notes from CHANGELOG.md

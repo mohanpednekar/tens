@@ -110,8 +110,8 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   protected GitHub Actions `store-release` environment. A separate Sentry project is optional; this
   build does not fall back to the web configuration. Only the
   internal and external iOS TestFlight app build step reads it. The production Release Candidate
-  receives no DSN even if configured, and its release profile also excludes the SDK. Android store
-  builds and unsigned mobile CI artifacts do not use the iOS DSN. This integration reports JavaScript
+  receives no DSN even if configured, and its release profile also excludes the SDK. Signed Android store
+  builds keep the existing `VITE_SENTRY_DSN` opt-in; unsigned mobile CI artifacts use neither DSN. This integration reports JavaScript
   errors in the app and does not capture native process crashes.
   `public/privacy.html` §5 describes the reports; **before a store upload with a DSN set**, update the
   store disclosures (`docs/STORE_LISTING.md`).

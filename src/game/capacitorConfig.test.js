@@ -34,8 +34,12 @@ describe('versioned release profile', () => {
     const build = workflow.split('      - name: Build web assets and sync the iOS project\n')[1]?.split('      - name:')[0]
     expect(build).toContain("if: env.IOS_ACTION == 'testflight'")
     expect(build).toContain("VITE_SENTRY_DSN: ${{ env.TENS_RELEASE_PROFILE != 'production' && vars.VITE_SENTRY_DSN_IOS_TESTFLIGHT || '' }}")
-    expect(workflow.match(/VITE_SENTRY_DSN:/g)).toHaveLength(1)
-    expect(workflow).not.toMatch(/vars\.VITE_SENTRY_DSN\b/)
+    expect(build).not.toMatch(/vars\.VITE_SENTRY_DSN\b/)
+    const android = workflow.split('      - name: Build the signed release AAB\n')[1]?.split('      - name:')[0]
+    expect(android).toContain('VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}')
+    expect(android).not.toContain('VITE_SENTRY_DSN_IOS_TESTFLIGHT')
+    expect(workflow.match(/VITE_SENTRY_DSN:/g)).toHaveLength(2)
+    expect(workflow.match(/vars\.VITE_SENTRY_DSN_IOS_TESTFLIGHT\b/g)).toHaveLength(1)
     const web = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8')
     expect(web).toContain('VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}')
     expect(web).not.toContain('VITE_SENTRY_DSN_IOS_TESTFLIGHT')
