@@ -111,6 +111,10 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
     localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
   }, snapshot)
+  await page.route(url => url.searchParams.has('time-sync'), route => route.fulfill({
+    status: 200,
+    headers: { date: new Date(Number(new URL(route.request().url()).searchParams.get('time-sync'))).toUTCString() },
+  }))
   await page.route(url => url.pathname.endsWith('/services/minuteMatch/index.js'), route => route.fulfill({
     contentType: 'application/javascript',
     body: `
@@ -153,7 +157,44 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   const stage = page.getByRole('region', { name: 'Min It' })
   await stage.getByRole('button', { name: 'Not now' }).click()
   await expect(stage.getByRole('button', { name: 'Play free round' })).toBeVisible()
-  await expect(stage.getByText('1 of 10 attempts available.', { exact: false })).toBeVisible()
+  const bank = stage.getByRole('group', { name: 'Attempt bank' })
+  await expect(bank.getByText('1 of 10', { exact: true })).toBeVisible()
+  await expect(bank.getByText('Next attempt in', { exact: false })).toBeVisible()
+  const code = stage.getByRole('textbox', { name: 'Friend’s room code' })
+  const join = stage.getByRole('button', { name: 'Join friends' })
+  await code.fill('D-WWWWWWWW')
+  await expect(code).toHaveValue('D-WWWWWWWW')
+  for (const width of [320, 430]) {
+    await page.setViewportSize({ width, height: 932 })
+    await expect(code).toBeInViewport()
+    await expect(join).toBeInViewport()
+    const header = stage.getByRole('heading', { name: 'Minute to Win It', exact: true })
+    await expect(header).toBeVisible()
+    const art = await header.evaluate(heading => {
+      const frame = heading.parentElement
+      const frameBox = frame.getBoundingClientRect()
+      const css = getComputedStyle(frame, '::before')
+      const inset = parseFloat(css.right)
+      return { leftEdge: frameBox.right - inset - parseFloat(css.width),
+        bottom: frameBox.bottom - parseFloat(css.bottom), drawn: css.content !== 'none' && css.display !== 'none' }
+    })
+    expect(art.drawn).toBe(true)
+    expect(art.leftEdge).toBeGreaterThanOrEqual((await header.boundingBox()).x + (await header.boundingBox()).width)
+    expect(art.bottom).toBeLessThanOrEqual((await bank.boundingBox()).y)
+    const fits = await code.evaluate(input => {
+      const css = getComputedStyle(input)
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
+      const textWidth = ctx.measureText(input.value).width + input.value.length * (parseFloat(css.letterSpacing) || 0)
+      return textWidth <= input.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
+    })
+    expect(fits).toBe(true)
+  }
+  await code.clear()
+  if (process.env.MINUTE_PREVIEW_PATH) await page.screenshot({
+    path: `${process.env.MINUTE_PREVIEW_PATH}-room-code.png`, animations: 'disabled',
+    style: '[data-toast-viewport] { visibility: hidden !important; }',
+  })
   await stage.getByRole('button', { name: 'Host a group' }).click()
   await expect(stage.getByText('3 connected', { exact: false })).toBeVisible()
   const start = stage.getByRole('button', { name: 'Start group' })
@@ -174,6 +215,14 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   await page.clock.fastForward(61_000)
   await expect(stage.getByRole('list', { name: 'Match results' })).toBeVisible()
   await stage.getByRole('button', { name: 'Back to Min It' }).click()
-  await expect(stage.getByText('0 of 10 attempts available.', { exact: false })).toBeVisible()
+  await expect(bank.getByText('0 of 10', { exact: true })).toBeVisible()
   await expect(stage.getByRole('button', { name: 'Host a duel' })).toBeDisabled()
+
+  await page.clock.fastForward(3_600_000)
+  await expect(bank.getByText('1 of 10', { exact: true })).toBeVisible()
+  await expect(stage.getByRole('button', { name: 'Host a duel' })).toBeEnabled()
+
+  await page.clock.fastForward(36_000_000)
+  await expect(bank.getByText('10 of 10', { exact: true })).toBeVisible()
+  await expect(bank.getByText('Next attempt in', { exact: false })).toHaveCount(0)
 })

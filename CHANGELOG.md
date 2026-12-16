@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Min It has its own Arena screen next to Sprints. Rounds use the Factory layout with a clear scoring goal and ten seconds to plan. Only successful moves spend a tap.
+- Restyled the Min It lobby with an attempt refill meter, wider room-code entry, and separate Match and Solo controls.
 
 ### Deprecated
 

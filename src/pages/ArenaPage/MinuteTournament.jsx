@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   advanceMinute, getMinuteChoices, getMinuteProblem, getMinuteTimeLeft,
   getMinuteFactory, MINUTE_COUNTDOWN_MS, MINUTE_LENGTH_MS, playMinute, startMinute,
@@ -16,10 +16,10 @@ import { formatBitsInNearestUnit, formatCurrency, formatMoneyBalance } from 'gam
 import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
 import { createMinuteBotTransport, createMinuteTransport, minuteFriendsAvailable } from 'services/minuteMatch'
 import { syncTime } from 'services/timeSync'
-import { getMinuteAttempts, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
+import { getMinuteAttempts, MINUTE_ATTEMPT_INTERVAL_MS, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
 import { createMinuteSession, makeMinuteCode, readMinuteCode } from 'services/minuteMatch/session'
 
-import { Stage, Hero, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions, IntroMarks } from './MinuteTournament.styles'
+import { Stage, Hero, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions, IntroMarks, AttemptMeter, LobbyDeck, LobbyModule, LobbyKey } from './MinuteTournament.styles'
 
 const liveClock = () => ({ wall: Date.now(), mono: performance.now(), last: 0 })
 const readClock = clock => {
@@ -29,6 +29,25 @@ const readClock = clock => {
 const timeText = remaining => {
   const seconds = Math.ceil(remaining / 1_000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+function AttemptBank({ attempts }) {
+  if (!attempts) return <Meta>Checking your attempts…</Meta>
+  const { balance, nextAt, observedAt } = attempts
+  const remaining = nextAt === null ? null : Math.max(0, nextAt - observedAt)
+  const refill = remaining === null ? 0 : Math.max(0, 1 - remaining / MINUTE_ATTEMPT_INTERVAL_MS)
+  return <AttemptMeter role="group" aria-label="Attempt bank">
+    <div className="attempt-line">
+      <span>Attempts</span>
+      <strong>{balance} of {MINUTE_ATTEMPT_LIMIT}</strong>
+    </div>
+    <div className="attempt-slots" aria-hidden="true">
+      {Array.from({ length: MINUTE_ATTEMPT_LIMIT }, (_, index) => (
+        <span key={index} data-filled={index < balance} style={{ '--attempt-fill': `${index < balance ? 100 : index === balance ? refill * 100 : 0}%` }} />
+      ))}
+    </div>
+    {remaining !== null && <p>Next attempt in <span>{timeText(remaining)}</span></p>}
+  </AttemptMeter>
 }
 
 const formatMetric = (value, measure) => measure === 'bytes' ? formatBitsInNearestUnit(value) : new Intl.NumberFormat(undefined, { notation: value >= 1_000_000 ? 'compact' : 'standard', maximumFractionDigits: 2 }).format(value)
@@ -199,9 +218,19 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const session = useRef(null)
   const resultHeading = useRef(null)
   const bankClock = useRef(null)
-  const bankNow = () => bankClock.current
+  const bankNow = useCallback(() => bankClock.current
     ? Math.round(bankClock.current.wall + performance.now() - bankClock.current.monotonic)
-    : NaN
+    : NaN, [])
+  const refreshAttempts = useCallback(() => {
+    const observedAt = bankNow()
+    const bank = getMinuteAttempts(window.localStorage, observedAt)
+    setAttempts(previous => bank?.nextAt === null && previous?.nextAt === null
+      ? previous
+      : bank && { ...bank, observedAt })
+    return bank
+  }, [bankNow])
+  const home = !match && !run
+  const lobby = home && !showIntro
   const matchFinished = match?.phase === 'finished'
   const practiceFinished = Boolean(run?.finished)
   const frame = match?.frame
@@ -246,7 +275,6 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     if (!usesAttempts) return undefined
     let disposed = false
     let syncing = false
-    const refresh = () => setAttempts(getMinuteAttempts(window.localStorage, bankNow()))
     const sync = async () => {
       if (syncing) return
       syncing = true
@@ -254,23 +282,29 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
         const clock = await syncTime()
         if (disposed || !clock.ok) return
         bankClock.current = { wall: clock.serverNowMs, monotonic: performance.now() }
-        refresh()
+        refreshAttempts()
       } finally {
         syncing = false
       }
     }
     void sync()
-    const interval = setInterval(refresh, 15_000)
     const resync = setInterval(sync, 60_000)
     const visible = () => { if (!document.hidden) void sync() }
     document.addEventListener('visibilitychange', visible)
     return () => {
       disposed = true
-      clearInterval(interval)
       clearInterval(resync)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [usesAttempts])
+  }, [usesAttempts, refreshAttempts])
+
+  useEffect(() => {
+    if (!usesAttempts || !lobby) return undefined
+    const refresh = () => { if (!document.hidden) refreshAttempts() }
+    refresh()
+    const timer = setInterval(refresh, 1_000)
+    return () => clearInterval(timer)
+  }, [usesAttempts, lobby, refreshAttempts])
 
   const open = (free = false) => {
     if (free ? !freeAvailable : !allowPractice) return
@@ -291,8 +325,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const enter = (kind, code, creator, solo = false) => {
     if ((solo ? !allowBots : !friends) || session.current) return
     setNotice('')
-    const available = getMinuteAttempts(window.localStorage, bankNow())
-    setAttempts(available)
+    const available = refreshAttempts()
     if (!available?.balance) {
       setNotice('No attempt is available right now.')
       return
@@ -301,7 +334,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       transport: solo ? createMinuteBotTransport() : createMinuteTransport(), kind, code, creator, soloBots: solo ? 1 : 0, onChange: setMatch,
       commitAttempt: matchId => {
         const ok = spendMinuteAttempt(window.localStorage, matchId, bankNow())
-        setAttempts(getMinuteAttempts(window.localStorage, bankNow()))
+        refreshAttempts()
         return ok
       },
     })
@@ -343,8 +376,6 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
 
   const hostNow = frame ? Math.max(frame.hostNow, (matchClock || performance.timeOrigin + performance.now()) + (match.offset ?? 0)) : null
   const matchTimeLeft = frame ? Math.max(0, Math.min(MINUTE_LENGTH_MS, frame.endAt - hostNow)) : MINUTE_LENGTH_MS
-  const home = !match && !run
-  const lobby = home && !showIntro
   const result = frame?.results
   const winLine = result?.winners.length
     ? result.winners.length > 1
@@ -353,33 +384,45 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     : 'No winner'
   return (
     <RoundBoundary active={fullRound}>
-    <Stage aria-label="Min It" $round={Boolean(run || (frame && match.phase !== 'error'))}>
+    <Stage aria-label="Min It" $deck={lobby} $round={Boolean(run || (frame && match.phase !== 'error'))}>
       {home && showIntro && <MinuteIntro onPlay={() => open(true)} onSkip={() => saveIntro('seen')} />}
-      {lobby && <Hero>
-        <h2>Minute to Win It</h2>
-      </Hero>}
-      {lobby && <Lobby>
-        {usesAttempts && <>
-          <Meta>{attempts ? `${attempts.balance} of ${MINUTE_ATTEMPT_LIMIT} attempts available. +1 per hour.` : 'Checking your attempts…'}</Meta>
-        </>}
-        {friends
-          ? <>
-            <Actions>
-              <Button $primary disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>Host a duel</Button>
-              <Button $primary disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>Host a group</Button>
-            </Actions>
-            <form onSubmit={join}>
-              <label htmlFor="minute-code">Friend’s room code</label>
-              <Input id="minute-code" value={joinCode} onChange={e => setJoinCode(e.target.value)} maxLength={10}
-                autoCorrect="off" autoCapitalize="characters" spellCheck="false" placeholder="D-XXXXXXXX" />
-              <Button type="submit" disabled={!attempts?.balance}>Join friends</Button>
-            </form>
-          </>
-          : <Meta>{allowBots ? 'Friends matches need Game Center.' : 'Practice preview. Live matches are not available in this build.'}</Meta>}
-        {allowBots && <Button $primary={!friends} disabled={!attempts?.balance} onClick={playBot}>Play a bot</Button>}
-        {freeAvailable && <Button $primary={!friends} onClick={() => open(true)}>Play free round</Button>}
-        {allowPractice && <Button $primary={!friends && !freeAvailable} onClick={() => open()}>Start practice</Button>}
-      </Lobby>}
+      {lobby && <LobbyDeck>
+        <Hero $compact className="deck-hud">
+          <div className="deck-heading">
+            <h2>Minute to Win It</h2>
+            <p className="rules">60s · 10 taps</p>
+          </div>
+          {usesAttempts && <AttemptBank attempts={attempts} />}
+        </Hero>
+        {(friends || allowBots) && <LobbyModule aria-label="Match">
+          <h3><span aria-hidden="true">⚔</span> Match</h3>
+          <Actions>
+            {friends && <>
+              <LobbyKey variant="info" disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>
+                <span className="key-face">Host a duel<small aria-hidden="true">1 vs 1</small></span>
+              </LobbyKey>
+              <LobbyKey variant="smart" disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>
+                <span className="key-face">Host a group<small aria-hidden="true">2–6 players</small></span>
+              </LobbyKey>
+            </>}
+            {allowBots && <LobbyKey variant={friends ? 'neutral' : 'primary'} disabled={!attempts?.balance} onClick={playBot}>Play a bot</LobbyKey>}
+          </Actions>
+          {friends ? <form onSubmit={join}>
+            <label htmlFor="minute-code">Friend’s room code</label>
+            <Input id="minute-code" value={joinCode} onChange={e => setJoinCode(e.target.value)} maxLength={10}
+              autoCorrect="off" autoCapitalize="characters" spellCheck="false" placeholder="D-XXXXXXXX" />
+            <LobbyKey variant="primary" type="submit" disabled={!attempts?.balance}>Join friends</LobbyKey>
+          </form> : <Meta>Friends matches need Game Center.</Meta>}
+        </LobbyModule>}
+        {(freeAvailable || allowPractice) && <LobbyModule $quiet aria-label="Solo">
+          <h3><span aria-hidden="true">▷</span> Solo</h3>
+          <Actions>
+            {freeAvailable && <LobbyKey variant="primary" onClick={() => open(true)}>Play free round</LobbyKey>}
+            {allowPractice && <LobbyKey variant={freeAvailable ? 'neutral' : 'primary'} onClick={() => open()}>Start practice</LobbyKey>}
+          </Actions>
+        </LobbyModule>}
+        {!friends && !allowBots && <Meta>Practice preview. Live matches are not available in this build.</Meta>}
+      </LobbyDeck>}
       {match?.phase === 'waiting' && <Lobby>
         {match.solo ? <p>Setting up a bot duel…</p> : <>
           <InviteCard><div><small>Private room code</small><code>{match.code}</code></div><Button onClick={copy}>Copy code</Button></InviteCard>
