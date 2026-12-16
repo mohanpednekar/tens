@@ -111,6 +111,10 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
     localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
   }, snapshot)
+  await page.route(url => url.searchParams.has('time-sync'), route => route.fulfill({
+    status: 200,
+    headers: { date: new Date(Number(new URL(route.request().url()).searchParams.get('time-sync'))).toUTCString() },
+  }))
   await page.route(url => url.pathname.endsWith('/services/minuteMatch/index.js'), route => route.fulfill({
     contentType: 'application/javascript',
     body: `
@@ -153,7 +157,9 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   const stage = page.getByRole('region', { name: 'Min It' })
   await stage.getByRole('button', { name: 'Not now' }).click()
   await expect(stage.getByRole('button', { name: 'Play free round' })).toBeVisible()
-  await expect(stage.getByText('1 of 10 attempts available.', { exact: false })).toBeVisible()
+  const bank = stage.getByRole('group', { name: 'Attempt bank' })
+  await expect(bank.getByText('1 of 10', { exact: true })).toBeVisible()
+  await expect(bank.getByText('Next attempt in', { exact: false })).toBeVisible()
   await stage.getByRole('button', { name: 'Host a group' }).click()
   await expect(stage.getByText('3 connected', { exact: false })).toBeVisible()
   const start = stage.getByRole('button', { name: 'Start group' })
@@ -174,6 +180,14 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   await page.clock.fastForward(61_000)
   await expect(stage.getByRole('list', { name: 'Match results' })).toBeVisible()
   await stage.getByRole('button', { name: 'Back to Min It' }).click()
-  await expect(stage.getByText('0 of 10 attempts available.', { exact: false })).toBeVisible()
+  await expect(bank.getByText('0 of 10', { exact: true })).toBeVisible()
   await expect(stage.getByRole('button', { name: 'Host a duel' })).toBeDisabled()
+
+  await page.clock.fastForward(3_600_000)
+  await expect(bank.getByText('1 of 10', { exact: true })).toBeVisible()
+  await expect(stage.getByRole('button', { name: 'Host a duel' })).toBeEnabled()
+
+  await page.clock.fastForward(36_000_000)
+  await expect(bank.getByText('10 of 10', { exact: true })).toBeVisible()
+  await expect(bank.getByText('Next attempt in', { exact: false })).toHaveCount(0)
 })

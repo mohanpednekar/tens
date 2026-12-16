@@ -307,6 +307,31 @@ export const Meta = styled.p`
   overflow-wrap: anywhere;
 `
 
+export const AttemptMeter = styled.div`
+  display: grid;
+  gap: .4rem;
+  padding: .58rem .68rem;
+  border: 1px solid var(--mt-line);
+  border-radius: .65rem;
+  background: var(--mt-panel);
+  font-size: .83rem;
+
+  .attempt-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .6rem; }
+  .attempt-line strong, p span { font-family: var(--mt-mono); font-variant-numeric: tabular-nums; }
+  .attempt-slots { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: clamp(2px, 1vw, 5px); }
+  .attempt-slots > span {
+    height: .5rem;
+    border: 1px solid var(--mt-line);
+    border-radius: .16rem;
+    background: linear-gradient(to right, var(--mt-accent) var(--attempt-fill), var(--mt-surface) var(--attempt-fill));
+  }
+  .attempt-slots > span[data-filled='true'] { border-color: var(--mt-accent); }
+  &:dir(rtl) .attempt-slots > span {
+    background: linear-gradient(to left, var(--mt-accent) var(--attempt-fill), var(--mt-surface) var(--attempt-fill));
+  }
+  p { color: var(--mt-muted); font-size: .75rem; }
+`
+
 export const InviteCard = styled.div`
   display: flex;
   flex-wrap: wrap;
