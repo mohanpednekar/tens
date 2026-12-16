@@ -11,6 +11,47 @@ function pluginNames(config) {
   return config.plugins.flat(Infinity).map((plugin) => plugin && plugin.name)
 }
 
+describe('versioned release profile', () => {
+  it('keeps the production candidate core-only despite Alpha settings being present', () => {
+    const env = {
+      TENS_RELEASE_PROFILE: 'production', TENS_IOS_INTERNAL_DEV_MODE: '1',
+      VITE_TENS_ADS_ENABLED: 'true', VITE_TENS_IAP_ENABLED: 'true', VITE_TENS_GAME_SERVICES_ENABLED: 'true',
+      VITE_FIREBASE_API_KEY: 'key', VITE_FIREBASE_PROJECT_ID: 'project', VITE_FIREBASE_APP_ID: 'id',
+      VITE_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
+    }
+    expect(resolveFeatureFlags({ capacitor: true, localDev: true, env })).toEqual({
+      DEV_MODE_ENABLED: false, IS_NATIVE_BUILD: true, ADS_ENABLED: false, IAP_ENABLED: false, HIDE_PAID_THEMES: true,
+      GAME_SERVICES_ENABLED: false, CLOUD_SAVE_ENABLED: false, ICLOUD_ENABLED: false,
+      ERROR_REPORTING_ENABLED: false, SPRINTS_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
+    })
+    expect(buildIncludePlugins(env)).toEqual(['@capacitor/splash-screen'])
+    expect(resolveFeatureFlags({ env }).HIDE_PAID_THEMES).toBe(false)
+    expect(resolveFeatureFlags({ capacitor: true, env: {} }).HIDE_PAID_THEMES).toBe(false)
+  })
+
+  it('keeps the existing pipeline unchanged until it opts into a profile', () => {
+    expect(resolveFeatureFlags({ env: {} })).toMatchObject({
+      ICLOUD_ENABLED: true, SPRINTS_ENABLED: true, MIN_IT_ENABLED: true, DARK_WEB_ENABLED: true,
+    })
+    expect(resolveFeatureFlags({ env: { TENS_RELEASE_PROFILE: 'beta' } })).toMatchObject({
+      DEV_MODE_ENABLED: false, ICLOUD_ENABLED: false, SPRINTS_ENABLED: true, MIN_IT_ENABLED: false,
+    })
+    expect(() => resolveFeatureFlags({ env: { TENS_RELEASE_PROFILE: 'typo' } })).toThrow(/Unknown TENS_RELEASE_PROFILE/)
+  })
+
+  it('keeps the Release Candidate workflow out of listing, submit and automatic group delivery', () => {
+    const workflow = readFileSync(join(root, '.github/workflows/store-release.yml'), 'utf8')
+    const guard = workflow.split('name: Guard the private Release Candidate upload')[1]?.split('      - name:')[0]
+    expect(guard).toContain('[ "$RC_IOS_ACTION" != testflight ]')
+    expect(guard).toContain('[ "$TESTFLIGHT_INTERNAL_ONLY" != false ]')
+    expect(guard).toContain('[ "$UPLOAD_LISTING" != false ]')
+    expect(guard).toContain('[ -n "$TESTFLIGHT_CADENCE_LANE" ]')
+    expect(guard).toContain('--validate-app-store-date-version="$TENS_RC_APP_STORE_VERSION"')
+    expect(guard).toContain('--testflight "$version" production')
+    expect(workflow).toContain('build/ios/release-candidate.json')
+  })
+})
+
 describe('Capacitor foundation (#70)', () => {
   it('ships a capacitor.config.js aimed at the Vite dist/ output', () => {
     expect(capacitorConfig.appId).toBe('com.mohanpednekar.tens')

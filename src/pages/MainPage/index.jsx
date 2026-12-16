@@ -222,7 +222,6 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // the sticky balances bar is compressed (see its render site below) rather than merely styled
   // smaller, which a CSS-only native disclosure couldn't express as cleanly.
   const [showGlobalMultipliers, setShowGlobalMultipliers] = useState(false)
-  const balanceValueId = `${detailsPrefix}-balance-value`
   const breakdownId = `${detailsPrefix}-global-multipliers`
   const toggleGlobalMultipliers = () => {
     if (balancesCompressed) {
@@ -562,13 +561,12 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           <MoneyHeroGroup>
           <MoneyHeroToggle
             aria-controls={breakdownVisible ? breakdownId : undefined}
-            aria-describedby={balanceValueId}
             aria-expanded={breakdownVisible}
-            aria-label="money display"
+            aria-label={`Money display: ${moneyHeroText}`}
             onClick={toggleGlobalMultipliers}
             title="Show or hide the global production multipliers currently in effect"
           >
-            <MoneyHero id={balanceValueId}>{moneyHeroText}</MoneyHero>
+            <MoneyHero>{moneyHeroText}</MoneyHero>
           </MoneyHeroToggle>
           {!balancesCompressed && moneyHeroText !== moneyBitsText && (
             <BitsBalance aria-label={`balance in bits: ${moneyBitsText}`}>

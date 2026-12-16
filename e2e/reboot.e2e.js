@@ -10,7 +10,7 @@ for (const theme of ['light', 'dark']) {
     await page.addInitScript(({ theme, guides }) => {
       window.CapacitorCustomPlatform = { name: 'ios' }
       localStorage.setItem('tens_theme_preference', theme)
-      localStorage.setItem('tens_achievement_notification_seconds', '3')
+      localStorage.setItem('tens_achievement_notification_seconds', '15')
       localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
       if (sessionStorage.getItem('reboot-test-seeded')) return
       sessionStorage.setItem('reboot-test-seeded', 'yes')
@@ -32,10 +32,13 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).click()
       await page.getByRole('button', { name: 'Go to Hyperscale', exact: true }).click()
     }
+    // The guide is modal; acknowledge it before inspecting the background screen.
+    await expect(page.getByRole('heading', { name: 'Reboot & Kernels', exact: true })).toBeVisible()
+    if (process.env.CAPTURE_PRESTIGE === '1') await page.screenshot({ path: `/tmp/tens-hyperscale-guide-${theme}.png` })
+    await page.getByRole('button', { name: 'Got it', exact: true }).click()
     const panel = page.getByLabel('Reboot', { exact: true })
     await expect(page.getByRole('heading', { level: 1, name: 'Hyperscale' })).toBeVisible()
     await expect(panel.getByText('Ready. Next Reboot awards 1 Kernel.')).toBeVisible()
-    await page.getByRole('button', { name: 'Got it', exact: true }).click()
     if (process.env.CAPTURE_PRESTIGE === '1') await page.screenshot({ path: `/tmp/tens-hyperscale-before-${theme}.png` })
     await panel.getByRole('button', { name: 'Reboot — open confirmation', exact: true }).click()
     const confirm = page.getByRole('dialog', { name: 'Reboot?', exact: true })

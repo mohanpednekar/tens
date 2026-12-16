@@ -303,9 +303,21 @@ platform :ios do
            !profile_name.empty? && identity.match?(/\A[0-9A-F]{40}\z/)
       UI.user_error!('Run the beta lane via scripts/with-ios-store-signing.sh with a valid distribution identity.')
     end
-    version = package_version
+    semver = package_version
+    version = semver
     internal_only = flag?(options[:internal_only])
     cadence = ENV.fetch('TESTFLIGHT_CADENCE_LANE', '')
+    production = ENV['TENS_RELEASE_PROFILE'] == 'production'
+    store_version = ENV.fetch('TENS_RC_APP_STORE_VERSION', '')
+    if production
+      unless !internal_only && cadence.empty? && semver.match?(/\A[1-9][0-9]*\.[0-9]+\.[0-9]+\z/)
+        UI.user_error!('Production requires a shipping release and an ordinary manual TestFlight archive.')
+      end
+      sh('node', File.join(ROOT, 'scripts/bump-version.mjs'), "--validate-app-store-date-version=#{store_version}")
+      version = store_version
+    elsif !store_version.empty?
+      UI.user_error!('An App Store date version is only allowed for a production archive.')
+    end
     unless cadence.empty?
       actual_sha, status = Open3.capture2e('git', 'rev-parse', 'HEAD', chdir: ROOT)
       unless status.success? && actual_sha.strip == ENV.fetch('TESTFLIGHT_CADENCE_SHA') &&
@@ -321,8 +333,8 @@ platform :ios do
         UI.user_error!('Live Game Center requires a verified Internal Only archive and two distinct configured queues.')
       end
     end
-    notes = testflight_notes(version, internal_only ? 'internal' : (cadence.empty? ? 'external' : 'external-snapshot'),
-                            icloud_enabled: icloud_internal)
+    notes_mode = production ? 'production' : (internal_only ? 'internal' : (cadence.empty? ? 'external' : 'external-snapshot'))
+    notes = testflight_notes(semver, notes_mode, icloud_enabled: icloud_internal)
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
     latest = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0)
     same_version = ios_testflight_build(app, version: version)&.version.to_i

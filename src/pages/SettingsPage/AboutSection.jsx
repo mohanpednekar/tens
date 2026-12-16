@@ -1,6 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { Capacitor } from '@capacitor/core'
+import { useEffect, useState } from 'react'
 import { getMonetizationService } from 'services/monetization'
 import { SITE_URL } from 'services/config'
 import styled from 'styled-components'
@@ -8,9 +6,6 @@ import WhatsNewDialog from 'components/WhatsNew/WhatsNewDialog'
 import PurchaseAction from './PurchaseAction'
 import { Section } from './styles'
 import { version as APP_VERSION } from '../../../package.json'
-
-const PROJECT_URL = 'https://www.mohanpednekar.com/projects/tens/'
-const TRAILER_URL = `${PROJECT_URL}just-one-more-upgrade.mp4`
 
 const Masthead = styled.div`
   align-items: center;
@@ -74,16 +69,6 @@ const Links = styled.div`
   button { cursor: pointer; }
 `
 
-const TrailerVideo = styled.video`
-  aspect-ratio: 9 / 16;
-  background: #000;
-  border-radius: ${props => props.theme.radius.sm};
-  display: block;
-  &[hidden] { display: none; }
-  margin-inline: auto;
-  width: min(100%, 13rem);
-`
-
 const Support = styled.div`
   border-top: 1px solid ${props => props.theme.color.border};
   display: grid;
@@ -106,22 +91,6 @@ const TipGrid = styled.div`
 const AboutSection = ({ service = getMonetizationService(), version = APP_VERSION }) => {
   const [offers, setOffers] = useState([])
   const [changelogOpen, setChangelogOpen] = useState(false)
-  const [trailerOpen, setTrailerOpen] = useState(false)
-  const [trailerError, setTrailerError] = useState(false)
-  const trailerId = useId()
-  const videoRef = useRef(null)
-  const toggleTrailer = () => {
-    if (trailerOpen) {
-      setTrailerOpen(false)
-      return
-    }
-    // Attach the remote media only on request and keep play() in iOS's tap activation.
-    flushSync(() => {
-      setTrailerError(false)
-      setTrailerOpen(true)
-    })
-    videoRef.current?.play()?.catch(() => {}) // Native controls remain usable if playback is blocked.
-  }
   useEffect(() => {
     if (!service.iapAvailable) return undefined
     let live = true
@@ -157,29 +126,9 @@ const AboutSection = ({ service = getMonetizationService(), version = APP_VERSIO
       </Intro>
       <Links>
         <button type="button" onClick={() => setChangelogOpen(true)}>What’s new</button>
-        <a href={PROJECT_URL} target="_blank" rel="noopener noreferrer">Project website</a>
+        <a href={SITE_URL} target="_blank" rel="noopener noreferrer">TENS Website</a>
         <a href={`${SITE_URL}support`} target="_blank" rel="noopener noreferrer">Get help</a>
-        {Capacitor.getPlatform() === 'ios' && (
-          <button type="button" aria-expanded={trailerOpen} aria-controls={trailerId} onClick={toggleTrailer}>
-            {trailerOpen ? 'Close trailer' : 'Watch trailer'}
-          </button>
-        )}
       </Links>
-      <div id={trailerId} hidden={!trailerOpen}>
-        {trailerOpen && (
-          <TrailerVideo
-            ref={videoRef}
-            aria-label="TENS trailer"
-            src={TRAILER_URL}
-            controls
-            playsInline
-            preload="none"
-            hidden={trailerError}
-            onError={() => setTrailerError(true)}
-          />
-        )}
-        {trailerOpen && trailerError && <p role="status">Trailer unavailable. Try again or watch on the project website.</p>}
-      </div>
       {offers.length > 0 && (
         <Support aria-label="Support TENS" role="group">
           <h3>Support TENS</h3>

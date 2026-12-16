@@ -1,0 +1,12 @@
+{
+  "devMode": { "alpha": true, "beta": false, "production": false },
+  "ads": { "alpha": true, "beta": false, "production": false },
+  "purchases": { "alpha": true, "beta": false, "production": false },
+  "gameServices": { "alpha": true, "beta": false, "production": false },
+  "cloudSave": { "alpha": true, "beta": false, "production": false },
+  "iCloud": { "alpha": true, "beta": false, "production": false },
+  "errorReporting": { "alpha": true, "beta": true, "production": false },
+  "sprints": { "alpha": true, "beta": true, "production": false },
+  "minIt": { "alpha": true, "beta": false, "production": false },
+  "darkWeb": { "alpha": true, "beta": true, "production": false }
+}
