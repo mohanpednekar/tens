@@ -443,9 +443,11 @@ listing copy, and a manifest identifying the source build or commit,
 feature-table revision, device class, resolution and locale. Include an
 App Store preview only if we choose to make one. Automated checks should flag
 invalid dimensions and missing slots; the owner reviews the visuals and copy
-and can send individual assets back for recapture. Generation must not upload
-or submit anything. Upload only the approved set to the App Store Connect
-draft, check Apple's processed preview, then submit only on explicit approval.
+and can send individual assets back for recapture. The pipeline may upload to
+an editable App Store Connect draft, without submitting or releasing it. Do
+not overwrite manual changes; if a revised pack is needed after manual edits,
+review what will be replaced before uploading again. Verify Apple's processed
+preview, and submit only after the owner explicitly approves the exact draft.
 
 ### Promo media lives on the website
 
@@ -463,9 +465,9 @@ approved preview for the App Store listing are separate from the app.
 | Listing and App Preview | Match the RC's actual features, supported devices and disclosures. If we upload an App Store preview, make a separate cut from real in-app footage. Don't reuse a cinematic trailer with unreleased modes or an obsolete TestFlight end card as the App Preview. |
 | Website, trailer and announcements | The premiere cut and landing-page headline show the core game only. Keep old teasers and later feature clips out of launch placements if they imply those features are included. Verify crop, legibility, audio/licensing and final links. Swap the primary iOS CTA and publish the public announcement only after the App Store download works. |
 
-Review in this order: **build and scope → device capture and copy → asset
-sign-off → upload to the draft → verify the processed storefront preview →
-submit**. For each approved asset record filename, device/resolution, build
+Review in this order: **build and scope → device capture and copy → upload
+to the editable draft → verify the processed storefront preview → edit as
+needed → final sign-off → submit**. For each approved asset record filename, device/resolution, build
 or capture source, and where it will be used; note whether it is a native
 capture or browser evidence. Re-review any asset affected by a new RC, changed
 feature switch, or visible bug fix. For a production hotfix with no visual or
