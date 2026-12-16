@@ -13,7 +13,7 @@ const draft = {
 const { profile, sourceSha, featureTableBlob } = receipt
 const scenes = ['foundry', 'factory', 'progress']
 const images = new Map()
-let manifest
+let manifest, alternatives
 const png = (width, height, channels = 3) => sharp({
   create: { width, height, channels, background: { r: 26, g: 28, b: 48, alpha: 0.4 } },
 }).png().toBuffer()
@@ -28,7 +28,9 @@ beforeAll(async () => {
       entries.push({ slot, scene, filename, feature: scene === 'progress' ? 'achievements' : scene, sha256: sha256(bytes) })
     }
   }
-  manifest = { locale: 'en-US', profile, sourceSha, featureTableBlob, images: entries }
+  manifest = { locale: 'en-US', profile, sourceSha, featureTableBlob,
+    images: entries.filter(({ slot }) => ['iphoneLarge', 'ipad13', 'ipadMini'].includes(slot)) }
+  alternatives = entries.filter(({ slot }) => ['iphone63', 'iphoneFaceIdLarge'].includes(slot))
 })
 
 const readImage = filename => images.get(filename)
@@ -45,6 +47,18 @@ test('the smaller iPad slot is optional, but never a replacement for the require
   await expect(validate({ manifest: withImages(items => items.filter(({ slot }) => slot !== 'ipadMini')) })).resolves.toHaveLength(6)
   await expect(validate({ manifest: withImages(items => items.filter(({ slot }) => slot !== 'ipad13')) })).rejects.toThrow(/required.*ipad13/)
 }, 15_000)
+
+test('medium-only iPhone captures never satisfy the required coverage', async () => {
+  const manifest = withImages(items => [...items.filter(({ slot }) => slot !== 'iphoneLarge'),
+    ...alternatives.filter(({ slot }) => slot === 'iphone63')])
+  await expect(validate({ manifest })).rejects.toThrow(/required large iPhone/)
+})
+
+test('accepts the large Face ID fallback with the required iPad and separate mini sets', async () => {
+  const manifest = withImages(items => [...items.filter(({ slot }) => slot !== 'iphoneLarge'),
+    ...alternatives.filter(({ slot }) => slot === 'iphoneFaceIdLarge')])
+  await expect(validate({ manifest })).resolves.toHaveLength(9)
+})
 
 test.each([
   { releaseType: 'AFTER_APPROVAL' }, { state: 'WAITING_FOR_REVIEW' }, { bundleId: 'com.wrong.app' },
@@ -76,14 +90,14 @@ test('rejects unapproved bytes even when the name and expected dimensions match'
 })
 
 test.each([
-  [1205, 2622, 3],
-  [1206, 2622, 4],
+  [1319, 2868, 3],
+  [1320, 2868, 4],
 ])('rejects screenshot at %i × %i with %i channels despite matching hash', async (width, height, channels) => {
   const bytes = await png(width, height, channels)
   await expect(validate({
     manifest: withImages(([first, ...rest]) => [{ ...first, sha256: sha256(bytes) }, ...rest]),
     readImage: () => bytes,
-  })).rejects.toThrow(/opaque 1206 × 2622 PNG/)
+  })).rejects.toThrow(/opaque 1320 × 2868 PNG/)
 })
 
 test('readback fails closed on partial, duplicate, mixed, reordered, processing or corrupted uploads', () => {

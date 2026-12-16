@@ -6,9 +6,12 @@ import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 
 export const PRODUCTION_SLOTS = Object.freeze({
-  iphone63: { size: [1206, 2622], required: true },
-  ipad13: { size: [2752, 2064], required: true },
-  ipadMini: { size: [2266, 1488], required: false },
+  // https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+  iphoneLarge: { size: [1320, 2868], deviceFamily: 'IPHONE' },
+  iphoneFaceIdLarge: { size: [1284, 2778], deviceFamily: 'IPHONE' },
+  iphone63: { size: [1206, 2622], deviceFamily: 'IPHONE' },
+  ipad13: { size: [2752, 2064], required: true, deviceFamily: 'IPAD' },
+  ipadMini: { size: [2266, 1488], deviceFamily: 'IPAD' },
 })
 const SCENES = new Set(['foundry', 'factory', 'progress'])
 const FEATURES = Object.freeze(['foundry', 'factory', 'achievements'])
@@ -60,6 +63,9 @@ export async function preflightProductionDraft({ receipt, draft, manifest, readI
   for (const [slot, { required }] of Object.entries(PRODUCTION_SLOTS)) {
     const count = perSlot.get(slot) ?? 0
     if ((required || count > 0) && count !== SCENES.size) throw new Error(`Missing required screenshot scenes: ${slot}`)
+  }
+  if (!perSlot.has('iphoneLarge') && !perSlot.has('iphoneFaceIdLarge')) {
+    throw new Error('Missing required large iPhone screenshots: use iphoneLarge or iphoneFaceIdLarge.')
   }
   return approved
 }

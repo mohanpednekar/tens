@@ -80,7 +80,7 @@ function allowCreate(path, body) {
   if (path === '/v1/appAssetLibraryImages') {
     return data.type === 'appAssetLibraryImages' && onlyKeys(rel, ['assetLibrary']) &&
       hasLink('assetLibrary', 'appAssetLibraries') && onlyKeys(a, ['fileName', 'fileSize', 'referenceName', 'category']) &&
-      /^(iphone63|ipad13|ipadMini)-(foundry|factory|progress)\.png$/.test(a.fileName ?? '') &&
+      /^(iphoneLarge|iphoneFaceIdLarge|iphone63|ipad13|ipadMini)-(foundry|factory|progress)\.png$/.test(a.fileName ?? '') &&
       Number.isInteger(a.fileSize) && a.fileSize > 0 && a.fileSize <= MAX_BYTES &&
       typeof a.referenceName === 'string' && a.referenceName.startsWith('TENS/') && a.category === CATEGORY
   }
@@ -175,7 +175,7 @@ export function resolveScreenshotSlots(references, approved, groups) {
     }
     const group = single(ref.placementProfileGroups.filter(p => p.placementProfileGroupId === groupId), 'Apple placement group')
     const display = single(ref.displayClasses.filter(d => d.displayClassId === group.displayClassId), 'Apple display class')
-    if (display.deviceFamily !== (slot === 'iphone63' ? 'IPHONE' : 'IPAD')) {
+    if (display.deviceFamily !== PRODUCTION_SLOTS[slot].deviceFamily) {
       throw new Error(`Incorrect Apple device family for ${slot}.`)
     }
     const specs = single(screenshot.specMappings.filter(s => s.placementGroupId === groupId), 'Apple screenshot spec mapping').specs

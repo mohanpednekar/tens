@@ -18,7 +18,7 @@ const receipt = {
 }
 const scenes = ['foundry', 'factory', 'progress']
 const files = new Map()
-const placementGroups = { iphone63: 'IPHONE_MEDIUM_PROFILE', ipad13: 'IPAD_13_PROFILE', ipadMini: 'IPAD_MINI_PROFILE' }
+const placementGroups = { iphoneLarge: 'IPHONE_LARGE_PROFILE', ipad13: 'IPAD_13_PROFILE', ipadMini: 'IPAD_MINI_PROFILE' }
 const keySlot = file => file.split('-')[0]
 const attrs = (id, type, attributes, relationships = undefined) => ({ id, type, attributes, relationships })
 const linked = (type, id) => ({ data: { type, id } })
@@ -38,8 +38,8 @@ const catalog = (maxCount = 10) => [attrs('1', 'appAssetLibraryRefData', {
     placementTypeId: 'APP_SCREENSHOT', acceptsAssetCategories: [category],
     specMappings: Object.entries(placementGroups).map(([slot, value]) => ({ placementGroupId: value, specs: [slug(slot)] })),
   }],
-  displayClasses: Object.keys(placementGroups).map(slot => ({ displayClassId: slot, deviceFamily: slot === 'iphone63' ? 'IPHONE' : 'IPAD' })),
-  imageSpecs: Object.entries(PRODUCTION_SLOTS).map(([slot, { size: [width, height] }]) => ({
+  displayClasses: Object.keys(placementGroups).map(slot => ({ displayClassId: slot, deviceFamily: PRODUCTION_SLOTS[slot].deviceFamily })),
+  imageSpecs: Object.entries(PRODUCTION_SLOTS).filter(([slot]) => Object.hasOwn(placementGroups, slot)).map(([slot, { size: [width, height] }]) => ({
     specId: slug(slot), mimeTypes: ['image/png'], maxFileSize: 1_000_000,
     dimensions: { minWidth: width, maxWidth: width, minHeight: height, maxHeight: height },
   })),
@@ -47,7 +47,7 @@ const catalog = (maxCount = 10) => [attrs('1', 'appAssetLibraryRefData', {
 let manifest
 beforeAll(async () => {
   const images = []
-  for (const [slot, { size: [width, height] }] of Object.entries(PRODUCTION_SLOTS)) {
+  for (const [slot, { size: [width, height] }] of Object.entries(PRODUCTION_SLOTS).filter(([slot]) => Object.hasOwn(placementGroups, slot))) {
     for (const [i, scene] of scenes.entries()) {
       const name = `${slot}-${scene}.png`
       const bytes = await sharp({ create: { width, height, channels: 3, background: { r: 20 + i, g: 33, b: 50 } } }).png().toBuffer()
@@ -70,8 +70,8 @@ function scenario(opts = {}) {
   const placement = (assetId, group, id) => attrs(id, 'appAssetLibraryPlacements', {
     placementType: 'APP_SCREENSHOT', mediaType: 'IMAGE', placementGroup: group, state: placed,
   }, { image: linked('appAssetLibraryImages', assetId) })
-  const original = placement('manual-image', placementGroups.iphone63, 'human-placement')
-  const placementData = Object.values(placementGroups).map(group => [group, group === placementGroups.iphone63 ? [original] : []])
+  const original = placement('manual-image', placementGroups.iphoneLarge, 'human-placement')
+  const placementData = Object.values(placementGroups).map(group => [group, group === placementGroups.iphoneLarge ? [original] : []])
   const placements = new Map(placementData)
   const api = {
     get: vi.fn(async path => {
@@ -163,7 +163,7 @@ test('plan reads exact draft, checks storage limits and reports all nine placeme
 test('fully uploads an approved set, preserves manual assets, verifies readback and reruns with zero writes', async () => {
   const s = scenario()
   expect((await run(s)).screenshots).toHaveLength(9)
-  expect(s.placements.get(placementGroups.iphone63)[0]).toBe(s.original)
+  expect(s.placements.get(placementGroups.iphoneLarge)[0]).toBe(s.original)
   expect(s.api.create).toHaveBeenCalledTimes(18)
   expect(s.api.part).toHaveBeenCalledTimes(9)
   expect(s.api.commit).toHaveBeenCalledTimes(9)
@@ -177,7 +177,7 @@ test.each([{ failPartOnce: true }, { losePlacementOnce: true }])('recovers inter
   await expect(run(s)).rejects.toThrow(/Lost/)
   await expect(run(s)).resolves.toMatchObject({ status: 'draft-screenshots-verified' })
   expect(s.images.size).toBe(9)
-  expect(s.placements.get(placementGroups.iphone63)).toHaveLength(4)
+  expect(s.placements.get(placementGroups.iphoneLarge)).toHaveLength(4)
   expect(s.placements.get(placementGroups.ipad13)).toHaveLength(3)
 })
 
@@ -213,7 +213,7 @@ test('existing placement and newly confirmed order must not change; no ordering 
   const s = scenario({ reorderPlacements: true })
   await expect(run(s)).rejects.toThrow(/concurrently/)
   expect(s.actions.filter(a => a === '/v1/appAssetLibraryPlacements')).toHaveLength(1)
-  expect(s.placements.get(placementGroups.iphone63)).toContain(s.original)
+  expect(s.placements.get(placementGroups.iphoneLarge)).toContain(s.original)
 })
 
 test('a browser capture cannot be labeled eligible by dimensions alone', async () => {

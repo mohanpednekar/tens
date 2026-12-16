@@ -66,14 +66,22 @@ submit, release, or edit listing text, release timing, or any other surface.
 1. Run the upload-only RC workflow above and attach the same valid build to
    an existing App Store version in **Prepare for Submission** with **Manual**
    release. The RC receipt must include the verified Apple build resource ID.
+   An older receipt missing that ID is not eligible for this workflow.
+   Do not hand-edit it or substitute a build number: handle legacy assets
+   manually, unless a separate trusted attestation can independently bind the
+   archived upload, production checkout and immutable Apple build resource ID.
 2. Prepare real native iOS captures of the production profile from the same
    source commit as the RC. Use a simulator or compatible physical device.
    Never mark a web capture or mockup as native. Inspect gameplay, legibility,
    and release scope; sizes are validated, not evidence of a native capture.
 3. A trusted capture run at that same commit must attach
    `tens-approved-production-screenshots` with `manifest.json` and opaque PNGs
-   at artifact root. Use the slots `iphone63` (1206×2622 portrait), `ipad13`
-   (2752×2064 landscape), and optionally `ipadMini` (2266×1488 landscape).
+   at artifact root. Supply `iphoneLarge` (1320×2868 portrait) or the
+   supported `iphoneFaceIdLarge` fallback (1284×2778 portrait), plus `ipad13`
+   (2752×2064 landscape). Optional sets: `iphone63` (1206×2622 portrait) and
+   `ipadMini` (2266×1488 landscape). Optional sets cannot substitute for the
+   required display coverage. These are the native sizes this pipeline supports
+   from [Apple's screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
    Each selected slot has `foundry`, `factory`, and `progress` scenes in the
    desired order. Name each file as `<slot>-<scene>.png`, and add the file's
    SHA-256 under `sha256` in its manifest row. Example abbreviated manifest
@@ -89,12 +97,12 @@ submit, release, or edit listing text, release timing, or any other surface.
      "sourceSha": "<from RC receipt>",
      "featureTableBlob": "<from RC receipt>",
      "placementGroups": {
-       "iphone63": "<Apple group accepting 1206x2622>",
+       "iphoneLarge": "<Apple group accepting 1320x2868>",
        "ipad13": "<Apple group accepting 2752x2064>"
      },
      "images": [
-       { "slot": "iphone63", "scene": "foundry", "feature": "foundry",
-         "filename": "iphone63-foundry.png", "sha256": "<approved SHA-256>" }
+       { "slot": "iphoneLarge", "scene": "foundry", "feature": "foundry",
+         "filename": "iphoneLarge-foundry.png", "sha256": "<approved SHA-256>" }
      ]
    }
    ```
@@ -151,7 +159,7 @@ switches change. Do not use remote switches to introduce an unreviewed feature.
 | Play | Phone 9:16 | 1080×1920 | supply `phoneScreenshots` |
 | Play | 7" / 10" tablet 9:16 | 1206×2144 / 1440×2560 | supply `seven/tenInchScreenshots` |
 | Play | Foldable inner 3:4, inner 1:1, outer 10:16 (required from April 2027) | 1725×2300, 1800×1800, 1200×1920 | **manual** — supply has no foldable image type yet; files in `fastlane/play-foldable/` |
-| App Store | iPhone 6.3" (the required iPhone slot) | 1206×2622 | deliver |
+| App Store | iPhone large Dynamic Island (or large Face ID fallback) | 1320×2868 or 1284×2778 | required; 1206×2622 medium is supplemental |
 | App Store | iPhone 6.9" / 6.5" | 1320×2868 / 1284×2778 | deliver |
 | App Store | iPhone Duo outer + inner (one "iPhone Duo" slot, max 10 → 5 scenes each; reported required from April 2027 — re-check Apple's spec page) | 1398×2034 + 2007×2853 | deliver (fastlane ≥ 2.242 knows both sizes) |
 | App Store | iPad 13" (required: the app runs on iPad) | 2064×2752 | deliver |
