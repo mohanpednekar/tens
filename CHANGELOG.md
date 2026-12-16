@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Min It has its own Arena screen next to Sprints. Rounds use the Factory layout with a clear scoring goal and ten seconds to plan. Only successful moves spend a tap.
+- Min It explains itself once and offers one free solo round before practice or Friends matches.
 
 ### Deprecated
 
