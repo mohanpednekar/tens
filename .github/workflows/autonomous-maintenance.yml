@@ -237,7 +237,7 @@ jobs:
           slot kinds/models paid off. File or update one `automation-retro` issue with findings and
           2-4 concrete tuning suggestions (slot table, model per kind, prompt wording).
           Count quota-wall runs from the "Run skipped" warning annotations
-          (`gh api repos/{owner}/{repo}/check-runs/{id}/annotations`), not `conclusion` alone
+          (`gh run view <run-id>` prints an ANNOTATIONS section), not `conclusion` alone
           (skipped runs are green): two or more "weekly usage limit reached" skips in the week
           are a recurrence to report (#1279).
           BRIEF_EOF

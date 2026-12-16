@@ -76,6 +76,29 @@ describe('classify-claude-failure.sh', () => {
     expect(readFileSync(summary, 'utf8')).toMatch(/weekly usage limit reached/);
   });
 
+  it('treats a seven_day usage_limit_reached result as a weekly limit', () => {
+    const r = run(
+      JSON.stringify([
+        resultEntry({
+          ...zeroWork,
+          api_error_status: 429,
+          result: 'usage_limit_reached seven_day',
+        }),
+      ]),
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/weekly usage limit reached/);
+  });
+
+  it('does not fail red on a non-string result object', () => {
+    const r = run(
+      JSON.stringify([
+        resultEntry({ ...zeroWork, api_error_status: 429, result: { a: 1 } }),
+      ]),
+    );
+    expect(r.status).toBe(0);
+  });
+
   it('keeps the session-limit 429 message unchanged', () => {
     const r = run(
       JSON.stringify([

@@ -63,8 +63,8 @@ if [ -f "$out" ]; then
              and ((.total_cost_usd // 999) == 0)
              and (((.modelUsage // {"_": true}) | length) == 0)
           then
-            if (.api_error_status == 429) and ((.result // "") | test("weekly limit|seven_day"; "i"))
-            then "weekly usage limit reached (\((.result // "") | gsub("[\r\n]+"; " ") | .[0:200]))"
+            if (.api_error_status == 429) and ((.result // "" | tostring) | test("weekly limit|seven_day"; "i"))
+            then "weekly usage limit reached (\((.result // "" | tostring) | gsub("[\r\n]+"; " ") | .[0:200]))"
             elif (.api_error_status as $s | [429, 500, 502, 503, 529] | index($s) != null)
             then "transient Claude API error (HTTP \(.api_error_status))"
             elif (.api_error_status == null) and (.subtype == "success")
@@ -81,7 +81,7 @@ if [ -n "$reason" ]; then
   # A weekly limit can last days and otherwise looks like a normal green run (#1279).
   case "$reason" in
     "weekly usage limit"*)
-      [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "⚠️ Run skipped: $reason" >> "$GITHUB_STEP_SUMMARY"
+      [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "⚠️ Run skipped: $reason" >> "$GITHUB_STEP_SUMMARY" || true
       ;;
   esac
   exit 0
