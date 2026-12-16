@@ -19,7 +19,7 @@ import { syncTime } from 'services/timeSync'
 import { getMinuteAttempts, MINUTE_ATTEMPT_INTERVAL_MS, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
 import { createMinuteSession, makeMinuteCode, readMinuteCode } from 'services/minuteMatch/session'
 
-import { Stage, Hero, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions, IntroMarks, AttemptMeter } from './MinuteTournament.styles'
+import { Stage, Hero, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions, IntroMarks, AttemptMeter, LobbyDeck, LobbyModule, LobbyKey } from './MinuteTournament.styles'
 
 const liveClock = () => ({ wall: Date.now(), mono: performance.now(), last: 0 })
 const readClock = clock => {
@@ -384,31 +384,43 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     : 'No winner'
   return (
     <RoundBoundary active={fullRound}>
-    <Stage aria-label="Min It" $round={Boolean(run || (frame && match.phase !== 'error'))}>
+    <Stage aria-label="Min It" $deck={lobby} $round={Boolean(run || (frame && match.phase !== 'error'))}>
       {home && showIntro && <MinuteIntro onPlay={() => open(true)} onSkip={() => saveIntro('seen')} />}
-      {lobby && <Hero>
-        <h2>Minute to Win It</h2>
-      </Hero>}
-      {lobby && <Lobby>
-        {usesAttempts && <AttemptBank attempts={attempts} />}
-        {friends
-          ? <>
-            <Actions>
-              <Button $primary disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>Host a duel</Button>
-              <Button $primary disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>Host a group</Button>
-            </Actions>
-            <form onSubmit={join}>
-              <label htmlFor="minute-code">Friend’s room code</label>
-              <Input id="minute-code" value={joinCode} onChange={e => setJoinCode(e.target.value)} maxLength={10}
-                autoCorrect="off" autoCapitalize="characters" spellCheck="false" placeholder="D-XXXXXXXX" />
-              <Button type="submit" disabled={!attempts?.balance}>Join friends</Button>
-            </form>
-          </>
-          : <Meta>{allowBots ? 'Friends matches need Game Center.' : 'Practice preview. Live matches are not available in this build.'}</Meta>}
-        {allowBots && <Button $primary={!friends} disabled={!attempts?.balance} onClick={playBot}>Play a bot</Button>}
-        {freeAvailable && <Button $primary={!friends} onClick={() => open(true)}>Play free round</Button>}
-        {allowPractice && <Button $primary={!friends && !freeAvailable} onClick={() => open()}>Start practice</Button>}
-      </Lobby>}
+      {lobby && <LobbyDeck>
+        <Hero $compact className="deck-hud">
+          <h2>Minute to Win It</h2>
+          <p className="rules">60s · 10 taps</p>
+          {usesAttempts && <AttemptBank attempts={attempts} />}
+        </Hero>
+        {(friends || allowBots) && <LobbyModule aria-label="Match">
+          <h3><span aria-hidden="true">⚔</span> Match</h3>
+          <Actions>
+            {friends && <>
+              <LobbyKey variant="info" disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>
+                <span className="key-face">Host a duel<small aria-hidden="true">1 vs 1</small></span>
+              </LobbyKey>
+              <LobbyKey variant="smart" disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>
+                <span className="key-face">Host a group<small aria-hidden="true">2–6 players</small></span>
+              </LobbyKey>
+            </>}
+            {allowBots && <LobbyKey variant={friends ? 'neutral' : 'primary'} disabled={!attempts?.balance} onClick={playBot}>Play a bot</LobbyKey>}
+          </Actions>
+          {friends ? <form onSubmit={join}>
+            <label htmlFor="minute-code">Friend’s room code</label>
+            <Input id="minute-code" value={joinCode} onChange={e => setJoinCode(e.target.value)} maxLength={10}
+              autoCorrect="off" autoCapitalize="characters" spellCheck="false" placeholder="D-XXXXXXXX" />
+            <LobbyKey variant="primary" type="submit" disabled={!attempts?.balance}>Join friends</LobbyKey>
+          </form> : <Meta>Friends matches need Game Center.</Meta>}
+        </LobbyModule>}
+        {(freeAvailable || allowPractice) && <LobbyModule $quiet aria-label="Solo">
+          <h3><span aria-hidden="true">▷</span> Solo</h3>
+          <Actions>
+            {freeAvailable && <LobbyKey variant="primary" onClick={() => open(true)}>Play free round</LobbyKey>}
+            {allowPractice && <LobbyKey variant={freeAvailable ? 'neutral' : 'primary'} onClick={() => open()}>Start practice</LobbyKey>}
+          </Actions>
+        </LobbyModule>}
+        {!friends && !allowBots && <Meta>Practice preview. Live matches are not available in this build.</Meta>}
+      </LobbyDeck>}
       {match?.phase === 'waiting' && <Lobby>
         {match.solo ? <p>Setting up a bot duel…</p> : <>
           <InviteCard><div><small>Private room code</small><code>{match.code}</code></div><Button onClick={copy}>Copy code</Button></InviteCard>
