@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Min It explains itself once and offers one free solo round before practice or Friends matches.
 
 ### Deprecated
 
