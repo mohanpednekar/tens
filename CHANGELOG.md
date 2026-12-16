@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [1.0.0] - 2026-12-16
+
+### Added
 - Collapsed Power cards show Charge up beneath the meter when a manual charge is available.
 
 ### Changed
@@ -15,17 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Min It has its own Arena screen next to Sprints. Rounds use the Factory layout with a clear scoring goal and ten seconds to plan. Only successful moves spend a tap.
 - Restyled the Min It lobby with an attempt refill meter, wider room-code entry, and separate Match and Solo controls.
 
-### Deprecated
-
 ### Removed
 - Removed the Generators Bought scoring goal from Min It. Generator purchases still work as before.
 
 ### Fixed
 - Factory balance and Compute detail buttons match their visible text for voice control.
 - Achievement notifications no longer hold up the first Reboot guide.
-
-### Security
-
 
 ## [0.64.0] - 2026-12-16
 
