@@ -1907,7 +1907,7 @@ test('the Restage button stays clickable after buying QB and spending to 0, with
   await user.click(restage)
   const restageDialog = screen.getByRole('dialog', { name: 'Restage?' })
   expect(restageDialog).toHaveTextContent(/no quettabytes units, so nothing will be left producing/i)
-  const quotedXp = Number(within(restageDialog).getByText(/^\d+ XP,/).textContent.match(/^\d+/)[0])
+  const quotedXp = Number(within(restageDialog).getByText(/^\d+ XP$/).textContent.match(/^\d+/)[0])
   await user.click(within(restageDialog).getByRole('button', { name: 'Restage' }))
   expect(within(xpPanel).getByRole('button', { name: /consume .* xp/i })).toBeDisabled()
   expect(JSON.parse(localStorage.getItem('tens_game_state')).lastTierXpConsumed).toBe(quotedXp)
