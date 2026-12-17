@@ -1,4 +1,4 @@
-import{I as e,K as t,L as n,Qn as r,Qr as i,V as a,ca as o,fi as s,ia as c,sa as l,si as u,z as d,zr as f}from"./index-JFZtIshA.js";import{KernelUpgrades as p}from"./PerksPage-PTOa7ntl.js";var m=o(l(),1),h=s(),g=c.main`
+import{I as e,K as t,L as n,Qn as r,Qr as i,V as a,ca as o,fi as s,ia as c,sa as l,si as u,z as d,zr as f}from"./index-DyY-PSZu.js";import{KernelUpgrades as p}from"./PerksPage-BB_1K4W8.js";var m=o(l(),1),h=s(),g=c.main`
   width: min(680px, calc(100% - 2rem));
   margin-inline: auto;
   padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 1.25rem;
