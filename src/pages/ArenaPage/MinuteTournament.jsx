@@ -137,7 +137,7 @@ function MinuteFactory({ choices, factory, locked, onTap }) {
   </FactoryActions>
 }
 
-function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap }) {
+function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap, onExitPrep }) {
   const prepping = prepMs > 0
   const seconds = Math.ceil(timeLeft / 1000)
   const running = Boolean(choices && !prepping && !waiting && seconds > 0)
@@ -153,7 +153,10 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
   const balanceText = formatMoneyBalance(balance)
   const exactBits = formatCurrency(balance)
   return <>
-    <PageTitle>Min It</PageTitle>
+    {prepping && onExitPrep ? <div className="round-heading">
+      <PageTitle>Min It</PageTitle>
+      <Button type="button" $quiet onClick={onExitPrep}>Exit countdown</Button>
+    </div> : <PageTitle>Min It</PageTitle>}
     {choices && <>
     <CenteredCard $raised aria-label="Factory balance" role="group">
       <MoneyHeroGroup>
@@ -204,10 +207,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const [freeRun, setFreeRun] = useState(false)
   const showIntro = (friends || allowPractice || allowBots) && intro !== 'seen' && intro !== 'played'
   const freeAvailable = (friends || allowPractice || allowBots) && intro !== 'played'
-  const saveIntro = next => {
+  const saveIntro = useCallback(next => {
     setIntro(next)
     try { window.localStorage.setItem(INTRO_KEY, next) } catch { /* Local solo practice only. */ }
-  }
+  }, [])
   const [elapsed, setElapsed] = useState(0)
   const [matchClock, setMatchClock] = useState(0)
   const [attempts, setAttempts] = useState(null)
@@ -235,6 +238,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const practiceFinished = Boolean(run?.finished)
   const frame = match?.frame
   const playingPractice = Boolean(run && !run.finished)
+  const practiceStartAt = run?.startedAt
   const playingMatch = match?.phase === 'play'
   const fullRound = playingPractice || playingMatch || practiceFinished || matchFinished
   useLayoutEffect(() => {
@@ -247,7 +251,13 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   useEffect(() => {
     if (!playingPractice) return undefined
     const step = () => {
-      const stamp = readClock(practiceClock.current)
+      const clock = practiceClock.current
+      if (!clock) return
+      const stamp = readClock(clock)
+      if (clock.freePending && stamp >= practiceStartAt) {
+        clock.freePending = false
+        saveIntro('played')
+      }
       setElapsed(stamp)
       setRun(current => advanceMinute(current, stamp))
     }
@@ -257,7 +267,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       clearInterval(timer)
       document.removeEventListener('visibilitychange', step)
     }
-  }, [playingPractice])
+  }, [playingPractice, practiceStartAt, saveIntro])
 
   useEffect(() => {
     if (!playingMatch) return undefined
@@ -309,11 +319,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const open = (free = false) => {
     if (free ? !freeAvailable : !allowPractice) return
     const round = startMinute(getMinuteProblem(Date.now()), MINUTE_COUNTDOWN_MS)
-    practiceClock.current = liveClock()
+    practiceClock.current = { ...liveClock(), freePending: free }
     setElapsed(0)
     setFreeRun(free)
     setRun(round)
-    if (free) saveIntro('played')
   }
 
   const tapPractice = id => {
@@ -346,8 +355,17 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     session.current?.close()
     session.current = null
     setMatch(null)
+    practiceClock.current = null
     setRun(null)
     setNotice('')
+  }
+
+  const exitPractice = () => {
+    if (practiceClock.current && readClock(practiceClock.current) < practiceStartAt) reset()
+  }
+
+  const exitBot = () => {
+    if (match?.solo && frame && Math.max(frame.hostNow, performance.timeOrigin + performance.now()) < frame.startAt) reset()
   }
 
   const playBot = () => {
@@ -449,7 +467,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {frame && match.phase !== 'error' && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={frame.problem} balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
           choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
-          onTap={id => session.current?.action(id)} />
+          onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch ? exitBot : undefined} />
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
           <ol aria-label="Match results">{result.rows.map(row => (
@@ -461,7 +479,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {run && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={run.problem.profile} balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
           factory={getMinuteFactory(run)} prepMs={Math.max(0, run.startedAt - elapsed)}
-          timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} />
+          timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} onExitPrep={playingPractice ? exitPractice : undefined} />
         {practiceFinished && <Lobby>
           <Meta tabIndex={-1} ref={resultHeading}>Round complete</Meta>
           <p>{freeRun ? 'Free round score:' : 'Practice score:'} <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>

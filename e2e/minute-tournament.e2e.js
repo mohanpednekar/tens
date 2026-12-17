@@ -1,5 +1,6 @@
 import { expect, test } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { MINUTE_TOURNAMENT_VERSION } from '../src/game/minuteTournament.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 for (const theme of ['light', 'dark']) {
@@ -28,10 +29,16 @@ for (const theme of ['light', 'dark']) {
         style: '[data-toast-viewport] { visibility: hidden !important; }' })
     }
     await round.getByRole('button', { name: 'Play free round' }).click()
+    const exit = round.getByRole('button', { name: 'Exit countdown', exact: true })
+    await expect(exit).toBeInViewport()
+    await exit.click()
+    await expect(round.getByRole('timer')).toHaveCount(0)
+    await expect(round.getByRole('button', { name: 'Play free round' })).toBeVisible()
+    await round.getByRole('button', { name: 'Play free round' }).click()
     const actions = round.locator('[aria-label="Tournament actions"]')
     await expect(actions.getByRole('button')).toHaveCount(10)
     const screen = page.getByRole('dialog', { name: 'Active Min It round' })
-    await expect(screen.getByRole('button')).toHaveCount(10)
+    await expect(screen.getByRole('button')).toHaveCount(11)
     await expect(page.getByRole('navigation', { name: 'main navigation' })).toHaveCount(0)
     const clockValue = round.getByRole('timer')
     const tapsValue = round.locator('[data-stat=taps] strong')
@@ -60,6 +67,7 @@ for (const theme of ['light', 'dark']) {
     await expect(accelerate).toBeDisabled()
     await expect(round.getByRole('timer', { name: 'Preparation countdown' })).toBeVisible()
     await page.clock.runFor(2_500)
+    await expect(exit).toHaveCount(0)
     await accelerate.click()
     await expect(tapsValue).toHaveText('9')
     await expect(scoreCell).toHaveText(/\d/)
@@ -94,6 +102,9 @@ for (const theme of ['light', 'dark']) {
     await expect(round.getByRole('button', { name: 'Start practice' })).toBeVisible()
     await expect(round.getByRole('button', { name: 'Play free round' })).toHaveCount(0)
     await expect(round.getByRole('list', { name: 'Min It format' })).toHaveCount(0)
+    await round.getByRole('button', { name: 'Start practice' }).click()
+    await exit.click()
+    await expect(round.getByRole('button', { name: 'Start practice' })).toBeVisible()
     await page.getByRole('button', { name: 'Previous screen: Sprints' }).click()
     await expect(round).toHaveCount(0)
   })
@@ -129,11 +140,11 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
           { id: 'friend1', name: 'Friend 1' }, { id: 'friend2', name: 'Friend 2' },
         ] }
         const seen = new Set()
-        const wire = (from, message) => queueMicrotask(() => receive({ from, data: JSON.stringify({ v: 4, ...message }) }))
+        const wire = (from, message) => queueMicrotask(() => receive({ from, data: JSON.stringify({ v: ${MINUTE_TOURNAMENT_VERSION}, ...message }) }))
         return {
           connect: async ({ partyCode, onPacket }) => {
             receive = onPacket
-            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tens-private-minute-v4:' + partyCode))
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tens-private-minute-v${MINUTE_TOURNAMENT_VERSION}:' + partyCode))
             proof = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
             return roster
           },
@@ -191,6 +202,12 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
     expect(fits).toBe(true)
   }
   await code.clear()
+  await stage.getByRole('button', { name: 'Play a bot', exact: true }).click()
+  await expect(stage.getByRole('timer', { name: 'Preparation countdown' })).toBeVisible()
+  await stage.getByRole('button', { name: 'Exit countdown', exact: true }).click()
+  await expect(stage.getByRole('button', { name: 'Play a bot', exact: true })).toBeEnabled()
+  await page.clock.runFor(11_000)
+  await expect(bank.getByText('1 of 10', { exact: true })).toBeVisible()
   if (process.env.MINUTE_PREVIEW_PATH) await page.screenshot({
     path: `${process.env.MINUTE_PREVIEW_PATH}-room-code.png`, animations: 'disabled',
     style: '[data-toast-viewport] { visibility: hidden !important; }',
@@ -204,6 +221,7 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   if (capture) await page.screenshot({ path: `${capture}-friends-lobby.png`, animations: 'disabled', style: '[data-toast-viewport] { visibility: hidden !important; }' })
   await start.click()
   await expect(stage.getByRole('timer', { name: 'Preparation countdown' })).toBeVisible()
+  await expect(stage.getByRole('button', { name: 'Exit countdown', exact: true })).toHaveCount(0)
   await page.clock.runFor(10_450)
   const buy = stage.getByRole('button', { name: 'Accelerate' })
   await expect(buy).toBeEnabled()
