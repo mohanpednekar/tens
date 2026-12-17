@@ -36,7 +36,7 @@ const RootDiv = styled.div`
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)))
+  padding: var(--tens-grouped-page-gap, var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))))
     ${props => props.theme.space.md} ${props => props.theme.space.lg};
   color: ${props => props.theme.color.text};
 
@@ -1028,7 +1028,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
     if (!diskUnlockAvailable) return
     requestReset({
       key: 'reformat', prestige: true, icon: '💿', title: `Unlock ${nextUnlockDiskSizeText} disks?`, confirmLabel: 'Reformat',
-      gain: `Unlock ${nextUnlockDiskSizeText} disks. Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}.`,
+      gain: `${nextUnlockDiskSizeText} disks · Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}`,
       lose: ['Live Foundry balances', 'Pool compactions', 'Power units in automated tiers'],
       keep: ['Factory', 'Manual Power units', 'Previous upgrade levels for Data Stream, disks and lakes'],
       run: actions.unlockNextDiskSize,

@@ -106,6 +106,8 @@ test('only invite codes exist, and a duel auto-starts once both peers are ready'
   await r.advance(250)
   expect(friend.state.frame.remaining).toBe(9)
   expect(host.state.frame.remaining).toBe(10)
+  expect(host.state.frame.opponentScore).toBe(friend.state.frame.score)
+  expect(friend.state.frame.opponentScore).toBe(host.state.frame.score)
   await r.advance(60_000)
   expect(host.state.frame.results).toEqual(friend.state.frame.results)
   expect(host.state.phase).toBe('finished')

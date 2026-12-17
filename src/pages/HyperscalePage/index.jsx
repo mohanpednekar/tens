@@ -12,7 +12,7 @@ import { KernelUpgrades } from 'pages/PerksPage'
 const Root = styled.main`
   width: min(680px, calc(100% - 2rem));
   margin-inline: auto;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 1.25rem;
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 1.25rem;
   display: grid;
   gap: .85rem;
 `
@@ -51,7 +51,7 @@ export default function HyperscalePage({ game, rebootIntroPending = false, table
     if (!canReboot) return
     requestReset({
       key: 'reboot', title: 'Reboot?', icon: '⏻', confirmLabel: 'Reboot', prestige: true, rewardLabel: 'Reboot reward',
-      gain: `+${award} and a new era`,
+      gain: `+${award}`,
       lose: ['Unspent PP', 'Owned Flops', 'Compression', 'Factory tiers and resources', 'Live Foundry balances and disks'],
       loseExtra: ['Purge count'],
       keep: ['Foundry reprovisioning', 'Kernels and their upgrades', 'Hyperscalers', 'Achievements', 'Automation'],
