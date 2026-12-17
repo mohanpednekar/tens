@@ -504,7 +504,7 @@ function App() {
   const handleResetByteFoundry = () => {
     if (isProductionFrozen(game.state)) return
     requestSettingsReset({
-      key: 'reformat', title: 'Reformat Byte Foundry?', confirmLabel: 'Reformat',
+      key: 'reformat', prestige: true, icon: '💿', title: 'Reformat Byte Foundry?', confirmLabel: 'Reformat',
       gain: 'A fresh Foundry. Data Stream upgrades and disk provision replay to their previous highs.',
       lose: 'Live Foundry balances, disks, pool compactions, lake contents and automated Power units.',
       keep: 'Factory, PP, permanent upgrades, and Power tiers without Auto-charge.',

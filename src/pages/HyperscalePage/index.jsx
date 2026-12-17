@@ -50,7 +50,7 @@ export default function HyperscalePage({ game, rebootIntroPending = false, table
   const reboot = () => {
     if (!canReboot) return
     requestReset({
-      key: 'reboot', title: 'Reboot?', icon: '⏻', confirmLabel: 'Reboot', hero: true, rewardLabel: 'Reboot reward',
+      key: 'reboot', title: 'Reboot?', icon: '⏻', confirmLabel: 'Reboot', prestige: true, rewardLabel: 'Reboot reward',
       gain: `+${award} and a new era`,
       lose: 'Live Foundry balances, disks, Factory tiers and resources, unspent PP, Purge count, Compression and owned Flops.',
       keep: 'Foundry reprovisioning, Kernels and their upgrades, Hyperscalers, achievements, automation, Overflow and System log.',

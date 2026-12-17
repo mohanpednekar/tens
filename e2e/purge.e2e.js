@@ -39,7 +39,7 @@ test('prestiging from the first-time overlay resets resources, awards Purge Poin
 test('first manual Purge shows its two beats, saves before settling, and does not replay on reload', async ({ page }) => {
   const now = Date.now()
   await page.clock.install({ time: now })
-  await page.clock.pauseAt(now + 1000)
+  await page.clock.pauseAt(now + 10000)
   await page.reload()
   const cue = page.locator('[data-manual-feedback="purge"]')
   await page.getByRole('dialog', { name: /purge required/i }).getByRole('button', { name: /purge now/i }).click()

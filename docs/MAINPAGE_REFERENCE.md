@@ -1039,8 +1039,11 @@ fade (`OFFLINE_NOTICE_FADE_MS`, 400ms) before `dismissOfflineProgress` removes i
 
 **Manual reset confirmations.** The first frozen Factory opens the dedicated Purge reward
 dialog. Later Purges still announce availability in the pinned banner, and a manual tap opens
-the same specialized reward layout while its confirmation budget lasts. Reboot spotlights
-Kernels; the other in-game reset dialogs show the gain, loss, and what stays.
+the same specialized reward layout while its confirmation budget lasts. The prestige variant uses
+the Disk Full card’s large icon, warning-colored reward, centered tradeoffs and full-width primary
+action. Reboot, Reformat, Restage, Scale Up and Overclock use the same treatment; smaller resets
+use the compact dialog. The first ten Scale Up actions show the next unlock as a symbol near the
+button. QB points to Overclock; repeat QB actions omit the unlock symbol.
 
 The device tracks the actual number of presentations under `tens_reset_confirmations_v1`,
 independent of progress, saves, and iCloud. Each reset type shows ten confirmations; Scale Up

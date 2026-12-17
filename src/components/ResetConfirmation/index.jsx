@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { takeResetConfirmation } from 'game/resetConfirmation'
 
@@ -19,24 +19,47 @@ const Tradeoffs = styled.dl`
   dt[data-tone="gain"] { color: ${({ theme }) => theme.color.good}; }
   dt[data-tone="lose"] { color: ${({ theme }) => theme.color.warn}; }
   dd { margin: 0.12rem 0 0; overflow-wrap: anywhere; }
+
+  ${p => p.$prestige && css`
+    border-top: 1px solid ${q => q.theme.color.border};
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+    gap: 0;
+    padding-top: ${q => q.theme.space.sm};
+    text-align: center;
+
+    > div {
+      padding: 0.2rem 0.45rem;
+      border: 0;
+      background: none;
+      border-radius: 0;
+    }
+    dt {
+      color: ${q => q.theme.color.textMuted};
+      font-size: ${q => q.theme.type.scale.xs.size};
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    dd { color: ${q => q.theme.color.text}; font-size: ${q => q.theme.type.scale.sm.size}; }
+  `}
 `
 const Reward = styled.div`
-  padding: 0.6rem;
-  margin-bottom: 0.55rem;
-  color: ${({ theme }) => theme.color.good};
-  border: 1px solid ${({ theme }) => theme.color.border};
-  border-radius: 0.7rem;
-  background: ${({ theme }) => theme.color.surfaceSunken};
+  padding: 0.15rem 0;
+  color: ${p => p.theme.color.warn};
+  font-family: ${p => p.theme.font.display};
+  font-size: ${p => p.theme.type.scale.lg.size};
+  font-variant-numeric: ${p => p.theme.type.numeric};
   font-weight: 700;
-  font-size: 1.25rem;
+  line-height: ${p => p.theme.type.scale.lg.lineHeight};
+  text-align: center;
   overflow-wrap: anywhere;
 
-  .label { display: block; font-size: 0.8rem; margin-bottom: 0.15rem; }
+  .label { display: block; color: ${p => p.theme.color.textMuted}; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
 `
 const Remaining = styled.p`
   color: ${({ theme }) => theme.color.textMuted};
   margin: 0.65rem 0 0;
   font-size: 0.8rem;
+  text-align: ${p => p.$prestige ? 'center' : 'start'};
 `
 
 // Scope changes invalidate the action rather than applying a stale confirmation to a new run.
@@ -65,23 +88,22 @@ export function useResetConfirmation(scope) {
 
   const dialog = active && (
     <ConfirmDialog open title={active.title} ariaLabel={active.ariaLabel} confirmLabel={active.confirmLabel} onCancel={dismiss}
+      prestige={active.prestige} titleIcon={active.icon} subtitle={active.status}
       onConfirm={() => {
         if (pendingRef.current !== active) return
         dismiss()
         active.run()
       }}>
-      {active.status && <h3>{active.status}</h3>}
-      {active.hero && <Reward>
+      {active.prestige && <Reward>
         <span className="label">Gain</span>
-        {active.icon && <span aria-hidden="true">{active.icon} </span>}
         <strong role="group" aria-label={active.rewardLabel}>{active.gain}</strong>
       </Reward>}
-      <Tradeoffs>
-        {!active.hero && <div><dt data-tone="gain">Gain</dt><dd>{active.gain}</dd></div>}
+      <Tradeoffs $prestige={active.prestige}>
+        {!active.prestige && <div><dt data-tone="gain">Gain</dt><dd>{active.gain}</dd></div>}
         <div><dt data-tone="lose">Lose</dt><dd>{active.lose}</dd></div>
         <div><dt>Keep</dt><dd>{active.keep}</dd></div>
       </Tradeoffs>
-      <Remaining>{active.remaining === 0 ? 'Last time this confirmation is shown.' :
+      <Remaining $prestige={active.prestige}>{active.remaining === 0 ? 'Last time this confirmation is shown.' :
         `${active.remaining} more confirmation${active.remaining === 1 ? '' : 's'} after this one.`}</Remaining>
     </ConfirmDialog>
   )

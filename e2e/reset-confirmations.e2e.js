@@ -57,6 +57,12 @@ test('QB Scale Up starts with twenty confirmations even after KB is exhausted', 
     purchaseLevels: { ...state.purchaseLevels, tier09: 5, tier10: 4 },
     everUnlockedTierIds: { ...state.everUnlockedTierIds, tier10: true },
   }), { 'scaleUp:tier01': 10 })
+  const scaleUp = page.getByRole('region', { name: 'scale up panel' })
+  await expect(scaleUp.getByRole('img', { name: 'Next unlock: Overclock', exact: true })).toHaveText('🔓 ⚡')
+  if (process.env.TENS_RESET_SCREENSHOTS) {
+    await expect(page.getByRole('button', { name: /^Dismiss / })).toHaveCount(0, { timeout: 15000 })
+    await scaleUp.screenshot({ path: '/tmp/tens-scale-up-unlock.png' })
+  }
   await page.getByRole('button', { name: /^Scale Up \(requires 3 completed Quettabytes levels\)/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Scale Up · QB?', exact: true })
   await expect(dialog.getByText('19 more confirmations after this one.', { exact: true })).toBeVisible()

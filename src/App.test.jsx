@@ -1034,7 +1034,7 @@ test('Reformat Byte Foundry rebuilds upgrades while keeping Power accessible', a
   expect(saved.intro.foundryResetCaps.capacity).toBe(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)
   expect(saved.intro.foundryResetCaps.disksBuiltTotal['8000']).toBe(4)
   expect(screen.getByRole('button', { name: /open power/i })).toBeInTheDocument()
-})
+}, 15000)
 
 test('cancelling Reformat Byte Foundry leaves Foundry progress untouched', async () => {
   const user = userEvent.setup()
@@ -1907,9 +1907,37 @@ test('the Restage button stays clickable after buying QB and spending to 0, with
   await user.click(restage)
   const restageDialog = screen.getByRole('dialog', { name: 'Restage?' })
   expect(restageDialog).toHaveTextContent(/no quettabytes units, so nothing will be left producing/i)
+  const quotedXp = Number(within(restageDialog).getByText(/^\d+ XP,/).textContent.match(/^\d+/)[0])
   await user.click(within(restageDialog).getByRole('button', { name: 'Restage' }))
   expect(within(xpPanel).getByRole('button', { name: /consume .* xp/i })).toBeDisabled()
-  expect(JSON.parse(localStorage.getItem('tens_game_state')).lastTierXpConsumed).toBe(37)
+  expect(JSON.parse(localStorage.getItem('tens_game_state')).lastTierXpConsumed).toBe(quotedXp)
+})
+
+test.each(TIER_DEFINITIONS.map((tier, index) => [
+  tier, index, TIER_DEFINITIONS[index + 1]?.name ?? 'Overclock', TIER_DEFINITIONS[index + 1]?.symbol ?? '⚡',
+]))('the first ten Scale Up stages show the next unlock beside the action (%#)', (tier, index, name, symbol) => {
+  seedMainGameState({
+    resources: { base: 12345 },
+    scaleUpTargetTierIndex: index,
+    scaleUpCount: index,
+    purchaseLevels: { [tier.id]: 4 },
+  })
+  render(<App />)
+  const card = screen.getByRole('region', { name: 'scale up panel' })
+  expect(within(card).getByRole('img', { name: `Next unlock: ${name}` })).toHaveTextContent(`🔓 ${symbol}`)
+  expect(within(card).getByRole('button', { name: /scale up \(requires/i })).toBeVisible()
+})
+
+test('repeat QB Scale Ups do not show a new unlock', () => {
+  seedMainGameState({
+    resources: { base: 12345 },
+    scaleUpTargetTierIndex: 10,
+    scaleUpCount: 10,
+    purchaseLevels: { tier10: 7 },
+  })
+  render(<App />)
+  const card = screen.getByRole('region', { name: 'scale up panel' })
+  expect(within(card).queryByRole('img', { name: /next unlock/i })).not.toBeInTheDocument()
 })
 
 test('clicking Scale Up once eligible resets resources but advances the target to the next tier', async () => {

@@ -274,10 +274,13 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const scaleUpRequirementDisplay = scaleUpRequirement
   const scaleUpProgressPercent = progressPercent(scaleUpTargetTierLevelDisplay, scaleUpRequirementDisplay)
   const canScaleUp = !isFrozen && scaleUpTargetTierLevelDisplay >= scaleUpRequirement
-  // The successor tier a successful claim records/reveals (targetIndex + 1) — "Unlock TB" shows
-  // when the claim would reveal the Terabytes tier (see scaleUpGame in engine.js).
-  const scaleUpSuccessorTier = TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(scaleUpTargetTier) + 1] ?? null
-  const scaleUpUnlocksTB = scaleUpSuccessorTier?.symbol === 'TB'
+  const scaleUpSuccessorTier = scaleUpTargetTier.id === lastTier.id
+    ? null : TIER_DEFINITIONS[TIER_DEFINITIONS.indexOf(scaleUpTargetTier) + 1]
+  // A symbol by the action previews the ladder, without repeating unlocks on later QB cycles.
+  const scaleUpUnlock = scaleUpCount >= TIER_DEFINITIONS.length ? null
+    : scaleUpSuccessorTier ? { symbol: scaleUpSuccessorTier.symbol, name: scaleUpSuccessorTier.name }
+    : scaleUpTargetTier.symbol === 'QB' && !challengeDisabled('overclockDisabled')
+      ? { symbol: '⚡', name: 'Overclock' } : null
   // Challenge levers can change what a Scale Up claim is worth (×2 normally); keep the plain "doubles" wording otherwise.
   const scaleUpStep = getScaleUpStepMultiplier(state)
   const scaleUpStepLabel = Number.isInteger(scaleUpStep) ? String(scaleUpStep) : scaleUpStep.toFixed(2)
@@ -357,7 +360,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const handleConsumeLastTierXp = () => {
     if (!canConsumeLastTierXp) return
     requestReset({
-      key: 'restage',
+      key: 'restage', prestige: true, icon: '🧬',
       automated: Boolean(state.autoXpTickspeed && (state.autoXpTickspeedEnabled ?? true)),
       title: 'Restage?',
       confirmLabel: 'Restage',
@@ -372,11 +375,12 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     if (!canPurge) return
     const inChallenge = Boolean(activeChallenge)
     requestReset({
-      key: 'purge', showOnly: showOnly === true, hero: true,
+      key: 'purge', showOnly: showOnly === true, prestige: true,
       automated: (state.autoPurge ?? null) !== null && (state.autoPurgeEnabled ?? true),
-      title: firstPurgeFrozen ? 'Purge required' : inChallenge ? 'Complete challenge?' : 'Purge?',
-      status: firstPurgeFrozen ? 'Disk full' : undefined,
-      icon: '✦',
+      title: firstPurgeFrozen ? 'Disk full' : inChallenge ? 'Complete challenge?' : 'Purge?',
+      ariaLabel: firstPurgeFrozen ? 'Purge required' : undefined,
+      status: isFrozen ? 'Production stopped' : undefined,
+      icon: isFrozen ? '💾' : '✦',
       rewardLabel: 'Purge reward',
       confirmLabel: firstPurgeFrozen ? 'Purge now' : inChallenge ? 'Complete challenge' : 'Purge',
       gain: isRepeatChallengeCompletion ? 'Challenge clear · no additional PP' : inChallenge
@@ -390,11 +394,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const handleScaleUp = () => {
     if (!canScaleUp) return
     requestReset({
-      key: `scaleUp:${scaleUpTargetTier.id}`,
+      key: `scaleUp:${scaleUpTargetTier.id}`, prestige: true, icon: '⏩',
       automated: Boolean(state.autoScaleUp && (state.autoScaleUpEnabled ?? true)),
       title: `Scale Up · ${scaleUpTargetTier.symbol}?`,
       confirmLabel: 'Scale Up',
-      gain: `×${scaleUpStepLabel} production for unlocked tiers${scaleUpSuccessorTier ? `; unlock ${scaleUpSuccessorTier.name}` : ''}.`,
+      gain: `×${scaleUpStepLabel} production for unlocked tiers${scaleUpUnlock ? `; next: ${scaleUpUnlock.name}` : ''}.`,
       lose: 'Factory balance, tier levels and Accelerate progress.',
       keep: 'Foundry, Purge Points, permanent upgrades and prior Scale Up bonuses.',
       run: actions.scaleUp,
@@ -403,7 +407,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const handleOverclock = () => {
     if (!canOverclock) return
     requestReset({
-      key: 'overclock',
+      key: 'overclock', prestige: true, icon: '⚡',
       automated: Boolean(state.autoOverclock && (state.autoOverclockEnabled ?? true)),
       title: 'Overclock?',
       confirmLabel: 'Overclock',
@@ -986,21 +990,22 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
                     event.stopPropagation()
                   }}
                 >
-                  🏭 ×{scaleUpStepLabel}{scaleUpUnlocksTB ? ' · 🔓 TB' : ''}
+                  🏭 ×{scaleUpStepLabel}
+                  {scaleUpUnlock && <> · <span role="img" aria-label={`Next unlock: ${scaleUpUnlock.name}`}>🔓 {scaleUpUnlock.symbol}</span></>}
                 </CardEffect>
               </CardTitleGroup>
             </summary>
             <MutedText>
               Resets tiers and {scaleUpVerb} production of every tier unlocked so far
-              {scaleUpSuccessorTier ? `, and unlocks ${scaleUpSuccessorTier.name}` : ''}. Needs {formatAmount(scaleUpRequirementDisplay)} completed {scaleUpTargetTier.name} levels.
+              {scaleUpUnlock ? `, and leads to ${scaleUpUnlock.name}` : ''}. Needs {formatAmount(scaleUpRequirementDisplay)} completed {scaleUpTargetTier.name} levels.
             </MutedText>
           </Disclosure>
           <Button
-            aria-label={`Scale Up (requires ${scaleUpRequirementDisplay} completed ${scaleUpTargetTier.name} levels) — ${scaleUpVerb} production for tiers unlocked so far${scaleUpUnlocksTB ? ' and unlocks TB' : ''}`}
+            aria-label={`Scale Up (requires ${scaleUpRequirementDisplay} completed ${scaleUpTargetTier.name} levels) — ${scaleUpVerb} production for tiers unlocked so far${scaleUpUnlock ? ` and unlocks ${scaleUpUnlock.symbol === '⚡' ? scaleUpUnlock.name : scaleUpUnlock.symbol}` : ''}`}
             color={canScaleUp ? '#22d3ee' : 'darkgrey'}
             disabled={!canScaleUp}
             onClick={handleScaleUp}
-            title={`Resets tiers, ${scaleUpVerb} production for tiers unlocked so far${scaleUpSuccessorTier ? `, and unlocks ${scaleUpSuccessorTier.name}` : ''} — requires ${scaleUpRequirementDisplay} completed ${scaleUpTargetTier.name} levels`}
+            title={`Resets tiers, ${scaleUpVerb} production for tiers unlocked so far${scaleUpUnlock ? `, and leads to ${scaleUpUnlock.name}` : ''} — requires ${scaleUpRequirementDisplay} completed ${scaleUpTargetTier.name} levels`}
             type="button"
             $progress={scaleUpProgressPercent}
             $progressColor="#22d3ee"
