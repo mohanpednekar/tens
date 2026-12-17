@@ -27,6 +27,7 @@ const boot = async ({ context, page }, {
     }))
   }, { native, fresh, era, pp, purges })
   await page.goto('')
+  return cdp
 }
 
 const capture = async (page, mode) => {
@@ -46,6 +47,7 @@ test('Bytes and PP stay on either side of the Island across normal navigation', 
   await page.getByRole('button', { name: 'open progress', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Achievements', level: 1 })).toBeVisible()
   await expect(strip).toBeVisible()
+  await expect(strip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   expect((await strip.boundingBox()).y).toBe(0)
   await capture(page, 'light')
   await page.setViewportSize({ width: 850, height: 430 })
@@ -59,6 +61,7 @@ test('after Reboot even zero PP remains by Kernels, fitting a narrow notch', asy
   const kernels = strip.getByRole('group', { name: 'Kernels: 1', exact: true })
   await expect(pp).toBeVisible()
   await expect(kernels).toBeVisible()
+  await expect(strip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(strip.getByRole('group', { name: /^Factory Bytes: / })).toHaveCount(0)
   const [left, right] = await Promise.all([pp.boundingBox(), kernels.boundingBox()])
   expect(left.x + left.width).toBeLessThanOrEqual(53)
@@ -76,4 +79,18 @@ test('no HUD is shown over the first session prologue', async ({ context, page }
   await boot({ context, page }, { fresh: true })
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(balances(page)).toHaveCount(0)
+})
+
+test('a late native safe area replaces the fallback balance without a viewport resize', async ({ context, page }) => {
+  const cdp = await boot({ context, page }, { inset: 0 })
+  const strip = balances(page)
+  await expect(page.getByRole('heading', { name: /factory/i, level: 1 })).toBeVisible()
+  await expect(strip).toHaveCount(0)
+
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59 } })
+  await expect(strip.getByRole('group', { name: /^Factory Bytes: / })).toBeVisible()
+  await expect(strip.getByRole('group', { name: 'Purge Points: 5', exact: true })).toBeVisible()
+
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, topMax: 0 } })
+  await expect(strip).toHaveCount(0)
 })
