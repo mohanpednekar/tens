@@ -9,7 +9,7 @@ import {
 import { getChallengeTier } from './engine/challenges.js'
 import { BITS_PER_BYTE, MONEY_ID, TIER_DEFINITIONS } from './layers.js'
 
-export const MINUTE_TOURNAMENT_VERSION = 4
+export const MINUTE_TOURNAMENT_VERSION = 5
 const MINUTE_SEED_VERSION = 1
 export const MINUTE_COUNTDOWN_MS = 10_000
 export const MINUTE_LENGTH_MS = 60_000
@@ -51,14 +51,15 @@ const getSeedSetup = seedKey => {
   const seed = hash(`minute-to-win-it:v${MINUTE_SEED_VERSION}:${seedKey}`)
   const profile = MINUTE_PROFILES[seed % MINUTE_PROFILES.length]
   const fundingPercent = 90 + (seed >>> 9) % 21
-  const pickTier = TIERS[(seed >>> 3) % (profile.units.length - 1)]
+  // A generator goal can grow between taps only if the seed already has
+  // a producer in the next tier. An unlocked but empty tier does not count.
+  const producedTiers = TIERS.filter((_, index) => profile.units[index + 1] > 0)
+  const target = producedTiers[(seed >>> 3) % producedTiers.length]
   const objectives = [
     { kind: 'balance', label: 'Peak balance', measure: 'bytes' },
-    { kind: 'tier', label: `Most ${pickTier.symbol} generators`, measure: 'count', tierId: pickTier.id },
-    { kind: 'levels', label: 'Most levels completed', measure: 'count' },
-    { kind: 'clock', label: 'Highest Accelerate level', measure: 'count' },
     { kind: 'production', label: 'Most Bytes produced', measure: 'bytes' },
   ]
+  if (target) objectives.push({ kind: 'tier', label: `Most ${target.symbol} generators`, measure: 'count', tierId: target.id })
   return {
     profile: {
       ...profile,
@@ -123,12 +124,9 @@ const buildGame = ({ profile }) => {
   return game
 }
 
-const sum = object => Object.values(object).reduce((total, value) => total + value, 0)
-const metric = (objective, game, baseline, production) => {
+const metric = (objective, game, production) => {
   switch (objective.kind) {
     case 'tier': return game.owned[objective.tierId] ?? 0
-    case 'clock': return game.globalTickspeedMultiplier ?? 0
-    case 'levels': return sum(game.purchaseLevels) - baseline.levels
     case 'production': return production
     default: return getBits(game)
   }
@@ -136,8 +134,7 @@ const metric = (objective, game, baseline, production) => {
 
 export const startMinute = (problem, elapsedClockMs) => {
   const game = buildGame(problem)
-  const baseline = { levels: sum(game.purchaseLevels) }
-  return { problem, game, baseline, production: 0, score: metric(problem.objective, game, baseline, 0),
+  return { problem, game, production: 0, score: metric(problem.objective, game, 0),
     startedAt: elapsedClockMs, step: 0, remaining: MINUTE_TAPS, peak: getBits(game), finished: false }
 }
 
@@ -153,7 +150,7 @@ export const advanceMinute = (run, elapsedClockMs) => {
     const before = getBits(game)
     game = tickGame(MINUTE_STEP_MS / 1000)(game)
     production += Math.max(0, getBits(game) - before)
-    score = Math.max(score, metric(run.problem.objective, game, run.baseline, production))
+    score = Math.max(score, metric(run.problem.objective, game, production))
     peak = Math.max(peak, getBits(game))
     step++
   }
@@ -206,7 +203,7 @@ export const playMinute = (run, id, elapsedClockMs) => {
   const game = applyAction(before, choice)
   if (game === before) return advanced
   return { ...advanced, game, remaining: advanced.remaining - 1,
-    score: Math.max(advanced.score, metric(advanced.problem.objective, game, advanced.baseline, advanced.production)),
+    score: Math.max(advanced.score, metric(advanced.problem.objective, game, advanced.production)),
     peak: Math.max(advanced.peak, getBits(before), getBits(game)) }
 }
 
