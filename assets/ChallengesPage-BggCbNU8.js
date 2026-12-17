@@ -1,4 +1,4 @@
-import{Ci as e,K as t,ca as n,fi as r,ia as i,sa as a}from"./index-DyY-PSZu.js";import{n as o,t as s}from"./FactoryTab-C1jR-7Vx.js";var c=n(a(),1),l=r(),u=i.main`
+import{Ci as e,K as t,ca as n,fi as r,ia as i,sa as a}from"./index-C9AhKAhF.js";import{n as o,t as s}from"./FactoryTab-gscnh638.js";var c=n(a(),1),l=r(),u=i.main`
   width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
