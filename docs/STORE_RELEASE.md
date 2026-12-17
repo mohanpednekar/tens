@@ -291,10 +291,15 @@ After an upload, distribution (including processing, notes and group assignment)
 that already uploaded build without a new signed archive. A public success means the
 beta distribution request completed and App Store Connect lists the exact valid build in the
 intended external group. It does not mean Apple finished beta review or testers can install it yet. To repair
-an exact upload manually, check out that SHA and run the appropriate lane with its exact version and build number:
+an exact upload manually, check out that SHA and run the appropriate lane with its exact version and build number.
+
+Internal Only (Alpha) archives use unpadded IST `YY.M.D` from the claimed cadence slot, or the
+current IST date for a manual archive. Builds on the same day share the version and use the existing
+increasing build number. TestFlight notes still use the checkout's package SemVer to find the
+changelog. Public beta and the separately reserved App Store Release Candidate do not change:
 
 ```sh
-bundle exec fastlane ios internal_beta version:0.49.0 build_number:6
+bundle exec fastlane ios internal_beta version:26.12.17 build_number:218
 TENS_TESTFLIGHT_EXTERNAL_GROUP='your group' bundle exec fastlane ios external_beta version:0.49.0 build_number:6 snapshot:true
 ```
 
