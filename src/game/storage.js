@@ -1,6 +1,6 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
 import { sanitizePurgeDividend } from './purgeDividend.js'
-import { clearICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { disconnectICloudBeforeLocalReplacement } from 'game/iCloudDeviceBackupState'
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
@@ -66,6 +66,8 @@ export const SUPPORTER_SLOT_COUNT = 3
  * Not a secret — it gates meta QoL only (extra local save slots), not economy power.
  */
 export const SUPPORTER_UNLOCK_CODE = 'TENS-SUPPORT'
+
+const iCloudPriorKey = slotId => `tens_icloud_before_copy_${slotId}`
 
 const slotStateKey = slotId => {
   if (slotId === DEV_SLOT_ID) return DEV_STATE_KEY
@@ -397,6 +399,7 @@ const removeSlotStorage = slotId => {
   try {
     localStorage.removeItem(slotStateKey(slotId))
     localStorage.removeItem(slotTimestampKey(slotId))
+    localStorage.removeItem(iCloudPriorKey(slotId))
   } catch {
     // Silently ignore
   }
@@ -420,7 +423,7 @@ export const clearSaveSlot = slotId => {
   if (!Number.isInteger(index) || index < 0 || index >= meta.unlockedSlotCount) {
     return { ok: false, reason: 'locked' }
   }
-  if (!clearICloudSyncCheckpoint(id)) return { ok: false, reason: 'storage_error' }
+  if (!disconnectICloudBeforeLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
   removeSlotStorage(id)
   return { ok: true, clearedActive: meta.activeSlotId === id, meta }
 }
@@ -438,7 +441,7 @@ export const clearAllSaveProgress = () => {
   // save must never become an automatic upload over a valid remote backup.
   const ids = Array.from({ length: SUPPORTER_SLOT_COUNT }, (_, i) => String(i))
   for (const id of ids) {
-    if (!clearICloudSyncCheckpoint(id)) return { ok: false, reason: 'storage_error' }
+    if (!disconnectICloudBeforeLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
   }
   for (const id of ids) removeSlotStorage(id)
   // Touch meta so coerce stays normalized without clearing entitlement.
@@ -467,7 +470,7 @@ export const discardIncompatibleActiveSaveIfNeeded = () => {
   if (!parsed) return null
   const result = adaptSaveForLoad(parsed)
   if (result.ok) return null
-  if (clearICloudSyncCheckpoint(slotId)) removeSlotStorage(slotId)
+  if (disconnectICloudBeforeLocalReplacement(slotId)) removeSlotStorage(slotId)
   return isBackwardCompatExempt() ? null : result.reason
 }
 
@@ -976,7 +979,7 @@ export const importSaveJson = jsonText => {
   const result = parseImportedGame(jsonText)
   if (result.ok) {
     const slotId = getActiveSlotId()
-    if (slotId !== DEV_SLOT_ID && !clearICloudSyncCheckpoint(slotId)) return { ok: false, reason: 'storage_error' }
+    if (slotId !== DEV_SLOT_ID && !disconnectICloudBeforeLocalReplacement(slotId)) return { ok: false, reason: 'storage_error' }
     saveGameState(result.state)
   }
   return result
@@ -984,7 +987,16 @@ export const importSaveJson = jsonText => {
 
 // iCloud must not claim success until the imported slot and its offline-clock
 // marker are committed. Do not change the legacy/Firebase import contract.
-export const importICloudSaveJson = (jsonText, slotId, restoredTimestamp = null) => {
+export const loadICloudPriorSave = slotId => {
+  try {
+    const data = JSON.parse(localStorage.getItem(iCloudPriorKey(slotId)))
+    return typeof data?.payload === 'string' && typeof data?.savedAt === 'string' ? data : null
+  } catch {
+    return null
+  }
+}
+
+export const importICloudSaveJson = (jsonText, slotId, restoredTimestamp = null, priorPayload = null) => {
   if (slotId === DEV_SLOT_ID || getActiveSlotId() !== slotId) return { ok: false, reason: 'save_changed' }
   const result = parseImportedGame(jsonText)
   if (!result.ok) return result
@@ -1000,6 +1012,9 @@ export const importICloudSaveJson = (jsonText, slotId, restoredTimestamp = null)
     const timestamp = Number.isFinite(restoredTimestamp) && restoredTimestamp > 0
       ? Math.min(restoredTimestamp, now) : now
     const entries = [
+      ...(priorPayload === null ? [] : [[iCloudPriorKey(slotId), JSON.stringify({
+        payload: priorPayload, savedAt: new Date(now).toISOString(),
+      })]]),
       [slotTimestampKey(slotId), String(timestamp)],
       [slotStateKey(slotId), serializeSaveForExport(result.state)],
     ].map(([key, value]) => [key, value, localStorage.getItem(key)])

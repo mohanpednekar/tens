@@ -25,22 +25,26 @@ const show = state => {
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
-describe('iCloud writer handoff', () => {
-  it('does not add or persist background or resume progress on the handed-off engine', () => {
+describe('local progression with a legacy iCloud link', () => {
+  it('saves and continues local progress on background and resume', () => {
     saveICloudSyncCheckpoint('0', { accountToken: 'A', version: 'v1', localHash: 'a'.repeat(64) })
     const { unmount } = renderHook(useIncrementalGame)
     act(() => { vi.advanceTimersByTime(1000) })
-    const handedOff = localStorage.getItem('tens_game_state')
+    const beforeBackground = localStorage.getItem('tens_game_state')
     const timestamp = loadLastSaveTimestamp()
     act(() => { show('hidden'); vi.advanceTimersByTime(15_000) })
-    expect(localStorage.getItem('tens_game_state')).toBe(handedOff)
-    expect(loadLastSaveTimestamp()).toBe(timestamp)
+    const background = localStorage.getItem('tens_game_state')
+    const backgroundTimestamp = loadLastSaveTimestamp()
+    expect(background).not.toBe(beforeBackground)
+    expect(backgroundTimestamp).toBeGreaterThan(timestamp)
     act(() => { show('visible'); vi.advanceTimersByTime(3000) })
-    expect(localStorage.getItem('tens_game_state')).toBe(handedOff)
+    expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.bits).toBeGreaterThan(
+      JSON.parse(background).intro.bits)
+    expect(loadLastSaveTimestamp()).toBeGreaterThan(backgroundTimestamp)
     unmount()
   })
 
-  it('keeps the last visible Sprint snapshot unchanged across a slow handoff and remount gate', () => {
+  it('keeps normal Sprint auto-pause on background and preserves the run on resume', () => {
     const fresh = createInitialGameState()
     const start = Date.now()
     const withSprint = startDailyRun('10m', start)({ ...fresh, purge: { ...fresh.purge, count: 1 } })
@@ -51,10 +55,11 @@ describe('iCloud writer handoff', () => {
     const snapshot = localStorage.getItem('tens_game_state')
     expect(JSON.parse(snapshot).daily.runs['10m'].pausedAt ?? null).toBe(null)
     act(() => { show('hidden'); vi.advanceTimersByTime(2500) })
-    expect(localStorage.getItem('tens_game_state')).toBe(snapshot)
-    // Resume can become visible before the app has replaced the old engine.
+    expect(JSON.parse(localStorage.getItem('tens_game_state')).daily.runs['10m'].pausedAt).toBeGreaterThan(start)
     act(() => { show('visible'); vi.advanceTimersByTime(1500) })
-    expect(localStorage.getItem('tens_game_state')).toBe(snapshot)
+    const resumedRun = JSON.parse(localStorage.getItem('tens_game_state')).daily.runs['10m']
+    expect(resumedRun.pausedAt ?? null).toBe(null)
+    expect(resumedRun).toBeTruthy()
     unmount()
   })
 

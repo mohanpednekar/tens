@@ -7,18 +7,11 @@ import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
-import { CLOUD_SAVE_ENABLED, DARK_WEB_ENABLED, DEV_MODE_ENABLED, ICLOUD_ENABLED, MIN_IT_ENABLED, MULTIPLAYER_PLATFORM, SPRINTS_ENABLED } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DARK_WEB_ENABLED, DEV_MODE_ENABLED, MIN_IT_ENABLED, MULTIPLAYER_PLATFORM, SPRINTS_ENABLED } from 'services/config'
 import { minuteFriendsAvailable } from 'services/minuteMatch'
 import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
-import { clearICloudRecoveryRequest, hasICloudRecoveryRequest, openICloudRecoveryAtLaunch } from 'services/iCloudRecovery'
-import { useICloudPresence } from 'services/useICloudPresence'
-import { useICloudSync } from 'services/useICloudSync'
-import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
-import ICloudLiveMirror from 'components/ICloudLiveMirror'
-import StartupICloudRecovery from 'components/StartupICloudRecovery'
-import StartupSplash from 'components/StartupSplash'
-import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { useICloudDeviceBackup } from 'services/useICloudDeviceBackup'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
@@ -26,7 +19,7 @@ import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchiev
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
-import ConfirmDialog, { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
+import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
 import { useNotchShoulders } from 'pages/MainPage/balancesLayout'
@@ -48,7 +41,7 @@ import MainPage from 'pages/MainPage'
 import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, getActiveSlotId, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
+import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, resolveThemeMode, useViewportLayout } from 'theme'
 import { withDarkWebColors } from 'theme/darkWeb'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -217,15 +210,13 @@ const SandboxBar = styled.aside`
   z-index: 30;
 `
 
-function RunningGame({ iCloudStartupProof }) {
+function App() {
   const game = useIncrementalGame()
   // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play. Set during
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
   if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
-  const iCloudSync = useICloudSync(game, iCloudStartupProof)
+  const iCloudSync = useICloudDeviceBackup(game)
   const [minuteRoundActive, setMinuteRoundActive] = useState(false)
-  const [dismissedICloudSlot, setDismissedICloudSlot] = useState(null)
-  const iCloudSlot = game.savesMeta?.activeSlotId ?? '0'
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
   const returningThoughtSession = useReturningThoughtSession(Boolean(intro.byteCreated || intro.mainGameUnlocked))
@@ -895,122 +886,10 @@ function RunningGame({ iCloudStartupProof }) {
             onBeforeSeed={showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
             onOpenDevPage={() => navigate('dev')} />
         )}
-        <ConfirmDialog
-          open={iCloudSync.status === 'conflict' && dismissedICloudSlot !== iCloudSlot &&
-            !visibleGuide && !preludePending && !game.incompatibleSaveReason}
-          title="Different progress on your devices"
-          confirmLabel="Review snapshots"
-          cancelLabel="Not now"
-          onCancel={() => setDismissedICloudSlot(iCloudSlot)}
-          onConfirm={() => {
-            try { openICloudRecoveryAtLaunch(iCloudSlot) }
-            catch { window.location.reload() }
-          }}
-        >
-          <p>Both devices made progress. Neither copy has been replaced.</p>
-          <p>You can review them now or later in Settings → iCloud Sync → Snapshots.</p>
-        </ConfirmDialog>
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>
   )
-}
-
-const SyncBeforeStart = ({ children, onPlayOffline, onRetry }) =>
-  <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}>
-    <StartupSplash message={children} onPlayOffline={onPlayOffline} onRetry={onRetry} />
-  </ThemeProvider>
-
-function App() {
-  return ICLOUD_ENABLED ? <ICloudApp /> : <RunningGame />
-}
-
-function ICloudApp() {
-  const [initialCandidate] = useState(startupICloudCandidate)
-  const presence = useICloudPresence(Boolean(initialCandidate))
-  if (presence.blocked) return <ICloudLiveMirror />
-  if (presence.sleeping || !presence.ready) return <SyncBeforeStart>Checking iCloud progress…</SyncBeforeStart>
-  return <ICloudStartupGame key={presence.resumeEpoch} />
-}
-
-function ICloudStartupGame() {
-  // No engine/offline timer mounts until the already-paired Apple slot is
-  // checked, or the player explicitly chooses local play while it is unavailable.
-  const [candidate] = useState(startupICloudCandidate)
-  const [waiting, setWaiting] = useState(Boolean(candidate))
-  const [iCloudStartupProof, setICloudStartupProof] = useState(null)
-  const [reviewSlot] = useState(() => getActiveSlotId())
-  const [reviewRequested] = useState(() => Boolean(loadICloudSyncCheckpoint(reviewSlot) &&
-    hasICloudRecoveryRequest(reviewSlot)))
-  const [resolution, setResolution] = useState(reviewRequested ? 'requested' : null)
-  const [resolving, setResolving] = useState(null)
-  const [waitReason, setWaitReason] = useState(null)
-  const [attempt, setAttempt] = useState(0)
-  const cancelCheck = useRef(null)
-  useEffect(() => {
-    if (!candidate) return undefined
-    let current = true
-    let timer
-    const stop = () => { current = false; window.clearTimeout(timer) }
-    cancelCheck.current = stop
-    const acceptedStatuses = ['unchanged', 'downloaded', 'aligned', 'local_ahead', 'resolved_local', 'resolved_cloud']
-    const finish = (status = null) => {
-      if (!current) return
-      stop()
-      const accepted = status === 'unchanged' ? candidate.checkpoint
-        : acceptedStatuses.includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
-      if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
-      if (!reviewRequested && (status === 'resolved_local' || status === 'resolved_cloud')) setResolution(status)
-      if (!reviewRequested && status === 'conflict') setResolution('unresolved')
-      setWaiting(false)
-    }
-    const unavailable = () => {
-      if (!current) return
-      if (navigator.onLine === false || reviewRequested) finish()
-      else {
-        stop()
-        setWaitReason('failed')
-      }
-    }
-    if (navigator.onLine === false) {
-      finish()
-      return stop
-    }
-    const wentOffline = () => finish()
-    window.addEventListener('offline', wentOffline)
-    // A slow request is not evidence that the latest shared save is unavailable.
-    // Keep the engine stopped but let the player deliberately choose offline play.
-    timer = window.setTimeout(() => {
-      if (navigator.onLine === false) finish()
-      else if (current) setWaitReason('slow')
-    }, STARTUP_ICLOUD_WAIT_MS)
-    void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden', kind => {
-      if (current) setResolving(kind === 'force_download' ? 'Loading shared progress…' : 'Keeping both saves safe…')
-    }).then(status => {
-      if (acceptedStatuses.includes(status) || status === 'conflict' || status === 'not_configured') finish(status)
-      else unavailable()
-    }, unavailable)
-    return () => { stop(); window.removeEventListener('offline', wentOffline) }
-  }, [candidate, reviewRequested, attempt])
-  if (waiting) return <SyncBeforeStart
-    onPlayOffline={waitReason ? () => {
-      cancelCheck.current?.()
-      setWaiting(false)
-    } : undefined}
-    onRetry={waitReason === 'failed' ? () => {
-      setWaitReason(null)
-      setResolving(null)
-      setAttempt(n => n + 1)
-    } : undefined}
-  >{waitReason === 'failed' ? 'Couldn’t check iCloud progress.'
-      : resolving ?? (waitReason === 'slow' ? 'iCloud is taking longer than usual…' : 'Checking iCloud progress…')}</SyncBeforeStart>
-  if (resolution) return <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}><StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
-    onContinue={proof => {
-      clearICloudRecoveryRequest()
-      if (proof) setICloudStartupProof(proof)
-      setResolution(null)
-    }} /></ThemeProvider>
-  return <RunningGame iCloudStartupProof={iCloudStartupProof} />
 }
 
 export default App
