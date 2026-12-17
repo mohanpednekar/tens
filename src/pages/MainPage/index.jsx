@@ -12,6 +12,7 @@ import { flushSync } from 'react-dom'
 import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
+import { useResetConfirmation } from 'components/ResetConfirmation'
 import PageHeader from 'components/PageHeader'
 import { readSafeAreaInsetTop, revealFullBalances, SCROLLED_DEFAULT_PURGES, scrollPastBalances } from 'pages/MainPage/balancesLayout'
 import {
@@ -46,12 +47,6 @@ import {
   BalancesSentinel,
   TierNameTrigger,
   TierDetailsContent,
-  FullScreenOverlay,
-  FullScreenCard,
-  DiskFullIcon,
-  DiskFullHeader,
-  DiskFullReward,
-  DiskFullEffects,
   TopPurgeBar,
   TopPurgeBarSpacer,
   PurgeMutedText,
@@ -108,7 +103,7 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
 
-const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction, onOpenHyperscale, hasNotchBalances = false }) => {
+const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction, onOpenHyperscale, hasNotchBalances = false, resetPreview = false }) => {
   const detailsPrefix = useId()
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
@@ -250,8 +245,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // and growing over the course of a run; computed once here rather than per-tier below, since
   // every tier shares the same value.
   const purchaseBlockSize = getPurchaseBlockSize(state)
-  const showFullScreenPrompt = isFrozen && isFirstRun
-  const showTopPurgeBar = isFrozen && !isFirstRun
+  const firstPurgeFrozen = isFrozen && isFirstRun
+  const showTopPurgeBar = isFrozen
   // PurgeProgressBar is pinned to the bottom (above AppNav). Hide the page title only when
   // something actually occupies the top: challenge banner, purge-available banner, a daily-run
   // goal (SprintsTab already shows its own heading above this page), or an active boost timer.
@@ -356,12 +351,76 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const lastTierXpProgressPercent = progressPercent(lastTierXpBalance, lastTierXpMinConsumption)
   const canConsumeLastTierXp = isLastTierXpUnlocked && hasRestagePurchase && !isFrozen && !challengeDisabled('restageDisabled') && lastTierXpBalance >= lastTierXpMinConsumption
   const lastTierXpConsumeBonusLabel = formatBonusOrMultiplier(getLastTierXpTickspeedMultiplier(lastTierXpBalance))
+  const resetScope = [game.savesMeta?.activeSlotId, game.sandboxActive, activeChallenge?.id, state.era?.count,
+    purge.count, state.scaleUpCount, scaleUpTargetTier.id, overclockLevel, lastTierXpConsumed].join(':')
+  const { requestReset, dialog: resetDialog } = useResetConfirmation(resetScope)
   const handleConsumeLastTierXp = () => {
     if (!canConsumeLastTierXp) return
-    if (window.confirm(`Restage: consume ${formatAmount(lastTierXpBalance)} XP for ${lastTierXpConsumeBonusLabel} faster ${lastTier.name} ticks? This resets every other tier's owned quantity (not their level) and your Bits balance back to 0.${lastTierOwned > 0 ? '' : ` You own no ${lastTier.name}, so nothing will be left producing.`}`)) {
-      actions.consumeXpForLastTierTickspeed(lastTierXpBalance)
-    }
+    requestReset({
+      key: 'restage',
+      automated: Boolean(state.autoXpTickspeed && (state.autoXpTickspeedEnabled ?? true)),
+      title: 'Restage?',
+      confirmLabel: 'Restage',
+      gain: `${lastTierXpConsumeBonusLabel} faster ${lastTier.name} ticks.`,
+      lose: `${formatAmount(lastTierXpBalance)} XP, your bits and all other tiers' owned units.${lastTierOwned > 0 ? '' : ` You have no ${lastTier.name} units, so nothing will be left producing.`}`,
+      keep: `${lastTier.name} units, completed tier levels, Foundry and Purge Points.`,
+      run: () => actions.consumeXpForLastTierTickspeed(lastTierXpBalance),
+    })
   }
+
+  const handlePurge = (showOnly = false) => {
+    if (!canPurge) return
+    const inChallenge = Boolean(activeChallenge)
+    requestReset({
+      key: 'purge', showOnly: showOnly === true, hero: true,
+      automated: (state.autoPurge ?? null) !== null && (state.autoPurgeEnabled ?? true),
+      title: firstPurgeFrozen ? 'Purge required' : inChallenge ? 'Complete challenge?' : 'Purge?',
+      status: firstPurgeFrozen ? 'Disk full' : undefined,
+      icon: '✦',
+      rewardLabel: 'Purge reward',
+      confirmLabel: firstPurgeFrozen ? 'Purge now' : inChallenge ? 'Complete challenge' : 'Purge',
+      gain: isRepeatChallengeCompletion ? 'Challenge clear · no additional PP' : inChallenge
+        ? 'Challenge reward and return to your main run'
+        : `+${formatAmount(purgeAwardPreview)} Purge Point${purgeAwardPreview === 1 ? '' : 's'}`,
+      lose: inChallenge ? 'Progress in this challenge run.' : 'Factory balance, tier levels, Accelerate, Scale Up and Overclock progress.',
+      keep: inChallenge ? 'Your main run, Foundry and permanent progress.' : 'Foundry, existing Purge Points, upgrades and active Power Boosts.',
+      run: actions.purge,
+    })
+  }
+  const handleScaleUp = () => {
+    if (!canScaleUp) return
+    requestReset({
+      key: `scaleUp:${scaleUpTargetTier.id}`,
+      automated: Boolean(state.autoScaleUp && (state.autoScaleUpEnabled ?? true)),
+      title: `Scale Up · ${scaleUpTargetTier.symbol}?`,
+      confirmLabel: 'Scale Up',
+      gain: `×${scaleUpStepLabel} production for unlocked tiers${scaleUpSuccessorTier ? `; unlock ${scaleUpSuccessorTier.name}` : ''}.`,
+      lose: 'Factory balance, tier levels and Accelerate progress.',
+      keep: 'Foundry, Purge Points, permanent upgrades and prior Scale Up bonuses.',
+      run: actions.scaleUp,
+    })
+  }
+  const handleOverclock = () => {
+    if (!canOverclock) return
+    requestReset({
+      key: 'overclock',
+      automated: Boolean(state.autoOverclock && (state.autoOverclockEnabled ?? true)),
+      title: 'Overclock?',
+      confirmLabel: 'Overclock',
+      gain: `Each completed ${lastTier.name} level multiplies Accelerate’s per-level bonus by ×${overclockLevelEffectDisplay}.`,
+      lose: 'Factory balance, tier levels, Accelerate and Scale Up bonuses.',
+      keep: 'Foundry, Purge Points and permanent upgrades.',
+      run: actions.overclock,
+    })
+  }
+  // Show the first frozen Factory's prestige screen automatically, as before.
+  // Subsequent displays use the same specialized screen only when the player chooses Purge.
+  const introPromptScope = useRef(null)
+  useEffect(() => {
+    if (resetPreview || !firstPurgeFrozen || !canPurge || introPromptScope.current === resetScope) return
+    introPromptScope.current = resetScope
+    handlePurge(true)
+  })
   const globalTickspeedProgressPercent = progressPercent(state.resources[MONEY_ID] ?? 0, getGlobalTickspeedMultiplierCostBits(state))
   // Keep the existing in-run visibility behavior in isolated challenges as well.
   const [globalTickspeedCardEverRevealed, setGlobalTickspeedCardEverRevealed] = useState(globalTickspeedUnlocked)
@@ -370,18 +429,10 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   }, [globalTickspeedUnlocked])
 
 
-  // Auto-focus the full-screen prompt's Prestige button when it appears — it's the only
-  // interactive element on screen while it's showing (no close/dismiss control by design).
-  const fullScreenPurgeButtonRef = useRef(null)
-  useEffect(() => {
-    if (showFullScreenPrompt) fullScreenPurgeButtonRef.current?.focus()
-  }, [showFullScreenPrompt])
-
   // Compress the sticky balance bar once its normal position scrolls out of view: the sentinel
   // sits just above StickyBalances, so it leaving the viewport means the pair is now pinned.
   // Guarded for environments without IntersectionObserver (jsdom in tests), where the balances
-  // simply stay in their expanded form; keyed on showFullScreenPrompt since the sentinel doesn't
-  // exist while the first-prestige takeover replaces the whole page.
+  // simply stay in their expanded form.
   const balancesSentinelRef = useRef(null)
   const [balancesPinned, setBalancesPinned] = useState(false)
   const balancesCompressed = balancesPinned && !hasNotchBalances
@@ -400,7 +451,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     }, { threshold: [0, 1] })
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [showFullScreenPrompt, hasNotchBalances])
+  }, [hasNotchBalances])
 
   // TopPurgeBar's own rendered height, measured live rather than assumed — its flex-wrap lets
   // the reminder sentence wrap to two lines on narrow viewports, and both TopPurgeBarSpacer
@@ -437,44 +488,6 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  if (showFullScreenPrompt) {
-    return (
-      <FullScreenOverlay data-modal-viewport role="dialog" aria-modal="true" aria-label="Purge required">
-        <FullScreenCard>
-          <DiskFullHeader>
-            <DiskFullIcon aria-hidden="true">💾</DiskFullIcon>
-            <h2>Disk full</h2>
-            <PurgeMutedText>Production stopped</PurgeMutedText>
-          </DiskFullHeader>
-          <DiskFullReward role="group" aria-label="purge reward">
-            +{formatAmount(purgeAwardPreview)} Purge Point{purgeAwardPreview === 1 ? '' : 's'}
-          </DiskFullReward>
-          <DiskFullEffects>
-            <div>
-              <dt>Resets</dt>
-              <dd>Bits, tiers, Accelerate</dd>
-            </div>
-            <div>
-              <dt>Keeps</dt>
-              <dd>Purge Points, Foundry</dd>
-            </div>
-          </DiskFullEffects>
-          <Button
-            ref={fullScreenPurgeButtonRef}
-            aria-label="Purge now"
-            variant="prestige"
-            onClick={actions.purge}
-            title="Awards Purge Points and resets your resources"
-            type="button"
-            $pulse
-          >
-            ✦ Purge now
-          </Button>
-        </FullScreenCard>
-      </FullScreenOverlay>
-    )
-  }
-
   return (
     <RootDiv $tabletSinglePage={tabletSinglePage} data-tablet-factory={tabletSinglePage ? "" : undefined} $sprint={Boolean(game.goal?.onToggle)}>
       <ChallengeBanner onExit={actions.exitChallenge} state={state} />
@@ -485,7 +498,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
             <Button
               aria-label={purgeAriaLabel}
               variant="prestige"
-              onClick={actions.purge}
+              onClick={handlePurge}
               title="Awards Purge Points and resets your resources"
               type="button"
               $pulse
@@ -646,11 +659,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           <PpHeaderCard
             aria-label="purge points display"
             $actionable={canPurge}
-            onClick={canPurge ? actions.purge : undefined}
+            onClick={canPurge ? handlePurge : undefined}
             onKeyDown={event => {
               if (!canPurge || (event.key !== 'Enter' && event.key !== ' ')) return
               event.preventDefault()
-              actions.purge()
+              handlePurge()
             }}
             role={canPurge ? 'button' : undefined}
             tabIndex={canPurge ? 0 : undefined}
@@ -986,7 +999,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
             aria-label={`Scale Up (requires ${scaleUpRequirementDisplay} completed ${scaleUpTargetTier.name} levels) — ${scaleUpVerb} production for tiers unlocked so far${scaleUpUnlocksTB ? ' and unlocks TB' : ''}`}
             color={canScaleUp ? '#22d3ee' : 'darkgrey'}
             disabled={!canScaleUp}
-            onClick={actions.scaleUp}
+            onClick={handleScaleUp}
             title={`Resets tiers, ${scaleUpVerb} production for tiers unlocked so far${scaleUpSuccessorTier ? `, and unlocks ${scaleUpSuccessorTier.name}` : ''} — requires ${scaleUpRequirementDisplay} completed ${scaleUpTargetTier.name} levels`}
             type="button"
             $progress={scaleUpProgressPercent}
@@ -1032,7 +1045,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
             aria-label={`Overclock (requires ${overclockRequirementDisplay} completed ${lastTier.name} levels) — resets Scale Up's bonus; each completed ${lastTier.name} level (${formatAmount(lastTierLevelDisplay)} now) multiplies the per-level speed bonus by ×${overclockLevelEffectDisplay}`}
             color={canOverclock ? '#fb923c' : 'darkgrey'}
             disabled={!canOverclock}
-            onClick={actions.overclock}
+            onClick={handleOverclock}
             title={`Resets tiers (and Scale Up's bonus); each completed ${lastTier.name} level multiplies the per-level speed bonus by ×${overclockLevelEffectDisplay} — requires ${overclockRequirementDisplay} completed levels${challengeDisabled('overclockDisabled') ? challengeNote : ''}`}
             type="button"
             $progress={overclockProgressPercent}
@@ -1053,6 +1066,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </SpeedCardsRow>}
 
+      {resetDialog}
     </RootDiv>
   )
 }

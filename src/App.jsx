@@ -19,6 +19,7 @@ import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchiev
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
+import { useResetConfirmation } from 'components/ResetConfirmation'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
@@ -41,7 +42,7 @@ import MainPage from 'pages/MainPage'
 import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
+import { buildResetActiveSlotConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, resolveThemeMode, useViewportLayout } from 'theme'
 import { withDarkWebColors } from 'theme/darkWeb'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -486,18 +487,32 @@ function App() {
     setPage('game')
   }
 
+  const { requestReset: requestSettingsReset, dialog: settingsResetDialog } = useResetConfirmation(
+    [currentPage, game.savesMeta?.activeSlotId, game.sandboxActive, isProductionFrozen(game.state)].join(':'),
+  )
   const handleRestartPurge = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildRestartPurgeConfirmMessage(game.sandboxActive))) return
-    game.restartPurge()
+    requestSettingsReset({
+      key: 'restart', title: 'Restart current Purge?', confirmLabel: 'Restart Purge',
+      gain: 'A fresh Factory run. No PP awarded.',
+      lose: 'Factory balance, tier levels, Accelerate, Scale Up, Overclock and active Power Boosts. A running Challenge restarts.',
+      keep: 'Foundry, existing PP, Purge count, permanent upgrades and Reboot progress.',
+      run: game.restartPurge,
+    })
   }
 
   const handleResetByteFoundry = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildResetByteFoundryConfirmMessage(game.sandboxActive))) return
-    game.resetByteFoundry()
-    // Flops Compute reveal is PP-based — Byte Foundry reset does not hide it.
-    if (page === 'boosters') setPage('foundry')
+    requestSettingsReset({
+      key: 'reformat', title: 'Reformat Byte Foundry?', confirmLabel: 'Reformat',
+      gain: 'A fresh Foundry. Data Stream upgrades and disk provision replay to their previous highs.',
+      lose: 'Live Foundry balances, disks, pool compactions, lake contents and automated Power units.',
+      keep: 'Factory, PP, permanent upgrades, and Power tiers without Auto-charge.',
+      run: () => {
+        game.resetByteFoundry()
+        if (page === 'boosters') setPage('foundry')
+      },
+    })
   }
 
   // Click-fast achievement: every real click on a button, on any screen after the Foundry gate, feeds the same-button counter. Autobuyers and
@@ -738,7 +753,7 @@ function App() {
         )
         break
       default:
-        content = <MainPage game={game} hasNotchBalances={showNotchBalances} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        content = <MainPage game={game} resetPreview={swipePreview} hasNotchBalances={showNotchBalances} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -886,6 +901,7 @@ function App() {
             onBeforeSeed={showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
             onOpenDevPage={() => navigate('dev')} />
         )}
+        {settingsResetDialog}
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>

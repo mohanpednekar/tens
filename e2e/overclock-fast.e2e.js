@@ -25,6 +25,7 @@ for (const count of [10, 11]) {
     }, state)
     await page.goto('')
     await page.getByLabel('purge available banner').getByRole('button', { name: /^Purge / }).click()
+    await page.getByRole('dialog', { name: 'Purge?', exact: true }).getByRole('button', { name: 'Purge', exact: true }).click()
     const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')))
     await expect.poll(async () => (await save()).purge.count).toBe(2)
     await expect.poll(async () => Boolean((await save()).achievements.earned.overclockStep2)).toBe(count === 10)

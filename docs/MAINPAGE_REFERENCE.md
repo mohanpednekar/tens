@@ -554,7 +554,7 @@ live inside the selected tier):
   same "prestige gold" token `Button`'s own `prestige` variant resolves to — no visible border/color
   change otherwise, since the disabled/enabled convention used elsewhere in the app relies on button
   `color`, which this plain `<section>` doesn't have). It's an additional, optional way to trigger
-  Prestige alongside the `TopPurgeBar`/`FullScreenOverlay` buttons. Before `canPurge`, none of
+  Prestige alongside the `TopPurgeBar`/Purge reward dialog buttons. Before `canPurge`, none of
   these props are set, so the card stays a plain, non-interactive display exactly as before. The Money
   display card never gets `$actionable` — only the PP display can trigger Prestige.
 - **Money hero + byte-power / Prestige progress.** The Money `CenteredCard` renders a `MoneyHero`
@@ -854,7 +854,7 @@ tier the way it used to). `getScaleUpTargetTier(state)` (`engine.js`) determines
 level the card's button currently reads against; `getScaleUpRequirement(state)` determines the
 level it requires. There is no equivalent card for Prestige — the bottom Prestige panel that used to
 mirror this pattern (via a `purgeCardEverRevealed` flag) was removed as purely informational and
-redundant with the `TopPurgeBar`/`FullScreenOverlay`/PP-display-as-button ways to trigger Prestige
+redundant with the `TopPurgeBar`/Purge reward dialog/PP-display-as-button ways to trigger Prestige
 (see "Prestige and the Googol freeze" below).
 
 Player-facing purchase levels on both reset cards are zero-indexed **completed-level** counts: the
@@ -1037,16 +1037,18 @@ dismissed or state is reset. Self-dismisses via a countdown (`OFFLINE_NOTICE_AUT
 the single button's `$progress` fill — the 100% offer where available, else "Continue" — then an opacity
 fade (`OFFLINE_NOTICE_FADE_MS`, 400ms) before `dismissOfflineProgress` removes it.
 
-**Prestige surfaces (#139).** The first-run freeze uses `FullScreenOverlay` (`role="dialog"`
-`aria-modal="true"` `aria-label="Purge required"`) with a blurred scrim (`rgba(0,0,0,0.78)`) and a
-token-driven `FullScreenCard` (`surfaceRaised` panel with a `warn` top border, max 24rem): 💾 icon, "Disk full"
-`warn` heading, "Production stopped" (`PurgeMutedText`), a `DiskFullReward` line ("+N Purge Point(s)" from
-`purgeAwardPreview`, `warn`), a `DiskFullEffects` `<dl>` of two equal centered columns (Resets: Bits, tiers,
-Accelerate / Keeps: Purge Points, Foundry) and a full-width "✦ Purge now" button — everything on one center axis. Repeat-run reminders use `TopPurgeBar`
-(`surfaceRaised` + `warn` bottom border + `shadow.sm`) with the same `PurgeMutedText` + a
-`variant="prestige"` `$pulse` button. Both prestige buttons keep their existing `aria-label`s; the
-full-screen button still auto-focuses on mount. Presentation gates (`showFullScreenPrompt` /
-`showTopPurgeBar`) are unchanged.
+**Manual reset confirmations.** The first frozen Factory opens the dedicated Purge reward
+dialog. Later Purges still announce availability in the pinned banner, and a manual tap opens
+the same specialized reward layout while its confirmation budget lasts. Reboot spotlights
+Kernels; the other in-game reset dialogs show the gain, loss, and what stays.
+
+The device tracks the actual number of presentations under `tens_reset_confirmations_v1`,
+independent of progress, saves, and iCloud. Each reset type shows ten confirmations; Scale Up
+has a separate counter for each active target tier, with twenty for QB. Cancelling a displayed
+screen counts as a presentation, never as a reset. Once the budget is exhausted, the game
+executes that manual action normally. Active automation never opens or consumes a confirmation.
+Save erasure remains separately protected. The first frozen Factory falls back to the regular
+Purge banner once its introduction budget is exhausted or when Auto Purge is active.
 
 Once `isProductionFrozen(state)` is true, every control except Prestige disables — see "Prestige and
 the Googol freeze" below.
