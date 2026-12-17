@@ -904,7 +904,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
                   <ItemDetails
                     stats={[
                       ['Output', `+${productionText.replace(/ (B|b)$/, (_, unit) => unit === 'B' ? ' Bytes' : ' bits')}`, `Every ${formatRate(effectiveTickSpeed)}s`],
-                      ['Next level', `${formatAmount(doneInBlock)} / ${purchaseBlockSize}`, 'Purchases'],
+                      ['Next level', `${formatAmount(doneInBlock)} / ${purchaseBlockSize}`, 'Buys spend bits'],
                       ...(milestoneMultiplier > 1
                         ? [['Purchase bonus', `×${formatRate(milestoneMultiplier)}`, `${formatAmount(purchased)} lifetime buys`]]
                         : []),
