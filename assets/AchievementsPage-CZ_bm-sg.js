@@ -1,11 +1,11 @@
-import{An as e,Ar as t,B as n,Dn as r,En as i,G as a,K as o,Kn as s,Mr as c,On as l,Tn as u,U as d,V as f,W as p,Zt as m,_i as h,aa as g,ca as _,fi as v,gi as y,ia as b,jn as x,jr as S,kn as C,oa as w,sa as T,si as E,vi as D,wn as O,z as k}from"./index-DHAcTAac.js";var A=_(T(),1),j=v(),ee=`tens2dkwebq7ylr3x.onion`,te=b.div`
+import{An as e,Ar as t,B as n,Dn as r,En as i,G as a,K as o,Kn as s,Mr as c,On as l,Tn as u,U as d,V as f,W as p,Zt as m,_i as h,aa as g,ca as _,fi as v,gi as y,ia as b,jn as x,jr as S,kn as C,oa as w,sa as T,si as E,vi as D,wn as O,z as k}from"./index-JFZtIshA.js";var A=_(T(),1),j=v(),ee=`tens2dkwebq7ylr3x.onion`,te=b.div`
   background: linear-gradient(145deg, #1c122b, ${p.surface});
   border: 2px dotted ${p.accent};
   border-radius: ${e=>e.theme.radius.lg};
   box-shadow: 0 0 0 3px rgba(179, 155, 255, 0.12);
   color: ${p.text};
   font-family: ${e=>e.theme.font.mono};
-  margin: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top))) auto calc(1.25rem + env(safe-area-inset-bottom));
+  margin: var(--tens-grouped-page-gap, var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top)))) auto calc(1.25rem + env(safe-area-inset-bottom));
   width: min(880px, calc(100% - 2rem));
 
   & > main {
@@ -35,7 +35,7 @@ import{An as e,Ar as t,B as n,Dn as r,En as i,G as a,K as o,Kn as s,Mr as c,On a
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
 `,ae=b.div`
   color: ${e=>e.theme.color.text};
