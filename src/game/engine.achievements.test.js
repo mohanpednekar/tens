@@ -5,6 +5,8 @@ import {
   getAchievementProgress,
   getAchievementReward, isStorageUnlocked, upgradePoolCapacity,
   withManualLinkOpened,
+  enterChallenge,
+  exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
   getAchievementEffect,
@@ -1125,10 +1127,14 @@ describe('Challenges group triggers', () => {
     expect(earnedIds(withChallenges({ completed: { F12: true } }))).not.toContain('f13Exists')
   })
 
-  it('Alt+F4 and How hard can it be? are earned immediately by entering and exiting', () => {
+  it('entering then exiting an already-completed challenge earns How hard can it be? and Alt+F4 immediately', () => {
     const base = createInitialGameState()
-    const entered = detectAchievements({ ...base, challenges: { ...base.challenges, enteredCount: 1 } })
-    expect(earnedIds(entered)).toEqual(expect.arrayContaining(['howHardCanItBe']))
+    const ready = { ...base, purge: { ...base.purge, count: 1000 }, autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 1])), challenges: { ...base.challenges, completed: { F2: true } } }
+    const entered = enterChallenge('F2')(ready)
+    expect(entered).not.toBe(ready)
+    expect(earnedIds(entered)).toContain('howHardCanItBe')
+    expect(earnedIds(entered)).not.toContain('altF4')
+    expect(earnedIds(exitChallenge(entered))).toContain('altF4')
   })
 
   it('stays hidden until the Challenges page is revealed', () => {
