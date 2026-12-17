@@ -252,6 +252,8 @@ export function createViteConfig({
     },
     test: {
       environment: 'jsdom',
+      // vmThreads builds one jsdom per worker instead of per file (~95 s -> ~63 s, #1144)
+      pool: 'vmThreads',
       globals: true,
       setupFiles: './src/setupTests.js',
       // styled-components defaults to its non-"speedy" mode outside production, appending each
