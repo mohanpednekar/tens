@@ -71,10 +71,10 @@ for (const [theme, width] of [['light', 320], ['dark', 390]]) {
     const toggle = banner.getByRole('button', { name: 'F2 Write Lock details' })
     await expect(toggle).toBeVisible()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await expect(banner.getByText('1 Googol Bytes', { exact: true })).toBeVisible()
+    await expect(banner.getByText('1 Googol Bytes', { exact: true })).toHaveCount(0)
     await expect(banner.getByRole('timer', { name: 'Elapsed time' })).toHaveText(/5m 5\ds/)
     await expect(banner.getByText(/Buying Megabytes|Production running|main Purge/)).toHaveCount(0)
-    expect((await banner.boundingBox()).height).toBeLessThan(88)
+    expect((await banner.boundingBox()).height).toBeLessThan(65)
     expect((await toggle.boundingBox()).height).toBeGreaterThanOrEqual(44)
     if (process.env.CHALLENGE_BANNER_CAPTURE) {
       await banner.screenshot({ path: `/tmp/tens-write-lock-${theme}.png` })

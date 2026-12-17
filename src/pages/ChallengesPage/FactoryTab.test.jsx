@@ -102,6 +102,7 @@ describe('Factory challenge banner', () => {
     const onExit = vi.fn()
     wrap(<ChallengeBanner onExit={onExit} state={enterChallenge('F25')(owned())} />)
     expect(screen.getByRole('button', { name: 'F25 Scope Creep details' })).toBeVisible()
+    expect(screen.getByText(/Purge target:/)).toBeVisible()
     expect(screen.queryByRole('button', { name: /^Exit challenge F25/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'F25 Scope Creep details' }))
     fireEvent.click(screen.getByRole('button', { name: /^Exit challenge F25/ }))

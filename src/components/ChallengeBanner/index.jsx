@@ -1,5 +1,6 @@
 import ChallengeExitButton from 'components/ChallengeExitButton'
 import { getActiveChallenge } from 'game/engine'
+import { PURGE_THRESHOLD } from 'game/layers'
 import { formatChallengeGoal, formatChallengeTime, getChallengeReadouts } from 'game/challengeUi'
 import { useId, useState } from 'react'
 import styled from 'styled-components'
@@ -7,13 +8,20 @@ import styled from 'styled-components'
 const Banner = styled.section`
   min-width: 0;
   --challenge-accent: ${p => p.theme.color.accent};
-  padding: .12rem .72rem .55rem;
+  padding: .12rem .72rem;
   background:
     linear-gradient(105deg, color-mix(in srgb, var(--challenge-accent) 11%, transparent), transparent 72%),
     ${p => p.theme.color.surfaceRaised};
   border: 1px solid ${p => p.theme.color.border};
   border-radius: ${p => p.theme.radius.md};
   color: ${p => p.theme.color.text};
+`
+
+const TopRow = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .6rem;
 `
 
 const Title = styled.button`
@@ -52,26 +60,21 @@ const Code = styled.span`
   font-variant-numeric: tabular-nums;
 `
 const Chevron = styled.span`
-  margin-inline-start: auto;
   color: ${p => p.theme.color.textMuted};
   flex: none;
 `
-const Metrics = styled.div`
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  column-gap: .75rem;
-  row-gap: .15rem;
+const Clock = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  white-space: nowrap;
   color: ${p => p.theme.color.textMuted};
   font-size: ${p => p.theme.type.scale.sm.size};
   font-variant-numeric: tabular-nums;
-  span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
   svg { width: .9rem; height: .9rem; color: var(--challenge-accent); flex: none; }
-  strong { color: ${p => p.theme.color.text}; font-weight: 650; }
 `
 const Readout = styled.p`
-  margin: .3rem 0 0;
+  margin: .15rem 0 .4rem;
   color: ${p => p.$warning ? p.theme.color.warn : p.theme.color.textMuted};
   font-size: ${p => p.theme.type.scale.sm.size};
   overflow-wrap: anywhere;
@@ -82,7 +85,7 @@ const Details = styled.div`
   align-items: center;
   gap: .6rem;
   margin-top: .55rem;
-  padding-top: .55rem;
+  padding: .55rem 0;
   border-top: 1px solid ${p => p.theme.color.border};
   color: ${p => p.theme.color.textMuted};
   font-size: ${p => p.theme.type.scale.sm.size};
@@ -92,10 +95,9 @@ const Details = styled.div`
   @media (max-width: 23rem) { grid-template-columns: 1fr; justify-items: start; }
 `
 
-const HudIcon = ({ type }) => (
+const ClockIcon = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-    {type === 'goal' ? <><circle cx="8" cy="8" r="4.6" /><path d="M8 1v3m0 8v3M1 8h3m8 0h3" /></>
-      : <><circle cx="8" cy="8" r="5.75" /><path d="M8 4.7V8l2 1.4" /></>}
+    <circle cx="8" cy="8" r="5.75" /><path d="M8 4.7V8l2 1.4" />
   </svg>
 )
 
@@ -105,20 +107,20 @@ const ChallengeBanner = ({ state, onExit, children }) => {
   const challenge = getActiveChallenge(state)
   if (!challenge) return null
   const elapsed = formatChallengeTime(state.challenges.activeSeconds)
-  const goal = formatChallengeGoal(challenge.goal)
+  const customGoal = challenge.goal !== PURGE_THRESHOLD ? formatChallengeGoal(challenge.goal) : null
   const writeLocked = challenge.effect === 'writeLock' && (state.challenges.run?.haltSeconds ?? 0) > 0
   const readouts = challenge.effect === 'writeLock' && !writeLocked ? [] : getChallengeReadouts(state)
   return (
     <Banner aria-label="active challenge banner">
-      <Title aria-expanded={expanded} aria-controls={detailsId} aria-label={`${challenge.id} ${challenge.codename} details`}
-        onClick={() => setExpanded(open => !open)} type="button">
-        <Code>{challenge.id}</Code>{challenge.codename}
-        <Chevron aria-hidden="true">{expanded ? '▴' : '▾'}</Chevron>
-      </Title>
-      <Metrics>
-        <span><HudIcon type="goal" /> Goal <strong>{goal}</strong></span>
-        <span role="timer" aria-label="Elapsed time"><HudIcon type="clock" /> {elapsed}</span>
-      </Metrics>
+      <TopRow>
+        <Title aria-expanded={expanded} aria-controls={detailsId} aria-label={`${challenge.id} ${challenge.codename} details`}
+          onClick={() => setExpanded(open => !open)} type="button">
+          <Code>{challenge.id}</Code>{challenge.codename}
+          <Chevron aria-hidden="true">{expanded ? '▴' : '▾'}</Chevron>
+        </Title>
+        <Clock role="timer" aria-label="Elapsed time"><ClockIcon /> {elapsed}</Clock>
+      </TopRow>
+      {customGoal && <Readout>Purge target: <strong>{customGoal}</strong></Readout>}
       {readouts.map(line => <Readout key={line} $warning={writeLocked} aria-label={`challenge status: ${line}`}>{line}</Readout>)}
       {children}
       <Details id={detailsId} hidden={!expanded}>
