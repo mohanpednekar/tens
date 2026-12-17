@@ -81,14 +81,18 @@ for (const [theme, width] of [['light', 320], ['dark', 390]]) {
     }
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(banner.getByText(/Buying Megabytes pauses production/)).toBeVisible()
-    await expect(banner.getByText(/Your main Purge resumes/)).toBeVisible()
+    const rules = banner.getByRole('list', { name: 'Challenge rules' })
+    const rows = rules.getByRole('listitem')
+    await expect(rows).toHaveText(['Buying Megabytes pauses production briefly.', 'Scale Up ^0.9.'])
+    expect((await rows.nth(0).boundingBox()).y).toBeLessThan((await rows.nth(1).boundingBox()).y)
+    await expect(banner.getByText(/main Purge resumes/)).toHaveCount(0)
     if (process.env.CHALLENGE_BANNER_CAPTURE) {
       await banner.screenshot({ path: `/tmp/tens-write-lock-${theme}-expanded.png` })
     }
     const exit = banner.getByRole('button', { name: 'Exit challenge F2 Write Lock' })
     await exit.click()
     const dialog = page.getByRole('dialog', { name: 'Exit F2?' })
+    await expect(dialog.getByText(/previous Purge resumes/)).toBeVisible()
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(banner).toBeVisible()
     await exit.click()

@@ -81,18 +81,27 @@ const Readout = styled.p`
 `
 const Details = styled.div`
   &:not([hidden]) { display: grid; }
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .6rem;
+  gap: .42rem;
   margin-top: .55rem;
   padding: .55rem 0;
   border-top: 1px solid ${p => p.theme.color.border};
   color: ${p => p.theme.color.textMuted};
   font-size: ${p => p.theme.type.scale.sm.size};
   overflow-wrap: anywhere;
-  p { margin: 0; }
-  p + p { margin-top: .3rem; }
-  @media (max-width: 23rem) { grid-template-columns: 1fr; justify-items: start; }
+  .challenge-exit { justify-self: end; }
+  .challenge-exit > button { min-width: 44px; min-height: 44px; }
+`
+const RuleList = styled.ul`
+  display: grid;
+  gap: .38rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    border-inline-start: 2px solid color-mix(in srgb, var(--challenge-accent) 45%, transparent);
+    padding-inline-start: .5rem;
+    line-height: 1.4;
+  }
 `
 
 const ClockIcon = () => (
@@ -125,10 +134,12 @@ const ChallengeBanner = ({ state, onExit, children }) => {
       {children}
       <Details id={detailsId} hidden={!expanded}>
         {expanded && <>
-          <div><p>{challenge.rule}</p>
-            {state.challenges.pausedFactory && <p>Your main Purge resumes when you leave this run.</p>}
+          <RuleList role="list" aria-label="Challenge rules">
+            {challenge.rules.map(rule => <li key={rule}>{rule}</li>)}
+          </RuleList>
+          <div className="challenge-exit">
+            <ChallengeExitButton challenge={challenge} hasPausedPurge={Boolean(state.challenges.pausedFactory)} onExit={onExit} />
           </div>
-          <ChallengeExitButton challenge={challenge} hasPausedPurge={Boolean(state.challenges.pausedFactory)} onExit={onExit} />
         </>}
       </Details>
     </Banner>

@@ -144,8 +144,11 @@ const describeLevers = ({ production, clockSpeedPower, scaleUpPower, costMultipl
   clockSpeedPower != null && `Accelerate ^${clockSpeedPower}.`,
   scaleUpPower != null && `Scale Up ^${scaleUpPower}.`,
   costMultiplier != null && `Costs ×${costMultiplier}.`,
-].filter(Boolean).join(' ')
-export const CHALLENGE_DEFINITIONS = RAW_CHALLENGE_DEFINITIONS.map(def => ({ ...def, rule: [def.rule, describeLevers(def.levers)].filter(Boolean).join(' ') }))
+].filter(Boolean)
+export const CHALLENGE_DEFINITIONS = RAW_CHALLENGE_DEFINITIONS.map(def => {
+  const rules = [def.rule, ...describeLevers(def.levers)]
+  return { ...def, rules, rule: rules.join(' ') }
+})
 // Challenge numbers (retuned by #1043 against the maintainer's bands: F1–F10 1–2×, F11–F20 2–10×, F21–F25 10–100×). All rules apply only while their challenge is active.
 export const HALF_DUPLEX_PRODUCTION_MULTIPLIER = 0.5 // F1
 export const WRITE_LOCK_HALT_SECONDS = 10 // F2
