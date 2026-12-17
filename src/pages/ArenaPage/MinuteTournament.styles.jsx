@@ -518,7 +518,7 @@ export const RoundScreen = styled.dialog`
   max-height: none;
   margin: 0;
   overflow-y: auto;
-  padding: calc(.75rem + env(safe-area-inset-top)) clamp(.65rem, 3.5vw, 1.4rem) calc(.75rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(.75rem + env(safe-area-inset-top))) clamp(.65rem, 3.5vw, 1.4rem) calc(.75rem + env(safe-area-inset-bottom));
   border: 0;
   background: ${p => p.theme.color.surface};
   color: ${p => p.theme.color.text};

@@ -9,7 +9,7 @@ const Top = styled.div`
   flex-direction: column;
   gap: 0.85rem;
   margin-inline: auto;
-  padding-top: calc(1.25rem + env(safe-area-inset-top));
+  padding-top: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top)));
   width: min(880px, calc(100% - 2rem));
 `
 
