@@ -1,0 +1,508 @@
+import{t as e}from"./Switch-Dvz4wCre.js";import{$r as t,A as n,B as r,Bt as i,Gt as a,H as o,Ht as s,Kt as c,M as l,Mt as u,O as d,Rt as f,U as p,Ur as m,Ut as h,Vt as g,Wt as _,aa as v,at as ee,ca as y,ci as b,ct as x,dt as S,ei as C,fi as w,ft as T,gi as te,hi as E,ia as D,it as O,j as k,jr as A,jt as j,la as M,li as N,lt as ne,nt as re,ot as ie,pi as P,q as ae,qt as F,rt as I,sa as L,t as R,ti as oe,ut as z,z as se,zt as ce}from"./index-DiJObWSj.js";var B=M(y(),1),V=P(),le=v.input`
+  accent-color: ${e=>e.theme.color.accent};
+  cursor: pointer;
+  display: block;
+  margin: 0;
+  min-height: 2.75rem;
+  width: 100%;
+
+  &:focus-visible {
+    border-radius: ${e=>e.theme.radius.sm};
+    outline: 2px solid ${e=>e.theme.color.accent};
+    outline-offset: 2px;
+  }
+`,ue=v.div`
+  color: ${e=>e.theme.color.textMuted};
+  display: flex;
+  font-size: 0.82rem;
+  justify-content: space-between;
+
+  & > strong { color: ${e=>e.theme.color.text}; }
+`;function de({seconds:e,onCommit:t}){let n=(0,B.useRef)(null),[r,i]=(0,B.useState)(null),a=r??e;return(0,B.useEffect)(()=>{let e=n.current,r=()=>{t(e.valueAsNumber),i(null)};return e.addEventListener(`change`,r),()=>e.removeEventListener(`change`,r)},[t]),(0,V.jsxs)(V.Fragment,{children:[(0,V.jsx)(le,{"aria-label":`Achievement notification duration`,"aria-valuetext":`${a} seconds`,max:15,min:3,onChange:e=>i(e.currentTarget.valueAsNumber),ref:n,step:1,type:`range`,value:a}),(0,V.jsxs)(ue,{"aria-hidden":`true`,children:[(0,V.jsxs)(`span`,{children:[3,` s`]}),(0,V.jsxs)(`strong`,{children:[a,` s`]}),(0,V.jsxs)(`span`,{children:[15,` s`]})]})]})}var H=v(r)`
+  gap: 0.5rem;
+
+  h2 {
+    font-size: ${e=>e.theme.type.scale.md.size};
+    margin: 0;
+  }
+
+  p {
+    color: ${e=>e.theme.color.textMuted};
+    margin: 0;
+  }
+`,U=v.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: space-between;
+`,fe=v.form`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  width: 100%;
+`,pe=v.input`
+  background: ${e=>e.theme.color.surfaceSunken};
+  border: 1px solid ${e=>e.theme.color.border};
+  border-radius: ${e=>e.theme.radius.sm};
+  color: ${e=>e.theme.color.text};
+  flex: 1;
+  font-family: ${e=>e.theme.font.body};
+  font-size: 0.9rem;
+  min-width: 10rem;
+  padding: 0.5rem 0.65rem;
+
+  &:focus-visible {
+    outline: 2px solid ${e=>e.theme.color.accent};
+    outline-offset: 2px;
+  }
+`,W=v.p`
+  color: ${e=>e.$error?e.theme.color.danger:e.theme.color.textMuted};
+  font-size: 0.8rem;
+  margin: 0;
+`,me=36e5,he=[[1,1,`1 hour`],[4,2,`4 hours`],[12,6,`12 hours`],[24,12,`1 day`],[168,24,`1 week`]],G=e=>Number.isFinite(e)?Math.max(0,e):0,ge=e=>Math.max(G(e.purge?.count),G(e.achievements?.counters?.purges)),K=e=>Math.max(G(e.intro?.capacity),G(e.intro?.foundryResetCaps?.capacity)),_e=e=>e===!0||G(e)>0,ve=e=>Object.fromEntries(Object.entries(e.daily?.results??{}).flatMap(([e,t])=>Object.entries(t??{}).filter(([,e])=>e?.won===!0).map(([t])=>[e+`/`+t,!0]))),ye=e=>Object.fromEntries(Object.entries(e.hackathon?.problems??{}).filter(([,e])=>G(e?.bestPoints)>0).map(([e,t])=>[e,t.bestPoints])),be=e=>({factoryUnlocked:!!e?.intro?.mainGameUnlocked,streamBits:G(e?.intro?.bits),streamCapacity:K(e??{}),diskSteps:G(e?.intro?.unlockedDiskSteps),factoryBits:G(e?.resources?.base),purgePoints:G(e?.purge?.points),purges:ge(e??{}),reboots:G(e?.era?.count),kernels:G(e?.eons?.balance),achievements:Object.values(e?.achievements?.earned??{}).filter(_e).length,challenges:Object.values(e?.challenges?.completed??{}).filter(_e).length,sprints:Object.keys(ve(e??{})).length,problems:Object.keys(ye(e??{})).length}),xe=(e,t,n=Date.now(),r=null)=>{let i=(Array.isArray(e)?e:[]).filter(e=>e&&typeof e.key==`string`&&typeof e.version==`string`&&Number.isInteger(e.schemaVersion)&&e.schemaVersion>0&&e.schemaVersion<=t&&Number.isFinite(Date.parse(e.savedAt))),a=(r?.settled?he.filter(([e])=>e<168):he).map(([e,t,r])=>{let a=n-e*me;return{id:e,label:r,copy:i.filter(n=>n.key.startsWith(e+`-`)&&Date.parse(n.savedAt)<=a&&Date.parse(n.savedAt)>a-2*t*me).sort((e,t)=>Date.parse(t.savedAt)-Date.parse(e.savedAt))[0]??null}});for(let[e,t]of[[`previous-device`,`Previous device copy`],[`previous-cloud`,`Previous iCloud copy`]]){let n=i.find(t=>t.key===e);n&&a.push({id:e,label:t,copy:n})}return a},Se=v.section`
+  display: grid;
+  gap: .55rem;
+  min-width: 0;
+
+  p, ul, h3, h4 { margin: 0; overflow-wrap: anywhere; }
+  form { align-items: end; display: flex; flex-wrap: wrap; gap: .45rem; }
+  form label { display: grid; flex: 1 1 10rem; gap: .2rem; }
+  form input { background: transparent; border: 1px solid ${e=>e.theme.color.border};
+    border-radius: .5rem; color: ${e=>e.theme.color.text}; font: inherit; min-height: 44px; min-width: 0; padding-inline: .5rem; }
+  form button { flex: 0 1 auto; width: auto; }
+  ul { display: grid; gap: .2rem; list-style: none; padding: 0; }
+  small { color: ${e=>e.theme.color.textMuted}; display: block; }
+`,q=v(U)`
+  flex-wrap: nowrap;
+  gap: .75rem;
+  min-height: 44px;
+`,Ce=v(e)`
+  flex: 0 0 auto;
+  height: 31px;
+  position: relative;
+  width: 51px;
+  &::before { content: ''; inset: -7px 0; position: absolute; }
+  &::after { height: 27px; left: ${e=>e.$on?`22px`:`2px`}; top: 2px; width: 27px; }
+`,J=v.button`
+  background: transparent;
+  border: 1px solid ${e=>e.theme.color.border};
+  border-radius: .5rem;
+  color: ${e=>e.theme.color.text};
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  overflow-wrap: anywhere;
+  padding: .35rem .6rem;
+  text-align: start;
+  width: 100%;
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  &:disabled { opacity: .6; cursor: default; }
+`,we=v.dl`
+  display: grid;
+  gap: .3rem;
+  margin: 0;
+  > div { display: flex; flex-wrap: wrap; gap: .2rem .8rem; justify-content: space-between; }
+  dd { margin: 0; }
+`,Y=e=>Object.assign(Error(e),{code:e}),Te=(e,t)=>Date.parse(t.savedAt)-Date.parse(e.savedAt),Ee=e=>e&&typeof e.id==`string`&&typeof e.name==`string`&&typeof e.version==`string`&&Number.isFinite(Date.parse(e.savedAt)),De=e=>Number.isFinite(Date.parse(e))?new Date(e).toLocaleString():null,Oe=e=>{let t=Math.max(0,Math.round((Date.now()-Date.parse(e))/6e4));if(t<1)return`Just now`;let n=t>=1440?[Math.floor(t/1440),`day`]:t>=60?[Math.floor(t/60),`hour`]:[t,`minute`];return new Intl.RelativeTimeFormat(void 0,{numeric:`auto`}).format(-n[0],n[1])},ke=e=>`${e.id}:${e.snapshotKey??`latest`}:${e.version}`,X=({savedAt:e})=>(0,V.jsxs)(`small`,{children:[Oe(e),` · `,(0,V.jsx)(`time`,{dateTime:e,children:De(e)})]}),Ae=({state:e})=>{let n=be(e),r=[[n.factoryUnlocked?`Factory balance`:`Data Stream balance`,oe(n.factoryUnlocked?n.factoryBits:n.streamBits)],[`Stream capacity`,oe(n.streamCapacity)],[`Achievements`,n.achievements],...n.factoryUnlocked?[[`Purges`,n.purges],[`Purge Points`,t(n.purgePoints)],[`Challenges cleared`,n.challenges]]:[],...n.reboots?[[`Reboots`,n.reboots]]:[],...n.sprints?[[`Sprints won`,n.sprints]]:[],...n.problems?[[`Problems scored`,n.problems]]:[]];return(0,V.jsx)(we,{children:r.map(([e,t])=>(0,V.jsxs)(`div`,{children:[(0,V.jsx)(`dt`,{children:e}),(0,V.jsx)(`dd`,{children:t})]},e))})};function je({backend:e,game:t,slotId:n,sync:r}){let i=(0,B.useId)(),a=(0,B.useId)(),o=(0,B.useId)(),[s,c]=(0,B.useState)(!1),[l,u]=(0,B.useState)(!1),[d,f]=(0,B.useState)(null),[p,m]=(0,B.useState)(null),[h,g]=(0,B.useState)(r.deviceName),_=e=>{e.preventDefault(),j(async e=>{if(!await r.renameDevice(h))throw Y(`storage_error`);e()&&m(`Device name saved.`)})},[v,y]=(0,B.useState)(null),[b,x]=(0,B.useState)(null),[C,w]=(0,B.useState)(null),[te,E]=(0,B.useState)(()=>S(n)),D=(0,B.useRef)(0),O=(0,B.useRef)(!1),k=(0,B.useRef)(null),A=t.savesMeta?.slots?.find(e=>e.id===n)?.name??`Game ${Number(n)+1}`;(0,B.useEffect)(()=>()=>{D.current+=1},[]);let j=async e=>{if(O.current)return;O.current=!0;let t=++D.current,r=()=>D.current===t&&z()===n;u(!0),f(null),m(null);try{await e(r)}catch(e){if(!r())return;f(ie(e?.code??`server_error`)),[`backup_changed`,`account_changed`,`save_changed`].includes(e?.code)&&(x(null),y(null),w(null))}finally{O.current=!1,D.current===t&&u(!1)}},M=()=>j(async t=>{x(null),w(null),y(null),c(!0);let r=await e.deviceList({slotId:n});if(t()){if(typeof r?.accountToken!=`string`||!Array.isArray(r.entries))throw Y(`invalid_backup`);y({...r,entries:r.entries.filter(Ee).sort(Te)})}}),N=async t=>{if(t.id===`local-prior`){let e=S(n);if(e?.savedAt!==t.savedAt||e?.payload!==t.payload)throw Y(`save_changed`);return e.payload}if(t.schemaVersion>3)throw Y(`incompatible_backup`);let r=await e.deviceRead({slotId:n,accountToken:t.accountToken,sourceId:t.id,version:t.version,...t.snapshotKey?{snapshotKey:t.snapshotKey}:{}});if(typeof r?.payload!=`string`)throw Y(`invalid_backup`);return r.payload},ne=e=>j(async t=>{x(null);let n={...e,accountToken:v?.accountToken},r=await N(n);if(!t())return;let i=T(r);if(!i.ok)throw Y(i.reason);x({...n,state:i.state})}),re=t=>j(async r=>{x(null),w(null);let i=v?.accountToken,a=await e.deviceHistory({slotId:n,accountToken:i,sourceId:t.id});if(!r())return;let o=xe((Array.isArray(a?.entries)?a.entries:[]).filter(Ee).map(e=>({...e,key:e.snapshotKey})),3);w({id:t.id,name:t.name,options:o})}),P=()=>j(async e=>{let i=b;if(!i)return;let a=t.prepareICloudRestore();if(!a)throw Y(`save_changed`);let o=await N(i);if(!e())return;let s=a(o,!0);if(!s?.ok)throw Y(s?.reason??`storage_error`);E(S(n)),x(null),m(`Replaced progress in ${A}. The previous local save is in Snapshots.`),k.current?.isConnected&&k.current.focus(),r.afterCopy(i.id===v?.localId&&!i.snapshotKey?{accountToken:i.accountToken,version:i.version}:null)}),ae=()=>{O.current||x(null)},F=e=>(0,V.jsx)(`li`,{children:(0,V.jsxs)(`section`,{"aria-label":e.name,children:[(0,V.jsx)(`h4`,{children:e.name}),(0,V.jsxs)(J,{"aria-label":`Review latest backup: ${e.name}`,disabled:l,onClick:()=>ne(e),children:[`Latest backup `,(0,V.jsx)(X,{savedAt:e.savedAt})]}),(0,V.jsxs)(J,{disabled:l,onClick:()=>re(e),children:[`View timed snapshots: `,e.name]}),C?.id===e.id&&(0,V.jsxs)(`section`,{"aria-label":`Timed snapshots: ${C.name}`,children:[(0,V.jsx)(`h4`,{children:`Timed snapshots`}),(0,V.jsx)(`ul`,{children:C.options.map(({id:e,label:t,copy:n})=>(0,V.jsx)(`li`,{children:(0,V.jsxs)(J,{disabled:l||!n,onClick:()=>ne({...n,name:C.name}),children:[t,` `,n?(0,V.jsx)(X,{savedAt:n.savedAt}):(0,V.jsx)(`small`,{children:`No saved snapshot`})]})},e))})]})]})},ke(e)),I=v?.entries??[];return(0,V.jsxs)(Se,{"aria-label":`iCloud Backup`,children:[(0,V.jsxs)(q,{children:[(0,V.jsxs)(`div`,{children:[(0,V.jsx)(`p`,{id:i,children:`iCloud Backup`}),(0,V.jsx)(W,{id:a,children:r.busy?`Checking iCloud…`:r.linked||r.status!==`idle`?ee(r.status):`Back up this device independently. Other devices keep their own progress.`}),r.linked&&De(r.savedAt)?(0,V.jsxs)(`small`,{children:[`Last backup: `,De(r.savedAt)]}):null]}),(0,V.jsx)(Ce,{type:`button`,role:`switch`,"aria-labelledby":i,"aria-describedby":a,"aria-checked":r.linked,$on:r.linked,disabled:l||r.busy,onClick:()=>void r.setEnabled(!r.linked)})]}),(0,V.jsxs)(J,{ref:k,"aria-expanded":s,"aria-controls":o,disabled:l,onClick:()=>{s?(c(!1),x(null),w(null),f(null)):M()},children:[`Snapshots `,(0,V.jsx)(`small`,{children:`Review this device’s backups or copy a save from another device.`})]}),s&&(0,V.jsxs)(`section`,{id:o,"aria-label":`Snapshots`,"aria-busy":l,children:[(0,V.jsxs)(`p`,{children:[`Showing backups for `,A,` (slot `,Number(n)+1,`).`]}),(0,V.jsx)(J,{disabled:l,onClick:M,children:`Refresh iCloud backups`}),(0,V.jsx)(`h3`,{children:`This device`}),(0,V.jsxs)(`form`,{onSubmit:_,children:[(0,V.jsxs)(`label`,{children:[`Device name `,(0,V.jsx)(`input`,{value:h??``,maxLength:40,onChange:e=>g(e.target.value),placeholder:`Use Apple device type`})]}),(0,V.jsx)(J,{type:`submit`,disabled:l||(h??``).trim()===(r.deviceName??``),children:`Save device name`})]}),(0,V.jsxs)(`ul`,{children:[I.filter(e=>e.id===v?.localId).map(F),te&&(0,V.jsx)(`li`,{children:(0,V.jsxs)(J,{disabled:l,onClick:()=>ne({...te,id:`local-prior`,name:`Before last replacement`}),children:[`Before last replacement `,(0,V.jsx)(X,{savedAt:te.savedAt})]})})]}),(0,V.jsx)(`h3`,{children:`Other devices`}),(0,V.jsx)(`ul`,{children:I.filter(e=>e.id!==v?.localId).map(F)}),v&&!I.some(e=>e.id!==v.localId)&&(0,V.jsx)(`p`,{children:`No other device backups yet.`})]}),(0,V.jsx)(se,{open:!!b,title:b?`Review ${b.name}`:`Review snapshot`,confirmLabel:`Replace progress on this device`,confirmVariant:`danger`,confirmDisabled:l,cancelDisabled:l,trackCancellation:!1,onConfirm:P,onCancel:ae,children:b&&(0,V.jsxs)(V.Fragment,{children:[(0,V.jsx)(X,{savedAt:b.savedAt}),(0,V.jsx)(Ae,{state:b.state}),(0,V.jsxs)(`p`,{children:[`Replacing progress overwrites `,A,` on this device only. The source does not change. A copy of your current progress is kept on this device.`]}),d&&(0,V.jsx)(W,{role:`alert`,children:d})]})}),l&&(0,V.jsx)(W,{role:`status`,children:`Checking iCloud…`}),d&&!b&&(0,V.jsx)(W,{role:`alert`,children:d}),p&&(0,V.jsx)(W,{role:`status`,children:p})]})}var Me=v.textarea`
+  background: ${e=>e.theme.color.surfaceSunken};
+  border: 1px solid ${e=>e.theme.color.border};
+  border-radius: ${e=>e.theme.radius.sm};
+  color: ${e=>e.theme.color.text};
+  font-family: monospace;
+  font-size: 0.75rem;
+  min-height: 6rem;
+  padding: 0.5rem 0.65rem;
+  resize: vertical;
+  width: 100%;
+
+  &:focus-visible {
+    outline: 2px solid ${e=>e.theme.color.accent};
+    outline-offset: 2px;
+  }
+`,Ne={invalid_json:`That is not a valid backup.`,incompatible_save:`That backup is from an incompatible version.`,invalid_state:`That backup could not be restored.`,purchase_required:`Lab Access is required to restore a backup.`},Pe=({game:e})=>{let[t,n]=(0,B.useState)(``),[r,i]=(0,B.useState)(null);return(0,V.jsxs)(H,{"aria-label":`back up progress section`,children:[(0,V.jsx)(`h2`,{children:`Back up progress`}),(0,V.jsx)(`p`,{children:`Keep a copy of your main game's progress. A file or pasted backup can only be opened in Sandbox with Lab Access.`}),(0,V.jsxs)(U,{children:[(0,V.jsx)(b,{onClick:async()=>{let t=e.prepareManualBackup();if(!t)return;let{json:r,complete:a}=t;n(r);try{await navigator.clipboard.writeText(r),a(),i({text:`Backup copied to clipboard (also shown below).`})}catch{i({text:`Backup shown below — copy it manually.`})}},type:`button`,children:(0,V.jsx)(N,{children:`Copy backup`})}),(0,V.jsx)(b,{onClick:()=>{let t=e.prepareManualBackup();if(!t)return;let n;try{n=URL.createObjectURL(new Blob([t.json],{type:`application/json`}));let e=document.createElement(`a`);e.href=n,e.download=`tens-backup.json`,e.click(),t.complete(),i(null)}catch{i({error:!0,text:`File download could not start — try Copy backup instead.`})}finally{n&&setTimeout(()=>URL.revokeObjectURL(n),1e3)}},type:`button`,children:(0,V.jsx)(N,{children:`Download file`})})]}),t&&(0,V.jsx)(Me,{"aria-label":`backup contents`,readOnly:!0,value:t}),r&&(0,V.jsx)(W,{$error:r.error,role:`status`,children:r.text})]})},Fe=({restoreBackup:e,unlocked:t})=>{let[n,r]=(0,B.useState)(``),[i,a]=(0,B.useState)(null),[o,s]=(0,B.useState)(!1),c=(0,B.useRef)(null),l=async t=>{if(!t.trim())return a({error:!0,text:`Paste a backup or choose a file first.`});if(window.confirm(`Replace your Sandbox progress with this backup? Your main game will not change.`)){s(!0);try{let n=await e(t);a(n.ok?{text:`Backup restored in Sandbox.`}:{error:!0,text:Ne[n.reason]??`Could not restore the backup in Sandbox.`}),n.ok&&r(``)}finally{s(!1)}}};return(0,V.jsxs)(H,{"aria-label":`sandbox tools section`,children:[(0,V.jsx)(`h2`,{children:`Restore backup`}),(0,V.jsx)(`p`,{children:`Restore from a file or pasted backup. This replaces Sandbox progress, not your main game.`}),t?(0,V.jsxs)(V.Fragment,{children:[(0,V.jsx)(Me,{"aria-label":`backup contents`,disabled:o,onChange:e=>r(e.target.value),placeholder:`Paste a backup`,value:n}),(0,V.jsxs)(U,{children:[(0,V.jsx)(b,{disabled:o,onClick:()=>c.current?.click(),type:`button`,children:(0,V.jsx)(N,{children:`Choose file…`})}),(0,V.jsx)(b,{disabled:o||!n.trim(),onClick:()=>l(n),type:`button`,variant:`primary`,children:(0,V.jsx)(N,{children:`Restore backup`})}),(0,V.jsx)(`input`,{accept:`application/json,.json`,"aria-label":`backup file`,disabled:o,hidden:!0,onChange:async e=>{let t=e.target.files?.[0];if(e.target.value=``,t){s(!0),a(null);try{r(await t.text())}catch{a({error:!0,text:`Could not open this file.`})}finally{s(!1)}}},ref:c,type:`file`})]}),i&&(0,V.jsx)(W,{$error:i.error,role:`status`,children:i.text})]}):(0,V.jsx)(`p`,{children:`Lab Access is included with Supporter. Exit Sandbox and open Settings → Purchases → Supporter to unlock it.`})]})},Ie=v.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  a {
+    color: ${e=>e.theme.color.accent};
+    border-radius: ${e=>e.theme.radius.sm};
+
+    &:focus-visible {
+      outline: 2px solid ${e=>e.theme.color.accent};
+      outline-offset: 2px;
+    }
+  }
+`,Le=({onTermsSkimmed:e,service:t=j()})=>{let[n,r]=(0,B.useState)(!1),[i,a]=(0,B.useState)(!1),[o,s]=(0,B.useState)(!1);(0,B.useEffect)(()=>{if(!t.adsAvailable)return;let e=!0;return t.adPrivacyOptionsRequired().then(t=>{e&&r(t)}),()=>{e=!1}},[t]);let c=async()=>{a(!0),s(!1);try{let e=await t.showAdPrivacyOptions();r(await t.adPrivacyOptionsRequired()),s(!e.ok)}catch{s(!0)}finally{a(!1)}},l=(0,B.useRef)(null),u=(0,B.useRef)(!1),d=(0,B.useRef)(e);return d.current=e,(0,B.useEffect)(()=>{let e=()=>{l.current!==null&&(document.visibilityState===`hidden`?u.current=!0:(u.current&&Date.now()-l.current<=3e3&&d.current?.(),l.current=null))};return document.addEventListener(`visibilitychange`,e),()=>document.removeEventListener(`visibilitychange`,e)},[]),(0,V.jsxs)(H,{"aria-label":`legal section`,children:[(0,V.jsx)(`h2`,{children:`Legal`}),(0,V.jsxs)(Ie,{children:[(0,V.jsx)(`a`,{href:ce,rel:`noopener noreferrer`,target:`_blank`,children:`Privacy Policy`}),(0,V.jsx)(`a`,{href:g,onClick:()=>{l.current=Date.now(),u.current=!1},rel:`noopener noreferrer`,target:`_blank`,children:`Terms of Use`})]}),n&&(0,V.jsx)(b,{disabled:i,onClick:c,type:`button`,variant:`neutral`,children:(0,V.jsx)(N,{children:`Ad privacy options`})}),o&&(0,V.jsx)(W,{role:`status`,$error:!0,children:`Ad privacy options couldn’t open. Try again.`})]})},Re=({changeSandbox:e,onOpened:t,slotId:n,purchaseRevision:r})=>{let[i,a]=(0,B.useState)(!1),[o,s]=(0,B.useState)(!0),[c,l]=(0,B.useState)(!1),[u,d]=(0,B.useState)(!1),[f,p]=(0,B.useState)(``),[m,h]=(0,B.useState)(!1);(0,B.useEffect)(()=>{let e=!0;return l(!1),p(``),Promise.all([R(n),{sandbox:!0}]).then(([t,n])=>{e&&(a(!!t),s(!!n.sandbox),l(!0))}).catch(()=>{e&&p(`Sandbox is unavailable right now.`)}),()=>{e=!1}},[n,r]);let g=async n=>{h(!1),d(!0),p(``);try{let r=await e(n);r.ok?t?.():r.reason===`sandbox_exists`?a(!0):p(r.reason===`missing_sandbox`?`This Sandbox could not be loaded. Replace it to continue.`:`Could not open Sandbox.`)}catch{p(`Could not open Sandbox.`)}finally{d(!1)}};return(0,V.jsxs)(H,{"aria-label":`sandbox section`,children:[(0,V.jsxs)(`p`,{children:[`Your main game and Sandbox both keep running when you switch. Sandbox progress stays on this device and is lost `,`if you clear site data`,`.`]}),c&&o&&(0,V.jsxs)(U,{children:[i&&(0,V.jsx)(b,{disabled:u,onClick:()=>g(`resume`),type:`button`,variant:`primary`,children:(0,V.jsx)(N,{children:`Resume Sandbox`})}),(0,V.jsx)(b,{disabled:u,onClick:()=>i?h(!0):g(`fork`),type:`button`,variant:i?`neutral`:`primary`,children:(0,V.jsx)(N,{children:i?`Replace Sandbox…`:`Create Sandbox`})})]}),c&&!1,c&&!1,(0,V.jsx)(W,{$error:!!f,role:`status`,hidden:c&&!f,children:f||!c&&`Checking Sandbox…`}),(0,V.jsx)(se,{confirmLabel:`Replace Sandbox`,confirmVariant:`danger`,onCancel:()=>h(!1),onConfirm:()=>g(`replace`),open:m,title:`Replace Sandbox?`,children:(0,V.jsx)(`p`,{children:`Replace your Sandbox progress with a fresh copy of your current progress.`})})]})},ze=v(b)`
+  min-height: 3.2rem;
+  padding-block: 0.55rem;
+  width: 100%;
+`,Be=v.span`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.45rem;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+
+  small {
+    font-family: ${e=>e.theme.font.mono};
+    font-variant-numeric: tabular-nums;
+    font-size: ${e=>e.theme.type.scale.sm.size};
+  }
+`,Ve=({kind:e,price:t,service:n=j(),onRestored:r})=>{let[i,a]=(0,B.useState)(!1),[o,s]=(0,B.useState)(null);if(!n.iapAvailable)return null;let c=e===`restore`,l=e===`sponsor`?`sponsorTip`:`supportTip`,u=c?`Restore purchases`:e===`sponsor`?`Sponsor`:`Fund`,d=async()=>{a(!0),s(null);try{let e=await(c?n.restore():n.purchase(l));if(e.ok){c&&r?.();let t=!!(e.entitlements?.sandbox||e.entitlements?.removeAds||e.entitlements?.fullStack||e.entitlements?.themeBundle||e.entitlements?.themes?.length);s({text:c?t?`Purchases restored.`:`No restorable purchases found.`:`Thank you for supporting Tens!`})}else e.cancelled||s({error:!0,text:c?`Couldn’t restore purchases. Please try again.`:`Couldn’t complete the tip. Please try again.`})}catch{s({error:!0,text:c?`Couldn’t restore purchases. Please try again.`:`Couldn’t complete the tip. Please try again.`})}finally{a(!1)}};return c?(0,V.jsxs)(V.Fragment,{children:[(0,V.jsx)(U,{children:(0,V.jsx)(b,{disabled:i,onClick:d,type:`button`,variant:`ghost`,children:(0,V.jsx)(N,{children:i?`Restoring…`:u})})}),o&&(0,V.jsx)(W,{$error:o.error,role:`status`,children:o.text})]}):(0,V.jsxs)(`div`,{children:[(0,V.jsx)(ze,{disabled:i,onClick:d,type:`button`,variant:`neutral`,children:i?`Opening Store…`:(0,V.jsxs)(Be,{children:[u,t&&(0,V.jsx)(`small`,{children:t})]})}),o&&(0,V.jsx)(W,{$error:o.error,role:`status`,children:o.text})]})},He=v.div`
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+`,Ue=v.span`
+  align-items: center;
+  background: ${e=>e.theme.color.surfaceSunken};
+  border: 1px solid ${e=>e.theme.color.border};
+  border-radius: ${e=>e.theme.radius.md};
+  color: ${e=>e.theme.color.accent};
+  display: inline-flex;
+  flex: 0 0 2.65rem;
+  font: 700 1.15rem ${e=>e.theme.font.mono};
+  height: 2.65rem;
+  justify-content: center;
+`,We=v.strong`
+  display: block;
+  font-family: ${e=>e.theme.font.display};
+  font-size: ${e=>e.theme.type.scale.lg.size};
+  line-height: 1.15;
+`,Ge=v.small`
+  display: block;
+  color: ${e=>e.theme.color.textMuted};
+  font-size: ${e=>e.theme.type.scale.sm.size};
+`,Ke=v.div`
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.35rem 0.25rem;
+`,qe=v.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  a, button {
+    align-items: center;
+    background: transparent;
+    border: 1px solid ${e=>e.theme.color.border};
+    border-radius: ${e=>e.theme.radius.sm};
+    color: ${e=>e.theme.color.accent};
+    display: inline-flex;
+    font: inherit;
+    font-size: ${e=>e.theme.type.scale.sm.size};
+    min-height: 2.75rem;
+    padding-inline: 0.7rem;
+    text-decoration: none;
+
+    &:focus-visible { outline: 2px solid currentColor; }
+  }
+
+  button { cursor: pointer; }
+`,Je=v.div`
+  border-top: 1px solid ${e=>e.theme.color.border};
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+
+  h3 {
+    font-size: ${e=>e.theme.type.scale.md.size};
+    margin: 0;
+  }
+`,Ye=v.div`
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+`,Xe=({service:e=j(),version:t=u})=>{let[n,r]=(0,B.useState)([]),[a,o]=(0,B.useState)(!1);return(0,B.useEffect)(()=>{if(!e.iapAvailable)return;let t=!0,n=0,i=()=>{let i=++n;e.getSupportOffers().then(e=>{t&&i===n&&r(e)}).catch(()=>{})},a=e.subscribeEntitlements(i);return i(),()=>{t=!1,a()}},[e]),(0,V.jsxs)(H,{"aria-label":`about section`,children:[(0,V.jsx)(`h2`,{children:`About`}),(0,V.jsxs)(He,{children:[(0,V.jsx)(Ue,{"aria-hidden":`true`,children:`10`}),(0,V.jsxs)(`div`,{children:[(0,V.jsx)(We,{children:`TENS`}),(0,V.jsx)(Ge,{children:`The Exponential Number Sequence`}),(0,V.jsxs)(Ge,{children:[`Made by Mohan Pednekar · Version `,t]})]})]}),(0,V.jsxs)(Ke,{children:[(0,V.jsx)(`strong`,{children:`See how far a bit can go.`}),(0,V.jsx)(`p`,{children:`One tap starts an incremental game built around powers of ten.`})]}),(0,V.jsxs)(qe,{children:[(0,V.jsx)(`button`,{type:`button`,onClick:()=>o(!0),children:`What’s new`}),(0,V.jsx)(`a`,{href:i,target:`_blank`,rel:`noopener noreferrer`,children:`TENS Website`}),(0,V.jsx)(`a`,{href:`${i}support`,target:`_blank`,rel:`noopener noreferrer`,children:`Get help`})]}),n.length>0&&(0,V.jsxs)(Je,{"aria-label":`Support TENS`,role:`group`,children:[(0,V.jsx)(`h3`,{children:`Support TENS`}),(0,V.jsx)(`p`,{children:`A one-time tip. No in-game perks, just a thank-you.`}),(0,V.jsx)(Ye,{children:n.map(({key:t,price:n})=>(0,V.jsx)(Ve,{kind:t===`sponsorTip`?`sponsor`:`fund`,price:n,service:e},t))})]}),a&&(0,V.jsx)(d,{version:t,initialView:`full`,onClose:()=>o(!1)})]})},Ze=()=>null,Qe=[{id:`default`,name:`Trailer bars`,image:`data:image/png;base64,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`},{id:`powerOfTen`,name:`10ⁿ`,detail:`10 to the power of n`,image:`data:image/png;base64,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`}],$e=e=>Qe.find(t=>t.id===e)?.name??`Custom`,et=v.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+`,tt=v(b)`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.25rem;
+  min-width: 0;
+
+  img {
+    width: min(3rem, 100%);
+    aspect-ratio: 1;
+    border-radius: 22%;
+  }
+
+  small { color: inherit; }
+`;function nt(){let[e]=(0,B.useState)(Ze),[t,n]=(0,B.useState)(null),[r,i]=(0,B.useState)(!1),[a,o]=(0,B.useState)(``),s=(0,B.useRef)(0),c=(0,B.useRef)(!1),l=(0,B.useCallback)(async()=>{if(!e||c.current)return;let t=++s.current;try{let r=await e.read();t===s.current&&n(r)}catch{}},[e]);return(0,B.useEffect)(()=>{if(!e)return;l();let t=()=>{document.visibilityState===`visible`&&l()};return document.addEventListener(`visibilitychange`,t),()=>{s.current+=1,document.removeEventListener(`visibilitychange`,t)}},[e,l]),t?.supported?{selected:t.selected,label:$e(t.selected),changing:r,error:a,select:async r=>{if(!e||!t?.supported||c.current||t.selected===r)return;let a=++s.current;c.current=!0,i(!0),o(``);try{let t=await e.select(r);if(a!==s.current)return;n(t),t.selected!==r&&o(`The device did not switch icons. Try again.`)}catch{if(a!==s.current)return;o(`Could not change the app icon. Try again.`);try{let t=await e.read();a===s.current&&n(t)}catch{}}finally{c.current=!1,a===s.current&&i(!1)}},refresh:l}:null}function rt({setting:e}){return(0,V.jsxs)(H,{"aria-label":`App icon choices`,children:[(0,V.jsx)(`h2`,{children:`App Icon`}),(0,V.jsx)(et,{role:`group`,"aria-label":`Home Screen icon`,children:Qe.map(({id:t,name:n,detail:r,image:i})=>(0,V.jsxs)(tt,{"aria-label":r??n,"aria-pressed":e.selected===t,disabled:e.changing,onClick:()=>void e.select(t),type:`button`,variant:e.selected===t?`primary`:`neutral`,children:[(0,V.jsx)(`img`,{alt:``,src:i}),(0,V.jsx)(`span`,{children:n}),t==="default"&&(0,V.jsx)(`small`,{children:`Default`})]},t))}),e.changing&&(0,V.jsx)(W,{role:`status`,children:`Waiting for your device…`}),e.error&&(0,V.jsx)(W,{role:`alert`,children:e.error})]})}var it=Object.freeze([...f.map(s),`themeBundle`]),at=(e,t=j())=>{let[n,r]=(0,B.useState)({});return(0,B.useEffect)(()=>{if(!e)return;let n=!0;return Promise.resolve(t.getPrices?.(it)).then(e=>{n&&r(e??{})}).catch(()=>{}),()=>{n=!1}},[e,t]),n},ot=v.div`
+  border: 1px solid ${e=>e.theme.color.accent};
+  border-radius: ${e=>e.theme.radius.md};
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding: 0.65rem;
+`,st=`The store could not complete that. Please try again.`,ct=`All themes unlocks every style, including future ones, and removes ads. A single style does not remove ads.`,lt=e=>e?`All themes · ${e}`:`All themes`,ut=(e,t)=>{let[n,r]=(0,B.useState)(!1),[i,a]=(0,B.useState)(null);return{busy:n,status:i,setStatus:a,run:async n=>{r(!0),a(null);try{let r=await n();r.ok&&t(r.entitlements)?e?.():r.ok?a({error:!1,text:`No purchase of this was found.`}):r.cancelled||a({error:!0,text:st})}catch{a({error:!0,text:st})}finally{r(!1)}}}},dt=({style:e,prices:t={},onBought:n,onStop:r,service:i=j()})=>{let{busy:a,status:o,setStatus:c,run:l}=ut(()=>n?.(e),t=>!!(t?.themeBundle||t?.themes?.includes(e))),{label:u}=_[e],d=t[s(e)];return(0,B.useEffect)(()=>{c(null)},[e,c]),(0,V.jsxs)(ot,{"aria-label":`theme shop`,children:[(0,V.jsxs)(W,{children:[`Previewing `,u,`. Buy it to keep it, or get every style with All themes.`]}),(0,V.jsxs)(U,{children:[(0,V.jsx)(b,{"aria-label":`buy ${u} style`,disabled:a,onClick:()=>l(()=>i.purchase(s(e))),type:`button`,variant:`primary`,children:(0,V.jsx)(N,{children:d?`Buy ${u} · ${d}`:`Buy ${u}`})}),(0,V.jsx)(b,{"aria-label":`buy all themes`,disabled:a,onClick:()=>l(()=>i.purchase(`themeBundle`)),type:`button`,variant:`neutral`,children:(0,V.jsx)(N,{children:lt(t.themeBundle)})})]}),(0,V.jsxs)(U,{children:[(0,V.jsx)(b,{"aria-label":`restore purchases`,disabled:a,onClick:()=>l(()=>i.restore()),type:`button`,variant:`ghost`,children:(0,V.jsx)(N,{children:`Restore purchases`})}),(0,V.jsx)(b,{"aria-label":`stop preview`,disabled:a,onClick:()=>r?.(),type:`button`,variant:`ghost`,children:(0,V.jsx)(N,{children:`Stop preview`})})]}),(0,V.jsx)(W,{children:ct}),o&&(0,V.jsx)(W,{$error:o.error,role:`status`,children:o.text})]})},ft=({price:e,service:t=j()})=>{let n=e=>!!e?.themeBundle,[r,i]=(0,B.useState)(!1),{busy:a,status:o,run:s}=ut(()=>i(!0),n);return r?(0,V.jsx)(W,{role:`status`,children:`Every style is yours, and ads are gone. Thank you!`}):(0,V.jsxs)(ot,{"aria-label":`all themes`,children:[(0,V.jsx)(U,{children:(0,V.jsx)(b,{"aria-label":`buy all themes`,disabled:a,onClick:()=>s(()=>t.purchase(`themeBundle`)),type:`button`,variant:`primary`,children:(0,V.jsx)(N,{children:lt(e)})})}),(0,V.jsx)(W,{children:ct}),o&&(0,V.jsx)(W,{$error:o.error,role:`status`,children:o.text})]})},pt=v.main`
+  width: min(520px, calc(100% - 2rem));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 calc(1.25rem + env(safe-area-inset-bottom));
+`,mt=v(U)`
+  border: 1px solid ${e=>e.theme.color.border};
+  border-radius: ${e=>e.theme.radius.sm};
+  padding: 0.55rem 0.65rem;
+  background: ${e=>e.$active?e.theme.color.surfaceSunken:`transparent`};
+`,ht=v.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1;
+
+  strong {
+    color: ${e=>e.theme.color.text};
+    font-size: 0.95rem;
+  }
+
+  span {
+    color: ${e=>e.theme.color.textMuted};
+    font-size: 0.75rem;
+  }
+`,gt=v.ul`
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+`,_t=v.li`
+  border: 1px solid ${e=>e.theme.color.border};
+  border-radius: ${e=>e.theme.radius.sm};
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.6rem;
+
+  strong {
+    color: ${e=>e.theme.color.text};
+  }
+
+  span {
+    color: ${e=>e.theme.color.textMuted};
+    font-size: 0.8rem;
+  }
+`,vt=v.svg`
+  display: block;
+  height: 64px;
+  width: 100%;
+`,Z=v.p`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: 0.85rem;
+  margin: 0;
+`,yt=v.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  max-width: 100%;
+
+  & > button {
+    font-size: 0.78rem;
+    min-height: max(44px, 2.75rem);
+    min-inline-size: max(44px, 2.75rem);
+    padding: 0.2em 0.5em;
+  }
+`,bt=v.div`
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+`,xt=v.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+`,St=v.h3`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+`,Ct=v.button`
+  align-items: stretch;
+  background: ${e=>e.$preview.color.page};
+  border: 2px solid ${e=>e.$selected?e.$preview.color.accent:e.$preview.color.border};
+  border-radius: ${e=>e.theme.radius.md};
+  box-shadow: ${e=>e.$selected?`0 0 0 2px ${e.$preview.color.accent}55`:`none`};
+  color: ${e=>e.$preview.color.text};
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  text-align: start;
+
+  &:focus-visible {
+    outline: 2px solid ${e=>e.theme.color.accent};
+    outline-offset: 2px;
+  }
+`,wt=v.span`
+  align-items: center;
+  background: ${e=>e.$preview.color.surface};
+  border: ${e=>e.$preview.game?`1.5px solid ${e.$preview.game.frame}`:`1px solid ${e.$preview.color.border}`};
+  border-radius: ${e=>e.$preview.game?e.$preview.game.corner??`8px`:`5px`};
+  box-shadow: ${e=>e.$preview.game?`inset 0 1px 0 ${e.$preview.game.bevelHigh}, 0 2px 0 ${e.$preview.game.depth}`:`none`};
+  display: flex;
+  gap: 0.3rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+`,Tt=v.span`
+  background: ${e=>e.$color};
+  border-radius: 999px;
+  box-shadow: ${e=>e.$glow?`0 0 6px ${e.$color}`:`none`};
+  height: 0.55rem;
+  width: ${e=>e.$width??`0.55rem`};
+`,Et=v.span`
+  font-size: 0.85rem;
+  font-weight: 600;
+`,Dt=v.span`
+  color: ${e=>e.$preview.color.textMuted};
+  font-size: 0.72rem;
+`,Ot=v.p`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: 0.75rem;
+  margin: 0.5rem 0 0;
+`,kt=v.span`
+  color: ${e=>e.$preview.color.textMuted};
+  font-size: 0.7rem;
+  font-weight: 600;
+`,At=Object.freeze({}),jt=()=>!1,Mt=a.map(e=>({...e,styles:e.styles.filter(e=>I(e))})).filter(e=>e.styles.length>0),Nt=(0,B.memo)(({value:e,previewing:t=null,isLocked:n=jt,prices:r=At,onChange:i,onPreview:a})=>{let o=L();return(0,V.jsx)(xt,{role:`group`,"aria-label":`theme style`,children:Mt.map(s=>(0,V.jsxs)(`div`,{role:`group`,"aria-labelledby":`style-section-${s.id}`,children:[(0,V.jsx)(St,{id:`style-section-${s.id}`,children:s.label}),(0,V.jsx)(bt,{children:s.styles.map(s=>{let l=F[`${s}:${o?.mode}`]??c(o?.mode,s),{label:u,description:d}=_[s],f=n(s),p=(t??e)===s;return(0,V.jsxs)(Ct,{$preview:l,$selected:p,"aria-label":f?`preview ${u} style (locked)`:`use ${u} style`,"aria-pressed":p,onClick:()=>f?a?.(s):i?.(s),type:`button`,children:[(0,V.jsxs)(wt,{"aria-hidden":`true`,$preview:l,children:[(0,V.jsx)(Tt,{$color:l.color.accent,$glow:!!l.game}),(0,V.jsx)(Tt,{$color:l.color.good,$width:`1.4rem`}),(0,V.jsx)(Tt,{$color:l.color.warn})]}),(0,V.jsxs)(Et,{children:[p&&(0,V.jsx)(`span`,{"aria-hidden":`true`,children:`✓ `}),u]}),(0,V.jsx)(Dt,{$preview:l,children:d}),f&&(0,V.jsxs)(kt,{$preview:l,children:[`🔒 `,r[`theme:${s}`]??`Locked`]})]},s)})})]},s.id))})});Nt.displayName=`StylePicker`;var Pt=(e,t)=>{if(!e.length)return``;let n=e.map(e=>Math.max(0,Number(e[t])||0)),r=Math.max(...n,1),i=Math.min(...n,0),a=Math.max(r-i,1);return n.map((e,t)=>{let r=n.length===1?0:t/(n.length-1)*100,o=40-(e-i)/a*40;return`${t===0?`M`:`L`}${r.toFixed(2)} ${o.toFixed(2)}`}).join(` `)},Ft=v.h2`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin: 0.9rem 0.2rem 0.35rem;
+  text-transform: uppercase;
+`,It=v.div`
+  background: ${e=>e.theme.color.surface};
+  border: 1px solid ${e=>e.theme.color.border};
+  border-radius: ${e=>e.theme.radius.lg};
+  overflow: hidden;
+  ${E}
+`,Q=({label:e,landmark:t=!1,footer:n,children:r})=>B.Children.toArray(r).length===0?null:(0,V.jsxs)(`div`,{role:t?`region`:void 0,"aria-label":t?e:void 0,children:[e&&(0,V.jsx)(Ft,{children:e}),(0,V.jsx)(It,{children:r}),n]}),Lt=v.div`
+  & + & {
+    border-top: 1px solid ${e=>e.theme.color.border};
+  }
+`,Rt=v.p`
+  color: ${e=>e.theme.color.textMuted};
+  font-size: ${e=>e.theme.type.scale.sm.size};
+  line-height: 1.4;
+  margin: 0.45rem 0.2rem 0;
+`,zt=({cloudAvailable:e,iCloudAvailable:t,iCloudPending:n})=>(0,V.jsx)(Rt,{children:t?`No automatic transfer between web and apps.`:e||n?`No automatic transfer between devices or platforms.`:`Progress stays on this device.`}),Bt=D`
+  align-items: center;
+  background: none;
+  border: 0;
+  color: ${e=>e.$danger?e.theme.color.danger:e.theme.color.text};
+  display: flex;
+  font: inherit;
+  gap: 0.65rem;
+  min-height: 2.9rem;
+  padding: 0.45rem 0.75rem;
+  text-align: left;
+  width: 100%;
+`,Vt=v.button`
+  ${Bt}
+  cursor: pointer;
+  ${e=>e.$selected&&D`
+    background: ${e.theme.color.surfaceSunken};
+  `}
+
+  &:focus-visible {
+    outline: 2px solid ${e=>e.theme.color.accent};
+    outline-offset: -2px;
+  }
+`,Ht=v.div`
+  ${Bt}
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+`,Ut=v.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+
+  /* Keep the compact switch track, but make the whole 44px row-height
+     around the control respond to touch without changing keyboard semantics. */
+  & > button[role="switch"]::before {
+    content: "";
+    position: absolute;
+    inset: -0.625rem -0.1rem;
+  }
+
+  & + & {
+    border-top: 1px solid ${e=>e.theme.color.border};
+  }
+`,Wt=v.span`
+  align-items: center;
+  background: ${e=>e.theme.color.surfaceSunken};
+  border-radius: ${e=>e.theme.radius.sm};
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  height: 1.65rem;
+  justify-content: center;
+  width: 1.65rem;
+`,Gt=v.span`
+  flex: 1 1 auto;
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+`,Kt=v.span`
+  color: ${e=>e.theme.color.textMuted};
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+  text-align: end;
+`,qt=v.span`
+  color: ${e=>e.theme.color.textFaint};
+  flex-shrink: 0;
+  transform: rotate(${e=>e.$open?`90deg`:`0deg`});
+  transition: transform 120ms ease;
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+`,Jt=v.div`
+  border-top: 1px solid ${e=>e.theme.color.border};
+  padding: 0.6rem 0.75rem 0.75rem;
+
+  & > section {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  & > section > h2 {
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+`,Yt=v(Jt)`
+  border-top: 0;
+`,Xt=v(Jt)`
+  ${e=>e.$panel&&D`
+    border-top: 0;
+    padding: 0.75rem 0.85rem 0.9rem;
+  `}
+`,$=({icon:e,label:t,value:n,danger:r=!1,inline:i,onOpen:a,children:o})=>i?(0,V.jsx)(Lt,{children:(0,V.jsxs)(Ht,{$danger:r,children:[(0,V.jsx)(Wt,{"aria-hidden":`true`,children:e}),(0,V.jsx)(Gt,{children:t}),i]})}):(0,V.jsx)(Zt,{danger:r,icon:e,label:t,onOpen:a,value:n,children:o}),Zt=({icon:e,label:t,value:n,danger:r,onOpen:i,children:a})=>{let{open:o,wide:s,toggle:c,render:l,controls:u}=p(t,{title:t}),d=(0,B.useId)(),f=n!=null&&n!==``;return(0,V.jsxs)(Lt,{children:[(0,V.jsxs)(Vt,{$danger:r,$selected:s&&o,"aria-controls":u,"aria-expanded":o,"aria-describedby":f?d:void 0,"aria-label":`${t} settings`,onClick:e=>{o||i?.(),c(e)},type:`button`,children:[(0,V.jsx)(Wt,{"aria-hidden":`true`,children:e}),(0,V.jsx)(Gt,{children:t}),f&&(0,V.jsx)(Kt,{id:d,children:n}),(0,V.jsx)(qt,{$open:o&&!s,"aria-hidden":`true`,children:`›`})]}),l((0,V.jsx)(Xt,{$panel:s,children:a}))]})},Qt=(0,B.memo)(function(){let[e,t]=(0,B.useState)(()=>k(n(new Date)));return(0,B.useEffect)(()=>{let e,r=()=>{window.clearTimeout(e);let i=new Date;t(k(n(i)));let a=new Date(i.getFullYear(),i.getMonth(),i.getDate()+1);e=window.setTimeout(r,a.getTime()-i.getTime())},i=e=>{(!e.key||e.key.endsWith(`tens_daily_thought`))&&r()};return document.addEventListener(`visibilitychange`,r),window.addEventListener(`pageshow`,r),window.addEventListener(`storage`,i),r(),()=>{window.clearTimeout(e),document.removeEventListener(`visibilitychange`,r),window.removeEventListener(`pageshow`,r),window.removeEventListener(`storage`,i)}},[]),e?(0,V.jsx)($,{icon:`💭`,label:`Thought for the day`,children:(0,V.jsxs)(H,{"aria-label":`today’s thought`,children:[(0,V.jsx)(`h2`,{children:`Thought for the day`}),(0,V.jsx)(`p`,{children:e})]})}):null}),$t=({iCloudSync:t,achievementGestures:n,onAchievementGestureChange:r,achievementNotificationSeconds:i,onAchievementNotificationSecondsChange:a,game:s,gameHaptics:c,onReset:u,onResetByteFoundry:d,onRestartPurge:f,onSandboxOpened:p,navSide:g=`left`,onNavSideChange:v,themePreference:ee=`system`,onThemePreferenceChange:y,themeStyle:S=h,onThemeStyleChange:T,themeEntitlements:E=null,themePreview:D=null,onThemePreviewChange:k,themesForSale:M=re,tabletSinglePage:ie=!1})=>{let P=t?.backend??null,F=m(s.state),L=!!s.sandboxActive,R=s.supporterUnlocked,z=!L,[se,ce]=(0,B.useState)(``),[le,ue]=(0,B.useState)(null),[me,he]=(0,B.useState)(!1),G=nt(),ge=(0,B.useCallback)(e=>!O(e,E,M),[E,M]),K=at(M&&!!T),_e=!I(S)||ge(S)?h:S,ve=!!(D&&I(D)&&ge(D));(0,B.useEffect)(()=>()=>k?.(null),[k]);let ye=A(s.state,{kind:`googolReached`}),be=A(s.state,{kind:`storageUnlocked`}),xe=s.state.prestigeMuseum??{history:[],pinnedIds:[]},Se=new Set(xe.pinnedIds??[]),q=xe.history??[],Ce=q.filter(e=>Se.has(e.id)),J=R?q:q.slice(0,1),we=e=>{e.preventDefault();let t=s.redeemUnlockCode(se);t.ok?(ce(``),ue({error:!1,text:t.already?`Supporter pack already unlocked.`:`Supporter pack unlocked.`})):ue({error:!0,text:`That code is not valid.`})},Y=e=>{let t=window.prompt(`Rename game slot`,e.name);t!=null&&s.renameSaveSlot(e.id,t)},Te=e=>{F&&e.isActive||window.confirm(x(e))&&s.clearSlot(e.id)?.reason===`storage_error`&&window.alert(`Could not disconnect local sync. The slot was not cleared.`)},Ee=()=>{F||window.confirm(ne())&&s.eraseAllSaveProgress()?.reason===`storage_error`&&window.alert(`Could not disconnect local sync. Progress was not erased.`)},[De,Oe]=(0,B.useState)(0),ke=!!j().iapAvailable,X=Pt(s.opsSamples??[],`money`),Ae=Pt(s.opsSamples??[],`prestigePoints`);return(0,V.jsx)(o,{enabled:ie,label:`Settings`,placeholder:`Pick a setting to see it here.`,children:(0,V.jsxs)(pt,{children:[(0,V.jsx)(ae,{title:`Settings`}),(0,V.jsxs)(Q,{label:`Saved Progress`,footer:!L&&(0,V.jsx)(zt,{cloudAvailable:!1,iCloudAvailable:!!P,iCloudPending:!!(t&&t.backend===void 0)}),children:[!L&&(0,V.jsx)($,{icon:`💾`,label:`Game slots`,value:s.saveSlots?.find(e=>e.isActive)?.name,children:(0,V.jsxs)(H,{"aria-label":`game slots section`,children:[(0,V.jsx)(`h2`,{children:`Game slots`}),(0,V.jsx)(`p`,{children:`Independent runs on this device. Your progress is kept when you switch. Reset / Clear wipe progress only — your Supporter unlock is never removed here.`}),!1,(s.saveSlots??[]).map(e=>(0,V.jsxs)(mt,{$active:e.isActive,children:[(0,V.jsxs)(ht,{children:[(0,V.jsxs)(`strong`,{children:[e.name,e.isActive?` · active`:``]}),(0,V.jsx)(`span`,{children:e.unlocked?e.isEmpty?`Empty (starts at Byte Foundry)`:`Has progress`:z?`Locked — unlock Supporter pack`:`Locked`})]}),e.unlocked&&(0,V.jsxs)(U,{children:[!e.isActive&&(0,V.jsx)(b,{"aria-label":`switch to ${e.name}`,disabled:!1,onClick:()=>s.switchSaveSlot(e.id),title:void 0,type:`button`,variant:`primary`,children:(0,V.jsx)(N,{children:`Play`})}),(0,V.jsx)(b,{"aria-label":`rename ${e.name}`,onClick:()=>Y(e),type:`button`,variant:`neutral`,children:(0,V.jsx)(N,{children:`Rename`})}),(0,V.jsx)(b,{"aria-label":`clear ${e.name}`,disabled:F&&e.isActive,onClick:()=>Te(e),title:F&&e.isActive?`Purge first — production is frozen at 1 Googol Bytes`:`Erase this slot only (asks for confirmation)`,type:`button`,variant:`danger`,children:(0,V.jsx)(N,{children:`Clear…`})})]})]},e.id))]})}),!1,P&&!L&&(0,V.jsx)($,{icon:`☁`,label:`iCloud backup`,children:(0,V.jsx)(je,{backend:P,game:s,sync:t,slotId:s.savesMeta?.activeSlotId??`0`})},s.savesMeta?.activeSlotId),!L&&(0,V.jsx)($,{icon:`🗄`,label:`Back up progress`,children:(0,V.jsx)(Pe,{game:s})})]}),(0,V.jsxs)(Q,{label:`Display`,children:[(0,V.jsx)($,{icon:`🎨`,inline:(0,V.jsx)(yt,{role:`group`,"aria-label":`theme preference`,children:[{id:`system`,label:`System`},{id:`light`,label:`Light`},{id:`dark`,label:`Dark`}].map(({id:e,label:t})=>(0,V.jsx)(b,{"aria-label":`use ${e} theme`,"aria-pressed":ee===e,onClick:()=>y?.(e),type:`button`,variant:ee===e?`primary`:`neutral`,children:(0,V.jsx)(N,{children:t})},e))}),label:`Theme`}),T&&(0,V.jsx)($,{icon:`✦`,label:`Style`,value:_[_e]?.label??_.tens.label,children:(0,V.jsxs)(H,{"aria-label":`style settings`,children:[(0,V.jsx)(w,{as:`h2`,children:`Style`}),(0,V.jsx)(Nt,{value:_e,previewing:D,isLocked:ge,prices:K,onChange:T,onPreview:k}),ve&&(0,V.jsx)(dt,{style:D,prices:K,onBought:T,onStop:()=>k?.(null)}),M&&!ve&&E&&!E.themeBundle&&(0,V.jsx)(ft,{price:K.themeBundle}),(0,V.jsxs)(Ot,{children:[`Each style has a light and a dark version, picked by Theme above.`,M&&(E?.themeBundle?` All themes is yours, so every style is unlocked.`:` Tap a locked style to try it on.`)]})]})}),G&&(0,V.jsx)($,{icon:`◈`,label:`App Icon`,value:G.label,onOpen:G.refresh,children:(0,V.jsx)(rt,{setting:G})}),v&&(0,V.jsx)($,{icon:`◫`,label:`Navigation side`,inline:(0,V.jsx)(yt,{role:`group`,"aria-label":`navigation side`,children:l.map(e=>(0,V.jsx)(b,{"aria-label":`Navigation on the ${e}`,"aria-pressed":g===e,onClick:()=>v(e),type:`button`,variant:g===e?`primary`:`neutral`,children:(0,V.jsx)(N,{children:e[0].toUpperCase()+e.slice(1)})},e))})})]}),(0,V.jsxs)(Q,{label:`Feedback`,children:[c?.supported&&(0,V.jsx)($,{icon:`◈`,label:`Haptics`,children:(0,V.jsxs)(H,{"aria-label":`haptic feedback`,children:[(0,V.jsx)(`h2`,{children:`Haptics`}),(0,V.jsxs)(Ut,{children:[(0,V.jsx)(`span`,{children:`Taps`}),(0,V.jsx)(e,{type:`button`,$on:c.taps,role:`switch`,"aria-label":`Tap haptics`,"aria-checked":c.taps,onClick:()=>c.change(`taps`,!c.taps)})]}),(0,V.jsxs)(Ut,{children:[(0,V.jsx)(`span`,{children:`Game events`}),(0,V.jsx)(e,{type:`button`,$on:c.events,role:`switch`,"aria-label":`Game event haptics`,"aria-checked":c.events,onClick:()=>c.change(`events`,!c.events)})]})]})}),te.enabled&&a&&(0,V.jsx)($,{icon:`🏆`,label:`Achievement notifications`,value:`${i} s`,children:(0,V.jsxs)(H,{"aria-label":`achievement notification settings`,children:[(0,V.jsx)(`h2`,{children:`Achievement notifications`}),(0,V.jsx)(`p`,{children:`How long each achievement notification stays on screen.`}),(0,V.jsx)(de,{seconds:i,onCommit:a}),r&&(0,V.jsxs)(V.Fragment,{children:[(0,V.jsxs)(Ut,{children:[(0,V.jsx)(`span`,{children:`Swipe to dismiss`}),(0,V.jsx)(e,{type:`button`,$on:n.swipeDismiss,role:`switch`,"aria-label":`Swipe to dismiss`,"aria-checked":n.swipeDismiss,onClick:()=>r(`swipeDismiss`,!n.swipeDismiss)})]}),(0,V.jsxs)(Ut,{children:[(0,V.jsx)(`span`,{children:`Tap to expand`}),(0,V.jsx)(e,{type:`button`,$on:n.tapExpand,role:`switch`,"aria-label":`Tap to expand`,"aria-checked":n.tapExpand,onClick:()=>r(`tapExpand`,!n.tapExpand)})]})]})]})})]}),(0,V.jsxs)(Q,{label:`Game Tools`,children:[L&&(0,V.jsx)($,{icon:`🧪`,label:`Tens Labs`,children:(0,V.jsx)(Fe,{restoreBackup:s.restoreSandboxBackup,unlocked:R})}),!L&&(0,V.jsx)($,{icon:`🧪`,label:`Tens Labs`,children:(0,V.jsx)(Re,{changeSandbox:s.changeSandbox,onOpened:p,purchaseRevision:De,slotId:s.savesMeta?.activeSlotId??`0`},s.savesMeta?.activeSlotId)}),ye&&(0,V.jsx)($,{icon:`📜`,label:`System log`,value:R?`${q.length}`:`Locked`,children:(0,V.jsxs)(H,{"aria-label":`system log section`,children:[(0,V.jsx)(`h2`,{children:`System log`}),R?(0,V.jsxs)(V.Fragment,{children:[(0,V.jsxs)(`p`,{children:[`Pin standout runs — display only, no bonuses. Cap `,10,` pins.`]}),Ce.length>0&&(0,V.jsxs)(V.Fragment,{children:[(0,V.jsx)(Z,{children:`Pinned`}),(0,V.jsx)(gt,{"aria-label":`pinned purge entries`,children:Ce.map(e=>(0,V.jsxs)(_t,{children:[(0,V.jsxs)(`div`,{children:[(0,V.jsxs)(`strong`,{children:[`Purge #`,e.purgeNumber]}),(0,V.jsx)(`div`,{children:(0,V.jsxs)(`span`,{children:[`+`,e.pointsAwarded,` PP · `,oe(e.moneyBits)]})})]}),(0,V.jsx)(b,{"aria-label":`unpin purge ${e.purgeNumber}`,onClick:()=>s.actions.unpinMuseumEntry(e.id),type:`button`,variant:`neutral`,children:(0,V.jsx)(N,{children:`Unpin`})})]},`pin-${e.id}`))})]}),(0,V.jsx)(Z,{children:`Recent history`}),J.length===0?(0,V.jsx)(Z,{children:`No purges recorded yet.`}):(0,V.jsx)(gt,{"aria-label":`system log history`,children:J.map(e=>(0,V.jsxs)(_t,{children:[(0,V.jsxs)(`div`,{children:[(0,V.jsxs)(`strong`,{children:[`Purge #`,e.purgeNumber]}),(0,V.jsx)(`div`,{children:(0,V.jsxs)(`span`,{children:[`+`,e.pointsAwarded,` PP · `,C(e.moneyBits)]})})]}),Se.has(e.id)?(0,V.jsx)(b,{"aria-label":`unpin purge ${e.purgeNumber}`,onClick:()=>s.actions.unpinMuseumEntry(e.id),type:`button`,variant:`neutral`,children:(0,V.jsx)(N,{children:`Unpin`})}):(0,V.jsx)(b,{"aria-label":`pin purge ${e.purgeNumber}`,disabled:Se.size>=10,onClick:()=>s.actions.pinMuseumEntry(e.id),type:`button`,variant:`neutral`,children:(0,V.jsx)(N,{children:`Pin`})})]},e.id))})]}):(0,V.jsxs)(Z,{children:[`History still records in the background.`,z&&` Unlock Supporter to browse past purges and pin up to 10.`,q.length>0&&` Latest: Purge #${q[0].purgeNumber} (+${q[0].pointsAwarded} PP).`]})]})}),be&&(0,V.jsx)($,{icon:`📈`,label:`Task Manager`,onOpen:()=>s.actions.recordEasterEgg?.(`taskManagerOpened`),value:R?null:`Locked`,children:(0,V.jsxs)(H,{"aria-label":`task manager section`,children:[(0,V.jsx)(`h2`,{children:`Task Manager`}),R?(0,V.jsxs)(V.Fragment,{children:[(0,V.jsxs)(`p`,{children:[`Live session samples (not persisted). Balance: `,oe(s.state.resources?.base??0),` · PP: `,s.state.purge?.points??0]}),(0,V.jsx)(Z,{children:`Bits`}),(0,V.jsx)(vt,{"aria-label":`bits sparkline`,role:`img`,viewBox:`0 0 100 40`,children:(0,V.jsx)(`path`,{d:X||`M0 40`,fill:`none`,stroke:`currentColor`,strokeWidth:`1.5`})}),(0,V.jsx)(Z,{children:`Purge Points`}),(0,V.jsx)(vt,{"aria-label":`purge points sparkline`,role:`img`,viewBox:`0 0 100 40`,children:(0,V.jsx)(`path`,{d:Ae||`M0 40`,fill:`none`,stroke:`currentColor`,strokeWidth:`1.5`})})]}):(0,V.jsx)(Z,{children:z?`Unlock Supporter for live Bits and Purge Point sparklines.`:`Live Bits and Purge Point sparklines are locked.`})]})})]}),(0,V.jsxs)(Q,{label:`Purchases`,landmark:!0,children:[!1,z&&(0,V.jsx)($,{icon:`💛`,label:`Supporter`,value:R?`Unlocked`:`Free`,children:(0,V.jsxs)(H,{"aria-label":`supporter pack section`,children:[(0,V.jsx)(`h2`,{children:`Supporter pack`}),(0,V.jsx)(`p`,{children:`Optional extras for game slots, the System log, Task Manager, and Lab Access in Sandbox.`}),R?(0,V.jsxs)(W,{children:[`Unlocked. `,3,` game slots · System log · Task Manager · Lab Access.`]}):(0,V.jsxs)(V.Fragment,{children:[(0,V.jsxs)(Z,{children:[`Free: `,1,` game slot. Unlock code (placeholder): `,(0,V.jsx)(`code`,{children:`TENS-SUPPORT`})]}),(0,V.jsxs)(fe,{onSubmit:we,children:[(0,V.jsx)(pe,{"aria-label":`supporter unlock code`,autoComplete:`off`,onChange:e=>ce(e.target.value),placeholder:`Enter unlock code`,value:se}),(0,V.jsx)(b,{"aria-label":`redeem supporter unlock code`,type:`submit`,variant:`primary`,children:(0,V.jsx)(N,{children:`Redeem code`})})]})]}),le&&(0,V.jsx)(W,{$error:le.error,children:le.text})]})}),ke&&(0,V.jsx)(Lt,{children:(0,V.jsx)(Yt,{children:(0,V.jsx)(Ve,{kind:`restore`,onRestored:()=>Oe(e=>e+1)})})})]}),(0,V.jsxs)(Q,{label:`About`,children:[(0,V.jsx)($,{icon:`ℹ`,label:`About TENS`,children:(0,V.jsx)(Xe,{})}),(0,V.jsx)($,{icon:`⚖`,label:`Legal`,children:(0,V.jsx)(Le,{onTermsSkimmed:()=>s.actions.recordEasterEgg?.(`termsSkimmed`)})}),(0,V.jsx)(Qt,{})]}),(0,V.jsx)(Q,{children:(0,V.jsx)($,{danger:!0,icon:`⚠`,label:L?`Reset Sandbox…`:`Reset & erase…`,children:(0,V.jsxs)(H,{"aria-label":`danger zone`,children:[(0,V.jsx)(`h2`,{children:L?`Reset Sandbox`:`Reset & erase`}),(0,V.jsx)(`p`,{children:L?`Reset Sandbox progress and start from the Byte Foundry.`:(0,V.jsxs)(V.Fragment,{children:[`Erase progress in “`,s.saveSlots?.find(e=>e.isActive)?.name??`Game 1`,`” and start from the Byte Foundry. Other slots and your Supporter unlock stay.`]})}),(0,V.jsxs)(b,{"aria-describedby":`settings-reset-description`,"aria-label":`Reset game`,disabled:F,onClick:u,title:F?`Purge first — production is frozen at 1 Googol Bytes`:`Erases the active game slot and starts over (asks for confirmation)`,type:`button`,variant:`danger`,children:[(0,V.jsxs)(N,{children:[`↺ `,L?`Reset Sandbox…`:`Reset current game…`]}),(0,V.jsx)(w,{id:`settings-reset-description`,children:L?`Erases Sandbox progress and starts over`:`Erases the active game slot and starts over; other slots and Supporter unlock stay`})]}),s.state.intro?.mainGameUnlocked&&(0,V.jsxs)(V.Fragment,{children:[(0,V.jsx)(`p`,{children:`Restart the Factory from scratch with no Purge Points awarded. Byte Foundry and Purge progress stay.`}),(0,V.jsx)(b,{"aria-label":`Restart current Purge`,disabled:F,onClick:f,title:F?`Purge first — production is frozen at 1 Googol Bytes`:`Restarts the Factory cycle with no reward (asks for confirmation)`,type:`button`,variant:`danger`,children:(0,V.jsx)(N,{children:`↺ Restart current Purge…`})})]}),(0,V.jsx)(`p`,{children:`Restart the Data Stream, Disks and Data Lakes. Foundry upgrades rebuild automatically up to their previous levels. Power tiers with Auto-charge reset; other Power tiers, Factory and Purge progress stay.`}),(0,V.jsxs)(b,{"aria-describedby":`settings-reset-foundry-description`,"aria-label":`Reformat Byte Foundry`,disabled:F,onClick:d,title:F?`Purge first — production is frozen at 1 Googol Bytes`:`Restarts the Foundry; Compile, Data Stream upgrades, Disks and Data Lakes replay automatically up to prior highs`,type:`button`,variant:`danger`,children:[(0,V.jsx)(N,{children:`↺ Reformat Byte Foundry…`}),(0,V.jsx)(w,{id:`settings-reset-foundry-description`,children:`Restarts Capacity, Storage and Data Lakes, then rebuilds previous Foundry upgrades automatically. Power tiers without Auto-charge, Factory and Purge progress stay.`})]}),!L&&(0,V.jsxs)(V.Fragment,{children:[(0,V.jsx)(`p`,{children:`Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.`}),(0,V.jsx)(b,{"aria-label":`Erase all game progress`,disabled:F||!1,onClick:Ee,title:F?`Purge first — production is frozen at 1 Googol Bytes`:`Erases all slots but keeps Supporter unlock (asks for confirmation)`,type:`button`,variant:`danger`,children:(0,V.jsx)(N,{children:`Erase all game progress…`})})]})]})})})]})})};export{zt as ProgressPortabilityNote,Nt as StylePicker,$t as default};
