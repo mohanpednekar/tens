@@ -2,15 +2,13 @@
   "schema": 1,
   "period": "2026-12-17T00:00:00.000Z",
   "targetSha": "308cfb4bede1750f4a27cffc34468b3f76308b58",
-  "uploaded": null,
-  "previousUploaded": null,
-  "pending": {
+  "uploaded": {
     "sha": "308cfb4bede1750f4a27cffc34468b3f76308b58",
     "version": "0.65.0",
-    "number": "218",
-    "runId": "49985214704",
-    "reservedAt": "2026-12-17T05:44:13.194Z"
+    "number": "218"
   },
-  "needsDistribution": false,
+  "previousUploaded": null,
+  "pending": null,
+  "needsDistribution": true,
   "floor": 218
 }
