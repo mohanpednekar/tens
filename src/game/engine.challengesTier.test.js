@@ -389,8 +389,13 @@ describe('lever behaviour through the engine', () => {
   })
 
   it('the production lever scales what tickGame credits (F20 vs F2 ×1)', () => {
-    const credited = id => tickGame(1)(runOf(id, seed)).resources[MONEY_ID]
-    expect(credited('F20')).toBe(credited('F2') * CHALLENGE_DEFINITIONS.find(def => def.id === 'F20').levers.production)
+    // Entering a challenge now earns a star (+1% production) in both runs; compare the gain, not the balance.
+    const gain = id => {
+      const start = runOf(id, seed)
+      return tickGame(1)(start).resources[MONEY_ID] - start.resources[MONEY_ID]
+    }
+    const production = CHALLENGE_DEFINITIONS.find(def => def.id === 'F20').levers.production
+    expect(gain('F20') / gain('F2')).toBeCloseTo(production, 1) // gains are whole numbers, so allow rounding
   })
 
   it('getScaleUpStepMultiplier is 2 normally, 2^power under a Scale Up lever, and 1 under F22', () => {

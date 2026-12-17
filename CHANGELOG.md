@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Eight new Challenges achievements: How hard can it be?, Alt+F4, F1 for help, F5 F5 F5, Out of memory, Blue Screen, Function row and F13 exists, apparently.
 
 ### Changed
 - Min It explains itself once and offers one free solo round before practice or Friends matches.

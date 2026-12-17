@@ -407,7 +407,7 @@ describe('Progress achievements subtab', () => {
       'tier09Bought', 'tier10Bought', 'tickTock', 'warrantyVoid', 'powerUser',
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'hibernate',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'cronJob',
-      'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',
+      'lossless', 'middleOut', 'zipBomb', 'howHardCanItBe', 'altF4', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'blueScreen', 'functionRow', 'f13Exists', 'whileTrue', 'notABug',
       'bit64', 'devOps', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'broadband', 'popcorn',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
