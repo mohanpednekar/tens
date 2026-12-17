@@ -584,7 +584,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                   aria-label={`flush the ${label} Storage Pool`}
                   onClick={() => requestReset({
                     key: 'compactPool', title: `Flush ${label} Storage Pool?`, confirmLabel: 'Flush Pool',
-                    gain: `Permanent ${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)} Tape Drive capacity and free disk rebuilding.`,
+                    gain: `+${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)} permanent Tape Drive capacity · Free rebuild`,
                     lose: ['This pool’s live storage', 'This pool’s lake contents'],
                     keep: ['Other pools', 'Power', 'Earlier pool bonuses', 'Factory progress'],
                     run: () => actions.flushStoragePool(tierIndex),
@@ -600,7 +600,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                   aria-label={`increase the ${label} Data Lake's capacity ×10`}
                   onClick={() => requestReset({
                     key: 'scaleOut', title: `Scale Out ${label}?`, confirmLabel: 'Scale Out',
-                    gain: `Capacity rises from ${capacitySize} to ${formatDiskSizeInPoolUnit(nextCapacity * unitBits, tierIndex)}.`,
+                    gain: `Capacity: ${capacitySize} → ${formatDiskSizeInPoolUnit(nextCapacity * unitBits, tierIndex)}`,
                     lose: ['Deposits in this lake'],
                     keep: ['Storage Pool disks', 'Power', 'Other lakes'],
                     run: () => actions.doubleDataLakeCapacity(tierIndex),

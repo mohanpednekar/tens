@@ -24,6 +24,8 @@ test('an auto-advanced run cannot be restarted by the old dialog', async () => {
   await user.click(screen.getByRole('button', { name: 'Restart current Purge', exact: true }))
   const dialog = screen.getByRole('dialog', { name: 'Restart current Purge?' })
   expect(within(dialog).getByRole('button', { name: 'Restart Purge' })).toBeVisible()
+  expect(within(dialog).getByText('You will see this confirmation only 9 more times.').nextElementSibling)
+    .toHaveTextContent(/^Please read carefully$/)
   expect(within(within(dialog).getByRole('list', { name: 'Keep' })).getByRole('listitem')).toHaveTextContent('Foundry')
   expect(within(within(dialog).getByRole('list', { name: 'Lose' })).getAllByRole('listitem').map(item => item.textContent))
     .toEqual(['Factory progress', 'Tier levels'])

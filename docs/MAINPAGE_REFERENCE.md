@@ -1048,8 +1048,10 @@ button. QB points to Overclock; repeat QB actions omit the unlock symbol.
 The device tracks the actual number of presentations under `tens_reset_confirmations_v1`,
 independent of progress, saves, and iCloud. Each reset type shows ten confirmations; Scale Up
 has a separate counter for each active target tier, with twenty for QB. Cancelling a displayed
-screen counts as a presentation, never as a reset. Once the budget is exhausted, the game
-executes that manual action normally. Active automation never opens or consumes a confirmation.
+screen usually counts as a presentation, never as a reset. The final warning is highlighted
+(with one pulse unless Reduce Motion is on) and takes a second acknowledgement to use up.
+Cancelling either step of the last warning leaves it available. Once the budget is exhausted,
+the game executes that manual action normally. Active automation never opens or consumes a confirmation.
 Save erasure remains separately protected. The first frozen Factory falls back to the regular
 Purge banner once its introduction budget is exhausted or when Auto Purge is active.
 

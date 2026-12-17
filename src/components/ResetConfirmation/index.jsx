@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import styled, { css } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { takeResetConfirmation } from 'game/resetConfirmation'
 
@@ -90,13 +90,25 @@ const Reward = styled.div`
   text-align: center;
   overflow-wrap: anywhere;
 
-  .label { display: block; color: ${p => p.theme.color.textMuted}; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .label { margin-inline-end: 0.55em; color: ${p => p.theme.color.textMuted}; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
 `
-const Remaining = styled.p`
-  color: ${({ theme }) => theme.color.textMuted};
+const warnOnce = keyframes`
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.68; }
+`
+const Remaining = styled.div`
+  color: ${({ theme, $final }) => $final ? theme.color.warn : theme.color.textMuted};
   margin: 0.65rem 0 0;
   font-size: 0.8rem;
   text-align: ${p => p.$prestige ? 'center' : 'start'};
+  p { margin: 0; }
+  p + p { margin-top: 0.16rem; }
+  ${p => p.$final && css`
+    font-weight: 700;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${warnOnce} 560ms ease-in-out 1;
+    }
+  `}
 `
 
 function TradeoffColumn({ label, symbol, items, listId }) {
@@ -140,31 +152,47 @@ export function useResetConfirmation(scope) {
   }, [scope])
   const requestReset = ({ key, automated = false, showOnly = false, run, ...tradeoffs }) => {
     if (pendingRef.current?.scope === scope) return
-    const remaining = takeResetConfirmation(key, automated)
+    const remaining = takeResetConfirmation(key, automated, undefined, { deferLast: true })
     if (remaining === null) {
       if (!showOnly) run()
       return
     }
-    const next = { scope, run, remaining, ...tradeoffs }
+    const next = { scope, resetKey: key, run, remaining, ...tradeoffs }
     pendingRef.current = next
     setPending(next)
   }
 
+  const last = active?.remaining === 0
+  const confirmingLast = last && active.confirmingLast
   const dialog = active && (
-    <ConfirmDialog open title={active.title} ariaLabel={active.ariaLabel} confirmLabel={active.confirmLabel} onCancel={dismiss}
+    <ConfirmDialog key={confirmingLast ? 'confirm-last' : 'review'} open title={active.title} ariaLabel={active.ariaLabel} confirmLabel={last && !confirmingLast ? 'Continue' : active.confirmLabel} onCancel={dismiss}
       prestige={active.prestige} compactReset={!active.prestige} titleIcon={active.icon} subtitle={active.status}
       onConfirm={() => {
         if (pendingRef.current !== active) return
+        if (last && !confirmingLast) {
+          const next = { ...active, confirmingLast: true }
+          pendingRef.current = next
+          setPending(next)
+          return
+        }
+        if (last) takeResetConfirmation(active.resetKey, false)
         dismiss()
         active.run()
       }}>
-      {active.prestige && <Reward>
-        <span className="label">Gain</span>
-        <strong role="group" aria-label={active.rewardLabel}>{active.gain}</strong>
-      </Reward>}
-      <ResetTradeoffs {...active} />
-      <Remaining $prestige={active.prestige}>{active.remaining === 0 ? 'Last time this confirmation is shown.' :
-        `${active.remaining} more confirmation${active.remaining === 1 ? '' : 's'} after this one.`}</Remaining>
+      {confirmingLast ? <Remaining $prestige={active.prestige} $final>
+        <p>You will never see this confirmation again.</p>
+      </Remaining> : <>
+        {active.prestige && <Reward>
+          <span className="label">Gain</span>
+          <strong role="group" aria-label={active.rewardLabel}>{active.gain}</strong>
+        </Reward>}
+        <ResetTradeoffs {...active} />
+        <Remaining $prestige={active.prestige} $final={last}>
+          <p>{active.remaining === 0 ? 'This is the last time you will see this confirmation.' :
+            `You will see this confirmation only ${active.remaining} more ${active.remaining === 1 ? 'time' : 'times'}.`}</p>
+          <p>Please read carefully</p>
+        </Remaining>
+      </>}
     </ConfirmDialog>
   )
 

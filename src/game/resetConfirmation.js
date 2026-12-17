@@ -32,12 +32,14 @@ export function resetConfirmationsRemaining(key) {
   return limit ? limit - shownCount(readCounts().counts, key, limit) : 0
 }
 
-export function takeResetConfirmation(key, automated, storage) {
+export function takeResetConfirmation(key, automated, storage, { deferLast = false } = {}) {
   if (automated || !Object.hasOwn(resetLimits, key)) return null
   const limit = resetLimits[key]
   const { store, counts } = readCounts(storage)
   const shown = shownCount(counts, key, limit, storage)
   if (shown >= limit) return null
+  // The final display counts only once the player acknowledges that it is the last.
+  if (deferLast && shown === limit - 1) return 0
   try {
     if (!store) throw new Error('No local storage')
     store.setItem(RESET_CONFIRMATION_KEY, JSON.stringify({ ...counts, [key]: shown + 1 }))
