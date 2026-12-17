@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
-- Min It explains itself once and offers one free solo round before practice or Friends matches.
 
 ### Deprecated
 
@@ -20,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.65.1] - 2026-12-17
+
+### Changed
+- iCloud backups, when enabled, keep separate progress for each Apple device. Copying a named device’s save requires confirmation and keeps a local safety copy.
+- Min It explains itself once and offers one free solo round before practice or Friends matches.
 
 ## [0.65.0] - 2026-12-16
 

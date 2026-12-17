@@ -10,8 +10,8 @@ import { useModalFocus } from './useModalFocus'
 // fires this window event; App records it for the "Are you sure? [y/N]" secret achievement.
 export const CONFIRM_CANCELLED_EVENT = 'tens:confirm-cancelled'
 const announceCancel = () => window.dispatchEvent(new Event(CONFIRM_CANCELLED_EVENT))
-const cancelConfirm = onCancel => {
-  announceCancel()
+const cancelConfirm = (onCancel, trackCancellation) => {
+  if (trackCancellation) announceCancel()
   onCancel?.()
 }
 // Wraps `window.confirm` once so a No answer is announced too. Idempotent; tests that spy on `window.confirm`
@@ -121,9 +121,12 @@ const ConfirmDialog = ({
   confirmVariant = 'prestige',
   onConfirm,
   confirmDisabled = false,
+  cancelDisabled = false,
+  trackCancellation = true,
   onCancel,
   ariaLabel,
 }) => {
+  const cancel = () => { if (!cancelDisabled) cancelConfirm(onCancel, trackCancellation) }
   const cancelRef = useRef(null)
   const overlayRef = useRef(null)
   const bodyRef = useRef(null)
@@ -155,7 +158,7 @@ const ConfirmDialog = ({
     modalRef: overlayRef,
     initialFocusRef: cancelRef,
     remountKey: inPortal,
-    onEscape: () => cancelConfirm(onCancel),
+    onEscape: cancel,
   })
 
   if (!open) return null
@@ -170,7 +173,7 @@ const ConfirmDialog = ({
       aria-labelledby={titleId}
       aria-label={ariaLabel ?? title}
       onClick={event => {
-        if (event.target === event.currentTarget) cancelConfirm(onCancel)
+        if (event.target === event.currentTarget) cancel()
       }}
     >
       <Card $raised>
@@ -182,7 +185,8 @@ const ConfirmDialog = ({
             type="button"
             variant="neutral"
             aria-label={cancelLabel}
-            onClick={() => cancelConfirm(onCancel)}
+            disabled={cancelDisabled}
+            onClick={cancel}
           >
             {cancelLabel}
           </Button>
