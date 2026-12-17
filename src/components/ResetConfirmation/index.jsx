@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { takeResetConfirmation } from 'game/resetConfirmation'
 
 const Tradeoffs = styled.dl`
   display: grid;
-  gap: 0.35rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
   margin: 0;
   text-align: start;
 
@@ -15,17 +16,27 @@ const Tradeoffs = styled.dl`
     border-radius: 0.55rem;
     background: ${({ theme }) => theme.color.surfaceSunken};
   }
+  > .gain { grid-column: 1 / -1; }
   dt { font-weight: 700; }
-  dt[data-tone="gain"] { color: ${({ theme }) => theme.color.good}; }
-  dt[data-tone="lose"] { color: ${({ theme }) => theme.color.warn}; }
-  dd { margin: 0.12rem 0 0; overflow-wrap: anywhere; }
+  .symbol { margin-inline-end: 0.35em; }
+  .gain dt, .keep .symbol { color: ${({ theme }) => theme.color.good}; }
+  .lose .symbol { color: ${({ theme }) => theme.color.warn}; }
+  dd { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+  ul { display: grid; gap: 0.28rem; margin: 0; padding: 0; list-style: none; }
+  .note { grid-column: 1 / -1; color: ${({ theme }) => theme.color.textMuted}; }
+  > .disclosure {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: center;
+  }
+  .disclosure dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   ${p => p.$prestige && css`
     border-top: 1px solid ${q => q.theme.color.border};
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
-    gap: 0;
+    column-gap: ${q => q.theme.space.sm};
     padding-top: ${q => q.theme.space.sm};
-    text-align: center;
 
     > div {
       padding: 0.2rem 0.45rem;
@@ -41,6 +52,20 @@ const Tradeoffs = styled.dl`
     }
     dd { color: ${q => q.theme.color.text}; font-size: ${q => q.theme.type.scale.sm.size}; }
   `}
+`
+const TradeoffDisclosure = styled.button`
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: ${p => p.theme.color.text};
+  font: inherit;
+  font-size: ${p => p.theme.type.scale.sm.size};
+  text-decoration: underline;
+  cursor: pointer;
 `
 const Reward = styled.div`
   padding: 0.15rem 0;
@@ -61,6 +86,33 @@ const Remaining = styled.p`
   font-size: 0.8rem;
   text-align: ${p => p.$prestige ? 'center' : 'start'};
 `
+
+function TradeoffColumn({ label, symbol, items, listId }) {
+  return <div className={label.toLowerCase()}>
+    <dt><span className="symbol" aria-hidden="true">{symbol}</span><span>{label}</span></dt>
+    <dd><ul id={listId} role="list" aria-label={label}>{items.map(item => <li key={item}>{item}</li>)}</ul></dd>
+  </div>
+}
+
+function ResetTradeoffs({ prestige, gain, keep, lose, keepExtra = [], loseExtra = [], note }) {
+  const [expanded, setExpanded] = useState(false)
+  const id = useId()
+  const keepId = `${id}-keep`
+  const loseId = `${id}-lose`
+  const hasExtras = keepExtra.length > 0 || loseExtra.length > 0
+  return <Tradeoffs $prestige={prestige}>
+    {!prestige && <div className="gain"><dt>Gain</dt><dd>{gain}</dd></div>}
+    <TradeoffColumn label="Keep" symbol="✓" listId={keepId} items={expanded ? [...keep, ...keepExtra] : keep} />
+    <TradeoffColumn label="Lose" symbol="−" listId={loseId} items={expanded ? [...lose, ...loseExtra] : lose} />
+    {note && <div className="note"><dt>Note</dt><dd>{note}</dd></div>}
+    {hasExtras && <div className="disclosure"><dt className="sr-only">Additional tradeoffs</dt><dd>
+      <TradeoffDisclosure type="button" aria-expanded={expanded} aria-controls={`${keepId} ${loseId}`}
+        onClick={() => setExpanded(value => !value)}>
+        {expanded ? 'Fewer details' : 'More details'}
+      </TradeoffDisclosure>
+    </dd></div>}
+  </Tradeoffs>
+}
 
 // Scope changes invalidate the action rather than applying a stale confirmation to a new run.
 export function useResetConfirmation(scope) {
@@ -98,11 +150,7 @@ export function useResetConfirmation(scope) {
         <span className="label">Gain</span>
         <strong role="group" aria-label={active.rewardLabel}>{active.gain}</strong>
       </Reward>}
-      <Tradeoffs $prestige={active.prestige}>
-        {!active.prestige && <div><dt data-tone="gain">Gain</dt><dd>{active.gain}</dd></div>}
-        <div><dt data-tone="lose">Lose</dt><dd>{active.lose}</dd></div>
-        <div><dt>Keep</dt><dd>{active.keep}</dd></div>
-      </Tradeoffs>
+      <ResetTradeoffs {...active} />
       <Remaining $prestige={active.prestige}>{active.remaining === 0 ? 'Last time this confirmation is shown.' :
         `${active.remaining} more confirmation${active.remaining === 1 ? '' : 's'} after this one.`}</Remaining>
     </ConfirmDialog>

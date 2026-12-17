@@ -1029,8 +1029,8 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
     requestReset({
       key: 'reformat', prestige: true, icon: '💿', title: `Unlock ${nextUnlockDiskSizeText} disks?`, confirmLabel: 'Reformat',
       gain: `Unlock ${nextUnlockDiskSizeText} disks. Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}.`,
-      lose: 'Live Foundry balances, pool compactions, and Power units in automated tiers.',
-      keep: 'Factory and manual Power units. Data Stream, disks and lakes rebuild to their previous upgrade levels.',
+      lose: ['Live Foundry balances', 'Pool compactions', 'Power units in automated tiers'],
+      keep: ['Factory', 'Manual Power units', 'Previous upgrade levels for Data Stream, disks and lakes'],
       run: actions.unlockNextDiskSize,
     })
   }

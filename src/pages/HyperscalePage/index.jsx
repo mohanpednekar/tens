@@ -52,8 +52,10 @@ export default function HyperscalePage({ game, rebootIntroPending = false, table
     requestReset({
       key: 'reboot', title: 'Reboot?', icon: '⏻', confirmLabel: 'Reboot', prestige: true, rewardLabel: 'Reboot reward',
       gain: `+${award} and a new era`,
-      lose: 'Live Foundry balances, disks, Factory tiers and resources, unspent PP, Purge count, Compression and owned Flops.',
-      keep: 'Foundry reprovisioning, Kernels and their upgrades, Hyperscalers, achievements, automation, Overflow and System log.',
+      lose: ['Unspent PP', 'Owned Flops', 'Compression', 'Factory tiers and resources', 'Live Foundry balances and disks'],
+      loseExtra: ['Purge count'],
+      keep: ['Foundry reprovisioning', 'Kernels and their upgrades', 'Hyperscalers', 'Achievements', 'Automation'],
+      keepExtra: ['Overflow', 'System log'],
       run: actions.eraAscend,
     })
   }

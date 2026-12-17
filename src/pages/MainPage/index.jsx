@@ -365,8 +365,9 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       title: 'Restage?',
       confirmLabel: 'Restage',
       gain: `${lastTierXpConsumeBonusLabel} faster ${lastTier.name} ticks.`,
-      lose: `${formatAmount(lastTierXpBalance)} XP, your bits and all other tiers' owned units.${lastTierOwned > 0 ? '' : ` You have no ${lastTier.name} units, so nothing will be left producing.`}`,
-      keep: `${lastTier.name} units, completed tier levels, Foundry and Purge Points.`,
+      lose: [`${formatAmount(lastTierXpBalance)} XP`, 'Your bits', "Other tiers’ owned units"],
+      note: lastTierOwned > 0 ? null : `You have no ${lastTier.name} units, so nothing will be left producing.`,
+      keep: [`${lastTier.name} units`, 'Completed tier levels', 'Foundry', 'Purge Points'],
       run: () => actions.consumeXpForLastTierTickspeed(lastTierXpBalance),
     })
   }
@@ -386,8 +387,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       gain: isRepeatChallengeCompletion ? 'Challenge clear · no additional PP' : inChallenge
         ? 'Challenge reward and return to your main run'
         : `+${formatAmount(purgeAwardPreview)} Purge Point${purgeAwardPreview === 1 ? '' : 's'}`,
-      lose: inChallenge ? 'Progress in this challenge run.' : 'Factory balance, tier levels, Accelerate, Scale Up and Overclock progress.',
-      keep: inChallenge ? 'Your main run, Foundry and permanent progress.' : 'Foundry, existing Purge Points, upgrades and active Power Boosts.',
+      lose: inChallenge ? ['Progress in this challenge run'] : ['Factory balance', 'Tier levels', 'Accelerate', 'Scale Up', 'Overclock progress'],
+      keep: inChallenge ? ['Your main run', 'Foundry', 'Permanent progress'] : ['Foundry', 'Existing Purge Points', 'Upgrades', 'Active Power Boosts'],
       run: actions.purge,
     })
   }
@@ -399,8 +400,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       title: `Scale Up · ${scaleUpTargetTier.symbol}?`,
       confirmLabel: 'Scale Up',
       gain: `×${scaleUpStepLabel} production for unlocked tiers${scaleUpUnlock ? `; next: ${scaleUpUnlock.name}` : ''}.`,
-      lose: 'Factory balance, tier levels and Accelerate progress.',
-      keep: 'Foundry, Purge Points, permanent upgrades and prior Scale Up bonuses.',
+      lose: ['Factory balance', 'Tier levels', 'Accelerate progress'],
+      keep: ['Foundry', 'Purge Points', 'Permanent upgrades', 'Prior Scale Up bonuses'],
       run: actions.scaleUp,
     })
   }
@@ -412,8 +413,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       title: 'Overclock?',
       confirmLabel: 'Overclock',
       gain: `Each completed ${lastTier.name} level multiplies Accelerate’s per-level bonus by ×${overclockLevelEffectDisplay}.`,
-      lose: 'Factory balance, tier levels, Accelerate and Scale Up bonuses.',
-      keep: 'Foundry, Purge Points and permanent upgrades.',
+      lose: ['Factory balance', 'Tier levels', 'Accelerate', 'Scale Up bonuses'],
+      keep: ['Foundry', 'Purge Points', 'Permanent upgrades'],
       run: actions.overclock,
     })
   }
