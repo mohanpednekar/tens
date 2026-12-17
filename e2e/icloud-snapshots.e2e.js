@@ -56,6 +56,8 @@ for (const [theme, shouldCopy] of [['dark', false], ['light', true]]) {
       localStorage.setItem('tens_last_save_timestamp', String(now))
     }, { sample, theme })
     await page.goto(url)
+    // Trophy banners are unrelated to this settings photo/test fixture.
+    await page.addStyleTag({ content: '[aria-label="achievement notifications"] { display: none; }' })
     await expect.poll(() => page.evaluate(() => window.deviceReads)).toBe(0)
     await page.getByRole('button', { name: 'open tools', exact: true }).click()
     await page.getByRole('button', { name: 'iCloud backup settings', exact: true }).click()
@@ -66,7 +68,7 @@ for (const [theme, shouldCopy] of [['dark', false], ['light', true]]) {
       await backup.getByRole('textbox', { name: 'Device name' }).fill('Travel phone')
       await backup.getByRole('button', { name: 'Save device name' }).click()
       await expect(backup.getByText('Device name saved.')).toBeVisible()
-      expect(await page.evaluate(() => localStorage.getItem('tens_icloud_device_name'))).toBe('Travel phone')
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tens_icloud_device_name')).name)).toBe('Travel phone')
     }
     const other = backup.getByRole('region', { name: 'Office iPad', exact: true })
     await expect(other.getByRole('heading', { name: 'Office iPad' })).toBeVisible()

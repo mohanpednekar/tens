@@ -533,6 +533,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     private struct ListedInstallation: Codable {
         var model: String
         var updated: Double
+        var nameRevision: Int? = nil
     }
 
     private func directoryID(_ account: String, _ slot: String) -> CKRecord.ID {
@@ -548,7 +549,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // Directory discovery is optional metadata, never a lease or save gate.
     // Re-read/retry on contention. Pruning lookup entries does not delete saves.
-    private func registerInstallation(_ id: String, model: String, slot: String, account: String,
+    private func registerInstallation(_ id: String, model: String, nameRevision: Int, slot: String, account: String,
                                       cloud: CKContainer, date: Date) async throws {
         let database = cloud.privateCloudDatabase
         let rid = directoryID(account, slot)
@@ -557,9 +558,14 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
             let old = try await record(in: database, id: rid, includeAsset: true)
             var entries = try installedDevices(old)
             let now = date.timeIntervalSince1970
-            if let current = entries[id], current.model == model,
+            let current = entries[id]
+            let previousRevision = current?.nameRevision ?? 0
+            let newer = nameRevision >= previousRevision
+            let effectiveModel = newer ? model : (current?.model ?? model)
+            let effectiveRevision = max(previousRevision, nameRevision)
+            if let current, current.model == effectiveModel, previousRevision == effectiveRevision,
                current.updated >= now - 3600 { return }
-            entries[id] = ListedInstallation(model: model, updated: now)
+            entries[id] = ListedInstallation(model: effectiveModel, updated: now, nameRevision: effectiveRevision)
             if entries.count > 32,
                let oldest = entries.filter({ $0.key != id }).min(by: { $0.value.updated < $1.value.updated })?.key {
                 entries.removeValue(forKey: oldest)
@@ -617,7 +623,8 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 try await requireAccount(account, in: cloud)
                 let id = recordID(slotID: deviceScope(slot, local), account: account)
                 if let saved = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: false) {
-                    try await registerInstallation(local, model: await backupDeviceName(call), slot: slot,
+                    try await registerInstallation(local, model: await backupDeviceName(call),
+                                                   nameRevision: call.getInt("deviceNameRevision") ?? 0, slot: slot,
                                                    account: account, cloud: cloud, date: saved.modificationDate ?? Date())
                 }
                 try await requireAccount(account, in: cloud)
@@ -712,7 +719,8 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(try deviceSummary(saved, id: local, name: "This device"))
                 if let date = saved.modificationDate {
                     let model = await backupDeviceName(call)
-                    try? await registerInstallation(local, model: model, slot: slot, account: account, cloud: cloud, date: date)
+                    try? await registerInstallation(local, model: model, nameRevision: call.getInt("deviceNameRevision") ?? 0,
+                                                    slot: slot, account: account, cloud: cloud, date: date)
                     let stamp = Int(date.timeIntervalSince1970 / 3600)
                     let key = "TensCloudHistoryHour-\(account)-\(scope)"
                     if UserDefaults.standard.integer(forKey: key) != stamp {
@@ -739,11 +747,25 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let keys = recoveryKeys()
                 let ids = keys.map { recoveryID(slotID: scope, account: account, key: $0) }
                 let result = try await cloud.privateCloudDatabase.records(for: ids, desiredKeys: ["schemaVersion"])
-                let entries = try zip(keys, ids).compactMap { pair -> [String: Any]? in
+                var entries = try zip(keys, ids).compactMap { pair -> [String: Any]? in
                     guard let item = result[pair.1], let value = try? item.get() else { return nil }
                     var info = try deviceSummary(value, id: source, name: "Timed snapshot")
                     info["snapshotKey"] = pair.0
                     return info
+                }
+                if source == "legacy", let shared = try await record(in: cloud.privateCloudDatabase,
+                    id: recordID(slotID: slot, account: account), includeAsset: false) {
+                    let generation = try primaryMetadata(shared).generation
+                    for copy in try rescues(slotID: slot, account: account, generation: generation) {
+                        guard let key = copy["key"] as? String,
+                              key == "previous-device" || key == "previous-cloud" else { continue }
+                        var summary = copy
+                        summary.removeValue(forKey: "payload")
+                        summary["id"] = source
+                        summary["name"] = "Protected copy"
+                        summary["snapshotKey"] = key
+                        entries.append(summary)
+                    }
                 }
                 try await requireAccount(account, in: cloud)
                 call.resolve(["entries": entries])
@@ -759,13 +781,28 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                       let source = call.getString("sourceId"),
                       source == "legacy" || validInstallation(source) else { throw BackupError.invalid }
                 let scope = source == "legacy" ? slot : deviceScope(slot, source)
+                let cloud = try container()
+                try await requireAccount(account, in: cloud)
+                if source == "legacy", let key = call.getString("snapshotKey"),
+                   key == "previous-device" || key == "previous-cloud" {
+                    guard let shared = try await record(in: cloud.privateCloudDatabase,
+                        id: recordID(slotID: slot, account: account), includeAsset: false) else {
+                        throw BackupError.backupChanged
+                    }
+                    let generation = try primaryMetadata(shared).generation
+                    guard let copy = try rescues(slotID: slot, account: account, generation: generation).first(where: {
+                        $0["key"] as? String == key && $0["version"] as? String == revision
+                    }), let payload = copy["payload"] as? String, !payload.isEmpty,
+                        payload.utf8.count <= maxBackupBytes else { throw BackupError.backupChanged }
+                    try await requireAccount(account, in: cloud)
+                    call.resolve(["payload": payload])
+                    return
+                }
                 let id: CKRecord.ID
                 if let key = call.getString("snapshotKey") {
                     guard recoveryKeys().contains(key) else { throw BackupError.invalid }
                     id = recoveryID(slotID: scope, account: account, key: key)
                 } else { id = recordID(slotID: scope, account: account) }
-                let cloud = try container()
-                try await requireAccount(account, in: cloud)
                 let item = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true)
                 guard item?.recordChangeTag == revision else { throw BackupError.backupChanged }
                 let data = try snapshotData(item)

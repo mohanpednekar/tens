@@ -5,7 +5,11 @@ import { describeICloudBackupError, isICloudBackupPlatform, loadICloudBackup } f
 
 const DEVICE_NAME_KEY = 'tens_icloud_device_name'
 const getDeviceName = () => {
-  try { return localStorage.getItem(DEVICE_NAME_KEY) ?? '' } catch { return '' }
+  try {
+    const data = JSON.parse(localStorage.getItem(DEVICE_NAME_KEY))
+    if (typeof data?.name === 'string' && Number.isSafeInteger(data.revision)) return data
+  } catch { /* missing or unreadable preference */ }
+  return { name: '', revision: 0 }
 }
 
 const CHECK_INTERVAL = 120_000
@@ -25,7 +29,7 @@ export const describeDeviceBackup = code => ({
 export function useICloudDeviceBackup(game) {
   const [backend, setBackend] = useState(() => isICloudBackupPlatform() ? undefined : null)
   const [display, setDisplay] = useState(null)
-  const [deviceName, setDeviceName] = useState(getDeviceName)
+  const [deviceName, setDeviceName] = useState(() => getDeviceName().name)
   const [busy, setBusy] = useState(false)
   const alive = useRef(false)
   const running = useRef(false)
@@ -61,14 +65,15 @@ export function useICloudDeviceBackup(game) {
       lastUpload.current.version === preference.version && lastUpload.current.payload === payload) return
     running.current = true
     try {
+      const name = getDeviceName()
       const result = await backend.deviceBackup({
         slotId: id, accountToken: preference.accountToken, schemaVersion: SAVE_SCHEMA_VERSION, payload,
-        deviceName: getDeviceName(),
+        deviceName: name.name, deviceNameRevision: name.revision,
         ...(preference.version ? { version: preference.version } : {}),
       })
       if (!result?.version) throw { code: 'invalid_backup' }
       const currentPreference = readDeviceBackupPreference(id)
-      if (currentPreference?.accountToken === preference.accountToken && currentPreference.version === preference.version) {
+      if (unchanged(currentPreference, preference)) {
         if (!writePreference(id, { ...currentPreference, version: result.version, savedAt: result.savedAt })) {
           blocked.current.set(id, 'storage_error')
           show(id, 'storage_error')
@@ -144,15 +149,16 @@ export function useICloudDeviceBackup(game) {
   const renameDevice = async input => {
     if (!current(slot)) return false
     const name = typeof input === 'string' ? input.trim().slice(0, 40) : ''
+    const revision = Math.max(Date.now(), getDeviceName().revision + 1)
     try {
-      localStorage.setItem(DEVICE_NAME_KEY, name)
-      if (getDeviceName() !== name) return false
+      localStorage.setItem(DEVICE_NAME_KEY, JSON.stringify({ name, revision }))
+      if (getDeviceName().revision !== revision) return false
     } catch { return false }
     setDeviceName(name)
     const currentPreference = readDeviceBackupPreference(slot)
     if (currentPreference?.enabled && backend.deviceRename) {
       try {
-        await backend.deviceRename({ slotId: slot, accountToken: currentPreference.accountToken, deviceName: name })
+        await backend.deviceRename({ slotId: slot, accountToken: currentPreference.accountToken, deviceName: name, deviceNameRevision: revision })
       } catch (error) {
         // The local alias still applies to the next successful own-device backup.
         show(slot, error?.code ?? 'server_error')
