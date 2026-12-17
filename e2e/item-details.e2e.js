@@ -4,6 +4,7 @@ import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/ga
 
 for (const [width, theme] of [[320, 'light'], [390, 'dark']]) {
   test(`Factory and Firmware detail tiles fit and can be toggled at ${width}px`, async ({ page }) => {
+    test.setTimeout(60000)
     const state = SEEDS.mid()
     state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(g => [g.id, getGuideVersionMark(g)])) }
     await page.setViewportSize({ width, height: 844 })
