@@ -90,7 +90,7 @@ const Top = styled.div`
   row-gap: 0.8rem;
   /* The Frame's gap: subgrid inherits it, the fallback columns need it. */
   column-gap: 1.5rem;
-  padding-top: var(--tens-grouped-page-gap, calc(1.25rem + env(safe-area-inset-top)));
+  padding-top: var(--tens-grouped-page-gap, var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))));
 
   &:empty {
     display: none;
@@ -121,7 +121,7 @@ const Panel = styled.aside`
   max-height: 100dvh;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 calc(1.25rem + env(safe-area-inset-bottom));
 `
 
 const PanelCard = styled.div`

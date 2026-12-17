@@ -27,7 +27,7 @@ const RootDiv = styled.main`
   gap: 0.85rem;
   max-width: 520px;
   margin: 0 auto;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 1rem calc(1.25rem + env(safe-area-inset-bottom));
   color: ${props => props.theme.color.text};
   font-variant-numeric: tabular-nums;
 `

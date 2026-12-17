@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Manual gameplay resets show gain, loss, and what stays. Confirmations count down separately for each reset and Scale Up tier; automated resets skip them. The first ten Scale Up actions preview their next unlock beside the button.
 
 ### Changed
+- Page titles sit closer to the iPhone status bar without overlapping it.
+- The Min It lobby uses distinct Duel, Group and Bot tiles in one row.
+- Live Min It matches show the best opponent’s score and whether you’re leading, tied for first, or behind.
 - Exit the Min It countdown in solo or bot rounds without spending the free round or a bot attempt.
 - The active Factory challenge uses a compact HUD with the timer and a rule-by-rule details panel.
 - Min It scores only goals that can rise between taps: peak balance, Bytes produced, or a generator tier that already has a producer. Players need the same build generation to play Friends matches together.
