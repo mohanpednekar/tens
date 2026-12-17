@@ -1191,7 +1191,7 @@ test('a tickspeed multiplier level speeds up delivery frequency, not the amount 
   // The displayed production figure is the raw per-delivery amount (owned) — level 3's ×1.21
   // speed bonus (10% per level) shortens how often a delivery lands, it never inflates the
   // amount, so this still reads +5 B.
-  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('Production: +5 B')
+  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('+5 Bytes')
   // The cumulative speed bonus no longer shows as a badge on the row itself (see "the
   // automation icon and percentage badge are removed from the tier row" below) — it's still
   // available in the tickspeed button's own title tooltip and the row's Details disclosure.
@@ -1232,7 +1232,7 @@ test('reaching 8 lifetime purchases of a tier multiplies its displayed productio
 
   // Crossing the 8-purchase milestone completes level 1: owned(10) × 1 B/tick × 1.35 = 13.5 B/tick
   // × 1.05 for the five earned achievements' stars (+1% each) = 14.2 B/tick (the displayed amount floors to match tickGame's own floored credit).
-  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('Production: +14 B')
+  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('+14 Bytes')
 })
 
 test('a tier shows its full per-tick production amount, not a reduced rate', async () => {
