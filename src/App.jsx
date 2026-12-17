@@ -488,7 +488,9 @@ function App() {
   }
 
   const { requestReset: requestSettingsReset, dialog: settingsResetDialog } = useResetConfirmation(
-    [currentPage, game.savesMeta?.activeSlotId, game.sandboxActive, isProductionFrozen(game.state)].join(':'),
+    [currentPage, game.savesMeta?.activeSlotId, game.sandboxActive, game.state.era?.count,
+      game.state.purge.count, game.state.scaleUpCount, game.state.overclockLastClaimCompletedLevels,
+      getActiveChallenge(game.state)?.id, isProductionFrozen(game.state)].join(':'),
   )
   const handleRestartPurge = () => {
     if (isProductionFrozen(game.state)) return
