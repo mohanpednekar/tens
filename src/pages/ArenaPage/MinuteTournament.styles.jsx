@@ -42,6 +42,8 @@ export const Stage = styled.section`
     background: none;
     box-shadow: none;
     > h1 { text-align: center; }
+    > .round-heading { display: flex; flex-wrap: wrap; gap: .35rem .65rem; align-items: center; justify-content: space-between; }
+    .round-heading h1 { margin: 0; }
   `}
   h2, h3, p, dl, dd { margin: 0; }
   p { line-height: 1.45; }
