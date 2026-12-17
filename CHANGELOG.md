@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- On iPhone, balances move into the notch shoulders when the safe area becomes available. The balances use theme colors without a solid bar behind them.
 
 ### Security
 
