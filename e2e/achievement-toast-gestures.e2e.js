@@ -38,6 +38,11 @@ test('an achievement toast expands on tap and dismisses on a horizontal touch sw
   await expect(requirement).toBeVisible()
   await expect(reward).toHaveText(/🎁.*Byte Generator unlocked/)
   await expect(reward).toHaveCSS('border-top-width', '1px')
+  await expect(reward).toHaveCSS('text-align', 'center')
+  const row = await reward.boundingBox()
+  const label = await reward.getByText('Byte Generator unlocked', { exact: true }).boundingBox()
+  // Allow for the leading gift; the text must not hug the left edge.
+  expect(Math.abs((label.x + label.width / 2) - (row.x + row.width / 2))).toBeLessThan(15)
   await expect(requirement).toHaveCSS('border-top-width', '0px')
   await details.tap()
   await expect(card.getByText('Ping for the first time')).toHaveCount(0)
