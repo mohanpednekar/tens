@@ -20,7 +20,7 @@ const Tile = styled.div`
   overflow-wrap: anywhere;
 
   dt { color: ${({ theme }) => theme.color.textMuted}; font-size: 0.78rem; }
-  dd { color: ${({ theme }) => theme.color.text}; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0; }
+  dd { color: ${({ theme }) => theme.color.text}; font-size: 0.875rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0; }
   small { display: block; color: ${({ theme }) => theme.color.textMuted}; font-size: 0.78rem; font-weight: 400; }
 `
 

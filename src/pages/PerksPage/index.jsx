@@ -1516,7 +1516,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="buy mode toggle"
-          details={{ stats: [['Bytes', 'Buy up to the next level', 'Default'], ['Bits', 'Buy 1 unit at a time', 'Overrides Buy Max']], note: 'Autobuyers follow this mode without changing their interval. Set per device.' }}
+          details={{ stats: [['Bytes', 'Buy up to the end of this level', 'Default'], ['Bits', 'Buy 1 unit at a time', 'Overrides Buy Max']], note: 'Autobuyers follow this mode without changing their interval. Set per device.' }}
           icon="🛒"
           name="Buy mode"
         >
