@@ -19,8 +19,8 @@ const Tradeoffs = styled.dl`
   > .gain { grid-column: 1 / -1; }
   dt { font-weight: 700; }
   .symbol { margin-inline-end: 0.35em; }
-  .gain dt, .keep .symbol { color: ${({ theme }) => theme.color.good}; }
-  .lose .symbol { color: ${({ theme }) => theme.color.warn}; }
+  .gain dt, .keep dt { color: ${({ theme }) => theme.color.good}; }
+  .lose dt { color: ${({ theme }) => theme.color.warn}; }
   dd { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
   ul { display: grid; gap: 0.28rem; margin: 0; padding: 0; list-style: none; }
   .note { grid-column: 1 / -1; color: ${({ theme }) => theme.color.textMuted}; }
