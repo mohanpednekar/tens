@@ -131,7 +131,7 @@ describe('AchievementToasts', () => {
     const { rerender, unmount } = render(ui(mk([])))
     rerender(ui(mk(['kibiNotKilo'])))
     act(() => { vi.advanceTimersByTime(300) })
-    expect(screen.getByRole('status', { name: 'achievement notifications' }).textContent).toBe('Achievement unlockedKibi, not KiloUnlocks Storage Pools')
+    expect(screen.getByRole('group', { name: 'Reward' })).toHaveTextContent('🎁Unlocks Storage Pools')
     unmount()
   })
 

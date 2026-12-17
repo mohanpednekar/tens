@@ -366,12 +366,13 @@ describe('Progress achievements subtab', () => {
     expect(within(pending).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['requirement'])
     // Expanded: the long requirement and the full reward.
     fireEvent.click(screen.getByLabelText('Click fast, buy max details'))
-    expect(within(pending).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['requirement', 'reward'])
-    expect(screen.getByLabelText('Click fast, buy max reward pending').textContent).toMatch(/^🎁Unlocks Buy max \(Firmware → Prestige\)$/)
+    expect(within(pending).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['requirement'])
+    expect(within(pending).getByRole('group', { name: 'Click fast, buy max reward pending' }).textContent).toMatch(/^🎁Unlocks Buy max \(Firmware → Prestige\)$/)
     unmount()
     renderOpen(<AchievementsPage game={gameWith({ quettaSpent: true, tier10Bought: true }, { purchased: { tier10: 1 } })} />)
     const earned = screen.getByLabelText('Quetta broke achievement earned')
-    expect(within(earned).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['done', 'reward'])
+    expect(within(earned).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['done'])
+    expect(within(earned).getByRole('group', { name: 'Quetta broke reward earned' })).toHaveTextContent('🎁')
   })
 
   it('an achievement with fine print has a tiny ⓘ that opens its Manual entry; others have none', () => {

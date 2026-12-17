@@ -237,6 +237,13 @@ const Detail = styled.span`
   ${props => (props.$oneLine ? 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;' : 'padding-left: 1.5em; text-indent: -1.5em;')}
 `
 
+const RewardDetail = styled(Detail)`
+  border-top: 1px solid currentColor;
+  margin-top: 0.15rem;
+  padding-top: 0.2rem;
+  font-weight: 600;
+`
+
 // A fixed-width symbol column, so requirement and reward text line up under each other.
 const Sym = styled.span`
   display: inline-block;
@@ -252,11 +259,17 @@ const InlineSym = styled(Sym)`
 `
 
 const SYMBOLS = { requirement: { glyph: '◎', label: 'requirement' }, reward: { glyph: '🎁', label: 'reward' } }
-const Line = ({ kind, full = false, earned = false, label, style, children }) => (
-  <Detail $oneLine={!full} $tone={kind === 'reward' && earned ? 'good' : undefined} aria-label={label} style={style}>
-    <Sym aria-label={SYMBOLS[kind].label} role="img">{SYMBOLS[kind].glyph}</Sym>{children}
-  </Detail>
-)
+const Line = ({ kind, full = false, earned = false, label, style, children }) => {
+  const isReward = kind === 'reward'
+  const Row = isReward ? RewardDetail : Detail
+  return (
+    <Row $oneLine={!full} $tone={isReward ? (earned ? 'good' : 'text') : undefined}
+      role={isReward ? 'group' : undefined} aria-label={label} style={style}>
+      <Sym aria-hidden={isReward || undefined} aria-label={isReward ? undefined : SYMBOLS[kind].label}
+        role={isReward ? undefined : 'img'}>{SYMBOLS[kind].glyph}</Sym>{children}
+    </Row>
+  )
+}
 
 // Level status: ✓ earned, ○ not yet, 🔒 not revealed yet — the same column as the ◎/🎁 symbols.
 const STATUS = { earned: '✓', open: '○', hidden: '🔒' }
@@ -294,6 +307,7 @@ const Muted = styled.span`
 
 const Good = styled.span`
   color: ${props => props.theme.color.good};
+  font-weight: 600;
 `
 
 // A level's expanded full text, indented under its name (past the status column).
@@ -762,7 +776,7 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false, tab
                                   <InfoButton aria-label={`${def.name} in the Manual`} onClick={() => onOpenManual(def.id)} type="button">ⓘ</InfoButton>
                                 )}
                                 {revealed && !lvlOpen && (!lvlEarned || !getAchievementShortReward(def)) && <Muted><InlineSym aria-label="requirement" role="img">◎</InlineSym>{withProgress(getAchievementShortRequirement(def), progress, def.progressLabel)}</Muted>}
-                                {revealed && !lvlOpen && lvlEarned && showReward && getAchievementShortReward(def) && <Good><InlineSym aria-label="reward" role="img">🎁</InlineSym>{getAchievementShortReward(def)}</Good>}
+                                {revealed && !lvlOpen && lvlEarned && showReward && getAchievementShortReward(def) && <Good role="group" aria-label={`${def.name} reward earned`}><InlineSym aria-hidden="true">🎁</InlineSym>{getAchievementShortReward(def)}</Good>}
                               </Detail>
                               </LevelLine>
                               {revealed && lvlOpen && (
