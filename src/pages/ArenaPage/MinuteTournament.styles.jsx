@@ -231,6 +231,7 @@ export const Actions = styled.div`
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: .48rem;
   min-width: 0;
+  ${p => p.$modes && css`grid-template-columns: repeat(${p.$modes}, minmax(0, 1fr));`}
   &[data-variant='factory'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   &[data-variant='factory'] > button { text-align: start; }
   @media (min-width: 680px) {
@@ -343,8 +344,17 @@ export const LobbyDeck = styled(Lobby)`
   }
   .deck-hud h2 { font-size: clamp(1.26rem, 5vw, 1.7rem); }
   .deck-hud .rules {
-    font: 600 .71rem/1.4 var(--mt-mono);
-    color: var(--mt-muted);
+    display: flex;
+    gap: .28rem;
+    flex-wrap: wrap;
+    font: 650 .71rem/1.4 var(--mt-mono);
+    color: var(--mt-text);
+  }
+  .deck-hud .rules span {
+    padding: .08rem .32rem;
+    border: 1px solid var(--mt-line);
+    border-radius: .24rem;
+    background: var(--mt-surface);
   }
 `
 
@@ -396,6 +406,16 @@ export const LobbyKey = styled(GameButton)`
     font-size: .87rem;
     overflow-wrap: anywhere;
   }
+  &&[data-mode] {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: .38rem;
+    min-height: 5.4rem;
+    padding: .42rem .24rem;
+  }
+  &[data-mode] .key-face { text-align: center; }
+  .mode-glyph { width: 2.1rem; height: 1.65rem; }
   .key-symbol { font-size: 1.08rem; line-height: 1; }
   .key-face { display: grid; gap: .18rem; min-width: 0; text-align: start; }
   .key-face small { color: var(--mt-muted); font: 600 .68rem/1.2 var(--mt-mono); }
