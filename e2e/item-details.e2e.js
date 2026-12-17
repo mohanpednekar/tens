@@ -20,10 +20,15 @@ for (const [width, theme] of [[320, 'light'], [390, 'dark']]) {
     const title = tier.getByRole('button', { name: 'Kilobytes', exact: true })
     await expect(title).toHaveAttribute('aria-expanded', 'false')
     await title.click()
-    await expect(tier.getByText(/^\+.* Bytes$/)).toBeVisible()
+    await expect(tier.getByRole('definition').filter({ hasText: /\+.* Bytes/ })).toBeVisible()
     await expect(tier.getByText(/^Every .*s$/)).toBeVisible()
     const nextLevel = tier.getByText('Next level', { exact: true })
     await expect(nextLevel).toBeVisible()
+    await expect(tier.getByText('Buys spend bits', { exact: true })).toBeVisible()
+    if (process.env.TENS_ITEM_DETAIL_SCREENSHOTS) {
+      await expect(page.getByRole('button', { name: /^Dismiss / })).toHaveCount(0, { timeout: 15000 })
+      await tier.screenshot({ path: `/tmp/tens-factory-details-${theme}.png` })
+    }
     await title.click()
     await expect(nextLevel).toHaveCount(0)
 
@@ -38,9 +43,6 @@ for (const [width, theme] of [[320, 'light'], [390, 'dark']]) {
 
     if (process.env.TENS_ITEM_DETAIL_SCREENSHOTS) {
       await details.screenshot({ path: `/tmp/tens-firmware-details-${theme}.png` })
-      await page.getByRole('button', { name: 'open systems', exact: true }).click()
-      await title.click()
-      await tier.screenshot({ path: `/tmp/tens-factory-details-${theme}.png` })
     }
   })
 }
