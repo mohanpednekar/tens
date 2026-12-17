@@ -64,6 +64,14 @@ const Card = styled(StatCard)`
   overscroll-behavior: contain;
   text-align: center;
   width: 100%;
+  ${p => p.$compactReset && css`
+    background: ${q => q.theme.color.surfaceRaised};
+    border: 1px solid ${q => q.theme.color.border};
+    box-shadow: none;
+    gap: ${q => q.theme.space.sm};
+    max-width: 22rem;
+    padding: ${q => q.theme.space.lg};
+  `}
   ${p => p.$prestige && css`
     background: ${q => q.theme.color.surfaceRaised};
     border: 1px solid ${q => q.theme.color.borderStrong};
@@ -101,6 +109,10 @@ const Title = styled.h2`
   flex: 0 0 auto;
   margin: 0;
   overflow-wrap: anywhere;
+  ${p => p.$compactReset && css`
+    text-align: start;
+    font-family: inherit;
+  `}
   ${p => p.$prestige && css`
     color: ${q => q.theme.color.warn};
     font-size: ${q => q.theme.type.scale.xl.size};
@@ -146,6 +158,10 @@ const Actions = styled.div`
     white-space: normal;
   }
 
+  ${p => p.$compactReset && css`
+    > button { flex-basis: 6.5rem; }
+  `}
+
   ${p => p.$prestige && css`
     flex-direction: column;
     > button { flex: 0 0 auto; width: 100%; }
@@ -171,6 +187,7 @@ const ConfirmDialog = ({
   onCancel,
   ariaLabel,
   prestige = false,
+  compactReset = false,
   titleIcon,
   subtitle,
 }) => {
@@ -235,14 +252,14 @@ const ConfirmDialog = ({
         if (event.target === event.currentTarget) cancel()
       }}
     >
-      <Card $raised $prestige={prestige}>
+      <Card $raised $prestige={prestige} $compactReset={compactReset}>
         {prestige ? <PrestigeHeader>
           {titleIcon && <div className="icon" aria-hidden="true">{titleIcon}</div>}
           <Title id={titleId} $prestige>{title}</Title>
           {subtitle && <p>{subtitle}</p>}
-        </PrestigeHeader> : <Title id={titleId}>{title}</Title>}
+        </PrestigeHeader> : <Title id={titleId} $compactReset={compactReset}>{title}</Title>}
         <Body ref={bodyRef} tabIndex={-1} aria-label="Confirmation details">{children}</Body>
-        <Actions $prestige={prestige}>
+        <Actions $prestige={prestige} $compactReset={compactReset}>
           {prestige ? <>{confirmButton}{cancelButton}</> : <>{cancelButton}{confirmButton}</>}
         </Actions>
       </Card>

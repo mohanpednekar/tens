@@ -10,12 +10,6 @@ const Tradeoffs = styled.dl`
   margin: 0;
   text-align: start;
 
-  > div {
-    padding: 0.45rem 0.55rem;
-    border: 1px solid ${({ theme }) => theme.color.border};
-    border-radius: 0.55rem;
-    background: ${({ theme }) => theme.color.surfaceSunken};
-  }
   > .gain { grid-column: 1 / -1; }
   dt { font-weight: 700; }
   .symbol { margin-inline-end: 0.35em; }
@@ -32,6 +26,24 @@ const Tradeoffs = styled.dl`
     text-align: center;
   }
   .disclosure dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  ${p => !p.$prestige && css`
+    row-gap: ${q => q.theme.space.sm};
+    column-gap: ${q => q.theme.space.md};
+    font-size: ${q => q.theme.type.scale.sm.size};
+
+    .gain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.2em 0.55em;
+      padding: ${q => q.theme.space.xs} 0 ${q => q.theme.space.sm};
+      border-bottom: 1px solid ${q => q.theme.color.border};
+    }
+    .gain dd { margin: 0; flex: 1 1 10em; }
+    dd { color: ${q => q.theme.color.text}; }
+    .note dd { color: inherit; }
+  `}
 
   ${p => p.$prestige && css`
     border-top: 1px solid ${q => q.theme.color.border};
@@ -101,7 +113,7 @@ function ResetTradeoffs({ prestige, gain, keep, lose, keepExtra = [], loseExtra 
   const loseId = `${id}-lose`
   const hasExtras = keepExtra.length > 0 || loseExtra.length > 0
   return <Tradeoffs $prestige={prestige}>
-    {!prestige && <div className="gain"><dt>Gain</dt><dd>{gain}</dd></div>}
+    {!prestige && <div className="gain"><dt><span className="symbol" aria-hidden="true">+</span><span>Gain</span></dt><dd>{gain}</dd></div>}
     <TradeoffColumn label="Keep" symbol="✓" listId={keepId} items={expanded ? [...keep, ...keepExtra] : keep} />
     <TradeoffColumn label="Lose" symbol="−" listId={loseId} items={expanded ? [...lose, ...loseExtra] : lose} />
     {note && <div className="note"><dt>Note</dt><dd>{note}</dd></div>}
@@ -140,7 +152,7 @@ export function useResetConfirmation(scope) {
 
   const dialog = active && (
     <ConfirmDialog open title={active.title} ariaLabel={active.ariaLabel} confirmLabel={active.confirmLabel} onCancel={dismiss}
-      prestige={active.prestige} titleIcon={active.icon} subtitle={active.status}
+      prestige={active.prestige} compactReset={!active.prestige} titleIcon={active.icon} subtitle={active.status}
       onConfirm={() => {
         if (pendingRef.current !== active) return
         dismiss()
