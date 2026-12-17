@@ -780,7 +780,8 @@ function App() {
 
   return (
     <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
-      <GlobalStyle $darkWeb={currentPage === 'darkweb'} $foldSingle={foldSingle} $maskedHinge={maskedHinge} />
+      <GlobalStyle $darkWeb={currentPage === 'darkweb'} $iPhone={Capacitor.getPlatform() === 'ios' && !iPad}
+        $foldSingle={foldSingle} $maskedHinge={maskedHinge} />
       {!game.restoringSandbox && <>
         {preludePending ? (
           <GuideSheet key="opening-prelude" guide={GUIDE_BY_ID[OPENING_PRELUDE_ID]} onAcknowledge={finishPrelude} />

@@ -12,7 +12,7 @@ import { KernelUpgrades } from 'pages/PerksPage'
 const Root = styled.main`
   width: min(680px, calc(100% - 2rem));
   margin-inline: auto;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 1.25rem;
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 1.25rem;
   display: grid;
   gap: .85rem;
 `

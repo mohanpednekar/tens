@@ -89,7 +89,7 @@ const RootDiv = styled.main`
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 calc(1.25rem + env(safe-area-inset-bottom));
 `
 
 // Topic text styles live on the body, so they travel with it into the side panel.

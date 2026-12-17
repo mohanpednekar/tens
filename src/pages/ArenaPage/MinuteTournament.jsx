@@ -89,6 +89,21 @@ function MinuteIntro({ onPlay, onSkip }) {
     </Actions>
   </>
 }
+function ModeGlyph({ mode }) {
+  return <svg className="mode-glyph" aria-hidden="true" viewBox="0 0 36 28" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+    {mode === 'duel' ? <>
+      <path d="m6 5 4 1 15 15-2 2L8 8 6 5Zm16 14 5-5m-2 7 4 4M30 5l-4 1-6 6m-5 5-4 4 2 2 4-4m-8-5 5 5m-3 2-4 4" />
+      <path d="M17 5h2M5 13v2m26-2v2" opacity=".55" />
+    </> : mode === 'group' ? <>
+      <path d="m18 5-8 14m8-14 8 14M10 19h16" opacity=".55" />
+      <circle cx="18" cy="6" r="4" /><circle cx="9" cy="20" r="4" /><circle cx="27" cy="20" r="4" />
+    </> : <>
+      <rect x="7" y="8" width="22" height="15" rx="4" />
+      <path d="M18 3v5m-14 6v4m28-4v4m-20-3h2m8 0h2m-9 4h6" />
+    </>}
+  </svg>
+}
+
 const priceOf = choice => choice.costUnit
   ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}`
   : formatBitsInNearestUnit(choice.cost)
@@ -148,6 +163,7 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
   const opponent = showStanding ? formatMetric(opponentScore, objective.measure) : null
   // Compact strings can round two distinct scores to the same text.
   const approximate = showStanding && score !== opponentScore && you === opponent ? '≈' : ''
+  const seedBadge = <span className="seed-multiplier" aria-label={`${seed.name}: ${seed.production} times production`} title={`${seed.name}: ×${seed.production} production`}>×{seed.production}</span>
   const pulsedSecond = useRef(null)
   useEffect(() => {
     if (!running) { pulsedSecond.current = null; return }
@@ -188,14 +204,15 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
           aria-label={prepping ? 'Preparation time remaining' : 'Round time remaining'} />
       </div>
       <div data-stat="peak">
-        <h2>Goal: {objective.label}</h2>
+        <div className="goal-heading"><h2>Goal: {objective.label}</h2>{showStanding && seedBadge}</div>
         <div className="score-line" data-competing={showStanding || undefined}>
           <span className="score-value own-score"><span className="stat-label">{showStanding ? 'You' : 'Score'}</span>
             <strong title={showStanding ? formatExact(score, objective) : undefined}>{approximate}{you}</strong></span>
-          {showStanding && <span className="score-value opponent-score"><span className="stat-label">Best opponent</span>
-            <strong title={formatExact(opponentScore, objective)}>{approximate}{opponent}</strong></span>}
-          {showStanding && <span className="standing" role="status" data-leading={rank === 'Leading' || undefined}>{rank}</span>}
-          <span className="seed-multiplier" aria-label={`${seed.name}: ${seed.production} times production`} title={`${seed.name}: ×${seed.production} production`}>×{seed.production}</span>
+          {showStanding ? <div className="opponent-reference">
+            <span className="score-value opponent-score"><span className="stat-label">Best opponent</span>
+              <strong title={formatExact(opponentScore, objective)}>{approximate}{opponent}</strong></span>
+            <span className="standing" role="status" data-leading={rank === 'Leading' || undefined}>{rank}</span>
+          </div> : seedBadge}
         </div>
       </div>
       <div data-stat="taps">
@@ -419,22 +436,24 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
         <Hero $compact className="deck-hud">
           <div className="deck-heading">
             <h2>Minute to Win It</h2>
-            <p className="rules">60s · 10 taps</p>
+            <p className="rules"><span>60s</span><span>10 taps</span></p>
           </div>
           {usesAttempts && <AttemptBank attempts={attempts} />}
         </Hero>
         {(friends || allowBots) && <LobbyModule aria-label="Match">
           <h3><span aria-hidden="true">⚔</span> Match</h3>
-          <Actions>
+          <Actions $modes={(friends ? 2 : 0) + Number(allowBots)}>
             {friends && <>
-              <LobbyKey variant="info" disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>
-                <span className="key-face">Host a duel<small aria-hidden="true">1 vs 1</small></span>
+              <LobbyKey data-mode="duel" aria-label="Host a duel" variant="info" disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>
+                <ModeGlyph mode="duel" /><span className="key-face">Duel<small aria-hidden="true">1 vs 1</small></span>
               </LobbyKey>
-              <LobbyKey variant="smart" disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>
-                <span className="key-face">Host a group<small aria-hidden="true">2–6 players</small></span>
+              <LobbyKey data-mode="group" aria-label="Host a group" variant="smart" disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>
+                <ModeGlyph mode="group" /><span className="key-face">Group<small aria-hidden="true">2–6 players</small></span>
               </LobbyKey>
             </>}
-            {allowBots && <LobbyKey variant={friends ? 'neutral' : 'primary'} disabled={!attempts?.balance} onClick={playBot}>Play a bot</LobbyKey>}
+            {allowBots && <LobbyKey data-mode="bot" aria-label="Play a bot" variant="primary" disabled={!attempts?.balance} onClick={playBot}>
+              <ModeGlyph mode="bot" /><span className="key-face">Bot<small aria-hidden="true">vs CPU</small></span>
+            </LobbyKey>}
           </Actions>
           {friends ? <form onSubmit={join}>
             <label htmlFor="minute-code">Friend’s room code</label>

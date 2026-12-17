@@ -216,6 +216,17 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
     expect(fits).toBe(true)
   }
   await code.clear()
+  const modeKeys = ['Host a duel', 'Host a group', 'Play a bot'].map(name => stage.getByRole('button', { name, exact: true }))
+  for (const width of [320, 430]) {
+    await page.setViewportSize({ width, height: 932 })
+    const positions = await Promise.all(modeKeys.map(key => key.boundingBox()))
+    expect(positions.every((box, i) => box.width >= 44 && box.height >= 44 && box.y === positions[0].y && (i === 0 || box.x > positions[i - 1].x))).toBe(true)
+  }
+  if (process.env.MINUTE_LOBBY_CAPTURE) {
+    await page.clock.runFor(15_000)
+    await expect(page.getByRole('button', { name: /^Dismiss / })).toHaveCount(0)
+    await page.screenshot({ path: '/tmp/tens-minit-arena-deck.png' })
+  }
   await stage.getByRole('button', { name: 'Play a bot', exact: true }).click()
   await expect(stage.getByRole('timer', { name: 'Preparation countdown' })).toBeVisible()
   await stage.getByRole('button', { name: 'Exit countdown', exact: true }).click()
@@ -250,6 +261,11 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   const scorePanel = await standings.locator('[data-stat="peak"]').boundingBox()
   expect(scorePanel.y).toBeGreaterThanOrEqual(clockStrip.y + clockStrip.height)
   expect(scorePanel.width).toBeCloseTo(clockStrip.width, 0)
+  const ownScore = await standings.locator('.own-score').boundingBox()
+  const opponent = await standings.locator('.opponent-reference').boundingBox()
+  expect(opponent.x).toBeGreaterThanOrEqual(ownScore.x + ownScore.width)
+  expect(opponent.y).toBeLessThan(ownScore.y + ownScore.height)
+
   expect(yours).toBeGreaterThan(await size(stage.getByRole('group', { name: 'Factory balance' }).getByText(/^\d.* B$/).first()))
 
   if (process.env.MINUTE_STANDINGS_PREVIEW) await page.screenshot({ path: '/tmp/tens-minit-behind.png' })

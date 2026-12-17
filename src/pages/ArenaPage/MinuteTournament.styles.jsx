@@ -185,20 +185,31 @@ export const Stats = styled.section`
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
+  .goal-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .45rem;
+  }
   .score-line[data-competing] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: .7rem;
   }
-  .score-line[data-competing] .own-score { grid-column: 1 / -1; }
   .score-line[data-competing] .own-score strong { font-size: clamp(1.58rem, 6.8vw, 2.3rem); }
-  .score-line[data-competing] .opponent-score { grid-column: 1; grid-row: 2; }
+  .opponent-reference {
+    display: grid;
+    justify-items: start;
+    gap: .23rem;
+    border-inline-start: 1px solid var(--mt-line);
+    padding-inline-start: .7rem;
+    min-width: 0;
+  }
   .opponent-score strong {
     color: var(--mt-text);
     font: 700 clamp(.86rem, 3.4vw, 1rem)/1.15 var(--mt-display);
   }
-  .score-line[data-competing] .standing { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; }
-  .score-line[data-competing] .seed-multiplier { grid-column: 2; }
   .standing {
     justify-self: start;
     padding: .12rem .28rem;
@@ -209,7 +220,6 @@ export const Stats = styled.section`
     font-weight: 700;
   }
   .standing[data-leading] { color: var(--mt-ready); }
-  .score-line[data-competing] .seed-multiplier { justify-self: end; align-self: center; }
   .seed-multiplier { color: var(--mt-muted); font: 650 .72rem var(--mt-mono); white-space: nowrap; }
   [data-stat='taps'] {
     grid-column: 1 / -1;
@@ -277,6 +287,7 @@ export const Actions = styled.div`
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: .48rem;
   min-width: 0;
+  ${p => p.$modes && css`grid-template-columns: repeat(${p.$modes}, minmax(0, 1fr));`}
   &[data-variant='factory'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   &[data-variant='factory'] > button { text-align: start; }
   @media (min-width: 680px) {
@@ -389,8 +400,17 @@ export const LobbyDeck = styled(Lobby)`
   }
   .deck-hud h2 { font-size: clamp(1.26rem, 5vw, 1.7rem); }
   .deck-hud .rules {
-    font: 600 .71rem/1.4 var(--mt-mono);
-    color: var(--mt-muted);
+    display: flex;
+    gap: .28rem;
+    flex-wrap: wrap;
+    font: 650 .71rem/1.4 var(--mt-mono);
+    color: var(--mt-text);
+  }
+  .deck-hud .rules span {
+    padding: .08rem .32rem;
+    border: 1px solid var(--mt-line);
+    border-radius: .24rem;
+    background: var(--mt-surface);
   }
 `
 
@@ -442,6 +462,16 @@ export const LobbyKey = styled(GameButton)`
     font-size: .87rem;
     overflow-wrap: anywhere;
   }
+  &&[data-mode] {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: .38rem;
+    min-height: 5.4rem;
+    padding: .42rem .24rem;
+  }
+  &[data-mode] .key-face { text-align: center; }
+  .mode-glyph { width: 2.1rem; height: 1.65rem; }
   .key-symbol { font-size: 1.08rem; line-height: 1; }
   .key-face { display: grid; gap: .18rem; min-width: 0; text-align: start; }
   .key-face small { color: var(--mt-muted); font: 600 .68rem/1.2 var(--mt-mono); }
@@ -564,7 +594,7 @@ export const RoundScreen = styled.dialog`
   max-height: none;
   margin: 0;
   overflow-y: auto;
-  padding: calc(.75rem + env(safe-area-inset-top)) clamp(.65rem, 3.5vw, 1.4rem) calc(.75rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(.75rem + env(safe-area-inset-top))) clamp(.65rem, 3.5vw, 1.4rem) calc(.75rem + env(safe-area-inset-bottom));
   border: 0;
   background: ${p => p.theme.color.surface};
   color: ${p => p.theme.color.text};
