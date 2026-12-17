@@ -1,13 +1,12 @@
 import { createServer } from 'vite'
 import { expect, test } from './player-test.js'
+import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 import { createViteConfig } from '../viteConfigFactory.js'
 
 let server
 let url
-
 test.beforeAll(async () => {
-  // Use the actual native-configured web bundle, not the public web game's feature flags.
   server = await createServer({
     ...createViteConfig({ capacitor: true }),
     configFile: false,
@@ -18,91 +17,87 @@ test.beforeAll(async () => {
 })
 test.afterAll(async () => { await server?.close() })
 
-for (const [theme, hide] of [['dark', 'pending'], ['light', 'rejected']]) {
-  test(`Snapshots actions clear the stale native tab bar: ${theme}, hide ${hide}`, async ({ page }, testInfo) => {
+for (const [theme, shouldCopy] of [['dark', false], ['light', true]]) {
+  test(`Review and ${shouldCopy ? 'copy' : 'cancel'} another device’s save: ${theme}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 430, height: 932 })
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
-    const sample = SEEDS.mid()
-    await page.addInitScript(({ sample, theme, hide }) => {
-      const accountToken = 'disposable-test-account'
-      const version = 'test-shared'
+    const sample = { ...SEEDS.mid(), guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(
+      GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)]),
+    ) } }
+    await page.addInitScript(({ sample, theme }) => {
       const now = Date.now()
+      const payload = JSON.stringify({ ...sample, purge: { ...sample.purge, points: 23 } })
       window.CapacitorCustomPlatform = { name: 'ios' }
-      window.requestedNavHide = 0
-      window.snapshotFixtureWrites = 0
+      window.deviceReads = 0
+      window.cloudWrites = 0
       window.Capacitor = {
-        PluginHeaders: [
-          ['NativeAppNav', ['hide']],
-          ['ICloudBackup', ['status', 'inspect', 'foreground', 'recoveryList', 'recoveryRead', 'forceReconcile']],
-        ].map(([name, methods]) => ({ name, methods: methods.map(name => ({ name, rtype: 'promise' })) })),
-        async nativePromise(plugin, method) {
-          if (plugin === 'NativeAppNav' && method === 'hide') {
-            window.requestedNavHide++
-            if (hide === 'rejected') throw new Error('Disposable test bridge rejected hide')
-            return new Promise(() => {})
-          }
+        PluginHeaders: [{ name: 'ICloudBackup', methods: ['status', 'deviceList', 'deviceRead', 'deviceBackup']
+          .map(name => ({ name, rtype: 'promise' })) }],
+        async nativePromise(plugin, method, args) {
+          if (plugin !== 'ICloudBackup') throw Error(`Unexpected plugin ${plugin}`)
           switch (method) {
-            case 'status': return { configured: true, forceReconciliation: true }
-            case 'foreground': return { otherActive: false }
-            case 'inspect': return { accountToken, version }
-            case 'recoveryList': return { entries: [1, 4, 12, 24, 168].map((hours, i) => ({
-              key: `${hours}-1`, version: `test-snapshot-${i}`, savedAt: new Date(now - hours * 3_600_000).toISOString(),
-              schemaVersion: sample.saveSchemaVersion,
-            })) }
-            case 'recoveryRead': return { payload: JSON.stringify(sample) }
-            case 'forceReconcile': window.snapshotFixtureWrites++; throw new Error('Test must not write')
-            default: throw new Error(`Unsupported disposable test bridge method: ${plugin}.${method}`)
+            case 'status': return { configured: true, deviceSaves: true }
+            case 'deviceList': return { accountToken: 'test-account', localId: 'own', entries: [{
+              id: 'guest', name: 'Office iPad', savedAt: new Date(now - 70 * 60_000).toISOString(),
+              version: 'guest-v1', schemaVersion: sample.saveSchemaVersion,
+            }] }
+            case 'deviceRead':
+              if (args.sourceId !== 'guest' || args.version !== 'guest-v1' || args.accountToken !== 'test-account') throw Error('Wrong source')
+              window.deviceReads++
+              return { payload }
+            case 'deviceBackup': window.cloudWrites++; throw Error('Backup is off in this test')
+            default: throw Error(`Unexpected iCloud method ${method}`)
           }
         },
       }
       localStorage.setItem('tens_theme_preference', theme)
-      localStorage.setItem('tens_game_state', JSON.stringify(sample))
+      localStorage.setItem('tens_whats_new_seen', '999.0.0')
+      localStorage.setItem('tens_game_state', JSON.stringify({ ...sample, purge: { ...sample.purge, points: 7 } }))
       localStorage.setItem('tens_last_save_timestamp', String(now))
-      localStorage.setItem('tens_icloud_sync_v1_0', JSON.stringify({ accountToken, version, localHash: 'a'.repeat(64) }))
-      sessionStorage.setItem('tens_review_icloud_recovery', '0')
-      // A pointer-intercepting stand-in for a retained UIKit overlay. The app
-      // uses its real CSS; the fixture models only the native obstruction.
-      document.addEventListener('DOMContentLoaded', () => {
-        const bar = document.createElement('div')
-        bar.setAttribute('aria-hidden', 'true')
-        Object.assign(bar.style, {
-          position: 'fixed', inset: 'auto 0 0', height: '74px', zIndex: '2147483647',
-          background: theme === 'light' ? '#dadbe1' : '#252730',
-        })
-        document.body.append(bar)
-      }, { once: true })
-    }, { sample, theme, hide })
+    }, { sample, theme })
     await page.goto(url)
-    const heading = page.getByRole('heading', { name: 'Snapshots', exact: true })
-    const content = page.getByRole('region', { name: 'Snapshot content' })
-    const continueButton = page.getByRole('button', { name: 'Continue playing' })
-    const deviceButton = page.getByRole('button', { name: 'Use this device’s progress everywhere…' })
-    await expect(heading).toBeVisible()
-    await expect.poll(() => page.evaluate(() => window.requestedNavHide)).toBeGreaterThan(0)
-    await expect(page.getByRole('main')).toHaveAttribute('data-native-nav-pending', '')
-    await expect(content).toBeVisible()
-    await expect(deviceButton).toBeVisible()
-    const snapshotsCapture = testInfo.outputPath(`snapshots-${theme}.png`)
-    await page.screenshot({ path: snapshotsCapture })
-    await testInfo.attach(`snapshots-${theme}`, { path: snapshotsCapture, contentType: 'image/png' })
+    // Trophy banners are unrelated to this settings photo/test fixture.
+    await page.addStyleTag({ content: '[aria-label="achievement notifications"] { display: none; }' })
+    await expect.poll(() => page.evaluate(() => window.deviceReads)).toBe(0)
+    await page.getByRole('button', { name: 'open tools', exact: true }).click()
+    await page.getByRole('button', { name: 'iCloud backup settings', exact: true }).click()
+    const backup = page.getByRole('region', { name: 'iCloud Backup', exact: true })
+    await expect(backup.getByRole('switch', { name: 'iCloud Backup' })).toHaveAttribute('aria-checked', 'false')
+    await backup.getByRole('button', { name: /^Snapshots / }).click()
+    if (shouldCopy) {
+      await backup.getByRole('textbox', { name: 'Device name' }).fill('Travel phone')
+      await backup.getByRole('button', { name: 'Save device name' }).click()
+      await expect(backup.getByText('Device name saved.')).toBeVisible()
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tens_icloud_device_name')).name)).toBe('Travel phone')
+    }
+    const other = backup.getByRole('region', { name: 'Office iPad', exact: true })
+    await expect(other.getByRole('heading', { name: 'Office iPad' })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.deviceReads)).toBe(0)
+    const screenshots = async title => {
+      const path = testInfo.outputPath(`${title}-${theme}.png`)
+      await page.screenshot({ path })
+      await testInfo.attach(`${title}-${theme}`, { path, contentType: 'image/png' })
+    }
+    await screenshots('device-list')
+    await other.getByRole('button', { name: 'Review latest backup: Office iPad', exact: true }).click()
+    const review = page.getByRole('dialog', { name: 'Review Office iPad' })
+    await expect(review.getByText('23', { exact: true })).toBeVisible()
+    await expect(review.getByText(/overwrites Game 1 on this device only/i)).toBeVisible()
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.points)).toBe(7)
+    await screenshots('device-confirmation')
     await page.setViewportSize({ width: 430, height: 520 })
-    const before = await deviceButton.boundingBox()
-    expect(before.y + before.height).toBeLessThanOrEqual(520 - 74)
-    await content.hover()
-    await page.mouse.wheel(0, 400)
-    await expect.poll(() => content.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
-    expect(await deviceButton.boundingBox()).toEqual(before)
-    // Trial clicks prove normal pointer hit testing without changing any save.
-    await continueButton.click({ trial: true })
-    await deviceButton.click()
-    await expect(page.getByRole('heading', { name: 'Replace shared progress?' })).toBeVisible()
-    await page.getByRole('button', { name: 'Replace progress on all devices' }).click({ trial: true })
-    await page.setViewportSize({ width: 430, height: 932 })
-    const confirmationCapture = testInfo.outputPath(`confirmation-${theme}.png`)
-    await page.screenshot({ path: confirmationCapture })
-    await testInfo.attach(`confirmation-${theme}`, { path: confirmationCapture, contentType: 'image/png' })
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-    await expect(heading).toBeVisible()
-    await expect.poll(() => page.evaluate(() => window.snapshotFixtureWrites)).toBe(0)
+    const confirm = review.getByRole('button', { name: 'Replace progress on this device', exact: true })
+    const before = await confirm.boundingBox()
+    expect(before.y + before.height).toBeLessThanOrEqual(520)
+    if (shouldCopy) await confirm.click()
+    else await review.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(review).toBeHidden()
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.points)).toBe(shouldCopy ? 23 : 7)
+    expect(await page.evaluate(() => window.deviceReads)).toBe(shouldCopy ? 2 : 1)
+    expect(await page.evaluate(() => window.cloudWrites)).toBe(0)
+    if (shouldCopy) {
+      await expect(backup.getByRole('button', { name: /^Before last replacement/ })).toBeVisible()
+      expect(await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('tens_icloud_before_copy_0')).payload).purge.points)).toBe(7)
+    }
   })
 }

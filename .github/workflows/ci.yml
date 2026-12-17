@@ -36,6 +36,7 @@ jobs:
         run: |
           ruby -c fastlane/Fastfile
           ruby fastlane/production_candidate_test.rb
+          ruby fastlane/internal_testflight_version_test.rb
 
       - name: Run tests
         run: yarn test
