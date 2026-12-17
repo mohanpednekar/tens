@@ -1161,7 +1161,7 @@ test('a byte-producing tier shows its per-tick production amount with the curren
   // The collapsed row shows only the owned count; production is in the details.
   expect(screen.getByLabelText(/^kilobytes layer$/i)).not.toHaveTextContent('+5 B')
   const layer = await expandTierDetails(user, 'kilobytes')
-  expect(layer).toHaveTextContent('Production: +5 B per delivery')
+  expect(layer).toHaveTextContent('+5 Bytes')
   expect(layer).not.toHaveTextContent('/sec')
 })
 
@@ -1250,7 +1250,7 @@ test('a tier shows its full per-tick production amount, not a reduced rate', asy
   expect(await expandTierDetails(user, 'megabytes')).toHaveTextContent('Production: +4 KB')
 })
 
-test('a tier row has no separate "Details" label — clicking its name reveals base/effective tickspeed', async () => {
+test('a tier name reveals the output cadence without repeating an unchanged base speed', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -1272,8 +1272,8 @@ test('a tier row has no separate "Details" label — clicking its name reveals b
   await user.click(trigger)
 
   expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  expect(megabytesLayer).toHaveTextContent(/base tickspeed: delivers every 2s/i)
-  expect(megabytesLayer).toHaveTextContent(/effective tickspeed: every 2s/i)
+  expect(megabytesLayer).toHaveTextContent(/every 2s/i)
+  expect(megabytesLayer).not.toHaveTextContent(/base 2s/i)
 })
 
 test('a tier row\'s "Effective tickspeed" breakdown reflects Overclock\'s boost to the global multiplier, not a hidden separate factor', async () => {
@@ -1299,7 +1299,8 @@ test('a tier row\'s "Effective tickspeed" breakdown reflects Overclock\'s boost 
   // 1.011^9 ≈ 1.1035 — the global figure must reflect the BOOSTED step (1.1%), not the
   // pre-Overclock baseline (1.01^9 ≈ 1.0937) — the effective period below (base 1s / 1.1035)
   // only matches the boosted value.
-  expect(kilobytesLayer).toHaveTextContent(/effective tickspeed: every 0\.91s \(tier ×1, global ×1\.1\)/i)
+  expect(kilobytesLayer).toHaveTextContent(/every 0\.91s/i)
+  expect(kilobytesLayer).toHaveTextContent(/base 1s · global speed ×1\.1/i)
 })
 
 test('tier details show that tier\'s own boost total (only covering lanes), and no boost line without a boost', async () => {
@@ -2791,7 +2792,7 @@ test('Firmware → Prestige upgrade names expand their description; values show 
   const toggle = screen.getByRole('button', { name: /^sleep mode details$/i })
   await user.click(toggle)
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByLabelText(/^sleep mode description$/i)).toHaveTextContent('4 / 40 / 400 / 4,000 / 4e4 PP')
+  expect(screen.getByLabelText(/^sleep mode description$/i)).toHaveTextContent(/\+4h away.*24h.*50% speed after 10 min/)
   await user.click(toggle)
   expect(screen.queryByLabelText(/^sleep mode description$/i)).not.toBeInTheDocument()
 })
