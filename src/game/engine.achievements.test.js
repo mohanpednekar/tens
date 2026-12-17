@@ -5,6 +5,8 @@ import {
   getAchievementProgress,
   getAchievementReward, isStorageUnlocked, upgradePoolCapacity,
   withManualLinkOpened,
+  enterChallenge,
+  exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
   getAchievementEffect,
@@ -53,6 +55,11 @@ const lateGame = () => {
     purchaseLevels: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 11])),
     globalTickspeedMultiplier: 40,
     overclockLastClaimCompletedLevels: 5,
+    challenges: {
+      ...initial.challenges, enteredCount: 2, exitedCount: 1, bitRotLosses: 1,
+      completed: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`F${i + 1}`, true])),
+      run: { ...initial.challenges.run, refreshes: 3 },
+    },
   }
 }
 
@@ -504,7 +511,7 @@ test('Broken Pencil earns exactly one star without reopening the completed Late 
     },
   }
   expect(getAchievementGroupStars(before, 'latePurge')).toEqual({ earned: 8, bonus: 1, total: 9, complete: true })
-  expect(getAchievementGroupStars(before, 'factoryChallenges')).toEqual({ earned: 0, bonus: 0, total: 1, complete: false })
+  expect(getAchievementGroupStars(before, 'factoryChallenges')).toEqual({ earned: 0, bonus: 0, total: 9, complete: false })
   expect(getAchievementProductionMultiplier(before)).toBe(1.09)
 
   const after = detectAchievements({
@@ -512,7 +519,7 @@ test('Broken Pencil earns exactly one star without reopening the completed Late 
     achievements: { ...before.achievements, counters: { ...before.achievements.counters, factoryChallengeRepeatWin: 1 } },
   })
   expect(getAchievementGroupStars(after, 'latePurge')).toEqual(getAchievementGroupStars(before, 'latePurge'))
-  expect(getAchievementGroupStars(after, 'factoryChallenges')).toEqual({ earned: 1, bonus: 0, total: 1, complete: true })
+  expect(getAchievementGroupStars(after, 'factoryChallenges')).toEqual({ earned: 1, bonus: 0, total: 9, complete: false })
   expect(getAchievementStars(after)).toBe(getAchievementStars(before) + 1)
   expect(getAchievementProductionMultiplier(after)).toBe(1.10)
 })
@@ -1090,5 +1097,48 @@ describe('reward carriers for the achievements that became secrets (#1349)', () 
     const at = pings => detectAchievements({ ...createInitialGameState(), achievements: { earned: { helloWorld: true, pingOfDeath: true }, counters: { pings } } })
     expect(isAchievementEarned(at(PRESS_ANY_KEY_PINGS - 1), 'pressAnyKey')).toBe(false)
     expect(isAchievementEarned(at(PRESS_ANY_KEY_PINGS), 'pressAnyKey')).toBe(true)
+  })
+})
+
+describe('Challenges group triggers', () => {
+  const withChallenges = patch => {
+    const base = createInitialGameState()
+    return detectAchievements({ ...base, challenges: { ...base.challenges, ...patch } })
+  }
+  const earnedIds = state => Object.keys(state.achievements.earned ?? {})
+  test.each([
+    ['howHardCanItBe', { enteredCount: 1 }],
+    ['altF4', { exitedCount: 1 }],
+    ['f1ForHelp', { completed: { F1: true } }],
+    ['outOfMemory', { completed: { F8: true } }],
+    ['blueScreen', { bitRotLosses: 1 }],
+    ['f5f5f5', { run: { ...createInitialGameState().challenges.run, refreshes: 3 } }],
+    ['f13Exists', { completed: { F13: true } }],
+  ])('%s is earned from the challenge record', (id, patch) => {
+    expect(earnedIds(withChallenges(patch))).toContain(id)
+    expect(earnedIds(withChallenges({}))).not.toContain(id)
+  })
+
+  it('does not count Restart-resettable progress below three refreshes, or completing only part of F1-F12', () => {
+    expect(earnedIds(withChallenges({ run: { ...createInitialGameState().challenges.run, refreshes: 2 } }))).not.toContain('f5f5f5')
+    const eleven = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`F${i + 1}`, true]))
+    expect(earnedIds(withChallenges({ completed: eleven }))).not.toContain('functionRow')
+    expect(earnedIds(withChallenges({ completed: { ...eleven, F12: true } }))).toContain('functionRow')
+    expect(earnedIds(withChallenges({ completed: { F12: true } }))).not.toContain('f13Exists')
+  })
+
+  it('entering then exiting an already-completed challenge earns How hard can it be? and Alt+F4 immediately', () => {
+    const base = createInitialGameState()
+    const ready = { ...base, purge: { ...base.purge, count: 1000 }, autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 1])), challenges: { ...base.challenges, completed: { F2: true } } }
+    const entered = enterChallenge('F2')(ready)
+    expect(entered).not.toBe(ready)
+    expect(earnedIds(entered)).toContain('howHardCanItBe')
+    expect(earnedIds(entered)).not.toContain('altF4')
+    expect(earnedIds(exitChallenge(entered))).toContain('altF4')
+  })
+
+  it('stays hidden until the Challenges page is revealed', () => {
+    const group = ACHIEVEMENT_GROUPS.find(g => g.id === 'factoryChallenges')
+    expect(group.reveal).toEqual({ kind: 'challengesPageUnlocked' })
   })
 })

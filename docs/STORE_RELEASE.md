@@ -488,3 +488,149 @@ the app's primary TestFlight localization. It does not build, upload, notify or 
 See [iCloud backup prerequisites and device QA](ICLOUD_BACKUP.md). Its default signing and
 feature configuration are unchanged; do not enable it until the App ID, container, profiles,
 and production schema are ready.
+
+## Launch tracks, version numbers, and production hotfixes
+
+### Three tracks, one codebase
+
+| Track | Who gets it | What goes in it |
+| --- | --- | --- |
+| Alpha | Internal TestFlight (Tens Internal) | CI-green main builds, including unfinished work and internal tools. |
+| Beta | External TestFlight (Tens Public) | Deliberate builds for public testing. Keep Dev Mode out; test one upcoming feature at a time. |
+| Production | iPhone and iPad App Store | The core game for the Grand Premiere. After that, ship one new feature per tested update. |
+
+Keep a single feature table with Alpha, Beta and Production columns. Editing a
+Beta switch must not change Production. Treat those switches as build inputs
+from a reviewed commit, not live dashboard switches. Existing player progress
+must survive when a feature is held back. Browser distribution is separate
+from Apple's groups; Android is not part of the first public release.
+
+### Release Candidate is a test group, not a fourth track
+
+The private **Release Candidate** group exists in App Store Connect with
+automatic distribution off. Give it an ordinary, App Store-eligible upload
+built with the Production feature switches. Never mark that upload
+**Internal Only**. Select the exact version and build on an iPhone and iPad.
+On devices that also receive Alpha, turn off TestFlight auto-updates for TENS
+during RC testing so a newer Alpha build cannot replace it.
+
+Test a fresh install and a beta-to-RC upgrade with a disposable save. Verify
+the core progression through first Purge, persistence and offline progress,
+and that held-back features have no entry points. Submit the exact signed
+build that passed. If anything changes, upload and retest a new build.
+Keep **Manually release this version** in App Store Connect. Players can
+still receive the released version automatically if App Updates is enabled
+on their device.
+
+### Ongoing production candidates
+
+Check for a release-worthy change up to three times a week. Only stage a new
+candidate for meaningful changes to the approved Production scope; a quiet
+week can have zero builds. Use the reviewed, upload-only Production lane and
+record the exact version/build. Do not promote Alpha or Beta, replace a
+candidate already under review, submit for App Review, or release the app.
+Once the candidate is processed and passes the agreed device and listing
+checks, notify the owner that the editable draft is ready to submit.
+
+### One release identity, two version numbers
+
+- **Git and engineering:** keep SemVer in the package, changelog and Git
+  release tags. For example, `v1.0.0` is the first public release;
+  `v1.0.1` could be its first hotfix.
+- **App Store:** use the unpadded calendar format `YY.M.D`. Start with the
+  current date in **Asia/Kolkata**, for example `26.12.16`. If that version
+  is already reserved or used, advance by a real calendar day until the
+  version is unused and higher than the most recent App Store version.
+  At month or year end, roll into the next calendar month or year.
+  Use `27.1.5`, not `27.01.05`.
+- **Build number:** keep it separate. A rebuilt RC for the same intended
+  release keeps its App Store version and gets a new build number. Record
+  which exact build passed; don't submit “the latest” by guesswork.
+- **Announcement:** “TENS 1.0: Grand Premiere” is the launch name. The App
+  Store listing and support use the actual calendar version and build.
+
+For each candidate, record the Git SemVer, App Store version, signed build
+number, full source commit, and exact Production feature-table revision.
+Record the final approval and release against that same identity. Example:
+Git `v1.0.0` → App Store `26.12.16` → build `NNN`, pinned to the source
+commit and Production switches. The date example is not a reservation.
+
+**Implementation status:** [the production workflow PR](https://github.com/mohanpednekar/tens/pull/1685)
+(merged) added the separate iOS marketing-version input and the receipt written
+after Apple processes the build; see the Release Candidate steps near the top of
+this file. The lane only accepts a shipping version of 1.0.0 or newer, so it
+cannot produce a candidate until the package is at 1.0.0. Do not rename an
+existing App Store draft or push a release tag as a side effect of this policy.
+
+### Production hotfix
+
+1. Branch from the exact source commit of the build that is live, not from
+   current `main` or the newest Beta. Keep its Production feature switches
+   unchanged so the hotfix does not introduce unfinished features.
+2. Fix and test the isolated patch. Bump Git SemVer (for example,
+   `v1.0.0` → `v1.0.1`) and allocate the next eligible App Store date
+   version and build number.
+3. Verify the exact signed hotfix in Release Candidate, submit that build
+   for App Review, and release it manually once approved.
+4. Apply the same bug fix forward to `main` and any active Beta release
+   branch that needs it. Do not merge feature work back into the hotfix.
+
+[Apple: version number](https://developer.apple.com/help/glossary/version-number/) ·
+[Apple: testing and submitting the same build](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases/) ·
+[Apple: manual release](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/select-an-app-store-version-release-option/)
+
+## Asset review before App Review and the premiere
+
+Asset review is a separate sign-off from CI or App Review approval. Only feature what is available on the platform and build being promoted. Keep held-back features out of the App Store listing, in-app release notes, and premiere placement on the website until they are live. Lock the
+Production switches, then approve the build and the assets together. Review
+a named set, pinned to the same source commit and Production profile as the
+signed RC, without overwriting the published store listing or public website.
+
+### Review the generated pack, not each capture step
+
+Generate a private review pack from the Production profile: ordered iPhone
+and landscape iPad contact sheets, original screenshots at full size, draft
+listing copy, and a manifest identifying the source build or commit,
+feature-table revision, device class, resolution and locale. Include an
+App Store preview only if we choose to make one. Automated checks should flag
+invalid dimensions and missing slots; the owner reviews the visuals and copy
+and can send individual assets back for recapture. The pipeline may upload to
+an editable App Store Connect draft, without submitting or releasing it. Do
+not overwrite manual changes; if a revised pack is needed after manual edits,
+review what will be replaced before uploading again. Verify Apple's processed
+preview, and submit only after the owner explicitly approves the exact draft.
+
+### Promo media lives on the website
+
+Do not bundle, stream, or embed promotional trailers, teasers, feature ads,
+or a media gallery in the app. Use a single **TENS Website** link in About,
+opening `https://tens.mohanpednekar.com/` in the system browser. Verify that
+it opens the landing page, not the web game or a video host. This does not
+change in-game art, audio, the app icon or splash. Screenshots and any
+approved preview for the App Store listing are separate from the app.
+
+| Set | Check |
+| --- | --- |
+| App Store gameplay screenshots | Real current gameplay only. Capture Foundry/storage, a fully populated Factory, and the first Purge or another core milestone. Keep titles and controls legible. Check the required Dynamic Island iPhone and 13-inch iPad slots. Use landscape for iPad with enough genuine progress to fill the screen; iPad mini images are useful for the website but do not replace the required 13-inch set. |
+| Icon and identity | Inspect the archive's icon and the startup splash on the candidate (including supported appearances). Check the same TENS glass-bar mark and name across listing, site, and social creative. |
+| Listing and App Preview | Match the RC's actual features, supported devices and disclosures. If we upload an App Store preview, make a separate cut from real in-app footage. Don't reuse a cinematic trailer with unreleased modes or an obsolete TestFlight end card as the App Preview. |
+| Website, trailer and announcements | The premiere cut and landing-page headline show the core game only. Keep old teasers and later feature clips out of launch placements if they imply those features are included. Verify crop, legibility, audio/licensing and final links. Swap the primary iOS CTA and publish the public announcement only after the App Store download works. |
+
+Review in this order: **build and scope → device capture and copy → upload
+to the editable draft → verify the processed storefront preview → edit as
+needed → final sign-off → submit**. For each approved asset record filename, device/resolution, build
+or capture source, and where it will be used; note whether it is a native
+capture or browser evidence. Re-review any asset affected by a new RC, changed
+feature switch, or visible bug fix. For a production hotfix with no visual or
+scope changes, verify that the existing set still matches rather than
+regenerating it automatically.
+
+**Known gaps to fix before sign-off:** the current iOS listing copy mentions
+Sprints, and the store generator's required 13-inch iPad preset is portrait.
+The premiere needs core-only listing copy and a reviewed landscape iPad set.
+A browser gallery, existing trailers, and previous TestFlight uploads do not
+count as approval of the 1.0 listing.
+
+[Apple: screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) ·
+[Apple: App Preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/) ·
+[Apple: accurate metadata and real gameplay](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata)
