@@ -27,6 +27,7 @@ const boot = async ({ context, page }, {
     }))
   }, { native, fresh, era, pp, purges })
   await page.goto('')
+  return cdp
 }
 
 const capture = async (page, mode) => {
@@ -76,4 +77,18 @@ test('no HUD is shown over the first session prologue', async ({ context, page }
   await boot({ context, page }, { fresh: true })
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(balances(page)).toHaveCount(0)
+})
+
+test('a late native safe area replaces the fallback balance without a viewport resize', async ({ context, page }) => {
+  const cdp = await boot({ context, page }, { inset: 0 })
+  const strip = balances(page)
+  await expect(page.getByRole('heading', { name: /factory/i, level: 1 })).toBeVisible()
+  await expect(strip).toHaveCount(0)
+
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59 } })
+  await expect(strip.getByRole('group', { name: /^Factory Bytes: / })).toBeVisible()
+  await expect(strip.getByRole('group', { name: 'Purge Points: 5', exact: true })).toBeVisible()
+
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, topMax: 0 } })
+  await expect(strip).toHaveCount(0)
 })
