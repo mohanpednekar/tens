@@ -1,7 +1,8 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import styled from 'styled-components'
 import Button from 'components/Button'
-import ConfirmDialog from 'components/ConfirmDialog'
+import { resetConfirmationsRemaining } from 'game/resetConfirmation'
+import { useResetConfirmation } from 'components/ResetConfirmation'
 import PageHeader from 'components/PageHeader'
 import { SidePanelLayout } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
@@ -34,15 +35,30 @@ const RebootButton = styled(Button)`
 const kernels = n => `${formatAmount(n)} ${n === 1 ? 'Kernel' : 'Kernels'}`
 
 export default function HyperscalePage({ game, rebootIntroPending = false, tabletSinglePage = false }) {
-  const [confirming, setConfirming] = useState(false)
   const rebootSummaryId = useId()
   const { state, actions } = game
   const balance = state.eons?.balance ?? 0
   const era = state.era?.count ?? 0
   const ready = isEraEligible(state)
   const canReboot = ready && !rebootIntroPending
+  const confirmsReboot = resetConfirmationsRemaining('reboot') > 0
   const earnedKernels = era > 0 || balance > 0
   const award = kernels(getEonsAwarded(state))
+  const { requestReset, dialog: resetDialog } = useResetConfirmation(
+    [game.savesMeta?.activeSlotId, game.sandboxActive, era, canReboot].join(':'),
+  )
+  const reboot = () => {
+    if (!canReboot) return
+    requestReset({
+      key: 'reboot', title: 'Reboot?', icon: '⏻', confirmLabel: 'Reboot', prestige: true, rewardLabel: 'Reboot reward',
+      gain: `+${award} and a new era`,
+      lose: ['Unspent PP', 'Owned Flops', 'Compression', 'Factory tiers and resources', 'Live Foundry balances and disks'],
+      loseExtra: ['Purge count'],
+      keep: ['Foundry reprovisioning', 'Kernels and their upgrades', 'Hyperscalers', 'Achievements', 'Automation'],
+      keepExtra: ['Overflow', 'System log'],
+      run: actions.eraAscend,
+    })
+  }
   return (
     <SidePanelLayout enabled={tabletSinglePage && earnedKernels} label="Upgrade details" placeholder="Pick an upgrade to see its details.">
       <Root>
@@ -53,22 +69,13 @@ export default function HyperscalePage({ game, rebootIntroPending = false, table
           <h2>Reboot</h2>
           <p id={rebootSummaryId}>Ready. Next Reboot awards {award}.</p>
           <RebootButton type="button" variant="prestige" disabled={!canReboot} aria-describedby={rebootSummaryId}
-            aria-label={canReboot ? 'Reboot — open confirmation' : 'Reboot — introduction pending'}
-            onClick={() => setConfirming(true)}>⏻ Reboot…</RebootButton>
+            aria-label={canReboot ? (confirmsReboot ? 'Reboot — open confirmation' : 'Reboot') : 'Reboot — introduction pending'}
+            onClick={reboot}>⏻ Reboot{confirmsReboot ? '…' : ''}</RebootButton>
         </RebootCard>}
         {earnedKernels
           ? <KernelUpgrades game={game} />
           : <RebootCard><h2>Hyperscalers</h2><p>Spend Kernels from your first Reboot to buy Hyperscalers. They build your Factory’s Flops boost over time.</p></RebootCard>}
-        <ConfirmDialog open={confirming && canReboot} title="Reboot?" confirmLabel="Reboot" confirmVariant="prestige"
-          cancelLabel="Cancel" onCancel={() => setConfirming(false)}
-          onConfirm={() => {
-            if (canReboot) actions.eraAscend()
-            setConfirming(false)
-          }}>
-          <p>Start a new era and gain {award}.</p>
-          <p><strong>Resets:</strong> Live Foundry balances and disks, Factory tiers and resources, unspent PP and Purge count, Compression, and owned Flops units.</p>
-          <p><strong>Keeps:</strong> Foundry upgrades that rebuild automatically, Kernels, Hyperscalers and Kernel upgrades, achievements, automation unlocks and preferences, Overflow, System log, and access to Factory and Compute.</p>
-        </ConfirmDialog>
+        {resetDialog}
       </Root>
     </SidePanelLayout>
   )

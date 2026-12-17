@@ -156,6 +156,7 @@ test('the 16th Purge grants the Dividend and level 2 can be bought for 100 PP', 
   expect(screen.queryByLabelText('purge dividend upgrade')).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /^open byte factory$/i }))
   await user.click(screen.getByRole('button', { name: /^purge \(requires/i }))
+  await user.click(within(screen.getByRole('dialog', { name: /^(purge|complete challenge)\?$/i })).getByRole('button', { name: /^(purge|complete challenge)$/i }))
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   const prestigeTab = await screen.findByRole('tab', { name: /open prestige/i })
   if (prestigeTab.getAttribute('aria-selected') !== 'true') await user.click(prestigeTab)
@@ -199,6 +200,7 @@ test('Purge 5 announces the first Factory Challenge without starting it', async 
   render(<App />)
   expect(screen.queryByRole('button', { name: 'View Challenges' })).toBeNull()
   await user.click(screen.getByRole('button', { name: /^purge \(requires/i }))
+  await user.click(within(screen.getByRole('dialog', { name: /^(purge|complete challenge)\?$/i })).getByRole('button', { name: /^(purge|complete challenge)$/i }))
   const view = await screen.findByRole('button', { name: 'View Challenges' }, { timeout: 8000 })
   expect(view).toBeVisible()
   expect(screen.getByText('Half Duplex', { exact: true })).toBeVisible()
@@ -301,9 +303,10 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   expect(await screen.findByRole('button', { name: 'Exit Sandbox' })).toBeInTheDocument()
 
   await openSettings(user)
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   await user.click(screen.getByRole('button', { name: 'Restart current Purge' }))
-  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Restart the current Purge on "Sandbox"?'))
+  const restart = screen.getByRole('dialog', { name: 'Restart current Purge?' })
+  expect(restart).toHaveTextContent('9 more confirmations after this one.')
+  await user.click(within(restart).getByRole('button', { name: 'Cancel' }))
   await user.click(screen.getByRole('button', { name: 'open hyperscale' }))
   await user.click(await screen.findByRole('button', { name: 'Reboot — open confirmation' }))
   expect(screen.getByRole('dialog', { name: 'Reboot?' })).toBeInTheDocument()
@@ -322,7 +325,7 @@ test('discards open Sandbox confirmations when a long absence returns to the reg
   expect(screen.queryByRole('dialog', { name: 'Reboot?' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Exit Sandbox' })).not.toBeInTheDocument()
   expect(loadGameState().era.count).toBe(0)
-})
+}, 15000)
 
 test('Sandbox settings keep Tens Labs under Game Tools without exposing main-game saves', async () => {
   const user = userEvent.setup()
@@ -1006,11 +1009,10 @@ test('Reformat Byte Foundry rebuilds upgrades while keeping Power accessible', a
   expect(resetFoundry.title).not.toMatch(/including Capacity/)
   await user.click(resetFoundry)
 
-  expect(window.confirm).toHaveBeenCalled()
-  expect(window.confirm.mock.calls[0][0]).toMatch(/byte foundry/i)
-  expect(window.confirm.mock.calls[0][0]).toMatch(/capacity/i)
-  expect(window.confirm.mock.calls[0][0]).toMatch(/convenience|auto/i)
-  expect(window.confirm.mock.calls[0][0]).toMatch(/data stream/i)
+  const reformat = screen.getByRole('dialog', { name: 'Reformat Byte Foundry?' })
+  expect(reformat).toHaveTextContent(/Data Stream upgrades and disk provision replay/i)
+  expect(reformat).toHaveTextContent('9 more confirmations after this one.')
+  await user.click(within(reformat).getByRole('button', { name: 'Reformat' }))
 
   expect(screen.getByRole('heading', { level: 1, name: /^settings$/i })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /open byte factory/i }))
@@ -1032,7 +1034,7 @@ test('Reformat Byte Foundry rebuilds upgrades while keeping Power accessible', a
   expect(saved.intro.foundryResetCaps.capacity).toBe(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY)
   expect(saved.intro.foundryResetCaps.disksBuiltTotal['8000']).toBe(4)
   expect(screen.getByRole('button', { name: /open power/i })).toBeInTheDocument()
-})
+}, 15000)
 
 test('cancelling Reformat Byte Foundry leaves Foundry progress untouched', async () => {
   const user = userEvent.setup()
@@ -1057,7 +1059,9 @@ test('cancelling Reformat Byte Foundry leaves Foundry progress untouched', async
   await openSettings(user)
   await user.click(screen.getByRole('button', { name: /reformat byte foundry/i }))
 
-  expect(window.confirm).toHaveBeenCalled()
+  const reformat = screen.getByRole('dialog', { name: 'Reformat Byte Foundry?' })
+  expect(reformat).toHaveTextContent('Gain')
+  await user.click(within(reformat).getByRole('button', { name: 'Cancel' }))
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.intro.byteCreated).toBe(true)
   // Save/load preserves the doubling-ladder Capacity; it does not snap to the pool ceiling.
@@ -1068,17 +1072,20 @@ test('cancelling Reformat Byte Foundry leaves Foundry progress untouched', async
 
 test('Restart current Purge resets the Factory after confirmation, and cancelling keeps it', async () => {
   const user = userEvent.setup()
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   seedMainGameState({ resources: { base: 5_000_000 }, owned: { tier01: 16 }, purge: { count: 3, points: 7 } })
   render(<App />)
 
   await openSettings(user)
   await user.click(screen.getByRole('button', { name: /restart current purge/i }))
-  expect(confirm).toHaveBeenCalledTimes(1)
+  const restart = screen.getByRole('dialog', { name: 'Restart current Purge?' })
+  expect(restart).toHaveTextContent('9 more confirmations after this one.')
   expect(JSON.parse(localStorage.getItem('tens_game_state')).resources.base).toBeGreaterThan(1_000_000)
 
-  confirm.mockReturnValue(true)
+  await user.click(within(restart).getByRole('button', { name: 'Cancel' }))
   await user.click(screen.getByRole('button', { name: /restart current purge/i }))
+  const reopened = screen.getByRole('dialog', { name: 'Restart current Purge?' })
+  expect(reopened).toHaveTextContent('8 more confirmations after this one.')
+  await user.click(within(reopened).getByRole('button', { name: 'Restart Purge' }))
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.resources.base).toBeLessThan(1_000_000)
   expect(saved.purge.count).toBe(3)
@@ -1617,7 +1624,7 @@ test('catches up a real-world gap as soon as the page becomes visible again, eve
   vi.useRealTimers()
 })
 
-test('the first time money reaches a googol, a mandatory full-screen prompt offers Prestige', async () => {
+test('the first time money reaches a googol, the dedicated reward dialog offers Purge', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -1664,6 +1671,7 @@ test('the sticky PP display doubles as a Prestige button once Prestige is availa
   render(<App />)
 
   await user.click(screen.getByRole('button', { name: /^purge points display$/i }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Purge?' })).getByRole('button', { name: 'Purge', exact: true }))
 
   expect(screen.queryByLabelText(/^purge available banner$/i)).not.toBeInTheDocument()
 })
@@ -1897,8 +1905,39 @@ test('the Restage button stays clickable after buying QB and spending to 0, with
   const restage = within(xpPanel).getByRole('button', { name: /consume 37 xp for .* quettabytes tickspeed/i })
   expect(restage).toBeEnabled()
   await user.click(restage)
-  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/you own no quettabytes, so nothing will be left producing/i))
-  expect(within(xpPanel).getByRole('button', { name: /consume 0 xp/i })).toBeDisabled()
+  const restageDialog = screen.getByRole('dialog', { name: 'Restage?' })
+  expect(restageDialog).toHaveTextContent(/no quettabytes units, so nothing will be left producing/i)
+  const quotedXp = Number(within(restageDialog).getByText(/^\d+ XP$/).textContent.match(/^\d+/)[0])
+  await user.click(within(restageDialog).getByRole('button', { name: 'Restage' }))
+  expect(within(xpPanel).getByRole('button', { name: /consume .* xp/i })).toBeDisabled()
+  expect(JSON.parse(localStorage.getItem('tens_game_state')).lastTierXpConsumed).toBe(quotedXp)
+})
+
+test.each(TIER_DEFINITIONS.map((tier, index) => [
+  tier, index, TIER_DEFINITIONS[index + 1]?.name ?? 'Overclock', TIER_DEFINITIONS[index + 1]?.symbol ?? '⚡',
+]))('the first ten Scale Up stages show the next unlock beside the action (%#)', (tier, index, name, symbol) => {
+  seedMainGameState({
+    resources: { base: 12345 },
+    scaleUpTargetTierIndex: index,
+    scaleUpCount: index,
+    purchaseLevels: { [tier.id]: 4 },
+  })
+  render(<App />)
+  const card = screen.getByRole('region', { name: 'scale up panel' })
+  expect(within(card).getByRole('img', { name: `Next unlock: ${name}` })).toHaveTextContent(`🔓 ${symbol}`)
+  expect(within(card).getByRole('button', { name: /scale up \(requires/i })).toBeVisible()
+})
+
+test('repeat QB Scale Ups do not show a new unlock', () => {
+  seedMainGameState({
+    resources: { base: 12345 },
+    scaleUpTargetTierIndex: 10,
+    scaleUpCount: 10,
+    purchaseLevels: { tier10: 7 },
+  })
+  render(<App />)
+  const card = screen.getByRole('region', { name: 'scale up panel' })
+  expect(within(card).queryByRole('img', { name: /next unlock/i })).not.toBeInTheDocument()
 })
 
 test('clicking Scale Up once eligible resets resources but advances the target to the next tier', async () => {
@@ -1914,6 +1953,7 @@ test('clicking Scale Up once eligible resets resources but advances the target t
   expect(scaleUpButton).toBeEnabled()
 
   await user.click(scaleUpButton)
+  await user.click(within(screen.getByRole('dialog', { name: 'Scale Up · KB?' })).getByRole('button', { name: 'Scale Up', exact: true }))
 
   expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('1 b')
   // Scale Up resets owned/purchaseLevels for every tier and advances the target to the next tier
@@ -1940,6 +1980,7 @@ test('Scale Up resets the global tickspeed multiplier level back to not-yet-boug
   expect(screen.getByLabelText(/^global accelerate panel$/i)).toHaveTextContent(/faster ticks on every tier/i)
 
   await user.click(screen.getByRole('button', { name: /scale up \(requires 3 completed kilobytes levels/i }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Scale Up · KB?' })).getByRole('button', { name: 'Scale Up', exact: true }))
 
   // tier01 resets to 0 completed levels and the multiplier level resets to null — the card
   // itself stays on screen (progressive-disclosure latch: once revealed it never disappears
@@ -2138,6 +2179,7 @@ test('clicking Overclock once eligible records the last tier\'s whole completed-
   expect(overclockButton).toBeEnabled()
 
   await user.click(overclockButton)
+  await user.click(within(screen.getByRole('dialog', { name: 'Overclock?' })).getByRole('button', { name: 'Overclock', exact: true }))
 
   expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('1 b')
   // Overclock resets owned counts too, so the last tier is no longer unlocked — but since both

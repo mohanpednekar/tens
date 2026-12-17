@@ -1,3 +1,4 @@
+import { useResetConfirmation } from 'components/ResetConfirmation'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import { COST_ICON, POWER_ENTITY_ICONS } from 'components/icons'
 import { getLakeAction, ATTENTION_HIGH } from 'game/navAttention'
@@ -401,6 +402,9 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
   const showHeader = section !== 'body'
   const showBody = section !== 'header'
   const headerOnly = section === 'header'
+  const { requestReset, dialog: resetDialog } = useResetConfirmation(
+    [tierIndex, state.era?.count, state.purge?.count, JSON.stringify(state.intro?.poolResetCount ?? {})].join(':'),
+  )
   const visibleTiers = tierIndex != null ? [tierIndex] : getVisibleLakeTierIndexes(state)
   if (visibleTiers.length === 0) return null
 
@@ -578,7 +582,13 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                   {resetAvailable ? (
                 <ActionButton
                   aria-label={`flush the ${label} Storage Pool`}
-                  onClick={() => actions.flushStoragePool(tierIndex)}
+                  onClick={() => requestReset({
+                    key: 'compactPool', title: `Flush ${label} Storage Pool?`, confirmLabel: 'Flush Pool',
+                    gain: `Permanent ${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)} Tape Drive capacity and free disk rebuilding.`,
+                    lose: ['This pool’s live storage', 'This pool’s lake contents'],
+                    keep: ['Other pools', 'Power', 'Earlier pool bonuses', 'Factory progress'],
+                    run: () => actions.flushStoragePool(tierIndex),
+                  })}
                   title={`Empty this pool and lake, add ${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)} of permanent Tape Drive capacity, and begin free automatic disk rebuilding`}
                   type="button"
                   variant="prestige"
@@ -588,7 +598,13 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
               ) : upgradeAvailable && !converting && !entityAtCap && !canBuy ? (
                 <ActionButton
                   aria-label={`increase the ${label} Data Lake's capacity ×10`}
-                  onClick={() => actions.doubleDataLakeCapacity(tierIndex)}
+                  onClick={() => requestReset({
+                    key: 'scaleOut', title: `Scale Out ${label}?`, confirmLabel: 'Scale Out',
+                    gain: `Capacity rises from ${capacitySize} to ${formatDiskSizeInPoolUnit(nextCapacity * unitBits, tierIndex)}.`,
+                    lose: ['Deposits in this lake'],
+                    keep: ['Storage Pool disks', 'Power', 'Other lakes'],
+                    run: () => actions.doubleDataLakeCapacity(tierIndex),
+                  })}
                   title={`Empties the lake (${formatDiskSize(doublingCost)} banked) to grow its capacity from ${capacitySize} to ${formatDiskSizeInPoolUnit(nextCapacity * unitBits, tierIndex)} — unlocked by completing that array in Storage`}
                   type="button"
                   variant="prestige"
@@ -747,11 +763,12 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
         {/* A header-only render's container draws its own top border (see ByteFoundryPage's PoolLakeHeader). */}
         {showHeader && !headerOnly && <BareDivider />}
         {list}
+        {resetDialog}
       </>
     )
   }
 
-  return <StatCard aria-label="Data Lakes">{list}</StatCard>
+  return <StatCard aria-label="Data Lakes">{list}{resetDialog}</StatCard>
 }
 
 export default DataLakePanel

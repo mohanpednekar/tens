@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Manual gameplay resets show gain, loss, and what stays. Confirmations count down separately for each reset and Scale Up tier; automated resets skip them. The first ten Scale Up actions preview their next unlock beside the button.
 
 ### Changed
 

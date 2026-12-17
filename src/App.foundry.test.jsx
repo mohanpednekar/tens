@@ -1140,18 +1140,18 @@ describe('Byte Foundry Storage', () => {
     const unlockButton = screen.getByRole('button', { name: /reformat to unlock disk size/i })
     expect(unlockButton).toHaveTextContent('10 KB')
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     fireEvent.click(unlockButton)
-    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    const reset = screen.getByRole('dialog', { name: 'Unlock 10 KB disks?' })
+    expect(reset).toHaveTextContent(/Bitrate exponent/)
+    fireEvent.click(within(reset).getByRole('button', { name: 'Cancel' }))
     expect(screen.getByRole('button', { name: /reformat to unlock disk size/i })).toBeInTheDocument()
     expect(screen.queryByText('Foundry reformatted')).not.toBeInTheDocument()
 
-    confirmSpy.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: /reformat to unlock disk size/i }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Unlock 10 KB disks?' })).getByRole('button', { name: 'Reformat' }))
     expect(screen.queryByRole('button', { name: /reformat to unlock disk size/i })).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.unlockedDiskSteps).toBe(2)
     expect(screen.getByText('Foundry reformatted')).toBeInTheDocument()
-    confirmSpy.mockRestore()
   })
 
   test('a pool with its disk-build condition met but Capacity below its own threshold stays hidden, with Provision Disk still reachable in the Data Stream card', () => {
@@ -1628,6 +1628,7 @@ describe('Byte Foundry Storage', () => {
     expect(increaseButton).toBeEnabled()
 
     fireEvent.click(increaseButton)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Scale Out KB?' })).getByRole('button', { name: 'Scale Out' }))
 
     const saved = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(saved.intro.dataLakes['1'].capacityLevel).toBe(1)
@@ -2546,7 +2547,7 @@ test('Chapters track Compute, DeGoogol, and Era milestones', async () => {
 
   expect(screen.getByLabelText(/^open compute milestone reached$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^degoogoled milestone reached$/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
   expect(screen.queryByLabelText(/^coming soon/i)).not.toBeInTheDocument()
 })
 
@@ -2617,7 +2618,7 @@ test('Hyperscale Reboot confirms, resets Foundry assets, and keeps automation', 
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
-  expect(screen.getByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
@@ -2661,6 +2662,7 @@ test('Reformat Byte Foundry preserves Era and Eons', async () => {
   render(<App />)
   await openSettings(user)
   await user.click(screen.getByRole('button', { name: /reformat byte foundry/i }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Reformat Byte Foundry?' })).getByRole('button', { name: 'Reformat' }))
 
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.era.count).toBe(2)

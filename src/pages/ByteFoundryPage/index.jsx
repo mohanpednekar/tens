@@ -1,3 +1,4 @@
+import { useResetConfirmation } from 'components/ResetConfirmation'
 import FoundrySpeed from './FoundrySpeed.jsx'
 import {
   getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
@@ -1020,11 +1021,18 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const speedExponentText = speedExponent.toFixed(3)
   const nextSpeedExponentText = getDataStreamSpeedExponent({ ...intro, unlockedDiskSteps: getUnlockedDiskSteps(intro) + 1 }).toFixed(3)
   const nextUnlockDiskSizeText = formatDiskSize(getDiskLadderSizeBits(getUnlockedDiskSteps(intro) + 1))
+  const { requestReset, dialog: resetDialog } = useResetConfirmation(
+    [game.savesMeta?.activeSlotId, game.sandboxActive, state.era?.count, getUnlockedDiskSteps(intro), diskUnlockAvailable].join(':'),
+  )
   const handleUnlockDiskSizeClick = () => {
-    const confirmed = typeof window === 'undefined' || typeof window.confirm !== 'function' || window.confirm(
-      `Reformat to unlock ${nextUnlockDiskSizeText} disks? The Data Stream, Disks and Data Lakes rebuild automatically up to their previous upgrade levels. Pool compactions and Power tiers with Auto-charge reset. Other Power tiers keep their units and next Cell prices. Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}.`
-    )
-    if (confirmed) actions.unlockNextDiskSize()
+    if (!diskUnlockAvailable) return
+    requestReset({
+      key: 'reformat', prestige: true, icon: '💿', title: `Unlock ${nextUnlockDiskSizeText} disks?`, confirmLabel: 'Reformat',
+      gain: `Unlock ${nextUnlockDiskSizeText} disks. Bitrate exponent ${speedExponentText} → ${nextSpeedExponentText}.`,
+      lose: ['Live Foundry balances', 'Pool compactions', 'Power units in automated tiers'],
+      keep: ['Factory', 'Manual Power units', 'Previous upgrade levels for Data Stream, disks and lakes'],
+      run: actions.unlockNextDiskSize,
+    })
   }
   const diskSizesToShow = storageRevealed ? getDiskSizesToShow(state) : []
   const canStartDiskBuild = !lowerDiskSizePending && isProvisionDiskTurnAvailable(state)
@@ -1830,6 +1838,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           </SidePanelItem>
         )
       })}
+      {resetDialog}
     </RootDiv>
   )
 }

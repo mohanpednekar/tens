@@ -309,8 +309,8 @@ test('Reformat restores Ping until the Foundry recompiles the Byte', async ({ pa
 
   await openSettings(page)
   await page.getByRole('button', { name: /^Reset & erase.*settings$/ }).click()
-  page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Reformat Byte Foundry', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Reformat Byte Foundry?', exact: true }).getByRole('button', { name: 'Reformat', exact: true }).click()
   await openFoundry(page)
   await expect(ping).toBeEnabled()
   const balance = page.getByRole('progressbar', { name: 'data stream bit balance' })
@@ -341,6 +341,7 @@ test('Factory mission does not advance until the next tier is visible', async ({
   await expect(mission).toContainText('Scale Up restarts the Factory. Rebuild KB to open MB.')
   await expect(meter).toHaveAttribute('aria-valuetext', '1 / 10 tiers open now')
   await page.getByRole('button', { name: /^Scale Up \(requires 3 completed Kilobytes levels/ }).click()
+  await page.getByRole('dialog', { name: 'Scale Up · KB?', exact: true }).getByRole('button', { name: 'Scale Up', exact: true }).click()
   await expect(mission.getByRole('heading', { name: 'Unlock the MB tier' })).toBeVisible()
   await expect(mission).toContainText('Rebuild 2 KB levels to open MB.')
   await expect(meter).toHaveAttribute('aria-valuetext', '1 / 10 tiers open now')
