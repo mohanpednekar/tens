@@ -74,3 +74,17 @@ test('labelled bots use the same ten-action rules, regardless of host tick batch
   expect(getMinuteResults(caughtUp).rows.find(row => row.id === 'robot')).toMatchObject({ bot: true, name: 'Bot 1' })
   expect(minuteMatchAction(make(), 'robot', { seq: 1, id: 'accelerate' }, 3_000)).toEqual(make())
 })
+
+test('live frames show the strongest active opponent, never the receiving player', () => {
+  const game = start('group', 4)
+  const totals = [40, 25, 15, 40]
+  for (const [index, player] of [...game.players.values()].entries()) player.run.score = totals[index]
+
+  expect(getMinuteMatchFrame(game, 'alice', 1_999).opponentScore).toBeNull()
+  expect(getMinuteMatchFrame(game, 'bob', 2_000)).toMatchObject({ score: 25, opponentScore: 40 })
+  expect(getMinuteMatchFrame(game, 'alice', 2_000)).toMatchObject({ score: 40, opponentScore: 40 })
+  const three = leaveMinuteMatch(game, 'dev')
+  expect(getMinuteMatchFrame(three, 'alice', 2_000)).toMatchObject({ score: 40, opponentScore: 25 })
+  const alone = leaveMinuteMatch(leaveMinuteMatch(three, 'bob'), 'chris')
+  expect(getMinuteMatchFrame(alone, 'alice', 2_000).opponentScore).toBeNull()
+})

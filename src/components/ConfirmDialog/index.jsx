@@ -3,7 +3,8 @@ import { useInSidePanelLayout } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import { useId, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
+import { gameOnly } from 'theme/game'
 import { useModalFocus } from './useModalFocus'
 
 // Every cancelled confirmation (this dialog, or a native `window.confirm` answered No — see `trackNativeConfirm`)
@@ -28,7 +29,7 @@ export const trackNativeConfirm = () => {
   window.confirm = tracked
 }
 
-// Modal overlay matching OfflineProgressNotice / Prestige FullScreenOverlay — in-game chrome,
+// In-game modal chrome, with a dedicated presentation for prestige resets,
 // not a native window.confirm. Dims and blocks the page until the player confirms or cancels.
 const Overlay = styled.div`
   align-items: center;
@@ -45,6 +46,11 @@ const Overlay = styled.div`
   right: 0;
   top: 0;
   z-index: 950;
+  ${p => p.$prestige && css`
+    backdrop-filter: blur(6px);
+    background: rgba(0, 0, 0, 0.78);
+    z-index: 1000;
+  `}
 `
 
 const Card = styled(StatCard)`
@@ -58,6 +64,42 @@ const Card = styled(StatCard)`
   overscroll-behavior: contain;
   text-align: center;
   width: 100%;
+  ${p => p.$compactReset && css`
+    background: ${q => q.theme.color.surfaceRaised};
+    border: 1px solid ${q => q.theme.color.border};
+    box-shadow: none;
+    gap: ${q => q.theme.space.sm};
+    max-width: 22rem;
+    padding: ${q => q.theme.space.lg};
+  `}
+  ${p => p.$prestige && css`
+    background: ${q => q.theme.color.surfaceRaised};
+    border: 1px solid ${q => q.theme.color.borderStrong};
+    border-top: 4px solid ${q => q.theme.color.warn};
+    border-radius: ${q => q.theme.radius.lg};
+    box-shadow: ${q => q.theme.shadow.md};
+    gap: ${q => q.theme.space.md};
+    max-width: 24rem;
+    padding: ${q => q.theme.space.xl} ${q => q.theme.space.lg} ${q => q.theme.space.lg};
+    ${gameOnly`
+      box-shadow: inset 0 1px 0 ${q => q.theme.game.bevelHigh}, 0 0 0 3px color-mix(in srgb, ${q => q.theme.color.warn} 25%, transparent), 0 12px 32px ${q => q.theme.game.depth};
+    `}
+  `}
+`
+
+const PrestigeHeader = styled.header`
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: ${p => p.theme.space.xs};
+  color: ${p => p.theme.color.textMuted};
+
+  .icon {
+    font-size: ${p => p.theme.type.scale.hero.size};
+    line-height: 1;
+  }
+
+  p { margin: 0; }
 `
 
 const Title = styled.h2`
@@ -67,6 +109,16 @@ const Title = styled.h2`
   flex: 0 0 auto;
   margin: 0;
   overflow-wrap: anywhere;
+  ${p => p.$compactReset && css`
+    text-align: start;
+    font-family: inherit;
+  `}
+  ${p => p.$prestige && css`
+    color: ${q => q.theme.color.warn};
+    font-size: ${q => q.theme.type.scale.xl.size};
+    font-weight: 700;
+    line-height: ${q => q.theme.type.scale.xl.lineHeight};
+  `}
 `
 
 const Body = styled.div`
@@ -105,6 +157,15 @@ const Actions = styled.div`
     min-height: 44px;
     white-space: normal;
   }
+
+  ${p => p.$compactReset && css`
+    > button { flex-basis: 6.5rem; }
+  `}
+
+  ${p => p.$prestige && css`
+    flex-direction: column;
+    > button { flex: 0 0 auto; width: 100%; }
+  `}
 `
 
 
@@ -125,6 +186,10 @@ const ConfirmDialog = ({
   trackCancellation = true,
   onCancel,
   ariaLabel,
+  prestige = false,
+  compactReset = false,
+  titleIcon,
+  subtitle,
 }) => {
   const cancel = () => { if (!cancelDisabled) cancelConfirm(onCancel, trackCancellation) }
   const cancelRef = useRef(null)
@@ -163,42 +228,39 @@ const ConfirmDialog = ({
 
   if (!open) return null
 
+  const confirmButton = (
+    <Button type="button" variant={confirmVariant} aria-label={confirmLabel} disabled={confirmDisabled} onClick={onConfirm}>
+      {confirmLabel}
+    </Button>
+  )
+  const cancelButton = (
+    <Button ref={cancelRef} type="button" variant="neutral" aria-label={cancelLabel} disabled={cancelDisabled} onClick={cancel}>
+      {cancelLabel}
+    </Button>
+  )
   const overlay = (
     <Overlay
       ref={overlayRef}
       data-modal-viewport
+      $prestige={prestige}
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-labelledby={titleId}
+      aria-labelledby={prestige && ariaLabel ? undefined : titleId}
       aria-label={ariaLabel ?? title}
       onClick={event => {
         if (event.target === event.currentTarget) cancel()
       }}
     >
-      <Card $raised>
-        <Title id={titleId}>{title}</Title>
+      <Card $raised $prestige={prestige} $compactReset={compactReset}>
+        {prestige ? <PrestigeHeader>
+          {titleIcon && <div className="icon" aria-hidden="true">{titleIcon}</div>}
+          <Title id={titleId} $prestige>{title}</Title>
+          {subtitle && <p>{subtitle}</p>}
+        </PrestigeHeader> : <Title id={titleId} $compactReset={compactReset}>{title}</Title>}
         <Body ref={bodyRef} tabIndex={-1} aria-label="Confirmation details">{children}</Body>
-        <Actions>
-          <Button
-            ref={cancelRef}
-            type="button"
-            variant="neutral"
-            aria-label={cancelLabel}
-            disabled={cancelDisabled}
-            onClick={cancel}
-          >
-            {cancelLabel}
-          </Button>
-          <Button
-            type="button"
-            variant={confirmVariant}
-            aria-label={confirmLabel}
-            disabled={confirmDisabled}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </Button>
+        <Actions $prestige={prestige} $compactReset={compactReset}>
+          {prestige ? <>{confirmButton}{cancelButton}</> : <>{cancelButton}{confirmButton}</>}
         </Actions>
       </Card>
     </Overlay>

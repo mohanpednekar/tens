@@ -554,7 +554,7 @@ live inside the selected tier):
   same "prestige gold" token `Button`'s own `prestige` variant resolves to — no visible border/color
   change otherwise, since the disabled/enabled convention used elsewhere in the app relies on button
   `color`, which this plain `<section>` doesn't have). It's an additional, optional way to trigger
-  Prestige alongside the `TopPurgeBar`/`FullScreenOverlay` buttons. Before `canPurge`, none of
+  Prestige alongside the `TopPurgeBar`/Purge reward dialog buttons. Before `canPurge`, none of
   these props are set, so the card stays a plain, non-interactive display exactly as before. The Money
   display card never gets `$actionable` — only the PP display can trigger Prestige.
 - **Money hero + byte-power / Prestige progress.** The Money `CenteredCard` renders a `MoneyHero`
@@ -655,7 +655,7 @@ live inside the selected tier):
   never touches the disclosure. None of these is prose about *how* the mechanic works, only
   *what its current numbers are*.
 - **Page title.** The MainPage heading is a centered `<h1>Byte Factory</h1>` (screen name; AppNav short label **Factory** — not the game name
-  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) live in
+  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The compact challenge banner keeps elapsed time, actionable status, and a Purge target only if the challenge changes it up front; the title opens a list of individual rules and Exit. The iPhone page tops use a 0.375rem gap in addition to the system safe-area inset; other devices retain their existing spacing. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) live in
   `App.jsx`'s shared `AppNav`, not as header buttons here.
 - **Buy button.** Manual Buy always grabs as many units as are currently affordable up to the current
   level's cost-block boundary (`getTierAffordableQuantity`/`buyTierQuantity`, capped against
@@ -854,7 +854,7 @@ tier the way it used to). `getScaleUpTargetTier(state)` (`engine.js`) determines
 level the card's button currently reads against; `getScaleUpRequirement(state)` determines the
 level it requires. There is no equivalent card for Prestige — the bottom Prestige panel that used to
 mirror this pattern (via a `purgeCardEverRevealed` flag) was removed as purely informational and
-redundant with the `TopPurgeBar`/`FullScreenOverlay`/PP-display-as-button ways to trigger Prestige
+redundant with the `TopPurgeBar`/Purge reward dialog/PP-display-as-button ways to trigger Prestige
 (see "Prestige and the Googol freeze" below).
 
 Player-facing purchase levels on both reset cards are zero-indexed **completed-level** counts: the
@@ -1037,16 +1037,23 @@ dismissed or state is reset. Self-dismisses via a countdown (`OFFLINE_NOTICE_AUT
 the single button's `$progress` fill — the 100% offer where available, else "Continue" — then an opacity
 fade (`OFFLINE_NOTICE_FADE_MS`, 400ms) before `dismissOfflineProgress` removes it.
 
-**Prestige surfaces (#139).** The first-run freeze uses `FullScreenOverlay` (`role="dialog"`
-`aria-modal="true"` `aria-label="Purge required"`) with a blurred scrim (`rgba(0,0,0,0.78)`) and a
-token-driven `FullScreenCard` (`surfaceRaised` panel with a `warn` top border, max 24rem): 💾 icon, "Disk full"
-`warn` heading, "Production stopped" (`PurgeMutedText`), a `DiskFullReward` line ("+N Purge Point(s)" from
-`purgeAwardPreview`, `warn`), a `DiskFullEffects` `<dl>` of two equal centered columns (Resets: Bits, tiers,
-Accelerate / Keeps: Purge Points, Foundry) and a full-width "✦ Purge now" button — everything on one center axis. Repeat-run reminders use `TopPurgeBar`
-(`surfaceRaised` + `warn` bottom border + `shadow.sm`) with the same `PurgeMutedText` + a
-`variant="prestige"` `$pulse` button. Both prestige buttons keep their existing `aria-label`s; the
-full-screen button still auto-focuses on mount. Presentation gates (`showFullScreenPrompt` /
-`showTopPurgeBar`) are unchanged.
+**Manual reset confirmations.** The first frozen Factory opens the dedicated Purge reward
+dialog. Later Purges still announce availability in the pinned banner, and a manual tap opens
+the same specialized reward layout while its confirmation budget lasts. The prestige variant uses
+the Disk Full card’s large icon, warning-colored reward, centered tradeoffs and full-width primary
+action. Reboot, Reformat, Restage, Scale Up and Overclock use the same treatment; smaller resets
+use the compact dialog. The first ten Scale Up actions show the next unlock as a symbol near the
+button. QB points to Overclock; repeat QB actions omit the unlock symbol.
+
+The device tracks the actual number of presentations under `tens_reset_confirmations_v1`,
+independent of progress, saves, and iCloud. Each reset type shows ten confirmations; Scale Up
+has a separate counter for each active target tier, with twenty for QB. Cancelling a displayed
+screen usually counts as a presentation, never as a reset. The final warning is highlighted
+(with one pulse unless Reduce Motion is on) and takes a second acknowledgement to use up.
+Cancelling either step of the last warning leaves it available. Once the budget is exhausted,
+the game executes that manual action normally. Active automation never opens or consumes a confirmation.
+Save erasure remains separately protected. The first frozen Factory falls back to the regular
+Purge banner once its introduction budget is exhausted or when Auto Purge is active.
 
 Once `isProductionFrozen(state)` is true, every control except Prestige disables — see "Prestige and
 the Googol freeze" below.
@@ -1099,7 +1106,7 @@ per-unit rate and the 4dp multiplier. Buy keeps its aria-label
 
 ### Challenges and Arena — `ChallengesPage` (Factory) and `ArenaPage` (Sprints) (#1139, #1374)
 
-Challenges shows the Factory challenges below directly — no tabs and no "Factory challenges" section heading until a second challenge type arrives. Arena opens to Sprints (page id `'arena'`). Eligible builds show Min It (page id `'minute'`) as a separate Arena screen next to Sprints, with the subtitle "Minute to Win It". Compact navigation cycles to it; the wide rail gives it its own item. There is no public matchmaking. Duels start with two ready players; groups start when the room creator starts the round with 2–6 ready friends. Live matches and Solo Practice use the standard Factory generator rows and Accelerate card with an isolated tournament save. The normal Factory balance card sits at the top under the page title, without a second balance readout. The seeded goal is below the balance and above the Factory actions. A short visual intro outside the round offers one free solo round per installation before the normal lobby. Skipping the intro leaves the free round available in the lobby. The multiplayer lobby shows the attempt bank as ten slots, with a partially filled next slot and a countdown when fewer than ten are available. A full bank has no refill countdown. The free round spends no match attempt, needs no Game Center sign-in, and awards no multiplayer reward. A synchronized ten-second preview shows the seeded state without production or purchases; the full 60-second round starts afterward. In the last ten seconds, the clock pulses red once per second (steady red with Reduce Motion), with quiet ticks from the start of play and a stronger alternating pulse in the last ten seconds on supported iPhones when Game event haptics are on. Prep is silent. The clock sits just below the Factory balance and shares one position across prep and play. The score sits beside its goal, and the tap meter sits immediately above the Factory controls. Unaffordable buttons are disabled, and only successful moves spend taps.
+Challenges shows the Factory challenges below directly — no tabs and no "Factory challenges" section heading until a second challenge type arrives. Arena opens to Sprints (page id `'arena'`). Eligible builds show Min It (page id `'minute'`) as a separate Arena screen next to Sprints, with the subtitle "Minute to Win It". Compact navigation cycles to it; the wide rail gives it its own item. There is no public matchmaking. Duels start with two ready players; groups start when the room creator starts the round with 2–6 ready friends. Live matches and Solo Practice use the standard Factory generator rows and Accelerate card with an isolated tournament save. The normal Factory balance card sits at the top under the page title, without a second balance readout. The seeded goal is below the balance and above the Factory actions. A short visual intro outside the round offers one free solo round per installation before the normal lobby. Skipping the intro leaves the free round available in the lobby. The lobby uses illustrated Duel, Group and Bot mode tiles in a single row. The multiplayer lobby shows the attempt bank as ten slots, with a partially filled next slot and a countdown when fewer than ten are available. A full bank has no refill countdown. The free round spends no match attempt, needs no Game Center sign-in, and awards no multiplayer reward. A synchronized ten-second preview shows the seeded state without production or purchases; the full 60-second round starts afterward. In Solo and bot duels, Exit countdown returns to Min It without using the introductory free round or a bot attempt. It goes away when play starts and is not shown for a room with friends. In the last ten seconds, the clock pulses red once per second (steady red with Reduce Motion), with quiet ticks from the start of play and a stronger alternating pulse in the last ten seconds on supported iPhones when Game event haptics are on. Prep is silent. The preparation clock stays prominent. During play the clock becomes a narrow full-width strip below the Factory balance, leaving the whole row underneath to the objective and scores. The score sits beside its goal, and the tap meter sits immediately above the Factory controls. During a live match the score panel compares you with the highest active opponent and keeps that reference in the right column and marks Leading, Tied for first or Behind from the full scores, including for bot duels. Solo Practice does not show standings. Unaffordable buttons are disabled, and only successful moves spend taps.
 
 **🏁 Factory** (`FactoryTab.jsx`): a legend (`● done N · ● ready N · ● locked N`, ready counts the
 active one too), then a 5-column grid (`factory challenge tiles`) of one `<button>` tile per live

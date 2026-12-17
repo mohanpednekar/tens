@@ -25,6 +25,8 @@ describe('theme token AA contrast', () => {
     'text on surfaceSunken (unblended Buy/Upgrade button text)': ['text', 'surfaceSunken'],
     'good on surfaceSunken (unblended tickspeed-upgrade button text)': ['good', 'surfaceSunken'],
     'warn on surfaceSunken (prestige button text)': ['warn', 'surfaceSunken'],
+    'good on surfaceRaised (Keep heading in prestige dialogs)': ['good', 'surfaceRaised'],
+    'warn on surfaceRaised (Lose heading in prestige dialogs)': ['warn', 'surfaceRaised'],
     'violet on surfaceSunken (unblended XP-consume button text)': ['violet', 'surfaceSunken'],
   }
 

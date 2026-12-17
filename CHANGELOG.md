@@ -8,21 +8,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Eight new Challenges achievements: How hard can it be?, Alt+F4, F1 for help, F5 F5 F5, Out of memory, Blue Screen, Function row and F13 exists, apparently.
+- Manual gameplay resets show gain, loss, and what stays. Confirmations count down separately for each reset and Scale Up tier; automated resets skip them. The first ten Scale Up actions preview their next unlock beside the button.
 
 ### Changed
+- Page titles sit closer to the iPhone status bar without overlapping it.
+- The Min It lobby uses distinct Duel, Group and Bot tiles in one row.
+- Live Min It matches show the best opponent’s score and whether you’re leading, tied for first, or behind.
+- Exit the Min It countdown in solo or bot rounds without spending the free round or a bot attempt.
+- The active Factory challenge uses a compact HUD with the timer and a rule-by-rule details panel.
+- Min It scores only goals that can rise between taps: peak balance, Bytes produced, or a generator tier that already has a producer. Players need the same build generation to play Friends matches together.
 - Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.
-- Achievement rewards now show with a gift symbol and a divider, set apart from subtitles and requirements on the Achievements page and in toasts.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- On iPhone, balances move into the notch shoulders when the safe area becomes available. The balances use theme colors without a solid bar behind them.
 
 ### Security
 
+
+## [0.66.0] - 2026-12-17
+
+### Added
+- Eight new Challenges achievements: How hard can it be?, Alt+F4, F1 for help, F5 F5 F5, Out of memory, Blue Screen, Function row and F13 exists, apparently.
+
+### Changed
+- Achievement rewards now show with a gift symbol and a divider, set apart from subtitles and requirements on the Achievements page and in toasts.
+
+### Fixed
+- On iPhone, balances move into the notch shoulders when the safe area becomes available. The balances use theme colors without a solid bar behind them.
 
 ## [0.65.1] - 2026-12-17
 

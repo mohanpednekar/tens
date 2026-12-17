@@ -35,6 +35,8 @@ const GlobalStyle = createGlobalStyle`
   }
 
   body {
+    /* iPhone titles leave 6px of breathing room below the full system inset. */
+    ${props => props.$iPhone && '--tens-phone-page-top: calc(env(safe-area-inset-top, 0px) + .375rem);'}
     margin: 0;
     font-family: ${props => props.theme.font.body};
     font-variant-numeric: ${props => props.theme.type.numeric};

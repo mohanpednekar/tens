@@ -104,6 +104,14 @@ export const verifyMinuteResults = (result, problemId, localNonce, sentActions) 
 export const getMinuteMatchFrame = (match, to, now) => {
   const player = match.players.get(to)
   if (!player) return null
+  let opponentScore = null
+  if (!match.finished && now >= match.startAt) {
+    for (const other of match.players.values()) {
+      if (other.id !== to && !other.left && Number.isFinite(other.run.score) && other.run.score >= 0) {
+        opponentScore = Math.max(opponentScore ?? 0, other.run.score)
+      }
+    }
+  }
   return {
     hostNow: now,
     startAt: match.startAt,
@@ -112,6 +120,7 @@ export const getMinuteMatchFrame = (match, to, now) => {
     balance: player.run.game.resources[MONEY_ID],
     peak: player.run.peak,
     score: player.run.score,
+    opponentScore,
     problem: { id: match.problem.id, name: match.problem.profile.name, production: match.problem.profile.production, objective: match.problem.objective, resets: match.problem.profile.resets, overclock: match.problem.profile.overclock },
     choices: getMinuteChoices(player.run),
     factory: getMinuteFactory(player.run),

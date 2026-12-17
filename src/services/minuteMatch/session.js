@@ -41,6 +41,7 @@ const readFrame = value => {
   if (!value || !finite(value.hostNow) || !finite(value.startAt) || value.endAt - value.startAt !== 60_000 ||
       !Number.isInteger(value.remaining) || value.remaining < 0 || value.remaining > 10 ||
       !validScore(value.balance) || !validScore(value.peak) || !validScore(value.score) || value.peak < value.balance ||
+      (value.opponentScore != null && !validScore(value.opponentScore)) ||
       typeof value.problem?.id !== 'string' || typeof value.problem?.name !== 'string' ||
       !finite(value.problem?.production) || typeof value.problem?.objective?.label !== 'string' ||
       !['bytes', 'count'].includes(value.problem?.objective?.measure) || !Array.isArray(value.choices) || value.choices.length !== 10 ||

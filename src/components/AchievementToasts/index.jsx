@@ -78,17 +78,16 @@ const ToastSubtitle = styled.div`
 const RewardRow = styled(ToastSubtitle)`
   border-top: 1px solid currentColor;
   color: ${props => (props.$secret ? INCOGNITO.edge : props.theme.color.good)};
-  display: flex;
-  gap: 0.35em;
   font-weight: 600;
   margin-top: 0.35rem;
   padding-top: 0.3rem;
+  text-align: center;
   overflow-wrap: anywhere;
 `
 
 const ToastReward = ({ children, ...props }) => (
   <RewardRow role="group" aria-label="Reward" {...props}>
-    <span aria-hidden="true">🎁</span><span>{children}</span>
+    <span aria-hidden="true">🎁&nbsp;</span><span>{children}</span>
   </RewardRow>
 )
 
