@@ -137,11 +137,17 @@ function MinuteFactory({ choices, factory, locked, onTap }) {
   </FactoryActions>
 }
 
-function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap, onExitPrep }) {
+function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap, onExitPrep, opponentScore }) {
   const prepping = prepMs > 0
   const seconds = Math.ceil(timeLeft / 1000)
   const running = Boolean(choices && !prepping && !waiting && seconds > 0)
   const urgent = running && seconds <= 10
+  const showStanding = running && Number.isFinite(opponentScore)
+  const rank = !showStanding ? null : score > opponentScore ? 'Leading' : score === opponentScore ? 'Tied for first' : 'Behind'
+  const you = formatMetric(score, objective.measure)
+  const opponent = showStanding ? formatMetric(opponentScore, objective.measure) : null
+  // Compact strings can round two distinct scores to the same text.
+  const approximate = showStanding && score !== opponentScore && you === opponent ? '≈' : ''
   const pulsedSecond = useRef(null)
   useEffect(() => {
     if (!running) { pulsedSecond.current = null; return }
@@ -158,9 +164,10 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       <Button type="button" $quiet onClick={onExitPrep}>Exit countdown</Button>
     </div> : <PageTitle>Min It</PageTitle>}
     {choices && <>
-    <CenteredCard $raised aria-label="Factory balance" role="group">
+    <CenteredCard $raised aria-label="Factory balance" role="group"
+      style={showStanding ? { '--minute-balance-size': '1.25rem' } : undefined}>
       <MoneyHeroGroup>
-        <MoneyHero>{balanceText}</MoneyHero>
+        <MoneyHero style={showStanding ? { fontSize: 'var(--minute-balance-size)', lineHeight: 1.2 } : undefined}>{balanceText}</MoneyHero>
         {balanceText !== exactBits && <BitsBalance aria-label={`balance in bits: ${exactBits}`}>{exactBits}</BitsBalance>}
       </MoneyHeroGroup>
       <BytePowerSegments aria-hidden="true">
@@ -170,7 +177,7 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       </BytePowerSegments>
     </CenteredCard>
     </>}
-    {choices ? <Stats aria-label="Round status">
+    {choices ? <Stats aria-label="Round status" data-competing={showStanding || undefined}>
       <div data-stat="clock" data-urgent={urgent || undefined}>
         <span className="stat-label">{prepping ? 'Starts in' : 'Time left'}</span>
         <strong role="timer" aria-label={prepping ? 'Preparation countdown' : 'Time left'}>
@@ -182,8 +189,12 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       </div>
       <div data-stat="peak">
         <h2>Goal: {objective.label}</h2>
-        <div className="score-line">
-          <span className="score-value"><span className="stat-label">Score</span><strong>{formatMetric(score, objective.measure)}</strong></span>
+        <div className="score-line" data-competing={showStanding || undefined}>
+          <span className="score-value own-score"><span className="stat-label">{showStanding ? 'You' : 'Score'}</span>
+            <strong title={showStanding ? formatExact(score, objective) : undefined}>{approximate}{you}</strong></span>
+          {showStanding && <span className="score-value opponent-score"><span className="stat-label">Best opponent</span>
+            <strong title={formatExact(opponentScore, objective)}>{approximate}{opponent}</strong></span>}
+          {showStanding && <span className="standing" role="status" data-leading={rank === 'Leading' || undefined}>{rank}</span>}
           <span className="seed-multiplier" aria-label={`${seed.name}: ${seed.production} times production`} title={`${seed.name}: ×${seed.production} production`}>×{seed.production}</span>
         </div>
       </div>
@@ -467,7 +478,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {frame && match.phase !== 'error' && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={frame.problem} balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
           choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
-          onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch ? exitBot : undefined} />
+          opponentScore={frame.opponentScore} onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch ? exitBot : undefined} />
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
           <ol aria-label="Match results">{result.rows.map(row => (

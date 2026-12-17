@@ -164,6 +164,32 @@ export const Stats = styled.section`
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
+  .score-line[data-competing] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  &[data-competing] [data-stat='clock'] strong { font-size: clamp(1.32rem, 5.4vw, 1.65rem); }
+  .score-line[data-competing] .own-score { grid-column: 1 / -1; }
+  .score-line[data-competing] .own-score strong { font-size: clamp(1.58rem, 6.8vw, 2.3rem); }
+  .score-line[data-competing] .opponent-score { grid-column: 1; grid-row: 2; }
+  .opponent-score strong {
+    color: var(--mt-text);
+    font: 700 clamp(.86rem, 3.4vw, 1rem)/1.15 var(--mt-display);
+  }
+  .score-line[data-competing] .standing { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; }
+  .score-line[data-competing] .seed-multiplier { grid-column: 2; }
+  .standing {
+    justify-self: start;
+    padding: .12rem .28rem;
+    border: 1px solid var(--mt-line);
+    border-radius: .3rem;
+    color: var(--mt-text);
+    font-size: .71rem;
+    font-weight: 700;
+  }
+  .standing[data-leading] { color: var(--mt-ready); }
+  .score-line[data-competing] .seed-multiplier { justify-self: end; align-self: center; }
   .seed-multiplier { color: var(--mt-muted); font: 650 .72rem var(--mt-mono); white-space: nowrap; }
   [data-stat='taps'] {
     grid-column: 1 / -1;
