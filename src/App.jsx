@@ -496,7 +496,7 @@ function App() {
     if (isProductionFrozen(game.state)) return
     requestSettingsReset({
       key: 'restart', title: 'Restart current Purge?', confirmLabel: 'Restart Purge',
-      gain: 'A fresh Factory run. No PP awarded.',
+      gain: 'Fresh Factory run · No PP',
       lose: ['Factory balance', 'Tier levels', 'Accelerate', 'Scale Up', 'Overclock', 'Active Power Boosts'],
       note: 'A running Challenge restarts.',
       keep: ['Foundry', 'Existing PP', 'Purge count', 'Permanent upgrades', 'Reboot progress'],
@@ -508,9 +508,9 @@ function App() {
     if (isProductionFrozen(game.state)) return
     requestSettingsReset({
       key: 'reformat', prestige: true, icon: '💿', title: 'Reformat Byte Foundry?', confirmLabel: 'Reformat',
-      gain: 'A fresh Foundry. Data Stream upgrades and disk provision replay to their previous highs.',
+      gain: 'Fresh Foundry',
       lose: ['Live Foundry balances', 'Disks', 'Pool compactions', 'Lake contents', 'Automated Power units'],
-      keep: ['Factory', 'PP', 'Permanent upgrades', 'Power tiers without Auto-charge'],
+      keep: ['Factory', 'PP', 'Permanent upgrades', 'Power tiers without Auto-charge', 'Data Stream and disk rebuild milestones'],
       run: () => {
         game.resetByteFoundry()
         if (page === 'boosters') setPage('foundry')

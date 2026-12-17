@@ -33,3 +33,13 @@ test('automation never shows or consumes a reset confirmation', () => {
   expect(takeResetConfirmation('purge', false, storage)).toBe(9)
   expect(takeResetConfirmation('scaleUp:tier10', false, storage)).toBe(19)
 })
+
+test('the final warning does not expire when the player cancels', () => {
+  const storage = memory()
+  storage.setItem(RESET_CONFIRMATION_KEY, JSON.stringify({ purge: 9 }))
+  expect(takeResetConfirmation('purge', false, storage, { deferLast: true })).toBe(0)
+  expect(takeResetConfirmation('purge', false, storage, { deferLast: true })).toBe(0)
+  expect(JSON.parse(storage.getItem(RESET_CONFIRMATION_KEY)).purge).toBe(9)
+  expect(takeResetConfirmation('purge', false, storage)).toBe(0)
+  expect(takeResetConfirmation('purge', false, storage, { deferLast: true })).toBeNull()
+})

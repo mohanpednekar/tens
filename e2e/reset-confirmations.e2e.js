@@ -30,7 +30,7 @@ const screenshot = async (page, dialog, name) => {
   await dialog.screenshot({ path: `/tmp/tens-reset-${name}.png` })
 }
 
-test('the last manual Purge confirmation shows the reward, persists on reload, then stops', async ({ page }) => {
+test('the last manual Purge confirmation shows the reward and requires acknowledgement before the reset', async ({ page }) => {
   test.setTimeout(60000)
   await boot(page, state => ({
     ...state, resources: { ...state.resources, base: PURGE_THRESHOLD }, purge: { ...state.purge, count: 2 },
@@ -49,13 +49,20 @@ test('the last manual Purge confirmation shows the reward, persists on reload, t
   const loseBox = await lose.boundingBox()
   expect(Math.abs(keepBox.y - loseBox.y)).toBeLessThan(1)
   expect(keepBox.x + keepBox.width).toBeLessThanOrEqual(loseBox.x)
-  await expect(dialog.getByText('Last time this confirmation is shown.', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('This is the last time you will see this confirmation.', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Please read carefully', { exact: true })).toBeVisible()
   await screenshot(page, dialog, 'purge')
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.reload()
   await purge.click()
+  await expect(dialog.getByText('This is the last time you will see this confirmation.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(dialog.getByText('You will never see this confirmation again.')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.count)).toBe(2)
+  await dialog.getByRole('button', { name: 'Purge', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.count)).toBe(3)
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).purge, RESET_CONFIRMATION_KEY)).toBe(10)
 })
 
 test('QB Scale Up starts with twenty confirmations even after KB is exhausted', async ({ page }) => {
@@ -73,7 +80,7 @@ test('QB Scale Up starts with twenty confirmations even after KB is exhausted', 
   }
   await page.getByRole('button', { name: /^Scale Up \(requires 3 completed Quettabytes levels\)/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Scale Up · QB?', exact: true })
-  await expect(dialog.getByText('19 more confirmations after this one.', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('You will see this confirmation only 19 more times.', { exact: true })).toBeVisible()
   await screenshot(page, dialog, 'qb')
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(dialog).toHaveCount(0)
@@ -88,7 +95,7 @@ test('Reboot shows a separate Kernel reward and ten-display countdown', async ({
   await page.getByRole('button', { name: 'Reboot — open confirmation', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Reboot?', exact: true })
   await expect(dialog.getByRole('group', { name: 'Reboot reward' })).toContainText('Kernel')
-  await expect(dialog.getByText('9 more confirmations after this one.', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('You will see this confirmation only 9 more times.', { exact: true })).toBeVisible()
   const more = dialog.getByRole('button', { name: 'More details', exact: true })
   const less = dialog.getByRole('button', { name: 'Fewer details', exact: true })
   await expect(more).toHaveAttribute('aria-expanded', 'false')
