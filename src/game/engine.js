@@ -1638,6 +1638,24 @@ const getReclamationArrayStepGain = (intro, baseGain) => {
 export const isDailyChallengesAvailable = state =>
   DAILY_CHALLENGES_FEATURE.enabled && ((state.purge?.count ?? 0) >= 1 || (state.era?.count ?? 0) >= 1)
 
+// Challenge-group triggers read the persisted challenge record, so a save that already completed challenges earns them on load.
+const CHALLENGE_NUMBER = id => Number(String(id).slice(1))
+const isChallengeMilestoneMet = (state, condition) => {
+  const c = state.challenges ?? {}
+  const completed = Object.keys(c.completed ?? {}).filter(id => c.completed[id])
+  switch (condition.check) {
+    case 'entered': return (c.enteredCount ?? 0) >= 1
+    case 'exited': return (c.exitedCount ?? 0) >= 1
+    case 'completed': return Boolean(c.completed?.[condition.id])
+    case 'completedRange': return Array.from({ length: condition.to - condition.from + 1 }, (_, i) => `F${condition.from + i}`).every(id => c.completed?.[id])
+    case 'completedAbove': return completed.some(id => id.startsWith('F') && CHALLENGE_NUMBER(id) > condition.number)
+    // Only F5 raises run.refreshes and exit/enter reset it, so the count itself implies the F5 run; earning latches it.
+    case 'runRefreshes': return (c.run?.refreshes ?? 0) >= condition.min
+    case 'bitRotLoss': return (c.bitRotLosses ?? 0) >= 1
+    default: return false
+  }
+}
+
 export const isAchievementConditionMet = (state, condition) => {
   switch (condition.kind) {
     case 'purgeWait': return (state.purge?.remindMeLaterWait?.seconds ?? 0) > REMIND_ME_LATER_SECONDS
@@ -1664,6 +1682,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'lifetimePurges': return getLifetimePurges(state) >= condition.min
     case 'kernelsEarned': return Math.max(state.achievements?.counters?.kernelsEarned ?? 0, state.eons?.balance ?? 0) >= condition.min
     case 'eraCount': return (state.era?.count ?? 0) >= condition.min
+    case 'challengeMilestone': return isChallengeMilestoneMet(state, condition)
     case 'doublePpLevel': return (state.prestigeDoublePpLevel ?? 0) >= condition.min
     case 'onePowerPerPp': return getPrestigePowersPerPp(state.prestigeDoublePpLevel ?? 0) <= 1
     case 'googolReached': return (state.resources?.[MONEY_ID] ?? 0) >= PURGE_THRESHOLD || getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0
@@ -8585,19 +8604,19 @@ const purgeGameCore = state => {
 export const enterChallenge = id => state => {
   if (!isChallengeLive(id) || getActiveChallenge(state) || !isChallengeUnlocked(state, id)) return state
   const challenges = { ...createInitialGameState().challenges, ...state.challenges }
-  return {
+  return detectAchievements({
     ...resetFactoryCycle(state, false),
     challenges: { ...challenges, active: id, activeSeconds: 0, enteredCount: challenges.enteredCount + 1, run: createChallengeRun(), pausedFactory: capturePausedFactory(state, id) },
-  }
+  })
 }
 
 // Leaving discards only the Challenge cycle; the ordinary Factory resumes without a reward.
 export const exitChallenge = state => {
   if (!getActiveChallenge(state)) return state
-  return resumePausedFactory(state, {
+  return detectAchievements(resumePausedFactory(state, {
     ...resetFactoryCycle(state, false),
     challenges: { ...state.challenges, active: null, activeSeconds: 0, exitedCount: state.challenges.exitedCount + 1, run: createChallengeRun(), pausedFactory: null },
-  })
+  }))
 }
 
 // Settings → Danger zone: restart the current Purge from scratch — the Factory-cycle reset with no PP, no Purge
