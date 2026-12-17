@@ -4,7 +4,7 @@ import { BITS_PER_BYTE, MONEY_ID } from 'game/layers'
 
 const Strip = styled.div`
   align-items: center;
-  background: ${({ theme }) => theme.color.page};
+  background: transparent;
   color: ${({ theme }) => theme.color.text};
   display: grid;
   grid-template-columns: minmax(0, 1fr) ${({ $gap }) => $gap}px minmax(0, 1fr);
@@ -22,6 +22,8 @@ const Shoulder = styled.div`
   min-width: 0;
   padding-inline: 2px;
   text-align: center;
+  /* Keep scrolled content behind the HUD, but outline the glyphs for contrast. */
+  text-shadow: 0 0 2px ({ theme }) => theme.color.page, 0 0 4px ({ theme }) => theme.color.page;
 
   .compact {
     display: none;
