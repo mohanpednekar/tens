@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.
+- Achievement rewards now show with a gift symbol and a divider, set apart from subtitles and requirements on the Achievements page and in toasts.
 
 ### Deprecated
 

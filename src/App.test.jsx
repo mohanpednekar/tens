@@ -1247,7 +1247,7 @@ test('a tier shows its full per-tick production amount, not a reduced rate', asy
   // each time the tier's own tickspeed period completes — not divided by tickspeed, since it's
   // not shown as an averaged "/sec" rate. Megabytes PRODUCES Kilobytes (producesResourceId:
   // 'tier01'), so the amount reads in Kilobytes' own symbol (KB), not Megabytes' own (MB).
-  expect(await expandTierDetails(user, 'megabytes')).toHaveTextContent('Production: +4 KB')
+  expect(await expandTierDetails(user, 'megabytes')).toHaveTextContent('+4 KB')
 })
 
 test('a tier name reveals the output cadence without repeating an unchanged base speed', async () => {
